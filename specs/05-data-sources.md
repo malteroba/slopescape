@@ -42,38 +42,37 @@ Only free and openly licensed data is used (NFR-DATA-001).
 Short UI form: “Elevation: Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus
 Defence and Space GmbH 2014–2018, provided under COPERNICUS by the EU and ESA”.
 
-## 2. OpenStreetMap via Overpass API (features) — M4
+## 2. OpenStreetMap via Overpass API (huts, forests, peaks) — M4
+
+Lifts and pistes come from the OpenSkiData import (§4, [ADR-0008](adr/0008-openskidata-import.md)).
+Overpass is used only for layers OpenSkiData does not cover.
 
 | Property | Value |
 |----------|-------|
-| Endpoint | `https://overpass-api.de/api/interpreter` (configurable; mirrors e.g. `overpass.kumi.systems`) |
+| Endpoint | `https://overpass-api.de/api/interpreter`, then mirrors in order (`OVERPASS_URLS`, comma list; e.g. `https://overpass.private.coffee/api/interpreter`) |
 | Licence | ODbL 1.0 – attribution “© OpenStreetMap contributors” |
 | Usage policy | Max ~10 000 queries/day, ≤ 2 concurrent; send a descriptive `User-Agent`; cache results (NFR-CACHE-002) |
+| Reliability | Frequently returns HTTP 502/504 "at capacity" (observed repeatedly during research). Retry with exponential backoff + jitter (e.g. 2 s, 5 s, 15 s), then next mirror (NFR-RESIL-001). |
 
 **Tags of interest**
 
 | Feature | OSM selector |
 |---------|--------------|
-| Lifts | `way["aerialway"~"^(cable_car\|gondola\|mixed_lift\|chair_lift\|drag_lift\|t-bar\|j-bar\|platter\|rope_tow\|magic_carpet)$"]` |
-| Lift stations | `node["aerialway"="station"]`, `way["aerialway"="station"]` |
-| Pistes | `way["piste:type"]`, `relation["piste:type"]` with `piste:difficulty`, `piste:grooming` |
+| Lifts (reference only; source is OpenSkiData) | `way["aerialway"~"^(cable_car\|gondola\|mixed_lift\|chair_lift\|drag_lift\|t-bar\|j-bar\|platter\|rope_tow\|magic_carpet)$"]` |
+| Lift stations (reference only) | `node["aerialway"="station"]`, `way["aerialway"="station"]` |
+| Pistes (reference only) | `way["piste:type"]`, `relation["piste:type"]` with `piste:difficulty`, `piste:grooming` |
 | Huts / gastronomy | `nwr["amenity"~"^(restaurant\|cafe\|bar\|pub)$"]`, `nwr["tourism"~"^(alpine_hut\|wilderness_hut)$"]`, `nwr["amenity"="shelter"]` |
 | Forests | `nwr["landuse"="forest"]`, `nwr["natural"="wood"]` (multipolygons!) |
 | Peaks (labels) | `node["natural"="peak"]` |
-
-Exclude `aerialway=goods`, `zip_line`, `station` from the lift layer (stations are
-used for markers only).
 
 Query template (bbox order for Overpass is `south,west,north,east`):
 
 ```
 [out:json][timeout:60];
 (
-  way["aerialway"]({{s}},{{w}},{{n}},{{e}});
-  way["piste:type"]({{s}},{{w}},{{n}},{{e}});
-  relation["piste:type"]({{s}},{{w}},{{n}},{{e}});
   nwr["tourism"~"^(alpine_hut|wilderness_hut)$"]({{s}},{{w}},{{n}},{{e}});
   nwr["amenity"~"^(restaurant|cafe|bar|pub|shelter)$"]({{s}},{{w}},{{n}},{{e}});
+  node["natural"="peak"]({{s}},{{w}},{{n}},{{e}});
 );
 out geom;
 ```
@@ -141,10 +140,51 @@ Default region at z15 ≈ 9 × 14 tiles (~3.3 m/px at 47° N) → ~2300 × 3500 
 Coverage is a property of each provider configuration (a bbox polygon / envelope); the
 domain decides via `TextureProviderSelection` which provider covers the region.
 
+## 4. OpenSkiData (ski areas, lifts, runs) — M3/M4
+
+Daily build of OSM winter-sports data clustered into ski areas and merged with Skimap.org
+([openskidata.org](https://openskidata.org), data behind OpenSkiMap.org). See
+[ADR-0008](adr/0008-openskidata-import.md).
+
+| Property | Value |
+|----------|-------|
+| Files | `https://tiles.openskimap.org/geojson/ski_areas.geojson` (≈ 21 MB), `…/lifts.geojson` (≈ 122 MB), `…/runs.geojson` (≈ 880 MB); served compressed |
+| Build info | `https://tiles.openskimap.org/metadata.json` – build time, OSM timestamp, counts, file sizes. Check before downloading. |
+| Schema | npm package [`openskidata-format`](https://www.npmjs.com/package/openskidata-format) (types only; may be used in the adapter) |
+| Licence | ODbL 1.0 |
+| Attribution | “© OpenStreetMap contributors, OpenSkiMap.org / OpenSkiData, Skimap.org” |
+| Terms | Automated download **at most once per day**. Direct use of the vector tiles is **not** permitted. Formats are not stable → validate with zod. |
+
+**Relevant ski-area properties:** `id` (content hash, unstable), `name`, `status`
+(`operating`, …), `activities`, `places[]` (`iso3166_1Alpha2`, `localized.en.{country,region,locality}`),
+`sources[]` (`{type: 'openstreetmap', id: 'relation/6940815'}`, `{type: 'skimap.org', id: 2700}`),
+`viewportHint` (`center`, `bearing`, `rotatedWidthMeters`, `rotatedHeightMeters`), `statistics`.
+Geometry is a Point (~74 %), Polygon or MultiPolygon – **not** a usable extent.
+
+**Lifts/runs** carry `properties.skiAreas[]` (embedded ski-area features with `properties.id`),
+which is how the import computes each area's extent.
+
+**Import pipeline** (`SkiDataImportService`):
+1. Fetch `metadata.json`; skip if the build was already imported.
+2. Stream `ski_areas.geojson`; keep named, `operating` areas in the configured European country
+   list (`SKI_CATALOG_COUNTRIES`, default: AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR
+   HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA VA XK).
+3. Stream `lifts.geojson` and `runs.geojson`; for every feature referencing a kept area, extend
+   that area's extent/anchor and append the feature to its per-area feature list (M4).
+4. Compute `region` with `deriveRegionBox`; assign stable IDs; write catalog + per-area files
+   atomically via `BlobCache`; swap the in-memory index.
+
+Measured on the build of 2026-12-10: ≈ 3 460 named European ski areas, ≈ 3 100 operating,
+≈ 2 740 operating with downhill; 13 exceed 400 km² (e.g. Dolomiti Superski ≈ 6 400 km²,
+Ski amadé, Les 3 Vallées, Portes du Soleil) and are shown as an excerpt.
+
 ## Default Region
 
 Derived from OSM aerialway extents (Damüls, Mellau, Faschina; lifts span
-lat 47.266–47.348, lon 9.855–9.910) plus margin.
+lat 47.268–47.347, lon 9.855–9.908, verified with OpenSkiData lifts) plus ≥ 1.4 km margin.
+The OSM `site=piste` relation 6940815 extends further east (to lon 9.956) through members
+without lifts; these are intentionally not covered. From M3 on, this region is the ski area
+`osm-relation-6940815` and its bbox comes from `deriveRegionBox`.
 
 ```ts
 export const DAMUELS_MELLAU = {

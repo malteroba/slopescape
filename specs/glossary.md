@@ -15,7 +15,10 @@
 | **Local projection / ENU** | Local East-North-Up metric coordinate frame centred on the region. |
 | **NoData** | Grid cells without valid elevation. |
 | **Overpass API** | Read-only query API for OpenStreetMap data. |
+| **OpenSkiData** | Daily open dataset (ODbL) of ski areas, lifts and runs derived from OSM and Skimap.org; source of the search catalog. |
+| **Excerpt** | Region clipped to `RegionLimits` because the ski area is larger than allowed. |
 | **Overview** | Down-sampled resolution level inside a COG. |
 | **Piste** | Ski run; OSM `piste:type`, difficulty in `piste:difficulty`. |
 | **Region** | Named bbox (e.g. Damüls-Mellau). |
+| **Ski area** | Resort as defined by OpenSkiData (clustered lifts and runs); has a stable ID such as `osm-relation-6940815`. |
 | **Vertical exaggeration** | Factor applied to elevations for visual emphasis. |

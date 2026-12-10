@@ -62,12 +62,12 @@ adapters  ──▶  application (ports/in, ports/out, services)  ──▶  dom
 - `application/` depends only on `domain/` and port **interfaces**. Use cases implement `ports/in`
   interfaces; they receive `ports/out` implementations via constructor.
 - `adapters/` implement ports and map between external formats (HTTP, GeoTIFF, Overpass JSON,
-  Three.js objects, DOM) and domain types. No business rules in adapters.
+  OpenSkiData GeoJSON, Three.js objects, DOM) and domain types. No business rules in adapters.
 - Only `main.ts` (composition root) instantiates concrete adapters. No DI container, no singletons.
 - `packages/contracts` contains wire-format types and codecs only. Never share domain types
   between apps via contracts; map DTO ⇄ domain in adapters.
 - Frontend domain produces plain typed arrays (`Float32Array`, `Uint32Array`); only
-  `adapters/out/three/` imports `three`, only `adapters/in/map2d/leaflet/` imports `leaflet`.
+  `adapters/out/three/` imports `three`. There is no 2D map library (ADR-0007).
 
 If a change seems to require breaking these rules, stop and ask.
 
@@ -96,15 +96,18 @@ If a change seems to require breaking these rules, stop and ask.
 ## Data Sources & Etiquette
 
 - Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/` (public COG, range requests).
-- Overpass API: respect usage policy (≤ 2 parallel requests, cache, descriptive `User-Agent`
-  `SkiMap/<version> (+repo url)`).
+- Overpass API (huts, forests, peaks only): respect usage policy (≤ 2 parallel requests, cache,
+  descriptive `User-Agent` `SkiMap/<version> (+repo url)`); retry 502/504 with backoff, then mirrors.
+- OpenSkiData (ski-area catalog, lifts, runs): download at most once per day, check
+  `metadata.json` first, stream-parse (files up to ~900 MB), validate with zod, never use
+  `tiles.openskimap.org` vector tiles. Ski-area IDs must be the stable source-derived IDs.
 - Tile servers (OSM, OpenTopoMap): low volume only, always cache, always send `User-Agent`.
 - Every data source in use must have its attribution displayed in the UI (`FR-ATTR-001`).
 - Do not add proprietary or key-based data sources (Google, Mapbox, …) without explicit approval.
 
 ## Dependencies
 
-- Prefer the existing stack (Fastify, geotiff, zod, three, leaflet, vite, vitest). Ask before adding
+- Prefer the existing stack (Fastify, geotiff, zod, three, vite, vitest, stream-json). Ask before adding
   new runtime dependencies; never add a dependency to `domain/`.
 - Use `npm install <pkg> -w <workspace>`; do not hand-edit lockfiles.
 

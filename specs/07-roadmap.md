@@ -36,17 +36,32 @@
   provider fallback by coverage, overlay compositing, caching, attribution.
 - Texture modes: Aerial, Aerial + pistes, Slope angle, Elevation; vertical exaggeration slider; WASD fly controls.
 
-## M3 – Region Selection on 2D Map `planned`
+## M3 – Ski-Area Search `planned`
 
-- 2D map view with **Leaflet** (ADR-0006) and a rectangle selection tool.
-- Shows region limits live (area, red when too large).
-- Predefined regions list from `/regions`.
-- Selected region is encoded in the URL (`?bbox=...`) for sharing.
-- `LeafletRegionPicker` inbound adapter replaces `HardcodedRegionSelector` in `main.ts` – no domain/application changes.
+See [ADR-0007](adr/0007-ski-area-search-replaces-2d-map.md) and [ADR-0008](adr/0008-openskidata-import.md).
+
+- Backend: `SkiDataSource` port + `OpenSkiDataGeoJsonSource` (streaming), `SkiDataImportService`
+  (Europe filter, extent/anchor, `deriveRegionBox`, stable IDs), `SkiAreaCatalog` port +
+  `BlobCacheSkiAreaCatalog`, `SkiAreaSearchService` (`normalizeSearchText`, `rankSkiAreas`),
+  `DailyImportScheduler` + `npm run import:skidata -w apps/backend` CLI.
+- Endpoints `GET /ski-areas?q=` and `GET /ski-areas/{id}`; OpenSkiData attribution.
+- Frontend: `SkiAreaSearchBox` (DOM autocomplete, keyboard navigation, debounced),
+  `UrlRegionSelector` (`?skiArea=` deep link, `?bbox=` for development), "excerpt" hint.
+- Both call the unchanged `SelectRegionUseCase` – no change to terrain/rendering code.
+
+**Acceptance criteria**
+1. Typing "damul" suggests "Skigebiet Damüls-Mellau-Faschina (Vorarlberg, Austria)" within 100 ms.
+2. Selecting it renders the terrain; the URL contains `?skiArea=osm-relation-6940815`.
+3. Reloading that URL opens the same ski area.
+4. Selecting "Dolomiti Superski" shows a 400 km² excerpt and the excerpt hint.
+5. A failed import (e.g. invalid upstream JSON) keeps the previous catalog and logs an error.
+6. Tests run against small recorded OpenSkiData fixtures, no network.
 
 ## M4 – Lifts, Pistes, Huts `planned`
 
-- `OverpassMapFeatureSource`, `/features` endpoint, OSM attribution.
+- Lifts & pistes from the OpenSkiData import (per-ski-area feature files; for `?bbox=` regions
+  filtered by bbox); huts/gastronomy via `OverpassMapFeatureSource` (retry/backoff/mirrors);
+  `/features` endpoint; OSM + OpenSkiData attribution.
 - 3D lift lines with stations and labels; pistes coloured by difficulty; hut markers.
 - Layer toggles; click/hover shows feature info.
 

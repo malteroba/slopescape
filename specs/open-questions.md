@@ -6,10 +6,11 @@ into the relevant spec (and an ADR if architectural) and mark the question as re
 ## Q1 ~~Texture provider~~ → resolved (R10) {#q1-texture-provider}
 Options are documented in [05-data-sources.md §3](05-data-sources.md).
 
-## Q2 ~~2D map library~~ → resolved (R9)
+## Q2 ~~2D map library~~ → resolved (R9, superseded by R11: no 2D map)
 
 ## Q3 Deployment target [later]
 Local only, Docker, or a hosted service? Influences cache storage and rate limiting.
+Note: distributing the derived OpenSkiData catalog publicly triggers ODbL share-alike.
 
 ## Q4 Missing GLO-30 tiles [later]
 Fall back to GLO-90 automatically, or fail with an error? (Not relevant for Austria.)
@@ -29,5 +30,9 @@ Low-poly instanced meshes vs. billboards/impostors; target tree count.
 | R6 | Caching? | File-system cache on disk. |
 | R7 | Tests? | Vitest only. |
 | R8 | Documentation language? | English. |
-| R9 | 2D map library? | Leaflet, isolated in one inbound adapter (ADR-0006). |
+| R9 | 2D map library? | ~~Leaflet (ADR-0006)~~ – superseded by R11. |
 | R10 | Textures in M2? | Default `basemap-ortho` (inside Austria) else `s2cloudless-2016`, optional `opensnowmap` overlay; generated `slope` and `hypsometric`. |
+| R11 | How does the user pick a region? | Ski-area search by name; no 2D map (ADR-0007). |
+| R12 | Search scope? | European ski areas only (configurable country list). |
+| R13 | Ski areas larger than the region limit? | Clip to max area centred on the lift centroid; UI shows "excerpt" hint. |
+| R14 | Source of catalog, lifts and pistes? | OpenSkiData daily import (ADR-0008); Overpass only for huts/forests/peaks. |

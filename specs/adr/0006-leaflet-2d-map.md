@@ -1,6 +1,6 @@
 # ADR-0006: Leaflet for the 2D Map, behind a Port
 
-- **Status:** accepted
+- **Status:** superseded by [ADR-0007](0007-ski-area-search-replaces-2d-map.md)
 - **Date:** 2026-12-10
 
 ## Context

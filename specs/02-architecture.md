@@ -10,8 +10,9 @@
 │                    ▲            │                        │        │                       │                 │
 │                    └── ports ◀──┘ (HTTP terrain client)  │        │   ports ◀─────────────┘                 │
 └──────────────────────────────────────────────────────────┘        │   ├─ Copernicus COG adapter ──▶ AWS S3  │
-                                                                    │   ├─ Overpass adapter ─────▶ OSM        │
-                                                                    │   └─ File cache adapter ──▶ .cache/     │
+│   ├─ OpenSkiData import ──▶ openskimap  │
+│   ├─ Overpass adapter ─────▶ OSM        │
+│   └─ File cache adapter ──▶ .cache/     │
                                                                     └─────────────────────────────────────────┘
 ```
 
@@ -45,7 +46,8 @@ skimap/
 │   │       │   └── services/      # use case implementations
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation
-│   │       │   └── out/           # copernicus/, overpass/, cache/
+│   │       │   ├── in/scheduler/  # daily OpenSkiData import trigger
+│   │       │   └── out/           # copernicus/, openskidata/, overpass/, cache/
 │   │       ├── config/            # env parsing
 │   │       └── main.ts            # composition root (wires adapters to ports)
 │   └── frontend/
@@ -58,8 +60,8 @@ skimap/
 │           ├── adapters/
 │           │   ├── in/
 │           │   │   ├── ui/        # DOM controls (reset view, toggles)
-│           │   │   ├── region/    # hard-coded region selector (M1)
-│           │   │   └── map2d/leaflet/  # 2D map region picker (M3)
+│           │   │   ├── region/    # hard-coded region selector (M1), URL param reader
+│           │   │   └── search/    # ski-area search box (M3)
 │           │   └── out/           # http/ (terrain/texture client), three/ (renderer), dom/ (attribution)
 │           └── main.ts            # composition root
 ```
@@ -90,9 +92,13 @@ skimap/
 |------|------|----------------|------------|
 | `GetTerrainUseCase` | in | Return an `ElevationGrid` for a `BoundingBox` and options | `TerrainService` (via HTTP route `GET /api/v1/terrain`) |
 | `GetRegionsUseCase` | in | List predefined regions | `RegionService` |
+| `SearchSkiAreasUseCase` | in | Search the ski-area catalog by name; get a ski area by stable ID | M3: `SkiAreaSearchService` |
+| `ImportSkiDataUseCase` | in | Rebuild catalog and per-area lifts/runs from OpenSkiData | M3: `SkiDataImportService`; called by `DailyImportScheduler` and a CLI script |
 | `GetMapFeaturesUseCase` | in | Return lifts/pistes/huts/forests for a bbox | M4 |
 | `ElevationTileSource` | out | Read elevation samples of a DEM tile for a window | `CopernicusCogTileSource` (geotiff.js, HTTP range requests) |
-| `MapFeatureSource` | out | Query OSM features in a bbox | M4: `OverpassMapFeatureSource` |
+| `SkiDataSource` | out | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
+| `SkiAreaCatalog` | out | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
+| `MapFeatureSource` | out | Query OSM features (huts, forests) in a bbox | M4: `OverpassMapFeatureSource` (retry, backoff, mirrors) |
 | `GetTextureUseCase` | in | Return a map texture image exactly covering a bbox | M2: `TextureService` |
 | `TextureSource` | out | Deliver raster imagery for a bbox at a resolution | M2: `XyzTileTextureSource` (configurable per provider) |
 | `BlobCache` | out | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |
@@ -103,10 +109,10 @@ skimap/
 
 | Port | Kind | Responsibility | Adapter(s) |
 |------|------|----------------|------------|
-| `SelectRegionUseCase` | in | Validate a selected bbox, load its terrain and show it | implemented by `RegionViewerService`; called by `HardcodedRegionSelector` (M1) → `LeafletRegionPicker` (M3) |
-| `ValidateRegionQuery` | in | Check a bbox against `RegionLimits` (area, size) for live feedback while drawing | `RegionViewerService`; called by `LeafletRegionPicker` |
+| `SelectRegionUseCase` | in | Validate a selected bbox, load its terrain and show it | implemented by `RegionViewerService`; called by `HardcodedRegionSelector` (M1) → `SkiAreaSearchBox` / `UrlRegionSelector` (M3) |
+| `SearchSkiAreasQuery` | in | Search ski areas by name for autocomplete | `SkiAreaSearchService`; called by `SkiAreaSearchBox` |
 | `CameraCommands` | in | Reset view etc. | `RegionViewerService`; called by `DomControls` |
-| `RegionCatalogRepository` | out | List predefined regions | `HttpRegionCatalogRepository` (M3) |
+| `SkiAreaCatalogRepository` | out | Search ski areas / get one by ID | M3: `HttpSkiAreaCatalogRepository` |
 | `TerrainRepository` | out | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | out | Fetch a texture image for a bbox + provider | M2: `HttpTextureRepository` |
 | `SceneRenderer` | out | Display a `TerrainModel`, manage camera | `ThreeSceneRenderer` |
@@ -133,6 +139,7 @@ skimap/
 | Validation | zod |
 | Frontend build | Vite |
 | 3D | Three.js (`OrbitControls` / `MapControls`) |
-| 2D map (M3) | Leaflet, isolated in one inbound adapter ([ADR-0006](adr/0006-leaflet-2d-map.md)) |
+| Region selection (M3) | Ski-area search, plain DOM autocomplete; no 2D map library ([ADR-0007](adr/0007-ski-area-search-replaces-2d-map.md)) |
+| Large JSON import | Streaming JSON parser (e.g. `stream-json`), only inside `adapters/out/openskidata` |
 | Tests | Vitest |
 | Lint/format | ESLint (typescript-eslint) + Prettier |

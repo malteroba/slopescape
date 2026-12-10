@@ -45,6 +45,19 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `id: string` (slug, e.g. `damuels-mellau`), `name: string`, `bbox: BoundingBox`
 - Predefined regions come from `RegionCatalog`.
 
+#### `SkiArea` (M3)
+- `id: SkiAreaId` – stable, derived from upstream sources in priority order:
+  OSM relation → OSM way → Skimap.org (`osm-relation-6940815`, `osm-way-123`, `skimap-2700`).
+  OpenSkiData content-hash IDs are **not** used as identity (they change daily).
+- `name`, `countryCode` (ISO 3166-1 alpha-2), `countryName`, `regionName?`, `locality?`
+- `activities: ('downhill' | 'nordic')[]`
+- `extent: BoundingBox` – raw extent of all lifts and runs assigned to the area; fallback:
+  OpenSkiData `viewportHint` rectangle; last resort: geometry point ± 2 km.
+- `anchor: GeoPoint` – centroid of lift coordinates (fallback: extent centre).
+- `region: BoundingBox` – result of `deriveRegionBox` (precomputed at import).
+- `isExcerpt: boolean` – true if `region` was clipped by `RegionLimits`.
+- `statistics?`: lift count, run length, min/max elevation (display only).
+
 #### Map features (M4+)
 - `Lift`: `osmId`, `name?`, `aerialwayType` (`chair_lift`, `gondola`, `drag_lift`, `t-bar`, `cable_car`, `platter`, `magic_carpet`, …), `path: GeoPoint[]`, `capacity?`, `occupancy?`
 - `Piste`: `osmId`, `name?`, `difficulty` (`novice|easy|intermediate|advanced|expert|freeride|unknown`), `pisteType` (`downhill|nordic|…`), `path: GeoPoint[]`
@@ -52,6 +65,14 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `ForestArea`: `osmId`, `outer: GeoPoint[]`, `holes: GeoPoint[][]`, `leafType?`
 
 ### Domain Services (pure functions)
+- `deriveRegionBox(extent, anchor, limits, marginM = 1000): { bbox, isExcerpt }` –
+  expand `extent` by `marginM` on all sides; if the result exceeds `limits.maxAreaKm2`, return
+  the largest box of the same aspect ratio (capped to 2:1) within the limit, centred on `anchor`.
+- `normalizeSearchText(s)` – lower case, strip diacritics (`Damüls` → `damuls`), collapse
+  punctuation/whitespace.
+- `rankSkiAreas(query, areas, limit)` – score: exact > prefix > word-prefix > substring >
+  fuzzy (Damerau-Levenshtein ≤ 1 for queries ≥ 4 chars, ≤ 2 for ≥ 8); tie-break: downhill
+  before nordic-only, then larger lift count.
 - `resampleGrid(source: ElevationGrid, target: GridSpec): ElevationGrid` – bilinear.
 - `mosaic(tiles: TileWindow[], target: GridSpec): ElevationGrid` – merge tile windows into one grid.
 - `fillNoData(values, width, height, noDataValue, strategy)`.

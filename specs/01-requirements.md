@@ -10,9 +10,22 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 |----|-------------|----|
 | FR-REGION-001 | The system MUST render only the terrain inside a given geographic bounding box (WGS84 lon/lat). | M1 |
 | FR-REGION-002 | In M1 the bounding box MUST be provided by a hard-coded region definition (default: Damüls-Mellau). | M1 |
-| FR-REGION-003 | The region source MUST be abstracted behind a port so a map-based selection can replace the hard-coded one without changing domain/application code. | M1 |
-| FR-REGION-004 | The user SHOULD be able to select a rectangular region on an interactive 2D map (OSM-based). | M3 |
+| FR-REGION-003 | The region source MUST be abstracted behind a port so another selection mechanism (ski-area search) can replace the hard-coded one without changing domain/application code. | M1 |
+| ~~FR-REGION-004~~ | ~~The user SHOULD be able to select a rectangular region on an interactive 2D map (OSM-based).~~ Withdrawn, replaced by FR-SEARCH-* ([ADR-0007](adr/0007-ski-area-search-replaces-2d-map.md)). | – |
 | FR-REGION-005 | The system MUST reject regions that exceed the maximum allowed area (see NFR-PERF-003) with a clear error message. | M1 |
+
+### Ski-Area Search
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-SEARCH-001 | The user MUST be able to search ski areas by name (case-, accent- and typo-tolerant, prefix matches first) and get suggestions while typing. | M3 |
+| FR-SEARCH-002 | The catalog MUST contain only European ski areas (configurable ISO 3166-1 country list) that are named and `operating`; downhill areas are ranked before nordic-only ones. | M3 |
+| FR-SEARCH-003 | Each result MUST show name, country and region/locality. | M3 |
+| FR-SEARCH-004 | Selecting a result MUST load and render its region; the region bbox is the extent of the ski area's lifts and runs plus a margin (default 1 km). | M3 |
+| FR-SEARCH-005 | If the derived bbox exceeds `RegionLimits`, it MUST be clipped to the maximum area centred on the lift centroid, and the UI MUST show that only an excerpt is displayed. | M3 |
+| FR-SEARCH-006 | The selected ski area MUST be reflected in the URL (`?skiArea=<stableId>`) so a link opens it directly. | M3 |
+| FR-SEARCH-007 | Ski-area IDs MUST be stable across catalog rebuilds (derived from OSM / Skimap.org source IDs). | M3 |
+| FR-SEARCH-008 | The catalog MUST be refreshed by an import job at most once per day; a failed import MUST keep the previous catalog. | M3 |
 
 ### Terrain
 
@@ -52,7 +65,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 
 | ID | Requirement | MS |
 |----|-------------|----|
-| FR-FEAT-001 | The backend SHOULD fetch OSM features for the region via the Overpass API: aerialways (lifts), pistes, huts/restaurants, forests. | M4 |
+| FR-FEAT-001 | The backend SHOULD provide map features for the region: lifts and pistes from the OpenSkiData import ([ADR-0008](adr/0008-openskidata-import.md)); huts/restaurants and forests from OSM via the Overpass API. | M4 |
 | FR-FEAT-002 | Lifts SHOULD be rendered as 3D lines/cables draped to the terrain with station markers and labels (name, type). | M4 |
 | FR-FEAT-003 | Pistes SHOULD be rendered as terrain-following lines coloured by difficulty (`piste:difficulty`). | M4 |
 | FR-FEAT-004 | Huts/restaurants SHOULD be rendered as markers with labels. | M4 |
@@ -63,7 +76,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 
 | ID | Requirement | MS |
 |----|-------------|----|
-| FR-ATTR-001 | The UI MUST permanently display attributions for all data sources in use (Copernicus, OSM, texture provider). | M1 |
+| FR-ATTR-001 | The UI MUST permanently display attributions for all data sources in use (Copernicus, OSM, OpenSkiData, texture provider). | M1 |
 
 ## Non-Functional Requirements
 
@@ -77,6 +90,8 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | NFR-PERF-003 | The maximum region area MUST be configurable; default 400 km². Max grid size default 1024 × 1024 samples. |
 | NFR-CACHE-001 | The backend MUST cache downloaded DEM tiles and OSM responses on disk (configurable directory, default `.cache/`). |
 | NFR-CACHE-002 | Cache entries for OSM data SHOULD expire (default TTL 7 days); DEM tiles do not expire. |
+| NFR-RESIL-001 | Calls to external services (Overpass, OpenSkiData, tile servers) MUST use timeouts and retry transient failures (HTTP 429/502/503/504, network errors) with exponential backoff and jitter; Overpass MUST support a configurable list of mirror endpoints tried in order. |
+| NFR-PERF-004 | Ski-area search SHOULD respond in < 100 ms (served from the in-memory catalog, no external calls). |
 | NFR-DATA-001 | Only free/open data sources may be used; their licences and usage policies MUST be respected (rate limits, User-Agent, attribution). |
 | NFR-TEST-001 | Domain and application layers MUST be unit tested with Vitest; adapters SHOULD have integration tests with recorded fixtures (no network in CI). |
 | NFR-CFG-001 | Configuration (ports, cache dir, data source URLs, limits) MUST come from environment variables with documented defaults. |

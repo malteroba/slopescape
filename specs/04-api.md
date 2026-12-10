@@ -18,6 +18,8 @@ RFC 9457 `application/problem+json`:
 | `InvalidBoundingBoxError` / schema validation | 400 | `invalid-bbox` |
 | `RegionTooLargeError` | 422 | `region-too-large` |
 | `RegionNotFoundError` | 404 | `region-not-found` |
+| `SkiAreaNotFoundError` | 404 | `ski-area-not-found` |
+| `CatalogNotReadyError` (no import yet) | 503 | `catalog-not-ready` |
 | `ElevationDataUnavailableError` | 502 | `elevation-unavailable` |
 | unexpected | 500 | `internal` |
 
@@ -29,6 +31,36 @@ Predefined regions.
 [{ "id": "damuels-mellau", "name": "Damüls-Mellau",
    "bbox": { "minLon": 9.835, "minLat": 47.255, "maxLon": 9.935, "maxLat": 47.36 } }]
 ```
+
+## `GET /api/v1/ski-areas` (M3)
+
+Search the ski-area catalog (Europe only).
+
+| Query param | Type | Required | Description |
+|-------------|------|----------|-------------|
+| `q` | string, 2–100 chars | yes | Search text |
+| `limit` | int 1–50 | no | Default 10 |
+
+Response `200` (`Cache-Control: public, max-age=3600`):
+
+```ts
+interface SkiAreaSummaryDto {
+  id: string;                 // stable, e.g. "osm-relation-6940815"
+  name: string;               // "Damüls Mellau Faschina"
+  countryCode: string;        // "AT"
+  country: string;            // "Austria"
+  region?: string;            // "Vorarlberg"
+  locality?: string;          // "Damüls"
+  activities: ('downhill' | 'nordic')[];
+  bbox: { minLon: number; minLat: number; maxLon: number; maxLat: number }; // render region
+  isExcerpt: boolean;         // region clipped to RegionLimits
+}
+interface SkiAreaSearchResultDto { items: SkiAreaSummaryDto[]; catalogVersion: string }
+```
+
+## `GET /api/v1/ski-areas/{id}` (M3)
+
+Returns one `SkiAreaSummaryDto` (used for `?skiArea=` deep links). `404 ski-area-not-found`.
 
 ## `GET /api/v1/terrain`
 
@@ -73,7 +105,8 @@ Unknown versions MUST be rejected by the decoder.
 
 ## `GET /api/v1/features` (M4)
 
-Query: `bbox`, `layers=lifts,pistes,pois,forests` (comma list).
+Query: `bbox`, `layers=lifts,pistes,pois,forests` (comma list), optional `skiArea=<id>`
+(lifts/pistes are taken from the OpenSkiData import, pois/forests from Overpass).
 Response: GeoJSON `FeatureCollection` (`application/geo+json`), properties normalised:
 
 ```ts
