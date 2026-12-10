@@ -1,0 +1,80 @@
+# Requirements
+
+Milestone in brackets indicates when a requirement is first expected to be met.
+
+## Functional Requirements
+
+### Region
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-REGION-001 | The system MUST render only the terrain inside a given geographic bounding box (WGS84 lon/lat). | M1 |
+| FR-REGION-002 | In M1 the bounding box MUST be provided by a hard-coded region definition (default: Damüls-Mellau). | M1 |
+| FR-REGION-003 | The region source MUST be abstracted behind a port so a map-based selection can replace the hard-coded one without changing domain/application code. | M1 |
+| FR-REGION-004 | The user SHOULD be able to select a rectangular region on an interactive 2D map (OSM-based). | M3 |
+| FR-REGION-005 | The system MUST reject regions that exceed the maximum allowed area (see NFR-PERF-003) with a clear error message. | M1 |
+
+### Terrain
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-TERRAIN-001 | The backend MUST fetch elevation data from Copernicus GLO-30 DEM. | M1 |
+| FR-TERRAIN-002 | The backend MUST clip the DEM to the requested bounding box and return an elevation grid in the binary terrain format ([04-api.md](04-api.md)). | M1 |
+| FR-TERRAIN-003 | The backend MUST be able to merge multiple DEM tiles when a bounding box crosses 1° tile borders. | M1 |
+| FR-TERRAIN-004 | The backend MUST support optional down-sampling to a maximum grid size per axis. | M1 |
+| FR-TERRAIN-005 | NoData cells (e.g. ocean / missing tiles) MUST be handled deterministically (filled with 0 m or nearest valid neighbour, documented in metadata). | M1 |
+| FR-TERRAIN-006 | The frontend MUST render the grid as a 3D mesh with realistic horizontal-to-vertical proportions (metres), with a configurable vertical exaggeration (default 1.0). | M1 |
+| FR-TERRAIN-007 | In M1 the terrain MUST be coloured by elevation (hypsometric tinting) and lit with a directional "sun" light. | M1 |
+
+### Camera / Interaction
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-CAM-001 | The user MUST be able to rotate (orbit) the model with the mouse/touch. | M1 |
+| FR-CAM-002 | The user MUST be able to zoom (mouse wheel / pinch). | M1 |
+| FR-CAM-003 | The user MUST be able to pan/move the camera target (right mouse / two-finger drag). | M1 |
+| FR-CAM-004 | The camera SHOULD be prevented from going below the terrain surface. | M1 |
+| FR-CAM-005 | The user SHOULD be able to move the camera with keyboard (WASD / arrow keys, Q/E for up/down). | M2 |
+| FR-CAM-006 | A "reset view" action MUST restore the initial camera position. | M1 |
+
+### Map Texture
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-TEX-001 | The system SHOULD drape a 2D map raster (e.g. OSM-based or topographic) over the terrain as a texture. | M2 |
+| FR-TEX-002 | The user SHOULD be able to toggle between hypsometric colouring and map texture. | M2 |
+| FR-TEX-003 | Required attributions of texture sources MUST be visible in the UI. | M2 |
+
+### Map Features
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-FEAT-001 | The backend SHOULD fetch OSM features for the region via the Overpass API: aerialways (lifts), pistes, huts/restaurants, forests. | M4 |
+| FR-FEAT-002 | Lifts SHOULD be rendered as 3D lines/cables draped to the terrain with station markers and labels (name, type). | M4 |
+| FR-FEAT-003 | Pistes SHOULD be rendered as terrain-following lines coloured by difficulty (`piste:difficulty`). | M4 |
+| FR-FEAT-004 | Huts/restaurants SHOULD be rendered as markers with labels. | M4 |
+| FR-FEAT-005 | Forest areas SHOULD be rendered with instanced tree meshes (density configurable). | M5 |
+| FR-FEAT-006 | Each feature layer SHOULD be individually toggleable. | M4 |
+
+### Attribution
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-ATTR-001 | The UI MUST permanently display attributions for all data sources in use (Copernicus, OSM, texture provider). | M1 |
+
+## Non-Functional Requirements
+
+| ID | Requirement |
+|----|-------------|
+| NFR-ARCH-001 | Backend and frontend MUST each follow hexagonal architecture (see [02-architecture.md](02-architecture.md)). |
+| NFR-ARCH-002 | Domain code MUST NOT import frameworks or I/O libraries (Fastify, Three.js, geotiff, fetch, fs, DOM). |
+| NFR-LANG-001 | All code MUST be TypeScript with `strict: true`. |
+| NFR-PERF-001 | For the default region, the terrain request (warm cache) SHOULD respond in < 500 ms; cold cache < 10 s. |
+| NFR-PERF-002 | The scene SHOULD render at ≥ 50 FPS on a mid-range laptop (integrated GPU) for the default region. |
+| NFR-PERF-003 | The maximum region area MUST be configurable; default 400 km². Max grid size default 1024 × 1024 samples. |
+| NFR-CACHE-001 | The backend MUST cache downloaded DEM tiles and OSM responses on disk (configurable directory, default `.cache/`). |
+| NFR-CACHE-002 | Cache entries for OSM data SHOULD expire (default TTL 7 days); DEM tiles do not expire. |
+| NFR-DATA-001 | Only free/open data sources may be used; their licences and usage policies MUST be respected (rate limits, User-Agent, attribution). |
+| NFR-TEST-001 | Domain and application layers MUST be unit tested with Vitest; adapters SHOULD have integration tests with recorded fixtures (no network in CI). |
+| NFR-CFG-001 | Configuration (ports, cache dir, data source URLs, limits) MUST come from environment variables with documented defaults. |
+| NFR-BROWSER-001 | The frontend MUST support current Chrome, Firefox, Safari, Edge with WebGL2. |

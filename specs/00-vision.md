@@ -1,0 +1,45 @@
+# Vision
+
+## Problem
+
+Ski resort maps are mostly static 2D panoramas. They are hard to relate to the
+real topography, and they are not interactive.
+
+## Vision
+
+SkiMap is a web application that renders an interactive **3D model of a real ski
+area** from **free and open data** only. Users can rotate, zoom and move the
+camera freely. The model gets richer over time: map textures, lifts, pistes,
+forests and huts.
+
+## Goals
+
+1. Render a 3D terrain of a geographic region from Copernicus GLO-30 DEM data.
+2. Render only a **defined region** (bounding box) for good performance.
+3. Interactive camera: rotate, zoom, pan/move.
+4. Use only publicly accessible, freely licensed data (Copernicus DEM, OpenStreetMap, …).
+5. Clean, testable code base following **hexagonal architecture** so that data
+   sources, renderers and region selection can be swapped independently.
+
+## Non-Goals (for now)
+
+- Global/streaming terrain (no tiled LOD planet rendering like Cesium).
+- User accounts, persistence of user data.
+- Mobile-native apps (the web app should still work on modern mobile browsers).
+- Real-time data (lift status, snow conditions, weather).
+- Commercial/proprietary data sources (Google, Mapbox paid tiers, etc.).
+
+## Initial Target Region
+
+**Damüls-Mellau** (Vorarlberg, Austria) – hard-coded bounding box in the first
+iteration (see [05-data-sources.md](05-data-sources.md#default-region)).
+
+## Expansion Stages (overview)
+
+See [07-roadmap.md](07-roadmap.md) for details.
+
+1. **M1** – Hard-coded region, DEM terrain, orbit camera.
+2. **M2** – 2D map texture draped on the terrain.
+3. **M3** – Region selection on an interactive 2D map.
+4. **M4** – OSM features in 3D: lifts, pistes, huts.
+5. **M5** – Forests / trees as instanced 3D objects.

@@ -1,0 +1,94 @@
+# API Contract
+
+Base path: `/api/v1`. All endpoints are `GET`, read-only and cacheable.
+DTO types and the binary codec live in `packages/contracts` and are the single
+source for both apps.
+
+## Errors
+
+RFC 9457 `application/problem+json`:
+
+```json
+{ "type": "https://skimap.local/problems/region-too-large", "title": "Region too large",
+  "status": 422, "detail": "Region area 812 km² exceeds limit of 400 km²." }
+```
+
+| Domain error | HTTP | type suffix |
+|--------------|------|-------------|
+| `InvalidBoundingBoxError` / schema validation | 400 | `invalid-bbox` |
+| `RegionTooLargeError` | 422 | `region-too-large` |
+| `RegionNotFoundError` | 404 | `region-not-found` |
+| `ElevationDataUnavailableError` | 502 | `elevation-unavailable` |
+| unexpected | 500 | `internal` |
+
+## `GET /api/v1/regions`
+
+Predefined regions.
+
+```json
+[{ "id": "damuels-mellau", "name": "Damüls-Mellau",
+   "bbox": { "minLon": 9.835, "minLat": 47.255, "maxLon": 9.935, "maxLat": 47.36 } }]
+```
+
+## `GET /api/v1/terrain`
+
+| Query param | Type | Required | Description |
+|-------------|------|----------|-------------|
+| `bbox` | `minLon,minLat,maxLon,maxLat` | yes | WGS84 degrees |
+| `maxSize` | int 16–1024 | no | Max samples per axis (default: native resolution capped by `RegionLimits.maxGridSize`) |
+
+Response: `200`, `Content-Type: application/vnd.skimap.terrain`,
+`Cache-Control: public, max-age=86400`, optional `ETag`.
+
+### Binary terrain format v1 (little-endian)
+
+| Offset | Size | Type | Content |
+|--------|------|------|---------|
+| 0 | 4 | ASCII | Magic `SKTR` |
+| 4 | 2 | uint16 | Format version = `1` |
+| 6 | 2 | uint16 | Reserved = `0` |
+| 8 | 4 | uint32 | `H` = byte length of JSON header |
+| 12 | H | UTF-8 | JSON header (`TerrainHeaderDto`) |
+| 12+H | P | – | Zero padding so that the data offset is a multiple of 4 |
+| 12+H+P | 4·w·h | float32[] | Elevations, row-major, row 0 = north, col 0 = west, metres |
+
+```ts
+interface TerrainHeaderDto {
+  bbox: { minLon: number; minLat: number; maxLon: number; maxLat: number };
+  width: number;              // samples per row (west→east)
+  height: number;             // rows (north→south)
+  sampleLocation: 'cell-center';
+  minElevation: number;
+  maxElevation: number;
+  verticalDatum: 'EGM2008';
+  noDataFill: 'zero' | 'nearest';
+  source: string;             // e.g. "copernicus-glo30"
+  attribution: string;
+}
+```
+
+`packages/contracts` exports `encodeTerrain(header, values): ArrayBuffer` and
+`decodeTerrain(buf: ArrayBuffer): { header, values: Float32Array }` with round-trip tests.
+Unknown versions MUST be rejected by the decoder.
+
+## `GET /api/v1/features` (M4)
+
+Query: `bbox`, `layers=lifts,pistes,pois,forests` (comma list).
+Response: GeoJSON `FeatureCollection` (`application/geo+json`), properties normalised:
+
+```ts
+type FeatureProps =
+  | { layer: 'lift'; osmId: string; name?: string; aerialway: string }
+  | { layer: 'piste'; osmId: string; name?: string; difficulty: string; pisteType: string }
+  | { layer: 'poi'; osmId: string; name?: string; kind: string }
+  | { layer: 'forest'; osmId: string; leafType?: string };
+```
+
+## `GET /api/v1/texture` (M2)
+
+Query: `bbox`, `provider`, `width` (px). Response: `image/webp` or `image/png`,
+equirectangular, exactly covering `bbox` (north up). Header `X-Attribution`.
+
+## `GET /api/v1/attributions`
+
+Returns the list of attribution strings for configured sources (used by the UI).

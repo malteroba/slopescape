@@ -1,0 +1,131 @@
+# Architecture
+
+## Overview
+
+```
+┌──────────────────────── Browser ────────────────────────┐        ┌──────────────── Node.js ────────────────┐
+│ apps/frontend (Vite + TS + Three.js)                     │  HTTP  │ apps/backend (Fastify + TS)             │
+│                                                          │ ─────▶ │                                         │
+│  UI / Three.js adapters ─▶ application ─▶ domain         │        │  HTTP adapter ─▶ application ─▶ domain  │
+│                    ▲            │                        │        │                       │                 │
+│                    └── ports ◀──┘ (HTTP terrain client)  │        │   ports ◀─────────────┘                 │
+└──────────────────────────────────────────────────────────┘        │   ├─ Copernicus COG adapter ──▶ AWS S3  │
+                                                                    │   ├─ Overpass adapter ─────▶ OSM        │
+                                                                    │   └─ File cache adapter ──▶ .cache/     │
+                                                                    └─────────────────────────────────────────┘
+```
+
+The backend fetches, clips, resamples and caches geodata and serves a compact
+binary elevation grid. The frontend only renders. This keeps the browser free of
+GeoTIFF parsing and multi-megabyte tile downloads (see [ADR-0004](adr/0004-server-side-terrain-processing.md)).
+
+## Repository Layout (npm workspaces monorepo)
+
+```
+skimap/
+├── AGENTS.md                      # agent instructions (tool-agnostic)
+├── .github/
+│   ├── copilot-instructions.md
+│   └── instructions/              # path-scoped agent instructions
+├── specs/                         # this documentation
+├── package.json                   # workspaces root, shared scripts
+├── tsconfig.base.json
+├── vitest.workspace.ts
+├── packages/
+│   └── contracts/                 # API contract: DTO types + binary terrain codec (no logic beyond (de)serialisation)
+│       └── src/
+├── apps/
+│   ├── backend/
+│   │   └── src/
+│   │       ├── domain/            # pure model + domain services
+│   │       ├── application/
+│   │       │   ├── ports/
+│   │       │   │   ├── in/        # use case interfaces (driving ports)
+│   │       │   │   └── out/       # repository/gateway interfaces (driven ports)
+│   │       │   └── services/      # use case implementations
+│   │       ├── adapters/
+│   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation
+│   │       │   └── out/           # copernicus/, overpass/, cache/
+│   │       ├── config/            # env parsing
+│   │       └── main.ts            # composition root (wires adapters to ports)
+│   └── frontend/
+│       ├── index.html
+│       └── src/
+│           ├── domain/            # scene-independent model (projection, terrain mesh data, regions)
+│           ├── application/
+│           │   ├── ports/{in,out}/
+│           │   └── services/
+│           ├── adapters/
+│           │   ├── in/ui/         # DOM controls, (later) 2D map region picker
+│           │   └── out/           # http/ (terrain client), three/ (renderer), region/ (hard-coded region)
+│           └── main.ts            # composition root
+```
+
+## Hexagonal Rules (both apps)
+
+1. **Dependency direction:** `adapters → application → domain`. Never the reverse.
+2. **domain/** contains entities, value objects and pure functions.
+   - No imports from `application/`, `adapters/`, frameworks, Node built-ins (`fs`, `http`),
+     browser APIs (DOM, `fetch`, WebGL) or Three.js.
+   - Allowed: TypeScript standard library, other domain modules.
+3. **application/** contains use cases and port interfaces.
+   - Driving ports (`ports/in`) describe what the outside world can ask the app to do.
+   - Driven ports (`ports/out`) describe what the app needs from the outside world.
+   - Use cases depend only on domain and on port *interfaces*.
+4. **adapters/** implement ports and translate between external formats and domain types.
+   - Inbound adapters call driving ports. Outbound adapters implement driven ports.
+   - Adapters MUST NOT contain business rules (e.g. bbox validation lives in domain).
+5. **Composition root** (`main.ts`) is the only place that instantiates concrete adapters.
+   Dependency injection is manual (constructor injection); no DI container.
+6. **contracts package** is shared between frontend and backend for the wire format
+   only. Domain types are *not* shared; each side maps DTOs to its own domain.
+7. Enforce rules via ESLint (`no-restricted-imports` / `eslint-plugin-boundaries`).
+
+## Backend Ports
+
+| Port | Kind | Responsibility | M1 Adapter |
+|------|------|----------------|------------|
+| `GetTerrainUseCase` | in | Return an `ElevationGrid` for a `BoundingBox` and options | `TerrainService` (via HTTP route `GET /api/v1/terrain`) |
+| `GetRegionsUseCase` | in | List predefined regions | `RegionService` |
+| `GetMapFeaturesUseCase` | in | Return lifts/pistes/huts/forests for a bbox | M4 |
+| `ElevationTileSource` | out | Read elevation samples of a DEM tile for a window | `CopernicusCogTileSource` (geotiff.js, HTTP range requests) |
+| `MapFeatureSource` | out | Query OSM features in a bbox | M4: `OverpassMapFeatureSource` |
+| `BlobCache` | out | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |
+| `RegionCatalog` | out | Provide predefined regions | `StaticRegionCatalog` |
+| `Clock` | out | Current time (testable TTL) | `SystemClock` |
+
+## Frontend Ports
+
+| Port | Kind | Responsibility | M1 Adapter |
+|------|------|----------------|------------|
+| `LoadRegionUseCase` | in | Load terrain for the selected region and show it | `RegionViewerService` |
+| `CameraCommands` | in | Reset view etc. | `RegionViewerService` |
+| `RegionProvider` | out | Deliver the region to display | `HardcodedRegionProvider` → M3: `MapRegionPicker` |
+| `TerrainRepository` | out | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
+| `SceneRenderer` | out | Display a `TerrainModel`, manage camera | `ThreeSceneRenderer` |
+| `AttributionView` | out | Display data attributions | `DomAttributionView` |
+
+## Cross-Cutting
+
+- **Configuration:** `apps/backend/src/config` parses `process.env` into a typed,
+  validated config object (zod). Frontend uses Vite `import.meta.env` (`VITE_API_BASE_URL`).
+- **Errors:** domain errors are typed classes (`InvalidBoundingBoxError`,
+  `RegionTooLargeError`, `ElevationDataUnavailableError`). The HTTP adapter maps
+  them to RFC 9457 problem+json responses.
+- **Logging:** Fastify's pino logger, injected into adapters; domain does not log.
+- **Dev setup:** Vite dev server proxies `/api` to the backend.
+
+## Technology
+
+| Concern | Choice |
+|---------|--------|
+| Runtime | Node.js 24 LTS |
+| Language | TypeScript (strict), ESM only |
+| Backend HTTP | Fastify |
+| GeoTIFF reading | `geotiff` (geotiff.js) – supports COG range requests |
+| Validation | zod |
+| Frontend build | Vite |
+| 3D | Three.js (`OrbitControls` / `MapControls`) |
+| 2D map (M3) | MapLibre GL JS or Leaflet (decide in M3, see open questions) |
+| Tests | Vitest |
+| Lint/format | ESLint (typescript-eslint) + Prettier |

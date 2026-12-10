@@ -1,0 +1,84 @@
+# Domain Model
+
+All coordinates are **WGS84** (EPSG:4326) unless stated otherwise.
+Longitude first (`lon, lat`), matching GeoJSON order.
+
+## Backend Domain
+
+### Value Objects
+
+#### `GeoPoint`
+- `lon: number` ∈ [-180, 180], `lat: number` ∈ [-90, 90]
+
+#### `BoundingBox`
+- `minLon, minLat, maxLon, maxLat`
+- Invariants:
+  - `minLon < maxLon`, `minLat < maxLat` (no antimeridian crossing support)
+  - all values within WGS84 ranges
+- Derived: `center(): GeoPoint`, `areaKm2(): number` (spherical approximation),
+  `intersects(other)`, `intersection(other)`.
+- Factory `BoundingBox.create(...)` throws `InvalidBoundingBoxError`.
+
+#### `RegionLimits`
+- `maxAreaKm2` (default 400), `maxGridSize` (default 1024)
+- `assertWithinLimits(bbox)` throws `RegionTooLargeError`.
+
+#### `DemTileId`
+- Identifies a 1° × 1° Copernicus tile by its south-west integer corner (`latFloor`, `lonFloor`).
+- `DemTileId.coveringBox(bbox): DemTileId[]` – all tiles intersecting a bbox.
+- Formatting of tile names/URLs is an **adapter** concern, not domain.
+
+#### `GridSpec`
+- `width`, `height` (sample counts), `bbox`
+- Sample `(col,row)` → `GeoPoint` at cell **centre**; row 0 = north edge, col 0 = west edge.
+
+### Entities / Aggregates
+
+#### `ElevationGrid`
+- `spec: GridSpec`
+- `values: Float32Array` (length `width*height`, row-major, north→south, west→east, metres above EGM2008 geoid)
+- `noDataFill: 'zero' | 'nearest'` – how NoData was filled
+- Derived: `minElevation`, `maxElevation`
+- Invariant: `values.length === width*height`, no NaN after construction.
+
+#### `Region`
+- `id: string` (slug, e.g. `damuels-mellau`), `name: string`, `bbox: BoundingBox`
+- Predefined regions come from `RegionCatalog`.
+
+#### Map features (M4+)
+- `Lift`: `osmId`, `name?`, `aerialwayType` (`chair_lift`, `gondola`, `drag_lift`, `t-bar`, `cable_car`, `platter`, `magic_carpet`, …), `path: GeoPoint[]`, `capacity?`, `occupancy?`
+- `Piste`: `osmId`, `name?`, `difficulty` (`novice|easy|intermediate|advanced|expert|freeride|unknown`), `pisteType` (`downhill|nordic|…`), `path: GeoPoint[]`
+- `PointOfInterest`: `osmId`, `name?`, `kind` (`hut|restaurant|alpine_hut|shelter|parking|…`), `location: GeoPoint`
+- `ForestArea`: `osmId`, `outer: GeoPoint[]`, `holes: GeoPoint[][]`, `leafType?`
+
+### Domain Services (pure functions)
+- `resampleGrid(source: ElevationGrid, target: GridSpec): ElevationGrid` – bilinear.
+- `mosaic(tiles: TileWindow[], target: GridSpec): ElevationGrid` – merge tile windows into one grid.
+- `fillNoData(values, width, height, noDataValue, strategy)`.
+- `computeTargetGridSpec(bbox, nativeResolutionArcSec, limits): GridSpec` – native resolution
+  capped to `maxGridSize` per axis, preserving aspect.
+
+## Frontend Domain
+
+#### `LocalProjection`
+- Built from a bbox centre (`origin: GeoPoint`).
+- `toLocal(p: GeoPoint, elevation): Vec3` → metres in a local ENU tangent plane,
+  mapped to Three.js axes: **x = east, y = up, z = south** (so −z = north, right-handed).
+- Uses an equirectangular approximation (`x = R·Δλ·cos φ₀`, `z = −R·Δφ`), adequate
+  for regions ≤ ~25 km (error < 0.1 %). See [ADR-0005](adr/0005-local-metric-coordinate-system.md).
+
+#### `TerrainModel`
+- Derived from `ElevationGrid` + `LocalProjection` + `verticalExaggeration`.
+- Holds plain arrays (`positions: Float32Array`, `indices: Uint32Array`,
+  `normals?`, `uvs: Float32Array`, `colors: Float32Array`) – **no Three.js types**.
+  The Three.js adapter turns these into `BufferGeometry`.
+- `heightAt(x, z): number` – bilinear lookup in local coordinates (used for camera
+  collision and draping features).
+
+#### `HypsometricPalette`
+- Ordered colour stops by elevation (e.g. valley green → rock grey → snow white).
+- `colorAt(elevation): RGB`.
+
+#### `ViewState`
+- `cameraPosition: Vec3`, `target: Vec3` – initial view computed from terrain bounds
+  (`initialViewFor(terrainModel)`).

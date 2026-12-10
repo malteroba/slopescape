@@ -1,0 +1,26 @@
+# ADR-0004: Server-side Terrain Processing with a Binary Transfer Format
+
+- **Status:** accepted
+- **Date:** 2026-12-10
+
+## Context
+DEM tiles cover 1° × 1° (~3600² Float32 samples, tens of MB). A ski region needs only a
+few hundred samples per axis. GeoTIFF decoding, tile mosaicking and resampling in the browser
+would be slow and duplicate network traffic for every user.
+
+## Decision
+The backend reads, mosaics, clips, resamples and caches DEM data and sends a compact
+binary payload (`SKTR` v1: small JSON header + Float32 grid, see [04-api.md](../04-api.md)).
+The codec is shared through `packages/contracts`.
+
+## Consequences
+- + Default region payload ≈ 360 × 378 × 4 B ≈ 545 kB (≈ 200 kB gzip/brotli).
+- + Browser does only `Float32Array` view creation → instant.
+- + Server-side caching benefits all clients.
+- − Needs a running backend (no pure static hosting).
+
+## Alternatives Considered
+- Browser reads COG directly: no backend, but heavier client, CORS/latency issues.
+- Terrain-RGB PNG tiles: lossy/quantised (0.1 m), more complex stitching.
+- JSON arrays: 3–5× larger, slow parsing.
+- Offline preprocessing only: incompatible with interactive region selection (M3).
