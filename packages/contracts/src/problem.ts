@@ -1,0 +1,18 @@
+export const PROBLEM_CONTENT_TYPE = 'application/problem+json';
+export const PROBLEM_TYPE_BASE = 'https://skimap.local/problems/';
+
+export type ProblemTypeSuffix =
+    | 'invalid-bbox'
+    | 'region-too-large'
+    | 'region-not-found'
+    | 'ski-area-not-found'
+    | 'catalog-not-ready'
+    | 'elevation-unavailable'
+    | 'internal';
+
+export interface ProblemDto {
+    type: string;
+    title: string;
+    status: number;
+    detail?: string;
+}

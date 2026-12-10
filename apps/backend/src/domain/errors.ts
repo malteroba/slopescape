@@ -1,0 +1,27 @@
+export abstract class DomainError extends Error {
+    protected constructor(message: string) {
+        super(message);
+        this.name = new.target.name;
+    }
+}
+
+export class InvalidBoundingBoxError extends DomainError {
+    constructor(message: string) {
+        super(message);
+    }
+}
+
+export class RegionTooLargeError extends DomainError {
+    constructor(
+        readonly areaKm2: number,
+        readonly maxAreaKm2: number
+    ) {
+        super(`Region area ${Math.round(areaKm2)} km² exceeds limit of ${maxAreaKm2} km².`);
+    }
+}
+
+export class ElevationDataUnavailableError extends DomainError {
+    constructor(message: string) {
+        super(message);
+    }
+}

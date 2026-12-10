@@ -1,0 +1,22 @@
+{
+  "name": "@skimap/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsdown",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@skimap/contracts": "^0.1.0",
+    "fastify": "^5.12.8",
+    "geotiff": "^3.0.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsdown": "^0.22.2",
+    "tsx": "^4.23.15"
+  }
+}

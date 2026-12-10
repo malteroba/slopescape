@@ -15,9 +15,11 @@ Tool: **Vitest** only (unit + integration). No E2E framework for now.
 
 ## Conventions
 
-- Test files next to the code: `foo.ts` → `foo.test.ts`.
+- Tests live in `test/`, mirroring the `src/` structure: `apps/backend/src/adapters/in/http/server.ts` → `apps/backend/test/adapters/in/http/server.test.ts`. No test files under `src/` (enforced by `test/architecture/test-layout.test.ts`).
+- Imports in tests: `@/` → `src/`, `~/` → `test/` (e.g. `~/fakes/...`). `packages/contracts` has no aliases and uses `../src/...`.
 - Fixtures in `apps/<app>/test/fixtures/`. Keep fixtures small (< 500 kB); document their origin in a `README.md` next to them.
 - Fakes live in `apps/<app>/test/fakes/` and implement the port interfaces.
 - Tests must be deterministic: inject `Clock`, use seeded randomness.
 - Frontend tests run in `environment: 'node'` by default; use `happy-dom` only for DOM adapters.
-- `npm test` runs all workspaces; `npm test -w apps/backend` runs one.
+- `npm test` runs all Vitest projects (root `vitest.config.ts` → `test.projects`); `npx vitest run --project backend` runs one (`contracts`, `backend`, `frontend`, `architecture`).
+- Architecture tests (`test/architecture/`) lint deliberately violating virtual files with the ESLint API and assert the boundary rules in `eslint.config.mjs` still fire.

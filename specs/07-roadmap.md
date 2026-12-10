@@ -1,11 +1,13 @@
 # Roadmap
 
-## M0 – Project Setup `planned`
+## M0 – Project Setup `done`
 
 - npm workspaces monorepo (`apps/backend`, `apps/frontend`, `packages/contracts`).
-- `tsconfig.base.json` (strict, ESM, `moduleResolution: bundler`/`nodenext`).
-- ESLint (typescript-eslint, boundary rules), Prettier, Vitest workspace.
+- `tsconfig.base.json` (strict, ESM, `moduleResolution: bundler`).
+- ESLint (typescript-eslint, boundary rules + architecture test), Prettier, Vitest projects.
 - Root scripts: `dev`, `build`, `test`, `lint`, `typecheck`, `format`.
+- Walking skeleton: `GET /api/v1/terrain` (single Copernicus tile) → SKTR → Three.js mesh
+  of a hard-coded region (Damüls).
 
 **Done when:** `npm run lint && npm run typecheck && npm test` pass on an empty skeleton;
 `npm run dev` starts backend + frontend with `/api` proxy.

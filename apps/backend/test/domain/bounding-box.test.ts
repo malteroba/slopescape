@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { BoundingBox } from '@/domain/bounding-box';
+import { DemTileId } from '@/domain/dem-tile-id';
+import { InvalidBoundingBoxError, RegionTooLargeError } from '@/domain/errors';
+import { computeTargetGridSpec, samplePosition } from '@/domain/grid-spec';
+import { RegionLimits } from '@/domain/region-limits';
+
+const damuels = (): BoundingBox => BoundingBox.create(9.835, 47.255, 9.935, 47.36);
+
+describe('BoundingBox', () => {
+    it.each([
+        [10, 47, 9, 48],
+        [9, 48, 10, 47],
+        [-181, 47, 10, 48],
+        [9, 47, 10, 91],
+        [Number.NaN, 47, 10, 48],
+    ])('rejects invalid box %#', (minLon, minLat, maxLon, maxLat) => {
+        expect(() => BoundingBox.create(minLon, minLat, maxLon, maxLat)).toThrow(InvalidBoundingBoxError);
+    });
+
+    it('computes centre and approximate area', () => {
+        const bbox = damuels();
+
+        expect(bbox.center().lon).toBeCloseTo(9.885);
+        expect(bbox.center().lat).toBeCloseTo(47.3075);
+        expect(bbox.areaKm2()).toBeGreaterThan(87);
+        expect(bbox.areaKm2()).toBeLessThan(89);
+    });
+});
+
+describe('RegionLimits', () => {
+    it('rejects regions above the area limit', () => {
+        expect(() => new RegionLimits(50).assertWithinLimits(damuels())).toThrow(RegionTooLargeError);
+        expect(() => new RegionLimits(400).assertWithinLimits(damuels())).not.toThrow();
+    });
+});
+
+describe('DemTileId.coveringBox', () => {
+    it('returns a single tile for a box inside one degree cell', () => {
+        expect(DemTileId.coveringBox(damuels())).toEqual([new DemTileId(47, 9)]);
+    });
+
+    it('returns all tiles for a box spanning cell borders', () => {
+        const tiles = DemTileId.coveringBox(BoundingBox.create(9.9, 46.9, 10.1, 47.1));
+
+        expect(tiles).toHaveLength(4);
+    });
+});
+
+describe('computeTargetGridSpec', () => {
+    it('caps the longer axis and preserves aspect ratio', () => {
+        const spec = computeTargetGridSpec(damuels(), 1, new RegionLimits(400, 256));
+
+        expect(spec.height).toBe(256);
+        expect(spec.width).toBe(Math.round(360 * (256 / 378)));
+    });
+
+    it('honours a smaller requested maxSize', () => {
+        expect(computeTargetGridSpec(damuels(), 1, new RegionLimits(), 64).height).toBe(64);
+    });
+
+    it('places samples at cell centres with row 0 at the north edge', () => {
+        const spec = { bbox: BoundingBox.create(0, 0, 2, 2), width: 2, height: 2 };
+
+        expect(samplePosition(spec, 0, 0)).toEqual({ lon: 0.5, lat: 1.5 });
+    });
+});

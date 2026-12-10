@@ -1,0 +1,52 @@
+import { InvalidBoundingBoxError } from './errors';
+
+export interface GeoPoint {
+    lon: number;
+    lat: number;
+}
+
+const EARTH_RADIUS_KM = 6371.0088;
+const toRad = (deg: number): number => (deg * Math.PI) / 180;
+
+export class BoundingBox {
+    private constructor(
+        readonly minLon: number,
+        readonly minLat: number,
+        readonly maxLon: number,
+        readonly maxLat: number
+    ) {}
+
+    static create(minLon: number, minLat: number, maxLon: number, maxLat: number): BoundingBox {
+        const values = [minLon, minLat, maxLon, maxLat];
+        if (values.some((v) => !Number.isFinite(v))) {
+            throw new InvalidBoundingBoxError('Bounding box values must be finite numbers.');
+        }
+        if (minLon < -180 || maxLon > 180 || minLat < -90 || maxLat > 90) {
+            throw new InvalidBoundingBoxError('Bounding box is outside the WGS84 range.');
+        }
+        if (minLon >= maxLon || minLat >= maxLat) {
+            throw new InvalidBoundingBoxError('Bounding box requires minLon < maxLon and minLat < maxLat.');
+        }
+        return new BoundingBox(minLon, minLat, maxLon, maxLat);
+    }
+
+    get widthDeg(): number {
+        return this.maxLon - this.minLon;
+    }
+
+    get heightDeg(): number {
+        return this.maxLat - this.minLat;
+    }
+
+    center(): GeoPoint {
+        return { lon: (this.minLon + this.maxLon) / 2, lat: (this.minLat + this.maxLat) / 2 };
+    }
+
+    areaKm2(): number {
+        return EARTH_RADIUS_KM ** 2 * toRad(this.widthDeg) * Math.abs(Math.sin(toRad(this.maxLat)) - Math.sin(toRad(this.minLat)));
+    }
+
+    intersects(other: BoundingBox): boolean {
+        return this.minLon < other.maxLon && this.maxLon > other.minLon && this.minLat < other.maxLat && this.maxLat > other.minLat;
+    }
+}

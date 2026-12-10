@@ -30,8 +30,10 @@ skimap/
 │   └── instructions/              # path-scoped agent instructions
 ├── specs/                         # this documentation
 ├── package.json                   # workspaces root, shared scripts
-├── tsconfig.base.json
-├── vitest.workspace.ts
+├── tsconfig.base.json             # TypeScript ~6.0 (pinned for typescript-eslint)
+├── vitest.config.ts               # test.projects: contracts, backend, frontend, architecture
+├── eslint.config.mjs              # incl. hexagonal boundary rules
+├── test/architecture/             # guards the ESLint architecture rules + test layout
 ├── packages/
 │   └── contracts/                 # API contract: DTO types + binary terrain codec (no logic beyond (de)serialisation)
 │       └── src/
@@ -40,9 +42,8 @@ skimap/
 │   │   └── src/
 │   │       ├── domain/            # pure model + domain services
 │   │       ├── application/
-│   │       │   ├── ports/
-│   │       │   │   ├── in/        # use case interfaces (driving ports)
-│   │       │   │   └── out/       # repository/gateway interfaces (driven ports)
+│   │       │   ├── usecases/      # use case interfaces (driving ports)
+│   │       │   ├── ports/         # repository/gateway interfaces (driven ports)
 │   │       │   └── services/      # use case implementations
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation
@@ -55,7 +56,8 @@ skimap/
 │       └── src/
 │           ├── domain/            # scene-independent model (projection, terrain mesh data, regions)
 │           ├── application/
-│           │   ├── ports/{in,out}/
+│           │   ├── usecases/
+│           │   ├── ports/
 │           │   └── services/
 │           ├── adapters/
 │           │   ├── in/
@@ -74,8 +76,8 @@ skimap/
      browser APIs (DOM, `fetch`, WebGL) or Three.js.
    - Allowed: TypeScript standard library, other domain modules.
 3. **application/** contains use cases and port interfaces.
-   - Driving ports (`ports/in`) describe what the outside world can ask the app to do.
-   - Driven ports (`ports/out`) describe what the app needs from the outside world.
+   - Driving ports (`usecases/`) describe what the outside world can ask the app to do.
+   - Driven ports (`ports/`) describe what the app needs from the outside world.
    - Use cases depend only on domain and on port *interfaces*.
 4. **adapters/** implement ports and translate between external formats and domain types.
    - Inbound adapters call driving ports. Outbound adapters implement driven ports.
@@ -84,7 +86,12 @@ skimap/
    Dependency injection is manual (constructor injection); no DI container.
 6. **contracts package** is shared between frontend and backend for the wire format
    only. Domain types are *not* shared; each side maps DTOs to its own domain.
-7. Enforce rules via ESLint (`no-restricted-imports` / `eslint-plugin-boundaries`).
+7. Enforced via ESLint (`eslint-plugin-boundaries` for layer/app dependencies,
+   `no-restricted-imports` for frameworks in domain/application and three.js outside
+   `adapters/out/three`), guarded by `test/architecture/boundaries.test.ts`.
+8. Each app has `src/` and a mirrored `test/` (tests, `fakes/`, `fixtures/`). Aliases:
+   `@/` → `src/`, `~/` → `test/`. Backend: `tsx` (dev), `tsdown` (build). Frontend: Vite
+   with separate `vite.config.ts` and `vitest.config.ts`.
 
 ## Backend Ports
 

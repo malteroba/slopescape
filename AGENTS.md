@@ -1,28 +1,40 @@
 # AGENTS.md
 
-Instructions for AI coding agents (GitHub Copilot, Claude, Codex, JetBrains AI, …) working on SkiMap.
+Instructions for AI coding agents (GitHub Copilot, Claude, Codex, JetBrains AI,
+…) working on SkiMap.
 
 ## Project
 
-SkiMap is a web app that renders an interactive 3D model of a real ski area from free data:
-Copernicus DEM GLO-30 (elevation) and OpenStreetMap (features, map textures). Three.js frontend,
-Fastify backend, TypeScript everywhere, hexagonal architecture in both apps.
+SkiMap is a web app that renders an interactive 3D model of a real ski area from
+free data: Copernicus DEM GLO-30 (elevation) and OpenStreetMap (features, map
+textures). Three.js frontend, Fastify backend, TypeScript everywhere, hexagonal
+architecture in both apps.
 
 ## Source of Truth: `specs/`
 
 **Read before you code:**
+
 1. `specs/README.md` – index and conventions
 2. `specs/02-architecture.md` – layers, ports, repo layout, dependency rules
 3. `specs/07-roadmap.md` – current milestone and acceptance criteria
-4. The spec file for the area you touch (domain model, API, data sources, rendering, testing)
+4. The spec file for the area you touch (domain model, API, data sources,
+   rendering, testing)
 
 Rules:
-- Implement what the specs say. If a spec is ambiguous or missing, **ask the user**; do not invent
-  product behaviour. Record new open questions in `specs/open-questions.md`.
-- If you change behaviour, contracts or architecture, update the relevant spec **in the same change**.
-  Architectural decisions need a new ADR in `specs/adr/` (copy `0000-template.md`).
-- Reference requirement IDs (e.g. `FR-TERRAIN-002`) in commit messages and test names where useful.
-- Update the milestone status in `specs/07-roadmap.md` when a milestone is completed.
+
+- Implement what the specs say. If a spec is ambiguous or missing, **ask the
+  user**; do not invent product behaviour. Record new open questions in
+  `specs/open-questions.md`.
+- If you change behaviour, contracts or architecture, update the relevant spec
+  **in the same change**. Architectural decisions need a new ADR in `specs/adr/`
+  (copy `0000-template.md`).
+- Reference requirement IDs (e.g. `FR-TERRAIN-002`) in commit messages and test
+  names where useful.
+- Update the milestone status in `specs/07-roadmap.md` when a milestone is
+  completed.
+- **Push back.** If a request contradicts established standards or terminology,
+  the specs/ADRs, or is otherwise a bad idea, say so before implementing,
+  explain why, and propose the better alternative. Let the user decide.
 
 ## Repository Layout
 
@@ -37,82 +49,108 @@ specs/             specifications, ADRs
 
 Run from the repository root (npm workspaces):
 
-| Task | Command |
-|------|---------|
-| Install | `npm install` |
-| Dev (backend + frontend) | `npm run dev` |
-| All tests | `npm test` |
-| Tests of one workspace | `npm test -w apps/backend` |
-| Single test file | `npx vitest run path/to/file.test.ts` |
-| Type check | `npm run typecheck` |
-| Lint | `npm run lint` |
-| Format | `npm run format` |
+| Task                     | Command                               |
+| ------------------------ | ------------------------------------- |
+| Install                  | `npm install`                         |
+| Dev (backend + frontend) | `npm run dev`                         |
+| All tests                | `npm test`                            |
+| Tests of one workspace   | `npx vitest run --project backend`    |
+| Single test file         | `npx vitest run path/to/file.test.ts` |
+| Type check               | `npm run typecheck`                   |
+| Lint                     | `npm run lint`                        |
+| Format                   | `npm run format`                      |
 
-Before finishing a task, run `npm run lint && npm run typecheck && npm test` (or the narrowest
-subset covering your change) and fix failures you caused.
+Before finishing a task, run `npm run lint && npm run typecheck && npm test` (or
+the narrowest subset covering your change) and fix failures you caused.
+
+Conventions: tests live in `test/` mirroring `src/` (never in `src/`); import
+aliases `@/` → `src/`, `~/` → `test/`; extensionless relative imports. Layer
+rules are enforced by `eslint.config.mjs` (eslint-plugin-boundaries +
+`no-restricted-imports`) and guarded by `test/architecture/`.
 
 ## Hexagonal Architecture – Non-negotiable Rules
 
 ```
-adapters  ──▶  application (ports/in, ports/out, services)  ──▶  domain
+adapters  ──▶  application (usecases, ports, services)  ──▶  domain
 ```
 
-- `domain/` is pure TypeScript: **no** imports of Fastify, Three.js, geotiff, zod, `fs`, `fetch`,
-  DOM, or anything from `application/` / `adapters/`. No I/O, no logging, no `Date.now()` (inject `Clock`).
-- `application/` depends only on `domain/` and port **interfaces**. Use cases implement `ports/in`
-  interfaces; they receive `ports/out` implementations via constructor.
-- `adapters/` implement ports and map between external formats (HTTP, GeoTIFF, Overpass JSON,
-  OpenSkiData GeoJSON, Three.js objects, DOM) and domain types. No business rules in adapters.
-- Only `main.ts` (composition root) instantiates concrete adapters. No DI container, no singletons.
-- `packages/contracts` contains wire-format types and codecs only. Never share domain types
-  between apps via contracts; map DTO ⇄ domain in adapters.
-- Frontend domain produces plain typed arrays (`Float32Array`, `Uint32Array`); only
-  `adapters/out/three/` imports `three`. There is no 2D map library (ADR-0007).
+- `domain/` is pure TypeScript: **no** imports of Fastify, Three.js, geotiff,
+  zod, `fs`, `fetch`, DOM, or anything from `application/` / `adapters/`. No
+  I/O, no logging, no `Date.now()` (inject `Clock`).
+- `application/` depends only on `domain/` and port **interfaces**. Use cases
+  implement `usecases/` interfaces; they receive `ports/` implementations via
+  constructor.
+- `adapters/` implement ports and map between external formats (HTTP, GeoTIFF,
+  Overpass JSON, OpenSkiData GeoJSON, Three.js objects, DOM) and domain types.
+  No business rules in adapters.
+- Only `main.ts` (composition root) instantiates concrete adapters. No DI
+  container, no singletons.
+- `packages/contracts` contains wire-format types and codecs only. Never share
+  domain types between apps via contracts; map DTO ⇄ domain in adapters.
+- Frontend domain produces plain typed arrays (`Float32Array`, `Uint32Array`);
+  only `adapters/out/three/` imports `three`. There is no 2D map library
+  (ADR-0007).
 
 If a change seems to require breaking these rules, stop and ask.
 
 ## Code Style
 
-- TypeScript `strict`, ESM, no `any` (use `unknown` + narrowing). No default exports.
-- Naming: `PascalCase` types/classes, `camelCase` functions/variables, files in `kebab-case.ts`.
-  Ports are named after the capability (`ElevationTileSource`, `TerrainRepository`), adapters
-  after technology + capability (`CopernicusCogTileSource`, `HttpTerrainRepository`).
-- Value objects are immutable and validated in a static `create` factory; throw typed domain errors.
-- Units in names when ambiguous: `areaKm2`, `distanceM`, `elevationM`, `resolutionArcSec`.
-- Coordinates: always `lon, lat` order (GeoJSON). Overpass expects `south,west,north,east` –
-  convert only inside the Overpass adapter.
-- Prefer pure functions; keep functions small. Comment only non-obvious math/geo logic.
-- Configuration only via env vars parsed in `config/` (zod) with documented defaults.
+- TypeScript `strict`, ESM, no `any` (use `unknown` + narrowing). No default
+  exports.
+- Naming: `PascalCase` types/classes, `camelCase` functions/variables, files in
+  `kebab-case.ts`. Ports are named after the capability (`ElevationTileSource`,
+  `TerrainRepository`), adapters after technology + capability
+  (`CopernicusCogTileSource`, `HttpTerrainRepository`).
+- Value objects are immutable and validated in a static `create` factory; throw
+  typed domain errors.
+- Units in names when ambiguous: `areaKm2`, `distanceM`, `elevationM`,
+  `resolutionArcSec`.
+- Coordinates: always `lon, lat` order (GeoJSON). Overpass expects
+  `south,west,north,east` – convert only inside the Overpass adapter.
+- Prefer pure functions; keep functions small. Comment only non-obvious math/geo
+  logic.
+- Configuration only via env vars parsed in `config/` (zod) with documented
+  defaults.
 
 ## Testing (Vitest only)
 
-- Co-locate tests: `foo.ts` → `foo.test.ts`.
-- Domain & application: unit tests; use hand-written fakes from `test/fakes/` implementing ports.
-- Adapters: integration tests against small local fixtures in `test/fixtures/` – **never hit the
-  network in tests**.
+- Tests live in `test/`, mirroring `src/`: `src/domain/foo.ts` →
+  `test/domain/foo.test.ts`. Never in `src/`.
+- Domain & application: unit tests; use hand-written fakes from `test/fakes/`
+  implementing ports.
+- Adapters: integration tests against small local fixtures in `test/fixtures/` –
+  **never hit the network in tests**.
 - HTTP routes: `fastify.inject()`.
 - New domain logic requires tests. Bug fixes start with a failing test.
 
 ## Data Sources & Etiquette
 
-- Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/` (public COG, range requests).
-- Overpass API (huts, forests, peaks only): respect usage policy (≤ 2 parallel requests, cache,
-  descriptive `User-Agent` `SkiMap/<version> (+repo url)`); retry 502/504 with backoff, then mirrors.
-- OpenSkiData (ski-area catalog, lifts, runs): download at most once per day, check
-  `metadata.json` first, stream-parse (files up to ~900 MB), validate with zod, never use
-  `tiles.openskimap.org` vector tiles. Ski-area IDs must be the stable source-derived IDs.
-- Tile servers (OSM, OpenTopoMap): low volume only, always cache, always send `User-Agent`.
-- Every data source in use must have its attribution displayed in the UI (`FR-ATTR-001`).
-- Do not add proprietary or key-based data sources (Google, Mapbox, …) without explicit approval.
+- Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/` (public COG,
+  range requests).
+- Overpass API (huts, forests, peaks only): respect usage policy (≤ 2 parallel
+  requests, cache, descriptive `User-Agent` `SkiMap/<version> (+repo url)`);
+  retry 502/504 with backoff, then mirrors.
+- OpenSkiData (ski-area catalog, lifts, runs): download at most once per day,
+  check `metadata.json` first, stream-parse (files up to ~900 MB), validate with
+  zod, never use `tiles.openskimap.org` vector tiles. Ski-area IDs must be the
+  stable source-derived IDs.
+- Tile servers (OSM, OpenTopoMap): low volume only, always cache, always send
+  `User-Agent`.
+- Every data source in use must have its attribution displayed in the UI
+  (`FR-ATTR-001`).
+- Do not add proprietary or key-based data sources (Google, Mapbox, …) without
+  explicit approval.
 
 ## Dependencies
 
-- Prefer the existing stack (Fastify, geotiff, zod, three, vite, vitest, stream-json). Ask before adding
-  new runtime dependencies; never add a dependency to `domain/`.
+- Prefer the existing stack (Fastify, geotiff, zod, three, vite, vitest,
+  stream-json). Ask before adding new runtime dependencies; never add a
+  dependency to `domain/`.
 - Use `npm install <pkg> -w <workspace>`; do not hand-edit lockfiles.
 
 ## Don'ts
 
-- Don't commit `.cache/`, downloaded tiles, `.env`, or large binaries (fixtures < 500 kB).
+- Don't commit `.cache/`, downloaded tiles, `.env`, or large binaries (fixtures
+  < 500 kB).
 - Don't put secrets in code.
 - Don't refactor unrelated code in a feature change.
