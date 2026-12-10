@@ -19,6 +19,8 @@ ski areas, lifts and runs worldwide under ODbL.
 - Output is a derived, compact catalog stored via `BlobCache`:
   - a search index (`SkiArea` records with precomputed region bbox),
   - per-ski-area lift and run feature files (M4).
+- The catalog version combines the upstream build version with an import revision so that
+  changes to the derivation trigger a re-import (raw files are cached per build).
 - Stable ski-area IDs are derived from upstream sources (`osm-relation-6940815`,
   `skimap-2700`) because OpenSkiData feature IDs are content hashes that change daily.
 - Overpass is used only for layers OpenSkiData does not cover (huts/gastronomy, forests).

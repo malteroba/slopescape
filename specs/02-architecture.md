@@ -47,7 +47,7 @@ skimap/
 │   │       │   └── services/      # logic/state shared by several use cases
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation
-│   │       │   ├── in/scheduler/  # daily OpenSkiData import trigger
+│   │       │   ├── in/scheduler/  # periodic OpenSkiData import trigger
 │   │       │   └── out/           # copernicus/, openskidata/, overpass/, cache/
 │   │       ├── config/            # env parsing
 │   │       └── main.ts            # composition root (wires adapters to ports)
@@ -110,8 +110,8 @@ skimap/
 | `GetRegionsUseCase` | List predefined regions | HTTP route `GET /api/v1/regions` |
 | `GetAttributionsUseCase` | List the attributions of all configured sources | HTTP route `GET /api/v1/attributions` |
 | `SearchSkiAreasUseCase` | M3: Search the ski-area catalog by name | HTTP route `GET /api/v1/ski-areas?q=` |
-| `GetSkiAreaUseCase` | M3: Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
-| `ImportSkiDataUseCase` | M3: Rebuild catalog and per-area lifts/runs from OpenSkiData | `DailyImportScheduler`, CLI script |
+| `GetSkiAreaUseCase` | M3b: Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
+| `ImportSkiDataUseCase` | M3: Rebuild the catalog (M4: per-area lifts/runs) from OpenSkiData | `PeriodicImportScheduler`, CLI script |
 | `GetTextureUseCase` | M2: Pick a base source by coverage (fallback on missing imagery), stitch + reproject tiles, composite overlays, encode and cache the texture | HTTP route `GET /api/v1/texture` |
 | `GetMapFeaturesUseCase` | M4: Return lifts/pistes/huts/forests for a bbox | HTTP route |
 
@@ -132,10 +132,10 @@ skimap/
 
 | Use case | Responsibility | Called by |
 |----------|----------------|-----------|
-| `SelectRegionUseCase` | Validate a selected bbox, load its terrain and show it | `HardcodedRegionSelector` (M1) → `SkiAreaSearchBox` / `UrlRegionSelector` (M3) |
+| `SelectRegionUseCase` | Validate a selected bbox, load its terrain and show it | `HardcodedRegionSelector` (M1) → `DomSkiAreaSearchBox` / `UrlRegionSelector` (M3b) |
 | `ResetViewUseCase` | Move the camera back to the initial view of the shown terrain | `DomViewControls` |
 | `SetTextureModeUseCase` | Switch the surface between aerial, aerial + pistes, slope angle and elevation | `DomTextureModeSelector` |
-| `SearchSkiAreasUseCase` | M3: Search ski areas by name for autocomplete | `SkiAreaSearchBox` |
+| `SearchSkiAreasUseCase` | M3: Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` |
 
 Shared services:
 

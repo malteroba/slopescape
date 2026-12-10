@@ -1,5 +1,12 @@
 import { PROBLEM_TYPE_BASE, type ProblemDto, type ProblemTypeSuffix } from '@skimap/contracts';
-import { ElevationDataUnavailableError, InvalidBoundingBoxError, RegionTooLargeError, TextureUnavailableError } from '@/domain/errors';
+import {
+    CatalogNotReadyError,
+    ElevationDataUnavailableError,
+    InvalidBoundingBoxError,
+    RegionTooLargeError,
+    SkiAreaNotFoundError,
+    TextureUnavailableError,
+} from '@/domain/errors';
 
 const problem = (suffix: ProblemTypeSuffix, title: string, status: number, detail?: string): ProblemDto => ({
     type: PROBLEM_TYPE_BASE + suffix,
@@ -22,6 +29,12 @@ export function toProblem(error: unknown): ProblemDto {
     }
     if (error instanceof TextureUnavailableError) {
         return problem('texture-unavailable', 'Texture unavailable', 502, error.message);
+    }
+    if (error instanceof SkiAreaNotFoundError) {
+        return problem('ski-area-not-found', 'Ski area not found', 404, error.message);
+    }
+    if (error instanceof CatalogNotReadyError) {
+        return problem('catalog-not-ready', 'Ski-area catalog not ready', 503, error.message);
     }
     return problem('internal', 'Internal server error', 500);
 }

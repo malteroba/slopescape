@@ -1,0 +1,163 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
+import type { SkiArea } from '@/domain/ski-area';
+
+const area = (id: string, name: string): SkiArea => ({
+    id,
+    name,
+    countryCode: 'AT',
+    country: 'Austria',
+    region: 'Vorarlberg',
+    activities: ['downhill'],
+    bbox: { minLon: 9.8, minLat: 47.2, maxLon: 9.9, maxLat: 47.3 },
+    isExcerpt: false,
+});
+
+const AREAS = [area('a', 'Damüls'), area('b', 'Damüls-Mellau')];
+
+interface Harness {
+    input: HTMLInputElement;
+    list: HTMLUListElement;
+    message: HTMLElement;
+    queries: string[];
+    selected: SkiArea[];
+    type(text: string): Promise<void>;
+    key(key: string): void;
+}
+
+const setup = (execute: (query: string, signal?: AbortSignal) => Promise<SkiArea[]> = async () => AREAS): Harness => {
+    const root = document.createElement('div');
+    root.id = 'search';
+    document.body.replaceChildren(root);
+    const queries: string[] = [];
+    const selected: SkiArea[] = [];
+    new DomSkiAreaSearchBox(
+        root,
+        {
+            execute: async (query, signal) => {
+                queries.push(query);
+                return execute(query, signal);
+            },
+        },
+        (chosen) => selected.push(chosen),
+        { debounceMs: 100 }
+    ).start();
+    const input = root.querySelector('input')!;
+    return {
+        input,
+        list: root.querySelector('ul')!,
+        message: root.querySelector<HTMLElement>('.search-message')!,
+        queries,
+        selected,
+        type: async (text) => {
+            input.value = text;
+            input.dispatchEvent(new Event('input'));
+            await vi.advanceTimersByTimeAsync(100);
+        },
+        key: (key) => input.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true })),
+    };
+};
+
+const optionTexts = (list: HTMLElement): string[] => Array.from(list.querySelectorAll('[role="option"]'), (o) => o.textContent ?? '');
+
+describe('DomSkiAreaSearchBox', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('renders an ARIA combobox', () => {
+        const { input, list } = setup();
+
+        expect(input.getAttribute('role')).toBe('combobox');
+        expect(input.getAttribute('aria-controls')).toBe(list.id);
+        expect(list.getAttribute('role')).toBe('listbox');
+        expect(list.hidden).toBe(true);
+    });
+
+    it('debounces the input and shows the suggestions', async () => {
+        const { input, list, queries, type } = setup();
+        input.value = 'da';
+        input.dispatchEvent(new Event('input'));
+        await vi.advanceTimersByTimeAsync(50);
+        await type('dam');
+
+        expect(queries).toEqual(['dam']);
+        expect(list.hidden).toBe(false);
+        expect(input.getAttribute('aria-expanded')).toBe('true');
+        expect(optionTexts(list)).toEqual(['DamülsVorarlberg, Austria', 'Damüls-MellauVorarlberg, Austria']);
+    });
+
+    it('does not search for less than two characters', async () => {
+        const { queries, list, type } = setup();
+        await type(' d ');
+
+        expect(queries).toEqual([]);
+        expect(list.hidden).toBe(true);
+    });
+
+    it('selects with the keyboard', async () => {
+        const { input, list, selected, type, key } = setup();
+        await type('dam');
+        key('ArrowDown');
+        key('ArrowDown');
+        key('ArrowDown');
+
+        expect(input.getAttribute('aria-activedescendant')).toBe(`${list.id}-0`);
+
+        key('Enter');
+
+        expect(selected.map((a) => a.id)).toEqual(['a']);
+        expect(input.value).toBe('Damüls (Vorarlberg, Austria)');
+        expect(list.hidden).toBe(true);
+    });
+
+    it('selects with the mouse', async () => {
+        const { list, selected, type } = setup();
+        await type('dam');
+        list.querySelectorAll<HTMLElement>('[role="option"] .location')[1]!.click();
+
+        expect(selected.map((a) => a.id)).toEqual(['b']);
+    });
+
+    it('closes with Escape and clears with a second Escape', async () => {
+        const { input, list, type, key } = setup();
+        await type('dam');
+        key('Escape');
+
+        expect(list.hidden).toBe(true);
+        expect(input.value).toBe('dam');
+
+        key('Escape');
+
+        expect(input.value).toBe('');
+    });
+
+    it('ignores responses of outdated queries', async () => {
+        const resolvers: ((items: SkiArea[]) => void)[] = [];
+        const { list, type } = setup(async () => new Promise((resolve) => resolvers.push(resolve)));
+        await type('dam');
+        await type('lech');
+        resolvers[1]!([area('c', 'Lech')]);
+        resolvers[0]!(AREAS);
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(optionTexts(list)).toEqual(['LechVorarlberg, Austria']);
+    });
+
+    it('shows a hint for no results and errors', async () => {
+        let fail = false;
+        const { message, type } = setup(async () => {
+            if (fail) throw new Error('Search unavailable');
+            return [];
+        });
+        await type('xyz');
+
+        expect(message.hidden).toBe(false);
+        expect(message.textContent).toBe('No ski areas found');
+
+        fail = true;
+        await type('xyzz');
+
+        expect(message.textContent).toBe('Search unavailable');
+    });
+});

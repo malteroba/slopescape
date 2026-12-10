@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import type { FetchFn } from '@/adapters/out/http/retrying-fetch';
+import { OpenSkiDataGeoJsonSource } from '@/adapters/out/openskidata/open-ski-data-geojson-source';
+import { FakeBlobCache } from '~/fakes/fake-blob-cache';
+
+const skiAreaLine = (id: string, extra: object = {}): string =>
+    JSON.stringify({
+        type: 'Feature',
+        properties: {
+            id,
+            name: 'Damüls',
+            status: 'operating',
+            activities: ['downhill'],
+            places: [{ iso3166_1Alpha2: 'AT', localized: { en: { country: 'Austria', region: 'Vorarlberg', locality: null } } }],
+            sources: [{ type: 'openstreetmap', id: 'relation/6940815' }],
+            viewportHint: { center: [9.88, 47.28], bearing: null, rotatedWidthMeters: 0, rotatedHeightMeters: 0 },
+            ...extra,
+        },
+        geometry: { type: 'Point', coordinates: [9.88, 47.28] },
+    });
+
+const liftLine = (skiAreaId: string): string =>
+    JSON.stringify({
+        type: 'Feature',
+        properties: { status: 'operating', skiAreas: [{ properties: { id: skiAreaId } }] },
+        geometry: {
+            type: 'LineString',
+            coordinates: [
+                [9.87, 47.27],
+                [9.89, 47.29],
+            ],
+        },
+    });
+
+const featureCollection = (lines: string[]): string => ['{"type": "FeatureCollection", "features":[', lines.join('\n,\n'), ']}'].join('\n');
+
+interface FakeUpstream {
+    fetchFn: FetchFn;
+    requests: string[];
+}
+
+const fakeUpstream = (files: Record<string, string>, formatVersion = '16.0.0', finishedAt = '2026-01-01T00:00:00Z'): FakeUpstream => {
+    const requests: string[] = [];
+    const fetchFn: FetchFn = async (url) => {
+        requests.push(url);
+        if (url.endsWith('/metadata.json')) return Promise.resolve(Response.json({ formatVersion, run: { finishedAt } }));
+        const file = /geojson\/(\w+)\.geojson$/.exec(url)?.[1];
+        const body = file && files[file];
+        return Promise.resolve(body === undefined ? new Response('', { status: 404 }) : new Response(body));
+    };
+    return { fetchFn, requests };
+};
+
+const collect = async <T>(iterable: AsyncIterable<T>): Promise<T[]> => {
+    const items: T[] = [];
+    for await (const item of iterable) items.push(item);
+    return items;
+};
+
+const retry = { attempts: 1 };
+
+describe('OpenSkiDataGeoJsonSource', () => {
+    it('reads the build version and parses ski areas line by line', async () => {
+        const { fetchFn } = fakeUpstream({ ski_areas: featureCollection([skiAreaLine('a'), skiAreaLine('b')]) });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+
+        const build = await source.latestBuild();
+        const areas = await collect(source.skiAreas(build));
+
+        expect(build.version).toBe('2026-01-01T00:00:00Z');
+        expect(areas).toHaveLength(2);
+        expect(areas[0]).toEqual({
+            upstreamId: 'a',
+            name: 'Damüls',
+            status: 'operating',
+            activities: ['downhill'],
+            places: [{ countryCode: 'AT', countryName: 'Austria', region: 'Vorarlberg' }],
+            sources: [{ type: 'openstreetmap', id: 'relation/6940815' }],
+            geometryExtent: { minLon: 9.88, minLat: 47.28, maxLon: 9.88, maxLat: 47.28 },
+        });
+    });
+
+    it('keeps a valid viewport hint', async () => {
+        const hint = { center: [9.88, 47.28], bearing: 10, rotatedWidthMeters: 3000, rotatedHeightMeters: 2000 };
+        const { fetchFn } = fakeUpstream({ ski_areas: featureCollection([skiAreaLine('a', { viewportHint: hint })]) });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+
+        const [area] = await collect(source.skiAreas(await source.latestBuild()));
+
+        expect(area?.viewportHint).toEqual({ center: { lon: 9.88, lat: 47.28 }, bearingDeg: 10, widthM: 3000, heightM: 2000 });
+    });
+
+    it('flattens lift geometries to points', async () => {
+        const { fetchFn } = fakeUpstream({ lifts: featureCollection([liftLine('a')]) });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+
+        const lifts = await collect(source.lifts(await source.latestBuild()));
+
+        expect(lifts).toEqual([
+            {
+                status: 'operating',
+                skiAreaIds: ['a'],
+                points: [
+                    { lon: 9.87, lat: 47.27 },
+                    { lon: 9.89, lat: 47.29 },
+                ],
+            },
+        ]);
+    });
+
+    it('downloads each file only once per build', async () => {
+        const cache = new FakeBlobCache();
+        const files = { ski_areas: featureCollection([skiAreaLine('a')]) };
+        const first = fakeUpstream(files);
+        const source = new OpenSkiDataGeoJsonSource(cache, { fetchFn: first.fetchFn, retry });
+        const build = await source.latestBuild();
+        await collect(source.skiAreas(build));
+
+        const second = fakeUpstream(files);
+        const restarted = new OpenSkiDataGeoJsonSource(cache, { fetchFn: second.fetchFn, retry });
+        await collect(restarted.skiAreas(build));
+        await collect(restarted.skiAreas({ version: 'next' }));
+
+        expect(first.requests.filter((url) => url.includes('geojson'))).toHaveLength(1);
+        expect(second.requests.filter((url) => url.includes('geojson'))).toHaveLength(1);
+        expect(await (await cache.get('openskidata/ski_areas.version'))?.text()).toBe('next');
+    });
+
+    it('rejects an unsupported format version', async () => {
+        const { fetchFn } = fakeUpstream({}, '17.0.0');
+
+        await expect(new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry }).latestBuild()).rejects.toThrow('Unsupported');
+    });
+
+    it('rejects a file with too many invalid features', async () => {
+        const invalid = JSON.stringify({ type: 'Feature', properties: { name: 'no id' } });
+        const { fetchFn } = fakeUpstream({ ski_areas: featureCollection([skiAreaLine('a'), invalid]) });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+
+        await expect(collect(source.skiAreas(await source.latestBuild()))).rejects.toThrow('1 of 2 features are invalid');
+    });
+
+    it('rejects a failed download', async () => {
+        const { fetchFn } = fakeUpstream({});
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+
+        await expect(collect(source.runs(await source.latestBuild()))).rejects.toThrow('HTTP 404');
+    });
+});

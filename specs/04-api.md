@@ -59,6 +59,12 @@ interface SkiAreaSummaryDto {
 interface SkiAreaSearchResultDto { items: SkiAreaSummaryDto[]; catalogVersion: string }
 ```
 
+- `catalogVersion`: upstream build version plus import revision, e.g.
+  `2026-12-10T00:50:39.588Z+r1` (the revision is bumped when the derivation changes and
+  triggers a re-import).
+- Errors: `400 invalid-bbox` for invalid `q`/`limit` (shared validation problem type),
+  `503 catalog-not-ready` while no catalog has been imported yet.
+
 ## `GET /api/v1/ski-areas/{id}` (M3)
 
 Returns one `SkiAreaSummaryDto` (used for `?skiArea=` deep links). `404 ski-area-not-found`.

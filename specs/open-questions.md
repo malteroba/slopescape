@@ -34,5 +34,5 @@ Low-poly instanced meshes vs. billboards/impostors; target tree count.
 | R10 | Textures in M2? | Default `basemap-ortho` (inside Austria) else `s2cloudless-2016`, optional `opensnowmap` overlay; generated `slope` and `hypsometric`. |
 | R11 | How does the user pick a region? | Ski-area search by name; no 2D map (ADR-0007). |
 | R12 | Search scope? | European ski areas only (configurable country list). |
-| R13 | Ski areas larger than the region limit? | Clip to max area centred on the lift centroid; UI shows "excerpt" hint. |
+| R13 | Ski areas larger than the region limit? | Use the lift extent + margin; if still too large, clip to max area centred on the lift centroid; UI shows "excerpt" hint. |
 | R14 | Source of catalog, lifts and pistes? | OpenSkiData daily import (ADR-0008); Overpass only for huts/forests/peaks. |

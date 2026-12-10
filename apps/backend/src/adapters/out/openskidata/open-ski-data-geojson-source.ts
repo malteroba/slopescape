@@ -1,0 +1,201 @@
+import { createInterface } from 'node:readline';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { createGunzip, createGzip } from 'node:zlib';
+import type { z } from 'zod';
+import { type FetchFn, type RetryOptions, fetchWithRetry } from '@/adapters/out/http/retrying-fetch';
+import type { BlobCache } from '@/application/ports/blob-cache';
+import type { SkiDataBuild, SkiDataSource, UpstreamPlace, UpstreamSkiArea, UpstreamSkiFeature } from '@/application/ports/ski-data-source';
+import type { GeoPoint } from '@/domain/bounding-box';
+import { ExtentBuilder } from '@/domain/geo-extent';
+import type { geometrySchema } from './open-ski-data-schemas';
+import { type SkiAreaFeature, type SkiFeature, metadataSchema, skiAreaFeatureSchema, skiFeatureSchema } from './open-ski-data-schemas';
+
+type FileName = 'ski_areas' | 'lifts' | 'runs';
+
+export interface OpenSkiDataOptions {
+    baseUrl?: string;
+    fetchFn?: FetchFn;
+    retry?: RetryOptions;
+    /** Timeout until the response headers of a file download arrive. */
+    downloadTimeoutMs?: number;
+    /** Share of features that may fail validation before the file is rejected as incompatible. */
+    maxInvalidShare?: number;
+}
+
+const SUPPORTED_FORMAT_MAJOR = '16';
+const CACHE_PREFIX = 'openskidata';
+
+/**
+ * OpenSkiData GeoJSON exports (ADR-0008). Each file is downloaded once per build into the `BlobCache`
+ * (gzip-compressed), so restarts do not download again (terms: at most once per day). Files are read
+ * line by line: the exports contain one feature per line.
+ */
+export class OpenSkiDataGeoJsonSource implements SkiDataSource {
+    readonly attribution = '© OpenStreetMap contributors, OpenSkiMap.org / OpenSkiData, Skimap.org';
+
+    private readonly baseUrl: string;
+    private readonly fetchFn: FetchFn;
+    private readonly downloads = new Map<string, Promise<void>>();
+
+    constructor(
+        private readonly cache: BlobCache,
+        private readonly options: OpenSkiDataOptions = {}
+    ) {
+        this.baseUrl = (options.baseUrl ?? 'https://tiles.openskimap.org').replace(/\/$/, '');
+        this.fetchFn = options.fetchFn ?? ((input, init): Promise<Response> => fetch(input, init));
+    }
+
+    async latestBuild(): Promise<SkiDataBuild> {
+        const response = await fetchWithRetry(this.fetchFn, `${this.baseUrl}/metadata.json`, this.options.retry);
+        if (!response.ok) throw new Error(`OpenSkiData metadata: HTTP ${response.status}`);
+        const metadata = metadataSchema.parse(await response.json());
+        const major = metadata.formatVersion.split('.')[0];
+        if (major !== SUPPORTED_FORMAT_MAJOR) {
+            throw new Error(`Unsupported OpenSkiData format ${metadata.formatVersion} (expected ${SUPPORTED_FORMAT_MAJOR}.x).`);
+        }
+        return { version: metadata.run.finishedAt };
+    }
+
+    async *skiAreas(build: SkiDataBuild): AsyncIterable<UpstreamSkiArea> {
+        for await (const feature of this.features('ski_areas', build, skiAreaFeatureSchema)) {
+            yield toSkiArea(feature);
+        }
+    }
+
+    lifts(build: SkiDataBuild): AsyncIterable<UpstreamSkiFeature> {
+        return this.skiFeatures('lifts', build);
+    }
+
+    runs(build: SkiDataBuild): AsyncIterable<UpstreamSkiFeature> {
+        return this.skiFeatures('runs', build);
+    }
+
+    private async *skiFeatures(file: FileName, build: SkiDataBuild): AsyncIterable<UpstreamSkiFeature> {
+        for await (const feature of this.features(file, build, skiFeatureSchema)) {
+            yield toSkiFeature(feature);
+        }
+    }
+
+    private async *features<T>(file: FileName, build: SkiDataBuild, schema: z.ZodType<T>): AsyncIterable<T> {
+        const blob = await this.cachedFile(file, build);
+        const lines = createInterface({
+            input: Readable.fromWeb(blob.stream() as Parameters<typeof Readable.fromWeb>[0]).pipe(createGunzip()),
+            crlfDelay: Infinity,
+        });
+        let total = 0;
+        let invalid = 0;
+        for await (const line of lines) {
+            const json = featureJson(line);
+            if (json === undefined) continue;
+            total++;
+            const parsed = schema.safeParse(JSON.parse(json));
+            if (parsed.success) {
+                yield parsed.data;
+            } else {
+                invalid++;
+            }
+        }
+        if (total === 0 || invalid > total * (this.options.maxInvalidShare ?? 0.01)) {
+            throw new Error(`OpenSkiData ${file}.geojson: ${invalid} of ${total} features are invalid – format changed?`);
+        }
+    }
+
+    private async cachedFile(file: FileName, build: SkiDataBuild): Promise<Blob> {
+        const dataKey = `${CACHE_PREFIX}/${file}.geojson.gz`;
+        const versionKey = `${CACHE_PREFIX}/${file}.version`;
+        const cachedVersion = await (await this.cache.get(versionKey))?.text();
+        if (cachedVersion !== build.version || !(await this.cache.get(dataKey))) {
+            await this.download(file, build, dataKey, versionKey);
+        }
+        const blob = await this.cache.get(dataKey);
+        if (!blob) throw new Error(`OpenSkiData ${file}.geojson missing in cache after download.`);
+        return blob;
+    }
+
+    private download(file: FileName, build: SkiDataBuild, dataKey: string, versionKey: string): Promise<void> {
+        const inFlightKey = `${file}@${build.version}`;
+        let pending = this.downloads.get(inFlightKey);
+        if (!pending) {
+            pending = (async (): Promise<void> => {
+                const url = `${this.baseUrl}/geojson/${file}.geojson`;
+                const response = await fetchWithRetry(this.fetchFn, url, {
+                    ...this.options.retry,
+                    timeoutMs: this.options.downloadTimeoutMs ?? 60_000,
+                });
+                if (!response.ok || !response.body) throw new Error(`OpenSkiData ${file}.geojson: HTTP ${response.status}`);
+                const gzip = createGzip({ level: 1 });
+                const body = Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]);
+                await Promise.all([pipeline(body, gzip), this.cache.put(dataKey, gzip)]);
+                await this.cache.put(versionKey, new TextEncoder().encode(build.version));
+            })().finally(() => this.downloads.delete(inFlightKey));
+            this.downloads.set(inFlightKey, pending);
+        }
+        return pending;
+    }
+}
+
+/** The exports hold one feature per line, separated by `,` lines, inside a FeatureCollection wrapper. */
+function featureJson(line: string): string | undefined {
+    const trimmed = line.trim().replace(/^,+|,+$/g, '');
+    if (
+        !trimmed.startsWith('{') ||
+        trimmed.startsWith('{"type": "FeatureCollection"') ||
+        trimmed.startsWith('{"type":"FeatureCollection"')
+    ) {
+        return undefined;
+    }
+    return trimmed;
+}
+
+function toSkiArea({ properties: p, geometry }: SkiAreaFeature): UpstreamSkiArea {
+    const hint = p.viewportHint;
+    // Small areas come with a degenerate hint (size 0, no bearing); they fall back to their geometry.
+    const hasHint = !!hint?.rotatedWidthMeters && hint.rotatedWidthMeters > 0 && !!hint.rotatedHeightMeters && hint.rotatedHeightMeters > 0;
+    const geometryExtent = new ExtentBuilder();
+    for (const point of geometryPoints(geometry)) geometryExtent.add(point);
+    const extent = geometryExtent.extent();
+    return {
+        upstreamId: p.id,
+        ...(p.name && { name: p.name }),
+        ...(p.status && { status: p.status }),
+        activities: p.activities ?? [],
+        places: (p.places ?? []).flatMap((place): UpstreamPlace[] => {
+            const { country, region, locality } = place.localized.en;
+            if (!place.iso3166_1Alpha2 || !country) return [];
+            return [{ countryCode: place.iso3166_1Alpha2, countryName: country, ...(region && { region }), ...(locality && { locality }) }];
+        }),
+        sources: (p.sources ?? []).map((s) => ({ type: s.type, id: String(s.id) })),
+        ...(hasHint && {
+            viewportHint: {
+                center: { lon: hint.center[0]!, lat: hint.center[1]! },
+                bearingDeg: hint.bearing ?? 0,
+                widthM: hint.rotatedWidthMeters!,
+                heightM: hint.rotatedHeightMeters!,
+            },
+        }),
+        ...(extent && { geometryExtent: extent }),
+    };
+}
+
+function toSkiFeature({ properties: p, geometry }: SkiFeature): UpstreamSkiFeature {
+    return {
+        ...(p.status && { status: p.status }),
+        skiAreaIds: (p.skiAreas ?? []).map((a) => a.properties.id),
+        points: [...geometryPoints(geometry)],
+    };
+}
+
+function* geometryPoints(geometry: z.infer<typeof geometrySchema>): Iterable<GeoPoint> {
+    if (geometry) yield* positions(geometry.coordinates);
+}
+
+function* positions(value: unknown): Iterable<GeoPoint> {
+    if (!Array.isArray(value)) return;
+    if (typeof value[0] === 'number') {
+        const [lon, lat] = value as number[];
+        if (Number.isFinite(lon) && Number.isFinite(lat)) yield { lon: lon!, lat: lat! };
+        return;
+    }
+    for (const child of value) yield* positions(child);
+}

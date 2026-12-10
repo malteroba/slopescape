@@ -180,18 +180,35 @@ Geometry is a Point (~74 %), Polygon or MultiPolygon – **not** a usable extent
 which is how the import computes each area's extent.
 
 **Import pipeline** (`ImportSkiDataUseCase`):
-1. Fetch `metadata.json`; skip if the build was already imported.
+1. Fetch `metadata.json`; version = `run.finishedAt` + `+r<IMPORT_REVISION>`; skip if this
+   version was already imported.
 2. Stream `ski_areas.geojson`; keep named, `operating` areas in the configured European country
    list (`SKI_CATALOG_COUNTRIES`, default: AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR
    HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA VA XK).
 3. Stream `lifts.geojson` and `runs.geojson`; for every feature referencing a kept area, extend
-   that area's extent/anchor and append the feature to its per-area feature list (M4).
-4. Compute `region` with `deriveRegionBox`; assign stable IDs; write catalog + per-area files
-   atomically via `BlobCache`; swap the in-memory index.
+   that area's extent (lifts additionally: core extent, anchor, lift count). Per-area feature
+   lists follow in M4.
+4. Compute `region` with `deriveRegionBox` (full extent → lift core → anchor cut); assign stable
+   IDs; write the catalog atomically via `BlobCache`; swap the in-memory index.
 
-Measured on the build of 2026-12-10: ≈ 3 460 named European ski areas, ≈ 3 100 operating,
-≈ 2 740 operating with downhill; 13 exceed 400 km² (e.g. Dolomiti Superski ≈ 6 400 km²,
-Ski amadé, Les 3 Vallées, Portes du Soleil) and are shown as an excerpt.
+**Implementation notes (M3a)**
+- The files are newline-delimited (one feature per line) and parsed line by line.
+- Raw files are cached gzip-compressed per build under `CACHE_DIR/openskidata/` (≈ 340 MB), so a
+  re-import with a new import revision needs no download.
+- `PeriodicImportScheduler` runs at start-up and every `SKI_IMPORT_INTERVAL_HOURS` (default 6;
+  the metadata check keeps downloads to at most one per build); `SKI_IMPORT_ENABLED=false`
+  disables it. Manual run: `npm run import:skidata -w apps/backend`.
+- A failed import keeps the previous catalog; an unreadable/outdated stored catalog is
+  treated as missing.
+- ≈ 1 380 areas have a degenerate `viewportHint` (zero size); it is ignored.
+
+Measured on the build of 2026-12-10: 3 108 catalog entries (named, operating, European);
+import ≈ 1 min incl. download; search 2–10 ms. 45 entries exceed 400 km² (e.g. Dolomiti
+Superski, Ski amadé, Les 3 Vallées, Portes du Soleil) and are shown as an excerpt, usually
+around the lifts.
+
+Known search limitation: digits do not match number words ("les 3 vallees" does not find
+"Les Trois Vallées"; "trois vallees" does).
 
 ## Default Region
 

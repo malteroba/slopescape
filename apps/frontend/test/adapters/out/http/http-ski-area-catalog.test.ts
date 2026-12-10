@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { PROBLEM_CONTENT_TYPE, type SkiAreaSearchResultDto } from '@skimap/contracts';
+import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
+import type { FetchFn } from '@/adapters/out/http/http-support';
+
+const result: SkiAreaSearchResultDto = {
+    catalogVersion: 'v1',
+    items: [
+        {
+            id: 'osm-relation-6940815',
+            name: 'Damüls',
+            countryCode: 'AT',
+            country: 'Austria',
+            region: 'Vorarlberg',
+            activities: ['downhill'],
+            bbox: { minLon: 9.8, minLat: 47.2, maxLon: 9.9, maxLat: 47.3 },
+            isExcerpt: false,
+        },
+    ],
+};
+
+const problem = (status: number, detail: string): Response =>
+    new Response(JSON.stringify({ type: 'x', title: 'Error', status, detail }), {
+        status,
+        headers: { 'content-type': PROBLEM_CONTENT_TYPE },
+    });
+
+describe('HttpSkiAreaCatalog', () => {
+    it('queries the search endpoint and maps the items', async () => {
+        const requests: { url: string; signal: AbortSignal | null | undefined }[] = [];
+        const fetchFn: FetchFn = async (url, init) => {
+            requests.push({ url, signal: init?.signal });
+            return Response.json(result);
+        };
+        const signal = new AbortController().signal;
+
+        const areas = await new HttpSkiAreaCatalog('http://api.test', fetchFn).search('damüls', 10, signal);
+
+        expect(requests).toEqual([{ url: 'http://api.test/api/v1/ski-areas?q=dam%C3%BCls&limit=10', signal }]);
+        expect(areas).toEqual([{ ...result.items[0] }]);
+    });
+
+    it('explains a catalog that is not ready yet', async () => {
+        const catalog = new HttpSkiAreaCatalog('', async () => problem(503, 'Catalog not ready'));
+
+        await expect(catalog.search('damüls', 10)).rejects.toThrow('not ready yet');
+    });
+
+    it('turns other problems into errors', async () => {
+        const catalog = new HttpSkiAreaCatalog('', async () => problem(400, 'q too short'));
+
+        await expect(catalog.search('d', 10)).rejects.toThrow('q too short');
+    });
+});

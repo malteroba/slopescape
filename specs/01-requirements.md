@@ -22,7 +22,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-SEARCH-002 | The catalog MUST contain only European ski areas (configurable ISO 3166-1 country list) that are named and `operating`; downhill areas are ranked before nordic-only ones. | M3 |
 | FR-SEARCH-003 | Each result MUST show name, country and region/locality. | M3 |
 | FR-SEARCH-004 | Selecting a result MUST load and render its region; the region bbox is the extent of the ski area's lifts and runs plus a margin (default 1 km). | M3 |
-| FR-SEARCH-005 | If the derived bbox exceeds `RegionLimits`, it MUST be clipped to the maximum area centred on the lift centroid, and the UI MUST show that only an excerpt is displayed. | M3 |
+| FR-SEARCH-005 | If the derived bbox exceeds `RegionLimits`, it MUST be reduced to the lift extent plus margin or, if still too large, clipped to the maximum area centred on the lift centroid, and the UI MUST show that only an excerpt is displayed. | M3 |
 | FR-SEARCH-006 | The selected ski area MUST be reflected in the URL (`?skiArea=<stableId>`) so a link opens it directly. | M3 |
 | FR-SEARCH-007 | Ski-area IDs MUST be stable across catalog rebuilds (derived from OSM / Skimap.org source IDs). | M3 |
 | FR-SEARCH-008 | The catalog MUST be refreshed by an import job at most once per day; a failed import MUST keep the previous catalog. | M3 |

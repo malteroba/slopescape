@@ -4,9 +4,11 @@ import type { GetAttributionsUseCase } from '@/application/usecases/get-attribut
 import type { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import type { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
+import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { registerAttributionsRoute } from './attributions-route';
 import { toProblem } from './problem-mapper';
 import { registerRegionsRoute } from './regions-route';
+import { registerSkiAreasRoute } from './ski-areas-route';
 import { registerTerrainRoute } from './terrain-route';
 import { registerTextureRoute } from './texture-route';
 
@@ -15,6 +17,7 @@ export interface ServerDependencies {
     getRegions: GetRegionsUseCase;
     getAttributions: GetAttributionsUseCase;
     getTexture: GetTextureUseCase;
+    searchSkiAreas: SearchSkiAreasUseCase;
 }
 
 export function buildServer(deps: ServerDependencies, options: FastifyServerOptions = {}): FastifyInstance {
@@ -33,6 +36,7 @@ export function buildServer(deps: ServerDependencies, options: FastifyServerOpti
     registerRegionsRoute(app, deps.getRegions);
     registerAttributionsRoute(app, deps.getAttributions);
     registerTextureRoute(app, deps.getTexture);
+    registerSkiAreasRoute(app, deps.searchSkiAreas);
 
     return app;
 }

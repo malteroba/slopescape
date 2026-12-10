@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+/** European countries (FR-SEARCH-002). */
+const DEFAULT_SKI_CATALOG_COUNTRIES =
+    'AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA VA XK';
+
 const configSchema = z.object({
     PORT: z.coerce.number().int().positive().default(3000),
     HOST: z.string().default('127.0.0.1'),
@@ -9,6 +13,18 @@ const configSchema = z.object({
     MAX_GRID_SIZE: z.coerce.number().int().min(16).max(4096).default(1024),
     MAX_TEXTURE_SIZE: z.coerce.number().int().min(256).max(8192).default(4096),
     TILE_USER_AGENT: z.string().min(1).default('SkiMap/0.1 (self-hosted 3D ski area viewer)'),
+    OPENSKIDATA_BASE_URL: z.url().default('https://tiles.openskimap.org'),
+    SKI_CATALOG_COUNTRIES: z
+        .string()
+        .default(DEFAULT_SKI_CATALOG_COUNTRIES)
+        .transform((s) =>
+            s
+                .split(/[\s,]+/)
+                .filter(Boolean)
+                .map((c) => c.toUpperCase())
+        ),
+    SKI_IMPORT_ENABLED: z.stringbool().default(true),
+    SKI_IMPORT_INTERVAL_HOURS: z.coerce.number().positive().default(6),
 });
 
 export type AppConfig = z.infer<typeof configSchema>;

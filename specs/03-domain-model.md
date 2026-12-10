@@ -51,12 +51,13 @@ Longitude first (`lon, lat`), matching GeoJSON order.
   OpenSkiData content-hash IDs are **not** used as identity (they change daily).
 - `name`, `countryCode` (ISO 3166-1 alpha-2), `countryName`, `regionName?`, `locality?`
 - `activities: ('downhill' | 'nordic')[]`
-- `extent: BoundingBox` – raw extent of all lifts and runs assigned to the area; fallback:
-  OpenSkiData `viewportHint` rectangle; last resort: geometry point ± 2 km.
 - `anchor: GeoPoint` – centroid of lift coordinates (fallback: extent centre).
 - `region: BoundingBox` – result of `deriveRegionBox` (precomputed at import).
 - `isExcerpt: boolean` – true if `region` was clipped by `RegionLimits`.
-- `statistics?`: lift count, run length, min/max elevation (display only).
+- `liftCount: number` – number of lifts assigned to the area (ranking tie-break).
+- The raw extent is only used during import and is not stored: extent of all lifts and runs
+  assigned to the area; fallback: OpenSkiData `viewportHint` rectangle (degenerate hints are
+  ignored); last resort: geometry point ± 2 km. The lift extent alone is the **core**.
 
 #### Map features (M4+)
 - `Lift`: `osmId`, `name?`, `aerialwayType` (`chair_lift`, `gondola`, `drag_lift`, `t-bar`, `cable_car`, `platter`, `magic_carpet`, …), `path: GeoPoint[]`, `capacity?`, `occupancy?`
@@ -65,9 +66,13 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `ForestArea`: `osmId`, `outer: GeoPoint[]`, `holes: GeoPoint[][]`, `leafType?`
 
 ### Domain Services (pure functions)
-- `deriveRegionBox(extent, anchor, limits, marginM = 1000): { bbox, isExcerpt }` –
-  expand `extent` by `marginM` on all sides; if the result exceeds `limits.maxAreaKm2`, return
-  the largest box of the same aspect ratio (capped to 2:1) within the limit, centred on `anchor`.
+- `deriveRegionBox({ extent, core? }, anchor, limits, marginM = 1000): { bbox, isExcerpt }` –
+  1. `extent` + `marginM` on all sides if it fits `limits` → not an excerpt;
+  2. otherwise `core` (lift extent) + `marginM` if it fits → excerpt;
+  3. otherwise the largest box of the same aspect ratio (capped to 2:1) within the limit,
+     centred on `anchor` → excerpt.
+  Long cross-country trails or wrongly assigned runs often inflate the full extent; step 2
+  keeps the excerpt on the lifts.
 - `normalizeSearchText(s)` – lower case, strip diacritics (`Damüls` → `damuls`), collapse
   punctuation/whitespace.
 - `rankSkiAreas(query, areas, limit)` – score: exact > prefix > word-prefix > substring >

@@ -60,3 +60,64 @@ body {
     background: rgb(255 255 255 / 85%);
     cursor: pointer;
 }
+
+#search {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    width: min(22rem, calc(100vw - 2rem));
+}
+
+#search input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid rgb(0 0 0 / 20%);
+    border-radius: 0.5rem;
+    font: inherit;
+    background: rgb(255 255 255 / 90%);
+}
+
+#search ul,
+#search .search-message {
+    margin: 0.25rem 0 0;
+    border: 1px solid rgb(0 0 0 / 20%);
+    border-radius: 0.5rem;
+    background: rgb(255 255 255 / 95%);
+    box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 15%);
+}
+
+#search ul {
+    max-height: 60vh;
+    padding: 0.25rem 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+#search ul[hidden],
+#search .search-message[hidden] {
+    display: none;
+}
+
+#search li {
+    display: flex;
+    flex-direction: column;
+    padding: 0.35rem 0.8rem;
+    cursor: pointer;
+}
+
+#search li:hover,
+#search li[aria-selected='true'] {
+    background: rgb(0 90 200 / 12%);
+}
+
+#search .location {
+    font-size: 0.8rem;
+    color: #555;
+}
+
+#search .search-message {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+    color: #555;
+}

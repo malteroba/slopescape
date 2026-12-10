@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import { SkiAreaIndex } from '@/application/services/ski-area-index';
+import { ImportSkiDataUseCase, catalogVersion } from '@/application/usecases/import-ski-data-use-case';
+import { RegionLimits } from '@/domain/region-limits';
+import { FakeSkiAreaCatalog, FakeSkiDataSource, lift, upstreamArea } from '~/fakes/fake-ski-data';
+import { skiArea } from '~/fakes/ski-area-fixtures';
+
+interface Setup {
+    source: FakeSkiDataSource;
+    catalog: FakeSkiAreaCatalog;
+    index: SkiAreaIndex;
+    useCase: ImportSkiDataUseCase;
+}
+
+const setup = (): Setup => {
+    const source = new FakeSkiDataSource();
+    const catalog = new FakeSkiAreaCatalog();
+    const index = new SkiAreaIndex();
+    const useCase = new ImportSkiDataUseCase({ source, catalog, index }, new RegionLimits(), {
+        countries: ['AT', 'CH'],
+        now: () => new Date('2026-01-01T00:00:00Z'),
+    });
+    return { source, catalog, index, useCase };
+};
+
+describe('ImportSkiDataUseCase', () => {
+    it('imports ski areas with regions derived from lifts and runs', async () => {
+        const { source, catalog, index, useCase } = setup();
+        source.skiAreaList = [upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/6940815' }] })];
+        source.liftList = [
+            lift('a', [
+                [9.87, 47.27],
+                [9.89, 47.29],
+            ]),
+            lift('a', [[9.95, 47.3]], 'abandoned'),
+        ];
+        source.runList = [lift('a', [[9.86, 47.26]])];
+
+        const result = await useCase.execute();
+
+        expect(result).toEqual({
+            status: 'imported',
+            version: catalogVersion({ version: 'build-1' }),
+            skiAreas: 1,
+            skippedWithoutId: 0,
+            duplicateIds: 0,
+        });
+        const area = index.current().byId.get('osm-relation-6940815')!;
+        expect(area).toMatchObject({ name: 'Damüls', countryCode: 'AT', regionName: 'Vorarlberg', liftCount: 1, isExcerpt: false });
+        expect(area.anchor.lon).toBeCloseTo(9.88, 9);
+        expect(area.anchor.lat).toBeCloseTo(47.28, 9);
+        expect(area.region.minLon).toBeLessThan(9.86);
+        expect(area.region.maxLon).toBeLessThan(9.95);
+        expect(catalog.stored?.areas).toHaveLength(1);
+    });
+
+    it('filters by name, status and country and counts missing IDs', async () => {
+        const { source, index, useCase } = setup();
+        source.skiAreaList = [
+            upstreamArea({ upstreamId: 'ok' }),
+            upstreamArea({ upstreamId: 'unnamed', name: ' ' }),
+            upstreamArea({ upstreamId: 'closed', status: 'abandoned' }),
+            upstreamArea({ upstreamId: 'french', places: [{ countryCode: 'FR', countryName: 'France' }] }),
+            upstreamArea({ upstreamId: 'noid', sources: [{ type: 'openstreetmap', id: 'node/42' }] }),
+        ];
+
+        const result = await useCase.execute();
+
+        expect(result).toMatchObject({ skiAreas: 1, skippedWithoutId: 1 });
+        expect(index.current().entries).toHaveLength(1);
+    });
+
+    it('falls back to the viewport hint or a box around the point', async () => {
+        const { source, index, useCase } = setup();
+        source.skiAreaList = [
+            upstreamArea({
+                upstreamId: 'hint',
+                sources: [{ type: 'openstreetmap', id: 'relation/1' }],
+                viewportHint: { center: { lon: 10, lat: 47 }, bearingDeg: 0, widthM: 2000, heightM: 2000 },
+            }),
+            upstreamArea({ upstreamId: 'point', sources: [{ type: 'openstreetmap', id: 'relation/2' }] }),
+            upstreamArea({ upstreamId: 'nowhere', sources: [{ type: 'openstreetmap', id: 'relation/3' }], geometryExtent: undefined }),
+        ];
+
+        await useCase.execute();
+
+        const { byId } = index.current();
+        expect(byId.get('osm-relation-1')!.region.areaKm2()).toBeCloseTo(16, 0);
+        expect(byId.get('osm-relation-2')!.region.areaKm2()).toBeCloseTo(36, 0);
+        expect(byId.has('osm-relation-3')).toBe(false);
+    });
+
+    it('keeps the area with more lifts on duplicate IDs', async () => {
+        const { source, index, useCase } = setup();
+        const sources = [{ type: 'openstreetmap', id: 'relation/7' }];
+        source.skiAreaList = [
+            upstreamArea({ upstreamId: 'small', name: 'Small', sources }),
+            upstreamArea({ upstreamId: 'big', name: 'Big', sources }),
+        ];
+        source.liftList = [lift('big', [[9.88, 47.28]]), lift('big', [[9.89, 47.29]])];
+
+        const result = await useCase.execute();
+
+        expect(result).toMatchObject({ skiAreas: 1, duplicateIds: 1 });
+        expect(index.current().byId.get('osm-relation-7')!.name).toBe('Big');
+    });
+
+    it('restores the stored catalog and skips an unchanged build', async () => {
+        const { source, catalog, index, useCase } = setup();
+        const version = catalogVersion({ version: source.version });
+        catalog.stored = { version, importedAt: new Date(0), areas: [skiArea({ name: 'Stored' })] };
+
+        expect(await useCase.execute()).toEqual({ status: 'up-to-date', version });
+        expect(index.current().entries).toHaveLength(1);
+        expect(catalog.saves).toBe(0);
+    });
+
+    it('keeps the previous catalog when an import fails', async () => {
+        const { source, catalog, index, useCase } = setup();
+        catalog.stored = { version: 'old', importedAt: new Date(0), areas: [skiArea({ name: 'Stored' })] };
+        source.fail = true;
+
+        await expect(useCase.execute()).rejects.toThrow('upstream down');
+        expect(index.version).toBe('old');
+
+        source.fail = false;
+        await expect(useCase.execute()).rejects.toThrow('no matching ski areas');
+        expect(index.version).toBe('old');
+        expect(catalog.saves).toBe(0);
+    });
+});

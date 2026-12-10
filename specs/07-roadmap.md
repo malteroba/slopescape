@@ -65,24 +65,31 @@
 | FR-TEX-006 | Slope classes < 30° / 30–35° / 35–40° / > 40° (`slope.ts`, unit-tested); visible striping on some slopes from DEM resampling, possible later smoothing. |
 | FR-CAM-005 | WASD/arrows, Q/E, Shift (`flyView`, `KeyboardFlyInput`, unit-tested; checked in the browser). |
 
-## M3 – Ski-Area Search `planned`
+## M3 – Ski-Area Search `in progress`
 
 See [ADR-0007](adr/0007-ski-area-search-replaces-2d-map.md) and [ADR-0008](adr/0008-openskidata-import.md).
+Split into two steps (decided 2026-12-10).
 
-- Backend: `SkiDataSource` port + `OpenSkiDataGeoJsonSource` (streaming), `ImportSkiDataUseCase`
-  (Europe filter, extent/anchor, `deriveRegionBox`, stable IDs), `SkiAreaCatalog` port +
-  `BlobCacheSkiAreaCatalog`, `SearchSkiAreasUseCase`/`GetSkiAreaUseCase` (`normalizeSearchText`, `rankSkiAreas`),
-  `DailyImportScheduler` + `npm run import:skidata -w apps/backend` CLI.
-- Endpoints `GET /ski-areas?q=` and `GET /ski-areas/{id}`; OpenSkiData attribution.
-- Frontend: `SkiAreaSearchBox` (DOM autocomplete, keyboard navigation, debounced),
-  `UrlRegionSelector` (`?skiArea=` deep link, `?bbox=` for development), "excerpt" hint.
-- Both call the unchanged `SelectRegionUseCase` – no change to terrain/rendering code.
+### M3a – Catalog, search and result list `done`
+- Backend: `SkiDataSource` port + `OpenSkiDataGeoJsonSource` (line-by-line, gzip raw cache),
+  `ImportSkiDataUseCase` (Europe filter, extent/core/anchor, `deriveRegionBox`, stable IDs,
+  import revision), `SkiAreaCatalog` port + `BlobCacheSkiAreaCatalog`, `SearchSkiAreasUseCase`
+  (`normalizeSearchText`, `rankSkiAreas`), `PeriodicImportScheduler` +
+  `npm run import:skidata -w apps/backend` CLI.
+- Endpoint `GET /ski-areas?q=`; OpenSkiData attribution.
+- Frontend: `DomSkiAreaSearchBox` top left (ARIA combobox with filtered dropdown, 150 ms debounce,
+  stale requests aborted, ↑/↓/Enter/Escape, mouse). Selecting a result only logs it – no effect yet.
+
+### M3b – Load the selected area `planned`
+- Selection calls the unchanged `SelectRegionUseCase` – no change to terrain/rendering code.
+- `GET /ski-areas/{id}` + `GetSkiAreaUseCase`; `UrlRegionSelector` (`?skiArea=` deep link,
+  `?bbox=` for development); "excerpt" hint.
 
 **Acceptance criteria**
 1. Typing "damul" suggests "Skigebiet Damüls-Mellau-Faschina (Vorarlberg, Austria)" within 100 ms.
 2. Selecting it renders the terrain; the URL contains `?skiArea=osm-relation-6940815`.
 3. Reloading that URL opens the same ski area.
-4. Selecting "Dolomiti Superski" shows a 400 km² excerpt and the excerpt hint.
+4. Selecting "Dolomiti Superski" shows an excerpt of at most 400 km² and the excerpt hint.
 5. A failed import (e.g. invalid upstream JSON) keeps the previous catalog and logs an error.
 6. Tests run against small recorded OpenSkiData fixtures, no network.
 

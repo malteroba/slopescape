@@ -9,17 +9,30 @@ import {
 } from '@skimap/contracts';
 import { buildServer } from '@/adapters/in/http/server';
 import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
+import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
+import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { RegionLimits } from '@/domain/region-limits';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeElevationTileSource } from '~/fakes/fake-elevation-tile-source';
 import { FakeImageEncoder } from '~/fakes/fake-image-encoder';
 import { FakeMapTileSource } from '~/fakes/fake-map-tile-source';
+import { skiArea } from '~/fakes/ski-area-fixtures';
 
-const createApp = (): ReturnType<typeof buildServer> => {
+const readyIndex = (): SkiAreaIndex => {
+    const index = new SkiAreaIndex();
+    index.replace({
+        version: 'v1',
+        importedAt: new Date(0),
+        areas: [skiArea({ id: 'osm-relation-1', name: 'Damüls Mellau' }), skiArea({ id: 'osm-relation-2', name: 'Lech Zürs' })],
+    });
+    return index;
+};
+
+const createApp = (index: SkiAreaIndex = readyIndex()): ReturnType<typeof buildServer> => {
     const elevation = new FakeElevationTileSource();
     return buildServer({
         getTerrain: new GetTerrainUseCase(elevation, new RegionLimits()),
@@ -38,6 +51,7 @@ const createApp = (): ReturnType<typeof buildServer> => {
             new RegionLimits(),
             { maxTextureSize: 512 }
         ),
+        searchSkiAreas: new SearchSkiAreasUseCase(index),
     });
 };
 
@@ -123,5 +137,35 @@ describe('GET /api/v1/texture', () => {
 
         expect(response.statusCode).toBe(status);
         expect(response.json()).toMatchObject({ status, type: expect.stringMatching(new RegExp(`/${suffix}$`)) });
+    });
+});
+
+describe('GET /api/v1/ski-areas', () => {
+    it('returns ranked suggestions', async () => {
+        const response = await createApp().inject({ url: '/api/v1/ski-areas?q=damul' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['cache-control']).toBe('public, max-age=3600');
+        const body = response.json<{ items: { id: string; name: string }[]; catalogVersion: string }>();
+        expect(body.catalogVersion).toBe('v1');
+        expect(body.items.map((item) => item.id)).toEqual(['osm-relation-1']);
+    });
+
+    it.each([
+        ['missing q', '/api/v1/ski-areas'],
+        ['too short q', '/api/v1/ski-areas?q=d'],
+        ['limit out of range', '/api/v1/ski-areas?q=damuels&limit=500'],
+    ])('rejects %s with 400', async (_name, url) => {
+        const response = await createApp().inject({ url });
+
+        expect(response.statusCode).toBe(400);
+        expect(response.headers['content-type']).toContain(PROBLEM_CONTENT_TYPE);
+    });
+
+    it('answers 503 before the first import', async () => {
+        const response = await createApp(new SkiAreaIndex()).inject({ url: '/api/v1/ski-areas?q=damuels' });
+
+        expect(response.statusCode).toBe(503);
+        expect(response.json<{ type: string }>().type).toContain('catalog-not-ready');
     });
 });

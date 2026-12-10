@@ -31,3 +31,15 @@ export class TextureUnavailableError extends DomainError {
         super(message);
     }
 }
+
+export class SkiAreaNotFoundError extends DomainError {
+    constructor(readonly skiAreaId: string) {
+        super(`Ski area ${skiAreaId} not found.`);
+    }
+}
+
+export class CatalogNotReadyError extends DomainError {
+    constructor() {
+        super('The ski-area catalog has not been imported yet.');
+    }
+}

@@ -7,7 +7,8 @@
     "dev": "tsx watch src/main.ts",
     "build": "tsdown",
     "start": "node dist/main.js",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "import:skidata": "tsx src/import-skidata.ts"
   },
   "dependencies": {
     "@skimap/contracts": "^0.1.0",
