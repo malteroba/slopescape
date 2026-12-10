@@ -17,8 +17,11 @@
 - UVs: `u = col/(w-1)`, `v = 1 - row/(h-1)` so texture north is up (used in M2).
 - Material M1: `MeshStandardMaterial({ vertexColors: true, roughness: 1 })`
   with hypsometric vertex colours.
-- Optional skirt (vertical walls around the edges, darker colour) so the model
-  looks like a cut-out block. SHOULD in M1 – not implemented yet, deferred to M2.
+- Closed base (`TerrainBase`, built in the domain): vertical walls along all four grid
+  edges plus a flat bottom, rendered as a second mesh in dark grey (`#3a3a3a`,
+  `flatShading`). Wall tops reuse the terrain edge vertices (watertight); the bottom
+  sits 15 % of the relief (min. 100 m) below the lowest point. All faces point
+  outwards, so the model is a closed solid and cannot be seen through from below.
 
 ## Lighting & Environment
 

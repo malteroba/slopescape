@@ -1,6 +1,7 @@
 import { type ElevationGrid, type Vec3, bboxCenter } from './geo';
 import type { HypsometricPalette } from './hypsometric-palette';
 import { LocalProjection } from './local-projection';
+import { type TerrainBase, baseYFor, buildTerrainBase } from './terrain-base';
 
 /**
  * Renderer-agnostic terrain mesh made of plain typed arrays.
@@ -14,7 +15,10 @@ export interface TerrainModel {
     indices: Uint32Array;
     colors: Float32Array;
     uvs: Float32Array;
+    /** Surface bounds; the base extends below `bounds.min.y`. */
     bounds: { min: Vec3; max: Vec3 };
+    /** Side walls and bottom that turn the surface into a closed solid. */
+    base: TerrainBase;
 }
 
 export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalette, verticalExaggeration = 1): TerrainModel {
@@ -60,7 +64,8 @@ export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalet
         }
     }
 
-    return { width, height, positions, indices, colors, uvs, bounds: { min, max } };
+    const base = buildTerrainBase(width, height, positions, baseYFor(min.y, max.y));
+    return { width, height, positions, indices, colors, uvs, bounds: { min, max }, base };
 }
 
 /** Bilinearly interpolated surface height (local y) at local (x, z); positions outside the grid are clamped to its edge. */

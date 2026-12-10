@@ -17,6 +17,7 @@ import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { type ViewState, terrainDiagonal } from '@/domain/view-state';
 
 const SKY_COLOR = 0xbfd9f2;
+const BASE_COLOR = 0x3a3a3a;
 const MIN_CLEARANCE_M = 30;
 const MAX_PIXEL_RATIO = 2;
 
@@ -26,7 +27,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly camera = new PerspectiveCamera(45, 1, 1, 100_000);
     private readonly controls: OrbitControls;
     private readonly sun = new DirectionalLight(0xffffff, 2.5);
-    private terrainMesh: Mesh<BufferGeometry, MeshStandardMaterial> | undefined;
+    private terrainMeshes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
     private terrainModel: TerrainModel | undefined;
 
     constructor(private readonly container: HTMLElement) {
@@ -57,15 +58,24 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
     showTerrain(model: TerrainModel, view: ViewState): void {
         this.disposeTerrain();
-        const geometry = new BufferGeometry();
-        geometry.setAttribute('position', new BufferAttribute(model.positions, 3));
-        geometry.setAttribute('color', new BufferAttribute(model.colors, 3));
-        geometry.setAttribute('uv', new BufferAttribute(model.uvs, 2));
-        geometry.setIndex(new BufferAttribute(model.indices, 1));
-        geometry.computeVertexNormals();
-        this.terrainMesh = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+        const surface = new BufferGeometry();
+        surface.setAttribute('position', new BufferAttribute(model.positions, 3));
+        surface.setAttribute('color', new BufferAttribute(model.colors, 3));
+        surface.setAttribute('uv', new BufferAttribute(model.uvs, 2));
+        surface.setIndex(new BufferAttribute(model.indices, 1));
+        surface.computeVertexNormals();
+
+        const base = new BufferGeometry();
+        base.setAttribute('position', new BufferAttribute(model.base.positions, 3));
+        base.setIndex(new BufferAttribute(model.base.indices, 1));
+        base.computeVertexNormals();
+
+        this.terrainMeshes = [
+            new Mesh(surface, new MeshStandardMaterial({ vertexColors: true, roughness: 1 })),
+            new Mesh(base, new MeshStandardMaterial({ color: BASE_COLOR, roughness: 1, flatShading: true })),
+        ];
+        this.scene.add(...this.terrainMeshes);
         this.terrainModel = model;
-        this.scene.add(this.terrainMesh);
 
         const diagonal = terrainDiagonal(model);
         this.camera.far = diagonal * 4;
@@ -91,11 +101,12 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     private disposeTerrain(): void {
-        if (!this.terrainMesh) return;
-        this.scene.remove(this.terrainMesh);
-        this.terrainMesh.geometry.dispose();
-        this.terrainMesh.material.dispose();
-        this.terrainMesh = undefined;
+        for (const mesh of this.terrainMeshes) {
+            this.scene.remove(mesh);
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+        }
+        this.terrainMeshes = [];
         this.terrainModel = undefined;
     }
 

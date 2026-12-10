@@ -95,6 +95,8 @@ Longitude first (`lon, lat`), matching GeoJSON order.
   types**. The Three.js adapter turns these into `BufferGeometry` and computes normals.
 - `terrainHeightAt(model, x, z): number` – bilinear lookup in local coordinates, clamped
   to the grid edge (used for camera collision and draping features).
+- `base: TerrainBase` – side walls and bottom (`buildTerrainBase`, `baseYFor`) that
+  close the surface into a solid block.
 
 #### `HypsometricPalette`
 - Ordered colour stops by elevation (e.g. valley green → rock grey → snow white).
