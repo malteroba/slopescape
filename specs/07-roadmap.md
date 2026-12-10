@@ -44,13 +44,26 @@
 | 5 | Restart with `COPERNICUS_BASE_URL=https://invalid.invalid`: cached region 200 (0.16 s), uncached region 502. |
 | 6 | bbox 9.0,47.0,10.0,48.0 → 422 `application/problem+json` (`region-too-large`). |
 
-## M2 – Map Texture & Keyboard Camera `in progress`
+## M2 – Map Texture & Keyboard Camera `done`
 
 - `/texture` endpoint (`XyzMapTileSource` for `basemap-ortho`, `s2cloudless-2016`, `opensnowmap`),
   provider fallback by coverage, overlay compositing, caching, attribution. **Done (M2a).**
 - Texture modes: Aerial, Aerial + pistes, Slope angle, Elevation (`SurfacePainter`,
   `SetTextureModeUseCase`, `DomTextureModeSelector`, `HttpTextureRepository`). **Done (M2b).**
-- Vertical exaggeration slider; WASD fly controls. (M2c)
+- Keyboard fly controls: WASD/arrows, Q/E, Shift (`flyView`, `KeyboardFlyInput`). **Done (M2c).**
+- Vertical exaggeration: constant `VERTICAL_EXAGGERATION` in `main.ts` instead of a UI slider
+  (decided 2026-12-10; a slider can be added later without touching the domain).
+
+**Verification (2026-12-10)** – M2 has no separate acceptance criteria; checked against its requirements.
+
+| Requirement | Result |
+|-------------|--------|
+| FR-TEX-001/002 | Aerial texture draped over the terrain; dropdown switches to elevation colours and back (checked in the browser). |
+| FR-TEX-003 | Terrain and texture attributions shown together (`SurfacePainter`, unit-tested, checked in the browser). |
+| FR-TEX-004 | Damüls uses basemap.at; outside Austria Sentinel-2 cloudless 2016 (provider fallback unit-tested in the backend). |
+| FR-TEX-005 | "Aerial + pistes" composites the OpenSnowMap overlay (checked in the browser). |
+| FR-TEX-006 | Slope classes < 30° / 30–35° / 35–40° / > 40° (`slope.ts`, unit-tested); visible striping on some slopes from DEM resampling, possible later smoothing. |
+| FR-CAM-005 | WASD/arrows, Q/E, Shift (`flyView`, `KeyboardFlyInput`, unit-tested; checked in the browser). |
 
 ## M3 – Ski-Area Search `planned`
 

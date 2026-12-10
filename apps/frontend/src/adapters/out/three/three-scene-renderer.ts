@@ -15,13 +15,20 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
+import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { type ViewState, terrainDiagonal } from '@/domain/view-state';
+import { KeyboardFlyInput } from './keyboard-fly-input';
 
 const SKY_COLOR = 0xbfd9f2;
 const BASE_COLOR = 0x3a3a3a;
 const MIN_CLEARANCE_M = 30;
 const MAX_PIXEL_RATIO = 2;
+/** Keyboard fly speed in metres per second per metre of camera-target distance (moves faster when zoomed out). */
+const FLY_SPEED_PER_DISTANCE = 0.6;
+const FLY_FAST_FACTOR = 3;
+/** Caps a frame's time step so a stalled tab does not jump the camera. */
+const MAX_FRAME_SECONDS = 0.1;
 
 export class ThreeSceneRenderer implements SceneRenderer {
     private readonly renderer: WebGLRenderer;
@@ -32,6 +39,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private terrainMeshes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
     private terrainModel: TerrainModel | undefined;
     private surfaceTexture: Texture<ImageBitmap> | undefined;
+    private readonly flyInput = new KeyboardFlyInput(window);
+    private lastFrameTime: number | undefined;
 
     constructor(private readonly container: HTMLElement) {
         this.renderer = new WebGLRenderer({ antialias: true });
@@ -54,8 +63,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
         new ResizeObserver(() => this.resize()).observe(container);
         this.resize();
-        this.renderer.setAnimationLoop(() => {
-            if (this.controls.update()) this.render();
+        this.renderer.setAnimationLoop((time) => {
+            const flew = this.fly(time);
+            if (this.controls.update() || flew) this.render();
         });
     }
 
@@ -115,6 +125,27 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.controls.target.set(view.target.x, view.target.y, view.target.z);
         this.controls.update();
         this.render();
+    }
+
+    /** Applies the keyboard fly input for the time elapsed since the last frame; returns whether the camera moved. */
+    private fly(time: number): boolean {
+        const seconds = this.lastFrameTime === undefined ? 0 : Math.min((time - this.lastFrameTime) / 1000, MAX_FRAME_SECONDS);
+        this.lastFrameTime = time;
+        const input = this.flyInput.input;
+        if (!this.terrainModel || isFlyInputIdle(input) || seconds <= 0) return false;
+
+        const { position } = this.camera;
+        const { target } = this.controls;
+        const speed = position.distanceTo(target) * FLY_SPEED_PER_DISTANCE * (this.flyInput.fast ? FLY_FAST_FACTOR : 1);
+        const next = flyView(
+            { cameraPosition: { x: position.x, y: position.y, z: position.z }, target: { x: target.x, y: target.y, z: target.z } },
+            input,
+            speed * seconds,
+            this.terrainModel.bounds
+        );
+        position.set(next.cameraPosition.x, next.cameraPosition.y, next.cameraPosition.z);
+        target.set(next.target.x, next.target.y, next.target.z);
+        return true;
     }
 
     private applySurfaceMaterial(mesh: Mesh<BufferGeometry, MeshStandardMaterial>, texture: Texture<ImageBitmap> | undefined): void {

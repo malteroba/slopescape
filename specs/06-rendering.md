@@ -5,7 +5,7 @@
 - Scene units: **metres**.
 - Origin: bbox centre at elevation 0 m.
 - Axes: **x = east, y = up, z = south** (−z = north). Right-handed, matches Three.js default (Y-up).
-- Elevation is scaled by `verticalExaggeration` (default 1.0, UI slider 1–3 in M2).
+- Elevation is scaled by `verticalExaggeration` (default 1.0; constant `VERTICAL_EXAGGERATION` in `main.ts`, no UI control).
 - Large coordinates are avoided by the local origin → no float precision issues.
 
 ## Terrain Mesh
@@ -70,7 +70,13 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
   `y ≥ terrainHeightAt(model, x, z) + 30 m` (applied before every render).
 - Initial view (`initialViewFor`): look at the terrain centre from the south-east at
   35° elevation, distance 0.9 × horizontal region diagonal.
-- M2: keyboard fly (WASD/arrows move the target + camera along ground plane, Q/E up/down).
+- Keyboard fly (M2c, FR-CAM-005): `KeyboardFlyInput` (inside the Three.js adapter, next to `OrbitControls`)
+  tracks physical keys (`event.code`, layout-independent); the render loop applies `flyView` (domain) per frame:
+  - W/S/↑/↓ forward/back and A/D/←/→ left/right along the ground plane in the camera heading,
+    Q/E down/up; camera and target move together, the target is clamped to the terrain bounds.
+  - Speed 0.6 × camera-target distance per second (Shift × 3); time step capped at 0.1 s.
+  - Ignored while a form field has focus or with Ctrl/Alt/Meta; all keys are released on window blur.
+  - Controls hint shown bottom-left.
 
 ## Performance Guidelines
 

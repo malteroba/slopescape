@@ -20,6 +20,8 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '';
+/** Elevation scale factor (1 = true proportions); try e.g. 1.5–2 to emphasise the relief. */
+const VERTICAL_EXAGGERATION = 1;
 const state = new ViewerState();
 const renderer = new ThreeSceneRenderer(byId('viewport'));
 const status = new DomStatusView(byId('status'));
@@ -31,7 +33,7 @@ const painter = new SurfacePainter(
 
 const selectRegion = new SelectRegionUseCase(
     { terrain: new HttpTerrainRepository(apiBaseUrl), renderer, status, attributions, state, painter },
-    { maxGridSize: 512 }
+    { maxGridSize: 512, verticalExaggeration: VERTICAL_EXAGGERATION }
 );
 
 new DomViewControls(byId<HTMLButtonElement>('reset-view'), new ResetViewUseCase(state, renderer)).start();
