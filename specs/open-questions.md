@@ -3,13 +3,10 @@
 Resolve before starting the milestone in brackets. When resolved, move the answer
 into the relevant spec (and an ADR if architectural) and mark the question as resolved here.
 
-## Q1 Texture provider [M2] {#q1-texture-provider}
-Which raster source is draped on the terrain? Options: OpenTopoMap, OSM standard,
-OSM + OpenSnowMap piste overlay, Sentinel-2 cloudless 2016 (CC BY 4.0), self-rendered.
-Tile usage policies of OSM/OpenTopoMap limit volume – acceptable for a private project?
+## Q1 ~~Texture provider~~ → resolved (R10) {#q1-texture-provider}
+Options are documented in [05-data-sources.md §3](05-data-sources.md).
 
-## Q2 2D map library [M3]
-MapLibre GL JS (vector, modern, more features) vs. Leaflet (simple, raster).
+## Q2 ~~2D map library~~ → resolved (R9)
 
 ## Q3 Deployment target [later]
 Local only, Docker, or a hosted service? Influences cache storage and rate limiting.
@@ -32,3 +29,5 @@ Low-poly instanced meshes vs. billboards/impostors; target tree count.
 | R6 | Caching? | File-system cache on disk. |
 | R7 | Tests? | Vitest only. |
 | R8 | Documentation language? | English. |
+| R9 | 2D map library? | Leaflet, isolated in one inbound adapter (ADR-0006). |
+| R10 | Textures in M2? | Default `basemap-ortho` (inside Austria) else `s2cloudless-2016`, optional `opensnowmap` overlay; generated `slope` and `hypsometric`. |

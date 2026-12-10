@@ -80,21 +80,66 @@ out geom;
 
 Forests are queried separately (large responses).
 
-## 3. 2D Map Texture — M2 (provider TBD)
+## 3. Map Texture — M2
 
-Candidates (see [open-questions.md](open-questions.md#q1-texture-provider)):
+Texture sources are pluggable (backend port `TextureSource`, frontend port
+`TextureRepository`); several can be offered and switched in the UI. Probed endpoints were
+reachable on 2026-12-10.
 
-| Provider | Licence | Notes |
-|----------|---------|-------|
-| OpenStreetMap standard tiles (`tile.openstreetmap.org`) | ODbL data, CC BY-SA tiles | Tile usage policy forbids heavy/bulk use; OK for low-volume dev with caching + User-Agent; not for production scale |
-| OpenTopoMap | CC BY-SA 3.0 | Topographic style, contour lines, fits mountains well; low volume only |
-| OpenSnowMap pistes overlay (`tiles.opensnowmap.org/pistes`) | CC BY-SA | Transparent piste overlay to combine with a base map |
-| EOX Sentinel-2 cloudless 2016 | CC BY 4.0 | Satellite imagery (10 m). Newer years are CC BY-NC-SA |
-| Self-rendered tiles from OSM data | ODbL | Most flexible; more effort |
+### A. Raster tile providers (XYZ / WMTS, Web Mercator)
 
-Texture creation: backend fetches the XYZ tiles at a zoom level matching the grid
-resolution, stitches and reprojects (Web Mercator → equirectangular bbox) into one
-image, caches it, serves it as PNG/WebP (`GET /api/v1/texture`).
+One generic adapter `XyzTileTextureSource` (URL template + zoom range + attribution) covers all of them.
+
+| ID | Provider / URL template | Content | Resolution | Licence / policy | Coverage |
+|----|-------------------------|---------|------------|------------------|----------|
+| `osm` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | OSM standard map | z ≤ 19 | ODbL / CC BY-SA; [tile usage policy](https://operations.osmfoundation.org/policies/tiles/): no bulk download, cache, User-Agent | global |
+| `opentopomap` | `https://tile.opentopomap.org/{z}/{x}/{y}.png` | Topographic map, contours, **baked-in hillshade** | z ≤ 17 | CC BY-SA 3.0, low volume | global |
+| `opensnowmap` | `https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png` | **Transparent** piste + lift overlay | z ≤ 18 | CC BY-SA (OSM data) | global |
+| `s2cloudless-2016` | `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg` | Sentinel-2 satellite mosaic (summer) | ~10 m (z ≤ 15 useful) | **CC BY 4.0** (2016 vintage); 2018+ vintages CC BY-NC-SA | global |
+| `basemap-ortho` | `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg` | Orthophoto (aerial, summer) | **~0.3 m** (z ≤ 19) | CC BY 4.0, “Datenquelle: basemap.at” | **Austria only** |
+| `basemap-gelaende` | `https://mapsneu.wien.gv.at/basemap/bmapgelaende/grau/google3857/{z}/{y}/{x}.jpeg` | Terrain/hillshade map | z ≤ 17 | CC BY 4.0 | Austria only |
+
+Comparable national open orthophotos exist elsewhere (e.g. swisstopo SWISSIMAGE, Bavarian DOP)
+and can be added as additional configurations.
+
+Notes:
+- Imagery and topo maps are **summer** images (green meadows, no snow). Free winter imagery
+  is not readily available as tiles.
+- Maps with baked-in hillshade (OpenTopoMap) look doubly shaded under 3D lighting; reduce
+  light intensity or prefer maps without hillshade.
+- OpenSnowMap is an overlay, composited on top of any base layer.
+
+### B. Generated textures (no external tile provider)
+
+| ID | Source | Description |
+|----|--------|-------------|
+| `hypsometric` | DEM | Colour by elevation (M1 default, vertex colours). |
+| `slope` | DEM | Colour by slope angle (< 30° transparent/white, 30–35° yellow, 35–40° orange, > 40° red) – classic avalanche/ski-touring map. Computed in frontend domain. |
+| `osm-rendered` | OSM vector data (Overpass) | Own ski-map style drawn to a canvas: snow-white base, forests, rocks/scree, water, pistes by difficulty, lifts. Most “ski-map-like”, no tile policy issues, but most effort (needs M4 feature pipeline). |
+
+### Texture pipeline (raster providers)
+
+1. Pick zoom level `z` so that tile pixel size ≈ target texture resolution (default max texture
+   4096 px on the longer side; WebGL2 guarantees ≥ 4096).
+2. Fetch covering tiles (≤ 2 parallel, cached on disk forever with provider ID in the cache key).
+3. Stitch and **reproject** Web Mercator → equirectangular bbox grid (row-wise latitude
+   remapping is sufficient; longitude is linear in both).
+4. Optionally composite overlays (e.g. `opensnowmap`).
+5. Serve via `GET /api/v1/texture` as WebP/JPEG, cache the result.
+
+Default region at z15 ≈ 9 × 14 tiles (~3.3 m/px at 47° N) → ~2300 × 3500 px texture.
+
+### M2 Selection (decided)
+
+| Texture option (UI) | Composition |
+|---------------------|-------------|
+| **Aerial** (default) | `basemap-ortho` if the bbox lies completely inside Austria's coverage, otherwise `s2cloudless-2016` (fallback per `TextureSource` coverage check) |
+| **Aerial + pistes** | Aerial + `opensnowmap` overlay |
+| **Slope angle** | Generated from DEM in the frontend domain |
+| **Elevation** | Hypsometric vertex colours (M1) |
+
+Coverage is a property of each provider configuration (a bbox polygon / envelope); the
+domain decides via `TextureProviderSelection` which provider covers the region.
 
 ## Default Region
 

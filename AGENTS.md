@@ -67,7 +67,7 @@ adapters  ──▶  application (ports/in, ports/out, services)  ──▶  dom
 - `packages/contracts` contains wire-format types and codecs only. Never share domain types
   between apps via contracts; map DTO ⇄ domain in adapters.
 - Frontend domain produces plain typed arrays (`Float32Array`, `Uint32Array`); only
-  `adapters/out/three/` imports `three`.
+  `adapters/out/three/` imports `three`, only `adapters/in/map2d/leaflet/` imports `leaflet`.
 
 If a change seems to require breaking these rules, stop and ask.
 
@@ -104,7 +104,7 @@ If a change seems to require breaking these rules, stop and ask.
 
 ## Dependencies
 
-- Prefer the existing stack (Fastify, geotiff, zod, three, vite, vitest). Ask before adding
+- Prefer the existing stack (Fastify, geotiff, zod, three, leaflet, vite, vitest). Ask before adding
   new runtime dependencies; never add a dependency to `domain/`.
 - Use `npm install <pkg> -w <workspace>`; do not hand-edit lockfiles.
 

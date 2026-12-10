@@ -56,8 +56,11 @@ skimap/
 │           │   ├── ports/{in,out}/
 │           │   └── services/
 │           ├── adapters/
-│           │   ├── in/ui/         # DOM controls, (later) 2D map region picker
-│           │   └── out/           # http/ (terrain client), three/ (renderer), region/ (hard-coded region)
+│           │   ├── in/
+│           │   │   ├── ui/        # DOM controls (reset view, toggles)
+│           │   │   ├── region/    # hard-coded region selector (M1)
+│           │   │   └── map2d/leaflet/  # 2D map region picker (M3)
+│           │   └── out/           # http/ (terrain/texture client), three/ (renderer), dom/ (attribution)
 │           └── main.ts            # composition root
 ```
 
@@ -90,18 +93,22 @@ skimap/
 | `GetMapFeaturesUseCase` | in | Return lifts/pistes/huts/forests for a bbox | M4 |
 | `ElevationTileSource` | out | Read elevation samples of a DEM tile for a window | `CopernicusCogTileSource` (geotiff.js, HTTP range requests) |
 | `MapFeatureSource` | out | Query OSM features in a bbox | M4: `OverpassMapFeatureSource` |
+| `GetTextureUseCase` | in | Return a map texture image exactly covering a bbox | M2: `TextureService` |
+| `TextureSource` | out | Deliver raster imagery for a bbox at a resolution | M2: `XyzTileTextureSource` (configurable per provider) |
 | `BlobCache` | out | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |
 | `RegionCatalog` | out | Provide predefined regions | `StaticRegionCatalog` |
 | `Clock` | out | Current time (testable TTL) | `SystemClock` |
 
 ## Frontend Ports
 
-| Port | Kind | Responsibility | M1 Adapter |
+| Port | Kind | Responsibility | Adapter(s) |
 |------|------|----------------|------------|
-| `LoadRegionUseCase` | in | Load terrain for the selected region and show it | `RegionViewerService` |
-| `CameraCommands` | in | Reset view etc. | `RegionViewerService` |
-| `RegionProvider` | out | Deliver the region to display | `HardcodedRegionProvider` → M3: `MapRegionPicker` |
+| `SelectRegionUseCase` | in | Validate a selected bbox, load its terrain and show it | implemented by `RegionViewerService`; called by `HardcodedRegionSelector` (M1) → `LeafletRegionPicker` (M3) |
+| `ValidateRegionQuery` | in | Check a bbox against `RegionLimits` (area, size) for live feedback while drawing | `RegionViewerService`; called by `LeafletRegionPicker` |
+| `CameraCommands` | in | Reset view etc. | `RegionViewerService`; called by `DomControls` |
+| `RegionCatalogRepository` | out | List predefined regions | `HttpRegionCatalogRepository` (M3) |
 | `TerrainRepository` | out | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
+| `TextureRepository` | out | Fetch a texture image for a bbox + provider | M2: `HttpTextureRepository` |
 | `SceneRenderer` | out | Display a `TerrainModel`, manage camera | `ThreeSceneRenderer` |
 | `AttributionView` | out | Display data attributions | `DomAttributionView` |
 
@@ -126,6 +133,6 @@ skimap/
 | Validation | zod |
 | Frontend build | Vite |
 | 3D | Three.js (`OrbitControls` / `MapControls`) |
-| 2D map (M3) | MapLibre GL JS or Leaflet (decide in M3, see open questions) |
+| 2D map (M3) | Leaflet, isolated in one inbound adapter ([ADR-0006](adr/0006-leaflet-2d-map.md)) |
 | Tests | Vitest |
 | Lint/format | ESLint (typescript-eslint) + Prettier |

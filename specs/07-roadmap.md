@@ -19,7 +19,7 @@
 - Backend adapters: `CopernicusCogTileSource`, `FileSystemBlobCache`, `StaticRegionCatalog`,
   Fastify routes `/regions`, `/terrain`, `/attributions`, problem+json error handler.
 - Frontend domain: `LocalProjection`, `TerrainModel`, `HypsometricPalette`, `initialViewFor`.
-- Frontend adapters: `HardcodedRegionProvider`, `HttpTerrainRepository`, `ThreeSceneRenderer`
+- Frontend adapters: `HardcodedRegionSelector`, `HttpTerrainRepository`, `ThreeSceneRenderer`
   (OrbitControls, collision, reset view), `DomAttributionView`, loading/error indicator.
 
 **Acceptance criteria**
@@ -32,16 +32,17 @@
 
 ## M2 – Map Texture & Keyboard Camera `planned`
 
-- `/texture` endpoint with selected provider (see open questions), caching, attribution.
-- Toggle hypsometric ↔ texture; vertical exaggeration slider; WASD fly controls.
+- `/texture` endpoint (`XyzTileTextureSource` for `basemap-ortho`, `s2cloudless-2016`, `opensnowmap`),
+  provider fallback by coverage, overlay compositing, caching, attribution.
+- Texture modes: Aerial, Aerial + pistes, Slope angle, Elevation; vertical exaggeration slider; WASD fly controls.
 
 ## M3 – Region Selection on 2D Map `planned`
 
-- 2D map view (MapLibre GL or Leaflet) with rectangle selection tool.
+- 2D map view with **Leaflet** (ADR-0006) and a rectangle selection tool.
 - Shows region limits live (area, red when too large).
 - Predefined regions list from `/regions`.
 - Selected region is encoded in the URL (`?bbox=...`) for sharing.
-- `MapRegionPicker` adapter replaces `HardcodedRegionProvider` – no domain/application changes.
+- `LeafletRegionPicker` inbound adapter replaces `HardcodedRegionSelector` in `main.ts` – no domain/application changes.
 
 ## M4 – Lifts, Pistes, Huts `planned`
 
