@@ -8,6 +8,7 @@ export type ProblemTypeSuffix =
     | 'ski-area-not-found'
     | 'catalog-not-ready'
     | 'elevation-unavailable'
+    | 'texture-unavailable'
     | 'internal';
 
 export interface ProblemDto {

@@ -112,7 +112,7 @@ skimap/
 | `SearchSkiAreasUseCase` | M3: Search the ski-area catalog by name | HTTP route `GET /api/v1/ski-areas?q=` |
 | `GetSkiAreaUseCase` | M3: Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
 | `ImportSkiDataUseCase` | M3: Rebuild catalog and per-area lifts/runs from OpenSkiData | `DailyImportScheduler`, CLI script |
-| `GetTextureUseCase` | M2: Return a map texture image exactly covering a bbox | HTTP route |
+| `GetTextureUseCase` | M2: Pick a base source by coverage (fallback on missing imagery), stitch + reproject tiles, composite overlays, encode and cache the texture | HTTP route `GET /api/v1/texture` |
 | `GetMapFeaturesUseCase` | M4: Return lifts/pistes/huts/forests for a bbox | HTTP route |
 
 ## Backend Driven Ports
@@ -123,7 +123,8 @@ skimap/
 | `SkiDataSource` | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
 | `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
 | `MapFeatureSource` | Query OSM features (huts, forests) in a bbox | M4: `OverpassMapFeatureSource` (retry, backoff, mirrors) |
-| `TextureSource` | Deliver raster imagery for a bbox at a resolution | M2: `XyzTileTextureSource` (configurable per provider) |
+| `MapTileSource` | `readTile(z/x/y)`: one decoded Web Mercator raster tile, `undefined` if the provider has no imagery there; exposes coverage, max zoom, attribution | `XyzMapTileSource` (one instance per provider config, tiles cached via `BlobCache`, ≤ 2 parallel requests) |
+| `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
 | `BlobCache` | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |
 | `RegionCatalog` | Provide predefined regions | `StaticRegionCatalog` |
 
@@ -133,10 +134,16 @@ skimap/
 |----------|----------------|-----------|
 | `SelectRegionUseCase` | Validate a selected bbox, load its terrain and show it | `HardcodedRegionSelector` (M1) → `SkiAreaSearchBox` / `UrlRegionSelector` (M3) |
 | `ResetViewUseCase` | Move the camera back to the initial view of the shown terrain | `DomViewControls` |
+| `SetTextureModeUseCase` | Switch the surface between aerial, aerial + pistes, slope angle and elevation | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | M3: Search ski areas by name for autocomplete | `SkiAreaSearchBox` |
 
-Shared service: `ViewerState` holds the currently shown `TerrainModel`/initial view
-for `SelectRegionUseCase` (writes) and `ResetViewUseCase` (reads).
+Shared services:
+
+- `ViewerState` holds the currently shown terrain (bbox, `TerrainModel`, initial view,
+  attribution) and the selected texture mode.
+- `SurfacePainter` applies the selected texture mode to the current terrain (loads remote
+  textures, drops superseded results, falls back to elevation colours on errors); used by
+  `SelectRegionUseCase` and `SetTextureModeUseCase`.
 
 ## Frontend Driven Ports
 
@@ -144,8 +151,8 @@ for `SelectRegionUseCase` (writes) and `ResetViewUseCase` (reads).
 |------|----------------|------------|
 | `SkiAreaCatalogRepository` | Search ski areas / get one by ID | M3: `HttpSkiAreaCatalogRepository` |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
-| `TextureRepository` | Fetch a texture image for a bbox + provider | M2: `HttpTextureRepository` |
-| `SceneRenderer` | Display a `TerrainModel`, set the camera view (`showTerrain`, `setView`) | `ThreeSceneRenderer` |
+| `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
+| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (`showTerrain`, `setView`, `setSurface`) | `ThreeSceneRenderer` |
 | `StatusView` | Show loading / error state, hide when ready | `DomStatusView` |
 | `AttributionView` | Display data attributions | `DomAttributionView` |
 

@@ -21,6 +21,7 @@ RFC 9457 `application/problem+json`:
 | `SkiAreaNotFoundError` | 404 | `ski-area-not-found` |
 | `CatalogNotReadyError` (no import yet) | 503 | `catalog-not-ready` |
 | `ElevationDataUnavailableError` | 502 | `elevation-unavailable` |
+| `TextureUnavailableError` (no source covers the region, upstream failure, unknown style) | 502 | `texture-unavailable` |
 | unexpected | 500 | `internal` |
 
 ## `GET /api/v1/regions`
@@ -119,8 +120,27 @@ type FeatureProps =
 
 ## `GET /api/v1/texture` (M2)
 
-Query: `bbox`, `provider`, `width` (px). Response: `image/webp` or `image/png`,
-equirectangular, exactly covering `bbox` (north up). Header `X-Attribution`.
+Query:
+
+| Param | Required | Description |
+|-------|----------|-------------|
+| `bbox` | yes | `minLon,minLat,maxLon,maxLat` (WGS84), same limits as `/terrain` |
+| `style` | no | `aerial` (default) or `aerial-pistes` (contract: `TEXTURE_STYLES`) |
+| `maxSize` | no | Longest side in px, 256–8192, capped at `MAX_TEXTURE_SIZE` (default 4096) |
+
+The backend chooses the provider (first base source whose coverage contains the bbox and
+that has imagery for every tile, see [05 §3](05-data-sources.md#3-map-texture--m2)); the client
+does not pick providers.
+
+Response `200 image/webp`: equirectangular, exactly covering `bbox`, north up; pixel
+centres at `(i + 0.5) / size` (same convention as the terrain grid). Size: native
+resolution of the chosen zoom level, scaled down to `maxSize`. Headers:
+
+| Header | Content |
+|--------|---------|
+| `X-SkiMap-Texture-Sources` | Comma-separated source IDs actually used, e.g. `basemap-ortho,opensnowmap` |
+| `X-SkiMap-Attributions` | URI-encoded JSON `string[]` (codec `encodeAttributionsHeader` / `decodeAttributionsHeader`) |
+| `Cache-Control` | `public, max-age=86400` |
 
 ## `GET /api/v1/attributions`
 

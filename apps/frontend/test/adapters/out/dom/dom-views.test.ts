@@ -8,15 +8,16 @@ describe('DomStatusView', () => {
         const element = document.createElement('div');
         const view = new DomStatusView(element);
 
-        view.showLoading();
+        view.showLoading('terrain');
         expect(element.hidden).toBe(false);
-        expect(element.textContent).toContain('Loading');
+        expect(element.textContent).toBe('Loading terrain…');
 
         view.showError('boom');
         expect(element.textContent).toBe('boom');
         expect(element.classList.contains('error')).toBe(true);
 
-        view.showLoading();
+        view.showLoading('texture');
+        expect(element.textContent).toBe('Loading texture…');
         expect(element.classList.contains('error')).toBe(false);
 
         view.hide();

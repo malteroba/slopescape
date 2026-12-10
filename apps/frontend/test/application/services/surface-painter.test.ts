@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { SurfacePainter } from '@/application/services/surface-painter';
+import { ViewerState } from '@/application/services/viewer-state';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { slopeColors } from '@/domain/slope';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import type { TextureMode } from '@/domain/texture-mode';
+import { initialViewFor } from '@/domain/view-state';
+import { FakeAttributionView, FakeSceneRenderer, FakeStatusView, FakeTextureRepository, fakeTexture, rampGrid } from '~/fakes/fake-ports';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+
+interface Setup {
+    textures: FakeTextureRepository;
+    renderer: FakeSceneRenderer;
+    status: FakeStatusView;
+    attributions: FakeAttributionView;
+    state: ViewerState;
+    painter: SurfacePainter;
+}
+
+function setup(mode: TextureMode, withTerrain = true): Setup {
+    const deps = {
+        textures: new FakeTextureRepository(),
+        renderer: new FakeSceneRenderer(),
+        status: new FakeStatusView(),
+        attributions: new FakeAttributionView(),
+        state: new ViewerState(mode),
+    };
+    if (withTerrain) {
+        const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
+        deps.state.setTerrain({ bbox, model, initialView: initialViewFor(model), attribution: 'terrain' });
+    }
+    return { ...deps, painter: new SurfacePainter(deps, { maxTextureSize: 2048 }) };
+}
+
+describe('SurfacePainter', () => {
+    it('does nothing without terrain', async () => {
+        const deps = setup('aerial', false);
+
+        await deps.painter.paint();
+
+        expect(deps.textures.requests).toEqual([]);
+        expect(deps.renderer.surfaces).toEqual([]);
+    });
+
+    it('loads remote textures and shows terrain and texture attributions', async () => {
+        const deps = setup('aerial-pistes');
+
+        await deps.painter.paint();
+
+        expect(deps.textures.requests).toEqual([{ bbox, style: 'aerial-pistes', maxSize: 2048 }]);
+        expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: expect.any(Blob) }]);
+        expect(deps.attributions.shown).toEqual([['terrain', 'aerial-pistes attribution']]);
+        expect(deps.status.events).toEqual(['loading:texture', 'hidden']);
+    });
+
+    it('applies generated modes as vertex colours without a request', async () => {
+        const deps = setup('slope');
+        const model = deps.state.terrain!.model;
+
+        await deps.painter.paint();
+        deps.state.textureMode = 'elevation';
+        await deps.painter.paint();
+
+        expect(deps.textures.requests).toEqual([]);
+        expect(deps.renderer.surfaces).toEqual([
+            { kind: 'vertex-colors', colors: slopeColors(model) },
+            { kind: 'vertex-colors', colors: model.colors },
+        ]);
+        expect(deps.attributions.shown).toEqual([['terrain'], ['terrain']]);
+    });
+
+    it('falls back to elevation colours and reports texture errors', async () => {
+        const deps = setup('aerial');
+        deps.textures.failWith = new Error('upstream down');
+
+        await deps.painter.paint();
+
+        expect(deps.renderer.surfaces).toEqual([{ kind: 'vertex-colors', colors: deps.state.terrain!.model.colors }]);
+        expect(deps.attributions.shown).toEqual([['terrain']]);
+        expect(deps.status.events).toEqual(['loading:texture', 'error:Texture unavailable: upstream down']);
+    });
+
+    it('drops results of superseded requests', async () => {
+        const deps = setup('aerial');
+        deps.textures.autoResolve = false;
+
+        const first = deps.painter.paint();
+        deps.state.textureMode = 'aerial-pistes';
+        const second = deps.painter.paint();
+        deps.textures.pending[1]!.resolve(fakeTexture('aerial-pistes'));
+        await second;
+        deps.textures.pending[0]!.resolve(fakeTexture('aerial'));
+        await first;
+
+        expect(deps.renderer.surfaces).toHaveLength(1);
+        expect(deps.attributions.shown).toEqual([['terrain', 'aerial-pistes attribution']]);
+    });
+
+    it('ignores failures of superseded requests', async () => {
+        const deps = setup('aerial');
+        deps.textures.autoResolve = false;
+
+        const first = deps.painter.paint();
+        deps.state.textureMode = 'slope';
+        await deps.painter.paint();
+        deps.textures.pending[0]!.reject(new Error('late'));
+        await first;
+
+        expect(deps.renderer.surfaces).toHaveLength(1);
+        expect(deps.status.events.some((event) => event.startsWith('error'))).toBe(false);
+    });
+});

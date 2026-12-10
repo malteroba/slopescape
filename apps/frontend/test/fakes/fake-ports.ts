@@ -1,9 +1,11 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
-import type { SceneRenderer } from '@/application/ports/scene-renderer';
-import type { StatusView } from '@/application/ports/status-view';
+import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
+import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
+import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
 import type { TerrainModel } from '@/domain/terrain-model';
+import type { RemoteTextureStyle } from '@/domain/texture-mode';
 import type { ViewState } from '@/domain/view-state';
 
 export function rampGrid(bbox: BBox, width = 3, height = 3): ElevationGrid {
@@ -33,13 +35,19 @@ export class FakeSceneRenderer implements SceneRenderer {
     setView(view: ViewState): void {
         this.views.push(view);
     }
+
+    readonly surfaces: SurfaceAppearance[] = [];
+
+    async setSurface(appearance: SurfaceAppearance): Promise<void> {
+        this.surfaces.push(appearance);
+    }
 }
 
 export class FakeStatusView implements StatusView {
     readonly events: string[] = [];
 
-    showLoading(): void {
-        this.events.push('loading');
+    showLoading(subject: LoadingSubject): void {
+        this.events.push(`loading:${subject}`);
     }
 
     showError(message: string): void {
@@ -57,4 +65,30 @@ export class FakeAttributionView implements AttributionView {
     showAttributions(attributions: string[]): void {
         this.shown.push(attributions);
     }
+}
+
+interface PendingTexture {
+    style: RemoteTextureStyle;
+    resolve: (texture: TextureImage) => void;
+    reject: (error: Error) => void;
+}
+
+/** Texture repository whose requests stay pending until the test resolves them, to control ordering. */
+export class FakeTextureRepository implements TextureRepository {
+    readonly requests: { bbox: BBox; style: RemoteTextureStyle; maxSize: number | undefined }[] = [];
+    readonly pending: PendingTexture[] = [];
+    /** When set, requests complete immediately. */
+    autoResolve = true;
+    failWith: Error | undefined;
+
+    load(bbox: BBox, style: RemoteTextureStyle, maxSize?: number): Promise<TextureImage> {
+        this.requests.push({ bbox, style, maxSize });
+        if (this.failWith) return Promise.reject(this.failWith);
+        if (this.autoResolve) return Promise.resolve(fakeTexture(style));
+        return new Promise((resolve, reject) => this.pending.push({ style, resolve, reject }));
+    }
+}
+
+export function fakeTexture(style: string): TextureImage {
+    return { image: new Blob([style]), sources: [`${style}-source`], attributions: [`${style} attribution`] };
 }

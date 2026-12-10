@@ -1,10 +1,12 @@
-import type { StatusView } from '@/application/ports/status-view';
+import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
+
+const LOADING_TEXT: Record<LoadingSubject, string> = { terrain: 'Loading terrain…', texture: 'Loading texture…' };
 
 export class DomStatusView implements StatusView {
     constructor(private readonly element: HTMLElement) {}
 
-    showLoading(): void {
-        this.element.textContent = 'Loading terrain…';
+    showLoading(subject: LoadingSubject): void {
+        this.element.textContent = LOADING_TEXT[subject];
         this.element.classList.remove('error');
         this.element.hidden = false;
     }

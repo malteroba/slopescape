@@ -14,7 +14,9 @@ export interface TerrainModel {
     positions: Float32Array;
     indices: Uint32Array;
     colors: Float32Array;
+    /** Texture coordinates of the cell centres: a texture exactly covering the bbox lines up with the samples. */
     uvs: Float32Array;
+    verticalExaggeration: number;
     /** Surface bounds; the base extends below `bounds.min.y`. */
     bounds: { min: Vec3; max: Vec3 };
     /** Side walls and bottom that turn the surface into a closed solid. */
@@ -40,7 +42,7 @@ export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalet
             const p = projection.toLocal({ lon, lat }, elevation * verticalExaggeration);
             positions.set([p.x, p.y, p.z], i * 3);
             colors.set(palette.colorAt(elevation), i * 3);
-            uvs.set([fraction(col, width), 1 - fraction(row, height)], i * 2);
+            uvs.set([(col + 0.5) / width, 1 - (row + 0.5) / height], i * 2);
             min.x = Math.min(min.x, p.x);
             min.y = Math.min(min.y, p.y);
             min.z = Math.min(min.z, p.z);
@@ -65,7 +67,7 @@ export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalet
     }
 
     const base = buildTerrainBase(width, height, positions, baseYFor(min.y, max.y));
-    return { width, height, positions, indices, colors, uvs, bounds: { min, max }, base };
+    return { width, height, positions, indices, colors, uvs, verticalExaggeration, bounds: { min, max }, base };
 }
 
 /** Bilinearly interpolated surface height (local y) at local (x, z); positions outside the grid are clamped to its edge. */
@@ -83,10 +85,6 @@ export function terrainHeightAt(model: TerrainModel, x: number, z: number): numb
     const north = y(row0, col0) * (1 - tx) + y(row0, col1) * tx;
     const south = y(row1, col0) * (1 - tx) + y(row1, col1) * tx;
     return north * (1 - tz) + south * tz;
-}
-
-function fraction(index: number, size: number): number {
-    return size > 1 ? index / (size - 1) : 0;
 }
 
 function gridCoordinate(value: number, min: number, max: number, size: number): number {

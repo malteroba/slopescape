@@ -11,6 +11,7 @@ function setup(): {
     status: FakeStatusView;
     attributions: FakeAttributionView;
     state: ViewerState;
+    painter: { paints: number; paint: () => Promise<void> };
 } {
     return {
         terrain: new FakeTerrainRepository(),
@@ -18,6 +19,12 @@ function setup(): {
         status: new FakeStatusView(),
         attributions: new FakeAttributionView(),
         state: new ViewerState(),
+        painter: {
+            paints: 0,
+            async paint(): Promise<void> {
+                this.paints++;
+            },
+        },
     };
 }
 
@@ -31,7 +38,9 @@ describe('SelectRegionUseCase', () => {
         expect(deps.renderer.shown).toHaveLength(1);
         expect(deps.state.initialView).toBe(deps.renderer.shown[0]!.view);
         expect(deps.attributions.shown).toEqual([['fake attribution']]);
-        expect(deps.status.events).toEqual(['loading', 'hidden']);
+        expect(deps.state.terrain).toMatchObject({ bbox, attribution: 'fake attribution' });
+        expect(deps.status.events).toEqual(['loading:terrain', 'hidden']);
+        expect(deps.painter.paints).toBe(1);
     });
 
     it('reports loading errors without rendering', async () => {
@@ -42,6 +51,7 @@ describe('SelectRegionUseCase', () => {
 
         expect(deps.renderer.shown).toHaveLength(0);
         expect(deps.state.initialView).toBeUndefined();
-        expect(deps.status.events).toEqual(['loading', 'error:Region too large']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'error:Region too large']);
+        expect(deps.painter.paints).toBe(0);
     });
 });

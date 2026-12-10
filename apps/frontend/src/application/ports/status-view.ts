@@ -1,5 +1,7 @@
+export type LoadingSubject = 'terrain' | 'texture';
+
 export interface StatusView {
-    showLoading(): void;
+    showLoading(subject: LoadingSubject): void;
     showError(message: string): void;
     hide(): void;
 }

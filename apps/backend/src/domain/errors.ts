@@ -25,3 +25,9 @@ export class ElevationDataUnavailableError extends DomainError {
         super(message);
     }
 }
+
+export class TextureUnavailableError extends DomainError {
+    constructor(message: string) {
+        super(message);
+    }
+}

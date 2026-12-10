@@ -63,6 +63,10 @@ export class BoundingBox {
         );
     }
 
+    containsBox(other: BoundingBox): boolean {
+        return other.minLon >= this.minLon && other.maxLon <= this.maxLon && other.minLat >= this.minLat && other.maxLat <= this.maxLat;
+    }
+
     contains(point: GeoPoint): boolean {
         return point.lon >= this.minLon && point.lon <= this.maxLon && point.lat >= this.minLat && point.lat <= this.maxLat;
     }

@@ -14,14 +14,39 @@
   to `THREE.BufferGeometry` in the adapter.
 - One vertex per grid sample; two triangles per cell; `Uint32Array` indices.
 - Vertex normals computed (`computeVertexNormals`) in the adapter.
-- UVs: `u = col/(w-1)`, `v = 1 - row/(h-1)` so texture north is up (used in M2).
-- Material M1: `MeshStandardMaterial({ vertexColors: true, roughness: 1 })`
-  with hypsometric vertex colours.
+- UVs at the cell centres: `u = (col + 0.5)/w`, `v = 1 - (row + 0.5)/h`, so a texture
+  covering exactly the bbox (backend `/texture`, pixel centres at `(i + 0.5)/size`) lines
+  up with the elevation samples; texture north is up.
+- Material: `MeshStandardMaterial({ roughness: 1 })`, either with `vertexColors` or with
+  a `map` (see Texture Modes). Initially hypsometric vertex colours.
 - Closed base (`TerrainBase`, built in the domain): vertical walls along all four grid
   edges plus a flat bottom, rendered as a second mesh in dark grey (`#3a3a3a`,
   `flatShading`). Wall tops reuse the terrain edge vertices (watertight); the bottom
   sits 15 % of the relief (min. 100 m) below the lowest point. All faces point
   outwards, so the model is a closed solid and cannot be seen through from below.
+
+## Texture Modes (M2)
+
+Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` →
+`SurfacePainter` (shared service, also called by `SelectRegionUseCase` after the terrain is shown).
+
+| Mode | Source | Surface |
+|------|--------|---------|
+| Aerial (default) | `GET /texture?style=aerial` | image texture |
+| Aerial + pistes | `GET /texture?style=aerial-pistes` | image texture |
+| Slope angle | computed in the domain (`slopeColors`) | vertex colours: < 30° white, 30–35° yellow, 35–40° orange, ≥ 40° red |
+| Elevation | `TerrainModel.colors` (hypsometric) | vertex colours |
+
+- The terrain is shown immediately with elevation colours; the texture follows (cold ~6 s).
+- Slope: central differences on the projected grid, divided by the vertical exaggeration
+  (true slope, independent of the exaggeration).
+- Image textures: decoded with `createImageBitmap(blob, { imageOrientation: 'flipY' })`
+  (ImageBitmaps ignore `UNPACK_FLIP_Y`), `flipY = false`, `SRGBColorSpace`, max anisotropy.
+  Old textures and bitmaps are disposed on every change.
+- Fast switching: results of superseded requests are dropped (last request wins).
+- Texture error → elevation colours + error message; attribution = terrain + texture sources.
+- No in-memory texture cache in the frontend: the browser HTTP cache (`max-age=86400`) and
+  the backend blob cache make a re-request cheap.
 
 ## Lighting & Environment
 

@@ -3,15 +3,18 @@ import { PROBLEM_CONTENT_TYPE } from '@skimap/contracts';
 import type { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import type { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
+import type { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { registerAttributionsRoute } from './attributions-route';
 import { toProblem } from './problem-mapper';
 import { registerRegionsRoute } from './regions-route';
 import { registerTerrainRoute } from './terrain-route';
+import { registerTextureRoute } from './texture-route';
 
 export interface ServerDependencies {
     getTerrain: GetTerrainUseCase;
     getRegions: GetRegionsUseCase;
     getAttributions: GetAttributionsUseCase;
+    getTexture: GetTextureUseCase;
 }
 
 export function buildServer(deps: ServerDependencies, options: FastifyServerOptions = {}): FastifyInstance {
@@ -29,6 +32,7 @@ export function buildServer(deps: ServerDependencies, options: FastifyServerOpti
     registerTerrainRoute(app, deps.getTerrain);
     registerRegionsRoute(app, deps.getRegions);
     registerAttributionsRoute(app, deps.getAttributions);
+    registerTextureRoute(app, deps.getTexture);
 
     return app;
 }

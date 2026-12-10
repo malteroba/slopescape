@@ -2,14 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { TERRAIN_CONTENT_TYPE, type TerrainHeaderDto, encodeTerrain } from '@skimap/contracts';
 import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
-import { BoundingBox } from '@/domain/bounding-box';
 import { RequestValidationError } from './problem-mapper';
+import { bboxQuerySchema, toBoundingBox } from './query-schemas';
 
 const terrainQuerySchema = z.object({
-    bbox: z
-        .string()
-        .transform((s) => s.split(',').map(Number))
-        .pipe(z.tuple([z.number(), z.number(), z.number(), z.number()])),
+    bbox: bboxQuerySchema,
     maxSize: z.coerce.number().int().min(16).max(1024).optional(),
 });
 
@@ -19,8 +16,7 @@ export function registerTerrainRoute(app: FastifyInstance, getTerrain: GetTerrai
         if (!parsed.success) {
             throw new RequestValidationError(z.prettifyError(parsed.error));
         }
-        const [minLon, minLat, maxLon, maxLat] = parsed.data.bbox;
-        const bbox = BoundingBox.create(minLon, minLat, maxLon, maxLat);
+        const bbox = toBoundingBox(parsed.data.bbox);
         const { grid, source, attribution } = await getTerrain.execute(bbox, parsed.data.maxSize);
 
         const header: TerrainHeaderDto = {

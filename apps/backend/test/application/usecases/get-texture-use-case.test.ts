@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import { GetTextureUseCase, type TextureComposition } from '@/application/usecases/get-texture-use-case';
+import { BoundingBox } from '@/domain/bounding-box';
+import { RegionTooLargeError, TextureUnavailableError } from '@/domain/errors';
+import { RegionLimits } from '@/domain/region-limits';
+import { FakeBlobCache } from '~/fakes/fake-blob-cache';
+import { FakeImageEncoder } from '~/fakes/fake-image-encoder';
+import { FakeMapTileSource } from '~/fakes/fake-map-tile-source';
+
+const DAMUELS = BoundingBox.create(9.835, 47.255, 9.935, 47.36);
+const AUSTRIA = BoundingBox.create(9.53, 46.37, 17.17, 49.02);
+
+interface Sources {
+    ortho: FakeMapTileSource;
+    sentinel: FakeMapTileSource;
+    pistes: FakeMapTileSource;
+}
+
+interface Setup extends Sources {
+    useCase: GetTextureUseCase;
+    encoder: FakeImageEncoder;
+    cache: FakeBlobCache;
+}
+
+const setup = (compose?: (s: Sources) => Record<string, TextureComposition>): Setup => {
+    const ortho = new FakeMapTileSource('ortho', [0, 255, 0, 255], AUSTRIA, 19);
+    const sentinel = new FakeMapTileSource('sentinel', [0, 0, 255, 255], undefined, 15);
+    const pistes = new FakeMapTileSource('pistes', [255, 0, 0, 255], undefined, 18, '© pistes');
+    const encoder = new FakeImageEncoder();
+    const cache = new FakeBlobCache();
+    const compositions = compose?.({ ortho, sentinel, pistes }) ?? {
+        'aerial': { base: [ortho, sentinel], overlays: [] },
+        'aerial-pistes': { base: [ortho, sentinel], overlays: [pistes] },
+    };
+    const useCase = new GetTextureUseCase(compositions, encoder, cache, new RegionLimits(), { maxTextureSize: 512 });
+    return { useCase, ortho, sentinel, pistes, encoder, cache };
+};
+
+const firstPixel = (encoder: FakeImageEncoder): number[] => [...encoder.images[0]!.data.subarray(0, 4)];
+
+describe('GetTextureUseCase', () => {
+    it('renders the preferred base source at a size that fits maxSize', async () => {
+        const { useCase, encoder, sentinel } = setup();
+
+        const result = await useCase.execute(DAMUELS, 'aerial');
+
+        expect(result.sources).toEqual(['ortho']);
+        expect(result.attributions).toEqual(['© ortho']);
+        expect(result.contentType).toBe('image/x-rgba');
+        const image = encoder.images[0]!;
+        expect(Math.max(image.width, image.height)).toBeLessThanOrEqual(512);
+        expect(Math.max(image.width, image.height)).toBeGreaterThan(256);
+        expect(firstPixel(encoder)).toEqual([0, 255, 0, 255]);
+        expect(sentinel.requests).toHaveLength(0);
+    });
+
+    it('honours a smaller requested maxSize but never exceeds the configured limit', async () => {
+        const { useCase, encoder } = setup();
+
+        await useCase.execute(DAMUELS, 'aerial', 256);
+        await useCase.execute(BoundingBox.create(9.835, 47.255, 9.936, 47.36), 'aerial', 100_000);
+
+        expect(Math.max(encoder.images[0]!.width, encoder.images[0]!.height)).toBeLessThanOrEqual(256);
+        expect(Math.max(encoder.images[1]!.width, encoder.images[1]!.height)).toBeLessThanOrEqual(512);
+    });
+
+    it('skips base sources whose coverage does not contain the region', async () => {
+        const { useCase, ortho } = setup();
+
+        const result = await useCase.execute(BoundingBox.create(9.25, 47.05, 9.3, 47.1), 'aerial');
+
+        expect(result.sources).toEqual(['sentinel']);
+        expect(ortho.requests).toHaveLength(0);
+    });
+
+    it('falls back to the next base source if a tile has no imagery', async () => {
+        const { useCase, ortho } = setup();
+        let first = true;
+        ortho.hasTile = (): boolean => {
+            const result = !first;
+            first = false;
+            return result;
+        };
+
+        const result = await useCase.execute(DAMUELS, 'aerial');
+
+        expect(result.sources).toEqual(['sentinel']);
+    });
+
+    it('draws overlays on top and tolerates missing overlay tiles', async () => {
+        const { useCase, encoder, pistes } = setup();
+        pistes.hasTile = (tile): boolean => tile.x % 2 === 0;
+
+        const result = await useCase.execute(DAMUELS, 'aerial-pistes');
+
+        expect(result.sources).toEqual(['ortho', 'pistes']);
+        expect(result.attributions).toEqual(['© ortho', '© pistes']);
+        const colours = new Set<string>();
+        const data = encoder.images[0]!.data;
+        for (let i = 0; i < data.length; i += 4) colours.add(data.subarray(i, i + 4).join(','));
+        expect(colours).toContain('255,0,0,255');
+        expect(colours).toContain('0,255,0,255');
+        expect([...colours].every((c) => c.endsWith(',0,255'))).toBe(true);
+    });
+
+    it('requests overlay tiles at most at the overlay max zoom', async () => {
+        const overlay = new FakeMapTileSource('coarse', [0, 0, 0, 255], undefined, 8);
+        const { useCase, ortho } = setup(({ ortho }) => ({ coarse: { base: [ortho], overlays: [overlay] } }));
+
+        await useCase.execute(DAMUELS, 'coarse');
+
+        expect(ortho.requests[0]!.z).toBeGreaterThan(8);
+        expect(overlay.requests.length).toBeGreaterThan(0);
+        expect(overlay.requests.every((tile) => tile.z === 8)).toBe(true);
+    });
+
+    it('serves repeated requests from the cache', async () => {
+        const { useCase, ortho, cache } = setup();
+
+        const first = await useCase.execute(DAMUELS, 'aerial');
+        const requests = ortho.requests.length;
+        const second = await useCase.execute(DAMUELS, 'aerial');
+
+        expect(ortho.requests).toHaveLength(requests);
+        expect(second).toEqual(first);
+        expect(cache.puts).toEqual(['textures/ortho/9.835000_47.255000_9.935000_47.360000_512.rgba']);
+    });
+
+    it('rejects unknown styles, oversized regions and regions without any source', async () => {
+        const { useCase, ortho, sentinel } = setup();
+        ortho.hasTile = (): boolean => false;
+        sentinel.hasTile = (): boolean => false;
+
+        await expect(useCase.execute(DAMUELS, 'nope')).rejects.toThrow(TextureUnavailableError);
+        await expect(useCase.execute(BoundingBox.create(9, 47, 11, 49), 'aerial')).rejects.toThrow(RegionTooLargeError);
+        await expect(useCase.execute(DAMUELS, 'aerial')).rejects.toThrow(TextureUnavailableError);
+    });
+});

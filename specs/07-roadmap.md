@@ -44,11 +44,13 @@
 | 5 | Restart with `COPERNICUS_BASE_URL=https://invalid.invalid`: cached region 200 (0.16 s), uncached region 502. |
 | 6 | bbox 9.0,47.0,10.0,48.0 → 422 `application/problem+json` (`region-too-large`). |
 
-## M2 – Map Texture & Keyboard Camera `planned`
+## M2 – Map Texture & Keyboard Camera `in progress`
 
-- `/texture` endpoint (`XyzTileTextureSource` for `basemap-ortho`, `s2cloudless-2016`, `opensnowmap`),
-  provider fallback by coverage, overlay compositing, caching, attribution.
-- Texture modes: Aerial, Aerial + pistes, Slope angle, Elevation; vertical exaggeration slider; WASD fly controls.
+- `/texture` endpoint (`XyzMapTileSource` for `basemap-ortho`, `s2cloudless-2016`, `opensnowmap`),
+  provider fallback by coverage, overlay compositing, caching, attribution. **Done (M2a).**
+- Texture modes: Aerial, Aerial + pistes, Slope angle, Elevation (`SurfacePainter`,
+  `SetTextureModeUseCase`, `DomTextureModeSelector`, `HttpTextureRepository`). **Done (M2b).**
+- Vertical exaggeration slider; WASD fly controls. (M2c)
 
 ## M3 – Ski-Area Search `planned`
 

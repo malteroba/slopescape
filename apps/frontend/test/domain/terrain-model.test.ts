@@ -53,9 +53,13 @@ describe('buildTerrainModel', () => {
         expect(model.bounds.max.y).toBe(3000);
     });
 
-    it('spans the uvs from 0 to 1 with v = 1 at the northern edge', () => {
-        expect(Array.from(model.uvs.slice(0, 2))).toEqual([0, 1]);
-        expect(Array.from(model.uvs.slice(-2))).toEqual([1, 0]);
+    it('maps the uvs to the cell centres with v = 1 at the northern edge', () => {
+        const [u0, v0] = Array.from(model.uvs.slice(0, 2));
+        const [u1, v1] = Array.from(model.uvs.slice(-2));
+        expect(u0).toBeCloseTo(1 / 6);
+        expect(v0).toBeCloseTo(3 / 4);
+        expect(u1).toBeCloseTo(5 / 6);
+        expect(v1).toBeCloseTo(1 / 4);
     });
 });
 

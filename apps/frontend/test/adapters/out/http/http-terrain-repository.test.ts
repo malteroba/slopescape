@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROBLEM_CONTENT_TYPE, TERRAIN_CONTENT_TYPE, type TerrainHeaderDto, encodeTerrain } from '@skimap/contracts';
-import { type FetchFn, HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
+import type { FetchFn } from '@/adapters/out/http/http-support';
+import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 

@@ -84,13 +84,14 @@ Forests are queried separately (large responses).
 
 ## 3. Map Texture — M2
 
-Texture sources are pluggable (backend port `TextureSource`, frontend port
+Texture sources are pluggable (backend port `MapTileSource`, frontend port
 `TextureRepository`); several can be offered and switched in the UI. Probed endpoints were
 reachable on 2026-12-10.
 
 ### A. Raster tile providers (XYZ / WMTS, Web Mercator)
 
-One generic adapter `XyzTileTextureSource` (URL template + zoom range + attribution) covers all of them.
+One generic adapter `XyzMapTileSource` (URL template + coverage + max zoom + attribution,
+configs in `adapters/out/xyz/map-tile-providers.ts`) covers all of them.
 
 | ID | Provider / URL template | Content | Resolution | Licence / policy | Coverage |
 |----|-------------------------|---------|------------|------------------|----------|
@@ -121,27 +122,38 @@ Notes:
 
 ### Texture pipeline (raster providers)
 
-1. Pick zoom level `z` so that tile pixel size ≈ target texture resolution (default max texture
-   4096 px on the longer side; WebGL2 guarantees ≥ 4096).
-2. Fetch covering tiles (≤ 2 parallel, cached on disk forever with provider ID in the cache key).
-3. Stitch and **reproject** Web Mercator → equirectangular bbox grid (row-wise latitude
-   remapping is sufficient; longitude is linear in both).
-4. Optionally composite overlays (e.g. `opensnowmap`).
-5. Serve via `GET /api/v1/texture` as WebP/JPEG, cache the result.
+1. Pick the highest zoom `z ≤ maxZoom` at which the bbox fits into `maxSize` px (default
+   `MAX_TEXTURE_SIZE` 4096 on the longer side; WebGL2 guarantees ≥ 4096). Overlays use
+   `min(z, overlay maxZoom)`.
+2. Fetch covering tiles (≤ 2 parallel per provider, `User-Agent` from `TILE_USER_AGENT`,
+   cached under `map-tiles/{sourceId}/{z}/{x}/{y}`; 404/204 cached as empty).
+3. Stitch and **reproject** Web Mercator → equirectangular bbox grid (bilinear on
+   premultiplied alpha, pixel centres at `(i + 0.5) / size`).
+4. Composite overlays (e.g. `opensnowmap`) "source over"; missing overlay tiles stay transparent.
+5. Encode as WebP (sharp, quality 85), cache under `textures/…` (TTL 30 days) and serve via
+   `GET /api/v1/texture`.
 
-Default region at z15 ≈ 9 × 14 tiles (~3.3 m/px at 47° N) → ~2300 × 3500 px texture.
+Default region at z15 ≈ 9 × 14 tiles (~3.3 m/px at 47° N) → 2330 × 3608 px texture
+(measured: cold ≈ 6 s, warm < 10 ms; ~1.5 MB WebP).
 
 ### M2 Selection (decided)
 
 | Texture option (UI) | Composition |
 |---------------------|-------------|
-| **Aerial** (default) | `basemap-ortho` if the bbox lies completely inside Austria's coverage, otherwise `s2cloudless-2016` (fallback per `TextureSource` coverage check) |
+| **Aerial** (default) | `basemap-ortho` if the bbox lies completely inside Austria's coverage, otherwise `s2cloudless-2016` (fallback, see below) |
 | **Aerial + pistes** | Aerial + `opensnowmap` overlay |
 | **Slope angle** | Generated from DEM in the frontend domain |
 | **Elevation** | Hypsometric vertex colours (M1) |
 
-Coverage is a property of each provider configuration (a bbox polygon / envelope); the
-domain decides via `TextureProviderSelection` which provider covers the region.
+Coverage is a property of each provider configuration (an envelope bbox). `GetTextureUseCase`
+tries the base sources in order: a source is a candidate if its coverage **contains** the bbox,
+and it is used only if **every** tile has imagery; otherwise the next source is tried.
+
+"No imagery" detection: basemap.at answers HTTP 200 with a uniformly **white** tile outside
+Austria (the Austria envelope also contains parts of CH/DE/IT/SI…), so `basemap-ortho` is
+configured with `emptyTileColor: white` → such tiles count as missing → fallback to
+`s2cloudless-2016`. Known limitation: tiles straddling the border are partly white and
+are accepted as is.
 
 ## 4. OpenSkiData (ski areas, lifts, runs) — M3/M4
 

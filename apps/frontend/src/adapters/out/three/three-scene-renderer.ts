@@ -8,11 +8,13 @@ import {
     Mesh,
     MeshStandardMaterial,
     PerspectiveCamera,
+    SRGBColorSpace,
     Scene,
+    Texture,
     WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { SceneRenderer } from '@/application/ports/scene-renderer';
+import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { type ViewState, terrainDiagonal } from '@/domain/view-state';
 
@@ -29,6 +31,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly sun = new DirectionalLight(0xffffff, 2.5);
     private terrainMeshes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
     private terrainModel: TerrainModel | undefined;
+    private surfaceTexture: Texture<ImageBitmap> | undefined;
 
     constructor(private readonly container: HTMLElement) {
         this.renderer = new WebGLRenderer({ antialias: true });
@@ -85,11 +88,49 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.setView(view);
     }
 
+    async setSurface(appearance: SurfaceAppearance): Promise<void> {
+        const mesh = this.terrainMeshes[0];
+        if (!mesh) return;
+        if (appearance.kind === 'vertex-colors') {
+            mesh.geometry.setAttribute('color', new BufferAttribute(appearance.colors, 3));
+            this.applySurfaceMaterial(mesh, undefined);
+            return;
+        }
+        // ImageBitmaps ignore WebGL's UNPACK_FLIP_Y, so flip while decoding (v = 1 is the northern edge)
+        const bitmap = await createImageBitmap(appearance.image, { imageOrientation: 'flipY' });
+        if (this.terrainMeshes[0] !== mesh) {
+            bitmap.close();
+            return;
+        }
+        const texture = new Texture(bitmap);
+        texture.flipY = false;
+        texture.colorSpace = SRGBColorSpace;
+        texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+        texture.needsUpdate = true;
+        this.applySurfaceMaterial(mesh, texture);
+    }
+
     setView(view: ViewState): void {
         this.camera.position.set(view.cameraPosition.x, view.cameraPosition.y, view.cameraPosition.z);
         this.controls.target.set(view.target.x, view.target.y, view.target.z);
         this.controls.update();
         this.render();
+    }
+
+    private applySurfaceMaterial(mesh: Mesh<BufferGeometry, MeshStandardMaterial>, texture: Texture<ImageBitmap> | undefined): void {
+        this.disposeSurfaceTexture();
+        this.surfaceTexture = texture;
+        mesh.material.map = texture ?? null;
+        mesh.material.vertexColors = texture === undefined;
+        mesh.material.needsUpdate = true;
+        this.render();
+    }
+
+    private disposeSurfaceTexture(): void {
+        if (!this.surfaceTexture) return;
+        this.surfaceTexture.dispose();
+        this.surfaceTexture.image.close();
+        this.surfaceTexture = undefined;
     }
 
     /** Keeps the camera above the terrain surface. */
@@ -101,6 +142,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     private disposeTerrain(): void {
+        this.disposeSurfaceTexture();
         for (const mesh of this.terrainMeshes) {
             this.scene.remove(mesh);
             mesh.geometry.dispose();

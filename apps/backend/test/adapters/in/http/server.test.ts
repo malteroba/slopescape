@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { PROBLEM_CONTENT_TYPE, TERRAIN_CONTENT_TYPE, decodeTerrain } from '@skimap/contracts';
+import {
+    PROBLEM_CONTENT_TYPE,
+    TERRAIN_CONTENT_TYPE,
+    TEXTURE_ATTRIBUTIONS_HEADER,
+    TEXTURE_SOURCES_HEADER,
+    decodeAttributionsHeader,
+    decodeTerrain,
+} from '@skimap/contracts';
 import { buildServer } from '@/adapters/in/http/server';
 import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
+import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { RegionLimits } from '@/domain/region-limits';
+import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeElevationTileSource } from '~/fakes/fake-elevation-tile-source';
+import { FakeImageEncoder } from '~/fakes/fake-image-encoder';
+import { FakeMapTileSource } from '~/fakes/fake-map-tile-source';
 
 const createApp = (): ReturnType<typeof buildServer> => {
     const elevation = new FakeElevationTileSource();
@@ -14,6 +25,19 @@ const createApp = (): ReturnType<typeof buildServer> => {
         getTerrain: new GetTerrainUseCase(elevation, new RegionLimits()),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog([DAMUELS_MELLAU])),
         getAttributions: new GetAttributionsUseCase([elevation]),
+        getTexture: new GetTextureUseCase(
+            {
+                'aerial': { base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])], overlays: [] },
+                'aerial-pistes': {
+                    base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])],
+                    overlays: [new FakeMapTileSource('pistes', [255, 0, 0, 255])],
+                },
+            },
+            new FakeImageEncoder(),
+            new FakeBlobCache(),
+            new RegionLimits(),
+            { maxTextureSize: 512 }
+        ),
     });
 };
 
@@ -69,5 +93,35 @@ describe('GET /api/v1/attributions', () => {
 
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual(['fake data']);
+    });
+});
+
+describe('GET /api/v1/texture', () => {
+    it('returns the image with sources and attributions', async () => {
+        const response = await createApp().inject({ url: '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&style=aerial-pistes&maxSize=256' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['content-type']).toBe('image/x-rgba');
+        expect(response.headers['cache-control']).toBe('public, max-age=86400');
+        expect(response.headers[TEXTURE_SOURCES_HEADER]).toBe('ortho,pistes');
+        expect(decodeAttributionsHeader(String(response.headers[TEXTURE_ATTRIBUTIONS_HEADER]))).toEqual(['© ortho', '© pistes']);
+        expect(response.rawPayload.byteLength).toBeGreaterThan(0);
+    });
+
+    it('defaults to the aerial style', async () => {
+        const response = await createApp().inject({ url: '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&maxSize=256' });
+
+        expect(response.headers[TEXTURE_SOURCES_HEADER]).toBe('ortho');
+    });
+
+    it.each([
+        ['unknown style', '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&style=satellite', 400, 'invalid-bbox'],
+        ['maxSize out of range', '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&maxSize=10', 400, 'invalid-bbox'],
+        ['region too large', '/api/v1/texture?bbox=9.1,47.1,9.9,47.9', 422, 'region-too-large'],
+    ])('maps %s to problem+json', async (_name, url, status, suffix) => {
+        const response = await createApp().inject({ url });
+
+        expect(response.statusCode).toBe(status);
+        expect(response.json()).toMatchObject({ status, type: expect.stringMatching(new RegExp(`/${suffix}$`)) });
     });
 });

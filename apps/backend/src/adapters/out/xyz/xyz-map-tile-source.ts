@@ -1,0 +1,113 @@
+import sharp from 'sharp';
+import type { BlobCache } from '@/application/ports/blob-cache';
+import type { MapTileSource } from '@/application/ports/map-tile-source';
+import type { BoundingBox } from '@/domain/bounding-box';
+import { TextureUnavailableError } from '@/domain/errors';
+import { RasterImage } from '@/domain/raster-image';
+import { type MapTileId, mapTileKey } from '@/domain/web-mercator';
+import { ConcurrencyLimiter } from './concurrency-limiter';
+
+export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
+
+export interface XyzProviderConfig {
+    sourceId: string;
+    /** URL with `{z}`, `{x}` and `{y}` placeholders. */
+    urlTemplate: string;
+    attribution: string;
+    coverage: BoundingBox;
+    maxZoom: number;
+    /** How long downloaded tiles stay cached; omitted = forever. */
+    cacheTtlMs?: number;
+    /** Tiles consisting only of this colour mean "no imagery here" (some servers answer 200 outside their coverage). */
+    emptyTileColor?: readonly [number, number, number];
+}
+
+export interface XyzMapTileSourceOptions {
+    userAgent: string;
+    maxConcurrentRequests?: number;
+    fetchFn?: FetchFn;
+}
+
+const EMPTY_TILE_TOLERANCE = 2;
+
+export function tileUrl(template: string, tile: MapTileId): string {
+    return template.replace('{z}', String(tile.z)).replace('{x}', String(tile.x)).replace('{y}', String(tile.y));
+}
+
+/**
+ * Generic XYZ/WMTS raster tile provider. Tiles are cached in the `BlobCache`; tiles that do not exist
+ * upstream (404) are remembered as empty entries. Requests per provider are limited (tile usage policies).
+ */
+export class XyzMapTileSource implements MapTileSource {
+    private readonly limiter: ConcurrencyLimiter;
+    private readonly fetchFn: FetchFn;
+
+    constructor(
+        private readonly config: XyzProviderConfig,
+        private readonly cache: BlobCache,
+        private readonly options: XyzMapTileSourceOptions
+    ) {
+        this.limiter = new ConcurrencyLimiter(options.maxConcurrentRequests ?? 2);
+        this.fetchFn = options.fetchFn ?? ((input, init): Promise<Response> => fetch(input, init));
+    }
+
+    get sourceId(): string {
+        return this.config.sourceId;
+    }
+
+    get attribution(): string {
+        return this.config.attribution;
+    }
+
+    get coverage(): BoundingBox {
+        return this.config.coverage;
+    }
+
+    get maxZoom(): number {
+        return this.config.maxZoom;
+    }
+
+    async readTile(tile: MapTileId): Promise<RasterImage | undefined> {
+        const key = `map-tiles/${this.config.sourceId}/${mapTileKey(tile)}`;
+        try {
+            let bytes = await this.cachedBytes(key);
+            if (!bytes) {
+                bytes = await this.limiter.run(() => this.download(tile));
+                await this.cache.put(key, bytes, this.config.cacheTtlMs === undefined ? {} : { ttlMs: this.config.cacheTtlMs });
+            }
+            if (bytes.byteLength === 0) {
+                return undefined;
+            }
+            const image = await decode(bytes);
+            const empty = this.config.emptyTileColor;
+            return empty && image.isUniform(empty, EMPTY_TILE_TOLERANCE) ? undefined : image;
+        } catch (error) {
+            throw new TextureUnavailableError(
+                `Could not load tile ${mapTileKey(tile)} of ${this.config.sourceId}: ${(error as Error).message}`
+            );
+        }
+    }
+
+    private async cachedBytes(key: string): Promise<Uint8Array | undefined> {
+        const blob = await this.cache.get(key);
+        return blob && new Uint8Array(await blob.arrayBuffer());
+    }
+
+    private async download(tile: MapTileId): Promise<Uint8Array> {
+        const response = await this.fetchFn(tileUrl(this.config.urlTemplate, tile), {
+            headers: { 'User-Agent': this.options.userAgent },
+        });
+        if (response.status === 404 || response.status === 204) {
+            return new Uint8Array(0);
+        }
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        return new Uint8Array(await response.arrayBuffer());
+    }
+}
+
+async function decode(bytes: Uint8Array): Promise<RasterImage> {
+    const { data, info } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    return new RasterImage(info.width, info.height, new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength));
+}

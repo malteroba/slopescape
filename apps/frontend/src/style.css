@@ -38,9 +38,12 @@ body {
     position: fixed;
     top: 1rem;
     right: 1rem;
+    display: flex;
+    gap: 0.5rem;
 }
 
-#controls button {
+#controls button,
+#controls select {
     padding: 0.4rem 0.8rem;
     border: 1px solid rgb(0 0 0 / 20%);
     border-radius: 0.5rem;

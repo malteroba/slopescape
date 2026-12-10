@@ -22,7 +22,7 @@ describe('ResetViewUseCase', () => {
         const renderer = new FakeSceneRenderer();
         const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
         const view = initialViewFor(model);
-        state.setTerrain(model, view);
+        state.setTerrain({ bbox, model, initialView: view, attribution: 'a' });
 
         new ResetViewUseCase(state, renderer).execute();
 

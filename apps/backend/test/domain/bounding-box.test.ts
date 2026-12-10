@@ -23,6 +23,14 @@ describe('BoundingBox', () => {
         expect(damuels().contains({ lon: 9.834, lat: 47.3 })).toBe(false);
     });
 
+    it('contains boxes that lie completely inside', () => {
+        const austria = BoundingBox.create(9.53, 46.37, 17.17, 49.02);
+
+        expect(austria.containsBox(damuels())).toBe(true);
+        expect(austria.containsBox(austria)).toBe(true);
+        expect(austria.containsBox(BoundingBox.create(9.4, 47, 9.6, 47.1))).toBe(false);
+    });
+
     it('derives the bounds of a DEM tile', () => {
         expect(new DemTileId(47, 9).bounds()).toEqual(BoundingBox.create(9, 47, 10, 48));
     });
