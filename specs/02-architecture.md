@@ -42,9 +42,9 @@ skimap/
 │   │   └── src/
 │   │       ├── domain/            # pure model + domain services
 │   │       ├── application/
-│   │       │   ├── usecases/      # use case interfaces (driving ports)
+│   │       │   ├── usecases/      # one class per use case (driving side)
 │   │       │   ├── ports/         # repository/gateway interfaces (driven ports)
-│   │       │   └── services/      # use case implementations
+│   │       │   └── services/      # logic/state shared by several use cases
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation
 │   │       │   ├── in/scheduler/  # daily OpenSkiData import trigger
@@ -75,12 +75,21 @@ skimap/
    - No imports from `application/`, `adapters/`, frameworks, Node built-ins (`fs`, `http`),
      browser APIs (DOM, `fetch`, WebGL) or Three.js.
    - Allowed: TypeScript standard library, other domain modules.
-3. **application/** contains use cases and port interfaces.
-   - Driving ports (`usecases/`) describe what the outside world can ask the app to do.
-   - Driven ports (`ports/`) describe what the app needs from the outside world.
-   - Use cases depend only on domain and on port *interfaces*.
+3. **application/** contains use cases, driven port interfaces and shared services.
+   - `usecases/`: one class per use case (`GetTerrainUseCase`, `SelectRegionUseCase`, …) with a
+     single public `execute(...)` method. Its public surface *is* the driving port; there is
+     no separate interface. Collaborators are private constructor parameters.
+   - `ports/`: interfaces describing what the app needs from the outside world (driven ports).
+   - `services/`: classes with logic or state shared by **several** use cases (e.g. the
+     currently shown terrain model in the frontend). Logic used by one use case stays in it;
+     pure rules belong in `domain/`. The folder only exists once there is a shared service.
+   - Use cases and services depend only on domain, other application classes and port
+     *interfaces*.
 4. **adapters/** implement ports and translate between external formats and domain types.
-   - Inbound adapters call driving ports. Outbound adapters implement driven ports.
+   - Inbound adapters receive use case instances via constructor and call `execute`; they
+     import them with `import type` only. Test doubles for a use case are typed as
+     `Pick<XUseCase, 'execute'>` (private members make class types nominal).
+   - Outbound adapters implement driven ports.
    - Adapters MUST NOT contain business rules (e.g. bbox validation lives in domain).
 5. **Composition root** (`main.ts`) is the only place that instantiates concrete adapters.
    Dependency injection is manual (constructor injection); no DI container.
@@ -93,37 +102,51 @@ skimap/
    `@/` → `src/`, `~/` → `test/`. Backend: `tsx` (dev), `tsdown` (build). Frontend: Vite
    with separate `vite.config.ts` and `vitest.config.ts`.
 
-## Backend Ports
+## Backend Use Cases
 
-| Port | Kind | Responsibility | M1 Adapter |
-|------|------|----------------|------------|
-| `GetTerrainUseCase` | in | Return an `ElevationGrid` for a `BoundingBox` and options | `TerrainService` (via HTTP route `GET /api/v1/terrain`) |
-| `GetRegionsUseCase` | in | List predefined regions | `RegionService` |
-| `SearchSkiAreasUseCase` | in | Search the ski-area catalog by name; get a ski area by stable ID | M3: `SkiAreaSearchService` |
-| `ImportSkiDataUseCase` | in | Rebuild catalog and per-area lifts/runs from OpenSkiData | M3: `SkiDataImportService`; called by `DailyImportScheduler` and a CLI script |
-| `GetMapFeaturesUseCase` | in | Return lifts/pistes/huts/forests for a bbox | M4 |
-| `ElevationTileSource` | out | Read elevation samples of a DEM tile for a window | `CopernicusCogTileSource` (geotiff.js, HTTP range requests) |
-| `SkiDataSource` | out | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
-| `SkiAreaCatalog` | out | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
-| `MapFeatureSource` | out | Query OSM features (huts, forests) in a bbox | M4: `OverpassMapFeatureSource` (retry, backoff, mirrors) |
-| `GetTextureUseCase` | in | Return a map texture image exactly covering a bbox | M2: `TextureService` |
-| `TextureSource` | out | Deliver raster imagery for a bbox at a resolution | M2: `XyzTileTextureSource` (configurable per provider) |
-| `BlobCache` | out | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |
-| `RegionCatalog` | out | Provide predefined regions | `StaticRegionCatalog` |
-| `Clock` | out | Current time (testable TTL) | `SystemClock` |
+| Use case | Responsibility | Called by |
+|----------|----------------|-----------|
+| `GetTerrainUseCase` | Return an `ElevationGrid` for a `BoundingBox` and options | HTTP route `GET /api/v1/terrain` |
+| `GetRegionsUseCase` | List predefined regions | HTTP route `GET /api/v1/regions` |
+| `GetAttributionsUseCase` | List the attributions of all configured sources | HTTP route `GET /api/v1/attributions` |
+| `SearchSkiAreasUseCase` | M3: Search the ski-area catalog by name | HTTP route `GET /api/v1/ski-areas?q=` |
+| `GetSkiAreaUseCase` | M3: Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
+| `ImportSkiDataUseCase` | M3: Rebuild catalog and per-area lifts/runs from OpenSkiData | `DailyImportScheduler`, CLI script |
+| `GetTextureUseCase` | M2: Return a map texture image exactly covering a bbox | HTTP route |
+| `GetMapFeaturesUseCase` | M4: Return lifts/pistes/huts/forests for a bbox | HTTP route |
 
-## Frontend Ports
+## Backend Driven Ports
 
-| Port | Kind | Responsibility | Adapter(s) |
-|------|------|----------------|------------|
-| `SelectRegionUseCase` | in | Validate a selected bbox, load its terrain and show it | implemented by `RegionViewerService`; called by `HardcodedRegionSelector` (M1) → `SkiAreaSearchBox` / `UrlRegionSelector` (M3) |
-| `SearchSkiAreasQuery` | in | Search ski areas by name for autocomplete | `SkiAreaSearchService`; called by `SkiAreaSearchBox` |
-| `CameraCommands` | in | Reset view etc. | `RegionViewerService`; called by `DomControls` |
-| `SkiAreaCatalogRepository` | out | Search ski areas / get one by ID | M3: `HttpSkiAreaCatalogRepository` |
-| `TerrainRepository` | out | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
-| `TextureRepository` | out | Fetch a texture image for a bbox + provider | M2: `HttpTextureRepository` |
-| `SceneRenderer` | out | Display a `TerrainModel`, manage camera | `ThreeSceneRenderer` |
-| `AttributionView` | out | Display data attributions | `DomAttributionView` |
+| Port | Responsibility | Adapter |
+|------|----------------|---------|
+| `ElevationTileSource` | Read elevation samples of a DEM tile for a window | `CopernicusCogTileSource` (geotiff.js, HTTP range requests) |
+| `SkiDataSource` | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
+| `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
+| `MapFeatureSource` | Query OSM features (huts, forests) in a bbox | M4: `OverpassMapFeatureSource` (retry, backoff, mirrors) |
+| `TextureSource` | Deliver raster imagery for a bbox at a resolution | M2: `XyzTileTextureSource` (configurable per provider) |
+| `BlobCache` | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |
+| `RegionCatalog` | Provide predefined regions | `StaticRegionCatalog` |
+
+## Frontend Use Cases
+
+| Use case | Responsibility | Called by |
+|----------|----------------|-----------|
+| `SelectRegionUseCase` | Validate a selected bbox, load its terrain and show it | `HardcodedRegionSelector` (M1) → `SkiAreaSearchBox` / `UrlRegionSelector` (M3) |
+| `ResetViewUseCase` | Move the camera back to the initial view of the shown terrain | `DomControls` |
+| `SearchSkiAreasUseCase` | M3: Search ski areas by name for autocomplete | `SkiAreaSearchBox` |
+
+Shared service: `ViewerState` (M1b) holds the currently shown `TerrainModel`/initial view
+for `SelectRegionUseCase` (writes) and `ResetViewUseCase` (reads).
+
+## Frontend Driven Ports
+
+| Port | Responsibility | Adapter(s) |
+|------|----------------|------------|
+| `SkiAreaCatalogRepository` | Search ski areas / get one by ID | M3: `HttpSkiAreaCatalogRepository` |
+| `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
+| `TextureRepository` | Fetch a texture image for a bbox + provider | M2: `HttpTextureRepository` |
+| `SceneRenderer` | Display a `TerrainModel`, manage camera | `ThreeSceneRenderer` |
+| `AttributionView` | Display data attributions | `DomAttributionView` |
 
 ## Cross-Cutting
 

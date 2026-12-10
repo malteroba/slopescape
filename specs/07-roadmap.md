@@ -17,12 +17,12 @@
 - contracts: terrain DTOs + binary codec (+ tests).
 - Backend domain: `BoundingBox`, `RegionLimits`, `DemTileId`, `GridSpec`, `ElevationGrid`,
   `resampleGrid`, `mosaic`, `fillNoData`, `computeTargetGridSpec`.
-- Backend application: `TerrainService`, `RegionService` + ports.
+- Backend application: `GetTerrainUseCase`, `GetRegionsUseCase`, `GetAttributionsUseCase` + ports.
 - Backend adapters: `CopernicusCogTileSource`, `FileSystemBlobCache`, `StaticRegionCatalog`,
   Fastify routes `/regions`, `/terrain`, `/attributions`, problem+json error handler.
 - Frontend domain: `LocalProjection`, `TerrainModel`, `HypsometricPalette`, `initialViewFor`.
 - Frontend adapters: `HardcodedRegionSelector`, `HttpTerrainRepository`, `ThreeSceneRenderer`
-  (OrbitControls, collision, reset view), `DomAttributionView`, loading/error indicator.
+  (OrbitControls, collision), `ResetViewUseCase` + `DomControls`, `DomAttributionView`, loading/error indicator.
 
 **Acceptance criteria**
 1. Opening the app shows Damüls-Mellau as a 3D terrain within 10 s (cold cache).
@@ -42,9 +42,9 @@
 
 See [ADR-0007](adr/0007-ski-area-search-replaces-2d-map.md) and [ADR-0008](adr/0008-openskidata-import.md).
 
-- Backend: `SkiDataSource` port + `OpenSkiDataGeoJsonSource` (streaming), `SkiDataImportService`
+- Backend: `SkiDataSource` port + `OpenSkiDataGeoJsonSource` (streaming), `ImportSkiDataUseCase`
   (Europe filter, extent/anchor, `deriveRegionBox`, stable IDs), `SkiAreaCatalog` port +
-  `BlobCacheSkiAreaCatalog`, `SkiAreaSearchService` (`normalizeSearchText`, `rankSkiAreas`),
+  `BlobCacheSkiAreaCatalog`, `SearchSkiAreasUseCase`/`GetSkiAreaUseCase` (`normalizeSearchText`, `rankSkiAreas`),
   `DailyImportScheduler` + `npm run import:skidata -w apps/backend` CLI.
 - Endpoints `GET /ski-areas?q=` and `GET /ski-areas/{id}`; OpenSkiData attribution.
 - Frontend: `SkiAreaSearchBox` (DOM autocomplete, keyboard navigation, debounced),

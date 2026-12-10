@@ -32,7 +32,7 @@ const forbidden: Case[] = [
     {
         name: 'domain -> application',
         file: 'apps/frontend/src/domain/probe.ts',
-        importLine: "import { RegionViewerService as x } from '@/application/services/region-viewer-service';",
+        importLine: "import { SelectRegionUseCase as x } from '@/application/usecases/select-region-use-case';",
     },
     {
         name: 'application -> adapters',
@@ -104,7 +104,7 @@ const allowed: Case[] = [
     },
     {
         name: 'test -> fakes',
-        file: 'apps/backend/src/application/services/probe.test.ts',
+        file: 'apps/backend/src/application/usecases/probe.test.ts',
         importLine: "import { FakeElevationTileSource as x } from '~/fakes/fake-elevation-tile-source';",
     },
 ];

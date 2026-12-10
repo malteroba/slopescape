@@ -2,7 +2,7 @@ import { HardcodedRegionSelector } from '@/adapters/in/region/hardcoded-region-s
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
-import { RegionViewerService } from '@/application/services/region-viewer-service';
+import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import './style.css';
 
 const byId = (id: string): HTMLElement => {
@@ -11,11 +11,11 @@ const byId = (id: string): HTMLElement => {
     return element;
 };
 
-const service = new RegionViewerService(
+const selectRegion = new SelectRegionUseCase(
     new HttpTerrainRepository(import.meta.env.VITE_API_BASE_URL ?? ''),
     new ThreeSceneRenderer(byId('viewport')),
     new DomStatusView(byId('status'), byId('attribution')),
     { maxGridSize: 512 }
 );
 
-void new HardcodedRegionSelector(service).start();
+void new HardcodedRegionSelector(selectRegion).start();

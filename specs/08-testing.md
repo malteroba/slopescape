@@ -19,7 +19,7 @@ Tool: **Vitest** only (unit + integration). No E2E framework for now.
 - Imports in tests: `@/` → `src/`, `~/` → `test/` (e.g. `~/fakes/...`). `packages/contracts` has no aliases and uses `../src/...`.
 - Fixtures in `apps/<app>/test/fixtures/`. Keep fixtures small (< 500 kB); document their origin in a `README.md` next to them.
 - Fakes live in `apps/<app>/test/fakes/` and implement the port interfaces.
-- Tests must be deterministic: inject `Clock`, use seeded randomness.
+- Tests must be deterministic: inject the time source (a `now` function in adapters, a `Clock` port once the core needs time) and use seeded randomness.
 - Frontend tests run in `environment: 'node'` by default; use `happy-dom` only for DOM adapters.
 - `npm test` runs all Vitest projects (root `vitest.config.ts` → `test.projects`); `npx vitest run --project backend` runs one (`contracts`, `backend`, `frontend`, `architecture`).
 - Architecture tests (`test/architecture/`) lint deliberately violating virtual files with the ESLint API and assert the boundary rules in `eslint.config.mjs` still fire.

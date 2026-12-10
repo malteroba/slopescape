@@ -17,8 +17,8 @@ drawing is unnecessary. Scope is limited to **European** ski areas for now.
   a precomputed region bbox (lift/run extent + margin, see [03-domain-model.md](../03-domain-model.md)).
 - Ski areas exceeding `RegionLimits` are **clipped** to a box of the maximum area centred on the
   lift centroid; the UI shows an "excerpt" hint.
-- The frontend inbound adapter `SkiAreaSearchBox` calls `SearchSkiAreasQuery` (outbound
-  `SkiAreaCatalogRepository`) and then the unchanged driving port `SelectRegionUseCase`.
+- The frontend inbound adapter `SkiAreaSearchBox` calls `SearchSkiAreasUseCase` (outbound
+  `SkiAreaCatalogRepository`) and then the unchanged `SelectRegionUseCase`.
 - The selected ski area is encoded in the URL (`?skiArea=<stableId>`).
 
 ## Consequences

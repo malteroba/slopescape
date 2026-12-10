@@ -11,6 +11,6 @@ export class HardcodedRegionSelector {
     ) {}
 
     start(): Promise<void> {
-        return this.selectRegion.selectRegion(this.bbox);
+        return this.selectRegion.execute(this.bbox);
     }
 }

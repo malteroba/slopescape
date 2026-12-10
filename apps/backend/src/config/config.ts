@@ -5,6 +5,7 @@ const configSchema = z.object({
     HOST: z.string().default('127.0.0.1'),
     COPERNICUS_BASE_URL: z.url().default('https://copernicus-dem-30m.s3.amazonaws.com'),
     MAX_REGION_AREA_KM2: z.coerce.number().positive().default(400),
+    CACHE_DIR: z.string().min(1).default('.cache'),
     MAX_GRID_SIZE: z.coerce.number().int().min(16).max(4096).default(1024),
 });
 

@@ -21,7 +21,7 @@ export function registerTerrainRoute(app: FastifyInstance, getTerrain: GetTerrai
         }
         const [minLon, minLat, maxLon, maxLat] = parsed.data.bbox;
         const bbox = BoundingBox.create(minLon, minLat, maxLon, maxLat);
-        const { grid, source, attribution } = await getTerrain.getTerrain(bbox, parsed.data.maxSize);
+        const { grid, source, attribution } = await getTerrain.execute(bbox, parsed.data.maxSize);
 
         const header: TerrainHeaderDto = {
             bbox: { minLon: bbox.minLon, minLat: bbox.minLat, maxLon: bbox.maxLon, maxLat: bbox.maxLat },

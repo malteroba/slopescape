@@ -12,8 +12,9 @@ applyTo: 'apps/frontend/**'
 - Only `src/adapters/out/three/**` may import `three` or `three/examples/*`. No
   2D map library (ADR-0007).
 - Region selection is a driving action: selectors (hard-coded, URL, ski-area
-  search) call `SelectRegionUseCase`. Domain builds geometry as plain typed
-  arrays (`TerrainModel`); the Three adapter wraps them in `BufferGeometry`.
+  search) call `SelectRegionUseCase.execute`. Domain builds geometry as plain
+  typed arrays (`TerrainModel`); the Three adapter wraps them in
+  `BufferGeometry`.
 - Scene coordinates: metres, origin at bbox centre, x = east, y = up, z = south
   (ADR-0005).
 - Camera: `OrbitControls` with damping, `zoomToCursor`, limits and terrain

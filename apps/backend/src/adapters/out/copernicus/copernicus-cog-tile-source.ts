@@ -1,11 +1,16 @@
-import { fromUrl } from 'geotiff';
+import { GeoTIFF } from 'geotiff';
+import type { BlobCache } from '@/application/ports/blob-cache';
 import type { ElevationTileSource } from '@/application/ports/elevation-tile-source';
+import { BoundingBox } from '@/domain/bounding-box';
 import type { DemTileId } from '@/domain/dem-tile-id';
 import { ElevationGrid } from '@/domain/elevation-grid';
 import { ElevationDataUnavailableError } from '@/domain/errors';
-import type { GridSpec } from '@/domain/grid-spec';
+import { fillNoData } from '@/domain/grid-operations';
+
+export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
 const pad = (value: number, length: number): string => Math.abs(value).toString().padStart(length, '0');
+const MIN_VALID_ELEVATION = -1000;
 
 export function copernicusTileName(tile: DemTileId): string {
     const ns = tile.latFloor >= 0 ? 'N' : 'S';
@@ -18,41 +23,101 @@ export function copernicusTileUrl(baseUrl: string, tile: DemTileId): string {
     return `${baseUrl.replace(/\/$/, '')}/${name}/${name}.tif`;
 }
 
-/** Reads Copernicus GLO-30 Cloud Optimized GeoTIFFs via HTTP range requests. */
+/**
+ * Copernicus GLO-30 tiles. Each tile is downloaded once in full into the `BlobCache` and then read
+ * from there (offline-capable). Tiles that do not exist upstream (open sea) are remembered as an
+ * empty cache entry and yield no data.
+ */
 export class CopernicusCogTileSource implements ElevationTileSource {
     readonly sourceId = 'copernicus-glo30';
     readonly attribution =
         '© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA';
     readonly nativeResolutionArcSec = 1;
 
-    constructor(private readonly baseUrl: string) {}
+    private readonly tiffs = new Map<string, Promise<GeoTIFF | undefined>>();
 
-    async readWindow(tile: DemTileId, target: GridSpec): Promise<ElevationGrid> {
-        const url = copernicusTileUrl(this.baseUrl, tile);
+    constructor(
+        private readonly baseUrl: string,
+        private readonly cache: BlobCache,
+        private readonly fetchFn: FetchFn = (input, init) => fetch(input, init)
+    ) {}
+
+    async readTileWindow(tile: DemTileId, bbox: BoundingBox): Promise<ElevationGrid | undefined> {
         try {
-            const tiff = await fromUrl(url);
+            const tiff = await this.openTile(tile);
+            if (!tiff) {
+                return undefined;
+            }
             const image = await tiff.getImage();
             const [originLon, originLat] = image.getOrigin() as [number, number];
             const [resLon, resLat] = image.getResolution() as [number, number];
             const clampX = (v: number): number => Math.min(Math.max(v, 0), image.getWidth());
             const clampY = (v: number): number => Math.min(Math.max(v, 0), image.getHeight());
-            const window = [
-                clampX(Math.floor((target.bbox.minLon - originLon) / resLon)),
-                clampY(Math.floor((target.bbox.maxLat - originLat) / resLat)),
-                clampX(Math.ceil((target.bbox.maxLon - originLon) / resLon)),
-                clampY(Math.ceil((target.bbox.minLat - originLat) / resLat)),
-            ];
-            const raster = await image.readRasters({
-                window,
-                width: target.width,
-                height: target.height,
-                resampleMethod: 'bilinear',
-                interleave: true,
-            });
-            const values = Float32Array.from(raster as ArrayLike<number>, (v) => (Number.isFinite(v) && v > -1000 ? v : 0));
-            return new ElevationGrid(target, values, 'zero');
+            // One pixel of padding (inside the tile) so bilinear sampling near the window edge has neighbours.
+            const x0 = clampX(Math.floor((bbox.minLon - originLon) / resLon) - 1);
+            const x1 = clampX(Math.ceil((bbox.maxLon - originLon) / resLon) + 1);
+            const y0 = clampY(Math.floor((bbox.maxLat - originLat) / resLat) - 1);
+            const y1 = clampY(Math.ceil((bbox.minLat - originLat) / resLat) + 1);
+            const raster = await image.readRasters({ window: [x0, y0, x1, y1], interleave: true });
+            const raw = Float32Array.from(raster as ArrayLike<number>, (v) => (v > MIN_VALID_ELEVATION ? v : Number.NaN));
+            const spec = {
+                bbox: BoundingBox.create(
+                    originLon + x0 * resLon,
+                    originLat + y1 * resLat,
+                    originLon + x1 * resLon,
+                    originLat + y0 * resLat
+                ),
+                width: x1 - x0,
+                height: y1 - y0,
+            };
+            return new ElevationGrid(spec, fillNoData(raw, spec.width, spec.height, Number.NaN, 'zero'), 'zero');
         } catch (error) {
             throw new ElevationDataUnavailableError(`Could not read DEM tile ${copernicusTileName(tile)}: ${(error as Error).message}`);
         }
     }
+
+    private openTile(tile: DemTileId): Promise<GeoTIFF | undefined> {
+        const key = `${this.sourceId}/${copernicusTileName(tile)}.tif`;
+        let pending = this.tiffs.get(key);
+        if (!pending) {
+            pending = this.loadTile(tile, key);
+            pending.catch(() => this.tiffs.delete(key));
+            this.tiffs.set(key, pending);
+        }
+        return pending;
+    }
+
+    private async loadTile(tile: DemTileId, key: string): Promise<GeoTIFF | undefined> {
+        let blob = await this.cache.get(key);
+        if (!blob) {
+            await this.download(tile, key);
+            blob = await this.cache.get(key);
+        }
+        return blob && blob.size > 0 ? GeoTIFF.fromSource(blobSource(blob)) : undefined;
+    }
+
+    private async download(tile: DemTileId, key: string): Promise<void> {
+        const response = await this.fetchFn(copernicusTileUrl(this.baseUrl, tile));
+        if (response.status === 404 || response.status === 403) {
+            await this.cache.put(key, new Uint8Array(0));
+            return;
+        }
+        if (!response.ok || !response.body) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        await this.cache.put(key, response.body as AsyncIterable<Uint8Array>);
+    }
+}
+
+type GeoTiffSource = Parameters<typeof GeoTIFF.fromSource>[0];
+
+/** Reads byte ranges lazily from a (file-backed) Blob; geotiff's own `fromBlob` needs the browser-only FileReader. */
+function blobSource(blob: Blob): GeoTiffSource {
+    const source = {
+        fileSize: blob.size,
+        fetch: (slices: readonly { offset: number; length: number }[]): Promise<ArrayBuffer[]> =>
+            Promise.all(slices.map((slice) => blob.slice(slice.offset, slice.offset + slice.length).arrayBuffer())),
+        close: async (): Promise<void> => undefined,
+    };
+    return source as unknown as GeoTiffSource;
 }

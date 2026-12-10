@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { RegionViewerService } from '@/application/services/region-viewer-service';
+import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import { FakeSceneRenderer, FakeStatusView, FakeTerrainRepository } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 
-describe('RegionViewerService', () => {
+describe('SelectRegionUseCase', () => {
     it('loads terrain, renders it and shows the attribution', async () => {
         const repository = new FakeTerrainRepository();
         const renderer = new FakeSceneRenderer();
         const status = new FakeStatusView();
 
-        await new RegionViewerService(repository, renderer, status, { maxGridSize: 256 }).selectRegion(bbox);
+        await new SelectRegionUseCase(repository, renderer, status, { maxGridSize: 256 }).execute(bbox);
 
         expect(repository.requests).toEqual([{ bbox, maxSize: 256 }]);
         expect(renderer.shown).toHaveLength(1);
@@ -23,7 +23,7 @@ describe('RegionViewerService', () => {
         const renderer = new FakeSceneRenderer();
         const status = new FakeStatusView();
 
-        await new RegionViewerService(repository, renderer, status).selectRegion(bbox);
+        await new SelectRegionUseCase(repository, renderer, status).execute(bbox);
 
         expect(renderer.shown).toHaveLength(0);
         expect(status.events).toEqual(['loading', 'error:Region too large']);

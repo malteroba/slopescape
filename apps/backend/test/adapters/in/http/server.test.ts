@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { PROBLEM_CONTENT_TYPE, TERRAIN_CONTENT_TYPE, decodeTerrain } from '@skimap/contracts';
 import { buildServer } from '@/adapters/in/http/server';
-import { TerrainService } from '@/application/services/terrain-service';
+import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
+import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
+import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
+import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { RegionLimits } from '@/domain/region-limits';
 import { FakeElevationTileSource } from '~/fakes/fake-elevation-tile-source';
 
-const createApp = (): ReturnType<typeof buildServer> =>
-    buildServer({ getTerrain: new TerrainService(new FakeElevationTileSource(), new RegionLimits()) });
+const createApp = (): ReturnType<typeof buildServer> => {
+    const elevation = new FakeElevationTileSource();
+    return buildServer({
+        getTerrain: new GetTerrainUseCase(elevation, new RegionLimits()),
+        getRegions: new GetRegionsUseCase(new StaticRegionCatalog([DAMUELS_MELLAU])),
+        getAttributions: new GetAttributionsUseCase([elevation]),
+    });
+};
 
 describe('GET /api/v1/terrain', () => {
     it('returns the binary terrain format', async () => {
@@ -17,7 +26,7 @@ describe('GET /api/v1/terrain', () => {
         const { header, values } = decodeTerrain(new Uint8Array(response.rawPayload).buffer);
         expect(header.height).toBe(16);
         expect(values).toHaveLength(header.width * header.height);
-        expect(header.minElevation).toBe(1000);
+        expect(header.minElevation).toBeGreaterThan(1800);
     });
 
     it.each([
@@ -40,5 +49,25 @@ describe('GET /api/v1/health', () => {
         const response = await createApp().inject({ url: '/api/v1/health' });
 
         expect(response.json()).toEqual({ status: 'ok' });
+    });
+});
+
+describe('GET /api/v1/regions', () => {
+    it('lists the predefined regions', async () => {
+        const response = await createApp().inject({ url: '/api/v1/regions' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual([
+            { id: 'damuels-mellau', name: 'Damüls-Mellau', bbox: { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 } },
+        ]);
+    });
+});
+
+describe('GET /api/v1/attributions', () => {
+    it('lists the attributions of all sources', async () => {
+        const response = await createApp().inject({ url: '/api/v1/attributions' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual(['fake data']);
     });
 });

@@ -10,9 +10,9 @@ applyTo: 'apps/backend/**'
   `src/adapters/{in/http,in/scheduler,out/copernicus,out/openskidata,out/overpass,out/cache}`,
   `src/config`, `src/main.ts`.
 - HTTP adapter: validate query params with zod, map to domain value objects,
-  call a driving port, map result to DTO / binary via `@skimap/contracts`. Map
-  domain errors to RFC 9457 problem+json in one central error handler (table in
-  `specs/04-api.md`).
+  call a use case (`execute`), map result to DTO / binary via
+  `@skimap/contracts`. Map domain errors to RFC 9457 problem+json in one central
+  error handler (table in `specs/04-api.md`).
 - Copernicus adapter: use `geotiff` `fromUrl` with windowed `readRasters`;
   derive geometry from the GeoTIFF geo-transform; treat 403/404 tiles as ocean
   (0 m) per spec; cache via the `BlobCache` port.
@@ -24,8 +24,9 @@ applyTo: 'apps/backend/**'
   domain/application logic, not adapter logic.
 - External HTTP: timeouts + retry with exponential backoff and jitter on
   429/502/503/504 (NFR-RESIL-001).
-- Inject logger (pino from Fastify) and `Clock` into adapters/services that need
-  them.
+- Inject logger (pino from Fastify) into adapters/services that need it.
+  Adapters that need time take a `now: () => number = Date.now` parameter; add a
+  `Clock` port only when domain/application need the time.
 - Config via env vars (`PORT`, `CACHE_DIR`, `COPERNICUS_BASE_URL`,
   `OVERPASS_URLS`, `OPENSKIDATA_BASE_URL`, `SKI_CATALOG_COUNTRIES`,
   `SKI_IMPORT_ENABLED`, `MAX_REGION_AREA_KM2`, `MAX_GRID_SIZE`), parsed in

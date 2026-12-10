@@ -49,4 +49,21 @@ export class BoundingBox {
     intersects(other: BoundingBox): boolean {
         return this.minLon < other.maxLon && this.maxLon > other.minLon && this.minLat < other.maxLat && this.maxLat > other.minLat;
     }
+
+    /** Overlapping part of both boxes, or `undefined` if they do not overlap with a positive area. */
+    intersection(other: BoundingBox): BoundingBox | undefined {
+        if (!this.intersects(other)) {
+            return undefined;
+        }
+        return new BoundingBox(
+            Math.max(this.minLon, other.minLon),
+            Math.max(this.minLat, other.minLat),
+            Math.min(this.maxLon, other.maxLon),
+            Math.min(this.maxLat, other.maxLat)
+        );
+    }
+
+    contains(point: GeoPoint): boolean {
+        return point.lon >= this.minLon && point.lon <= this.maxLon && point.lat >= this.minLat && point.lat <= this.maxLat;
+    }
 }

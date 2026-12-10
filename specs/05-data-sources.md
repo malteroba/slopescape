@@ -164,7 +164,7 @@ Geometry is a Point (~74 %), Polygon or MultiPolygon – **not** a usable extent
 **Lifts/runs** carry `properties.skiAreas[]` (embedded ski-area features with `properties.id`),
 which is how the import computes each area's extent.
 
-**Import pipeline** (`SkiDataImportService`):
+**Import pipeline** (`ImportSkiDataUseCase`):
 1. Fetch `metadata.json`; skip if the build was already imported.
 2. Stream `ski_areas.geojson`; keep named, `operating` areas in the configured European country
    list (`SKI_CATALOG_COUNTRIES`, default: AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR

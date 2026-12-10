@@ -76,10 +76,12 @@ adapters  ──▶  application (usecases, ports, services)  ──▶  domain
 
 - `domain/` is pure TypeScript: **no** imports of Fastify, Three.js, geotiff,
   zod, `fs`, `fetch`, DOM, or anything from `application/` / `adapters/`. No
-  I/O, no logging, no `Date.now()` (inject `Clock`).
-- `application/` depends only on `domain/` and port **interfaces**. Use cases
-  implement `usecases/` interfaces; they receive `ports/` implementations via
-  constructor.
+  I/O, no logging, no `Date.now()` (pass the time in, or add a `Clock` port once
+  the core really needs it).
+- `application/` depends only on `domain/` and port **interfaces**. `usecases/`:
+  one class per use case with a single public `execute(...)`; no separate use
+  case interface. `ports/`: driven port interfaces, injected via constructor.
+  `services/`: logic/state shared by several use cases only.
 - `adapters/` implement ports and map between external formats (HTTP, GeoTIFF,
   Overpass JSON, OpenSkiData GeoJSON, Three.js objects, DOM) and domain types.
   No business rules in adapters.
