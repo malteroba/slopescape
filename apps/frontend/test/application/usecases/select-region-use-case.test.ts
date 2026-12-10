@@ -1,31 +1,47 @@
 import { describe, expect, it } from 'vitest';
+import { ViewerState } from '@/application/services/viewer-state';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
-import { FakeSceneRenderer, FakeStatusView, FakeTerrainRepository } from '~/fakes/fake-ports';
+import { FakeAttributionView, FakeSceneRenderer, FakeStatusView, FakeTerrainRepository } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 
+function setup(): {
+    terrain: FakeTerrainRepository;
+    renderer: FakeSceneRenderer;
+    status: FakeStatusView;
+    attributions: FakeAttributionView;
+    state: ViewerState;
+} {
+    return {
+        terrain: new FakeTerrainRepository(),
+        renderer: new FakeSceneRenderer(),
+        status: new FakeStatusView(),
+        attributions: new FakeAttributionView(),
+        state: new ViewerState(),
+    };
+}
+
 describe('SelectRegionUseCase', () => {
-    it('loads terrain, renders it and shows the attribution', async () => {
-        const repository = new FakeTerrainRepository();
-        const renderer = new FakeSceneRenderer();
-        const status = new FakeStatusView();
+    it('loads terrain, renders it, stores the initial view and shows the attribution', async () => {
+        const deps = setup();
 
-        await new SelectRegionUseCase(repository, renderer, status, { maxGridSize: 256 }).execute(bbox);
+        await new SelectRegionUseCase(deps, { maxGridSize: 256 }).execute(bbox);
 
-        expect(repository.requests).toEqual([{ bbox, maxSize: 256 }]);
-        expect(renderer.shown).toHaveLength(1);
-        expect(status.events).toEqual(['loading', 'attributions:fake attribution']);
+        expect(deps.terrain.requests).toEqual([{ bbox, maxSize: 256 }]);
+        expect(deps.renderer.shown).toHaveLength(1);
+        expect(deps.state.initialView).toBe(deps.renderer.shown[0]!.view);
+        expect(deps.attributions.shown).toEqual([['fake attribution']]);
+        expect(deps.status.events).toEqual(['loading', 'hidden']);
     });
 
     it('reports loading errors without rendering', async () => {
-        const repository = new FakeTerrainRepository();
-        repository.failWith = new Error('Region too large');
-        const renderer = new FakeSceneRenderer();
-        const status = new FakeStatusView();
+        const deps = setup();
+        deps.terrain.failWith = new Error('Region too large');
 
-        await new SelectRegionUseCase(repository, renderer, status).execute(bbox);
+        await new SelectRegionUseCase(deps).execute(bbox);
 
-        expect(renderer.shown).toHaveLength(0);
-        expect(status.events).toEqual(['loading', 'error:Region too large']);
+        expect(deps.renderer.shown).toHaveLength(0);
+        expect(deps.state.initialView).toBeUndefined();
+        expect(deps.status.events).toEqual(['loading', 'error:Region too large']);
     });
 });

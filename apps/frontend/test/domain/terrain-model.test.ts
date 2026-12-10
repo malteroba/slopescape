@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { LocalProjection } from '@/domain/local-projection';
-import { buildTerrainModel } from '@/domain/terrain-model';
-import { initialViewFor } from '@/domain/view-state';
+import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
+import { initialViewFor, terrainDiagonal } from '@/domain/view-state';
 import { rampGrid } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -53,10 +53,55 @@ describe('buildTerrainModel', () => {
         expect(model.bounds.max.y).toBe(3000);
     });
 
-    it('derives an initial view south of and above the terrain centre', () => {
-        const view = initialViewFor(model);
+    it('spans the uvs from 0 to 1 with v = 1 at the northern edge', () => {
+        expect(Array.from(model.uvs.slice(0, 2))).toEqual([0, 1]);
+        expect(Array.from(model.uvs.slice(-2))).toEqual([1, 0]);
+    });
+});
 
-        expect(view.cameraPosition.z).toBeGreaterThan(view.target.z);
-        expect(view.cameraPosition.y).toBeGreaterThan(model.bounds.max.y);
+describe('terrainHeightAt', () => {
+    // 3 × 2 ramp: north row 1000/1100/1200, south row 1300/1400/1500
+    const model = buildTerrainModel(rampGrid(bbox, 3, 2), new HypsometricPalette());
+    const { min, max } = model.bounds;
+    const midX = (min.x + max.x) / 2;
+    const midZ = (min.z + max.z) / 2;
+
+    it('returns vertex heights at grid corners', () => {
+        expect(terrainHeightAt(model, min.x, min.z)).toBeCloseTo(1000);
+        expect(terrainHeightAt(model, max.x, max.z)).toBeCloseTo(1500);
+        expect(terrainHeightAt(model, midX, min.z)).toBeCloseTo(1100);
+    });
+
+    it('interpolates bilinearly between vertices', () => {
+        expect(terrainHeightAt(model, midX, midZ)).toBeCloseTo(1250);
+        expect(terrainHeightAt(model, (min.x + midX) / 2, midZ)).toBeCloseTo(1200);
+    });
+
+    it('clamps positions outside the grid to its edge', () => {
+        expect(terrainHeightAt(model, min.x - 5000, min.z - 5000)).toBeCloseTo(1000);
+        expect(terrainHeightAt(model, max.x + 5000, max.z + 5000)).toBeCloseTo(1500);
+    });
+});
+
+describe('initialViewFor', () => {
+    const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
+    const view = initialViewFor(model);
+    const dx = view.cameraPosition.x - view.target.x;
+    const dy = view.cameraPosition.y - view.target.y;
+    const dz = view.cameraPosition.z - view.target.z;
+
+    it('targets the terrain centre', () => {
+        const { min, max } = model.bounds;
+        expect(view.target).toEqual({ x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 });
+    });
+
+    it('looks from the south-east at about 35° elevation', () => {
+        expect(dx).toBeGreaterThan(0);
+        expect(dz).toBeCloseTo(dx);
+        expect((Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI).toBeCloseTo(35);
+    });
+
+    it('keeps a distance proportional to the region size', () => {
+        expect(Math.hypot(dx, dy, dz)).toBeCloseTo(terrainDiagonal(model) * 0.9);
     });
 });

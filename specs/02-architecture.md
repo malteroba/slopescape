@@ -132,10 +132,10 @@ skimap/
 | Use case | Responsibility | Called by |
 |----------|----------------|-----------|
 | `SelectRegionUseCase` | Validate a selected bbox, load its terrain and show it | `HardcodedRegionSelector` (M1) → `SkiAreaSearchBox` / `UrlRegionSelector` (M3) |
-| `ResetViewUseCase` | Move the camera back to the initial view of the shown terrain | `DomControls` |
+| `ResetViewUseCase` | Move the camera back to the initial view of the shown terrain | `DomViewControls` |
 | `SearchSkiAreasUseCase` | M3: Search ski areas by name for autocomplete | `SkiAreaSearchBox` |
 
-Shared service: `ViewerState` (M1b) holds the currently shown `TerrainModel`/initial view
+Shared service: `ViewerState` holds the currently shown `TerrainModel`/initial view
 for `SelectRegionUseCase` (writes) and `ResetViewUseCase` (reads).
 
 ## Frontend Driven Ports
@@ -145,7 +145,8 @@ for `SelectRegionUseCase` (writes) and `ResetViewUseCase` (reads).
 | `SkiAreaCatalogRepository` | Search ski areas / get one by ID | M3: `HttpSkiAreaCatalogRepository` |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image for a bbox + provider | M2: `HttpTextureRepository` |
-| `SceneRenderer` | Display a `TerrainModel`, manage camera | `ThreeSceneRenderer` |
+| `SceneRenderer` | Display a `TerrainModel`, set the camera view (`showTerrain`, `setView`) | `ThreeSceneRenderer` |
+| `StatusView` | Show loading / error state, hide when ready | `DomStatusView` |
 | `AttributionView` | Display data attributions | `DomAttributionView` |
 
 ## Cross-Cutting

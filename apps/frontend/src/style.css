@@ -33,3 +33,18 @@ body {
     font-size: 0.7rem;
     background: rgb(255 255 255 / 75%);
 }
+
+#controls {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+}
+
+#controls button {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid rgb(0 0 0 / 20%);
+    border-radius: 0.5rem;
+    font: inherit;
+    background: rgb(255 255 255 / 85%);
+    cursor: pointer;
+}

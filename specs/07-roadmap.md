@@ -22,7 +22,7 @@
   Fastify routes `/regions`, `/terrain`, `/attributions`, problem+json error handler.
 - Frontend domain: `LocalProjection`, `TerrainModel`, `HypsometricPalette`, `initialViewFor`.
 - Frontend adapters: `HardcodedRegionSelector`, `HttpTerrainRepository`, `ThreeSceneRenderer`
-  (OrbitControls, collision), `ResetViewUseCase` + `DomControls`, `DomAttributionView`, loading/error indicator.
+  (OrbitControls, collision), `ResetViewUseCase` + `DomViewControls`, `DomAttributionView`, loading/error indicator.
 
 **Acceptance criteria**
 1. Opening the app shows Damüls-Mellau as a 3D terrain within 10 s (cold cache).

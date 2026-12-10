@@ -1,25 +1,21 @@
 import type { StatusView } from '@/application/ports/status-view';
 
 export class DomStatusView implements StatusView {
-    constructor(
-        private readonly statusElement: HTMLElement,
-        private readonly attributionElement: HTMLElement
-    ) {}
+    constructor(private readonly element: HTMLElement) {}
 
     showLoading(): void {
-        this.statusElement.textContent = 'Loading terrain…';
-        this.statusElement.hidden = false;
-        this.statusElement.classList.remove('error');
+        this.element.textContent = 'Loading terrain…';
+        this.element.classList.remove('error');
+        this.element.hidden = false;
     }
 
     showError(message: string): void {
-        this.statusElement.textContent = message;
-        this.statusElement.hidden = false;
-        this.statusElement.classList.add('error');
+        this.element.textContent = message;
+        this.element.classList.add('error');
+        this.element.hidden = false;
     }
 
-    showAttributions(attributions: string[]): void {
-        this.statusElement.hidden = true;
-        this.attributionElement.textContent = attributions.join(' · ');
+    hide(): void {
+        this.element.hidden = true;
     }
 }

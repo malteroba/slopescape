@@ -3,40 +3,49 @@ import {
     BufferGeometry,
     Color,
     DirectionalLight,
+    Fog,
     HemisphereLight,
     Mesh,
-    MeshLambertMaterial,
+    MeshStandardMaterial,
     PerspectiveCamera,
     Scene,
     WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
-import type { TerrainModel } from '@/domain/terrain-model';
-import type { ViewState } from '@/domain/view-state';
+import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
+import { type ViewState, terrainDiagonal } from '@/domain/view-state';
+
+const SKY_COLOR = 0xbfd9f2;
+const MIN_CLEARANCE_M = 30;
+const MAX_PIXEL_RATIO = 2;
 
 export class ThreeSceneRenderer implements SceneRenderer {
     private readonly renderer: WebGLRenderer;
     private readonly scene = new Scene();
-    private readonly camera = new PerspectiveCamera(50, 1, 10, 200_000);
+    private readonly camera = new PerspectiveCamera(45, 1, 1, 100_000);
     private readonly controls: OrbitControls;
-    private terrainMesh: Mesh<BufferGeometry, MeshLambertMaterial> | undefined;
+    private readonly sun = new DirectionalLight(0xffffff, 2.5);
+    private terrainMesh: Mesh<BufferGeometry, MeshStandardMaterial> | undefined;
+    private terrainModel: TerrainModel | undefined;
 
     constructor(private readonly container: HTMLElement) {
         this.renderer = new WebGLRenderer({ antialias: true });
-        this.renderer.setPixelRatio(window.devicePixelRatio);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
         container.appendChild(this.renderer.domElement);
 
-        this.scene.background = new Color(0xbfd9f2);
+        this.scene.background = new Color(SKY_COLOR);
         this.scene.add(new HemisphereLight(0xffffff, 0x445544, 1.2));
-        const sun = new DirectionalLight(0xffffff, 2);
-        sun.position.set(-1, 1.2, -0.6);
-        this.scene.add(sun);
+        // from the north-west (-x, -z) at 45° elevation
+        this.sun.position.set(-1, Math.SQRT2, -1).normalize();
+        this.scene.add(this.sun);
 
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
         this.controls.enableDamping = true;
         this.controls.zoomToCursor = true;
-        this.controls.maxPolarAngle = Math.PI * 0.49;
+        this.controls.screenSpacePanning = false;
+        this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
+        this.controls.minDistance = 100;
         this.controls.addEventListener('change', () => this.render());
 
         new ResizeObserver(() => this.resize()).observe(container);
@@ -54,16 +63,31 @@ export class ThreeSceneRenderer implements SceneRenderer {
         geometry.setAttribute('uv', new BufferAttribute(model.uvs, 2));
         geometry.setIndex(new BufferAttribute(model.indices, 1));
         geometry.computeVertexNormals();
-        this.terrainMesh = new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true }));
+        this.terrainMesh = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+        this.terrainModel = model;
         this.scene.add(this.terrainMesh);
 
-        const extent = Math.max(model.bounds.max.x - model.bounds.min.x, model.bounds.max.z - model.bounds.min.z);
-        this.controls.minDistance = 200;
-        this.controls.maxDistance = extent * 3;
+        const diagonal = terrainDiagonal(model);
+        this.camera.far = diagonal * 4;
+        this.camera.updateProjectionMatrix();
+        this.controls.maxDistance = diagonal * 2;
+        this.scene.fog = new Fog(SKY_COLOR, diagonal * 1.5, diagonal * 4);
+        this.setView(view);
+    }
+
+    setView(view: ViewState): void {
         this.camera.position.set(view.cameraPosition.x, view.cameraPosition.y, view.cameraPosition.z);
         this.controls.target.set(view.target.x, view.target.y, view.target.z);
         this.controls.update();
         this.render();
+    }
+
+    /** Keeps the camera above the terrain surface. */
+    private clampCameraAboveTerrain(): void {
+        if (!this.terrainModel) return;
+        const { position } = this.camera;
+        const minY = terrainHeightAt(this.terrainModel, position.x, position.z) + MIN_CLEARANCE_M;
+        if (position.y < minY) position.y = minY;
     }
 
     private disposeTerrain(): void {
@@ -72,6 +96,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.terrainMesh.geometry.dispose();
         this.terrainMesh.material.dispose();
         this.terrainMesh = undefined;
+        this.terrainModel = undefined;
     }
 
     private resize(): void {
@@ -83,6 +108,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     private render(): void {
+        this.clampCameraAboveTerrain();
         this.renderer.render(this.scene, this.camera);
     }
 }

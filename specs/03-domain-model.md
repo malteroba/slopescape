@@ -90,11 +90,11 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 
 #### `TerrainModel`
 - Derived from `ElevationGrid` + `LocalProjection` + `verticalExaggeration`.
-- Holds plain arrays (`positions: Float32Array`, `indices: Uint32Array`,
-  `normals?`, `uvs: Float32Array`, `colors: Float32Array`) – **no Three.js types**.
-  The Three.js adapter turns these into `BufferGeometry`.
-- `heightAt(x, z): number` – bilinear lookup in local coordinates (used for camera
-  collision and draping features).
+- Holds grid dimensions (`width`, `height`) and plain arrays (`positions: Float32Array`,
+  `indices: Uint32Array`, `uvs: Float32Array`, `colors: Float32Array`) – **no Three.js
+  types**. The Three.js adapter turns these into `BufferGeometry` and computes normals.
+- `terrainHeightAt(model, x, z): number` – bilinear lookup in local coordinates, clamped
+  to the grid edge (used for camera collision and draping features).
 
 #### `HypsometricPalette`
 - Ordered colour stops by elevation (e.g. valley green → rock grey → snow white).

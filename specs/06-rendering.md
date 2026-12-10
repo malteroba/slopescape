@@ -15,10 +15,10 @@
 - One vertex per grid sample; two triangles per cell; `Uint32Array` indices.
 - Vertex normals computed (`computeVertexNormals`) in the adapter.
 - UVs: `u = col/(w-1)`, `v = 1 - row/(h-1)` so texture north is up (used in M2).
-- Material M1: `MeshStandardMaterial({ vertexColors: true, flatShading: false })`
+- Material M1: `MeshStandardMaterial({ vertexColors: true, roughness: 1 })`
   with hypsometric vertex colours.
 - Optional skirt (vertical walls around the edges, darker colour) so the model
-  looks like a cut-out block. SHOULD in M1.
+  looks like a cut-out block. SHOULD in M1 – not implemented yet, deferred to M2.
 
 ## Lighting & Environment
 
@@ -39,9 +39,9 @@
   - `minDistance` 100 m, `maxDistance` 2 × region diagonal
   - damping enabled
 - Terrain collision (FR-CAM-004): after each control update, clamp camera
-  `y ≥ terrainModel.heightAt(x, z) + 30 m`.
+  `y ≥ terrainHeightAt(model, x, z) + 30 m` (applied before every render).
 - Initial view (`initialViewFor`): look at the terrain centre from the south-east at
-  ~35° elevation, distance fitting the bbox into the viewport.
+  35° elevation, distance 0.9 × horizontal region diagonal.
 - M2: keyboard fly (WASD/arrows move the target + camera along ground plane, Q/E up/down).
 
 ## Performance Guidelines
@@ -56,7 +56,7 @@
 
 ## Feature Draping (M4+)
 
-- Feature coordinates are projected with `LocalProjection`; `y = heightAt(x, z) + offset`.
+- Feature coordinates are projected with `LocalProjection`; `y = terrainHeightAt(model, x, z) + offset`.
 - Lines are densified (e.g. every ≤ 15 m) before draping so they follow the terrain.
 - Lifts (cables) are NOT draped: straight segments between stations/pylons at station
   height + cable offset.

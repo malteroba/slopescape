@@ -6,7 +6,7 @@ export const DEFAULT_REGION: BBox = { minLon: 9.835, minLat: 47.255, maxLon: 9.9
 
 export class HardcodedRegionSelector {
     constructor(
-        private readonly selectRegion: SelectRegionUseCase,
+        private readonly selectRegion: Pick<SelectRegionUseCase, 'execute'>,
         private readonly bbox: BBox = DEFAULT_REGION
     ) {}
 

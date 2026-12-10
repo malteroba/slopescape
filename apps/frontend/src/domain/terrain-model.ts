@@ -2,8 +2,14 @@ import { type ElevationGrid, type Vec3, bboxCenter } from './geo';
 import type { HypsometricPalette } from './hypsometric-palette';
 import { LocalProjection } from './local-projection';
 
-/** Renderer-agnostic terrain mesh made of plain typed arrays. */
+/**
+ * Renderer-agnostic terrain mesh made of plain typed arrays.
+ * Vertices form a regular `width × height` grid, row-major from north-west to south-east,
+ * so x is linear in the column and z is linear in the row.
+ */
 export interface TerrainModel {
+    width: number;
+    height: number;
     positions: Float32Array;
     indices: Uint32Array;
     colors: Float32Array;
@@ -30,7 +36,7 @@ export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalet
             const p = projection.toLocal({ lon, lat }, elevation * verticalExaggeration);
             positions.set([p.x, p.y, p.z], i * 3);
             colors.set(palette.colorAt(elevation), i * 3);
-            uvs.set([(col + 0.5) / width, 1 - (row + 0.5) / height], i * 2);
+            uvs.set([fraction(col, width), 1 - fraction(row, height)], i * 2);
             min.x = Math.min(min.x, p.x);
             min.y = Math.min(min.y, p.y);
             min.z = Math.min(min.z, p.z);
@@ -54,5 +60,32 @@ export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalet
         }
     }
 
-    return { positions, indices, colors, uvs, bounds: { min, max } };
+    return { width, height, positions, indices, colors, uvs, bounds: { min, max } };
+}
+
+/** Bilinearly interpolated surface height (local y) at local (x, z); positions outside the grid are clamped to its edge. */
+export function terrainHeightAt(model: TerrainModel, x: number, z: number): number {
+    const { width, height, positions, bounds } = model;
+    const colF = gridCoordinate(x, bounds.min.x, bounds.max.x, width);
+    const rowF = gridCoordinate(z, bounds.min.z, bounds.max.z, height);
+    const col0 = Math.min(Math.floor(colF), Math.max(width - 2, 0));
+    const row0 = Math.min(Math.floor(rowF), Math.max(height - 2, 0));
+    const col1 = Math.min(col0 + 1, width - 1);
+    const row1 = Math.min(row0 + 1, height - 1);
+    const tx = colF - col0;
+    const tz = rowF - row0;
+    const y = (row: number, col: number): number => positions[(row * width + col) * 3 + 1]!;
+    const north = y(row0, col0) * (1 - tx) + y(row0, col1) * tx;
+    const south = y(row1, col0) * (1 - tx) + y(row1, col1) * tx;
+    return north * (1 - tz) + south * tz;
+}
+
+function fraction(index: number, size: number): number {
+    return size > 1 ? index / (size - 1) : 0;
+}
+
+function gridCoordinate(value: number, min: number, max: number, size: number): number {
+    if (size < 2 || max <= min) return 0;
+    const t = Math.min(Math.max((value - min) / (max - min), 0), 1);
+    return t * (size - 1);
 }
