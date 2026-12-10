@@ -119,7 +119,7 @@ skimap/
 
 | Port | Responsibility | Adapter |
 |------|----------------|---------|
-| `ElevationTileSource` | Read elevation samples of a DEM tile for a window | `CopernicusCogTileSource` (geotiff.js, HTTP range requests) |
+| `ElevationTileSource` | `readTileWindow(tile, bbox)`: native-resolution samples of one DEM tile, `undefined` for no-data tiles | `CopernicusCogTileSource` (geotiff.js, full tile cached via `BlobCache`) |
 | `SkiDataSource` | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
 | `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
 | `MapFeatureSource` | Query OSM features (huts, forests) in a bbox | M4: `OverpassMapFeatureSource` (retry, backoff, mirrors) |

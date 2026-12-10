@@ -28,11 +28,14 @@ Only free and openly licensed data is used (NFR-DATA-001).
 - The east and south shared rows/columns were removed in the COG version. The adapter
   MUST derive pixel geometry from the GeoTIFF's geo-transform (`ModelTiepoint` /
   `ModelPixelScale`, raster type) instead of hard-coding it.
-- Read only the required window via HTTP range requests (`geotiff` `fromUrl` +
-  `readRasters({ window })`); choose an overview level when down-sampling heavily.
-- Cache: whole-tile download is ~20–50 MB; prefer caching **windows** keyed by
-  `(tileId, overview, window)` or cache the raw tile on first use. M1 decision:
-  cache **full tiles** on disk (simple, region-independent, small number of tiles per resort).
+- Cache: whole-tile download is ~20–50 MB. M1 decision: cache **full tiles** on disk via
+  `BlobCache` (simple, region-independent, small number of tiles per resort; enables
+  offline restarts). Missing tiles (404/403) are cached as an **empty marker** so they
+  are not requested again and yield elevation 0 m.
+- Reading: the cached file is opened with `GeoTIFF.fromSource` and a small blob-backed
+  source (`blob.slice().arrayBuffer()`), because `fromBlob` needs the browser-only
+  `FileReader`; `readRasters({ window })` reads only the required window. HTTP range
+  requests / overview selection MAY be added later if full-tile downloads become a problem.
 
 **Licence / attribution** (must be shown in the UI, FR-ATTR-001):
 

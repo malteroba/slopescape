@@ -73,11 +73,15 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `rankSkiAreas(query, areas, limit)` – score: exact > prefix > word-prefix > substring >
   fuzzy (Damerau-Levenshtein ≤ 1 for queries ≥ 4 chars, ≤ 2 for ≥ 8); tie-break: downhill
   before nordic-only, then larger lift count.
-- `resampleGrid(source: ElevationGrid, target: GridSpec): ElevationGrid` – bilinear.
-- `mosaic(tiles: TileWindow[], target: GridSpec): ElevationGrid` – merge tile windows into one grid.
-- `fillNoData(values, width, height, noDataValue, strategy)`.
-- `computeTargetGridSpec(bbox, nativeResolutionArcSec, limits): GridSpec` – native resolution
-  capped to `maxGridSize` per axis, preserving aspect.
+- Grid operations (`domain/grid-operations.ts`):
+  - `sampleBilinear(grid, point): number | undefined` – bilinear lookup in a grid.
+  - `mosaic(windows: ElevationGrid[], target: GridSpec, fill = 'zero'): ElevationGrid` –
+    samples the tile windows into one target grid; uncovered samples are filled.
+  - `resampleGrid(source: ElevationGrid, target: GridSpec): ElevationGrid` – bilinear.
+  - `fillNoData(values, width, height, noDataValue, strategy)`.
+- `computeTargetGridSpec(bbox, nativeResolutionArcSec, limits, maxSize?): GridSpec`
+  (`domain/grid-spec.ts`) – native resolution capped to `maxGridSize` (or the smaller
+  requested `maxSize`) per axis, preserving aspect.
 
 ## Frontend Domain
 

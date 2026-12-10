@@ -124,4 +124,6 @@ equirectangular, exactly covering `bbox` (north up). Header `X-Attribution`.
 
 ## `GET /api/v1/attributions`
 
-Returns the list of attribution strings for configured sources (used by the UI).
+Returns the attribution strings of all configured sources as a JSON `string[]`
+(contract: `AttributionsResponse`). The terrain attribution shown in the UI comes from the
+SKTR header of `/terrain`.

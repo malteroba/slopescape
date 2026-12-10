@@ -12,7 +12,7 @@
 **Done when:** `npm run lint && npm run typecheck && npm test` pass on an empty skeleton;
 `npm run dev` starts backend + frontend with `/api` proxy.
 
-## M1 – Hard-coded Region in 3D `planned`
+## M1 – Hard-coded Region in 3D `done`
 
 - contracts: terrain DTOs + binary codec (+ tests).
 - Backend domain: `BoundingBox`, `RegionLimits`, `DemTileId`, `GridSpec`, `ElevationGrid`,
@@ -20,7 +20,8 @@
 - Backend application: `GetTerrainUseCase`, `GetRegionsUseCase`, `GetAttributionsUseCase` + ports.
 - Backend adapters: `CopernicusCogTileSource`, `FileSystemBlobCache`, `StaticRegionCatalog`,
   Fastify routes `/regions`, `/terrain`, `/attributions`, problem+json error handler.
-- Frontend domain: `LocalProjection`, `TerrainModel`, `HypsometricPalette`, `initialViewFor`.
+- Frontend domain: `LocalProjection`, `TerrainModel` (+ `terrainHeightAt`, closed `TerrainBase`),
+  `HypsometricPalette`, `initialViewFor`.
 - Frontend adapters: `HardcodedRegionSelector`, `HttpTerrainRepository`, `ThreeSceneRenderer`
   (OrbitControls, collision), `ResetViewUseCase` + `DomViewControls`, `DomAttributionView`, loading/error indicator.
 
@@ -31,6 +32,17 @@
 4. Copernicus attribution is visible.
 5. A second backend start serves the terrain from disk cache without network access.
 6. Requesting a bbox > 400 km² returns HTTP 422 problem+json.
+
+**Verification (2026-12-10)**
+
+| AC | Result |
+|----|--------|
+| 1 | Cold cache (empty `CACHE_DIR`): `/terrain` 512² in 1.8 s; warm 0.13 s. Rendering checked manually in the browser. |
+| 2 | `OrbitControls` (mouse + touch), collision clamp via `terrainHeightAt` (unit-tested); touch not tested on a device. |
+| 3 | `ResetViewUseCase` + `DomViewControls` (unit-tested), checked manually. |
+| 4 | Attribution from the SKTR header shown by `DomAttributionView`; `/attributions` returns it too. |
+| 5 | Restart with `COPERNICUS_BASE_URL=https://invalid.invalid`: cached region 200 (0.16 s), uncached region 502. |
+| 6 | bbox 9.0,47.0,10.0,48.0 → 422 `application/problem+json` (`region-too-large`). |
 
 ## M2 – Map Texture & Keyboard Camera `planned`
 
