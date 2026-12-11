@@ -48,6 +48,8 @@ export interface TerrainStyle {
     verticalExaggeration: number;
     /** Colours of the slope-angle texture, ascending by lower bound; the first class starts at 0°. */
     slopeColors: readonly SlopeClass[];
+    /** Blend linearly between the slope colours instead of hard class boundaries. */
+    slopeGradient: boolean;
 }
 
 export interface SlopeClass {
@@ -80,7 +82,10 @@ const RANGE: ReadonlyMap<Check, string> = new Map([
     [nonNegative, 'a number ≥ 0'],
 ]);
 
-const TERRAIN_NUMBERS = { verticalExaggeration: positive } satisfies Record<Exclude<keyof TerrainStyle, 'slopeColors'>, Check>;
+const TERRAIN_NUMBERS = { verticalExaggeration: positive } satisfies Record<
+    Exclude<keyof TerrainStyle, 'slopeColors' | 'slopeGradient'>,
+    Check
+>;
 const PISTE_NUMBERS = {
     areaOpacity: fraction,
     bandOpacity: fraction,
@@ -102,10 +107,14 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
     const root = section(json, '', ['terrain', 'pistes', 'lifts']);
     const overrides: RenderingStyleOverrides = {};
     if (root.terrain !== undefined) {
-        const terrain = section(root.terrain, 'terrain', [...Object.keys(TERRAIN_NUMBERS), 'slopeColors']);
+        const terrain = section(root.terrain, 'terrain', [...Object.keys(TERRAIN_NUMBERS), 'slopeColors', 'slopeGradient']);
+        if (terrain.slopeGradient !== undefined && typeof terrain.slopeGradient !== 'boolean') {
+            throw new Error('terrain.slopeGradient must be true or false');
+        }
         overrides.terrain = {
             ...numbers(terrain, 'terrain', TERRAIN_NUMBERS),
             ...(terrain.slopeColors !== undefined && { slopeColors: slopeClasses(terrain.slopeColors, 'terrain.slopeColors') }),
+            ...(terrain.slopeGradient !== undefined && { slopeGradient: terrain.slopeGradient }),
         };
     }
     if (root.pistes !== undefined) {
@@ -133,7 +142,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
 /** A complete style from a document that sets every key; used for the shipped defaults. */
 export function completeRenderingStyle(overrides: RenderingStyleOverrides): RenderingStyle {
     const missing = [
-        ...missingKeys('terrain', overrides.terrain, [...Object.keys(TERRAIN_NUMBERS), 'slopeColors']),
+        ...missingKeys('terrain', overrides.terrain, [...Object.keys(TERRAIN_NUMBERS), 'slopeColors', 'slopeGradient']),
         ...missingKeys('pistes', overrides.pistes, Object.keys(PISTE_NUMBERS)),
         ...missingKeys('pistes.colors', overrides.pistes?.colors, ['difficulty', 'uses', 'unknown']),
         ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), 'color']),

@@ -3,8 +3,7 @@ import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { StatusView } from '@/application/ports/status-view';
 import type { TextureRepository } from '@/application/ports/texture-repository';
 import type { ViewerState } from '@/application/services/viewer-state';
-import type { SlopeClass } from '@/domain/rendering-style';
-import { slopeColors } from '@/domain/slope';
+import { type SlopePalette, slopeColors } from '@/domain/slope';
 import { isRemoteTexture } from '@/domain/texture-mode';
 
 export interface SurfacePainterDependencies {
@@ -17,8 +16,8 @@ export interface SurfacePainterDependencies {
 
 export interface SurfacePainterOptions {
     maxTextureSize?: number;
-    /** Defaults to the classes of the default rendering style. */
-    slopeColors?: readonly SlopeClass[];
+    /** Defaults to the slope colours of the default rendering style. */
+    slopePalette?: SlopePalette;
 }
 
 /**
@@ -42,7 +41,7 @@ export class SurfacePainter {
         const mode = state.textureMode;
 
         if (!isRemoteTexture(mode)) {
-            const colors = mode === 'slope' ? slopeColors(terrain.model, this.options.slopeColors) : terrain.model.colors;
+            const colors = mode === 'slope' ? slopeColors(terrain.model, this.options.slopePalette) : terrain.model.colors;
             await renderer.setSurface({ kind: 'vertex-colors', colors });
             state.setTextureAttributions([]);
             attributions.showAttributions(state.attributions);

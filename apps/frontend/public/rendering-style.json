@@ -1,6 +1,7 @@
 {
   "terrain": {
     "verticalExaggeration": 1,
+    "slopeGradient": true,
     "slopeColors": {
       "0": "#f4f4f4",
       "10": "#c7e9a0",

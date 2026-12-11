@@ -21,6 +21,7 @@ describe('parseRenderingStyle', () => {
         [{ terrain: { slopeColors: { '10': '#ffffff' } } }, 'terrain.slopeColors must have a class starting at "0"'],
         [{ terrain: { slopeColors: { '0': '#ffffff', 'steep': '#ff0000' } } }, 'terrain.slopeColors.steep: key must be an angle'],
         [{ terrain: { slopeColors: { '0': '#ffffff', '90': '#ff0000' } } }, 'terrain.slopeColors.90: key must be an angle'],
+        [{ terrain: { slopeGradient: 'yes' } }, 'terrain.slopeGradient must be true or false'],
         [{ pistes: [] }, 'pistes must be an object'],
         [null, 'rendering style must be an object'],
     ])('rejects %j', (json, message) => {

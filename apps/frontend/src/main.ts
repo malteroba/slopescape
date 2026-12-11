@@ -41,7 +41,7 @@ const status = new DomStatusView(byId('status'));
 const attributions = new DomAttributionView(byId('attribution'));
 const painter = new SurfacePainter(
     { textures: new HttpTextureRepository(apiBaseUrl), renderer, status, attributions, state },
-    { maxTextureSize: 4096, slopeColors: style.terrain.slopeColors }
+    { maxTextureSize: 4096, slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient } }
 );
 
 const loader = new RegionLoader(

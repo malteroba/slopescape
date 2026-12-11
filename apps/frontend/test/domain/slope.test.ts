@@ -27,7 +27,18 @@ describe('slopeColor', () => {
         [40, [0, 0, 1]],
         [70, [0, 0, 1]],
     ])('colours %f° as %j', (degrees, rgb) => {
-        expect(slopeColor(degrees, classes)).toEqual(rgb);
+        expect(slopeColor(degrees, { classes, gradient: false })).toEqual(rgb);
+    });
+
+    it.each([
+        [0, [1, 1, 1]],
+        [15, [1, 0.5, 0.5]],
+        [30, [1, 0, 0]],
+        [32.5, [0.5, 0.5, 0]],
+        [70, [0, 0, 1]],
+    ])('blends %f° to %j with a gradient', (degrees, rgb) => {
+        const color = slopeColor(degrees, { classes, gradient: true });
+        color.forEach((channel, i) => expect(channel).toBeCloseTo(rgb[i]!, 6));
     });
 });
 
@@ -54,7 +65,7 @@ describe('slopeDegrees', () => {
     it('colours every vertex', () => {
         const model = buildTerrainModel(eastRamp(0), palette);
 
-        const colors = slopeColors(model, classes);
+        const colors = slopeColors(model, { classes, gradient: false });
 
         expect(colors).toHaveLength(model.width * model.height * 3);
         expect(Array.from(colors.slice(0, 3))).toEqual([1, 1, 1]);
