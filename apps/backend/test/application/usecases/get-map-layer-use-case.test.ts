@@ -3,6 +3,7 @@ import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-cas
 import { BoundingBox } from '@/domain/bounding-box';
 import { LayerUnavailableError, RegionTooLargeError } from '@/domain/errors';
 import type { MapLayerDefinition } from '@/domain/map-layer';
+import type { OsmElement } from '@/domain/osm-element';
 import { RegionLimits } from '@/domain/region-limits';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeOsmElementSource, squareWay } from '~/fakes/fake-osm-element-source';
@@ -15,21 +16,53 @@ const IDS_LAYER: MapLayerDefinition<string> = {
     toFeatures: (elements) => elements.map((e) => `${e.type}/${e.id}`),
 };
 
-const setup = (): { source: FakeOsmElementSource; cache: FakeBlobCache; useCase: GetMapLayerUseCase } => {
-    const source = new FakeOsmElementSource([squareWay(1, { building: 'yes' }, [9.85, 47.25])]);
-    const cache = new FakeBlobCache();
-    const useCase = new GetMapLayerUseCase({ ids: IDS_LAYER }, source, cache, new RegionLimits(400));
+const TREES_LAYER: MapLayerDefinition<string> = {
+    id: 'trees',
+    selectors: [
+        { types: ['node'], key: 'natural', value: 'tree' },
+        { types: ['way'], key: 'building' },
+    ],
+    toFeatures: (elements) => elements.map((e) => `tree:${e.type}/${e.id}`),
+};
+
+const TREE: OsmElement = { type: 'node', id: 2, tags: { natural: 'tree' }, position: [9.85, 47.25] };
+
+const setup = (cache = new FakeBlobCache()): { source: FakeOsmElementSource; cache: FakeBlobCache; useCase: GetMapLayerUseCase } => {
+    const source = new FakeOsmElementSource([squareWay(1, { building: 'yes' }, [9.85, 47.25]), TREE]);
+    const useCase = new GetMapLayerUseCase({ ids: IDS_LAYER, trees: TREES_LAYER }, source, cache, new RegionLimits(400));
     return { source, cache, useCase };
 };
 
 describe('GetMapLayerUseCase', () => {
-    it('builds the features from the elements selected by the layer', async () => {
+    it('builds the features from the elements selected by the layer only', async () => {
         const { source, useCase } = setup();
 
         const result = await useCase.execute('ids', BBOX);
 
         expect(result).toEqual({ features: ['way/1'], attribution: source.attribution });
-        expect(source.calls[0]?.selectors).toBe(IDS_LAYER.selectors);
+    });
+
+    it('queries the selectors of all layers at once, without duplicates', async () => {
+        const { source, useCase } = setup();
+
+        await useCase.execute('ids', BBOX);
+
+        expect(source.calls[0]?.selectors).toEqual([
+            { types: ['way'], key: 'building' },
+            { types: ['node'], key: 'natural', value: 'tree' },
+        ]);
+    });
+
+    it('builds every layer of a box from one query', async () => {
+        const { source, useCase } = setup();
+
+        const [ids, trees] = await Promise.all([useCase.execute('ids', BBOX), useCase.execute('trees', BBOX)]);
+        const later = await useCase.execute('trees', BBOX);
+
+        expect(ids.features).toEqual(['way/1']);
+        expect(trees.features).toEqual(['tree:way/1', 'tree:node/2']);
+        expect(later.features).toEqual(trees.features);
+        expect(source.calls).toHaveLength(1);
     });
 
     it('serves repeated requests from the cache', async () => {
@@ -40,7 +73,32 @@ describe('GetMapLayerUseCase', () => {
 
         expect(result.features).toEqual(['way/1']);
         expect(source.calls).toHaveLength(1);
-        expect(cache.puts).toEqual(['layers/ids/9.800000_47.200000_9.900000_47.300000.json']);
+        expect(cache.puts).toEqual([
+            expect.stringMatching(/^osm\/[0-9a-f]{8}\/9\.800000_47\.200000_9\.900000_47\.300000\.json$/),
+            'layers/ids/9.800000_47.200000_9.900000_47.300000.json',
+        ]);
+    });
+
+    it('reuses cached OSM elements after a restart', async () => {
+        const { cache, useCase } = setup();
+        await useCase.execute('ids', BBOX);
+
+        const { source, useCase: restarted } = setup(cache);
+        const result = await restarted.execute('trees', BBOX);
+
+        expect(result.features).toEqual(['tree:way/1', 'tree:node/2']);
+        expect(source.calls).toHaveLength(0);
+    });
+
+    it('queries again when the layer selectors changed', async () => {
+        const { cache, useCase } = setup();
+        await useCase.execute('ids', BBOX);
+
+        const source = new FakeOsmElementSource([]);
+        const changed = new GetMapLayerUseCase({ trees: TREES_LAYER }, source, cache, new RegionLimits(400));
+        await changed.execute('trees', BBOX);
+
+        expect(source.calls).toHaveLength(1);
     });
 
     it('rejects regions over the limit before fetching', async () => {
@@ -62,5 +120,36 @@ describe('GetMapLayerUseCase', () => {
         const { useCase } = setup();
 
         await expect(useCase.execute('nope' as 'ids', BBOX)).rejects.toBeInstanceOf(LayerUnavailableError);
+    });
+
+    it('shares one load between concurrent requests for the same layer and box', async () => {
+        const { source, cache, useCase } = setup();
+
+        const results = await Promise.all([useCase.execute('ids', BBOX), useCase.execute('ids', BBOX)]);
+
+        expect(results.map((r) => r.features)).toEqual([['way/1'], ['way/1']]);
+        expect(source.calls).toHaveLength(1);
+        expect(cache.puts).toHaveLength(2);
+    });
+
+    it('loads different boxes separately', async () => {
+        const { source, useCase } = setup();
+
+        await Promise.all([useCase.execute('ids', BBOX), useCase.execute('ids', BoundingBox.create(9.9, 47.2, 10, 47.3))]);
+
+        expect(source.calls).toHaveLength(2);
+    });
+
+    it('shares a failure with concurrent requests but retries later requests', async () => {
+        const { source, useCase } = setup();
+        source.failing = true;
+
+        const results = await Promise.allSettled([useCase.execute('ids', BBOX), useCase.execute('ids', BBOX)]);
+        source.failing = false;
+        const retry = await useCase.execute('ids', BBOX);
+
+        expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected']);
+        expect(retry.features).toEqual(['way/1']);
+        expect(source.calls).toHaveLength(2);
     });
 });

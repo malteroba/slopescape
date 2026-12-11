@@ -160,7 +160,8 @@ type AvalancheBarrierDto =         // coordinates rounded to 7 decimals, lines s
 ```
 
 Errors: unknown layer / invalid bbox → 400, bbox too large → 422, Overpass unreachable after
-retries → 502 (`LayerUnavailableError`). Results are cached per layer and bbox for 14 days.
+retries → 502 (`LayerUnavailableError`). Results are cached per layer and bbox for 14 days. All layers of a bbox share one Overpass query whose
+elements are cached as well ([ADR-0015](adr/0015-one-overpass-query-per-box.md)).
 
 ## `GET /api/v1/texture` (M2)
 

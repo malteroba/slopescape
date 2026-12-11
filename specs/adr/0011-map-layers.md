@@ -22,3 +22,4 @@ viewer state and the use cases (`showFeatures`, feature attributions, a `feature
 - A new layer needs no change to the loader, the renderer, the state or the use cases.
 - The renderer only has to support new primitive kinds (e.g. instanced meshes for trees).
 - Each layer requests its data separately (one Overpass query per layer and bbox, cached).
+  Superseded by [ADR-0015](0015-one-overpass-query-per-box.md): one query per bbox for all layers.

@@ -114,7 +114,7 @@ slopescape/
 | `ImportSkiDataUseCase` | M3: Rebuild the catalog (M4: per-area lifts/runs) from OpenSkiData | `PeriodicImportScheduler`, CLI script |
 | `GetTextureUseCase` | M2: Pick a base source by coverage (fallback on missing imagery), stitch + reproject tiles, composite overlays, encode and cache the texture | HTTP route `GET /api/v1/texture` |
 | `GetSkiAreaFeaturesUseCase` | M4: Return the lifts and runs of a ski area from the import | HTTP route `GET /api/v1/ski-areas/{id}/features` |
-| `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox, cached ([ADR-0011](adr/0011-map-layers.md)) | HTTP route `GET /api/v1/layers/{layer}` |
+| `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox; one shared OSM query per bbox, elements and features cached; concurrent requests share one load ([ADR-0011](adr/0011-map-layers.md), [ADR-0015](adr/0015-one-overpass-query-per-box.md)) | HTTP route `GET /api/v1/layers/{layer}` |
 
 ## Backend Driven Ports
 
@@ -124,7 +124,7 @@ slopescape/
 | `SkiDataSource` | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
 | `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
 | `SkiFeatureStore` | Load the per-ski-area lifts and runs written by the import | M4: `BlobCacheSkiFeatureStore` |
-| `OsmElementSource` | Run an OSM query (selectors of a map layer) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URLS`, one query at a time, 429 pause ≥ 30 s, backoff, mirror fallback) |
+| `OsmElementSource` | Run an OSM query (selectors of all map layers) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URLS`, one query at a time, 429 pause ≥ 30 s, backoff, mirror fallback) |
 | `MapTileSource` | `readTile(z/x/y)`: one decoded Web Mercator raster tile, `undefined` if the provider has no imagery there; exposes coverage, max zoom, attribution | `XyzMapTileSource` (one instance per provider config, tiles cached via `BlobCache`, ≤ 2 parallel requests) |
 | `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
 | `BlobCache` | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |

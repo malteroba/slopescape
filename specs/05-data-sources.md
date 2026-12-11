@@ -54,7 +54,7 @@ Overpass is used only for layers OpenSkiData does not cover.
 |----------|-------|
 | Endpoint | `OVERPASS_URLS` (comma list, tried in order); default `https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter` |
 | Licence | ODbL 1.0 – attribution “© OpenStreetMap contributors” |
-| Usage policy | Max ~10 000 queries/day, ≤ 2 concurrent (policy); SlopeScape runs **one query at a time** over all endpoints; send a descriptive `User-Agent`; cache results (NFR-CACHE-002) |
+| Usage policy | Max ~10 000 queries/day, ≤ 2 concurrent (policy); SlopeScape runs **one query at a time** over all endpoints; send a descriptive `User-Agent`; cache results (NFR-CACHE-002); one query per box covers all map layers and its elements are cached ([ADR-0015](adr/0015-one-overpass-query-per-box.md)); concurrent requests share one query |
 | Reliability | Frequently returns HTTP 502/504 "at capacity" (observed repeatedly during research); broken mirrors may answer 200 with an HTML error page. 502/503/504: retry the same endpoint after 2 s, 5 s, 15 s (± 50 % jitter), then the next mirror. Network error, non-JSON body or `runtime error` remark: next mirror at once. **429: the endpoint is not asked again for max(30 s, `Retry-After`)**; meanwhile the next mirror is used; if all endpoints pause, the query waits for the first one to resume (≤ 120 s in total, otherwise it fails). Other 4xx: fail without asking mirrors. All endpoints failed → `LayerUnavailableError` (HTTP 502) (NFR-RESIL-001). |
 
 **Tags of interest**
