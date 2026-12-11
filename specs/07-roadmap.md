@@ -65,7 +65,7 @@
 | FR-TEX-006 | Slope classes < 30° / 30–35° / 35–40° / > 40° (`slope.ts`, unit-tested); visible striping on some slopes from DEM resampling, possible later smoothing. |
 | FR-CAM-005 | WASD/arrows, Q/E, Shift (`flyView`, `KeyboardFlyInput`, unit-tested; checked in the browser). |
 
-## M3 – Ski-Area Search `in progress`
+## M3 – Ski-Area Search `done`
 
 See [ADR-0007](adr/0007-ski-area-search-replaces-2d-map.md) and [ADR-0008](adr/0008-openskidata-import.md).
 Split into two steps (decided 2026-12-10).
@@ -80,10 +80,16 @@ Split into two steps (decided 2026-12-10).
 - Frontend: `DomSkiAreaSearchBox` top left (ARIA combobox with filtered dropdown, 150 ms debounce,
   stale requests aborted, ↑/↓/Enter/Escape, mouse). Selecting a result only logs it – no effect yet.
 
-### M3b – Load the selected area `planned`
-- Selection calls the unchanged `SelectRegionUseCase` – no change to terrain/rendering code.
-- `GET /ski-areas/{id}` + `GetSkiAreaUseCase`; `UrlRegionSelector` (`?skiArea=` deep link,
-  `?bbox=` for development); "excerpt" hint.
+### M3b – Load the selected area `done`
+- Backend: `GET /ski-areas/{id}` + `GetSkiAreaUseCase`.
+- Frontend: the terrain loading of `SelectRegionUseCase` moved into the shared `RegionLoader`
+  service (drops results of superseded selections); `OpenSkiAreaUseCase` (look up by ID, show the
+  ski area, load its region) and `SelectRegionUseCase` (raw bbox) use it. No change to
+  terrain/rendering code.
+- `UrlRegionSelector` replaces `HardcodedRegionSelector`: `?skiArea=<id>` deep link, `?bbox=` for
+  development, otherwise the default region (Damüls); a search selection pushes a history entry, so
+  back/forward switch between ski areas.
+- `DomSkiAreaView` shows the selected ski area in the search field and the excerpt hint below it.
 
 **Acceptance criteria**
 1. Typing "damul" suggests "Skigebiet Damüls-Mellau-Faschina (Vorarlberg, Austria)" within 100 ms.
@@ -92,6 +98,9 @@ Split into two steps (decided 2026-12-10).
 4. Selecting "Dolomiti Superski" shows an excerpt of at most 400 km² and the excerpt hint.
 5. A failed import (e.g. invalid upstream JSON) keeps the previous catalog and logs an error.
 6. Tests run against small recorded OpenSkiData fixtures, no network.
+
+Verified 2026-12-11: 1, 5, 6 by automated tests; 2, 3, 4 and back/forward in the browser
+(Playwright). An unknown `?skiArea=` shows "Ski area "…" not found.".
 
 ## M4 – Lifts, Pistes, Huts `planned`
 

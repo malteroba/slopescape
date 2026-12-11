@@ -4,7 +4,7 @@ import { MIN_SEARCH_LENGTH, type SkiArea } from '@/domain/ski-area';
 /** Ski-area suggestions for a search text (FR-SEARCH-001); too short queries yield no suggestions. */
 export class SearchSkiAreasUseCase {
     constructor(
-        private readonly catalog: SkiAreaCatalog,
+        private readonly catalog: Pick<SkiAreaCatalog, 'search'>,
         private readonly limit = 10
     ) {}
 

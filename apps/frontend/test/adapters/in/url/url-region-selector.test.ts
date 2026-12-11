@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import { type BrowserWindow, DEFAULT_REGION, UrlRegionSelector, parseBBoxParam } from '@/adapters/in/url/url-region-selector';
+import type { BBox } from '@/domain/geo';
+import type { SkiArea } from '@/domain/ski-area';
+
+const area = (id: string): SkiArea => ({
+    id,
+    name: id,
+    countryCode: 'AT',
+    country: 'Austria',
+    activities: ['downhill'],
+    bbox: { minLon: 9.8, minLat: 47.2, maxLon: 9.9, maxLat: 47.3 },
+    isExcerpt: false,
+});
+
+interface Harness {
+    selector: UrlRegionSelector;
+    opened: string[];
+    selected: BBox[];
+    pushed: string[];
+    navigate(url: string): Promise<void>;
+}
+
+const setup = (initialUrl: string): Harness => {
+    const opened: string[] = [];
+    const selected: BBox[] = [];
+    const pushed: string[] = [];
+    const listeners: (() => void)[] = [];
+    const location = { href: initialUrl };
+    const fakeWindow = {
+        location,
+        history: {
+            pushState: (_data: unknown, _unused: string, url?: string | URL | null): void => {
+                location.href = String(url);
+                pushed.push(location.href);
+            },
+        },
+        addEventListener: (type: string, listener: () => void): void => {
+            if (type === 'popstate') listeners.push(listener);
+        },
+    } as unknown as BrowserWindow;
+    const selector = new UrlRegionSelector(
+        {
+            openSkiArea: { execute: async (id) => void opened.push(id) },
+            selectRegion: { execute: async (bbox) => void selected.push(bbox) },
+        },
+        fakeWindow
+    );
+    return {
+        selector,
+        opened,
+        selected,
+        pushed,
+        navigate: async (url): Promise<void> => {
+            location.href = url;
+            listeners.forEach((listener) => listener());
+            await Promise.resolve();
+        },
+    };
+};
+
+describe('UrlRegionSelector', () => {
+    it('shows the default region without parameters', async () => {
+        const h = setup('http://app.test/');
+
+        await h.selector.start();
+
+        expect(h.selected).toEqual([DEFAULT_REGION]);
+        expect(h.opened).toEqual([]);
+    });
+
+    it('opens the ski area of a deep link', async () => {
+        const h = setup('http://app.test/?skiArea=osm-relation-6940815');
+
+        await h.selector.start();
+
+        expect(h.opened).toEqual(['osm-relation-6940815']);
+        expect(h.selected).toEqual([]);
+    });
+
+    it('shows a bbox given in the URL', async () => {
+        const h = setup('http://app.test/?bbox=10,47,10.1,47.1');
+
+        await h.selector.start();
+
+        expect(h.selected).toEqual([{ minLon: 10, minLat: 47, maxLon: 10.1, maxLat: 47.1 }]);
+    });
+
+    it('falls back to the default region for a malformed bbox', async () => {
+        const h = setup('http://app.test/?bbox=10,47,oops');
+
+        await h.selector.start();
+
+        expect(h.selected).toEqual([DEFAULT_REGION]);
+    });
+
+    it('puts a selected ski area into the URL, replacing a bbox', async () => {
+        const h = setup('http://app.test/?bbox=10,47,10.1,47.1&debug=1');
+        await h.selector.start();
+
+        await h.selector.selectSkiArea(area('osm-way-1'));
+
+        expect(h.pushed).toEqual(['http://app.test/?debug=1&skiArea=osm-way-1']);
+        expect(h.opened).toEqual(['osm-way-1']);
+    });
+
+    it('does not push a history entry when the ski area is already in the URL', async () => {
+        const h = setup('http://app.test/?skiArea=osm-way-1');
+        await h.selector.start();
+
+        await h.selector.selectSkiArea(area('osm-way-1'));
+
+        expect(h.pushed).toEqual([]);
+        expect(h.opened).toEqual(['osm-way-1', 'osm-way-1']);
+    });
+
+    it('follows back/forward navigation', async () => {
+        const h = setup('http://app.test/?skiArea=a');
+        await h.selector.start();
+
+        await h.navigate('http://app.test/?skiArea=b');
+        await h.navigate('http://app.test/');
+
+        expect(h.opened).toEqual(['a', 'b']);
+        expect(h.selected).toEqual([DEFAULT_REGION]);
+    });
+});
+
+describe('parseBBoxParam', () => {
+    it.each([null, '', '1,2,3', '1,2,3,x', '1,2,,4', '3,2,1,4', '1,4,3,2'])('rejects %s', (value) => {
+        expect(parseBBoxParam(value)).toBeUndefined();
+    });
+
+    it('parses four numbers', () => {
+        expect(parseBBoxParam(' 9.8, 47.2 ,9.9,47.3')).toEqual({ minLon: 9.8, minLat: 47.2, maxLon: 9.9, maxLat: 47.3 });
+    });
+});

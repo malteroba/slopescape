@@ -92,3 +92,26 @@ export class FakeTextureRepository implements TextureRepository {
 export function fakeTexture(style: string): TextureImage {
     return { image: new Blob([style]), sources: [`${style}-source`], attributions: [`${style} attribution`] };
 }
+
+export class FakeSkiAreaView {
+    readonly shown: (string | undefined)[] = [];
+
+    showSkiArea(area: { id: string } | undefined): void {
+        this.shown.push(area?.id);
+    }
+}
+
+/** Region loader that records loads and hands out tickets like the real one. */
+export class FakeRegionLoader {
+    readonly loads: { bbox: BBox; current: boolean }[] = [];
+    private generation = 0;
+
+    begin(): () => boolean {
+        const generation = ++this.generation;
+        return () => generation === this.generation;
+    }
+
+    async load(bbox: BBox, isCurrent: () => boolean = this.begin()): Promise<void> {
+        this.loads.push({ bbox, current: isCurrent() });
+    }
+}

@@ -61,6 +61,15 @@ export class DomSkiAreaSearchBox {
         });
     }
 
+    /** Shows a text in the field without searching, e.g. the label of a ski area opened via deep link. */
+    showText(text: string): void {
+        clearTimeout(this.timer);
+        this.pending?.abort();
+        this.input.value = text;
+        this.showItems([]);
+        this.showMessage(undefined);
+    }
+
     private onInput(): void {
         clearTimeout(this.timer);
         this.pending?.abort();

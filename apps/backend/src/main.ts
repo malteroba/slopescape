@@ -42,6 +42,7 @@ const app = buildServer(
             { maxTextureSize: config.MAX_TEXTURE_SIZE }
         ),
         searchSkiAreas: skiData.searchSkiAreas,
+        getSkiArea: skiData.getSkiArea,
     },
     { logger: true }
 );

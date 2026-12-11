@@ -1,15 +1,18 @@
-import { HardcodedRegionSelector } from '@/adapters/in/region/hardcoded-region-selector';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
 import { DomViewControls } from '@/adapters/in/ui/dom-view-controls';
+import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
+import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
+import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
+import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
 import { ResetViewUseCase } from '@/application/usecases/reset-view-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
@@ -34,15 +37,27 @@ const painter = new SurfacePainter(
     { maxTextureSize: 4096 }
 );
 
-const selectRegion = new SelectRegionUseCase(
+const loader = new RegionLoader(
     { terrain: new HttpTerrainRepository(apiBaseUrl), renderer, status, attributions, state, painter },
     { maxGridSize: 512, verticalExaggeration: VERTICAL_EXAGGERATION }
 );
+const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
 
 new DomViewControls(byId<HTMLButtonElement>('reset-view'), new ResetViewUseCase(state, renderer)).start();
 new DomTextureModeSelector(byId<HTMLSelectElement>('texture-mode'), new SetTextureModeUseCase(state, painter), state.textureMode).start();
-// M3a: selecting a ski area has no effect yet; M3b loads its region.
-new DomSkiAreaSearchBox(byId('search'), new SearchSkiAreasUseCase(new HttpSkiAreaCatalog(apiBaseUrl)), (area) =>
-    console.info('Selected ski area', area)
-).start();
-void new HardcodedRegionSelector(selectRegion).start();
+
+const searchBox = new DomSkiAreaSearchBox(
+    byId('search'),
+    new SearchSkiAreasUseCase(catalog),
+    (area) => void urlSelector.selectSkiArea(area)
+);
+const skiAreaView = new DomSkiAreaView(searchBox, byId('excerpt-hint'));
+const urlSelector = new UrlRegionSelector(
+    {
+        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status }),
+        selectRegion: new SelectRegionUseCase(loader, skiAreaView),
+    },
+    window
+);
+searchBox.start();
+void urlSelector.start();

@@ -51,4 +51,20 @@ describe('HttpSkiAreaCatalog', () => {
 
         await expect(catalog.search('d', 10)).rejects.toThrow('q too short');
     });
+
+    it('fetches a single ski area by id', async () => {
+        const urls: string[] = [];
+        const catalog = new HttpSkiAreaCatalog('http://api.test', async (url) => {
+            urls.push(url);
+            return Response.json(result.items[0]);
+        });
+
+        await expect(catalog.get('osm-relation-6940815')).resolves.toEqual(result.items[0]);
+        expect(urls).toEqual(['http://api.test/api/v1/ski-areas/osm-relation-6940815']);
+    });
+
+    it('reports unknown and not yet available ski areas', async () => {
+        await expect(new HttpSkiAreaCatalog('', async () => problem(404, 'nope')).get('x/y')).rejects.toThrow('Ski area "x/y" not found.');
+        await expect(new HttpSkiAreaCatalog('', async () => problem(503, 'Catalog not ready')).get('x')).rejects.toThrow('not ready yet');
+    });
 });

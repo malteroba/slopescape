@@ -110,7 +110,7 @@ skimap/
 | `GetRegionsUseCase` | List predefined regions | HTTP route `GET /api/v1/regions` |
 | `GetAttributionsUseCase` | List the attributions of all configured sources | HTTP route `GET /api/v1/attributions` |
 | `SearchSkiAreasUseCase` | M3: Search the ski-area catalog by name | HTTP route `GET /api/v1/ski-areas?q=` |
-| `GetSkiAreaUseCase` | M3b: Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
+| `GetSkiAreaUseCase` | Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
 | `ImportSkiDataUseCase` | M3: Rebuild the catalog (M4: per-area lifts/runs) from OpenSkiData | `PeriodicImportScheduler`, CLI script |
 | `GetTextureUseCase` | M2: Pick a base source by coverage (fallback on missing imagery), stitch + reproject tiles, composite overlays, encode and cache the texture | HTTP route `GET /api/v1/texture` |
 | `GetMapFeaturesUseCase` | M4: Return lifts/pistes/huts/forests for a bbox | HTTP route |
@@ -132,10 +132,11 @@ skimap/
 
 | Use case | Responsibility | Called by |
 |----------|----------------|-----------|
-| `SelectRegionUseCase` | Validate a selected bbox, load its terrain and show it | `HardcodedRegionSelector` (M1) → `DomSkiAreaSearchBox` / `UrlRegionSelector` (M3b) |
+| `SelectRegionUseCase` | Show a raw bbox (`?bbox=` or default region): clear the shown ski area, load the terrain | `UrlRegionSelector` |
+| `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, excerpt hint) and load its region | `UrlRegionSelector` (deep link, back/forward, search selection) |
 | `ResetViewUseCase` | Move the camera back to the initial view of the shown terrain | `DomViewControls` |
 | `SetTextureModeUseCase` | Switch the surface between aerial, aerial + pistes, slope angle and elevation | `DomTextureModeSelector` |
-| `SearchSkiAreasUseCase` | M3: Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` |
+| `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |
 
 Shared services:
 
@@ -143,13 +144,17 @@ Shared services:
   attribution) and the selected texture mode.
 - `SurfacePainter` applies the selected texture mode to the current terrain (loads remote
   textures, drops superseded results, falls back to elevation colours on errors); used by
-  `SelectRegionUseCase` and `SetTextureModeUseCase`.
+  `RegionLoader` and `SetTextureModeUseCase`.
+- `RegionLoader` loads the terrain of a bbox, shows it and paints the surface; every selection takes
+  a ticket (`begin()`), results and errors of superseded selections are dropped; used by
+  `SelectRegionUseCase` and `OpenSkiAreaUseCase`.
 
 ## Frontend Driven Ports
 
 | Port | Responsibility | Adapter(s) |
 |------|----------------|------------|
-| `SkiAreaCatalogRepository` | Search ski areas / get one by ID | M3: `HttpSkiAreaCatalogRepository` |
+| `SkiAreaCatalog` | Search ski areas / get one by ID | `HttpSkiAreaCatalog` |
+| `SkiAreaView` | Show the selected ski area (or none) | `DomSkiAreaView` (search field text, excerpt hint) |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
 | `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (`showTerrain`, `setView`, `setSurface`) | `ThreeSceneRenderer` |

@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { PROBLEM_CONTENT_TYPE } from '@skimap/contracts';
 import type { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import type { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
+import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import type { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
@@ -18,6 +19,7 @@ export interface ServerDependencies {
     getAttributions: GetAttributionsUseCase;
     getTexture: GetTextureUseCase;
     searchSkiAreas: SearchSkiAreasUseCase;
+    getSkiArea: GetSkiAreaUseCase;
 }
 
 export function buildServer(deps: ServerDependencies, options: FastifyServerOptions = {}): FastifyInstance {
@@ -36,7 +38,7 @@ export function buildServer(deps: ServerDependencies, options: FastifyServerOpti
     registerRegionsRoute(app, deps.getRegions);
     registerAttributionsRoute(app, deps.getAttributions);
     registerTextureRoute(app, deps.getTexture);
-    registerSkiAreasRoute(app, deps.searchSkiAreas);
+    registerSkiAreasRoute(app, deps);
 
     return app;
 }

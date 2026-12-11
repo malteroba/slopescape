@@ -12,6 +12,7 @@ import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/stati
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
+import { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
@@ -52,6 +53,7 @@ const createApp = (index: SkiAreaIndex = readyIndex()): ReturnType<typeof buildS
             { maxTextureSize: 512 }
         ),
         searchSkiAreas: new SearchSkiAreasUseCase(index),
+        getSkiArea: new GetSkiAreaUseCase(index),
     });
 };
 
@@ -167,5 +169,28 @@ describe('GET /api/v1/ski-areas', () => {
 
         expect(response.statusCode).toBe(503);
         expect(response.json<{ type: string }>().type).toContain('catalog-not-ready');
+    });
+});
+
+describe('GET /api/v1/ski-areas/{id}', () => {
+    it('returns the ski area', async () => {
+        const response = await createApp().inject({ url: '/api/v1/ski-areas/osm-relation-2' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['cache-control']).toBe('public, max-age=3600');
+        expect(response.json<{ id: string; name: string }>()).toMatchObject({ id: 'osm-relation-2', name: 'Lech Zürs' });
+    });
+
+    it('answers 404 for unknown IDs', async () => {
+        const response = await createApp().inject({ url: '/api/v1/ski-areas/osm-relation-999' });
+
+        expect(response.statusCode).toBe(404);
+        expect(response.json<{ type: string }>().type).toContain('ski-area-not-found');
+    });
+
+    it('answers 503 before the first import', async () => {
+        const response = await createApp(new SkiAreaIndex()).inject({ url: '/api/v1/ski-areas/osm-relation-1' });
+
+        expect(response.statusCode).toBe(503);
     });
 });

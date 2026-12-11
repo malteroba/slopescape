@@ -67,7 +67,8 @@ interface SkiAreaSearchResultDto { items: SkiAreaSummaryDto[]; catalogVersion: s
 
 ## `GET /api/v1/ski-areas/{id}` (M3)
 
-Returns one `SkiAreaSummaryDto` (used for `?skiArea=` deep links). `404 ski-area-not-found`.
+Returns one `SkiAreaSummaryDto` (used for `?skiArea=` deep links), `Cache-Control: public, max-age=3600`.
+Errors: `400` invalid id (1–100 chars), `404 ski-area-not-found`, `503` catalog not ready yet.
 
 ## `GET /api/v1/terrain`
 

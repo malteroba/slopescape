@@ -4,4 +4,6 @@ import type { SkiArea } from '@/domain/ski-area';
 export interface SkiAreaCatalog {
     /** Ranked suggestions; rejects with an `AbortError` when `signal` aborts. */
     search(query: string, limit: number, signal?: AbortSignal): Promise<SkiArea[]>;
+    /** Ski area by stable ID; rejects with a user-facing message if it is unknown. */
+    get(id: string): Promise<SkiArea>;
 }

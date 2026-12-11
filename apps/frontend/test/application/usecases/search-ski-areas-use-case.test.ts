@@ -4,7 +4,7 @@ import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-u
 
 describe('SearchSkiAreasUseCase', () => {
     const calls: [string, number][] = [];
-    const catalog: SkiAreaCatalog = {
+    const catalog: Pick<SkiAreaCatalog, 'search'> = {
         search: async (query, limit) => {
             calls.push([query, limit]);
             return [];

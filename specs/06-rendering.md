@@ -28,7 +28,7 @@
 ## Texture Modes (M2)
 
 Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` →
-`SurfacePainter` (shared service, also called by `SelectRegionUseCase` after the terrain is shown).
+`SurfacePainter` (shared service, also called by `RegionLoader` after the terrain is shown).
 
 | Mode | Source | Surface |
 |------|--------|---------|

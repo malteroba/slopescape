@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@skimap/contracts';
+import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import type { SkiArea } from '@/domain/ski-area';
 import { RequestValidationError } from './problem-mapper';
@@ -9,6 +10,10 @@ const searchQuerySchema = z.object({
     q: z.string().trim().min(2).max(100),
     limit: z.coerce.number().int().min(1).max(50).default(10),
 });
+
+const idParamsSchema = z.object({ id: z.string().min(1).max(100) });
+
+const CACHE_CONTROL = 'public, max-age=3600';
 
 export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
     const { region } = area;
@@ -25,14 +30,29 @@ export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
     };
 }
 
-export function registerSkiAreasRoute(app: FastifyInstance, searchSkiAreas: SearchSkiAreasUseCase): void {
+export interface SkiAreaUseCases {
+    searchSkiAreas: SearchSkiAreasUseCase;
+    getSkiArea: GetSkiAreaUseCase;
+}
+
+export function registerSkiAreasRoute(app: FastifyInstance, { searchSkiAreas, getSkiArea }: SkiAreaUseCases): void {
     app.get('/api/v1/ski-areas', async (request, reply): Promise<SkiAreaSearchResultDto> => {
         const parsed = searchQuerySchema.safeParse(request.query);
         if (!parsed.success) {
             throw new RequestValidationError(z.prettifyError(parsed.error));
         }
         const result = searchSkiAreas.execute(parsed.data.q, parsed.data.limit);
-        void reply.header('Cache-Control', 'public, max-age=3600');
+        void reply.header('Cache-Control', CACHE_CONTROL);
         return { items: result.items.map(toSkiAreaSummaryDto), catalogVersion: result.catalogVersion };
+    });
+
+    app.get('/api/v1/ski-areas/:id', async (request, reply): Promise<SkiAreaSummaryDto> => {
+        const parsed = idParamsSchema.safeParse(request.params);
+        if (!parsed.success) {
+            throw new RequestValidationError(z.prettifyError(parsed.error));
+        }
+        const area = getSkiArea.execute(parsed.data.id);
+        void reply.header('Cache-Control', CACHE_CONTROL);
+        return toSkiAreaSummaryDto(area);
     });
 }

@@ -1,4 +1,4 @@
-export type LoadingSubject = 'terrain' | 'texture';
+export type LoadingSubject = 'ski-area' | 'terrain' | 'texture';
 
 export interface StatusView {
     showLoading(subject: LoadingSubject): void;

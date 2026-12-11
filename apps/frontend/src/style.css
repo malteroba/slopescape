@@ -61,11 +61,29 @@ body {
     cursor: pointer;
 }
 
-#search {
+#top-left {
     position: fixed;
     top: 1rem;
     left: 1rem;
     width: min(22rem, calc(100vw - 2rem));
+}
+
+#search {
+    position: relative;
+    z-index: 1;
+}
+
+#excerpt-hint {
+    margin-top: 0.25rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 0.5rem;
+    font-size: 0.8rem;
+    color: #6b4a00;
+    background: rgb(255 240 200 / 90%);
+}
+
+#excerpt-hint[hidden] {
+    display: none;
 }
 
 #search input {
@@ -80,6 +98,10 @@ body {
 
 #search ul,
 #search .search-message {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
     margin: 0.25rem 0 0;
     border: 1px solid rgb(0 0 0 / 20%);
     border-radius: 0.5rem;

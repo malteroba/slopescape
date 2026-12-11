@@ -3,6 +3,8 @@ import { type FetchFn, problemMessage } from '@/adapters/out/http/http-support';
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
 import type { SkiArea } from '@/domain/ski-area';
 
+const NOT_READY = 'Ski-area search is not ready yet – the catalog is still being imported.';
+
 export class HttpSkiAreaCatalog implements SkiAreaCatalog {
     constructor(
         private readonly baseUrl: string,
@@ -13,13 +15,27 @@ export class HttpSkiAreaCatalog implements SkiAreaCatalog {
         const params = new URLSearchParams({ q: query, limit: String(limit) });
         const response = await this.fetchFn(`${this.baseUrl}/api/v1/ski-areas?${params.toString()}`, signal && { signal });
         if (response.status === 503) {
-            throw new Error('Ski-area search is not ready yet – the catalog is still being imported.');
+            throw new Error(NOT_READY);
         }
         if (!response.ok) {
             throw new Error(await problemMessage(response, 'Ski-area search'));
         }
         const result = (await response.json()) as SkiAreaSearchResultDto;
         return result.items.map(toSkiArea);
+    }
+
+    async get(id: string): Promise<SkiArea> {
+        const response = await this.fetchFn(`${this.baseUrl}/api/v1/ski-areas/${encodeURIComponent(id)}`);
+        if (response.status === 404) {
+            throw new Error(`Ski area "${id}" not found.`);
+        }
+        if (response.status === 503) {
+            throw new Error(NOT_READY);
+        }
+        if (!response.ok) {
+            throw new Error(await problemMessage(response, 'Ski area'));
+        }
+        return toSkiArea((await response.json()) as SkiAreaSummaryDto);
     }
 }
 

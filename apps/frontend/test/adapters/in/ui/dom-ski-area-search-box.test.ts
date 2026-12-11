@@ -24,6 +24,7 @@ interface Harness {
     selected: SkiArea[];
     type(text: string): Promise<void>;
     key(key: string): void;
+    box: DomSkiAreaSearchBox;
 }
 
 const setup = (execute: (query: string, signal?: AbortSignal) => Promise<SkiArea[]> = async () => AREAS): Harness => {
@@ -32,7 +33,7 @@ const setup = (execute: (query: string, signal?: AbortSignal) => Promise<SkiArea
     document.body.replaceChildren(root);
     const queries: string[] = [];
     const selected: SkiArea[] = [];
-    new DomSkiAreaSearchBox(
+    const box = new DomSkiAreaSearchBox(
         root,
         {
             execute: async (query, signal) => {
@@ -42,9 +43,11 @@ const setup = (execute: (query: string, signal?: AbortSignal) => Promise<SkiArea
         },
         (chosen) => selected.push(chosen),
         { debounceMs: 100 }
-    ).start();
+    );
+    box.start();
     const input = root.querySelector('input')!;
     return {
+        box,
         input,
         list: root.querySelector('ul')!,
         message: root.querySelector<HTMLElement>('.search-message')!,
@@ -159,5 +162,19 @@ describe('DomSkiAreaSearchBox', () => {
         await type('xyzz');
 
         expect(message.textContent).toBe('Search unavailable');
+    });
+
+    it('shows a text from outside and drops pending suggestions', async () => {
+        let resolve: (areas: SkiArea[]) => void = () => undefined;
+        const { box, input, list, message, type } = setup(() => new Promise((r) => (resolve = r)));
+        await type('dam');
+
+        box.showText('Damüls (Vorarlberg, Austria)');
+        resolve(AREAS);
+        await vi.runAllTimersAsync();
+
+        expect(input.value).toBe('Damüls (Vorarlberg, Austria)');
+        expect(list.hidden).toBe(true);
+        expect(message.hidden).toBe(true);
     });
 });
