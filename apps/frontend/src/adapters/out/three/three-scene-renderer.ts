@@ -25,6 +25,7 @@ import type { FeatureScene, SceneRenderer, SurfaceAppearance } from '@/applicati
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
 import type { PisteSurface } from '@/domain/piste-surfaces';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
+import { intersectTerrain } from '@/domain/terrain-raycast';
 import { type ViewState, terrainDiagonal } from '@/domain/view-state';
 import { KeyboardFlyInput } from './keyboard-fly-input';
 
@@ -72,6 +73,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
         this.controls.minDistance = 100;
         this.controls.addEventListener('change', () => this.render());
+        this.controls.addEventListener('start', () => this.pivotOnTerrain());
         this.showPanCursor(this.renderer.domElement);
 
         new ResizeObserver(() => this.resize()).observe(container);
@@ -283,6 +285,24 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
         this.terrainMeshes = [];
         this.terrainModel = undefined;
+    }
+
+    /**
+     * Moves the orbit target along the view axis onto the terrain in the screen centre, so rotating pivots
+     * around the visible ground and panning follows it; the view itself does not change.
+     */
+    private pivotOnTerrain(): void {
+        if (!this.terrainModel) return;
+        const { position } = this.camera;
+        const { target } = this.controls;
+        const hit = intersectTerrain(
+            this.terrainModel,
+            { x: position.x, y: position.y, z: position.z },
+            { x: target.x - position.x, y: target.y - position.y, z: target.z - position.z }
+        );
+        if (hit && Math.hypot(hit.x - position.x, hit.y - position.y, hit.z - position.z) >= this.controls.minDistance) {
+            target.set(hit.x, hit.y, hit.z);
+        }
     }
 
     /** Grabbing cursor while panning with the left mouse button; with a modifier the controls rotate instead. */

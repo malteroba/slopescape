@@ -63,6 +63,9 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
   - rotate: right drag (or Ctrl/Shift + left drag) / one-finger drag
   - zoom: wheel / pinch (`zoomToCursor = true`)
   - pan: left drag (grabbing cursor) / two-finger drag (`screenSpacePanning = false` to pan on ground plane)
+  - pivot: when an interaction starts, the orbit target moves along the view axis onto the terrain
+    in the screen centre (`intersectTerrain`: ray marching on `terrainHeightAt` + bisection), unless
+    the hit is closer than `minDistance` or misses the terrain; the view does not jump
   - `maxPolarAngle` slightly below 90° (no view from below)
   - `minDistance` 100 m, `maxDistance` 2 × region diagonal
   - damping enabled
