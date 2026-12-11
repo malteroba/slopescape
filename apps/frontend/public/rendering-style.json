@@ -1,0 +1,40 @@
+{
+  "terrain": {
+    "verticalExaggeration": 1
+  },
+  "pistes": {
+    "areaOpacity": 0.1,
+    "bandOpacity": 0.1,
+    "outlineOpacity": 0.5,
+    "outlineWidth": 2,
+    "centerLineOpacity": 0.1,
+    "centerLineWidth": 10,
+    "estimatedWidth": 20,
+    "offset": 1,
+    "coveredFraction": 0.5,
+    "colors": {
+      "difficulty": {
+        "novice": "#2e9e3e",
+        "easy": "#1f6fd1",
+        "intermediate": "#d62828",
+        "advanced": "#111111",
+        "expert": "#111111",
+        "extreme": "#111111",
+        "freeride": "#f28c28"
+      },
+      "uses": {
+        "nordic": "#8e44ad",
+        "skitour": "#e0a100",
+        "sled": "#8b5a2b",
+        "snow_park": "#ff3fa4"
+      },
+      "unknown": "#8a8a8a"
+    }
+  },
+  "lifts": {
+    "color": "#2b2b2b",
+    "lineWidth": 2.5,
+    "cableHeight": 12,
+    "surfaceOffset": 2
+  }
+}

@@ -16,6 +16,7 @@ import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/stati
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
+import { GetSkiAreaFeaturesUseCase } from '@/application/usecases/get-ski-area-features-use-case';
 import { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
@@ -25,6 +26,7 @@ import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeElevationTileSource } from '~/fakes/fake-elevation-tile-source';
 import { FakeImageEncoder } from '~/fakes/fake-image-encoder';
 import { FakeMapTileSource } from '~/fakes/fake-map-tile-source';
+import { FakeSkiFeatureStore } from '~/fakes/fake-ski-data';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
 const readyIndex = (): SkiAreaIndex => {
@@ -32,10 +34,32 @@ const readyIndex = (): SkiAreaIndex => {
     index.replace({
         version: 'v1',
         importedAt: new Date(0),
-        areas: [skiArea({ id: 'osm-relation-1', name: 'Damüls Mellau' }), skiArea({ id: 'osm-relation-2', name: 'Lech Zürs' })],
+        areas: [
+            skiArea({ id: 'osm-relation-1', name: 'Damüls Mellau' }),
+            skiArea({ id: 'osm-relation-2', name: 'Lech Zürs' }),
+            skiArea({ id: 'osm-relation-3', name: 'Big Area' }),
+        ],
     });
     return index;
 };
+
+const featureStore = new FakeSkiFeatureStore();
+featureStore.stored.set('osm-relation-1', {
+    lifts: [{ name: 'Uga', liftType: 'chair_lift', lines: [Int32Array.of(9_870_000, 47_270_000, 9_890_000, 47_290_000)] }],
+    runs: [
+        {
+            uses: ['downhill'],
+            difficulty: 'easy',
+            isArea: false,
+            lines: [Int32Array.of(1_000_000, 2_000_000, 3_000_000, 4_000_000), Int32Array.of(5_000_000, 6_000_000, 7_000_000, 8_000_000)],
+        },
+    ],
+});
+
+featureStore.stored.set('osm-relation-3', {
+    lifts: [],
+    runs: Array.from({ length: 50 }, (_, i) => ({ uses: ['downhill'], isArea: false, lines: [Int32Array.of(i, i, i + 1, i + 1)] })),
+});
 
 const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string): Promise<FastifyInstance> => {
     const elevation = new FakeElevationTileSource();
@@ -45,13 +69,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string): Prom
             getRegions: new GetRegionsUseCase(new StaticRegionCatalog([DAMUELS_MELLAU])),
             getAttributions: new GetAttributionsUseCase([elevation]),
             getTexture: new GetTextureUseCase(
-                {
-                    'aerial': { base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])], overlays: [] },
-                    'aerial-pistes': {
-                        base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])],
-                        overlays: [new FakeMapTileSource('pistes', [255, 0, 0, 255])],
-                    },
-                },
+                { aerial: { base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])], overlays: [] } },
                 new FakeImageEncoder(),
                 new FakeBlobCache(),
                 new RegionLimits(),
@@ -59,6 +77,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string): Prom
             ),
             searchSkiAreas: new SearchSkiAreasUseCase(index),
             getSkiArea: new GetSkiAreaUseCase(index),
+            getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: featureStore }, 'Fake ski data'),
         },
         { staticDir }
     );
@@ -123,13 +142,13 @@ describe('GET /api/v1/texture', () => {
     it('returns the image with sources and attributions', async () => {
         const response = await (
             await createApp()
-        ).inject({ url: '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&style=aerial-pistes&maxSize=256' });
+        ).inject({ url: '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&style=aerial&maxSize=256' });
 
         expect(response.statusCode).toBe(200);
         expect(response.headers['content-type']).toBe('image/x-rgba');
         expect(response.headers['cache-control']).toBe('public, max-age=86400');
-        expect(response.headers[TEXTURE_SOURCES_HEADER]).toBe('ortho,pistes');
-        expect(decodeAttributionsHeader(String(response.headers[TEXTURE_ATTRIBUTIONS_HEADER]))).toEqual(['© ortho', '© pistes']);
+        expect(response.headers[TEXTURE_SOURCES_HEADER]).toBe('ortho');
+        expect(decodeAttributionsHeader(String(response.headers[TEXTURE_ATTRIBUTIONS_HEADER]))).toEqual(['© ortho']);
         expect(response.rawPayload.byteLength).toBeGreaterThan(0);
     });
 
@@ -201,6 +220,73 @@ describe('GET /api/v1/ski-areas/{id}', () => {
         const response = await (await createApp(new SkiAreaIndex())).inject({ url: '/api/v1/ski-areas/osm-relation-1' });
 
         expect(response.statusCode).toBe(503);
+    });
+});
+
+describe('GET /api/v1/ski-areas/{id}/features', () => {
+    it('returns lifts and runs as GeoJSON', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/ski-areas/osm-relation-1/features' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['cache-control']).toBe('public, max-age=3600');
+        expect(response.json()).toEqual({
+            type: 'FeatureCollection',
+            attribution: 'Fake ski data',
+            features: [
+                {
+                    type: 'Feature',
+                    properties: { kind: 'lift', name: 'Uga', liftType: 'chair_lift' },
+                    geometry: {
+                        type: 'LineString',
+                        coordinates: [
+                            [9.87, 47.27],
+                            [9.89, 47.29],
+                        ],
+                    },
+                },
+                {
+                    type: 'Feature',
+                    properties: { kind: 'run', uses: ['downhill'], difficulty: 'easy', isArea: false },
+                    geometry: {
+                        type: 'MultiLineString',
+                        coordinates: [
+                            [
+                                [1, 2],
+                                [3, 4],
+                            ],
+                            [
+                                [5, 6],
+                                [7, 8],
+                            ],
+                        ],
+                    },
+                },
+            ],
+        });
+    });
+
+    it('compresses the response when the client accepts gzip', async () => {
+        const response = await (
+            await createApp()
+        ).inject({
+            url: '/api/v1/ski-areas/osm-relation-3/features',
+            headers: { 'accept-encoding': 'gzip' },
+        });
+
+        expect(response.headers['content-encoding']).toBe('gzip');
+    });
+
+    it('returns an empty collection for areas without stored features', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/ski-areas/osm-relation-2/features' });
+
+        expect(response.json<{ features: unknown[] }>().features).toEqual([]);
+    });
+
+    it('answers 404 for unknown IDs and 503 before the first import', async () => {
+        expect((await (await createApp()).inject({ url: '/api/v1/ski-areas/osm-relation-999/features' })).statusCode).toBe(404);
+        expect((await (await createApp(new SkiAreaIndex())).inject({ url: '/api/v1/ski-areas/osm-relation-1/features' })).statusCode).toBe(
+            503
+        );
     });
 });
 

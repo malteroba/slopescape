@@ -30,7 +30,7 @@ const setup = (compose?: (s: Sources) => Record<string, TextureComposition>): Se
     const cache = new FakeBlobCache();
     const compositions = compose?.({ ortho, sentinel, pistes }) ?? {
         'aerial': { base: [ortho, sentinel], overlays: [] },
-        'aerial-pistes': { base: [ortho, sentinel], overlays: [pistes] },
+        'aerial-overlay': { base: [ortho, sentinel], overlays: [pistes] },
     };
     const useCase = new GetTextureUseCase(compositions, encoder, cache, new RegionLimits(), { maxTextureSize: 512 });
     return { useCase, ortho, sentinel, pistes, encoder, cache };
@@ -91,7 +91,7 @@ describe('GetTextureUseCase', () => {
         const { useCase, encoder, pistes } = setup();
         pistes.hasTile = (tile): boolean => tile.x % 2 === 0;
 
-        const result = await useCase.execute(DAMUELS, 'aerial-pistes');
+        const result = await useCase.execute(DAMUELS, 'aerial-overlay');
 
         expect(result.sources).toEqual(['ortho', 'pistes']);
         expect(result.attributions).toEqual(['© ortho', '© pistes']);

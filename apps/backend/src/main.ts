@@ -4,7 +4,7 @@ import { CopernicusCogTileSource } from '@/adapters/out/copernicus/copernicus-co
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
-import { BASEMAP_ORTHO, OPENSNOWMAP_PISTES, S2CLOUDLESS_2016 } from '@/adapters/out/xyz/map-tile-providers';
+import { BASEMAP_ORTHO, S2CLOUDLESS_2016 } from '@/adapters/out/xyz/map-tile-providers';
 import { XyzMapTileSource } from '@/adapters/out/xyz/xyz-map-tile-source';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
@@ -22,7 +22,6 @@ const elevation = new CopernicusCogTileSource(config.COPERNICUS_BASE_URL, cache)
 const tileOptions = { userAgent: config.TILE_USER_AGENT };
 const ortho = new XyzMapTileSource(BASEMAP_ORTHO, cache, tileOptions);
 const sentinel = new XyzMapTileSource(S2CLOUDLESS_2016, cache, tileOptions);
-const pistes = new XyzMapTileSource(OPENSNOWMAP_PISTES, cache, tileOptions);
 const aerial = [ortho, sentinel];
 const skiData = createSkiData(config, cache, limits);
 
@@ -30,19 +29,13 @@ const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
-        getAttributions: new GetAttributionsUseCase([elevation, ortho, sentinel, pistes, skiData.source]),
-        getTexture: new GetTextureUseCase(
-            {
-                'aerial': { base: aerial, overlays: [] },
-                'aerial-pistes': { base: aerial, overlays: [pistes] },
-            },
-            new SharpWebpEncoder(),
-            cache,
-            limits,
-            { maxTextureSize: config.MAX_TEXTURE_SIZE }
-        ),
+        getAttributions: new GetAttributionsUseCase([elevation, ortho, sentinel, skiData.source]),
+        getTexture: new GetTextureUseCase({ aerial: { base: aerial, overlays: [] } }, new SharpWebpEncoder(), cache, limits, {
+            maxTextureSize: config.MAX_TEXTURE_SIZE,
+        }),
         searchSkiAreas: skiData.searchSkiAreas,
         getSkiArea: skiData.getSkiArea,
+        getSkiAreaFeatures: skiData.getSkiAreaFeatures,
     },
     { fastify: { logger: true }, staticDir: config.STATIC_DIR }
 );

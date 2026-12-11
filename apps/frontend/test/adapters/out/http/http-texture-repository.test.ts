@@ -19,9 +19,9 @@ describe('HttpTextureRepository', () => {
             });
         };
 
-        const texture = await new HttpTextureRepository('http://api.test', fetchFn).load(bbox, 'aerial-pistes', 2048);
+        const texture = await new HttpTextureRepository('http://api.test', fetchFn).load(bbox, 'aerial', 2048);
 
-        expect(urls).toEqual(['http://api.test/api/v1/texture?bbox=9.835%2C47.255%2C9.935%2C47.36&style=aerial-pistes&maxSize=2048']);
+        expect(urls).toEqual(['http://api.test/api/v1/texture?bbox=9.835%2C47.255%2C9.935%2C47.36&style=aerial&maxSize=2048']);
         expect(texture.image.size).toBe(3);
         expect(texture.sources).toEqual(['basemap-ortho', 'opensnowmap']);
         expect(texture.attributions).toEqual(['© basemap.at', 'Pistes: © OpenSnowMap.org']);

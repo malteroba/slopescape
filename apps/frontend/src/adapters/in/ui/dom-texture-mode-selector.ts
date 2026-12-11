@@ -2,10 +2,9 @@ import type { SetTextureModeUseCase } from '@/application/usecases/set-texture-m
 import { TEXTURE_MODES, type TextureMode } from '@/domain/texture-mode';
 
 export const TEXTURE_MODE_LABELS: Record<TextureMode, string> = {
-    'aerial': 'Aerial',
-    'aerial-pistes': 'Aerial + pistes',
-    'slope': 'Slope angle',
-    'elevation': 'Elevation',
+    aerial: 'Aerial',
+    slope: 'Slope angle',
+    elevation: 'Elevation',
 };
 
 const isTextureMode = (value: string): value is TextureMode => (TEXTURE_MODES as readonly string[]).includes(value);

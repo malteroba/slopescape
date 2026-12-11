@@ -40,7 +40,24 @@ export interface UpstreamSkiFeature {
     readonly status?: string;
     /** `upstreamId`s of the ski areas this feature belongs to. */
     readonly skiAreaIds: readonly string[];
-    readonly points: readonly GeoPoint[];
+    readonly name?: string;
+    readonly ref?: string;
+    /** Line geometry: one line per LineString, one closed line per polygon ring. */
+    readonly lines: readonly (readonly GeoPoint[])[];
+    /** True for polygon geometries (e.g. pistes mapped as areas); `lines` then holds their outlines. */
+    readonly isArea: boolean;
+}
+
+export interface UpstreamLift extends UpstreamSkiFeature {
+    /** E.g. `chair_lift`, `gondola`, `t-bar`. */
+    readonly liftType?: string;
+}
+
+export interface UpstreamRun extends UpstreamSkiFeature {
+    /** E.g. `downhill`, `nordic`, `sled`. */
+    readonly uses: readonly string[];
+    /** E.g. `easy`, `intermediate`, `advanced`. */
+    readonly difficulty?: string;
 }
 
 /** Source of ski areas, lifts and runs (OpenSkiData, ADR-0008). Iterables stream; each is read once per import. */
@@ -48,6 +65,6 @@ export interface SkiDataSource {
     readonly attribution: string;
     latestBuild(): Promise<SkiDataBuild>;
     skiAreas(build: SkiDataBuild): AsyncIterable<UpstreamSkiArea>;
-    lifts(build: SkiDataBuild): AsyncIterable<UpstreamSkiFeature>;
-    runs(build: SkiDataBuild): AsyncIterable<UpstreamSkiFeature>;
+    lifts(build: SkiDataBuild): AsyncIterable<UpstreamLift>;
+    runs(build: SkiDataBuild): AsyncIterable<UpstreamRun>;
 }

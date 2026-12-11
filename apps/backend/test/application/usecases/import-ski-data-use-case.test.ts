@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { ImportSkiDataUseCase, catalogVersion } from '@/application/usecases/import-ski-data-use-case';
 import { RegionLimits } from '@/domain/region-limits';
-import { FakeSkiAreaCatalog, FakeSkiDataSource, lift, upstreamArea } from '~/fakes/fake-ski-data';
+import { FakeSkiAreaCatalog, FakeSkiDataSource, FakeSkiFeatureStore, lift, run, upstreamArea } from '~/fakes/fake-ski-data';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
 interface Setup {
     source: FakeSkiDataSource;
     catalog: FakeSkiAreaCatalog;
+    features: FakeSkiFeatureStore;
     index: SkiAreaIndex;
     useCase: ImportSkiDataUseCase;
 }
@@ -15,12 +16,13 @@ interface Setup {
 const setup = (): Setup => {
     const source = new FakeSkiDataSource();
     const catalog = new FakeSkiAreaCatalog();
+    const features = new FakeSkiFeatureStore();
     const index = new SkiAreaIndex();
-    const useCase = new ImportSkiDataUseCase({ source, catalog, index }, new RegionLimits(), {
+    const useCase = new ImportSkiDataUseCase({ source, catalog, features, index }, new RegionLimits(), {
         countries: ['AT', 'CH'],
         now: () => new Date('2026-01-01T00:00:00Z'),
     });
-    return { source, catalog, index, useCase };
+    return { source, catalog, features, index, useCase };
 };
 
 describe('ImportSkiDataUseCase', () => {
@@ -32,9 +34,21 @@ describe('ImportSkiDataUseCase', () => {
                 [9.87, 47.27],
                 [9.89, 47.29],
             ]),
-            lift('a', [[9.95, 47.3]], 'abandoned'),
+            lift(
+                'a',
+                [
+                    [9.95, 47.3],
+                    [9.96, 47.31],
+                ],
+                'abandoned'
+            ),
         ];
-        source.runList = [lift('a', [[9.86, 47.26]])];
+        source.runList = [
+            run('a', [
+                [9.86, 47.26],
+                [9.87, 47.27],
+            ]),
+        ];
 
         const result = await useCase.execute();
 
@@ -52,6 +66,75 @@ describe('ImportSkiDataUseCase', () => {
         expect(area.region.minLon).toBeLessThan(9.86);
         expect(area.region.maxLon).toBeLessThan(9.95);
         expect(catalog.stored?.areas).toHaveLength(1);
+    });
+
+    it('stores the operating lifts and runs per ski area', async () => {
+        const { source, features, useCase } = setup();
+        source.skiAreaList = [upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/1' }] })];
+        source.liftList = [
+            lift('a', [
+                [9.87, 47.27],
+                [9.890_000_4, 47.29],
+            ]),
+            lift(
+                'a',
+                [
+                    [9.9, 47.3],
+                    [9.91, 47.31],
+                ],
+                'abandoned'
+            ),
+            lift('other', [
+                [11.9, 47.3],
+                [11.91, 47.31],
+            ]),
+        ];
+        source.runList = [
+            run('a', [
+                [9.86, 47.26],
+                [9.87, 47.27],
+            ]),
+        ];
+
+        await useCase.execute();
+
+        const stored = features.stored.get('osm-relation-1')!;
+        expect(stored.lifts).toHaveLength(1);
+        expect(stored.lifts[0]).toMatchObject({ liftType: 'chair_lift' });
+        expect([...stored.lifts[0]!.lines[0]!]).toEqual([9_870_000, 47_270_000, 9_890_000, 47_290_000]);
+        expect(stored.runs).toHaveLength(1);
+        expect(stored.runs[0]).toMatchObject({ uses: ['downhill'], difficulty: 'easy', isArea: false });
+    });
+
+    it('also stores lifts and runs of other or no ski areas that touch the region', async () => {
+        const { source, features, index, useCase } = setup();
+        source.skiAreaList = [
+            upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/1' }] }),
+            upstreamArea({ upstreamId: 'b', name: 'Neighbour', sources: [{ type: 'openstreetmap', id: 'relation/2' }] }),
+        ];
+        source.liftList = [
+            lift('a', [
+                [9.87, 47.27],
+                [9.89, 47.29],
+            ]),
+            lift('b', [
+                [9.89, 47.29],
+                [9.95, 47.3],
+            ]),
+        ];
+        source.runList = [
+            run('unknown-area', [
+                [9.88, 47.28],
+                [9.885, 47.275],
+            ]),
+        ];
+
+        await useCase.execute();
+
+        const stored = features.stored.get('osm-relation-1')!;
+        expect(stored.lifts).toHaveLength(2);
+        expect(stored.runs).toHaveLength(1);
+        expect(index.current().byId.get('osm-relation-1')!.liftCount).toBe(1);
     });
 
     it('filters by name, status and country and counts missing IDs', async () => {
@@ -91,18 +174,24 @@ describe('ImportSkiDataUseCase', () => {
     });
 
     it('keeps the area with more lifts on duplicate IDs', async () => {
-        const { source, index, useCase } = setup();
+        const { source, features, index, useCase } = setup();
         const sources = [{ type: 'openstreetmap', id: 'relation/7' }];
         source.skiAreaList = [
             upstreamArea({ upstreamId: 'small', name: 'Small', sources }),
             upstreamArea({ upstreamId: 'big', name: 'Big', sources }),
         ];
-        source.liftList = [lift('big', [[9.88, 47.28]]), lift('big', [[9.89, 47.29]])];
+        source.liftList = [
+            lift('big', [
+                [9.88, 47.28],
+                [9.89, 47.29],
+            ]),
+        ];
 
         const result = await useCase.execute();
 
         expect(result).toMatchObject({ skiAreas: 1, duplicateIds: 1 });
         expect(index.current().byId.get('osm-relation-7')!.name).toBe('Big');
+        expect(features.stored.get('osm-relation-7')!.lifts).toHaveLength(1);
     });
 
     it('restores the stored catalog and skips an unchanged build', async () => {

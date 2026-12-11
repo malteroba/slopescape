@@ -33,6 +33,13 @@ volumes:
     slopescape-data:
 ```
 
+Colours, opacities and line widths of pistes and lifts can be changed without a
+rebuild: copy
+[`apps/frontend/public/rendering-style.json`](apps/frontend/public/rendering-style.json),
+edit it and mount it with
+`- ./rendering-style.json:/app/public/rendering-style.json:ro`
+([details](specs/06-rendering.md#rendering-style)).
+
 **Development** (Node 24, npm workspaces):
 
 ```sh

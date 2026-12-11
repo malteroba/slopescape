@@ -35,6 +35,9 @@ Target: own server, run with Docker Compose (example service in the root
 - Proxy read timeout ≥ 120 s: cold terrain/texture requests can take a while.
 - Set `TILE_USER_AGENT` to something identifying your instance (URL or contact), as the tile
   usage policies ask for it.
+- Rendering style (piste colours, opacities, widths, see [06 – Rendering](06-rendering.md#rendering-style)):
+  mount an own JSON over `/app/public/rendering-style.json`, e.g.
+  `volumes: ['./rendering-style.json:/app/public/rendering-style.json:ro']`; a browser reload applies changes.
 
 ## Image
 

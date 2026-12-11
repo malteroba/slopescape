@@ -40,14 +40,27 @@ export const skiAreaFeatureSchema = z.object({
     geometry: geometrySchema,
 });
 
-/** Lifts and runs. */
-export const skiFeatureSchema = z.object({
+const skiFeatureProperties = {
+    status: z.string().nullish(),
+    name: z.string().nullish(),
+    ref: z.string().nullish(),
+    skiAreas: z.array(z.object({ properties: z.object({ id: z.string() }) })).nullish(),
+};
+
+export const liftFeatureSchema = z.object({
+    properties: z.object({ ...skiFeatureProperties, liftType: z.string().nullish() }),
+    geometry: geometrySchema,
+});
+
+export const runFeatureSchema = z.object({
     properties: z.object({
-        status: z.string().nullish(),
-        skiAreas: z.array(z.object({ properties: z.object({ id: z.string() }) })).nullish(),
+        ...skiFeatureProperties,
+        uses: z.array(z.string()).nullish(),
+        difficulty: z.string().nullish(),
     }),
     geometry: geometrySchema,
 });
 
 export type SkiAreaFeature = z.infer<typeof skiAreaFeatureSchema>;
-export type SkiFeature = z.infer<typeof skiFeatureSchema>;
+export type LiftFeature = z.infer<typeof liftFeatureSchema>;
+export type RunFeature = z.infer<typeof runFeatureSchema>;

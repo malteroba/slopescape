@@ -85,7 +85,8 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 - `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))`.
 - Render on demand (only when controls change or on resize) instead of a continuous loop
   where possible; damping requires rendering while the controls are settling.
-- Features (M4/M5): lines via `Line2`/`LineMaterial` (fat lines); trees via `InstancedMesh`;
+- Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as piste
+  overlay texture (see below); trees via `InstancedMesh`;
   labels via `CSS2DRenderer` or sprites, with distance-based culling.
 
 ## Feature Draping (M4+)
@@ -94,3 +95,48 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 - Lines are densified (e.g. every ≤ 15 m) before draping so they follow the terrain.
 - Lifts (cables) are NOT draped: straight segments between stations/pylons at station
   height + cable offset.
+
+## Pistes (M4)
+
+Runs are vector geometry, sharp at any zoom and visible in every texture mode
+([ADR-0010](adr/0010-vector-pistes.md)). Domain `buildPistes(features, model)` returns two
+surfaces (non-indexed triangles, sRGB vertex colours by difficulty via `runColor`) and one line layer:
+
+- **Areas** (`isArea`): rings are regrouped into outers and holes by containment depth,
+  triangulated with `earcut` and cut along the terrain triangles (in grid coordinates), so the
+  fill lies exactly on the surface (+1 m); 35 % opacity, draped outline.
+- **Line runs** with ≥ 50 % of their samples inside an area: centre line only.
+- **Other line runs**: band of an estimated 20 m width (20 % opacity, marks the estimate) plus
+  centre line; band edges are draped on the terrain.
+- Everything is clipped to the terrain bounds.
+- The renderer draws each surface as a transparent `MeshStandardMaterial` (no depth write,
+  negative `polygonOffset`) with its own stencil value (`NotEqual` / `Replace`), so overlapping
+  triangles of a surface are blended once. The surface material has a positive `polygonOffset`.
+  Lines are `LineSegments2`: outlines (borders of runs mapped as areas) and centre lines (runs
+  mapped as lines) are separate layers with their own width and opacity. A line layer with
+  opacity < 1 gets a stencil value after the surfaces as well, so segment joints are not darkened.
+
+All values named above (opacities, widths, offsets, colours) are the initial values of the
+rendering style; the current defaults are in `rendering-style.json`.
+
+## Rendering Style
+
+Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
+`DEFAULT_RENDERING_STYLE`), sections `terrain` (`verticalExaggeration`), `pistes` (`areaOpacity`,
+`bandOpacity`, `outlineOpacity`, `outlineWidth` px, `centerLineOpacity`, `centerLineWidth` px,
+`estimatedWidth` m, `offset` m, `coveredFraction`,
+`colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
+`cableHeight` m, `surfaceOffset` m).
+
+- Loaded once at page start from `rendering-style.json` next to `index.html`
+  (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port
+  `RenderingStyleRepository` / adapter `HttpRenderingStyleRepository` (`cache: 'no-cache'`).
+  Changes apply after a browser reload, no rebuild needed.
+- Every key is optional; missing keys and colour-table entries come from the defaults. Colours are
+  `"#rrggbb"`. Colour tables may contain additional keys (e.g. other `piste:difficulty` values).
+- Validation: unknown keys (typos), opacities/fractions outside 0–1, non-positive widths and
+  negative heights are errors. A missing file (404) means the defaults; an invalid file logs a
+  `console.warn` and falls back to the defaults.
+- **Single source of truth:** `apps/frontend/public/rendering-style.json`. It is bundled into the
+  code as `DEFAULT_RENDERING_STYLE` (must set every key, checked at startup and in a test) and also
+  served as file; change defaults only there. Tests that need specific values pass their own style.

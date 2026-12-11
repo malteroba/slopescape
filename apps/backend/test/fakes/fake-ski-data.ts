@@ -1,5 +1,7 @@
 import type { SkiAreaCatalog, SkiAreaCatalogSnapshot } from '@/application/ports/ski-area-catalog';
-import type { SkiDataBuild, SkiDataSource, UpstreamSkiArea, UpstreamSkiFeature } from '@/application/ports/ski-data-source';
+import type { SkiDataBuild, SkiDataSource, UpstreamLift, UpstreamRun, UpstreamSkiArea } from '@/application/ports/ski-data-source';
+import type { SkiFeatureStore } from '@/application/ports/ski-feature-store';
+import type { SkiAreaFeatures } from '@/domain/ski-feature';
 
 async function* stream<T>(items: readonly T[]): AsyncIterable<T> {
     for (const item of items) yield await Promise.resolve(item);
@@ -9,8 +11,8 @@ export class FakeSkiDataSource implements SkiDataSource {
     readonly attribution = 'Fake ski data';
     version = 'build-1';
     skiAreaList: UpstreamSkiArea[] = [];
-    liftList: UpstreamSkiFeature[] = [];
-    runList: UpstreamSkiFeature[] = [];
+    liftList: UpstreamLift[] = [];
+    runList: UpstreamRun[] = [];
     fail = false;
 
     async latestBuild(): Promise<SkiDataBuild> {
@@ -22,11 +24,11 @@ export class FakeSkiDataSource implements SkiDataSource {
         return stream(this.skiAreaList);
     }
 
-    lifts(): AsyncIterable<UpstreamSkiFeature> {
+    lifts(): AsyncIterable<UpstreamLift> {
         return stream(this.liftList);
     }
 
-    runs(): AsyncIterable<UpstreamSkiFeature> {
+    runs(): AsyncIterable<UpstreamRun> {
         return stream(this.runList);
     }
 }
@@ -58,6 +60,25 @@ export function upstreamArea(overrides: Partial<UpstreamSkiArea> & Pick<Upstream
     };
 }
 
-export function lift(skiAreaId: string, points: [number, number][], status = 'operating'): UpstreamSkiFeature {
-    return { status, skiAreaIds: [skiAreaId], points: points.map(([lon, lat]) => ({ lon, lat })) };
+const toLine = (points: [number, number][]): { lon: number; lat: number }[] => points.map(([lon, lat]) => ({ lon, lat }));
+
+export function lift(skiAreaId: string, points: [number, number][], status = 'operating'): UpstreamLift {
+    return { status, skiAreaIds: [skiAreaId], liftType: 'chair_lift', lines: [toLine(points)], isArea: false };
+}
+
+export function run(skiAreaId: string, points: [number, number][], status = 'operating'): UpstreamRun {
+    return { status, skiAreaIds: [skiAreaId], uses: ['downhill'], difficulty: 'easy', lines: [toLine(points)], isArea: false };
+}
+
+export class FakeSkiFeatureStore implements SkiFeatureStore {
+    readonly stored = new Map<string, SkiAreaFeatures>();
+
+    async save(skiAreaId: string, features: SkiAreaFeatures): Promise<void> {
+        this.stored.set(skiAreaId, features);
+        return Promise.resolve();
+    }
+
+    async load(skiAreaId: string): Promise<SkiAreaFeatures | undefined> {
+        return Promise.resolve(this.stored.get(skiAreaId));
+    }
 }

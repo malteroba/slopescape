@@ -5,7 +5,9 @@ import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
+import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
+import { HttpSkiFeatureRepository } from '@/adapters/out/http/http-ski-feature-repository';
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
@@ -17,6 +19,7 @@ import { ResetViewUseCase } from '@/application/usecases/reset-view-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
+import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import './style.css';
 
 function byId<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -26,8 +29,12 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '';
-/** Elevation scale factor (1 = true proportions); try e.g. 1.5–2 to emphasise the relief. */
-const VERTICAL_EXAGGERATION = 1;
+const style: RenderingStyle = await new HttpRenderingStyleRepository(`${import.meta.env.BASE_URL}rendering-style.json`)
+    .load()
+    .catch((error: unknown) => {
+        console.warn('Invalid rendering-style.json, using the default style:', error);
+        return DEFAULT_RENDERING_STYLE;
+    });
 const state = new ViewerState();
 const renderer = new ThreeSceneRenderer(byId('viewport'));
 const status = new DomStatusView(byId('status'));
@@ -39,7 +46,7 @@ const painter = new SurfacePainter(
 
 const loader = new RegionLoader(
     { terrain: new HttpTerrainRepository(apiBaseUrl), renderer, status, attributions, state, painter },
-    { maxGridSize: 512, verticalExaggeration: VERTICAL_EXAGGERATION }
+    { maxGridSize: 512, style }
 );
 const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
 
@@ -54,7 +61,7 @@ const searchBox = new DomSkiAreaSearchBox(
 const skiAreaView = new DomSkiAreaView(searchBox, byId('excerpt-hint'));
 const urlSelector = new UrlRegionSelector(
     {
-        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status }),
+        openSkiArea: new OpenSkiAreaUseCase({ catalog, features: new HttpSkiFeatureRepository(apiBaseUrl), loader, skiAreaView, status }),
         selectRegion: new SelectRegionUseCase(loader, skiAreaView),
     },
     window

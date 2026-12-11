@@ -120,7 +120,8 @@ Linux), catalog import into the volume, `?skiArea=` deep link in the browser, he
 - Lifts & pistes from the OpenSkiData import (per-ski-area feature files; for `?bbox=` regions
   filtered by bbox); huts/gastronomy via `OverpassMapFeatureSource` (retry/backoff/mirrors);
   `/features` endpoint; OSM + OpenSkiData attribution.
-- 3D lift lines with stations and labels; pistes coloured by difficulty; hut markers.
+- 3D lift lines with stations and labels; pistes as vector geometry with real (areas) or
+  estimated width, coloured by difficulty, in every texture mode (ADR-0010); hut markers.
 - Layer toggles; click/hover shows feature info.
 
 ## M5 – Forests & Trees `planned`
@@ -128,6 +129,8 @@ Linux), catalog import into the volume, `?skiArea=` deep link in the browser, he
 - Forest polygons → tree instances (Poisson-disk sampling inside polygons, density
   configurable, deterministic seed), `InstancedMesh` with 2–3 low-poly tree models.
 - LOD / distance culling for performance.
+- Optional: estimate the width of line runs from the forest gap around them (replaces the
+  fixed estimate of ADR-0010).
 
 ## Later Ideas
 

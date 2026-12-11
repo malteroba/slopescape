@@ -1,0 +1,37 @@
+import type { GeoPoint } from './geo';
+
+export type SkiLine = readonly GeoPoint[];
+
+export interface SkiLift {
+    kind: 'lift';
+    name?: string;
+    ref?: string;
+    /** OSM `aerialway`/`railway` value, e.g. `chair_lift`, `gondola`, `t-bar`, `funicular`. */
+    liftType?: string;
+    lines: SkiLine[];
+}
+
+export interface SkiRun {
+    kind: 'run';
+    name?: string;
+    ref?: string;
+    /** OSM `piste:type` values, e.g. `downhill`, `nordic`. */
+    uses: string[];
+    /** OSM `piste:difficulty`, e.g. `easy`, `intermediate`. */
+    difficulty?: string;
+    /** The run is mapped as an area; `lines` are its outline. */
+    isArea: boolean;
+    lines: SkiLine[];
+}
+
+export type SkiFeature = SkiLift | SkiRun;
+
+export interface SkiAreaFeatures {
+    features: SkiFeature[];
+    attribution: string;
+}
+
+/** Lifts hanging on a cable above the ground; all others run on it. */
+const AERIAL_LIFT_TYPES = new Set(['cable_car', 'gondola', 'mixed_lift', 'chair_lift', 'zip_line']);
+
+export const isAerialLift = (lift: SkiLift): boolean => lift.liftType !== undefined && AERIAL_LIFT_TYPES.has(lift.liftType);

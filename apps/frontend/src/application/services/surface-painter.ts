@@ -41,7 +41,8 @@ export class SurfacePainter {
         if (!isRemoteTexture(mode)) {
             const colors = mode === 'slope' ? slopeColors(terrain.model) : terrain.model.colors;
             await renderer.setSurface({ kind: 'vertex-colors', colors });
-            attributions.showAttributions([terrain.attribution]);
+            state.setTextureAttributions([]);
+            attributions.showAttributions(state.attributions);
             status.hide();
             return;
         }
@@ -52,12 +53,14 @@ export class SurfacePainter {
             if (!isCurrent()) return;
             await renderer.setSurface({ kind: 'image', image: texture.image });
             if (!isCurrent()) return;
-            attributions.showAttributions([terrain.attribution, ...texture.attributions]);
+            state.setTextureAttributions(texture.attributions);
+            attributions.showAttributions(state.attributions);
             status.hide();
         } catch (error) {
             if (!isCurrent()) return;
             await renderer.setSurface({ kind: 'vertex-colors', colors: terrain.model.colors });
-            attributions.showAttributions([terrain.attribution]);
+            state.setTextureAttributions([]);
+            attributions.showAttributions(state.attributions);
             status.showError(`Texture unavailable: ${error instanceof Error ? error.message : String(error)}`);
         }
     }

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@slopescape/contracts": "^0.1.0",
+    "earcut": "^3.2.4",
     "three": "^0.187.0"
   },
   "devDependencies": {

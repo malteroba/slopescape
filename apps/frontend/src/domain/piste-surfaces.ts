@@ -1,0 +1,292 @@
+import earcut from 'earcut';
+import { type FeatureLayer, type Point2, SegmentBuilder, clipToBounds, densify, project, sampleSpacing } from './feature-layers';
+import { LocalProjection } from './local-projection';
+import { DEFAULT_RENDERING_STYLE, type PisteStyle } from './rendering-style';
+import type { SkiFeature, SkiRun } from './ski-feature';
+import { type HexColor, hexToRgb, runColor } from './ski-feature-style';
+import { type TerrainModel, terrainHeightAt } from './terrain-model';
+
+/** Semi-transparent triangles lying on the terrain; overlapping triangles of one surface must not darken each other. */
+export interface PisteSurface {
+    /** Three xyz points per triangle (non-indexed), in the local frame of the terrain. */
+    positions: Float32Array;
+    /** sRGB colour of every point, rgb in 0–1. */
+    colors: Float32Array;
+    opacity: number;
+}
+
+/** Runs as vector geometry: filled surfaces plus outlines and centre lines. */
+export interface PisteScene {
+    /** Mapped areas first, then the bands of estimated width. */
+    surfaces: PisteSurface[];
+    /** Borders of the runs mapped as areas. */
+    outlines: FeatureLayer;
+    /** Runs mapped as lines. */
+    centerLines: FeatureLayer;
+}
+
+interface Polygon {
+    outer: Point2[];
+    holes: Point2[][];
+    min: Point2;
+    max: Point2;
+}
+
+/**
+ * Turns runs into vector geometry on the terrain (FR-FEAT-003), sharp at any zoom:
+ * - runs mapped as areas are filled with their real shape and outlined;
+ * - runs mapped as lines lying inside such an area only get their centre line;
+ * - all other line runs get a band of estimated width around their centre line.
+ * Everything outside the terrain is cut off.
+ */
+export function buildPistes(
+    features: readonly SkiFeature[],
+    model: TerrainModel,
+    style: PisteStyle = DEFAULT_RENDERING_STYLE.pistes
+): PisteScene {
+    const { offset, estimatedWidth, coveredFraction } = style;
+    const projection = new LocalProjection(model.origin);
+    const spacing = sampleSpacing(model);
+    const drape = (p: Point2): { x: number; y: number; z: number } => ({ x: p.x, y: terrainHeightAt(model, p.x, p.z) + offset, z: p.z });
+    const runs = features.filter((feature): feature is SkiRun => feature.kind === 'run');
+    const areas = new TriangleBuilder();
+    const bands = new TriangleBuilder();
+    const outlines = new SegmentBuilder(style.outlineWidth, style.outlineOpacity);
+    const centerLines = new SegmentBuilder(style.centerLineWidth, style.centerLineOpacity);
+    const areaPolygons: Polygon[] = [];
+
+    for (const run of runs.filter((r) => r.isArea)) {
+        const color = runColor(run, style.colors);
+        const rings = run.lines.map((line) => openRing(project(line, projection))).filter((ring) => ring.length >= 3);
+        for (const polygon of groupRings(rings)) {
+            areaPolygons.push(polygon);
+            addPolygon(areas, polygon, model, offset, color);
+        }
+        for (const ring of rings) {
+            for (const piece of clipToBounds([...ring, ring[0]!], model.bounds))
+                outlines.addPolyline(densify(piece, spacing).map(drape), color);
+        }
+    }
+
+    for (const run of runs.filter((r) => !r.isArea)) {
+        const color = runColor(run, style.colors);
+        for (const line of run.lines) {
+            for (const piece of clipToBounds(project(line, projection), model.bounds)) {
+                const points = densify(piece, spacing);
+                if (points.length < 2) continue;
+                centerLines.addPolyline(points.map(drape), color);
+                if (insideFraction(points, areaPolygons) < coveredFraction) addBand(bands, points, estimatedWidth, drape, color);
+            }
+        }
+    }
+
+    return {
+        surfaces: [areas.build(style.areaOpacity), bands.build(style.bandOpacity)],
+        outlines: outlines.build(),
+        centerLines: centerLines.build(),
+    };
+}
+
+/** Drops the closing point of a ring. */
+function openRing(points: Point2[]): Point2[] {
+    const first = points[0];
+    const last = points[points.length - 1];
+    return first && last && points.length > 1 && first.x === last.x && first.z === last.z ? points.slice(0, -1) : points;
+}
+
+/**
+ * Rebuilds polygons from flat rings (the import loses the grouping): a ring inside an even number of other rings
+ * is an outer ring, otherwise a hole of the smallest outer ring containing it.
+ */
+export function groupRings(rings: readonly Point2[][]): Polygon[] {
+    const depth = rings.map((ring, i) => rings.filter((other, j) => j !== i && pointInRing(ring[0]!, other)).length);
+    const polygons = rings
+        .filter((_, i) => depth[i]! % 2 === 0)
+        .map((outer) => ({ outer, holes: [] as Point2[][], area: Math.abs(ringArea(outer)), ...extent(outer) }));
+    rings.forEach((ring, i) => {
+        if (depth[i]! % 2 === 0) return;
+        const owner = polygons
+            .filter((polygon) => pointInRing(ring[0]!, polygon.outer))
+            .reduce<(typeof polygons)[number] | undefined>((best, p) => (!best || p.area < best.area ? p : best), undefined);
+        owner?.holes.push(ring);
+    });
+    return polygons.map(({ outer, holes, min, max }) => ({ outer, holes, min, max }));
+}
+
+function extent(points: readonly Point2[]): { min: Point2; max: Point2 } {
+    const xs = points.map((p) => p.x);
+    const zs = points.map((p) => p.z);
+    return { min: { x: Math.min(...xs), z: Math.min(...zs) }, max: { x: Math.max(...xs), z: Math.max(...zs) } };
+}
+
+function ringArea(ring: readonly Point2[]): number {
+    let sum = 0;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) sum += (ring[j]!.x - ring[i]!.x) * (ring[j]!.z + ring[i]!.z);
+    return sum / 2;
+}
+
+function pointInRing(p: Point2, ring: readonly Point2[]): boolean {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const a = ring[i]!;
+        const b = ring[j]!;
+        if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+    }
+    return inside;
+}
+
+function pointInPolygon(p: Point2, polygon: Polygon): boolean {
+    if (p.x < polygon.min.x || p.x > polygon.max.x || p.z < polygon.min.z || p.z > polygon.max.z) return false;
+    return pointInRing(p, polygon.outer) && !polygon.holes.some((hole) => pointInRing(p, hole));
+}
+
+function insideFraction(points: readonly Point2[], polygons: readonly Polygon[]): number {
+    if (polygons.length === 0) return 0;
+    const inside = points.filter((p) => polygons.some((polygon) => pointInPolygon(p, polygon))).length;
+    return inside / points.length;
+}
+
+/**
+ * Triangulates the polygon and cuts every triangle along the terrain mesh, so each piece lies in the plane of one
+ * terrain triangle and the fill follows the surface exactly. Works in grid coordinates (column/row as floats),
+ * where the terrain triangles are half unit squares.
+ */
+function addPolygon(builder: TriangleBuilder, polygon: Polygon, model: TerrainModel, offset: number, color: HexColor): void {
+    const grid = new GridFrame(model);
+    const rings = [polygon.outer, ...polygon.holes].map((ring) => ring.map((p) => grid.toGrid(p)));
+    const flat: number[] = [];
+    const holeIndices: number[] = [];
+    for (const [i, ring] of rings.entries()) {
+        if (i > 0) holeIndices.push(flat.length / 2);
+        for (const p of ring) flat.push(p.x, p.z);
+    }
+    const triangles = earcut(flat, holeIndices);
+    const vertex = (index: number): Point2 => ({ x: flat[index * 2]!, z: flat[index * 2 + 1]! });
+    for (let t = 0; t < triangles.length; t += 3) {
+        const triangle = [vertex(triangles[t]!), vertex(triangles[t + 1]!), vertex(triangles[t + 2]!)];
+        for (const piece of grid.cutAlongCells(triangle)) {
+            const points = piece.map((p) => {
+                const local = grid.toLocal(p);
+                return { x: local.x, y: terrainHeightAt(model, local.x, local.z) + offset, z: local.z };
+            });
+            for (let i = 1; i < points.length - 1; i++) builder.addTriangle(points[0]!, points[i]!, points[i + 1]!, color);
+        }
+    }
+}
+
+/** Band around a centre line, following the terrain at both edges. */
+function addBand(
+    builder: TriangleBuilder,
+    points: readonly Point2[],
+    width: number,
+    drape: (p: Point2) => { x: number; y: number; z: number },
+    color: HexColor
+): void {
+    const half = width / 2;
+    const edges = points.map((p, i) => {
+        const prev = points[Math.max(i - 1, 0)]!;
+        const next = points[Math.min(i + 1, points.length - 1)]!;
+        const dx = next.x - prev.x;
+        const dz = next.z - prev.z;
+        const length = Math.hypot(dx, dz) || 1;
+        const nx = -dz / length;
+        const nz = dx / length;
+        return [drape({ x: p.x + nx * half, z: p.z + nz * half }), drape({ x: p.x - nx * half, z: p.z - nz * half })] as const;
+    });
+    for (let i = 1; i < edges.length; i++) {
+        const [l0, r0] = edges[i - 1]!;
+        const [l1, r1] = edges[i]!;
+        builder.addTriangle(l0, r0, l1, color);
+        builder.addTriangle(l1, r0, r1, color);
+    }
+}
+
+/** Maps local x/z to grid coordinates of the terrain (column, row as floats) and back. */
+class GridFrame {
+    private readonly scaleX: number;
+    private readonly scaleZ: number;
+    private readonly columns: number;
+    private readonly rows: number;
+
+    constructor(private readonly model: TerrainModel) {
+        const { min, max } = model.bounds;
+        this.columns = Math.max(model.width - 1, 1);
+        this.rows = Math.max(model.height - 1, 1);
+        this.scaleX = (max.x - min.x) / this.columns || 1;
+        this.scaleZ = (max.z - min.z) / this.rows || 1;
+    }
+
+    toGrid(p: Point2): Point2 {
+        return { x: (p.x - this.model.bounds.min.x) / this.scaleX, z: (p.z - this.model.bounds.min.z) / this.scaleZ };
+    }
+
+    toLocal(p: Point2): Point2 {
+        return { x: this.model.bounds.min.x + p.x * this.scaleX, z: this.model.bounds.min.z + p.z * this.scaleZ };
+    }
+
+    /** Pieces of a triangle (grid coordinates) inside the terrain triangles it overlaps; outside the grid is dropped. */
+    cutAlongCells(triangle: readonly Point2[]): Point2[][] {
+        const xs = triangle.map((p) => p.x);
+        const zs = triangle.map((p) => p.z);
+        const col0 = Math.max(Math.floor(Math.min(...xs)), 0);
+        const col1 = Math.min(Math.ceil(Math.max(...xs)), this.columns);
+        const row0 = Math.max(Math.floor(Math.min(...zs)), 0);
+        const row1 = Math.min(Math.ceil(Math.max(...zs)), this.rows);
+        const pieces: Point2[][] = [];
+        for (let row = row0; row < row1; row++) {
+            for (let col = col0; col < col1; col++) {
+                // north-west half (x + z ≤ 1 within the cell) and south-east half, matching the terrain indices
+                const nw = clip(triangle, [(p) => p.x - col, (p) => p.z - row, (p) => col + row + 1 - p.x - p.z]);
+                const se = clip(triangle, [(p) => col + 1 - p.x, (p) => row + 1 - p.z, (p) => p.x + p.z - col - row - 1]);
+                if (nw.length >= 3) pieces.push(nw);
+                if (se.length >= 3) pieces.push(se);
+            }
+        }
+        return pieces;
+    }
+}
+
+/** Sutherland–Hodgman clipping of a convex polygon against half-planes `f(p) ≥ 0` (f linear). */
+function clip(polygon: readonly Point2[], halfPlanes: readonly ((p: Point2) => number)[]): Point2[] {
+    let result = polygon.slice();
+    for (const f of halfPlanes) {
+        const input = result;
+        result = [];
+        for (let i = 0; i < input.length; i++) {
+            const a = input[i]!;
+            const b = input[(i + 1) % input.length]!;
+            const fa = f(a);
+            const fb = f(b);
+            if (fa >= 0) result.push(a);
+            if (fa >= 0 !== fb >= 0) {
+                const t = fa / (fa - fb);
+                result.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+            }
+        }
+        if (result.length < 3) return [];
+    }
+    return result;
+}
+
+class TriangleBuilder {
+    private readonly positions: number[] = [];
+    private readonly colors: number[] = [];
+
+    addTriangle(
+        a: { x: number; y: number; z: number },
+        b: { x: number; y: number; z: number },
+        c: { x: number; y: number; z: number },
+        color: HexColor
+    ): void {
+        const rgb = hexToRgb(color);
+        // counter-clockwise when viewed from above (+y), like the terrain
+        const cross = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+        const [p, q] = cross > 0 ? [c, b] : [b, c];
+        this.positions.push(a.x, a.y, a.z, p.x, p.y, p.z, q.x, q.y, q.z);
+        this.colors.push(...rgb, ...rgb, ...rgb);
+    }
+
+    build(opacity: number): PisteSurface {
+        return { positions: Float32Array.from(this.positions), colors: Float32Array.from(this.colors), opacity };
+    }
+}

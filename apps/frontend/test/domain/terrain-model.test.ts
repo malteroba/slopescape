@@ -61,6 +61,11 @@ describe('buildTerrainModel', () => {
         expect(u1).toBeCloseTo(5 / 6);
         expect(v1).toBeCloseTo(1 / 4);
     });
+
+    it('places the origin of the local frame at the bbox centre', () => {
+        expect(model.origin.lon).toBeCloseTo(9.885);
+        expect(model.origin.lat).toBeCloseTo(47.3075);
+    });
 });
 
 describe('terrainHeightAt', () => {
@@ -84,6 +89,22 @@ describe('terrainHeightAt', () => {
     it('clamps positions outside the grid to its edge', () => {
         expect(terrainHeightAt(model, min.x - 5000, min.z - 5000)).toBeCloseTo(1000);
         expect(terrainHeightAt(model, max.x + 5000, max.z + 5000)).toBeCloseTo(1500);
+    });
+
+    it('follows the mesh triangles split along the north-east to south-west diagonal', () => {
+        // single cell: nw 0, ne 0, sw 0, se 100
+        const values = Float32Array.from([0, 0, 0, 100]);
+        const cell = buildTerrainModel({ bbox, width: 2, height: 2, values, minElevation: 0, maxElevation: 100 }, new HypsometricPalette());
+        const at = (tx: number, tz: number): number =>
+            terrainHeightAt(
+                cell,
+                cell.bounds.min.x + tx * (cell.bounds.max.x - cell.bounds.min.x),
+                cell.bounds.min.z + tz * (cell.bounds.max.z - cell.bounds.min.z)
+            );
+
+        expect(at(0.5, 0.5)).toBeCloseTo(0);
+        expect(at(0.25, 0.25)).toBeCloseTo(0);
+        expect(at(0.75, 0.75)).toBeCloseTo(50);
     });
 });
 

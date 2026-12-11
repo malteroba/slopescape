@@ -45,13 +45,13 @@ describe('SurfacePainter', () => {
     });
 
     it('loads remote textures and shows terrain and texture attributions', async () => {
-        const deps = setup('aerial-pistes');
+        const deps = setup('aerial');
 
         await deps.painter.paint();
 
-        expect(deps.textures.requests).toEqual([{ bbox, style: 'aerial-pistes', maxSize: 2048 }]);
+        expect(deps.textures.requests).toEqual([{ bbox, style: 'aerial', maxSize: 2048 }]);
         expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: expect.any(Blob) }]);
-        expect(deps.attributions.shown).toEqual([['terrain', 'aerial-pistes attribution']]);
+        expect(deps.attributions.shown).toEqual([['terrain', 'aerial attribution']]);
         expect(deps.status.events).toEqual(['loading:texture', 'hidden']);
     });
 
@@ -87,15 +87,13 @@ describe('SurfacePainter', () => {
         deps.textures.autoResolve = false;
 
         const first = deps.painter.paint();
-        deps.state.textureMode = 'aerial-pistes';
-        const second = deps.painter.paint();
-        deps.textures.pending[1]!.resolve(fakeTexture('aerial-pistes'));
-        await second;
+        deps.state.textureMode = 'slope';
+        await deps.painter.paint();
         deps.textures.pending[0]!.resolve(fakeTexture('aerial'));
         await first;
 
-        expect(deps.renderer.surfaces).toHaveLength(1);
-        expect(deps.attributions.shown).toEqual([['terrain', 'aerial-pistes attribution']]);
+        expect(deps.renderer.surfaces).toEqual([{ kind: 'vertex-colors', colors: expect.any(Float32Array) }]);
+        expect(deps.attributions.shown).toEqual([['terrain']]);
     });
 
     it('ignores failures of superseded requests', async () => {

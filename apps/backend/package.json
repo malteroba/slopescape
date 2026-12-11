@@ -12,6 +12,7 @@
     "import:skidata": "tsx src/import-skidata.ts"
   },
   "dependencies": {
+    "@fastify/compress": "^9.3.1",
     "@fastify/static": "^11.0.0",
     "@slopescape/contracts": "^0.1.0",
     "fastify": "^5.12.8",

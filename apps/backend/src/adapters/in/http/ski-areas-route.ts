@@ -1,9 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@slopescape/contracts';
+import type { SkiAreaSearchResultDto, SkiAreaSummaryDto, SkiFeatureCollectionDto, SkiLineGeometryDto } from '@slopescape/contracts';
+import type { GetSkiAreaFeaturesUseCase, SkiAreaFeaturesResult } from '@/application/usecases/get-ski-area-features-use-case';
 import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import type { SkiArea } from '@/domain/ski-area';
+import { type Polyline, polylineCoordinates } from '@/domain/ski-feature';
 import { RequestValidationError } from './problem-mapper';
 
 const searchQuerySchema = z.object({
@@ -30,12 +32,50 @@ export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
     };
 }
 
+export function toSkiFeatureCollectionDto({ features, attribution }: SkiAreaFeaturesResult): SkiFeatureCollectionDto {
+    return {
+        type: 'FeatureCollection',
+        features: [
+            ...features.lifts.map((lift) => ({
+                type: 'Feature' as const,
+                geometry: toGeometry(lift.lines),
+                properties: {
+                    kind: 'lift' as const,
+                    ...(lift.name && { name: lift.name }),
+                    ...(lift.ref && { ref: lift.ref }),
+                    ...(lift.liftType && { liftType: lift.liftType }),
+                },
+            })),
+            ...features.runs.map((run) => ({
+                type: 'Feature' as const,
+                geometry: toGeometry(run.lines),
+                properties: {
+                    kind: 'run' as const,
+                    ...(run.name && { name: run.name }),
+                    ...(run.ref && { ref: run.ref }),
+                    uses: [...run.uses],
+                    ...(run.difficulty && { difficulty: run.difficulty }),
+                    isArea: run.isArea,
+                },
+            })),
+        ],
+        attribution,
+    };
+}
+
+function toGeometry(lines: readonly Polyline[]): SkiLineGeometryDto {
+    return lines.length === 1
+        ? { type: 'LineString', coordinates: polylineCoordinates(lines[0]!) }
+        : { type: 'MultiLineString', coordinates: lines.map(polylineCoordinates) };
+}
+
 export interface SkiAreaUseCases {
     searchSkiAreas: SearchSkiAreasUseCase;
     getSkiArea: GetSkiAreaUseCase;
+    getSkiAreaFeatures: GetSkiAreaFeaturesUseCase;
 }
 
-export function registerSkiAreasRoute(app: FastifyInstance, { searchSkiAreas, getSkiArea }: SkiAreaUseCases): void {
+export function registerSkiAreasRoute(app: FastifyInstance, { searchSkiAreas, getSkiArea, getSkiAreaFeatures }: SkiAreaUseCases): void {
     app.get('/api/v1/ski-areas', async (request, reply): Promise<SkiAreaSearchResultDto> => {
         const parsed = searchQuerySchema.safeParse(request.query);
         if (!parsed.success) {
@@ -54,5 +94,15 @@ export function registerSkiAreasRoute(app: FastifyInstance, { searchSkiAreas, ge
         const area = getSkiArea.execute(parsed.data.id);
         void reply.header('Cache-Control', CACHE_CONTROL);
         return toSkiAreaSummaryDto(area);
+    });
+
+    app.get('/api/v1/ski-areas/:id/features', async (request, reply): Promise<SkiFeatureCollectionDto> => {
+        const parsed = idParamsSchema.safeParse(request.params);
+        if (!parsed.success) {
+            throw new RequestValidationError(z.prettifyError(parsed.error));
+        }
+        const result = await getSkiAreaFeatures.execute(parsed.data.id);
+        void reply.header('Cache-Control', CACHE_CONTROL);
+        return toSkiFeatureCollectionDto(result);
     });
 }

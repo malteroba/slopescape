@@ -1,0 +1,195 @@
+import shippedStyle from '../../public/rendering-style.json';
+
+/** sRGB colour as `0xRRGGBB`. */
+export type HexColor = number;
+
+export interface RunColors {
+    /** Downhill runs by OSM `piste:difficulty`. */
+    difficulty: Record<string, HexColor>;
+    /** Other runs by OSM `piste:type`, checked in the order of the run's uses. */
+    uses: Record<string, HexColor>;
+    unknown: HexColor;
+}
+
+export interface PisteStyle {
+    /** Fill of runs mapped as areas, 0–1. */
+    areaOpacity: number;
+    /** Fill of the bands around line runs, 0–1; lower than `areaOpacity`, so an estimated width is recognisable. */
+    bandOpacity: number;
+    /** Borders of runs mapped as areas, 0–1. */
+    outlineOpacity: number;
+    /** Borders of runs mapped as areas, in CSS pixels. */
+    outlineWidth: number;
+    /** Runs mapped as lines, 0–1. */
+    centerLineOpacity: number;
+    /** Runs mapped as lines, in CSS pixels. */
+    centerLineWidth: number;
+    /** Width of the band around runs mapped as lines only, in metres; OSM has no reliable width for them. */
+    estimatedWidth: number;
+    /** Height of fills and lines above the terrain in metres. */
+    offset: number;
+    /** A line run counts as part of an area when at least this fraction of it lies inside one; it gets no band. */
+    coveredFraction: number;
+    colors: RunColors;
+}
+
+export interface LiftStyle {
+    color: HexColor;
+    /** CSS pixels. */
+    lineWidth: number;
+    /** Height of aerial lift cables above the ground at their nodes, in metres. */
+    cableHeight: number;
+    /** Height of surface lifts above the ground in metres; keeps them from disappearing in the terrain. */
+    surfaceOffset: number;
+}
+
+export interface TerrainStyle {
+    /** Elevation scale factor (1 = true proportions). */
+    verticalExaggeration: number;
+}
+
+/** Tunable rendering parameters (see `specs/06-rendering.md`, "Rendering Style"). */
+export interface RenderingStyle {
+    terrain: TerrainStyle;
+    pistes: PisteStyle;
+    lifts: LiftStyle;
+}
+
+/** Changes to the default style; colour tables are merged per key. */
+export interface RenderingStyleOverrides {
+    terrain?: Partial<TerrainStyle>;
+    pistes?: Partial<Omit<PisteStyle, 'colors'>> & { colors?: Partial<RunColors> };
+    lifts?: Partial<LiftStyle>;
+}
+
+type Check = (value: number) => boolean;
+const fraction: Check = (v) => v >= 0 && v <= 1;
+const positive: Check = (v) => v > 0;
+const nonNegative: Check = (v) => v >= 0;
+const RANGE: ReadonlyMap<Check, string> = new Map([
+    [fraction, 'a number between 0 and 1'],
+    [positive, 'a number greater than 0'],
+    [nonNegative, 'a number ≥ 0'],
+]);
+
+const TERRAIN_NUMBERS = { verticalExaggeration: positive } satisfies Record<keyof TerrainStyle, Check>;
+const PISTE_NUMBERS = {
+    areaOpacity: fraction,
+    bandOpacity: fraction,
+    outlineOpacity: fraction,
+    outlineWidth: positive,
+    centerLineOpacity: fraction,
+    centerLineWidth: positive,
+    estimatedWidth: nonNegative,
+    offset: nonNegative,
+    coveredFraction: fraction,
+} satisfies Record<Exclude<keyof PisteStyle, 'colors'>, Check>;
+const LIFT_NUMBERS = { lineWidth: positive, cableHeight: nonNegative, surfaceOffset: nonNegative } satisfies Record<
+    Exclude<keyof LiftStyle, 'color'>,
+    Check
+>;
+
+/** Validates a rendering style document (all keys optional); unknown keys are rejected to catch typos. */
+export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
+    const root = section(json, '', ['terrain', 'pistes', 'lifts']);
+    const overrides: RenderingStyleOverrides = {};
+    if (root.terrain !== undefined) {
+        overrides.terrain = numbers(section(root.terrain, 'terrain', Object.keys(TERRAIN_NUMBERS)), 'terrain', TERRAIN_NUMBERS);
+    }
+    if (root.pistes !== undefined) {
+        const pistes = section(root.pistes, 'pistes', [...Object.keys(PISTE_NUMBERS), 'colors']);
+        overrides.pistes = numbers(pistes, 'pistes', PISTE_NUMBERS);
+        if (pistes.colors !== undefined) {
+            const colors = section(pistes.colors, 'pistes.colors', ['difficulty', 'uses', 'unknown']);
+            overrides.pistes.colors = {
+                ...(colors.difficulty !== undefined && { difficulty: colorTable(colors.difficulty, 'pistes.colors.difficulty') }),
+                ...(colors.uses !== undefined && { uses: colorTable(colors.uses, 'pistes.colors.uses') }),
+                ...(colors.unknown !== undefined && { unknown: color(colors.unknown, 'pistes.colors.unknown') }),
+            };
+        }
+    }
+    if (root.lifts !== undefined) {
+        const lifts = section(root.lifts, 'lifts', [...Object.keys(LIFT_NUMBERS), 'color']);
+        overrides.lifts = {
+            ...numbers(lifts, 'lifts', LIFT_NUMBERS),
+            ...(lifts.color !== undefined && { color: color(lifts.color, 'lifts.color') }),
+        };
+    }
+    return overrides;
+}
+
+/** A complete style from a document that sets every key; used for the shipped defaults. */
+export function completeRenderingStyle(overrides: RenderingStyleOverrides): RenderingStyle {
+    const missing = [
+        ...missingKeys('terrain', overrides.terrain, Object.keys(TERRAIN_NUMBERS)),
+        ...missingKeys('pistes', overrides.pistes, Object.keys(PISTE_NUMBERS)),
+        ...missingKeys('pistes.colors', overrides.pistes?.colors, ['difficulty', 'uses', 'unknown']),
+        ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), 'color']),
+    ];
+    if (missing.length > 0) throw new Error(`Rendering style is incomplete, missing ${missing.join(', ')}`);
+    return overrides as RenderingStyle;
+}
+
+/** Defaults: `public/rendering-style.json` as shipped, bundled into the code. */
+export const DEFAULT_RENDERING_STYLE: RenderingStyle = completeRenderingStyle(parseRenderingStyle(shippedStyle));
+
+export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: RenderingStyle = DEFAULT_RENDERING_STYLE): RenderingStyle {
+    const { colors, ...pistes } = overrides.pistes ?? {};
+    return {
+        terrain: { ...base.terrain, ...overrides.terrain },
+        pistes: {
+            ...base.pistes,
+            ...pistes,
+            colors: {
+                difficulty: { ...base.pistes.colors.difficulty, ...colors?.difficulty },
+                uses: { ...base.pistes.colors.uses, ...colors?.uses },
+                unknown: colors?.unknown ?? base.pistes.colors.unknown,
+            },
+        },
+        lifts: { ...base.lifts, ...overrides.lifts },
+    };
+}
+
+function section(value: unknown, path: string, allowed: readonly string[]): Record<string, unknown> {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        throw new Error(`${path || 'rendering style'} must be an object`);
+    }
+    for (const key of Object.keys(value)) {
+        if (!allowed.includes(key)) {
+            throw new Error(`Unknown key "${join(path, key)}"; expected one of ${allowed.join(', ')}`);
+        }
+    }
+    return value as Record<string, unknown>;
+}
+
+function numbers<K extends string>(section: Record<string, unknown>, path: string, checks: Record<K, Check>): Partial<Record<K, number>> {
+    const result: Partial<Record<K, number>> = {};
+    for (const key of Object.keys(checks) as K[]) {
+        const value = section[key];
+        if (value === undefined) continue;
+        const check = checks[key];
+        if (typeof value !== 'number' || !Number.isFinite(value) || !check(value)) {
+            throw new Error(`${join(path, key)} must be ${RANGE.get(check)}`);
+        }
+        result[key] = value;
+    }
+    return result;
+}
+
+function colorTable(value: unknown, path: string): Record<string, HexColor> {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error(`${path} must be an object`);
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, color(entry, join(path, key))]));
+}
+
+function color(value: unknown, path: string): HexColor {
+    if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`${path} must be a colour like "#1f6fd1"`);
+    return parseInt(value.slice(1), 16);
+}
+
+function missingKeys(path: string, section: object | undefined, keys: readonly string[]): string[] {
+    return keys.filter((key) => (section as Record<string, unknown> | undefined)?.[key] === undefined).map((key) => join(path, key));
+}
+
+function join(path: string, key: string): string {
+    return path ? `${path}.${key}` : key;
+}

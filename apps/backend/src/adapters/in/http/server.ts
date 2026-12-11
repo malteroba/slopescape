@@ -1,7 +1,9 @@
+import compress from '@fastify/compress';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { PROBLEM_CONTENT_TYPE } from '@slopescape/contracts';
 import type { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import type { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
+import type { GetSkiAreaFeaturesUseCase } from '@/application/usecases/get-ski-area-features-use-case';
 import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import type { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
@@ -21,6 +23,7 @@ export interface ServerDependencies {
     getTexture: GetTextureUseCase;
     searchSkiAreas: SearchSkiAreasUseCase;
     getSkiArea: GetSkiAreaUseCase;
+    getSkiAreaFeatures: GetSkiAreaFeaturesUseCase;
 }
 
 export interface ServerOptions {
@@ -31,6 +34,7 @@ export interface ServerOptions {
 
 export async function buildServer(deps: ServerDependencies, options: ServerOptions = {}): Promise<FastifyInstance> {
     const app = Fastify(options.fastify);
+    await app.register(compress);
 
     app.setErrorHandler((error, request, reply) => {
         const problem = toProblem(error);

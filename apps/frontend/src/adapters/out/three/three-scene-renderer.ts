@@ -3,19 +3,26 @@ import {
     BufferGeometry,
     Color,
     DirectionalLight,
+    DoubleSide,
     Fog,
     HemisphereLight,
     Mesh,
     MeshStandardMaterial,
+    NotEqualStencilFunc,
     PerspectiveCamera,
+    ReplaceStencilOp,
     SRGBColorSpace,
     Scene,
     Texture,
     WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import type { FeatureScene, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
+import type { PisteSurface } from '@/domain/piste-surfaces';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { type ViewState, terrainDiagonal } from '@/domain/view-state';
 import { KeyboardFlyInput } from './keyboard-fly-input';
@@ -38,12 +45,15 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly sun = new DirectionalLight(0xffffff, 2.5);
     private terrainMeshes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
     private terrainModel: TerrainModel | undefined;
+    private featureLines: LineSegments2[] = [];
+    private pisteSurfaces: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
     private surfaceTexture: Texture<ImageBitmap> | undefined;
     private readonly flyInput = new KeyboardFlyInput(window);
     private lastFrameTime: number | undefined;
 
     constructor(private readonly container: HTMLElement) {
-        this.renderer = new WebGLRenderer({ antialias: true });
+        // the stencil buffer keeps overlapping piste triangles from darkening each other
+        this.renderer = new WebGLRenderer({ antialias: true, stencil: true });
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
         container.appendChild(this.renderer.domElement);
 
@@ -84,7 +94,17 @@ export class ThreeSceneRenderer implements SceneRenderer {
         base.computeVertexNormals();
 
         this.terrainMeshes = [
-            new Mesh(surface, new MeshStandardMaterial({ vertexColors: true, roughness: 1 })),
+            // pushed back in the depth buffer so that the pistes and lifts on the surface stay visible
+            new Mesh(
+                surface,
+                new MeshStandardMaterial({
+                    vertexColors: true,
+                    roughness: 1,
+                    polygonOffset: true,
+                    polygonOffsetFactor: 1,
+                    polygonOffsetUnits: 1,
+                })
+            ),
             new Mesh(base, new MeshStandardMaterial({ color: BASE_COLOR, roughness: 1, flatShading: true })),
         ];
         this.scene.add(...this.terrainMeshes);
@@ -118,6 +138,69 @@ export class ThreeSceneRenderer implements SceneRenderer {
         texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
         texture.needsUpdate = true;
         this.applySurfaceMaterial(mesh, texture);
+    }
+
+    showFeatures({ lines, surfaces }: FeatureScene): void {
+        this.disposeFeatures();
+        surfaces.forEach((surface, i) => this.showPisteSurface(surface, i + 1));
+        const color = new Color();
+        lines.forEach((layer, i) => {
+            if (layer.positions.length === 0) return;
+            const geometry = new LineSegmentsGeometry();
+            geometry.setPositions(layer.positions);
+            geometry.setColors(toLinear(layer.colors, color));
+            const material = new LineMaterial({ linewidth: layer.width, vertexColors: true });
+            if (layer.opacity < 1) {
+                // drawn after the surfaces; joints of overlapping segments are blended only once
+                const ref = surfaces.length + i + 1;
+                Object.assign(material, {
+                    transparent: true,
+                    opacity: layer.opacity,
+                    depthWrite: false,
+                    stencilWrite: true,
+                    stencilRef: ref,
+                    stencilFunc: NotEqualStencilFunc,
+                    stencilZPass: ReplaceStencilOp,
+                });
+            }
+            material.resolution.set(this.container.clientWidth, this.container.clientHeight);
+            const line = new LineSegments2(geometry, material);
+            line.renderOrder = surfaces.length + i + 1;
+            this.featureLines.push(line);
+        });
+        if (this.featureLines.length > 0) this.scene.add(...this.featureLines);
+        this.render();
+    }
+
+    /**
+     * Transparent triangles on the terrain. Every pixel is blended at most once per surface (stencil value `ref`),
+     * so overlapping runs keep their opacity.
+     */
+    private showPisteSurface(surface: PisteSurface, ref: number): void {
+        if (surface.positions.length === 0) return;
+        const geometry = new BufferGeometry();
+        geometry.setAttribute('position', new BufferAttribute(surface.positions, 3));
+        geometry.setAttribute('color', new BufferAttribute(toLinear(surface.colors, new Color()), 3));
+        geometry.computeVertexNormals();
+        const material = new MeshStandardMaterial({
+            vertexColors: true,
+            transparent: true,
+            opacity: surface.opacity,
+            depthWrite: false,
+            roughness: 1,
+            side: DoubleSide,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1,
+            stencilWrite: true,
+            stencilRef: ref,
+            stencilFunc: NotEqualStencilFunc,
+            stencilZPass: ReplaceStencilOp,
+        });
+        const mesh = new Mesh(geometry, material);
+        mesh.renderOrder = ref;
+        this.pisteSurfaces.push(mesh);
+        this.scene.add(mesh);
     }
 
     setView(view: ViewState): void {
@@ -172,7 +255,23 @@ export class ThreeSceneRenderer implements SceneRenderer {
         if (position.y < minY) position.y = minY;
     }
 
+    private disposeFeatures(): void {
+        for (const line of this.featureLines) {
+            this.scene.remove(line);
+            line.geometry.dispose();
+            line.material.dispose();
+        }
+        this.featureLines = [];
+        for (const mesh of this.pisteSurfaces) {
+            this.scene.remove(mesh);
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+        }
+        this.pisteSurfaces = [];
+    }
+
     private disposeTerrain(): void {
+        this.disposeFeatures();
         this.disposeSurfaceTexture();
         for (const mesh of this.terrainMeshes) {
             this.scene.remove(mesh);
@@ -188,6 +287,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.renderer.setSize(clientWidth, clientHeight);
         this.camera.aspect = clientWidth / Math.max(clientHeight, 1);
         this.camera.updateProjectionMatrix();
+        for (const line of this.featureLines) line.material.resolution.set(clientWidth, clientHeight);
         this.render();
     }
 
@@ -195,4 +295,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.clampCameraAboveTerrain();
         this.renderer.render(this.scene, this.camera);
     }
+}
+
+/** Converts sRGB vertex colours to the linear space three expects. */
+function toLinear(srgb: Float32Array, color: Color): Float32Array {
+    const linear = new Float32Array(srgb.length);
+    for (let i = 0; i < srgb.length; i += 3) {
+        color.setRGB(srgb[i]!, srgb[i + 1]!, srgb[i + 2]!, SRGBColorSpace);
+        linear.set([color.r, color.g, color.b], i);
+    }
+    return linear;
 }

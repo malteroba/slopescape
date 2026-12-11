@@ -1,9 +1,11 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
-import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
+import type { FeatureScene, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
+import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
+import type { SkiAreaFeatures } from '@/domain/ski-feature';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { RemoteTextureStyle } from '@/domain/texture-mode';
 import type { ViewState } from '@/domain/view-state';
@@ -40,6 +42,24 @@ export class FakeSceneRenderer implements SceneRenderer {
 
     async setSurface(appearance: SurfaceAppearance): Promise<void> {
         this.surfaces.push(appearance);
+    }
+
+    readonly features: FeatureScene[] = [];
+
+    showFeatures(scene: FeatureScene): void {
+        this.features.push(scene);
+    }
+}
+
+export class FakeSkiFeatureRepository implements SkiFeatureRepository {
+    readonly requests: string[] = [];
+    failWith: Error | undefined;
+    result: SkiAreaFeatures = { features: [], attribution: 'ski data' };
+
+    async load(skiAreaId: string): Promise<SkiAreaFeatures> {
+        this.requests.push(skiAreaId);
+        if (this.failWith) throw this.failWith;
+        return this.result;
     }
 }
 
@@ -103,7 +123,7 @@ export class FakeSkiAreaView {
 
 /** Region loader that records loads and hands out tickets like the real one. */
 export class FakeRegionLoader {
-    readonly loads: { bbox: BBox; current: boolean }[] = [];
+    readonly loads: { bbox: BBox; current: boolean; features?: SkiAreaFeatures }[] = [];
     private generation = 0;
 
     begin(): () => boolean {
@@ -111,7 +131,7 @@ export class FakeRegionLoader {
         return () => generation === this.generation;
     }
 
-    async load(bbox: BBox, isCurrent: () => boolean = this.begin()): Promise<void> {
-        this.loads.push({ bbox, current: isCurrent() });
+    async load(bbox: BBox, isCurrent: () => boolean = this.begin(), features?: Promise<SkiAreaFeatures>): Promise<void> {
+        this.loads.push({ bbox, current: isCurrent(), ...(features && { features: await features }) });
     }
 }

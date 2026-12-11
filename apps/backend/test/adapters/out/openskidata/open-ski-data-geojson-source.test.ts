@@ -22,14 +22,21 @@ const skiAreaLine = (id: string, extra: object = {}): string =>
 const liftLine = (skiAreaId: string): string =>
     JSON.stringify({
         type: 'Feature',
-        properties: { status: 'operating', skiAreas: [{ properties: { id: skiAreaId } }] },
+        properties: { status: 'operating', name: 'Uga', ref: null, liftType: 'chair_lift', skiAreas: [{ properties: { id: skiAreaId } }] },
         geometry: {
             type: 'LineString',
             coordinates: [
-                [9.87, 47.27],
-                [9.89, 47.29],
+                [9.87, 47.27, 1500],
+                [9.89, 47.29, 1900],
             ],
         },
+    });
+
+const runLine = (geometry: object): string =>
+    JSON.stringify({
+        type: 'Feature',
+        properties: { status: 'operating', uses: ['downhill'], difficulty: 'easy', ref: '3', skiAreas: [] },
+        geometry,
     });
 
 const featureCollection = (lines: string[]): string => ['{"type": "FeatureCollection", "features":[', lines.join('\n,\n'), ']}'].join('\n');
@@ -90,7 +97,7 @@ describe('OpenSkiDataGeoJsonSource', () => {
         expect(area?.viewportHint).toEqual({ center: { lon: 9.88, lat: 47.28 }, bearingDeg: 10, widthM: 3000, heightM: 2000 });
     });
 
-    it('flattens lift geometries to points', async () => {
+    it('parses lifts with their line', async () => {
         const { fetchFn } = fakeUpstream({ lifts: featureCollection([liftLine('a')]) });
         const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
 
@@ -100,12 +107,43 @@ describe('OpenSkiDataGeoJsonSource', () => {
             {
                 status: 'operating',
                 skiAreaIds: ['a'],
-                points: [
-                    { lon: 9.87, lat: 47.27 },
-                    { lon: 9.89, lat: 47.29 },
+                name: 'Uga',
+                liftType: 'chair_lift',
+                isArea: false,
+                lines: [
+                    [
+                        { lon: 9.87, lat: 47.27 },
+                        { lon: 9.89, lat: 47.29 },
+                    ],
                 ],
             },
         ]);
+    });
+
+    it('turns run geometries into lines and polygon rings into outlines', async () => {
+        const square = [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 0],
+        ];
+        const { fetchFn } = fakeUpstream({
+            runs: featureCollection([
+                runLine({ type: 'MultiLineString', coordinates: [square.slice(0, 2), square.slice(2)] }),
+                runLine({ type: 'MultiPolygon', coordinates: [[square], [square, square]] }),
+                runLine({ type: 'Point', coordinates: [0, 0] }),
+            ]),
+        });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+
+        const [lines, polygons, point] = await collect(source.runs(await source.latestBuild()));
+
+        expect(lines).toMatchObject({ uses: ['downhill'], difficulty: 'easy', ref: '3', isArea: false });
+        expect(lines!.lines).toHaveLength(2);
+        expect(polygons!.isArea).toBe(true);
+        expect(polygons!.lines).toHaveLength(3);
+        expect(polygons!.lines[0]).toHaveLength(4);
+        expect(point!.lines).toEqual([]);
     });
 
     it('downloads each file only once per build', async () => {

@@ -1,4 +1,4 @@
-import { type ElevationGrid, type Vec3, bboxCenter } from './geo';
+import { type ElevationGrid, type GeoPoint, type Vec3, bboxCenter } from './geo';
 import type { HypsometricPalette } from './hypsometric-palette';
 import { LocalProjection } from './local-projection';
 import { type TerrainBase, baseYFor, buildTerrainBase } from './terrain-base';
@@ -17,6 +17,8 @@ export interface TerrainModel {
     /** Texture coordinates of the cell centres: a texture exactly covering the bbox lines up with the samples. */
     uvs: Float32Array;
     verticalExaggeration: number;
+    /** Geographic origin of the local frame (see `LocalProjection`). */
+    origin: GeoPoint;
     /** Surface bounds; the base extends below `bounds.min.y`. */
     bounds: { min: Vec3; max: Vec3 };
     /** Side walls and bottom that turn the surface into a closed solid. */
@@ -25,7 +27,8 @@ export interface TerrainModel {
 
 export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalette, verticalExaggeration = 1): TerrainModel {
     const { width, height, bbox, values } = grid;
-    const projection = new LocalProjection(bboxCenter(bbox));
+    const origin = bboxCenter(bbox);
+    const projection = new LocalProjection(origin);
     const count = width * height;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
@@ -67,10 +70,13 @@ export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalet
     }
 
     const base = buildTerrainBase(width, height, positions, baseYFor(min.y, max.y));
-    return { width, height, positions, indices, colors, uvs, verticalExaggeration, bounds: { min, max }, base };
+    return { width, height, positions, indices, colors, uvs, verticalExaggeration, origin, bounds: { min, max }, base };
 }
 
-/** Bilinearly interpolated surface height (local y) at local (x, z); positions outside the grid are clamped to its edge. */
+/**
+ * Height (local y) of the rendered surface at local (x, z), interpolated within the mesh triangle containing it;
+ * positions outside the grid are clamped to its edge.
+ */
 export function terrainHeightAt(model: TerrainModel, x: number, z: number): number {
     const { width, height, positions, bounds } = model;
     const colF = gridCoordinate(x, bounds.min.x, bounds.max.x, width);
@@ -82,9 +88,13 @@ export function terrainHeightAt(model: TerrainModel, x: number, z: number): numb
     const tx = colF - col0;
     const tz = rowF - row0;
     const y = (row: number, col: number): number => positions[(row * width + col) * 3 + 1]!;
-    const north = y(row0, col0) * (1 - tx) + y(row0, col1) * tx;
-    const south = y(row1, col0) * (1 - tx) + y(row1, col1) * tx;
-    return north * (1 - tz) + south * tz;
+    // cells are split along the NE–SW diagonal, matching `indices`
+    const nw = y(row0, col0);
+    const ne = y(row0, col1);
+    const sw = y(row1, col0);
+    const se = y(row1, col1);
+    if (tx + tz <= 1) return nw + tx * (ne - nw) + tz * (sw - nw);
+    return se + (1 - tx) * (sw - se) + (1 - tz) * (ne - se);
 }
 
 function gridCoordinate(value: number, min: number, max: number, size: number): number {

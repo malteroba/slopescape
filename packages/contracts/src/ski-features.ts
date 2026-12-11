@@ -1,0 +1,40 @@
+/** `[lon, lat]` in WGS84 degrees. */
+export type LonLatDto = [number, number];
+
+export type SkiLineGeometryDto = { type: 'LineString'; coordinates: LonLatDto[] } | { type: 'MultiLineString'; coordinates: LonLatDto[][] };
+
+export interface LiftPropertiesDto {
+    kind: 'lift';
+    name?: string;
+    ref?: string;
+    /** OpenSkiData lift type, e.g. `chair_lift`, `gondola`, `t-bar`. */
+    liftType?: string;
+}
+
+export interface RunPropertiesDto {
+    kind: 'run';
+    name?: string;
+    ref?: string;
+    /** OpenSkiData run uses, e.g. `downhill`, `nordic`, `sled`. */
+    uses: string[];
+    /** OpenSkiData difficulty, e.g. `easy`, `intermediate`, `advanced`. */
+    difficulty?: string;
+    /** Mapped as an area; the geometry holds its outlines. */
+    isArea: boolean;
+}
+
+export interface SkiFeatureDto<P> {
+    type: 'Feature';
+    geometry: SkiLineGeometryDto;
+    properties: P;
+}
+
+export type LiftFeatureDto = SkiFeatureDto<LiftPropertiesDto>;
+export type RunFeatureDto = SkiFeatureDto<RunPropertiesDto>;
+
+/** Response of `GET /api/v1/ski-areas/{id}/features`: operating lifts and runs as GeoJSON. */
+export interface SkiFeatureCollectionDto {
+    type: 'FeatureCollection';
+    features: (LiftFeatureDto | RunFeatureDto)[];
+    attribution: string;
+}

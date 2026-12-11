@@ -5,11 +5,27 @@ import { createGunzip, createGzip } from 'node:zlib';
 import type { z } from 'zod';
 import { type FetchFn, type RetryOptions, fetchWithRetry } from '@/adapters/out/http/retrying-fetch';
 import type { BlobCache } from '@/application/ports/blob-cache';
-import type { SkiDataBuild, SkiDataSource, UpstreamPlace, UpstreamSkiArea, UpstreamSkiFeature } from '@/application/ports/ski-data-source';
+import type {
+    SkiDataBuild,
+    SkiDataSource,
+    UpstreamLift,
+    UpstreamPlace,
+    UpstreamRun,
+    UpstreamSkiArea,
+    UpstreamSkiFeature,
+} from '@/application/ports/ski-data-source';
 import type { GeoPoint } from '@/domain/bounding-box';
 import { ExtentBuilder } from '@/domain/geo-extent';
 import type { geometrySchema } from './open-ski-data-schemas';
-import { type SkiAreaFeature, type SkiFeature, metadataSchema, skiAreaFeatureSchema, skiFeatureSchema } from './open-ski-data-schemas';
+import {
+    type LiftFeature,
+    type RunFeature,
+    type SkiAreaFeature,
+    liftFeatureSchema,
+    metadataSchema,
+    runFeatureSchema,
+    skiAreaFeatureSchema,
+} from './open-ski-data-schemas';
 
 type FileName = 'ski_areas' | 'lifts' | 'runs';
 
@@ -63,17 +79,15 @@ export class OpenSkiDataGeoJsonSource implements SkiDataSource {
         }
     }
 
-    lifts(build: SkiDataBuild): AsyncIterable<UpstreamSkiFeature> {
-        return this.skiFeatures('lifts', build);
+    async *lifts(build: SkiDataBuild): AsyncIterable<UpstreamLift> {
+        for await (const feature of this.features('lifts', build, liftFeatureSchema)) {
+            yield toLift(feature);
+        }
     }
 
-    runs(build: SkiDataBuild): AsyncIterable<UpstreamSkiFeature> {
-        return this.skiFeatures('runs', build);
-    }
-
-    private async *skiFeatures(file: FileName, build: SkiDataBuild): AsyncIterable<UpstreamSkiFeature> {
-        for await (const feature of this.features(file, build, skiFeatureSchema)) {
-            yield toSkiFeature(feature);
+    async *runs(build: SkiDataBuild): AsyncIterable<UpstreamRun> {
+        for await (const feature of this.features('runs', build, runFeatureSchema)) {
+            yield toRun(feature);
         }
     }
 
@@ -178,12 +192,36 @@ function toSkiArea({ properties: p, geometry }: SkiAreaFeature): UpstreamSkiArea
     };
 }
 
-function toSkiFeature({ properties: p, geometry }: SkiFeature): UpstreamSkiFeature {
+function toLift(feature: LiftFeature): UpstreamLift {
+    const liftType = feature.properties.liftType;
+    return { ...toSkiFeature(feature), ...(liftType && { liftType }) };
+}
+
+function toRun(feature: RunFeature): UpstreamRun {
+    const { uses, difficulty } = feature.properties;
+    return { ...toSkiFeature(feature), uses: uses ?? [], ...(difficulty && { difficulty }) };
+}
+
+function toSkiFeature({ properties: p, geometry }: LiftFeature | RunFeature): UpstreamSkiFeature {
+    const isArea = geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon';
     return {
         ...(p.status && { status: p.status }),
         skiAreaIds: (p.skiAreas ?? []).map((a) => a.properties.id),
-        points: [...geometryPoints(geometry)],
+        ...(p.name && { name: p.name }),
+        ...(p.ref && { ref: p.ref }),
+        lines: geometry ? geometryLines(geometry.coordinates) : [],
+        isArea,
     };
+}
+
+/** Lines (≥ 2 points) of any (multi) line or polygon geometry; point geometries yield none. */
+function geometryLines(coordinates: unknown): GeoPoint[][] {
+    if (!Array.isArray(coordinates) || typeof coordinates[0] === 'number') return [];
+    if (Array.isArray(coordinates[0]) && typeof coordinates[0][0] === 'number') {
+        const line = [...positions(coordinates)];
+        return line.length > 1 ? [line] : [];
+    }
+    return coordinates.flatMap(geometryLines);
 }
 
 function* geometryPoints(geometry: z.infer<typeof geometrySchema>): Iterable<GeoPoint> {
