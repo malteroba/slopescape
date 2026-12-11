@@ -38,8 +38,17 @@ export interface LiftStyle {
     color: HexColor;
     /** CSS pixels. */
     lineWidth: number;
-    /** Height of aerial lift cables above the ground at their nodes, in metres. */
+    /** Height of aerial lift cables above the ground at the stations, in metres. */
     cableHeight: number;
+    /** Minimum distance between an aerial lift cable and the ground, in metres; pylons are raised to keep it. */
+    cableClearance: number;
+    /** Height range of aerial lift pylons in metres; OSM has no pylon heights, they follow from `cableClearance`. */
+    pylonMinHeight: number;
+    pylonMaxHeight: number;
+    /** Edge length of the square pylon masts and thickness of their crossbars, in metres. */
+    pylonWidth: number;
+    /** Distance between the two cables of an aerial lift, in metres; the crossbars are 10 % longer. */
+    cableSpacing: number;
     /** Height of surface lifts above the ground in metres; keeps them from disappearing in the terrain. */
     surfaceOffset: number;
 }
@@ -114,10 +123,16 @@ const PISTE_NUMBERS = {
     offset: nonNegative,
     coveredFraction: fraction,
 } satisfies Record<Exclude<keyof PisteStyle, 'colors'>, Check>;
-const LIFT_NUMBERS = { lineWidth: positive, cableHeight: nonNegative, surfaceOffset: nonNegative } satisfies Record<
-    Exclude<keyof LiftStyle, 'color'>,
-    Check
->;
+const LIFT_NUMBERS = {
+    lineWidth: positive,
+    cableHeight: nonNegative,
+    cableClearance: nonNegative,
+    pylonMinHeight: positive,
+    pylonMaxHeight: positive,
+    pylonWidth: positive,
+    cableSpacing: positive,
+    surfaceOffset: nonNegative,
+} satisfies Record<Exclude<keyof LiftStyle, 'color'>, Check>;
 const BUILDING_NUMBERS = { levelHeight: positive } satisfies Record<
     Exclude<keyof BuildingStyle, 'liftStation' | 'colors' | 'defaultHeights'>,
     Check

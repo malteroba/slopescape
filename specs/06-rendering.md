@@ -97,8 +97,16 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 
 - Feature coordinates are projected with `LocalProjection`; `y = terrainHeightAt(model, x, z) + offset`.
 - Lines are densified (e.g. every ≤ 15 m) before draping so they follow the terrain.
-- Lifts (cables) are NOT draped: straight segments between stations/pylons at station
-  height + cable offset.
+- Aerial lifts are NOT draped (`buildLifts`): two parallel straight cables (one per direction,
+  `cableSpacing` apart) between the nodes of the OpenSkiData line. The stations hang the cables
+  `cableHeight` above the ground; every inner node counts as a pylon (heuristic: OSM pylon nodes
+  are practically the inner nodes of the lift way, and OSM has no pylon heights).
+- Pylon heights (`cableProfile`): pylons start at `pylonMinHeight` and are raised until the
+  straight cable keeps `cableClearance` above the ground along every span, capped at
+  `pylonMaxHeight`. The profile is computed on the whole line before clipping to the terrain.
+- Pylons are solid boxes in the layer's `solids`: a square mast (`pylonWidth`) from just below
+  the ground up to the cable, and a crossbar across the lift (bisector of the adjacent spans)
+  10 % longer than `cableSpacing`. Surface lifts stay single lines draped at `surfaceOffset`.
 
 ## Pistes (M4)
 
@@ -174,7 +182,8 @@ true/false), `pistes` (`areaOpacity`,
 `bandOpacity`, `outlineOpacity`, `outlineWidth` px, `centerLineOpacity`, `centerLineWidth` px,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
-`cableHeight` m, `surfaceOffset` m) and `buildings` (`levelHeight` m, `liftStation.length` /
+`cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
+`cableSpacing` m, `surfaceOffset` m) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`).
 

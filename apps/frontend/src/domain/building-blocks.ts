@@ -1,10 +1,9 @@
-import earcut from 'earcut';
 import type { Building } from './building';
 import type { Point2 } from './feature-layers';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
-import { type BuildingStyle, DEFAULT_RENDERING_STYLE, type HexColor } from './rendering-style';
-import { hexToRgb } from './ski-feature-style';
+import { type BuildingStyle, DEFAULT_RENDERING_STYLE } from './rendering-style';
+import { SolidBuilder } from './solid-builder';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Blocks reach this far below the lowest ground point so that they do not float on slopes. */
@@ -74,54 +73,4 @@ function footprintOf(building: Building, projection: LocalProjection, style: Bui
 function inside(p: Point2, model: TerrainModel): boolean {
     const { min, max } = model.bounds;
     return p.x >= min.x && p.x <= max.x && p.z >= min.z && p.z <= max.z;
-}
-
-/**
- * Twice the signed area in the x/z plane; negative when the ring runs counter-clockwise seen from above
- * (+y looking down, x east, z south).
- */
-function signedArea(ring: readonly Point2[]): number {
-    let sum = 0;
-    for (let i = 0; i < ring.length; i++) {
-        const a = ring[i]!;
-        const b = ring[(i + 1) % ring.length]!;
-        sum += a.x * b.z - b.x * a.z;
-    }
-    return sum;
-}
-
-class SolidBuilder {
-    private readonly positions: number[] = [];
-    private readonly colors: number[] = [];
-
-    /** Walls and a flat roof; the ring may run either way round and must not be closed. */
-    addPrism(footprint: readonly Point2[], bottom: number, top: number, color: HexColor): void {
-        const area = signedArea(footprint);
-        if (area === 0) return;
-        const ring = area > 0 ? [...footprint].reverse() : footprint;
-        const rgb = hexToRgb(color);
-        const triangles = earcut(ring.flatMap((p) => [p.x, p.z]));
-        for (let i = 0; i < triangles.length; i += 3) {
-            const a = ring[triangles[i]!]!;
-            let [b, c] = [ring[triangles[i + 1]!]!, ring[triangles[i + 2]!]!];
-            // earcut does not guarantee the winding; the roof must face up
-            if (signedArea([a, b, c]) > 0) [b, c] = [c, b];
-            this.addTriangle([a.x, top, a.z], [b.x, top, b.z], [c.x, top, c.z], rgb);
-        }
-        for (let i = 0; i < ring.length; i++) {
-            const a = ring[i]!;
-            const b = ring[(i + 1) % ring.length]!;
-            this.addTriangle([a.x, bottom, a.z], [b.x, bottom, b.z], [b.x, top, b.z], rgb);
-            this.addTriangle([a.x, bottom, a.z], [b.x, top, b.z], [a.x, top, a.z], rgb);
-        }
-    }
-
-    build(): SolidMesh {
-        return { positions: Float32Array.from(this.positions), colors: Float32Array.from(this.colors) };
-    }
-
-    private addTriangle(a: number[], b: number[], c: number[], rgb: number[]): void {
-        this.positions.push(...a, ...b, ...c);
-        this.colors.push(...rgb, ...rgb, ...rgb);
-    }
 }

@@ -1,8 +1,11 @@
+import { cableProfile } from './cable-profile';
 import type { Vec3 } from './geo';
+import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
 import { DEFAULT_RENDERING_STYLE, type LiftStyle } from './rendering-style';
 import { type SkiFeature, type SkiLift, type SkiLine, isAerialLift } from './ski-feature';
 import { type HexColor, hexToRgb } from './ski-feature-style';
+import { SolidBuilder } from './solid-builder';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Line segments of one width and opacity, ready for the renderer. */
@@ -19,6 +22,10 @@ export interface FeatureLayer {
 
 /** Draped lines are sampled several times per grid cell so they follow the surface. */
 const SAMPLES_PER_CELL = 3;
+/** Pylons reach this far below the ground so that they do not float on slopes. */
+const PYLON_FOUNDATION_M = 1;
+/** Crossbars are this much longer than the distance between the two cables. */
+const CROSSBAR_OVERHANG = 1.1;
 
 /** Point in the x/z plane of the local frame. */
 export interface Point2 {
@@ -26,45 +33,108 @@ export interface Point2 {
     z: number;
 }
 
+/** Lift lines and the pylons of aerial lifts. */
+export interface LiftGeometry {
+    lines: FeatureLayer;
+    pylons: SolidMesh;
+}
+
 /**
- * Turns lifts into line segments on the terrain (FR-FEAT-002): surface lifts follow the surface, aerial lifts
- * span straight cables between their nodes, with a pylon at each node. Parts outside the terrain are cut off.
- * Runs are built separately (see `buildPistes`).
+ * Turns lifts into geometry on the terrain (FR-FEAT-002): surface lifts follow the surface, aerial lifts span
+ * two parallel straight cables, one per direction of travel, between their nodes. Every inner node of an aerial lift
+ * is taken as a pylon, a mast with a crossbar carrying both cables, whose height follows from `cableProfile`. Parts
+ * outside the terrain are cut off. Runs are built separately (see `buildPistes`).
  */
-export function buildFeatureLayers(
+export function buildLifts(
     features: readonly SkiFeature[],
     model: TerrainModel,
     style: LiftStyle = DEFAULT_RENDERING_STYLE.lifts
-): FeatureLayer[] {
-    const { color, surfaceOffset, cableHeight } = style;
+): LiftGeometry {
+    const { color, surfaceOffset } = style;
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
     const groundY = (p: Point2): number => terrainHeightAt(model, p.x, p.z);
     const lifts = new SegmentBuilder(style.lineWidth);
+    const pylons = new SolidBuilder();
 
     for (const lift of features.filter((feature): feature is SkiLift => feature.kind === 'lift')) {
         const aerial = isAerialLift(lift);
         for (const line of lift.lines) {
-            for (const piece of clipToBounds(project(line, projection), model.bounds)) {
-                if (aerial) {
-                    addCable(lifts, piece, color, groundY, cableHeight);
-                } else {
-                    lifts.addPolyline(
-                        densify(piece, spacing).map((p) => ({ x: p.x, y: groundY(p) + surfaceOffset, z: p.z })),
-                        color
-                    );
-                }
+            const points = project(line, projection);
+            if (aerial) {
+                addCable(lifts, pylons, points, model, style, spacing);
+                continue;
+            }
+            for (const piece of clipToBounds(points, model.bounds)) {
+                lifts.addPolyline(
+                    densify(piece, spacing).map((p) => ({ x: p.x, y: groundY(p) + surfaceOffset, z: p.z })),
+                    color
+                );
             }
         }
     }
-    return [lifts.build()];
+    return { lines: lifts.build(), pylons: pylons.build() };
 }
 
-function addCable(builder: SegmentBuilder, piece: Point2[], color: HexColor, groundY: (p: Point2) => number, cableHeight: number): void {
-    const cable = piece.map((p) => ({ x: p.x, y: groundY(p) + cableHeight, z: p.z }));
-    builder.addPolyline(cable, color);
-    for (const top of cable) builder.addSegment({ ...top, y: top.y - cableHeight }, top, color);
+/** The cable is profiled on the whole line, so that cutting the terrain does not change the pylons inside. */
+function addCable(
+    lines: SegmentBuilder,
+    pylons: SolidBuilder,
+    points: Point2[],
+    model: TerrainModel,
+    style: LiftStyle,
+    spacing: number
+): void {
+    if (points.length < 2) return;
+    const groundY = (p: Point2): number => terrainHeightAt(model, p.x, p.z);
+    const tops = cableProfile(points, groundY, {
+        stationHeight: style.cableHeight,
+        minPylonHeight: style.pylonMinHeight,
+        maxPylonHeight: style.pylonMaxHeight,
+        clearance: style.cableClearance,
+        spacing,
+    });
+    const last = points.length - 1;
+    const directions = points.map((p, i) =>
+        i === 0 ? bisector(p, p, points[1]!) : i === last ? bisector(points[i - 1]!, p, p) : bisector(points[i - 1]!, p, points[i + 1]!)
+    );
+    // one cable per direction of travel, half the spacing to either side of the line
+    for (const side of [-0.5, 0.5]) {
+        const offset = side * style.cableSpacing;
+        const cable = points.map((p, i) => ({
+            x: p.x - directions[i]!.z * offset,
+            y: tops[i]!,
+            z: p.z + directions[i]!.x * offset,
+        }));
+        for (const piece of clipPolyline(cable, model.bounds, lerp3)) lines.addPolyline(piece, style.color);
+    }
+
+    const { min, max } = model.bounds;
+    for (let i = 1; i < last; i++) {
+        const p = points[i]!;
+        if (p.x < min.x || p.x > max.x || p.z < min.z || p.z > max.z) continue;
+        const along = directions[i]!;
+        const top = tops[i]!;
+        const width = style.pylonWidth;
+        pylons.addBox(p, along, width, width, groundY(p) - PYLON_FOUNDATION_M, top, style.color);
+        pylons.addBox(p, along, width, style.cableSpacing * CROSSBAR_OVERHANG, top - width, top, style.color);
+    }
 }
+
+/** Unit vector halfway between the directions of the spans before and after `p`. */
+function bisector(before: Point2, p: Point2, after: Point2): Point2 {
+    const unit = (a: Point2, b: Point2): Point2 => {
+        const length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        return { x: (b.x - a.x) / length, z: (b.z - a.z) / length };
+    };
+    const [u, v] = [unit(before, p), unit(p, after)];
+    const sum = { x: u.x + v.x, z: u.z + v.z };
+    const length = Math.hypot(sum.x, sum.z);
+    return length > 1e-9 ? { x: sum.x / length, z: sum.z / length } : u;
+}
+
+const lerp2 = (a: Point2, b: Point2, t: number): Point2 => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => ({ ...lerp2(a, b, t), y: a.y + (b.y - a.y) * t });
 
 export function project(line: SkiLine, projection: LocalProjection): Point2[] {
     return line.map((point) => {
@@ -98,26 +168,34 @@ export function densify(points: readonly Point2[], spacing: number): Point2[] {
 
 /** Splits a polyline into the pieces inside the x/z rectangle of `bounds` (Liang–Barsky per segment). */
 export function clipToBounds(points: readonly Point2[], bounds: { min: Vec3; max: Vec3 }): Point2[][] {
-    const pieces: Point2[][] = [];
-    let current: Point2[] | undefined;
+    return clipPolyline(points, bounds, lerp2);
+}
+
+function clipPolyline<T extends Point2>(points: readonly T[], bounds: { min: Vec3; max: Vec3 }, lerp: (a: T, b: T, t: number) => T): T[][] {
+    const pieces: T[][] = [];
+    let current: T[] | undefined;
     for (let i = 1; i < points.length; i++) {
-        const clipped = clipSegment(points[i - 1]!, points[i]!, bounds);
+        const a = points[i - 1]!;
+        const b = points[i]!;
+        const clipped = clipSegment(a, b, bounds);
         if (!clipped) {
             current = undefined;
             continue;
         }
-        const [start, end, endsInside] = clipped;
+        const [t0, t1] = clipped;
+        const [start, end] = [lerp(a, b, t0), lerp(a, b, t1)];
         if (!current) {
             current = [start];
             pieces.push(current);
         }
         current.push(end);
-        if (!endsInside) current = undefined;
+        if (t1 !== 1) current = undefined;
     }
     return pieces;
 }
 
-function clipSegment(a: Point2, b: Point2, { min, max }: { min: Vec3; max: Vec3 }): [Point2, Point2, boolean] | undefined {
+/** Parameters of the part of the segment inside the bounds, if any. */
+function clipSegment(a: Point2, b: Point2, { min, max }: { min: Vec3; max: Vec3 }): [number, number] | undefined {
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     let t0 = 0;
@@ -138,8 +216,7 @@ function clipSegment(a: Point2, b: Point2, { min, max }: { min: Vec3; max: Vec3 
         else t1 = Math.min(t1, t);
         if (t0 > t1) return undefined;
     }
-    const at = (t: number): Point2 => ({ x: a.x + dx * t, z: a.z + dz * t });
-    return [at(t0), at(t1), t1 === 1];
+    return [t0, t1];
 }
 
 export class SegmentBuilder {

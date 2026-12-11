@@ -1,6 +1,6 @@
 import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
-import { buildFeatureLayers } from '@/domain/feature-layers';
+import { buildLifts } from '@/domain/feature-layers';
 import { layerGeometry } from '@/domain/layer-geometry';
 import { buildPistes } from '@/domain/piste-surfaces';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
@@ -21,9 +21,11 @@ export class SkiFeatureLayer implements MapLayer {
             attribution,
             build: (model) => {
                 const pistes = buildPistes(features, model, this.style.pistes);
+                const lifts = buildLifts(features, model, this.style.lifts);
                 return layerGeometry({
-                    lines: [pistes.outlines, pistes.centerLines, ...buildFeatureLayers(features, model, this.style.lifts)],
+                    lines: [pistes.outlines, pistes.centerLines, lifts.lines],
                     surfaces: pistes.surfaces,
+                    solids: [lifts.pylons],
                 });
             },
         }));

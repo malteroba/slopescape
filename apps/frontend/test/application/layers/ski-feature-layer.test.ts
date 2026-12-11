@@ -17,7 +17,7 @@ const grid: ElevationGrid = {
 const model = buildTerrainModel(grid, new HypsometricPalette());
 
 describe('SkiFeatureLayer', () => {
-    it('loads the lifts and runs of the ski area and builds them as lines and surfaces', async () => {
+    it('loads the lifts and runs of the ski area and builds them as lines, surfaces and pylons', async () => {
         const repository = new FakeSkiFeatureRepository();
         repository.result = {
             attribution: 'ski data',
@@ -40,6 +40,7 @@ describe('SkiFeatureLayer', () => {
                     lines: [
                         [
                             { lon: 9.86, lat: 47.31 },
+                            { lon: 9.87, lat: 47.32 },
                             { lon: 9.88, lat: 47.33 },
                         ],
                     ],
@@ -54,7 +55,8 @@ describe('SkiFeatureLayer', () => {
         expect(loaded.attribution).toBe('ski data');
         expect(lines.filter((layer) => layer.positions.length > 0)).toHaveLength(2);
         expect(surfaces.some((surface) => surface.positions.length > 0)).toBe(true);
-        expect(solids).toEqual([]);
+        expect(solids).toHaveLength(1);
+        expect(solids[0]!.positions.length).toBeGreaterThan(0);
     });
 
     it('has nothing to show for regions without a ski area', () => {

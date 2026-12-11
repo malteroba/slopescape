@@ -122,22 +122,35 @@ Linux), catalog import into the volume, `?skiArea=` deep link in the browser, he
   `/features` endpoint; OSM + OpenSkiData attribution.
 - 3D lift lines with stations and labels; pistes as vector geometry with real (areas) or
   estimated width, coloured by difficulty, in every texture mode (ADR-0010); hut markers.
-- Layer toggles; click/hover shows feature info.
 - Done: generic map layers (ADR-0011), `GET /api/v1/layers/{layer}` via Overpass, buildings as
   blocks coloured by category (FR-FEAT-004).
+- Done: 3D aerial lifts with two parallel cables and solid pylons (mast + crossbar) at the inner
+  nodes; pylon heights derived from a minimum cable clearance (OSM has no pylon heights).
 
-## M5 – Forests & Trees `planned`
+## M5 – Low-Poly Land Cover & Trees `planned`
 
+The more 3D detail, the better a stylised low-poly look fits instead of satellite or map
+textures. Land cover from OSM replaces the textures as the default look:
+
+- Land cover areas: water (`natural=water`, lakes and reservoirs), forest, scrub, meadow,
+  bare rock, scree, glacier; streams as lines.
 - Forest polygons → tree instances (Poisson-disk sampling inside polygons, density
   configurable, deterministic seed), `InstancedMesh` with 2–3 low-poly tree models.
 - LOD / distance culling for performance.
 - Optional: estimate the width of line runs from the forest gap around them (replaces the
   fixed estimate of ADR-0010).
 
+## M6 – Interactivity `planned`
+
+- Click/hover on lifts and huts shows feature info (lift capacity, duration, heating; hut
+  opening hours, website).
+- 3D markers with labels: peaks (`natural=peak`, `ele`), services (ski rental, ski school,
+  parking, first aid, viewpoints).
+- Layer toggles.
+
 ## Later Ideas
 
-- Further map layers (ADR-0011): 3D markers (peaks, huts with labels), lakes (`natural=water`
-  as surfaces), trees (M5).
+- Further map layers (ADR-0011): roads and hiking paths, power lines, protected areas.
 - Sun position by date/time (shadows), snow coverage styling.
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Export of the model as glTF.

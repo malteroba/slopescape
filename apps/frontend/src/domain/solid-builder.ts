@@ -1,0 +1,70 @@
+import earcut from 'earcut';
+import type { Point2 } from './feature-layers';
+import type { SolidMesh } from './layer-geometry';
+import type { HexColor } from './rendering-style';
+import { hexToRgb } from './ski-feature-style';
+
+/**
+ * Twice the signed area in the x/z plane; negative when the ring runs counter-clockwise seen from above
+ * (+y looking down, x east, z south).
+ */
+function signedArea(ring: readonly Point2[]): number {
+    let sum = 0;
+    for (let i = 0; i < ring.length; i++) {
+        const a = ring[i]!;
+        const b = ring[(i + 1) % ring.length]!;
+        sum += a.x * b.z - b.x * a.z;
+    }
+    return sum;
+}
+
+/** Collects flat-roofed prisms into one opaque mesh. */
+export class SolidBuilder {
+    private readonly positions: number[] = [];
+    private readonly colors: number[] = [];
+
+    /** Walls and a flat roof; the ring may run either way round and must not be closed. */
+    addPrism(footprint: readonly Point2[], bottom: number, top: number, color: HexColor): void {
+        const area = signedArea(footprint);
+        if (area === 0) return;
+        const ring = area > 0 ? [...footprint].reverse() : footprint;
+        const rgb = hexToRgb(color);
+        const triangles = earcut(ring.flatMap((p) => [p.x, p.z]));
+        for (let i = 0; i < triangles.length; i += 3) {
+            const a = ring[triangles[i]!]!;
+            let [b, c] = [ring[triangles[i + 1]!]!, ring[triangles[i + 2]!]!];
+            // earcut does not guarantee the winding; the roof must face up
+            if (signedArea([a, b, c]) > 0) [b, c] = [c, b];
+            this.addTriangle([a.x, top, a.z], [b.x, top, b.z], [c.x, top, c.z], rgb);
+        }
+        for (let i = 0; i < ring.length; i++) {
+            const a = ring[i]!;
+            const b = ring[(i + 1) % ring.length]!;
+            this.addTriangle([a.x, bottom, a.z], [b.x, bottom, b.z], [b.x, top, b.z], rgb);
+            this.addTriangle([a.x, bottom, a.z], [b.x, top, b.z], [a.x, top, a.z], rgb);
+        }
+    }
+
+    /** Box around `center`, `length` along the unit vector `along` and `width` across it. */
+    addBox(center: Point2, along: Point2, length: number, width: number, bottom: number, top: number, color: HexColor): void {
+        const across = { x: -along.z, z: along.x };
+        const l = length / 2;
+        const w = width / 2;
+        const corners = [
+            [l, w],
+            [l, -w],
+            [-l, -w],
+            [-l, w],
+        ].map(([a, c]) => ({ x: center.x + along.x * a! + across.x * c!, z: center.z + along.z * a! + across.z * c! }));
+        this.addPrism(corners, bottom, top, color);
+    }
+
+    build(): SolidMesh {
+        return { positions: Float32Array.from(this.positions), colors: Float32Array.from(this.colors) };
+    }
+
+    private addTriangle(a: number[], b: number[], c: number[], rgb: number[]): void {
+        this.positions.push(...a, ...b, ...c);
+        this.colors.push(...rgb, ...rgb, ...rgb);
+    }
+}

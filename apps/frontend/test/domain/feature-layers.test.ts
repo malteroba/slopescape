@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFeatureLayers, clipToBounds, densify } from '@/domain/feature-layers';
+import { buildLifts, clipToBounds, densify } from '@/domain/feature-layers';
 import type { GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
@@ -91,34 +91,67 @@ describe('clipToBounds', () => {
     });
 });
 
-describe('buildFeatureLayers', () => {
+describe('buildLifts', () => {
     const run: SkiFeature = { kind: 'run', uses: ['downhill'], difficulty: 'easy', isArea: false, lines: [westToEast] };
+    // `westToEast` starts outside the terrain
+    const inside: GeoPoint[] = [
+        { lon: 9.86, lat: 47.3 },
+        { lon: 9.9, lat: 47.3 },
+    ];
+    const style = {
+        ...DEFAULT_RENDERING_STYLE.lifts,
+        cableHeight: 10,
+        pylonMinHeight: 8,
+        pylonMaxHeight: 30,
+        pylonWidth: 1,
+        cableSpacing: 4,
+    };
 
-    it('returns a single lift layer and leaves runs to buildPistes', () => {
-        const layers = buildFeatureLayers([run], model);
+    it('leaves runs to buildPistes', () => {
+        const { lines, pylons } = buildLifts([run], model);
 
-        expect(layers).toHaveLength(1);
-        expect(layers[0]!.positions).toHaveLength(0);
+        expect(lines.positions).toHaveLength(0);
+        expect(pylons.positions).toHaveLength(0);
     });
 
-    it('spans aerial lifts as straight cables with a pylon at every node', () => {
-        const lifts = buildFeatureLayers([{ kind: 'lift', liftType: 'chair_lift', lines: [westToEast] }], model, {
-            ...DEFAULT_RENDERING_STYLE.lifts,
-            cableHeight: 10,
-        })[0]!;
-        const [cableStart, cableEnd, ...pylons] = points(lifts.positions);
+    it('spans aerial lifts as two parallel straight cables between the stations', () => {
+        const { lines, pylons } = buildLifts([{ kind: 'lift', liftType: 'chair_lift', lines: [inside] }], model, style);
+        const cable = points(lines.positions);
+        const centerZ = (cable[0]!.z + cable[2]!.z) / 2;
 
-        expect(pylons).toHaveLength(4);
-        expect(cableStart!.y).toBeCloseTo(terrainHeightAt(model, cableStart!.x, cableStart!.z) + 10, 1);
-        expect(cableEnd!.y).toBeCloseTo(terrainHeightAt(model, cableEnd!.x, cableEnd!.z) + 10, 1);
-        expect(pylons[0]!.y).toBeCloseTo(cableStart!.y - 10, 1);
+        expect(cable).toHaveLength(4);
+        // the lift runs west to east, so the cables lie north and south of it
+        expect(Math.abs(cable[2]!.z - cable[0]!.z)).toBeCloseTo(4, 3);
+        expect(cable[1]!.z).toBeCloseTo(cable[0]!.z, 3);
+        for (const p of cable) expect(p.y).toBeCloseTo(terrainHeightAt(model, p.x, centerZ) + 10, 1);
+        expect(pylons.positions).toHaveLength(0);
+    });
+
+    it('puts a mast with a crossbar carrying both cables at every inner node', () => {
+        const line = [inside[0]!, { lon: 9.88, lat: 47.3 }, inside[1]!];
+        const { lines, pylons } = buildLifts([{ kind: 'lift', liftType: 'chair_lift', lines: [line] }], model, style);
+        const cableAtPylon = points(lines.positions)[1]!;
+        const solid = points(pylons.positions);
+        const top = Math.max(...solid.map((p) => p.y));
+        const xs = solid.map((p) => p.x);
+        const zs = solid.map((p) => p.z);
+        const ground = terrainHeightAt(model, cableAtPylon.x, (Math.max(...zs) + Math.min(...zs)) / 2);
+
+        // two boxes without a bottom: 10 triangles each
+        expect(solid).toHaveLength(2 * 10 * 3);
+        expect(top).toBeCloseTo(cableAtPylon.y, 3);
+        expect(top - ground).toBeGreaterThanOrEqual(8 - 1e-3);
+        expect(Math.min(...solid.map((p) => p.y))).toBeLessThan(ground);
+        // the lift runs west to east, so the crossbar runs north to south, 10 % wider than the cables
+        expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(4.4, 3);
+        expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1, 3);
     });
 
     it('drapes surface lifts on the surface with an offset', () => {
-        const lifts = buildFeatureLayers([{ kind: 'lift', liftType: 't-bar', lines: [westToEast] }], model, {
-            ...DEFAULT_RENDERING_STYLE.lifts,
+        const { lines: lifts } = buildLifts([{ kind: 'lift', liftType: 't-bar', lines: [westToEast] }], model, {
+            ...style,
             surfaceOffset: 2,
-        })[0]!;
+        });
 
         expect(lifts.positions.length).toBeGreaterThan(12);
         for (const p of points(lifts.positions)) expect(p.y).toBeCloseTo(terrainHeightAt(model, p.x, p.z) + 2, 1);
@@ -136,6 +169,8 @@ describe('buildFeatureLayers', () => {
             ],
         };
 
-        expect(buildFeatureLayers([far], model).every((layer) => layer.positions.length === 0)).toBe(true);
+        const { lines, pylons } = buildLifts([far], model);
+        expect(lines.positions).toHaveLength(0);
+        expect(pylons.positions).toHaveLength(0);
     });
 });

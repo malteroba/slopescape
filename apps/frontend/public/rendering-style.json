@@ -47,6 +47,11 @@
     "color": "#2b2b2b",
     "lineWidth": 2.5,
     "cableHeight": 12,
+    "cableClearance": 6,
+    "pylonMinHeight": 8,
+    "pylonMaxHeight": 35,
+    "pylonWidth": 1.2,
+    "cableSpacing": 5,
     "surfaceOffset": 2
   },
   "buildings": {
