@@ -1,6 +1,6 @@
-# SkiMap – Specifications
+# SlopeScape – Specifications
 
-This folder is the single source of truth for **what** SkiMap does and **why**.
+This folder is the single source of truth for **what** SlopeScape does and **why**.
 Code must follow these specs; if code and spec disagree, either fix the code or
 update the spec (and, for architectural changes, add an ADR) in the same change.
 

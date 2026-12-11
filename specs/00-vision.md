@@ -7,7 +7,7 @@ real topography, and they are not interactive.
 
 ## Vision
 
-SkiMap is a web application that renders an interactive **3D model of a real ski
+SlopeScape is a web application that renders an interactive **3D model of a real ski
 area** from **free and open data** only. Users can rotate, zoom and move the
 camera freely. The model gets richer over time: map textures, lifts, pistes,
 forests and huts.

@@ -1,4 +1,4 @@
-import type { SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@skimap/contracts';
+import type { SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@slopescape/contracts';
 import { type FetchFn, problemMessage } from '@/adapters/out/http/http-support';
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
 import type { SkiArea } from '@/domain/ski-area';

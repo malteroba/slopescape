@@ -13,7 +13,7 @@ const configSchema = z.object({
     STATIC_DIR: z.string().min(1).optional(),
     MAX_GRID_SIZE: z.coerce.number().int().min(16).max(4096).default(1024),
     MAX_TEXTURE_SIZE: z.coerce.number().int().min(256).max(8192).default(4096),
-    TILE_USER_AGENT: z.string().min(1).default('SkiMap/0.1 (self-hosted 3D ski area viewer)'),
+    TILE_USER_AGENT: z.string().min(1).default('SlopeScape/0.1 (self-hosted 3D ski area viewer)'),
     OPENSKIDATA_BASE_URL: z.url().default('https://tiles.openskimap.org'),
     SKI_CATALOG_COUNTRIES: z
         .string()

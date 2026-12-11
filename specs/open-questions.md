@@ -8,9 +8,8 @@ Options are documented in [05-data-sources.md §3](05-data-sources.md).
 
 ## Q2 ~~2D map library~~ → resolved (R9, superseded by R11: no 2D map)
 
-## Q3 Hosting target [before public deployment]
-Packaging is decided (single Docker image, R15). Open: where it runs (own server, container
-platform), persistent volume for `/data`, rate limiting.
+## Q3 Public operation [before public deployment]
+Hosting is decided (R16). Open: rate limiting for a public instance.
 Note: distributing the derived OpenSkiData catalog publicly triggers ODbL share-alike.
 
 ## Q4 Missing GLO-30 tiles [later]
@@ -38,3 +37,6 @@ Low-poly instanced meshes vs. billboards/impostors; target tree count.
 | R13 | Ski areas larger than the region limit? | Use the lift extent + margin; if still too large, clip to max area centred on the lift centroid; UI shows "excerpt" hint. |
 | R14 | Source of catalog, lifts and pistes? | OpenSkiData daily import (ADR-0008); Overpass only for huts/forests/peaks. |
 | R15 | Packaging for deployment? | One Docker image; the backend serves the frontend (ADR-0009, [09-deployment.md](09-deployment.md)). |
+| R16 | Hosting? | Own server, Docker Compose (example in README), TLS via existing reverse proxy (Traefik/nginx). |
+| R17 | Code licence? | MIT (`LICENSE`). Data keeps its own licences (ODbL, Copernicus). |
+| R18 | Project name? | **SlopeScape** (working title “SkiMap” collides with the data source Skimap.org). GitHub, npm, `.com`/`.de` were free on 2026-12-11. |

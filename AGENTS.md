@@ -1,14 +1,14 @@
 # AGENTS.md
 
 Instructions for AI coding agents (GitHub Copilot, Claude, Codex, JetBrains AI,
-…) working on SkiMap.
+…) working on SlopeScape.
 
 ## Project
 
-SkiMap is a web app that renders an interactive 3D model of a real ski area from
-free data: Copernicus DEM GLO-30 (elevation) and OpenStreetMap (features, map
-textures). Three.js frontend, Fastify backend, TypeScript everywhere, hexagonal
-architecture in both apps.
+SlopeScape is a web app that renders an interactive 3D model of a real ski area
+from free data: Copernicus DEM GLO-30 (elevation) and OpenStreetMap (features,
+map textures). Three.js frontend, Fastify backend, TypeScript everywhere,
+hexagonal architecture in both apps.
 
 ## Source of Truth: `specs/`
 
@@ -59,7 +59,7 @@ Run from the repository root (npm workspaces):
 | Type check               | `npm run typecheck`                   |
 | Lint                     | `npm run lint`                        |
 | Format                   | `npm run format`                      |
-| Docker image             | `docker build -t skimap .`            |
+| Docker image             | `docker build -t slopescape .`        |
 
 Before finishing a task, run `npm run lint && npm run typecheck && npm test` (or
 the narrowest subset covering your change) and fix failures you caused.
@@ -131,7 +131,7 @@ If a change seems to require breaking these rules, stop and ask.
 - Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/` (public COG,
   range requests).
 - Overpass API (huts, forests, peaks only): respect usage policy (≤ 2 parallel
-  requests, cache, descriptive `User-Agent` `SkiMap/<version> (+repo url)`);
+  requests, cache, descriptive `User-Agent` `SlopeScape/<version> (+repo url)`);
   retry 502/504 with backoff, then mirrors.
 - OpenSkiData (ski-area catalog, lifts, runs): download at most once per day,
   check `metadata.json` first, stream-parse (files up to ~900 MB), validate with

@@ -52,7 +52,7 @@ const forbidden: Case[] = [
     {
         name: 'contracts in domain',
         file: 'apps/frontend/src/domain/probe.ts',
-        importLine: "import { decodeTerrain as x } from '@skimap/contracts';",
+        importLine: "import { decodeTerrain as x } from '@slopescape/contracts';",
     },
     {
         name: 'framework in application',
@@ -90,7 +90,7 @@ const allowed: Case[] = [
     {
         name: 'adapters -> application + contracts',
         file: 'apps/frontend/src/adapters/out/http/probe.ts',
-        importLine: "import { decodeTerrain as x } from '@skimap/contracts';",
+        importLine: "import { decodeTerrain as x } from '@slopescape/contracts';",
     },
     {
         name: 'three.js inside the three adapter',

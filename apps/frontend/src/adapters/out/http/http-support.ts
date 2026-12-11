@@ -1,4 +1,4 @@
-import type { ProblemDto } from '@skimap/contracts';
+import type { ProblemDto } from '@slopescape/contracts';
 import type { BBox } from '@/domain/geo';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;

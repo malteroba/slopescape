@@ -15,7 +15,7 @@ COPY packages packages
 COPY apps apps
 RUN npm run build -w apps/backend -w apps/frontend
 
-# Only the backend's runtime dependencies (@skimap/contracts is bundled into the backend).
+# Only the backend's runtime dependencies (@slopescape/contracts is bundled into the backend).
 FROM node:${NODE_VERSION}-slim AS runtime-deps
 WORKDIR /app
 COPY package.json package-lock.json ./

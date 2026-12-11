@@ -17,7 +17,7 @@ describe('FileSystemBlobCache', () => {
     let cache: FileSystemBlobCache;
 
     beforeEach(async () => {
-        dir = await mkdtemp(join(tmpdir(), 'skimap-cache-'));
+        dir = await mkdtemp(join(tmpdir(), 'slopescape-cache-'));
         time = Date.UTC(2026, 0, 1);
         cache = new FileSystemBlobCache(dir, now);
     });

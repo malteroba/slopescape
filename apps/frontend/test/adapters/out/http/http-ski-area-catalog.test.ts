@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROBLEM_CONTENT_TYPE, type SkiAreaSearchResultDto } from '@skimap/contracts';
+import { PROBLEM_CONTENT_TYPE, type SkiAreaSearchResultDto } from '@slopescape/contracts';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
 import type { FetchFn } from '@/adapters/out/http/http-support';
 

@@ -11,8 +11,8 @@ applyTo: 'apps/backend/**'
   `src/config`, `src/main.ts`.
 - HTTP adapter: validate query params with zod, map to domain value objects,
   call a use case (`execute`), map result to DTO / binary via
-  `@skimap/contracts`. Map domain errors to RFC 9457 problem+json in one central
-  error handler (table in `specs/04-api.md`).
+  `@slopescape/contracts`. Map domain errors to RFC 9457 problem+json in one
+  central error handler (table in `specs/04-api.md`).
 - Copernicus adapter: use `geotiff` `fromUrl` with windowed `readRasters`;
   derive geometry from the GeoTIFF geo-transform; treat 403/404 tiles as ocean
   (0 m) per spec; cache via the `BlobCache` port.

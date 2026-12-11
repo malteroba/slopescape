@@ -10,7 +10,7 @@ import {
     TEXTURE_SOURCES_HEADER,
     decodeAttributionsHeader,
     decodeTerrain,
-} from '@skimap/contracts';
+} from '@slopescape/contracts';
 import { buildServer } from '@/adapters/in/http/server';
 import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
@@ -206,9 +206,9 @@ describe('GET /api/v1/ski-areas/{id}', () => {
 
 describe('static frontend', () => {
     const createFrontendDir = async (): Promise<string> => {
-        const dir = await mkdtemp(path.join(tmpdir(), 'skimap-static-'));
+        const dir = await mkdtemp(path.join(tmpdir(), 'slopescape-static-'));
         await mkdir(path.join(dir, 'assets'));
-        await writeFile(path.join(dir, 'index.html'), '<!doctype html><title>SkiMap</title>');
+        await writeFile(path.join(dir, 'index.html'), '<!doctype html><title>SlopeScape</title>');
         await writeFile(path.join(dir, 'assets', 'index-abc123.js'), 'console.log(1);');
         return dir;
     };

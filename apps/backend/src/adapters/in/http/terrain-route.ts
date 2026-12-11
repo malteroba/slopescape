@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { TERRAIN_CONTENT_TYPE, type TerrainHeaderDto, encodeTerrain } from '@skimap/contracts';
+import { TERRAIN_CONTENT_TYPE, type TerrainHeaderDto, encodeTerrain } from '@slopescape/contracts';
 import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { RequestValidationError } from './problem-mapper';
 import { bboxQuerySchema, toBoundingBox } from './query-schemas';

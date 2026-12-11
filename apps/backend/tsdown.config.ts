@@ -5,5 +5,5 @@ export default defineConfig({
     platform: 'node',
     format: 'esm',
     target: 'node24',
-    deps: { alwaysBundle: ['@skimap/contracts'] },
+    deps: { alwaysBundle: ['@slopescape/contracts'] },
 });

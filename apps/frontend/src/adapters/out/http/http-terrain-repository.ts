@@ -1,4 +1,4 @@
-import { decodeTerrain } from '@skimap/contracts';
+import { decodeTerrain } from '@slopescape/contracts';
 import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { BBox, Terrain } from '@/domain/geo';

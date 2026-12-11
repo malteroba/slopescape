@@ -1,4 +1,4 @@
-import { PROBLEM_TYPE_BASE, type ProblemDto, type ProblemTypeSuffix } from '@skimap/contracts';
+import { PROBLEM_TYPE_BASE, type ProblemDto, type ProblemTypeSuffix } from '@slopescape/contracts';
 import {
     CatalogNotReadyError,
     ElevationDataUnavailableError,

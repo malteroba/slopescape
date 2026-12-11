@@ -23,7 +23,7 @@ GeoTIFF parsing and multi-megabyte tile downloads (see [ADR-0004](adr/0004-serve
 ## Repository Layout (npm workspaces monorepo)
 
 ```
-skimap/
+slopescape/
 ├── AGENTS.md                      # agent instructions (tool-agnostic)
 ├── .github/
 │   ├── copilot-instructions.md

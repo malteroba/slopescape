@@ -114,7 +114,7 @@ const restrictedInCore = {
                         message: 'Domain and application must not depend on frameworks or I/O libraries. Use a port.',
                     },
                     {
-                        regex: '^@skimap/contracts$',
+                        regex: '^@slopescape/contracts$',
                         message: 'Contracts (DTOs) are only allowed in adapters. Map them to domain types there.',
                     },
                 ],

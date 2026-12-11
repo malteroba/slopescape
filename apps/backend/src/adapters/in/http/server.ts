@@ -1,5 +1,5 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
-import { PROBLEM_CONTENT_TYPE } from '@skimap/contracts';
+import { PROBLEM_CONTENT_TYPE } from '@slopescape/contracts';
 import type { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import type { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';

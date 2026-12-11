@@ -3,9 +3,9 @@ export const TEXTURE_STYLES = ['aerial', 'aerial-pistes'] as const;
 export type TextureStyle = (typeof TEXTURE_STYLES)[number];
 
 /** Comma-separated IDs of the tile sources used, base layer first. */
-export const TEXTURE_SOURCES_HEADER = 'x-skimap-texture-sources';
+export const TEXTURE_SOURCES_HEADER = 'x-slopescape-texture-sources';
 /** URI-encoded JSON `string[]` with the attributions of all tile sources used (HTTP headers are Latin-1 only). */
-export const TEXTURE_ATTRIBUTIONS_HEADER = 'x-skimap-attributions';
+export const TEXTURE_ATTRIBUTIONS_HEADER = 'x-slopescape-attributions';
 
 export function encodeAttributionsHeader(attributions: readonly string[]): string {
     return encodeURIComponent(JSON.stringify(attributions));

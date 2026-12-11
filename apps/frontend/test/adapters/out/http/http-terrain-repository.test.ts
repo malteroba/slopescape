@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROBLEM_CONTENT_TYPE, TERRAIN_CONTENT_TYPE, type TerrainHeaderDto, encodeTerrain } from '@skimap/contracts';
+import { PROBLEM_CONTENT_TYPE, TERRAIN_CONTENT_TYPE, type TerrainHeaderDto, encodeTerrain } from '@slopescape/contracts';
 import type { FetchFn } from '@/adapters/out/http/http-support';
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 

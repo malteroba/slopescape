@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { RegionDto } from '@skimap/contracts';
+import type { RegionDto } from '@slopescape/contracts';
 import type { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 
 export function registerRegionsRoute(app: FastifyInstance, getRegions: GetRegionsUseCase): void {

@@ -1,4 +1,4 @@
-export const TERRAIN_CONTENT_TYPE = 'application/vnd.skimap.terrain';
+export const TERRAIN_CONTENT_TYPE = 'application/vnd.slopescape.terrain';
 export const TERRAIN_FORMAT_VERSION = 1;
 
 const MAGIC = 'SKTR';

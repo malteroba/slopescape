@@ -35,7 +35,7 @@ const setup = (respond: () => Promise<Response>, emptyTileColor?: readonly [numb
             ...(emptyTileColor && { emptyTileColor }),
         },
         cache,
-        { userAgent: 'SkiMap-Test/1.0', fetchFn }
+        { userAgent: 'SlopeScape-Test/1.0', fetchFn }
     );
     return { source, requests, cache };
 };
@@ -56,7 +56,7 @@ describe('XyzMapTileSource', () => {
         expect([...image!.data.subarray(0, 4)]).toEqual([10, 20, 30, 255]);
         expect(requests).toHaveLength(1);
         expect(requests[0]!.url).toBe('https://tiles.example/15/11500/17280.png');
-        expect(new Headers(requests[0]!.init?.headers).get('User-Agent')).toBe('SkiMap-Test/1.0');
+        expect(new Headers(requests[0]!.init?.headers).get('User-Agent')).toBe('SlopeScape-Test/1.0');
         expect(cache.puts).toEqual(['map-tiles/test/15/17280/11500']);
     });
 

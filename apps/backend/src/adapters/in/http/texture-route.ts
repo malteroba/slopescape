@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { TEXTURE_ATTRIBUTIONS_HEADER, TEXTURE_SOURCES_HEADER, TEXTURE_STYLES, encodeAttributionsHeader } from '@skimap/contracts';
+import { TEXTURE_ATTRIBUTIONS_HEADER, TEXTURE_SOURCES_HEADER, TEXTURE_STYLES, encodeAttributionsHeader } from '@slopescape/contracts';
 import type { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { RequestValidationError } from './problem-mapper';
 import { bboxQuerySchema, toBoundingBox } from './query-schemas';

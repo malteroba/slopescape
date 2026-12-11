@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@skimap/contracts';
+import type { SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@slopescape/contracts';
 import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import type { SkiArea } from '@/domain/ski-area';

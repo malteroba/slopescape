@@ -1,7 +1,8 @@
 {
-  "name": "@skimap/frontend",
+  "name": "@slopescape/frontend",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +11,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json"
   },
   "dependencies": {
-    "@skimap/contracts": "^0.1.0",
+    "@slopescape/contracts": "^0.1.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json';
-export const PROBLEM_TYPE_BASE = 'https://skimap.local/problems/';
+export const PROBLEM_TYPE_BASE = 'https://slopescape.local/problems/';
 
 export type ProblemTypeSuffix =
     | 'invalid-bbox'

@@ -1,24 +1,35 @@
 # 09 – Deployment
 
-SkiMap ships as **one Docker image** ([ADR-0009](adr/0009-single-docker-image.md)): the Fastify
+SlopeScape ships as **one Docker image** ([ADR-0009](adr/0009-single-docker-image.md)): the Fastify
 backend serves the API under `/api/v1` and the built frontend under `/`.
 
 ## Build and Run
 
 ```sh
-docker build -t skimap .
-docker run -d --name skimap -p 3000:3000 -v skimap-data:/data skimap
+docker build -t slopescape .
+docker run -d --name slopescape -p 3000:3000 -v slopescape-data:/data slopescape
 ```
 
 Open `http://localhost:3000`. The ski-area search answers `503` until the first catalog import has
 finished (≈ 20 s, downloads ≈ 50 MB from OpenSkiData); later starts load the catalog from `/data`.
+
+## Own Server
+
+Target: own server, run with Docker Compose (example service in the root
+[README](../README.md#quick-start)), TLS via an **existing reverse proxy** (Q3 / R16).
+
+- Bind the port to `127.0.0.1` so only the proxy reaches the app.
+- Use a named volume for `/data` (survives `docker compose down`, not `down -v`).
+- Proxy read timeout ≥ 120 s: cold terrain/texture requests can take a while.
+- Set `TILE_USER_AGENT` to something identifying your instance (URL or contact), as the tile
+  usage policies ask for it.
 
 ## Image
 
 | Stage | Content |
 |-------|---------|
 | `build` | `npm ci` + `npm run build` of backend (tsdown) and frontend (Vite) |
-| `runtime-deps` | `npm ci --omit=dev --workspace apps/backend` – backend runtime dependencies only (`@skimap/contracts` is bundled) |
+| `runtime-deps` | `npm ci --omit=dev --workspace apps/backend` – backend runtime dependencies only (`@slopescape/contracts` is bundled) |
 | final (`node:24-slim`) | `dist/main.mjs`, `node_modules/`, frontend in `public/`; runs as user `node`; ≈ 300 MB |
 
 - `VOLUME /data` holds the cache (`CACHE_DIR`): DEM tiles, map tiles, textures, ski-area catalog.
@@ -55,4 +66,4 @@ sets:
   Attributions are shown in the UI.
 - **Usage policies:** tile providers and the Copernicus bucket are requested on cache misses only;
   a public instance should add rate limiting (not implemented yet).
-- **TLS:** terminate HTTPS in front of the container (hosting platform or reverse proxy).
+- **TLS:** terminated by the existing reverse proxy (see above).

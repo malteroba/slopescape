@@ -108,6 +108,8 @@ Verified 2026-12-11: 1, 5, 6 by automated tests; 2, 3, 4 and back/forward in the
 - Backend: `STATIC_DIR` → `@fastify/static` (hashed assets `immutable`, rest `no-cache`),
   graceful shutdown on `SIGTERM`.
 
+- Docker Compose example in the root README for an own server behind an existing reverse proxy.
+
 Verified 2026-12-11: image builds (≈ 300 MB, no dev dependencies), terrain, texture (sharp on
 Linux), catalog import into the volume, `?skiArea=` deep link in the browser, healthcheck
 `healthy`, `docker stop` < 1 s, catalog reloaded from the volume after restart.

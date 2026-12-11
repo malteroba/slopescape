@@ -1,7 +1,8 @@
 {
-  "name": "@skimap/backend",
+  "name": "@slopescape/backend",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
@@ -12,7 +13,7 @@
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
-    "@skimap/contracts": "^0.1.0",
+    "@slopescape/contracts": "^0.1.0",
     "fastify": "^5.12.8",
     "geotiff": "^3.0.5",
     "sharp": "^0.35.6",

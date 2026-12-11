@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROBLEM_CONTENT_TYPE, TEXTURE_ATTRIBUTIONS_HEADER, TEXTURE_SOURCES_HEADER, encodeAttributionsHeader } from '@skimap/contracts';
+import { PROBLEM_CONTENT_TYPE, TEXTURE_ATTRIBUTIONS_HEADER, TEXTURE_SOURCES_HEADER, encodeAttributionsHeader } from '@slopescape/contracts';
 import type { FetchFn } from '@/adapters/out/http/http-support';
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 

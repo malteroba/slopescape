@@ -9,7 +9,7 @@ source for both apps.
 RFC 9457 `application/problem+json`:
 
 ```json
-{ "type": "https://skimap.local/problems/region-too-large", "title": "Region too large",
+{ "type": "https://slopescape.local/problems/region-too-large", "title": "Region too large",
   "status": 422, "detail": "Region area 812 km² exceeds limit of 400 km²." }
 ```
 
@@ -77,7 +77,7 @@ Errors: `400` invalid id (1–100 chars), `404 ski-area-not-found`, `503` catalo
 | `bbox` | `minLon,minLat,maxLon,maxLat` | yes | WGS84 degrees |
 | `maxSize` | int 16–1024 | no | Max samples per axis (default: native resolution capped by `RegionLimits.maxGridSize`) |
 
-Response: `200`, `Content-Type: application/vnd.skimap.terrain`,
+Response: `200`, `Content-Type: application/vnd.slopescape.terrain`,
 `Cache-Control: public, max-age=86400`, optional `ETag`.
 
 ### Binary terrain format v1 (little-endian)
@@ -145,8 +145,8 @@ resolution of the chosen zoom level, scaled down to `maxSize`. Headers:
 
 | Header | Content |
 |--------|---------|
-| `X-SkiMap-Texture-Sources` | Comma-separated source IDs actually used, e.g. `basemap-ortho,opensnowmap` |
-| `X-SkiMap-Attributions` | URI-encoded JSON `string[]` (codec `encodeAttributionsHeader` / `decodeAttributionsHeader`) |
+| `X-SlopeScape-Texture-Sources` | Comma-separated source IDs actually used, e.g. `basemap-ortho,opensnowmap` |
+| `X-SlopeScape-Attributions` | URI-encoded JSON `string[]` (codec `encodeAttributionsHeader` / `decodeAttributionsHeader`) |
 | `Cache-Control` | `public, max-age=86400` |
 
 ## `GET /api/v1/attributions`

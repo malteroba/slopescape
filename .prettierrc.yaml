@@ -19,7 +19,7 @@ plugins:
 importOrder:
   - '^vitest$'
   - '<THIRD_PARTY_MODULES>'
-  - '^@skimap/(.*)$'
+  - '^@slopescape/(.*)$'
   - '^@/(.*)$'
   - '^~/(.*)$'
   - '^[./]'
