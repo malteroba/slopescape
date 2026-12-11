@@ -22,6 +22,10 @@ Run from the repository root:
 All settings are environment variables, parsed and validated in `src/config/`
 (zod).
 
+For local overrides and secrets (e.g. Overpass URLs containing an API key), copy
+`.env.example` to `apps/backend/.env`. The file is gitignored and loaded on
+start if present; variables set in the real environment take precedence.
+
 | Variable                    | Default                                           | Description                                                                                                                                 |
 | --------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PORT`                      | `3000`                                            | HTTP port                                                                                                                                   |

@@ -5,7 +5,7 @@
 .git
 .github
 .idea
-.env
+**/.env
 **/.DS_Store
 specs
 Dockerfile

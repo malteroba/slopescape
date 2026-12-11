@@ -12,7 +12,7 @@ import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-cas
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
-import { loadConfig } from '@/config/config';
+import { loadConfig, loadEnvFileIfExists } from '@/config/config';
 import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
@@ -20,6 +20,8 @@ import { RegionLimits } from '@/domain/region-limits';
 import { TREES_LAYER } from '@/domain/trees';
 import { createSkiData } from '@/ski-data-composition';
 
+// `apps/backend/.env`, from `src/main.ts` and the bundled `dist/main.mjs` alike.
+loadEnvFileIfExists(new URL('../.env', import.meta.url));
 const config = loadConfig();
 const limits = new RegionLimits(config.MAX_REGION_AREA_KM2, config.MAX_GRID_SIZE);
 const cache = new FileSystemBlobCache(config.CACHE_DIR);

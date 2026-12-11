@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { z } from 'zod';
 
 /** European countries (FR-SEARCH-002). */
@@ -38,4 +39,14 @@ export type AppConfig = z.infer<typeof configSchema>;
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
     return configSchema.parse(env);
+}
+
+/**
+ * Loads a local `.env` file (e.g. secrets like keyed Overpass URLs) into `process.env`, if it exists.
+ * Variables already set in the environment take precedence.
+ */
+export function loadEnvFileIfExists(path: URL | string): boolean {
+    if (!existsSync(path)) return false;
+    process.loadEnvFile(path);
+    return true;
 }
