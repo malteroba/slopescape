@@ -15,9 +15,6 @@ Note: distributing the derived OpenSkiData catalog publicly triggers ODbL share-
 ## Q4 Missing GLO-30 tiles [later]
 Fall back to GLO-90 automatically, or fail with an error? (Not relevant for Austria.)
 
-## Q5 Tree rendering fidelity [M5]
-Low-poly instanced meshes vs. billboards/impostors; target tree count.
-
 ## Resolved
 
 | ID | Question | Decision |
@@ -40,3 +37,4 @@ Low-poly instanced meshes vs. billboards/impostors; target tree count.
 | R16 | Hosting? | Own server, Docker Compose (example in README), TLS via existing reverse proxy (Traefik/nginx). |
 | R17 | Code licence? | MIT (`LICENSE`). Data keeps its own licences (ODbL, Copernicus). |
 | R18 | Project name? | **SlopeScape** (working title “SkiMap” collides with the data source Skimap.org). GitHub, npm, `.com`/`.de` were free on 2026-12-11. |
+| R19 | Tree rendering fidelity (Q5)? | No single trees: forests are one closed low-poly canopy mesh; edge trees were tried and dropped (ADR-0013). |

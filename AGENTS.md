@@ -72,6 +72,26 @@ aliases `@/` → `src/`, `~/` → `test/`; extensionless relative imports. Layer
 rules are enforced by `eslint.config.mjs` (eslint-plugin-boundaries +
 `no-restricted-imports`) and guarded by `test/architecture/`.
 
+Full check before finishing: `npx prettier --write <changed paths>`, then
+`npm run format:check && npm run lint && npm run typecheck && npm test && npm run build`.
+Vitest hides `console.log` unless run with `--silent=false`.
+
+## Working Agreements (with the maintainer)
+
+- Reply in German (the maintainer writes German); code, specs and comments stay
+  English. Keep answers short.
+- **Never commit** (no `git commit`, no push); the maintainer reviews and
+  commits.
+- When a JetBrains IDE is connected via MCP, edit files through its tools
+  (`apply_patch`, `replace_text_in_file`, `create_new_file`) so the IDE sees the
+  changes; use the shell only for reading and running checks.
+- Ask clarifying and design questions one at a time, with choices.
+- Never stop the maintainer's running dev servers (ports 3000 and 5173).
+- Temporary probe tests/scripts are fine during debugging but must be deleted
+  before finishing.
+- Current status and the next step: `specs/07-roadmap.md` (milestone marked
+  `in progress`).
+
 ## Hexagonal Architecture – Non-negotiable Rules
 
 ```

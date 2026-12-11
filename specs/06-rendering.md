@@ -105,7 +105,7 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 
 - Feature coordinates are projected with `LocalProjection`; `y = terrainHeightAt(model, x, z) + offset`.
 - Lines are densified (e.g. every ≤ 15 m) before draping so they follow the terrain.
-- Aerial lifts are NOT draped (`buildLifts`): two parallel straight cables (one per direction,
+- Aerial lifts are NOT draped (`buildLifts`, [ADR-0014](adr/0014-lift-pylons-from-cable-clearance.md)): two parallel straight cables (one per direction,
   `cableSpacing` apart) between the nodes of the OpenSkiData line. The stations hang the cables
   `cableHeight` above the ground; every inner node counts as a pylon (heuristic: OSM pylon nodes
   are practically the inner nodes of the lift way, and OSM has no pylon heights).
@@ -159,8 +159,17 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solid
 - The renderer knows only the three primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface) and `solids` (opaque `MeshStandardMaterial`, vertex colours,
   flat shading). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`: `SkiFeatureLayer` (`ski-features`: pistes and lifts) and
-  `BuildingLayer` (`buildings`).
+- Registered in `main.ts`: `SkiFeatureLayer` (`ski-features`: pistes and lifts),
+  `BuildingLayer` (`buildings`) and `ForestLayer` (`forest`). Repositories are shared: the HTTP
+  adapters memoise the last request (`LastRequestCache`), so land cover, ski features and
+  buildings are fetched once per region although the texture and several layers use them.
+- **Solids must be closed meshes.** They are rendered single-sided (`FrontSide`) with flat
+  shading, so every missing, flipped or vertical sliver triangle shows as a hole. Triangles are
+  counter-clockwise seen from outside (`SolidBuilder.addTriangle`); points shared by neighbouring
+  pieces must be computed identically (same inputs, same precision – no `Float32Array` caches
+  for values that are also computed fresh). Only bottoms below the ground may stay open. Test
+  this with a directed-edge check (every edge has a reverse partner), see
+  `test/domain/forest-canopy.test.ts`.
 
 **Adding a layer:** backend – a `MapLayerDefinition` (Overpass selectors + `toFeatures`), a DTO in
 `contracts/map-layers.ts` (`MapLayerFeatureDtos`, `MAP_LAYER_IDS`) and a `TO_DTO` entry in the
@@ -180,6 +189,24 @@ triangles with sRGB colours by category):
 - The block reaches 1 m below its lowest ground point and at least 1 m above its highest;
   lift stations at least `lifts.cableHeight` above it, so they reach the cables.
 - Buildings not entirely inside the terrain bounds are skipped.
+
+## Forests (M5)
+
+`buildForest(forests, clearings, model, style)` returns one `SolidMesh`
+([ADR-0013](adr/0013-forest-canopy.md)):
+
+- Forest polygons (land cover kind `forest`) are rasterised to a mask grid (`forest.cellSize`,
+  at most 1024 points per side, coarser for large regions) and blurred with a [1,2,1] kernel.
+- Clearings set the mask to 0: lifts (`liftClearingWidth`), runs (`pistes.estimatedWidth`, real
+  areas filled; not ski tours/hikes) and buildings (footprint + `buildingClearing`). The region
+  border is cleared too.
+- Mask values closer than 0.05 to the threshold 0.5 are pushed away from it; otherwise the edge
+  runs through grid points and leaves vertical slivers (visible gaps).
+- Marching squares at 0.5: grid points inside → canopy at ground + `canopyHeight` ±
+  `heightVariation` (hash jitter); edge points at ground + 0.7 × `canopyHeight`; walls from the
+  edge down to 1 m below the ground, slightly darker. Saddles with a low centre are split.
+- Heights in true metres above the (exaggerated) terrain; deterministic output.
+- Known gap: pistes crossing forest still lie on the forest colour of the land cover texture.
 
 ## Rendering Style
 

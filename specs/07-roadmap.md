@@ -123,7 +123,7 @@ Linux), catalog import into the volume, `?skiArea=` deep link in the browser, he
   every texture mode (ADR-0010); style configurable via `rendering-style.json`.
 - 3D lifts: surface lifts draped on the terrain; aerial lifts with two parallel cables and solid
   pylons (mast + crossbar) at the inner nodes, pylon heights derived from a minimum cable
-  clearance (OSM has no pylon heights).
+  clearance (OSM has no pylon heights; [ADR-0014](adr/0014-lift-pylons-from-cable-clearance.md)).
 - Generic map layers (ADR-0011), `GET /api/v1/layers/{layer}` via Overpass
   (`OverpassElementSource`, retry/backoff); buildings (huts, lift stations, …) as blocks
   coloured by category (FR-FEAT-004); lift stations reach at least up to the cables.
@@ -141,6 +141,7 @@ textures. Land cover from OSM replaces the textures as the default look:
   clearings around buildings
   (FR-FEAT-005, [ADR-0013](adr/0013-forest-canopy.md)).
 - Open: pistes crossing forest areas still lie on the forest colour of the land cover texture.
+  Next step for a new session; afterwards decide whether M5 is complete.
 - Optional: estimate the width of line runs from the forest gap around them (replaces the
   fixed estimate of ADR-0010).
 
