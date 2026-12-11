@@ -46,7 +46,7 @@ skimap/
 │   │       │   ├── ports/         # repository/gateway interfaces (driven ports)
 │   │       │   └── services/      # logic/state shared by several use cases
 │   │       ├── adapters/
-│   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation
+│   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation, static frontend (STATIC_DIR)
 │   │       │   ├── in/scheduler/  # periodic OpenSkiData import trigger
 │   │       │   └── out/           # copernicus/, openskidata/, overpass/, cache/
 │   │       ├── config/            # env parsing

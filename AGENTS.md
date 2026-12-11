@@ -59,6 +59,7 @@ Run from the repository root (npm workspaces):
 | Type check               | `npm run typecheck`                   |
 | Lint                     | `npm run lint`                        |
 | Format                   | `npm run format`                      |
+| Docker image             | `docker build -t skimap .`            |
 
 Before finishing a task, run `npm run lint && npm run typecheck && npm test` (or
 the narrowest subset covering your change) and fix failures you caused.

@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import {
     PROBLEM_CONTENT_TYPE,
     TERRAIN_CONTENT_TYPE,
@@ -33,33 +37,36 @@ const readyIndex = (): SkiAreaIndex => {
     return index;
 };
 
-const createApp = (index: SkiAreaIndex = readyIndex()): ReturnType<typeof buildServer> => {
+const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string): Promise<FastifyInstance> => {
     const elevation = new FakeElevationTileSource();
-    return buildServer({
-        getTerrain: new GetTerrainUseCase(elevation, new RegionLimits()),
-        getRegions: new GetRegionsUseCase(new StaticRegionCatalog([DAMUELS_MELLAU])),
-        getAttributions: new GetAttributionsUseCase([elevation]),
-        getTexture: new GetTextureUseCase(
-            {
-                'aerial': { base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])], overlays: [] },
-                'aerial-pistes': {
-                    base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])],
-                    overlays: [new FakeMapTileSource('pistes', [255, 0, 0, 255])],
+    return buildServer(
+        {
+            getTerrain: new GetTerrainUseCase(elevation, new RegionLimits()),
+            getRegions: new GetRegionsUseCase(new StaticRegionCatalog([DAMUELS_MELLAU])),
+            getAttributions: new GetAttributionsUseCase([elevation]),
+            getTexture: new GetTextureUseCase(
+                {
+                    'aerial': { base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])], overlays: [] },
+                    'aerial-pistes': {
+                        base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])],
+                        overlays: [new FakeMapTileSource('pistes', [255, 0, 0, 255])],
+                    },
                 },
-            },
-            new FakeImageEncoder(),
-            new FakeBlobCache(),
-            new RegionLimits(),
-            { maxTextureSize: 512 }
-        ),
-        searchSkiAreas: new SearchSkiAreasUseCase(index),
-        getSkiArea: new GetSkiAreaUseCase(index),
-    });
+                new FakeImageEncoder(),
+                new FakeBlobCache(),
+                new RegionLimits(),
+                { maxTextureSize: 512 }
+            ),
+            searchSkiAreas: new SearchSkiAreasUseCase(index),
+            getSkiArea: new GetSkiAreaUseCase(index),
+        },
+        { staticDir }
+    );
 };
 
 describe('GET /api/v1/terrain', () => {
     it('returns the binary terrain format', async () => {
-        const response = await createApp().inject({ url: '/api/v1/terrain?bbox=9.835,47.255,9.935,47.36&maxSize=16' });
+        const response = await (await createApp()).inject({ url: '/api/v1/terrain?bbox=9.835,47.255,9.935,47.36&maxSize=16' });
 
         expect(response.statusCode).toBe(200);
         expect(response.headers['content-type']).toBe(TERRAIN_CONTENT_TYPE);
@@ -76,7 +83,7 @@ describe('GET /api/v1/terrain', () => {
         ['maxSize out of range', '/api/v1/terrain?bbox=9.835,47.255,9.935,47.36&maxSize=5000', 400, 'invalid-bbox'],
         ['region too large', '/api/v1/terrain?bbox=9.1,47.1,9.9,47.9', 422, 'region-too-large'],
     ])('maps %s to problem+json', async (_name, url, status, suffix) => {
-        const response = await createApp().inject({ url });
+        const response = await (await createApp()).inject({ url });
 
         expect(response.statusCode).toBe(status);
         expect(response.headers['content-type']).toContain(PROBLEM_CONTENT_TYPE);
@@ -86,7 +93,7 @@ describe('GET /api/v1/terrain', () => {
 
 describe('GET /api/v1/health', () => {
     it('reports ok', async () => {
-        const response = await createApp().inject({ url: '/api/v1/health' });
+        const response = await (await createApp()).inject({ url: '/api/v1/health' });
 
         expect(response.json()).toEqual({ status: 'ok' });
     });
@@ -94,7 +101,7 @@ describe('GET /api/v1/health', () => {
 
 describe('GET /api/v1/regions', () => {
     it('lists the predefined regions', async () => {
-        const response = await createApp().inject({ url: '/api/v1/regions' });
+        const response = await (await createApp()).inject({ url: '/api/v1/regions' });
 
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual([
@@ -105,7 +112,7 @@ describe('GET /api/v1/regions', () => {
 
 describe('GET /api/v1/attributions', () => {
     it('lists the attributions of all sources', async () => {
-        const response = await createApp().inject({ url: '/api/v1/attributions' });
+        const response = await (await createApp()).inject({ url: '/api/v1/attributions' });
 
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual(['fake data']);
@@ -114,7 +121,9 @@ describe('GET /api/v1/attributions', () => {
 
 describe('GET /api/v1/texture', () => {
     it('returns the image with sources and attributions', async () => {
-        const response = await createApp().inject({ url: '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&style=aerial-pistes&maxSize=256' });
+        const response = await (
+            await createApp()
+        ).inject({ url: '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&style=aerial-pistes&maxSize=256' });
 
         expect(response.statusCode).toBe(200);
         expect(response.headers['content-type']).toBe('image/x-rgba');
@@ -125,7 +134,7 @@ describe('GET /api/v1/texture', () => {
     });
 
     it('defaults to the aerial style', async () => {
-        const response = await createApp().inject({ url: '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&maxSize=256' });
+        const response = await (await createApp()).inject({ url: '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&maxSize=256' });
 
         expect(response.headers[TEXTURE_SOURCES_HEADER]).toBe('ortho');
     });
@@ -135,7 +144,7 @@ describe('GET /api/v1/texture', () => {
         ['maxSize out of range', '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&maxSize=10', 400, 'invalid-bbox'],
         ['region too large', '/api/v1/texture?bbox=9.1,47.1,9.9,47.9', 422, 'region-too-large'],
     ])('maps %s to problem+json', async (_name, url, status, suffix) => {
-        const response = await createApp().inject({ url });
+        const response = await (await createApp()).inject({ url });
 
         expect(response.statusCode).toBe(status);
         expect(response.json()).toMatchObject({ status, type: expect.stringMatching(new RegExp(`/${suffix}$`)) });
@@ -144,7 +153,7 @@ describe('GET /api/v1/texture', () => {
 
 describe('GET /api/v1/ski-areas', () => {
     it('returns ranked suggestions', async () => {
-        const response = await createApp().inject({ url: '/api/v1/ski-areas?q=damul' });
+        const response = await (await createApp()).inject({ url: '/api/v1/ski-areas?q=damul' });
 
         expect(response.statusCode).toBe(200);
         expect(response.headers['cache-control']).toBe('public, max-age=3600');
@@ -158,14 +167,14 @@ describe('GET /api/v1/ski-areas', () => {
         ['too short q', '/api/v1/ski-areas?q=d'],
         ['limit out of range', '/api/v1/ski-areas?q=damuels&limit=500'],
     ])('rejects %s with 400', async (_name, url) => {
-        const response = await createApp().inject({ url });
+        const response = await (await createApp()).inject({ url });
 
         expect(response.statusCode).toBe(400);
         expect(response.headers['content-type']).toContain(PROBLEM_CONTENT_TYPE);
     });
 
     it('answers 503 before the first import', async () => {
-        const response = await createApp(new SkiAreaIndex()).inject({ url: '/api/v1/ski-areas?q=damuels' });
+        const response = await (await createApp(new SkiAreaIndex())).inject({ url: '/api/v1/ski-areas?q=damuels' });
 
         expect(response.statusCode).toBe(503);
         expect(response.json<{ type: string }>().type).toContain('catalog-not-ready');
@@ -174,7 +183,7 @@ describe('GET /api/v1/ski-areas', () => {
 
 describe('GET /api/v1/ski-areas/{id}', () => {
     it('returns the ski area', async () => {
-        const response = await createApp().inject({ url: '/api/v1/ski-areas/osm-relation-2' });
+        const response = await (await createApp()).inject({ url: '/api/v1/ski-areas/osm-relation-2' });
 
         expect(response.statusCode).toBe(200);
         expect(response.headers['cache-control']).toBe('public, max-age=3600');
@@ -182,15 +191,58 @@ describe('GET /api/v1/ski-areas/{id}', () => {
     });
 
     it('answers 404 for unknown IDs', async () => {
-        const response = await createApp().inject({ url: '/api/v1/ski-areas/osm-relation-999' });
+        const response = await (await createApp()).inject({ url: '/api/v1/ski-areas/osm-relation-999' });
 
         expect(response.statusCode).toBe(404);
         expect(response.json<{ type: string }>().type).toContain('ski-area-not-found');
     });
 
     it('answers 503 before the first import', async () => {
-        const response = await createApp(new SkiAreaIndex()).inject({ url: '/api/v1/ski-areas/osm-relation-1' });
+        const response = await (await createApp(new SkiAreaIndex())).inject({ url: '/api/v1/ski-areas/osm-relation-1' });
 
         expect(response.statusCode).toBe(503);
+    });
+});
+
+describe('static frontend', () => {
+    const createFrontendDir = async (): Promise<string> => {
+        const dir = await mkdtemp(path.join(tmpdir(), 'skimap-static-'));
+        await mkdir(path.join(dir, 'assets'));
+        await writeFile(path.join(dir, 'index.html'), '<!doctype html><title>SkiMap</title>');
+        await writeFile(path.join(dir, 'assets', 'index-abc123.js'), 'console.log(1);');
+        return dir;
+    };
+
+    it('serves index.html for / and revalidates it', async () => {
+        const app = await createApp(readyIndex(), await createFrontendDir());
+
+        const response = await app.inject({ url: '/?skiArea=osm-relation-2' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['content-type']).toContain('text/html');
+        expect(response.headers['cache-control']).toBe('no-cache');
+    });
+
+    it('caches hashed assets forever', async () => {
+        const app = await createApp(readyIndex(), await createFrontendDir());
+
+        const response = await app.inject({ url: '/assets/index-abc123.js' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['cache-control']).toContain('immutable');
+    });
+
+    it('keeps API problems for unknown API paths', async () => {
+        const app = await createApp(readyIndex(), await createFrontendDir());
+
+        const response = await app.inject({ url: '/api/v1/unknown' });
+
+        expect(response.statusCode).toBe(404);
+    });
+
+    it('does not serve files without a static directory', async () => {
+        const response = await (await createApp()).inject({ url: '/' });
+
+        expect(response.statusCode).toBe(404);
     });
 });

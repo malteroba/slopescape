@@ -10,6 +10,7 @@ import { registerAttributionsRoute } from './attributions-route';
 import { toProblem } from './problem-mapper';
 import { registerRegionsRoute } from './regions-route';
 import { registerSkiAreasRoute } from './ski-areas-route';
+import { registerStaticFiles } from './static-files';
 import { registerTerrainRoute } from './terrain-route';
 import { registerTextureRoute } from './texture-route';
 
@@ -22,8 +23,14 @@ export interface ServerDependencies {
     getSkiArea: GetSkiAreaUseCase;
 }
 
-export function buildServer(deps: ServerDependencies, options: FastifyServerOptions = {}): FastifyInstance {
-    const app = Fastify(options);
+export interface ServerOptions {
+    fastify?: FastifyServerOptions;
+    /** Directory of the built frontend; when set, it is served under `/`. */
+    staticDir?: string;
+}
+
+export async function buildServer(deps: ServerDependencies, options: ServerOptions = {}): Promise<FastifyInstance> {
+    const app = Fastify(options.fastify);
 
     app.setErrorHandler((error, request, reply) => {
         const problem = toProblem(error);
@@ -39,6 +46,7 @@ export function buildServer(deps: ServerDependencies, options: FastifyServerOpti
     registerAttributionsRoute(app, deps.getAttributions);
     registerTextureRoute(app, deps.getTexture);
     registerSkiAreasRoute(app, deps);
+    if (options.staticDir) await registerStaticFiles(app, options.staticDir);
 
     return app;
 }

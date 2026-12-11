@@ -26,7 +26,7 @@ const pistes = new XyzMapTileSource(OPENSNOWMAP_PISTES, cache, tileOptions);
 const aerial = [ortho, sentinel];
 const skiData = createSkiData(config, cache, limits);
 
-const app = buildServer(
+const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
@@ -44,10 +44,20 @@ const app = buildServer(
         searchSkiAreas: skiData.searchSkiAreas,
         getSkiArea: skiData.getSkiArea,
     },
-    { logger: true }
+    { fastify: { logger: true }, staticDir: config.STATIC_DIR }
 );
 await app.listen({ port: config.PORT, host: config.HOST });
 
-if (config.SKI_IMPORT_ENABLED) {
-    new PeriodicImportScheduler(skiData.importSkiData, app.log, config.SKI_IMPORT_INTERVAL_HOURS * 3_600_000).start();
+const scheduler = config.SKI_IMPORT_ENABLED
+    ? new PeriodicImportScheduler(skiData.importSkiData, app.log, config.SKI_IMPORT_INTERVAL_HOURS * 3_600_000)
+    : undefined;
+scheduler?.start();
+
+// Containers stop with SIGTERM; finish open requests instead of being killed after the grace period.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(signal, () => {
+        app.log.info({ signal }, 'Shutting down');
+        scheduler?.stop();
+        void app.close().then(() => process.exit(0));
+    });
 }

@@ -17,6 +17,7 @@ update the spec (and, for architectural changes, add an ADR) in the same change.
 | [06-rendering.md](06-rendering.md) | Three.js scene, coordinate system, camera controls |
 | [07-roadmap.md](07-roadmap.md) | Milestones and acceptance criteria |
 | [08-testing.md](08-testing.md) | Test strategy (Vitest) |
+| [09-deployment.md](09-deployment.md) | Docker image, runtime configuration, go-live checklist |
 | [glossary.md](glossary.md) | Domain terminology |
 | [open-questions.md](open-questions.md) | Unresolved decisions |
 | [adr/](adr/) | Architecture Decision Records |

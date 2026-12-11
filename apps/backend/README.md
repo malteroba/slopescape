@@ -9,28 +9,34 @@ box. Architecture and API contracts:
 
 Run from the repository root:
 
-| Command                         | Purpose                                                       |
-| ------------------------------- | ------------------------------------------------------------- |
-| `npm run dev`                   | Backend (`tsx watch`, port 3000) + frontend with `/api` proxy |
-| `npm run dev -w apps/backend`   | Backend only                                                  |
-| `npm run build -w apps/backend` | Bundle to `dist/` (tsdown)                                    |
-| `npm run start -w apps/backend` | Run the built bundle                                          |
+| Command                         | Purpose                                                        |
+| ------------------------------- | -------------------------------------------------------------- |
+| `npm run dev`                   | Backend (`tsx watch`, port 3000) + frontend with `/api` proxy  |
+| `npm run dev -w apps/backend`   | Backend only                                                   |
+| `npm run build -w apps/backend` | Bundle to `dist/` (tsdown)                                     |
+| `npm run start -w apps/backend` | Run the built bundle                                           |
+| `docker build -t skimap .`      | Single image with API + frontend, see `specs/09-deployment.md` |
 
 ## Configuration
 
 All settings are environment variables, parsed and validated in `src/config/`
 (zod).
 
-| Variable              | Default                                       | Description                                                                                |
-| --------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `PORT`                | `3000`                                        | HTTP port                                                                                  |
-| `HOST`                | `127.0.0.1`                                   | Bind address (`0.0.0.0` in containers)                                                     |
-| `COPERNICUS_BASE_URL` | `https://copernicus-dem-30m.s3.amazonaws.com` | Base URL of the Copernicus GLO-30 COG bucket                                               |
-| `CACHE_DIR`           | `.cache`                                      | Directory for cached DEM tiles, map tiles and textures (relative to the working directory) |
-| `MAX_REGION_AREA_KM2` | `400`                                         | Largest accepted bbox; larger requests return 422                                          |
-| `MAX_GRID_SIZE`       | `1024`                                        | Upper limit for the terrain grid per axis (16–4096)                                        |
-| `MAX_TEXTURE_SIZE`    | `4096`                                        | Upper limit for the longer texture side in px (256–8192)                                   |
-| `TILE_USER_AGENT`     | `SkiMap/0.1 (self-hosted 3D ski area viewer)` | User-Agent for map tile requests (required by tile usage policies)                         |
+| Variable                    | Default                                       | Description                                                                                                |
+| --------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `PORT`                      | `3000`                                        | HTTP port                                                                                                  |
+| `HOST`                      | `127.0.0.1`                                   | Bind address (`0.0.0.0` in containers)                                                                     |
+| `COPERNICUS_BASE_URL`       | `https://copernicus-dem-30m.s3.amazonaws.com` | Base URL of the Copernicus GLO-30 COG bucket                                                               |
+| `CACHE_DIR`                 | `.cache`                                      | Directory for cached DEM tiles, map tiles and textures (relative to the working directory)                 |
+| `STATIC_DIR`                | –                                             | Directory of the built frontend; if set, it is served under `/` (set to `/app/public` in the Docker image) |
+| `MAX_REGION_AREA_KM2`       | `400`                                         | Largest accepted bbox; larger requests return 422                                                          |
+| `MAX_GRID_SIZE`             | `1024`                                        | Upper limit for the terrain grid per axis (16–4096)                                                        |
+| `MAX_TEXTURE_SIZE`          | `4096`                                        | Upper limit for the longer texture side in px (256–8192)                                                   |
+| `TILE_USER_AGENT`           | `SkiMap/0.1 (self-hosted 3D ski area viewer)` | User-Agent for map tile requests (required by tile usage policies)                                         |
+| `OPENSKIDATA_BASE_URL`      | `https://tiles.openskimap.org`                | Source of the OpenSkiData GeoJSON exports                                                                  |
+| `SKI_CATALOG_COUNTRIES`     | Alpine countries (see `config.ts`)            | ISO country codes (comma/space separated) included in the ski-area catalog                                 |
+| `SKI_IMPORT_ENABLED`        | `true`                                        | Run the catalog import on start and periodically                                                           |
+| `SKI_IMPORT_INTERVAL_HOURS` | `6`                                           | Interval of the periodic catalog import                                                                    |
 
 ## Cache
 

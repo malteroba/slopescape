@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/coverage
+**/.cache
+.git
+.github
+.idea
+.env
+**/.DS_Store
+specs
+Dockerfile
+.dockerignore
