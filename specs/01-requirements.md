@@ -45,7 +45,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 |----|-------------|----|
 | FR-CAM-001 | The user MUST be able to rotate (orbit) the model with the mouse/touch. | M1 |
 | FR-CAM-002 | The user MUST be able to zoom (mouse wheel / pinch). | M1 |
-| FR-CAM-003 | The user MUST be able to pan/move the camera target (right mouse / two-finger drag). | M1 |
+| FR-CAM-003 | The user MUST be able to pan/move the camera target (left mouse / two-finger drag). | M1 |
 | FR-CAM-004 | The camera SHOULD be prevented from going below the terrain surface. | M1 |
 | FR-CAM-005 | The user SHOULD be able to move the camera with keyboard (WASD / arrow keys, Q/E for up/down). | M2 |
 | FR-CAM-006 | A "reset view" action MUST restore the initial camera position. | M1 |

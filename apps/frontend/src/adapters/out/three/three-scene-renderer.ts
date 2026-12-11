@@ -6,6 +6,7 @@ import {
     DoubleSide,
     Fog,
     HemisphereLight,
+    MOUSE,
     Mesh,
     MeshStandardMaterial,
     NotEqualStencilFunc,
@@ -64,12 +65,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.scene.add(this.sun);
 
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
         this.controls.enableDamping = true;
         this.controls.zoomToCursor = true;
         this.controls.screenSpacePanning = false;
         this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
         this.controls.minDistance = 100;
         this.controls.addEventListener('change', () => this.render());
+        this.showPanCursor(this.renderer.domElement);
 
         new ResizeObserver(() => this.resize()).observe(container);
         this.resize();
@@ -280,6 +283,20 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
         this.terrainMeshes = [];
         this.terrainModel = undefined;
+    }
+
+    /** Grabbing cursor while panning with the left mouse button; with a modifier the controls rotate instead. */
+    private showPanCursor(element: HTMLElement): void {
+        element.addEventListener('pointerdown', (event) => {
+            const modified = event.ctrlKey || event.metaKey || event.shiftKey;
+            if (event.pointerType === 'mouse' && event.button === 0 && !modified) element.style.cursor = 'grabbing';
+        });
+        const reset = (): void => {
+            element.style.cursor = '';
+        };
+        element.addEventListener('pointerup', reset);
+        element.addEventListener('pointercancel', reset);
+        element.addEventListener('lostpointercapture', reset);
     }
 
     private resize(): void {

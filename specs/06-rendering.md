@@ -58,11 +58,11 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 ## Camera & Controls
 
 - `PerspectiveCamera`, fov 45°, `near` = 1 m, `far` = 4 × region diagonal.
-- Controls M1: `MapControls` (OrbitControls variant: left = pan, right = rotate) **or**
-  `OrbitControls` (left = rotate, right = pan) – default `OrbitControls`:
-  - rotate: left drag / one-finger drag
+- Controls: `OrbitControls` with map-style mouse buttons (left = pan, right = rotate, as in
+  `MapControls`); touch keeps the `OrbitControls` gestures:
+  - rotate: right drag (or Ctrl/Shift + left drag) / one-finger drag
   - zoom: wheel / pinch (`zoomToCursor = true`)
-  - pan: right drag / two-finger drag (`screenSpacePanning = false` to pan on ground plane)
+  - pan: left drag (grabbing cursor) / two-finger drag (`screenSpacePanning = false` to pan on ground plane)
   - `maxPolarAngle` slightly below 90° (no view from below)
   - `minDistance` 100 m, `maxDistance` 2 × region diagonal
   - damping enabled
