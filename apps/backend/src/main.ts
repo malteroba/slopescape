@@ -13,6 +13,7 @@ import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { loadConfig } from '@/config/config';
+import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { RegionLimits } from '@/domain/region-limits';
@@ -53,7 +54,12 @@ const app = await buildServer(
         getSkiArea: skiData.getSkiArea,
         getSkiAreaFeatures: skiData.getSkiAreaFeatures,
         getMapLayer: new GetMapLayerUseCase(
-            { buildings: BUILDINGS_LAYER, landcover: LAND_COVER_LAYER, trees: TREES_LAYER },
+            {
+                'buildings': BUILDINGS_LAYER,
+                'landcover': LAND_COVER_LAYER,
+                'trees': TREES_LAYER,
+                'avalanche-barriers': AVALANCHE_BARRIERS_LAYER,
+            },
             overpass,
             cache,
             limits

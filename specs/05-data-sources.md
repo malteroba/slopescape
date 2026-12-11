@@ -133,6 +133,16 @@ The `trees` layer selects `node[natural=tree]` (inside the bbox) and `way[natura
 (other values dropped), `height` is parsed like for buildings. Damüls-Mellau: ~56 trees and
 28 rows.
 
+### Avalanche barriers (implemented, M5)
+
+The `avalanche-barriers` layer selects ways with `fence=avalanche` (only together with
+`barrier=fence`), `man_made=avalanche_protection` or any `avalanche_protection=*` and splits them
+at the bbox edges. Nodes tagged `man_made=avalanche_protection` and avalanche galleries
+(`tunnel=avalanche_protector`) are ignored. OSM carries no height or construction type for
+them, so all barriers look alike. Damüls-Mellau (2026): 330 `fence=avalanche`, 18
+`man_made=avalanche_protection`, 1 `avalanche_protection=snow_bridge` way; 3–192 m long, ~11.6 km
+in total.
+
 ## 3. Map Texture — M2
 
 Texture sources are pluggable (backend port `MapTileSource`, frontend port

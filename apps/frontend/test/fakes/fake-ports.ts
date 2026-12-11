@@ -1,4 +1,5 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
+import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-barrier-repository';
 import type { BuildingRepository } from '@/application/ports/building-repository';
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
@@ -9,6 +10,7 @@ import type { LoadingSubject, StatusView } from '@/application/ports/status-view
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
 import type { TreeRepository } from '@/application/ports/tree-repository';
+import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
 import type { Buildings } from '@/domain/building';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
 import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
@@ -90,6 +92,18 @@ export class FakeTreeRepository implements TreeRepository {
     result: Trees = { trees: [], attribution: 'tree data' };
 
     async load(bbox: BBox): Promise<Trees> {
+        this.requests.push(bbox);
+        if (this.failWith) throw this.failWith;
+        return this.result;
+    }
+}
+
+export class FakeAvalancheBarrierRepository implements AvalancheBarrierRepository {
+    readonly requests: BBox[] = [];
+    failWith: Error | undefined;
+    result: AvalancheBarriers = { barriers: [], attribution: 'avalanche barrier data' };
+
+    async load(bbox: BBox): Promise<AvalancheBarriers> {
         this.requests.push(bbox);
         if (this.failWith) throw this.failWith;
         return this.result;

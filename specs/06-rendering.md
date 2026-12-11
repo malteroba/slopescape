@@ -160,7 +160,8 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solid
   (transparent, stencil per surface) and `solids` (opaque `MeshStandardMaterial`, vertex colours,
   flat shading). Each layer's objects are replaced/disposed as a group.
 - Registered in `main.ts`: `SkiFeatureLayer` (`ski-features`: pistes and lifts),
-  `BuildingLayer` (`buildings`), `ForestLayer` (`forest`) and `TreeLayer` (`trees`). Repositories are shared: the HTTP
+  `BuildingLayer` (`buildings`), `ForestLayer` (`forest`), `TreeLayer` (`trees`) and
+  `AvalancheBarrierLayer` (`avalanche-barriers`). Repositories are shared: the HTTP
   adapters memoise the last request (`LastRequestCache`), so land cover, ski features and
   buildings are fetched once per region although the texture and several layers use them.
 - **Solids must be closed meshes.** They are rendered single-sided (`FrontSide`) with flat
@@ -222,6 +223,16 @@ triangles with sRGB colours by category):
 - Tree rows get a tree every `rowSpacing` m along the line (both ends included).
 - Trees outside the terrain bounds are skipped; trees inside forest areas are kept.
 
+## Avalanche Barriers (M5)
+
+`buildAvalancheBarrierWalls(barriers, model, style)` returns one `SolidMesh` (FR-FEAT-011):
+
+- Each line is clipped to the terrain bounds and resampled to pieces of at most 5 m, so the wall
+  follows the ground.
+- Closed wall of `thickness` m (mitred at bends, miter capped at 3 × half the thickness) from
+  1 m below the ground (open bottom) to `height` true metres above it, with end caps; colour `color`.
+- No posts, nets or downslope tilt; one generic shape for all barrier types.
+
 ## Rendering Style
 
 Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
@@ -239,7 +250,8 @@ true/false), `pistes` (`areaOpacity`,
 `scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`)
 and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m,
 `buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
-`heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`).
+`heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
+`avalancheBarriers` (`height` m, `thickness` m, `color`).
 
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port

@@ -22,6 +22,7 @@ import { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case'
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
+import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { RegionLimits } from '@/domain/region-limits';
@@ -70,6 +71,15 @@ const osm = new FakeOsmElementSource([
     squareWay(7, { 'building': 'hut', 'name': 'Uga Alp', 'building:levels': '2' }, [9.88, 47.28]),
     squareWay(8, { natural: 'wood' }, [9.875, 47.275]),
     { type: 'node', id: 9, tags: { natural: 'tree', leaf_type: 'broadleaved' }, position: [9.881, 47.281] },
+    {
+        type: 'way',
+        id: 10,
+        tags: { barrier: 'fence', fence: 'avalanche' },
+        geometry: [
+            [9.882, 47.282],
+            [9.883, 47.282],
+        ],
+    },
 ]);
 
 const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSource = osm): Promise<FastifyInstance> => {
@@ -93,7 +103,12 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
             getSkiArea: new GetSkiAreaUseCase(index),
             getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: featureStore }, 'Fake ski data'),
             getMapLayer: new GetMapLayerUseCase(
-                { buildings: BUILDINGS_LAYER, landcover: LAND_COVER_LAYER, trees: TREES_LAYER },
+                {
+                    'buildings': BUILDINGS_LAYER,
+                    'landcover': LAND_COVER_LAYER,
+                    'trees': TREES_LAYER,
+                    'avalanche-barriers': AVALANCHE_BARRIERS_LAYER,
+                },
                 osmSource,
                 new FakeBlobCache(),
                 new RegionLimits()
@@ -391,6 +406,24 @@ describe('GET /api/v1/layers/:layer', () => {
         expect(response.json()).toMatchObject({
             layer: 'trees',
             features: [{ id: 'node/9', type: 'tree', leafType: 'broadleaved', position: [9.881, 47.281] }],
+        });
+    });
+
+    it('returns the avalanche barriers in the box', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/layers/avalanche-barriers?bbox=9.87,47.27,9.89,47.29' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toMatchObject({
+            layer: 'avalanche-barriers',
+            features: [
+                {
+                    id: 'way/10',
+                    line: [
+                        [9.882, 47.282],
+                        [9.883, 47.282],
+                    ],
+                },
+            ],
         });
     });
 

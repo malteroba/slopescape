@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
+    type AvalancheBarrierDto,
     type BuildingDto,
     type LandCoverDto,
     type LonLatDto,
@@ -11,6 +12,7 @@ import {
     type TreeDto,
 } from '@slopescape/contracts';
 import type { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
+import type { AvalancheBarrier } from '@/domain/avalanche-barriers';
 import type { Building } from '@/domain/buildings';
 import type { LandCover } from '@/domain/land-cover';
 import type { MapLayerDefinition } from '@/domain/map-layer';
@@ -21,9 +23,10 @@ import { bboxQuerySchema, toBoundingBox } from './query-schemas';
 
 /** The layers served by the route with the domain type of their features. */
 export type MapLayers = {
-    buildings: MapLayerDefinition<Building>;
-    landcover: MapLayerDefinition<LandCover>;
-    trees: MapLayerDefinition<Tree>;
+    'buildings': MapLayerDefinition<Building>;
+    'landcover': MapLayerDefinition<LandCover>;
+    'trees': MapLayerDefinition<Tree>;
+    'avalanche-barriers': MapLayerDefinition<AvalancheBarrier>;
 };
 
 const paramsSchema = z.object({ layer: z.enum(MAP_LAYER_IDS) });
@@ -70,10 +73,15 @@ export function toTreeDto(tree: Tree): TreeDto {
         : { ...details, type: 'row', line: tree.line.map(rounded) };
 }
 
+export function toAvalancheBarrierDto(barrier: AvalancheBarrier): AvalancheBarrierDto {
+    return { id: barrier.id, line: barrier.line.map(rounded) };
+}
+
 const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } = {
-    buildings: toBuildingDto,
-    landcover: toLandCoverDto,
-    trees: toTreeDto,
+    'buildings': toBuildingDto,
+    'landcover': toLandCoverDto,
+    'trees': toTreeDto,
+    'avalanche-barriers': toAvalancheBarrierDto,
 };
 
 export function registerMapLayersRoute(app: FastifyInstance, getMapLayer: GetMapLayerUseCase<MapLayers>): void {

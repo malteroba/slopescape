@@ -47,16 +47,23 @@ export type TreeDto = { id: string; leafType?: LeafType; height?: number } & (
     { type: 'tree'; position: LonLatDto } | { type: 'row'; line: LonLatDto[] }
 );
 
+/** An avalanche barrier (snow bridge, snow net, fence) as a line clipped to the box. */
+export interface AvalancheBarrierDto {
+    id: string;
+    line: LonLatDto[];
+}
+
 /** Feature type of every map layer served by `GET /api/v1/layers/{layer}`. */
 export interface MapLayerFeatureDtos {
-    buildings: BuildingDto;
-    landcover: LandCoverDto;
-    trees: TreeDto;
+    'buildings': BuildingDto;
+    'landcover': LandCoverDto;
+    'trees': TreeDto;
+    'avalanche-barriers': AvalancheBarrierDto;
 }
 
 export type MapLayerId = keyof MapLayerFeatureDtos;
 
-export const MAP_LAYER_IDS = ['buildings', 'landcover', 'trees'] as const satisfies readonly MapLayerId[];
+export const MAP_LAYER_IDS = ['buildings', 'landcover', 'trees', 'avalanche-barriers'] as const satisfies readonly MapLayerId[];
 
 /** Response of `GET /api/v1/layers/{layer}?bbox=…`: the layer's objects intersecting the bounding box. */
 export interface MapLayerDto<L extends MapLayerId = MapLayerId> {

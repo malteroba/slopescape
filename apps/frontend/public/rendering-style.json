@@ -117,5 +117,10 @@
       "broadleaved": "#6a8f4e",
       "trunk": "#6b5240"
     }
+  },
+  "avalancheBarriers": {
+    "height": 3.5,
+    "thickness": 0.4,
+    "color": "#5b5f66"
   }
 }

@@ -111,6 +111,15 @@ export interface TreeStyle {
     colors: Record<(typeof TREE_COLOR_KEYS)[number], HexColor>;
 }
 
+/** Avalanche barriers from OSM (FR-FEAT-011), drawn as walls; sizes in true metres. */
+export interface AvalancheBarrierStyle {
+    /** Height of the wall above the ground. */
+    height: number;
+    /** Thickness of the wall. */
+    thickness: number;
+    color: HexColor;
+}
+
 /** Tunable rendering parameters (see `specs/06-rendering.md`, "Rendering Style"). */
 export interface RenderingStyle {
     terrain: TerrainStyle;
@@ -120,6 +129,7 @@ export interface RenderingStyle {
     landCover: LandCoverStyle;
     forest: ForestStyle;
     trees: TreeStyle;
+    avalancheBarriers: AvalancheBarrierStyle;
 }
 
 /** Changes to the default style; colour tables are merged per key. */
@@ -138,6 +148,7 @@ export interface RenderingStyleOverrides {
     };
     forest?: Partial<Omit<ForestStyle, 'colors'>> & { colors?: Partial<ForestStyle['colors']> };
     trees?: Partial<Omit<TreeStyle, 'colors'>> & { colors?: Partial<TreeStyle['colors']> };
+    avalancheBarriers?: Partial<AvalancheBarrierStyle>;
 }
 
 type Check = (value: number) => boolean;
@@ -209,10 +220,15 @@ const TREE_NUMBERS = {
     rowSpacing: positive,
 } satisfies Record<Exclude<keyof TreeStyle, 'colors'>, Check>;
 const TREE_KEYS = [...Object.keys(TREE_NUMBERS), 'colors'];
+const AVALANCHE_BARRIER_NUMBERS = { height: positive, thickness: positive } satisfies Record<
+    Exclude<keyof AvalancheBarrierStyle, 'color'>,
+    Check
+>;
+const AVALANCHE_BARRIER_KEYS = [...Object.keys(AVALANCHE_BARRIER_NUMBERS), 'color'];
 
 /** Validates a rendering style document (all keys optional); unknown keys are rejected to catch typos. */
 export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
-    const root = section(json, '', ['terrain', 'pistes', 'lifts', 'buildings', 'landCover', 'forest', 'trees']);
+    const root = section(json, '', ['terrain', 'pistes', 'lifts', 'buildings', 'landCover', 'forest', 'trees', 'avalancheBarriers']);
     const overrides: RenderingStyleOverrides = {};
     if (root.terrain !== undefined) {
         const terrain = section(root.terrain, 'terrain', [...Object.keys(TERRAIN_NUMBERS), 'slopeColors', 'slopeGradient']);
@@ -291,6 +307,13 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             overrides.trees.colors = colorTable(trees.colors, 'trees.colors');
         }
     }
+    if (root.avalancheBarriers !== undefined) {
+        const barriers = section(root.avalancheBarriers, 'avalancheBarriers', AVALANCHE_BARRIER_KEYS);
+        overrides.avalancheBarriers = {
+            ...numbers(barriers, 'avalancheBarriers', AVALANCHE_BARRIER_NUMBERS),
+            ...(barriers.color !== undefined && { color: color(barriers.color, 'avalancheBarriers.color') }),
+        };
+    }
     return overrides;
 }
 
@@ -312,6 +335,7 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('forest.colors', overrides.forest?.colors, FOREST_COLOR_KEYS),
         ...missingKeys('trees', overrides.trees, TREE_KEYS),
         ...missingKeys('trees.colors', overrides.trees?.colors, TREE_COLOR_KEYS),
+        ...missingKeys('avalancheBarriers', overrides.avalancheBarriers, AVALANCHE_BARRIER_KEYS),
     ];
     if (missing.length > 0) throw new Error(`Rendering style is incomplete, missing ${missing.join(', ')}`);
     return overrides as RenderingStyle;
@@ -353,6 +377,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
         },
         forest: { ...base.forest, ...forest, colors: { ...base.forest.colors, ...forestColors } },
         trees: { ...base.trees, ...trees, colors: { ...base.trees.colors, ...treeColors } },
+        avalancheBarriers: { ...base.avalancheBarriers, ...overrides.avalancheBarriers },
     };
 }
 

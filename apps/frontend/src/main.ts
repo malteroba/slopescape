@@ -6,6 +6,7 @@ import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cov
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
+import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanche-barrier-repository';
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
 import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
@@ -15,6 +16,7 @@ import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-reposito
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
+import { AvalancheBarrierLayer } from '@/application/layers/avalanche-barrier-layer';
 import { BuildingLayer } from '@/application/layers/building-layer';
 import { ForestLayer } from '@/application/layers/forest-layer';
 import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
@@ -82,6 +84,7 @@ const loader = new RegionLoader(
             new BuildingLayer(buildings, style),
             new ForestLayer(landCover, skiFeatures, buildings, style),
             new TreeLayer(new HttpTreeRepository(apiBaseUrl), style),
+            new AvalancheBarrierLayer(new HttpAvalancheBarrierRepository(apiBaseUrl), style),
         ],
     },
     { maxGridSize: 512, verticalExaggeration: style.terrain.verticalExaggeration }
