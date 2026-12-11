@@ -53,17 +53,24 @@ export interface AvalancheBarrierDto {
     line: LonLatDto[];
 }
 
+/** A cliff as its top edge clipped to the box; the lower side lies to the right of the line direction. */
+export interface CliffDto {
+    id: string;
+    line: LonLatDto[];
+}
+
 /** Feature type of every map layer served by `GET /api/v1/layers/{layer}`. */
 export interface MapLayerFeatureDtos {
     'buildings': BuildingDto;
     'landcover': LandCoverDto;
     'trees': TreeDto;
     'avalanche-barriers': AvalancheBarrierDto;
+    'cliffs': CliffDto;
 }
 
 export type MapLayerId = keyof MapLayerFeatureDtos;
 
-export const MAP_LAYER_IDS = ['buildings', 'landcover', 'trees', 'avalanche-barriers'] as const satisfies readonly MapLayerId[];
+export const MAP_LAYER_IDS = ['buildings', 'landcover', 'trees', 'avalanche-barriers', 'cliffs'] as const satisfies readonly MapLayerId[];
 
 /** Response of `GET /api/v1/layers/{layer}?bbox=…`: the layer's objects intersecting the bounding box. */
 export interface MapLayerDto<L extends MapLayerId = MapLayerId> {

@@ -76,6 +76,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-FEAT-009 | The default texture SHOULD be a stylised land-cover map from OSM (forest, scrub, grassland, rock, scree, glacier, water; rivers and streams as lines) in flat colours on snow-white ground, drawn in the browser. | M5 |
 | FR-FEAT-010 | Single trees (`natural=tree`) and tree rows (`natural=tree_row`) from OSM SHOULD be rendered as low-poly 3D trees: conifers as cones, broadleaved trees as double pyramids by `leaf_type` (unknown → conifer), with OSM `height` or a default height per type. | M5 |
 | FR-FEAT-011 | Avalanche barriers mapped as ways in OSM (`fence=avalanche`, `man_made=avalanche_protection`, `avalanche_protection=*`) SHOULD be rendered as thin 3D walls of a configurable height following the terrain. | M5 |
+| FR-FEAT-012 | Rocks SHOULD be rendered in 3D: low-poly boulders scattered in bare-rock and scree areas, and flat rock bands draped on the terrain along OSM cliffs (`natural=cliff`), mainly on their lower side. | M5 |
 
 ### Attribution
 

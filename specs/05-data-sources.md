@@ -143,6 +143,15 @@ them, so all barriers look alike. Damüls-Mellau (2026): 330 `fence=avalanche`, 
 `man_made=avalanche_protection`, 1 `avalanche_protection=snow_bridge` way; 3–192 m long, ~11.6 km
 in total.
 
+### Cliffs (implemented, M5)
+
+The `cliffs` layer selects `way[natural=cliff]` and splits them at the bbox edges. By OSM
+convention the way runs along the top edge with the lower side to the right. Cliffs carry almost no
+further tags (no height, no rock type), so the height is derived from the DEM in the frontend.
+Boulders need no extra data: they are placed in the `rock` / `scree` areas of the `landcover`
+layer. Not used: `natural=stone` (only a few nodes), `natural=arete` / `ridge` (lines on the DEM
+crest). Damüls-Mellau (2026): 95 cliff ways, 230 `bare_rock`, 262 `scree`, 16 `shingle` areas.
+
 ## 3. Map Texture — M2
 
 Texture sources are pluggable (backend port `MapTileSource`, frontend port

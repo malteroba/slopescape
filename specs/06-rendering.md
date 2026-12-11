@@ -160,8 +160,8 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solid
   (transparent, stencil per surface) and `solids` (opaque `MeshStandardMaterial`, vertex colours,
   flat shading). Each layer's objects are replaced/disposed as a group.
 - Registered in `main.ts`: `SkiFeatureLayer` (`ski-features`: pistes and lifts),
-  `BuildingLayer` (`buildings`), `ForestLayer` (`forest`), `TreeLayer` (`trees`) and
-  `AvalancheBarrierLayer` (`avalanche-barriers`). Repositories are shared: the HTTP
+  `BuildingLayer` (`buildings`), `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer`
+  (`trees`) and `AvalancheBarrierLayer` (`avalanche-barriers`). Repositories are shared: the HTTP
   adapters memoise the last request (`LastRequestCache`), so land cover, ski features and
   buildings are fetched once per region although the texture and several layers use them.
 - **Solids must be closed meshes.** They are rendered single-sided (`FrontSide`) with flat
@@ -235,6 +235,31 @@ triangles with sRGB colours by category):
   1 m below the ground (open bottom) to `height` true metres above it, with end caps; colour `color`.
 - No posts, nets or downslope tilt; one generic shape for all barrier types.
 
+## Rocks (M5)
+
+`RockLayer` (`rocks`, FR-FEAT-012) uses the shared land cover and the `cliffs` layer; if the
+cliffs fail, only the boulders are shown. It returns two `SolidMesh`es:
+
+- `buildBoulders(features, model, style)`: `rock` and `scree` areas are covered by a world-aligned
+  grid (`rockSpacing` / `screeSpacing` m); each cell holds one boulder at a stable hash-based
+  position, kept if it lies inside the area (even-odd) and the terrain. Diameter `rockSize` /
+  `screeSize` true metres ± `sizeVariation`. Shape: an irregular five-corner waist ring placed on
+  the terrain per corner, a top above the highest and a bottom below the lowest corner (closed,
+  convex); brightness ±12 % of `rocks.color`. Above `maxBoulders` a stable random selection is
+  kept.
+- `buildCliffFaces(cliffs, model, style)` (style section `cliffs`): a flat rock band draped on the terrain, built like the
+  forest canopy with the shared mask (`draped-mask.ts`: `MaskGrid`, `buildDrapedSolid`). Cliffs
+  continuing each other (end of one = start of the next, as OSM splits long cliffs) are joined
+  into one line; lines are clipped to the terrain. The lower side is the right of the line
+  direction. Mask cell `width` / 3 (grows with the region like the forest mask); the band
+  reaches max(`width`, 2 cells) to the lower and a quarter of that (≥ ½ cell) to the upper
+  side: a rectangle per segment plus two wedges at every vertex (also where a ring closes), filled
+  as a union, blurred and traced with marching squares. Bends, rings and joints therefore need no
+  special geometry and leave no gaps. Surface `height` true metres ± `heightVariation`
+  per grid point, edge at 0.5 × `height`, walls 1 m into the ground (open bottom),
+  brightness 1 ± `shadeVariation` per cell (default 0: on the flat band per-cell brightness
+  shows the regular mask grid as a checkerboard), walls 0.8; colour `color`.
+
 ## Rendering Style
 
 Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
@@ -253,7 +278,9 @@ true/false), `pistes` (`areaOpacity`,
 and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m,
 `buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
-`avalancheBarriers` (`height` m, `thickness` m, `color`).
+`avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
+`screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `color`) and
+`cliffs` (`width` m, `height` m, `heightVariation` 0–1, `shadeVariation` 0–1, `color`).
 
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port

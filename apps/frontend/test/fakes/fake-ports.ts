@@ -1,6 +1,7 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
 import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-barrier-repository';
 import type { BuildingRepository } from '@/application/ports/building-repository';
+import type { CliffRepository } from '@/application/ports/cliff-repository';
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
@@ -12,6 +13,7 @@ import type { TextureImage, TextureRepository } from '@/application/ports/textur
 import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
 import type { Buildings } from '@/domain/building';
+import type { Cliffs } from '@/domain/cliff';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
 import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
 import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
@@ -116,6 +118,18 @@ export class FakeLandCoverRepository implements LandCoverRepository {
     result: LandCover = { features: [], attribution: 'land cover data' };
 
     async load(bbox: BBox): Promise<LandCover> {
+        this.requests.push(bbox);
+        if (this.failWith) throw this.failWith;
+        return this.result;
+    }
+}
+
+export class FakeCliffRepository implements CliffRepository {
+    readonly requests: BBox[] = [];
+    failWith: Error | undefined;
+    result: Cliffs = { cliffs: [], attribution: 'cliff data' };
+
+    async load(bbox: BBox): Promise<Cliffs> {
         this.requests.push(bbox);
         if (this.failWith) throw this.failWith;
         return this.result;

@@ -122,5 +122,21 @@
     "height": 3.5,
     "thickness": 0.4,
     "color": "#5b5f66"
+  },
+  "rocks": {
+    "rockSpacing": 18,
+    "screeSpacing": 9,
+    "rockSize": 5,
+    "screeSize": 2.5,
+    "sizeVariation": 0.5,
+    "maxBoulders": 20000,
+    "color": "#8c8780"
+  },
+  "cliffs": {
+    "width": 10,
+    "height": 3,
+    "heightVariation": 0.9,
+    "shadeVariation": 0,
+    "color": "#7a756e"
   }
 }

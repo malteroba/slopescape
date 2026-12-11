@@ -8,6 +8,7 @@ import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanche-barrier-repository';
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
+import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
 import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
@@ -19,6 +20,7 @@ import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
 import { AvalancheBarrierLayer } from '@/application/layers/avalanche-barrier-layer';
 import { BuildingLayer } from '@/application/layers/building-layer';
 import { ForestLayer } from '@/application/layers/forest-layer';
+import { RockLayer } from '@/application/layers/rock-layer';
 import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
 import { RegionLoader } from '@/application/services/region-loader';
@@ -83,6 +85,7 @@ const loader = new RegionLoader(
             new SkiFeatureLayer(skiFeatures, style),
             new BuildingLayer(buildings, style),
             new ForestLayer(landCover, skiFeatures, buildings, style),
+            new RockLayer(landCover, new HttpCliffRepository(apiBaseUrl), style),
             new TreeLayer(new HttpTreeRepository(apiBaseUrl), style),
             new AvalancheBarrierLayer(new HttpAvalancheBarrierRepository(apiBaseUrl), style),
         ],

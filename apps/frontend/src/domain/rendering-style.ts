@@ -120,6 +120,36 @@ export interface AvalancheBarrierStyle {
     color: HexColor;
 }
 
+/** Boulders in rock and scree areas (FR-FEAT-012); sizes in true metres. */
+export interface RockStyle {
+    /** Grid spacing of the boulders in bare-rock areas; one boulder per cell. */
+    rockSpacing: number;
+    /** Grid spacing of the boulders in scree areas. */
+    screeSpacing: number;
+    /** Mean boulder diameter in bare-rock areas. */
+    rockSize: number;
+    /** Mean boulder diameter in scree areas. */
+    screeSize: number;
+    /** Random size deviation of the boulders as a fraction of the mean, 0–1. */
+    sizeVariation: number;
+    /** Upper limit of boulders in the region; a stable random selection is kept above it. */
+    maxBoulders: number;
+    color: HexColor;
+}
+
+/** Rock bands draped on the terrain along cliffs (FR-FEAT-012); sizes in true metres. */
+export interface CliffStyle {
+    /** Reach of the band from the cliff line to its lower side; a quarter of it to the upper side. */
+    width: number;
+    /** Mean height of the band above the ground. */
+    height: number;
+    /** Random height deviation as a fraction of the mean, 0–1. */
+    heightVariation: number;
+    /** Random brightness deviation per mask cell, 0–1; shows the mask grid as a checkerboard. */
+    shadeVariation: number;
+    color: HexColor;
+}
+
 /** Tunable rendering parameters (see `specs/06-rendering.md`, "Rendering Style"). */
 export interface RenderingStyle {
     terrain: TerrainStyle;
@@ -130,6 +160,8 @@ export interface RenderingStyle {
     forest: ForestStyle;
     trees: TreeStyle;
     avalancheBarriers: AvalancheBarrierStyle;
+    rocks: RockStyle;
+    cliffs: CliffStyle;
 }
 
 /** Changes to the default style; colour tables are merged per key. */
@@ -149,6 +181,8 @@ export interface RenderingStyleOverrides {
     forest?: Partial<Omit<ForestStyle, 'colors'>> & { colors?: Partial<ForestStyle['colors']> };
     trees?: Partial<Omit<TreeStyle, 'colors'>> & { colors?: Partial<TreeStyle['colors']> };
     avalancheBarriers?: Partial<AvalancheBarrierStyle>;
+    rocks?: Partial<RockStyle>;
+    cliffs?: Partial<CliffStyle>;
 }
 
 type Check = (value: number) => boolean;
@@ -225,10 +259,37 @@ const AVALANCHE_BARRIER_NUMBERS = { height: positive, thickness: positive } sati
     Check
 >;
 const AVALANCHE_BARRIER_KEYS = [...Object.keys(AVALANCHE_BARRIER_NUMBERS), 'color'];
+const ROCK_NUMBERS = {
+    rockSpacing: positive,
+    screeSpacing: positive,
+    rockSize: positive,
+    screeSize: positive,
+    sizeVariation: fraction,
+    maxBoulders: nonNegative,
+} satisfies Record<Exclude<keyof RockStyle, 'color'>, Check>;
+const ROCK_KEYS = [...Object.keys(ROCK_NUMBERS), 'color'];
+const CLIFF_NUMBERS = {
+    width: positive,
+    height: positive,
+    heightVariation: fraction,
+    shadeVariation: fraction,
+} satisfies Record<Exclude<keyof CliffStyle, 'color'>, Check>;
+const CLIFF_KEYS = [...Object.keys(CLIFF_NUMBERS), 'color'];
 
 /** Validates a rendering style document (all keys optional); unknown keys are rejected to catch typos. */
 export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
-    const root = section(json, '', ['terrain', 'pistes', 'lifts', 'buildings', 'landCover', 'forest', 'trees', 'avalancheBarriers']);
+    const root = section(json, '', [
+        'terrain',
+        'pistes',
+        'lifts',
+        'buildings',
+        'landCover',
+        'forest',
+        'trees',
+        'avalancheBarriers',
+        'rocks',
+        'cliffs',
+    ]);
     const overrides: RenderingStyleOverrides = {};
     if (root.terrain !== undefined) {
         const terrain = section(root.terrain, 'terrain', [...Object.keys(TERRAIN_NUMBERS), 'slopeColors', 'slopeGradient']);
@@ -314,6 +375,20 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...(barriers.color !== undefined && { color: color(barriers.color, 'avalancheBarriers.color') }),
         };
     }
+    if (root.rocks !== undefined) {
+        const rocks = section(root.rocks, 'rocks', ROCK_KEYS);
+        overrides.rocks = {
+            ...numbers(rocks, 'rocks', ROCK_NUMBERS),
+            ...(rocks.color !== undefined && { color: color(rocks.color, 'rocks.color') }),
+        };
+    }
+    if (root.cliffs !== undefined) {
+        const cliffs = section(root.cliffs, 'cliffs', CLIFF_KEYS);
+        overrides.cliffs = {
+            ...numbers(cliffs, 'cliffs', CLIFF_NUMBERS),
+            ...(cliffs.color !== undefined && { color: color(cliffs.color, 'cliffs.color') }),
+        };
+    }
     return overrides;
 }
 
@@ -336,6 +411,8 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('trees', overrides.trees, TREE_KEYS),
         ...missingKeys('trees.colors', overrides.trees?.colors, TREE_COLOR_KEYS),
         ...missingKeys('avalancheBarriers', overrides.avalancheBarriers, AVALANCHE_BARRIER_KEYS),
+        ...missingKeys('rocks', overrides.rocks, ROCK_KEYS),
+        ...missingKeys('cliffs', overrides.cliffs, CLIFF_KEYS),
     ];
     if (missing.length > 0) throw new Error(`Rendering style is incomplete, missing ${missing.join(', ')}`);
     return overrides as RenderingStyle;
@@ -378,6 +455,8 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
         forest: { ...base.forest, ...forest, colors: { ...base.forest.colors, ...forestColors } },
         trees: { ...base.trees, ...trees, colors: { ...base.trees.colors, ...treeColors } },
         avalancheBarriers: { ...base.avalancheBarriers, ...overrides.avalancheBarriers },
+        rocks: { ...base.rocks, ...overrides.rocks },
+        cliffs: { ...base.cliffs, ...overrides.cliffs },
     };
 }
 

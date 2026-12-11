@@ -1,5 +1,6 @@
 import type { Point2 } from './feature-layers';
 import type { GeoPoint } from './geo';
+import { hashString } from './hash';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
 import { DEFAULT_RENDERING_STYLE, type TreeStyle } from './rendering-style';
@@ -128,15 +129,6 @@ function addDoublePyramid(builder: SolidBuilder, center: Point2, radius: number,
         builder.addTriangle(a, b, apex, rgb);
         builder.addTriangle(b, a, nadir, rgb);
     });
-}
-
-/** Deterministic pseudo-random number in [0, 1) for a string (FNV-1a with a final mix). */
-function hashString(value: string): number {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 0x01000193);
-    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-    h ^= h >>> 13;
-    return (h >>> 0) / 4294967296;
 }
 
 function inside(p: Point2, model: TerrainModel): boolean {

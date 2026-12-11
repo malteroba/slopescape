@@ -15,6 +15,7 @@ import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { loadConfig, loadEnvFileIfExists } from '@/config/config';
 import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
+import { CLIFFS_LAYER } from '@/domain/cliffs';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { RegionLimits } from '@/domain/region-limits';
 import { TREES_LAYER } from '@/domain/trees';
@@ -61,6 +62,7 @@ const app = await buildServer(
                 'landcover': LAND_COVER_LAYER,
                 'trees': TREES_LAYER,
                 'avalanche-barriers': AVALANCHE_BARRIERS_LAYER,
+                'cliffs': CLIFFS_LAYER,
             },
             overpass,
             cache,

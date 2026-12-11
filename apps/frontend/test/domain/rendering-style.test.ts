@@ -27,6 +27,10 @@ describe('parseRenderingStyle', () => {
         [{ buildings: { colors: { hut: 'brown' } } }, 'buildings.colors.hut must be a colour'],
         [{ forest: { heightVariation: 2 } }, 'forest.heightVariation must be a number between 0 and 1'],
         [{ forest: { colors: { leaf: '#00ff00' } } }, 'Unknown key "forest.colors.leaf"'],
+        [{ rocks: { sizeVariation: 1.5 } }, 'rocks.sizeVariation must be a number between 0 and 1'],
+        [{ rocks: { maxBoulders: -1 } }, 'rocks.maxBoulders must be a number ≥ 0'],
+        [{ rocks: { colors: { boulder: '#888888' } } }, 'Unknown key "rocks.colors"'],
+        [{ cliffs: { heightVariation: 2 } }, 'cliffs.heightVariation must be a number between 0 and 1'],
         [{ pistes: [] }, 'pistes must be an object'],
         [null, 'rendering style must be an object'],
     ])('rejects %j', (json, message) => {
@@ -98,5 +102,12 @@ describe('resolveRenderingStyle', () => {
             colors: { ...defaults.colors, hut: 0x123456 },
             defaultHeights: { ...defaults.defaultHeights, religious: 25 },
         });
+    });
+
+    it('merges rock values and colours per key', () => {
+        const style = resolveRenderingStyle({ rocks: { rockSpacing: 30 }, cliffs: { color: 0x654321 } });
+
+        expect(style.rocks).toEqual({ ...DEFAULT_RENDERING_STYLE.rocks, rockSpacing: 30 });
+        expect(style.cliffs).toEqual({ ...DEFAULT_RENDERING_STYLE.cliffs, color: 0x654321 });
     });
 });

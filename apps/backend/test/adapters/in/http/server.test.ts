@@ -24,6 +24,7 @@ import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
+import { CLIFFS_LAYER } from '@/domain/cliffs';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { RegionLimits } from '@/domain/region-limits';
 import { TREES_LAYER } from '@/domain/trees';
@@ -80,6 +81,15 @@ const osm = new FakeOsmElementSource([
             [9.883, 47.282],
         ],
     },
+    {
+        type: 'way',
+        id: 11,
+        tags: { natural: 'cliff' },
+        geometry: [
+            [9.884, 47.284],
+            [9.885, 47.284],
+        ],
+    },
 ]);
 
 const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSource = osm): Promise<FastifyInstance> => {
@@ -108,6 +118,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
                     'landcover': LAND_COVER_LAYER,
                     'trees': TREES_LAYER,
                     'avalanche-barriers': AVALANCHE_BARRIERS_LAYER,
+                    'cliffs': CLIFFS_LAYER,
                 },
                 osmSource,
                 new FakeBlobCache(),
@@ -421,6 +432,24 @@ describe('GET /api/v1/layers/:layer', () => {
                     line: [
                         [9.882, 47.282],
                         [9.883, 47.282],
+                    ],
+                },
+            ],
+        });
+    });
+
+    it('returns the cliffs in the box', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/layers/cliffs?bbox=9.87,47.27,9.89,47.29' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toMatchObject({
+            layer: 'cliffs',
+            features: [
+                {
+                    id: 'way/11',
+                    line: [
+                        [9.884, 47.284],
+                        [9.885, 47.284],
                     ],
                 },
             ],

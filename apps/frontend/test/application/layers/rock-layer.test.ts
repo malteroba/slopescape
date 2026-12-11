@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { RockLayer } from '@/application/layers/rock-layer';
+import type { ElevationGrid } from '@/domain/geo';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import { FakeCliffRepository, FakeLandCoverRepository } from '~/fakes/fake-ports';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const grid: ElevationGrid = {
+    bbox,
+    width: 3,
+    height: 3,
+    values: new Float32Array(9).fill(1500),
+    minElevation: 1500,
+    maxElevation: 1500,
+};
+const model = buildTerrainModel(grid, new HypsometricPalette());
+
+function repositories(): { landCover: FakeLandCoverRepository; cliffs: FakeCliffRepository } {
+    const landCover = new FakeLandCoverRepository();
+    landCover.result = {
+        attribution: '© OpenStreetMap contributors',
+        features: [
+            {
+                id: 'way/1',
+                type: 'area',
+                kind: 'scree',
+                rings: [
+                    [
+                        { lon: 9.88, lat: 47.3 },
+                        { lon: 9.881, lat: 47.3 },
+                        { lon: 9.881, lat: 47.301 },
+                        { lon: 9.88, lat: 47.301 },
+                    ],
+                ],
+            },
+        ],
+    };
+    const cliffs = new FakeCliffRepository();
+    cliffs.result = {
+        attribution: '© OpenStreetMap contributors',
+        cliffs: [
+            {
+                id: 'way/2',
+                line: [
+                    { lon: 9.885, lat: 47.3 },
+                    { lon: 9.886, lat: 47.3 },
+                ],
+            },
+        ],
+    };
+    return { landCover, cliffs };
+}
+
+describe('RockLayer (FR-FEAT-012)', () => {
+    it('builds boulders and cliff faces of the region as solids', async () => {
+        const { landCover, cliffs } = repositories();
+
+        const loaded = await new RockLayer(landCover, cliffs).load({ bbox, skiAreaId: 'x' });
+        const geometry = loaded.build(model);
+
+        expect(landCover.requests).toEqual([bbox]);
+        expect(cliffs.requests).toEqual([bbox]);
+        expect(loaded.attribution).toBe('© OpenStreetMap contributors');
+        expect(geometry.lines).toEqual([]);
+        expect(geometry.surfaces).toEqual([]);
+        expect(geometry.solids).toHaveLength(2);
+        expect(geometry.solids.every((solid) => solid.positions.length > 0)).toBe(true);
+    });
+
+    it('still shows the boulders when the cliffs cannot be loaded', async () => {
+        const { landCover, cliffs } = repositories();
+        cliffs.failWith = new Error('down');
+
+        const geometry = (await new RockLayer(landCover, cliffs).load({ bbox, skiAreaId: 'x' })).build(model);
+
+        expect(geometry.solids[0]!.positions.length).toBeGreaterThan(0);
+        expect(geometry.solids[1]!.positions).toHaveLength(0);
+    });
+
+    it('fails without land cover', async () => {
+        const { landCover, cliffs } = repositories();
+        landCover.failWith = new Error('down');
+
+        await expect(new RockLayer(landCover, cliffs).load({ bbox, skiAreaId: 'x' })).rejects.toThrow('down');
+    });
+});

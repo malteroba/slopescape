@@ -129,7 +129,7 @@ Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.
 ## `GET /api/v1/layers/{layer}` (M4)
 
 Map layers from OSM via Overpass ([ADR-0011](adr/0011-map-layers.md)). `layer` is one of
-`MAP_LAYER_IDS` (contracts; currently `buildings`, `landcover`, `trees`, `avalanche-barriers`), query `bbox=minLon,minLat,maxLon,maxLat`
+`MAP_LAYER_IDS` (contracts; currently `buildings`, `landcover`, `trees`, `avalanche-barriers`, `cliffs`), query `bbox=minLon,minLat,maxLon,maxLat`
 (same limits as `/terrain`). Response `application/json`, `Cache-Control: public, max-age=86400`:
 
 ```ts
@@ -156,6 +156,9 @@ type TreeDto =                     // coordinates rounded to 7 decimals, rows cl
   | { id: string; type: 'row'; line: [lon, lat][]; leafType?: 'needleleaved' | 'broadleaved'; height?: number };
 
 type AvalancheBarrierDto =         // coordinates rounded to 7 decimals, lines split at the bbox edges
+  { id: string; line: [lon, lat][] };
+
+type CliffDto =                    // top edge, lower side to the right; rounded and split like barriers
   { id: string; line: [lon, lat][] };
 ```
 
