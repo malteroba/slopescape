@@ -111,19 +111,20 @@ interface TerrainHeaderDto {
 `decodeTerrain(buf: ArrayBuffer): { header, values: Float32Array }` with round-trip tests.
 Unknown versions MUST be rejected by the decoder.
 
-## `GET /api/v1/features` (M4)
+## `GET /api/v1/ski-areas/{id}/features` (M4)
 
-Query: `bbox`, `layers=lifts,pistes,pois,forests` (comma list), optional `skiArea=<id>`
-(lifts/pistes are taken from the OpenSkiData import, pois/forests from Overpass).
-Response: GeoJSON `FeatureCollection` (`application/geo+json`), properties normalised:
+Operating lifts and runs of one ski area from the OpenSkiData import
+([ADR-0008](adr/0008-openskidata-import.md)), `Cache-Control: public, max-age=3600`. Response
+`SkiFeatureCollectionDto` (contracts), a GeoJSON `FeatureCollection` of `LineString` /
+`MultiLineString` features (areas as their outlines) plus `attribution`:
 
 ```ts
-type FeatureProps =
-  | { layer: 'lift'; osmId: string; name?: string; aerialway: string }
-  | { layer: 'piste'; osmId: string; name?: string; difficulty: string; pisteType: string }
-  | { layer: 'poi'; osmId: string; name?: string; kind: string }
-  | { layer: 'forest'; osmId: string; leafType?: string };
+type Properties =
+  | { kind: 'lift'; name?: string; ref?: string; liftType?: string }
+  | { kind: 'run'; name?: string; ref?: string; uses: string[]; difficulty?: string; isArea: boolean };
 ```
+
+Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.
 
 ## `GET /api/v1/layers/{layer}` (M4)
 

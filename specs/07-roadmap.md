@@ -115,17 +115,19 @@ Verified 2026-12-11: image builds (≈ 300 MB, no dev dependencies), terrain, te
 Linux), catalog import into the volume, `?skiArea=` deep link in the browser, healthcheck
 `healthy`, `docker stop` < 1 s, catalog reloaded from the volume after restart.
 
-## M4 – Lifts, Pistes, Huts `planned`
+## M4 – Lifts, Pistes, Buildings `done`
 
-- Lifts & pistes from the OpenSkiData import (per-ski-area feature files; for `?bbox=` regions
-  filtered by bbox); huts/gastronomy via `OverpassMapFeatureSource` (retry/backoff/mirrors);
-  `/features` endpoint; OSM + OpenSkiData attribution.
-- 3D lift lines with stations and labels; pistes as vector geometry with real (areas) or
-  estimated width, coloured by difficulty, in every texture mode (ADR-0010); hut markers.
-- Done: generic map layers (ADR-0011), `GET /api/v1/layers/{layer}` via Overpass, buildings as
-  blocks coloured by category (FR-FEAT-004).
-- Done: 3D aerial lifts with two parallel cables and solid pylons (mast + crossbar) at the inner
-  nodes; pylon heights derived from a minimum cable clearance (OSM has no pylon heights).
+- Lifts & runs from the OpenSkiData import (per-ski-area feature files),
+  `GET /api/v1/ski-areas/{id}/features`; OSM + OpenSkiData attribution.
+- Pistes as vector geometry with real (areas) or estimated width, coloured by difficulty, in
+  every texture mode (ADR-0010); style configurable via `rendering-style.json`.
+- 3D lifts: surface lifts draped on the terrain; aerial lifts with two parallel cables and solid
+  pylons (mast + crossbar) at the inner nodes, pylon heights derived from a minimum cable
+  clearance (OSM has no pylon heights).
+- Generic map layers (ADR-0011), `GET /api/v1/layers/{layer}` via Overpass
+  (`OverpassElementSource`, retry/backoff); buildings (huts, lift stations, …) as blocks
+  coloured by category (FR-FEAT-004); lift stations reach at least up to the cables.
+- Moved to M6: labels, station/hut markers, feature info, layer toggles.
 
 ## M5 – Low-Poly Land Cover & Trees `planned`
 
@@ -142,11 +144,12 @@ textures. Land cover from OSM replaces the textures as the default look:
 
 ## M6 – Interactivity `planned`
 
+- Labels for lifts (name, type) and huts/buildings (name).
+- 3D markers with labels: lift stations, huts, peaks (`natural=peak`, `ele`), services (ski
+  rental, ski school, parking, first aid, viewpoints).
 - Click/hover on lifts and huts shows feature info (lift capacity, duration, heating; hut
   opening hours, website).
-- 3D markers with labels: peaks (`natural=peak`, `ele`), services (ski rental, ski school,
-  parking, first aid, viewpoints).
-- Layer toggles.
+- Layer toggles: each map layer individually switchable.
 
 ## Later Ideas
 

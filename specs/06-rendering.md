@@ -90,8 +90,8 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 - Render on demand (only when controls change or on resize) instead of a continuous loop
   where possible; damping requires rendering while the controls are settling.
 - Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as piste
-  overlay texture (see below); trees via `InstancedMesh`;
-  labels via `CSS2DRenderer` or sprites, with distance-based culling.
+  overlay texture (see below); trees via `InstancedMesh` (M5);
+  labels and markers (M6) via `CSS2DRenderer` or sprites, with distance-based culling.
 
 ## Feature Draping (M4+)
 

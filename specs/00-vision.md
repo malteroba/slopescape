@@ -41,5 +41,6 @@ See [07-roadmap.md](07-roadmap.md) for details.
 1. **M1** – Hard-coded region, DEM terrain, orbit camera.
 2. **M2** – 2D map texture draped on the terrain.
 3. **M3** – Ski-area search (Europe): pick a ski area by name; its extent defines the region.
-4. **M4** – OSM features in 3D: lifts, pistes, huts.
-5. **M5** – Forests / trees as instanced 3D objects.
+4. **M4** – OSM features in 3D: lifts (with pylons), pistes, buildings.
+5. **M5** – Low-poly land cover (forests, rock, water) and instanced trees.
+6. **M6** – Interactivity: labels, markers, feature info, layer toggles.

@@ -113,7 +113,8 @@ slopescape/
 | `GetSkiAreaUseCase` | Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
 | `ImportSkiDataUseCase` | M3: Rebuild the catalog (M4: per-area lifts/runs) from OpenSkiData | `PeriodicImportScheduler`, CLI script |
 | `GetTextureUseCase` | M2: Pick a base source by coverage (fallback on missing imagery), stitch + reproject tiles, composite overlays, encode and cache the texture | HTTP route `GET /api/v1/texture` |
-| `GetMapFeaturesUseCase` | M4: Return lifts/pistes/huts/forests for a bbox | HTTP route |
+| `GetSkiAreaFeaturesUseCase` | M4: Return the lifts and runs of a ski area from the import | HTTP route `GET /api/v1/ski-areas/{id}/features` |
+| `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox, cached ([ADR-0011](adr/0011-map-layers.md)) | HTTP route `GET /api/v1/layers/{layer}` |
 
 ## Backend Driven Ports
 
@@ -122,7 +123,8 @@ slopescape/
 | `ElevationTileSource` | `readTileWindow(tile, bbox)`: native-resolution samples of one DEM tile, `undefined` for no-data tiles | `CopernicusCogTileSource` (geotiff.js, full tile cached via `BlobCache`) |
 | `SkiDataSource` | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
 | `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
-| `MapFeatureSource` | Query OSM features (huts, forests) in a bbox | M4: `OverpassMapFeatureSource` (retry, backoff, mirrors) |
+| `SkiFeatureStore` | Load the per-ski-area lifts and runs written by the import | M4: `BlobCacheSkiFeatureStore` |
+| `OsmElementSource` | Run an OSM query (selectors of a map layer) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URL`, retry with backoff) |
 | `MapTileSource` | `readTile(z/x/y)`: one decoded Web Mercator raster tile, `undefined` if the provider has no imagery there; exposes coverage, max zoom, attribution | `XyzMapTileSource` (one instance per provider config, tiles cached via `BlobCache`, ≤ 2 parallel requests) |
 | `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
 | `BlobCache` | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |
