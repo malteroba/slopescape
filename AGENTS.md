@@ -153,9 +153,9 @@ If a change seems to require breaking these rules, stop and ask.
 
 - Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/` (public COG,
   range requests).
-- Overpass API (huts, forests, peaks only): respect usage policy (≤ 2 parallel
-  requests, cache, descriptive `User-Agent` `SlopeScape/<version> (+repo url)`);
-  retry 502/504 with backoff, then mirrors.
+- Overpass API (huts, forests, peaks only): respect usage policy (one query at a
+  time, cache, descriptive `User-Agent` `SlopeScape/<version> (+repo url)`);
+  retry 502/504 with backoff, then mirrors; after 429 wait ≥ 30 s.
 - OpenSkiData (ski-area catalog, lifts, runs): download at most once per day,
   check `metadata.json` first, stream-parse (files up to ~900 MB), validate with
   zod, never use `tiles.openskimap.org` vector tiles. Ski-area IDs must be the

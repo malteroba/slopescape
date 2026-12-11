@@ -32,7 +32,7 @@ const aerial = [ortho, sentinel];
 const topo = new XyzMapTileSource(OPENTOPOMAP, cache, tileOptions);
 const osm = new XyzMapTileSource(OSM_STANDARD, cache, tileOptions);
 const skiData = createSkiData(config, cache, limits);
-const overpass = new OverpassElementSource({ url: config.OVERPASS_URL, userAgent: config.TILE_USER_AGENT });
+const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT });
 
 const app = await buildServer(
     {

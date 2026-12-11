@@ -95,7 +95,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | NFR-PERF-003 | The maximum region area MUST be configurable; default 400 km². Max grid size default 1024 × 1024 samples. |
 | NFR-CACHE-001 | The backend MUST cache downloaded DEM tiles and OSM responses on disk (configurable directory, default `.cache/`). |
 | NFR-CACHE-002 | Cache entries for OSM data SHOULD expire (default TTL 7 days); DEM tiles do not expire. |
-| NFR-RESIL-001 | Calls to external services (Overpass, OpenSkiData, tile servers) MUST use timeouts and retry transient failures (HTTP 429/502/503/504, network errors) with exponential backoff and jitter; Overpass MUST support a configurable list of mirror endpoints tried in order. |
+| NFR-RESIL-001 | Calls to external services (Overpass, OpenSkiData, tile servers) MUST use timeouts and retry transient failures (HTTP 429/502/503/504, network errors) with exponential backoff and jitter; Overpass MUST support a configurable list of mirror endpoints tried in order, MUST NOT ask an endpoint again earlier than 30 s (or its `Retry-After`, if longer) after an HTTP 429, and MUST NOT run more than one query at a time. |
 | NFR-PERF-004 | Ski-area search SHOULD respond in < 100 ms (served from the in-memory catalog, no external calls). |
 | NFR-DATA-001 | Only free/open data sources may be used; their licences and usage policies MUST be respected (rate limits, User-Agent, attribution). |
 | NFR-TEST-001 | Domain and application layers MUST be unit tested with Vitest; adapters SHOULD have integration tests with recorded fixtures (no network in CI). |

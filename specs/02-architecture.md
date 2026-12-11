@@ -124,7 +124,7 @@ slopescape/
 | `SkiDataSource` | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
 | `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
 | `SkiFeatureStore` | Load the per-ski-area lifts and runs written by the import | M4: `BlobCacheSkiFeatureStore` |
-| `OsmElementSource` | Run an OSM query (selectors of a map layer) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URL`, retry with backoff) |
+| `OsmElementSource` | Run an OSM query (selectors of a map layer) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URLS`, one query at a time, 429 pause ≥ 30 s, backoff, mirror fallback) |
 | `MapTileSource` | `readTile(z/x/y)`: one decoded Web Mercator raster tile, `undefined` if the provider has no imagery there; exposes coverage, max zoom, attribution | `XyzMapTileSource` (one instance per provider config, tiles cached via `BlobCache`, ≤ 2 parallel requests) |
 | `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
 | `BlobCache` | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |

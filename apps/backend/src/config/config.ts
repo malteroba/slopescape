@@ -15,7 +15,12 @@ const configSchema = z.object({
     MAX_TEXTURE_SIZE: z.coerce.number().int().min(256).max(8192).default(4096),
     TILE_USER_AGENT: z.string().min(1).default('SlopeScape/0.1 (self-hosted 3D ski area viewer)'),
     OPENSKIDATA_BASE_URL: z.url().default('https://tiles.openskimap.org'),
-    OVERPASS_URL: z.url().default('https://overpass-api.de/api/interpreter'),
+    /** Overpass main instance first, then mirrors (NFR-RESIL-001). */
+    OVERPASS_URLS: z
+        .string()
+        .default('https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter')
+        .transform((s) => s.split(/[\s,]+/).filter(Boolean))
+        .pipe(z.array(z.url()).min(1)),
     SKI_CATALOG_COUNTRIES: z
         .string()
         .default(DEFAULT_SKI_CATALOG_COUNTRIES)

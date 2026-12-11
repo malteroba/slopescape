@@ -5,7 +5,7 @@ import type { BoundingBox } from '@/domain/bounding-box';
 import { TextureUnavailableError } from '@/domain/errors';
 import { RasterImage } from '@/domain/raster-image';
 import { type MapTileId, mapTileKey } from '@/domain/web-mercator';
-import { ConcurrencyLimiter } from './concurrency-limiter';
+import { ConcurrencyLimiter } from '../http/concurrency-limiter';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
