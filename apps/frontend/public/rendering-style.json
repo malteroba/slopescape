@@ -106,5 +106,16 @@
     "colors": {
       "canopy": "#3f6b4a"
     }
+  },
+  "trees": {
+    "needleleavedHeight": 16,
+    "broadleavedHeight": 12,
+    "heightVariation": 0.2,
+    "rowSpacing": 8,
+    "colors": {
+      "needleleaved": "#3f6b4a",
+      "broadleaved": "#6a8f4e",
+      "trunk": "#6b5240"
+    }
   }
 }

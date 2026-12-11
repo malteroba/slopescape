@@ -96,6 +96,21 @@ export interface ForestStyle {
     colors: Record<(typeof FOREST_COLOR_KEYS)[number], HexColor>;
 }
 
+export const TREE_COLOR_KEYS = ['needleleaved', 'broadleaved', 'trunk'] as const;
+
+/** Single trees and tree rows from OSM (FR-FEAT-010); sizes in true metres. */
+export interface TreeStyle {
+    /** Height of conifers and of trees with unknown leaf type mapped without `height`. */
+    needleleavedHeight: number;
+    /** Height of broadleaved trees mapped without `height`. */
+    broadleavedHeight: number;
+    /** Random height deviation of trees without `height` as a fraction of the default height, 0–1. */
+    heightVariation: number;
+    /** Distance between the trees of a tree row. */
+    rowSpacing: number;
+    colors: Record<(typeof TREE_COLOR_KEYS)[number], HexColor>;
+}
+
 /** Tunable rendering parameters (see `specs/06-rendering.md`, "Rendering Style"). */
 export interface RenderingStyle {
     terrain: TerrainStyle;
@@ -104,6 +119,7 @@ export interface RenderingStyle {
     buildings: BuildingStyle;
     landCover: LandCoverStyle;
     forest: ForestStyle;
+    trees: TreeStyle;
 }
 
 /** Changes to the default style; colour tables are merged per key. */
@@ -121,6 +137,7 @@ export interface RenderingStyleOverrides {
         waterwayWidths?: Partial<LandCoverStyle['waterwayWidths']>;
     };
     forest?: Partial<Omit<ForestStyle, 'colors'>> & { colors?: Partial<ForestStyle['colors']> };
+    trees?: Partial<Omit<TreeStyle, 'colors'>> & { colors?: Partial<TreeStyle['colors']> };
 }
 
 type Check = (value: number) => boolean;
@@ -185,10 +202,17 @@ const FOREST_NUMBERS = {
     buildingClearing: nonNegative,
 } satisfies Record<Exclude<keyof ForestStyle, 'colors'>, Check>;
 const FOREST_KEYS = [...Object.keys(FOREST_NUMBERS), 'colors'];
+const TREE_NUMBERS = {
+    needleleavedHeight: positive,
+    broadleavedHeight: positive,
+    heightVariation: fraction,
+    rowSpacing: positive,
+} satisfies Record<Exclude<keyof TreeStyle, 'colors'>, Check>;
+const TREE_KEYS = [...Object.keys(TREE_NUMBERS), 'colors'];
 
 /** Validates a rendering style document (all keys optional); unknown keys are rejected to catch typos. */
 export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
-    const root = section(json, '', ['terrain', 'pistes', 'lifts', 'buildings', 'landCover', 'forest']);
+    const root = section(json, '', ['terrain', 'pistes', 'lifts', 'buildings', 'landCover', 'forest', 'trees']);
     const overrides: RenderingStyleOverrides = {};
     if (root.terrain !== undefined) {
         const terrain = section(root.terrain, 'terrain', [...Object.keys(TERRAIN_NUMBERS), 'slopeColors', 'slopeGradient']);
@@ -259,6 +283,14 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             overrides.forest.colors = colorTable(forest.colors, 'forest.colors');
         }
     }
+    if (root.trees !== undefined) {
+        const trees = section(root.trees, 'trees', TREE_KEYS);
+        overrides.trees = numbers(trees, 'trees', TREE_NUMBERS);
+        if (trees.colors !== undefined) {
+            section(trees.colors, 'trees.colors', TREE_COLOR_KEYS);
+            overrides.trees.colors = colorTable(trees.colors, 'trees.colors');
+        }
+    }
     return overrides;
 }
 
@@ -278,6 +310,8 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('landCover.waterwayWidths', overrides.landCover?.waterwayWidths, WATERWAY_KINDS),
         ...missingKeys('forest', overrides.forest, FOREST_KEYS),
         ...missingKeys('forest.colors', overrides.forest?.colors, FOREST_COLOR_KEYS),
+        ...missingKeys('trees', overrides.trees, TREE_KEYS),
+        ...missingKeys('trees.colors', overrides.trees?.colors, TREE_COLOR_KEYS),
     ];
     if (missing.length > 0) throw new Error(`Rendering style is incomplete, missing ${missing.join(', ')}`);
     return overrides as RenderingStyle;
@@ -291,6 +325,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
     const { liftStation, colors: buildingColors, defaultHeights, ...buildings } = overrides.buildings ?? {};
     const { colors: landCoverColors, waterwayWidths, ...landCover } = overrides.landCover ?? {};
     const { colors: forestColors, ...forest } = overrides.forest ?? {};
+    const { colors: treeColors, ...trees } = overrides.trees ?? {};
     return {
         terrain: { ...base.terrain, ...overrides.terrain },
         pistes: {
@@ -317,6 +352,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
             waterwayWidths: { ...base.landCover.waterwayWidths, ...waterwayWidths },
         },
         forest: { ...base.forest, ...forest, colors: { ...base.forest.colors, ...forestColors } },
+        trees: { ...base.trees, ...trees, colors: { ...base.trees.colors, ...treeColors } },
     };
 }
 

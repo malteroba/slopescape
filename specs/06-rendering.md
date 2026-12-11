@@ -160,7 +160,7 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solid
   (transparent, stencil per surface) and `solids` (opaque `MeshStandardMaterial`, vertex colours,
   flat shading). Each layer's objects are replaced/disposed as a group.
 - Registered in `main.ts`: `SkiFeatureLayer` (`ski-features`: pistes and lifts),
-  `BuildingLayer` (`buildings`) and `ForestLayer` (`forest`). Repositories are shared: the HTTP
+  `BuildingLayer` (`buildings`), `ForestLayer` (`forest`) and `TreeLayer` (`trees`). Repositories are shared: the HTTP
   adapters memoise the last request (`LastRequestCache`), so land cover, ski features and
   buildings are fetched once per region although the texture and several layers use them.
 - **Solids must be closed meshes.** They are rendered single-sided (`FrontSide`) with flat
@@ -208,6 +208,20 @@ triangles with sRGB colours by category):
 - Heights in true metres above the (exaggerated) terrain; deterministic output.
 - Known gap: pistes crossing forest still lie on the forest colour of the land cover texture.
 
+## Single Trees (M5)
+
+`buildTrees(trees, model, style)` returns one `SolidMesh` for OSM single trees and tree rows
+(FR-FEAT-010):
+
+- Conifers (`needleleaved`, also unknown leaf type): hexagonal cone with a closed base, radius
+  0.22 × height, crown from 0.2 × height. Broadleaved: hexagonal double pyramid, radius 0.35 ×
+  height, crown from 0.3 × height, widest at 40 % of the crown. Trunk: box from 1 m below the
+  ground into the crown, at least 0.2 m wide.
+- Height: OSM `height`, else `needleleavedHeight` / `broadleavedHeight` ± `heightVariation`
+  (deterministic hash of the OSM id). True metres above the (exaggerated) terrain.
+- Tree rows get a tree every `rowSpacing` m along the line (both ends included).
+- Trees outside the terrain bounds are skipped; trees inside forest areas are kept.
+
 ## Rendering Style
 
 Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
@@ -224,7 +238,8 @@ true/false), `pistes` (`areaOpacity`,
 `landCover` (`background` = snow, `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
 `scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`)
 and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m,
-`buildingClearing` m, `colors.canopy`).
+`buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
+`heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`).
 
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port

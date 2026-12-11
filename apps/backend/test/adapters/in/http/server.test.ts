@@ -25,6 +25,7 @@ import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-u
 import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { RegionLimits } from '@/domain/region-limits';
+import { TREES_LAYER } from '@/domain/trees';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeElevationTileSource } from '~/fakes/fake-elevation-tile-source';
 import { FakeImageEncoder } from '~/fakes/fake-image-encoder';
@@ -68,6 +69,7 @@ featureStore.stored.set('osm-relation-3', {
 const osm = new FakeOsmElementSource([
     squareWay(7, { 'building': 'hut', 'name': 'Uga Alp', 'building:levels': '2' }, [9.88, 47.28]),
     squareWay(8, { natural: 'wood' }, [9.875, 47.275]),
+    { type: 'node', id: 9, tags: { natural: 'tree', leaf_type: 'broadleaved' }, position: [9.881, 47.281] },
 ]);
 
 const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSource = osm): Promise<FastifyInstance> => {
@@ -91,7 +93,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
             getSkiArea: new GetSkiAreaUseCase(index),
             getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: featureStore }, 'Fake ski data'),
             getMapLayer: new GetMapLayerUseCase(
-                { buildings: BUILDINGS_LAYER, landcover: LAND_COVER_LAYER },
+                { buildings: BUILDINGS_LAYER, landcover: LAND_COVER_LAYER, trees: TREES_LAYER },
                 osmSource,
                 new FakeBlobCache(),
                 new RegionLimits()
@@ -380,6 +382,16 @@ describe('GET /api/v1/layers/:layer', () => {
         const body = response.json();
         expect(body).toMatchObject({ layer: 'landcover', features: [{ id: 'way/8', type: 'area', kind: 'forest' }] });
         expect(body.features[0].rings[0]).toHaveLength(4);
+    });
+
+    it('returns the single trees in the box', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/layers/trees?bbox=9.87,47.27,9.89,47.29' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toMatchObject({
+            layer: 'trees',
+            features: [{ id: 'node/9', type: 'tree', leafType: 'broadleaved', position: [9.881, 47.281] }],
+        });
     });
 
     it.each([

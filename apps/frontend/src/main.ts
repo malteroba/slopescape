@@ -13,10 +13,12 @@ import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
 import { HttpSkiFeatureRepository } from '@/adapters/out/http/http-ski-feature-repository';
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
+import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
 import { BuildingLayer } from '@/application/layers/building-layer';
 import { ForestLayer } from '@/application/layers/forest-layer';
 import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
+import { TreeLayer } from '@/application/layers/tree-layer';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
@@ -79,6 +81,7 @@ const loader = new RegionLoader(
             new SkiFeatureLayer(skiFeatures, style),
             new BuildingLayer(buildings, style),
             new ForestLayer(landCover, skiFeatures, buildings, style),
+            new TreeLayer(new HttpTreeRepository(apiBaseUrl), style),
         ],
     },
     { maxGridSize: 512, verticalExaggeration: style.terrain.verticalExaggeration }

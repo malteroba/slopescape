@@ -140,6 +140,7 @@ textures. Land cover from OSM replaces the textures as the default look:
 - ✅ Forests as a 3D layer: closed canopy mesh over the forest areas, aisles for lifts/runs and
   clearings around buildings
   (FR-FEAT-005, [ADR-0013](adr/0013-forest-canopy.md)).
+- ✅ OSM single trees and tree rows as low-poly 3D trees (layer `trees`, FR-FEAT-010).
 - Open: pistes crossing forest areas still lie on the forest colour of the land cover texture.
   Next step for a new session; afterwards decide whether M5 is complete.
 - Optional: estimate the width of line runs from the forest gap around them (replaces the

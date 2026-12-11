@@ -8,6 +8,7 @@ import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repos
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
+import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { Buildings } from '@/domain/building';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
 import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
@@ -15,6 +16,7 @@ import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
 import type { SkiAreaFeatures } from '@/domain/ski-feature';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { RemoteTextureStyle } from '@/domain/texture-mode';
+import type { Trees } from '@/domain/tree';
 import type { ViewState } from '@/domain/view-state';
 
 export function rampGrid(bbox: BBox, width = 3, height = 3): ElevationGrid {
@@ -76,6 +78,18 @@ export class FakeBuildingRepository implements BuildingRepository {
     result: Buildings = { buildings: [], attribution: 'building data' };
 
     async load(bbox: BBox): Promise<Buildings> {
+        this.requests.push(bbox);
+        if (this.failWith) throw this.failWith;
+        return this.result;
+    }
+}
+
+export class FakeTreeRepository implements TreeRepository {
+    readonly requests: BBox[] = [];
+    failWith: Error | undefined;
+    result: Trees = { trees: [], attribution: 'tree data' };
+
+    async load(bbox: BBox): Promise<Trees> {
         this.requests.push(bbox);
         if (this.failWith) throw this.failWith;
         return this.result;

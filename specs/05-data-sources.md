@@ -126,6 +126,13 @@ needed. Areas are clipped to the bbox (Sutherland–Hodgman), lines split at its
 
 Damüls-Mellau: ~2 700 features, 3.6 MB JSON (1 MB gzip), cold ~40 s (Overpass), then cached.
 
+### Single trees (implemented, M5)
+
+The `trees` layer selects `node[natural=tree]` (inside the bbox) and `way[natural=tree_row]`
+(split at the bbox edges like waterways). `leaf_type=needleleaved|broadleaved` is passed on
+(other values dropped), `height` is parsed like for buildings. Damüls-Mellau: ~56 trees and
+28 rows.
+
 ## 3. Map Texture — M2
 
 Texture sources are pluggable (backend port `MapTileSource`, frontend port
