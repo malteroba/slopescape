@@ -24,7 +24,8 @@ forests and huts.
 ## Non-Goals (for now)
 
 - Global/streaming terrain (no tiled LOD planet rendering like Cesium).
-- User accounts, persistence of user data.
+- User accounts, persistence of user data (on the server; small UI preferences such as the last
+  ski area live only in the browser's `localStorage`).
 - Mobile-native apps (the web app should still work on modern mobile browsers).
 - Real-time data (lift status, snow conditions, weather).
 - Commercial/proprietary data sources (Google, Mapbox paid tiers, etc.).

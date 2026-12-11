@@ -40,6 +40,15 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
     return element as T;
 }
 
+/** `window.localStorage` itself throws when storage is blocked. */
+function browserStorage(): Storage | undefined {
+    try {
+        return window.localStorage;
+    } catch {
+        return undefined;
+    }
+}
+
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '';
 const style: RenderingStyle = await new HttpRenderingStyleRepository(`${import.meta.env.BASE_URL}rendering-style.json`)
     .load()
@@ -108,7 +117,8 @@ const urlSelector = new UrlRegionSelector(
         openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status }),
         selectRegion: new SelectRegionUseCase(loader, skiAreaView),
     },
-    window
+    window,
+    browserStorage()
 );
 searchBox.start();
 void urlSelector.start();

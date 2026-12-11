@@ -48,7 +48,7 @@ describe('OpenSkiAreaUseCase', () => {
     it('looks up the ski area, shows it and loads its region as that ski area', async () => {
         const h = setup(async () => area);
 
-        await h.useCase.execute('osm-relation-6940815');
+        await expect(h.useCase.execute('osm-relation-6940815')).resolves.toBe(true);
 
         expect(h.requests).toEqual(['osm-relation-6940815']);
         expect(h.status.events).toEqual(['loading:ski-area']);
@@ -61,7 +61,7 @@ describe('OpenSkiAreaUseCase', () => {
             throw new Error('Ski area "x" not found.');
         });
 
-        await h.useCase.execute('x');
+        await expect(h.useCase.execute('x')).resolves.toBe(false);
 
         expect(h.status.events).toEqual(['loading:ski-area', 'error:Ski area "x" not found.']);
         expect(h.view.shown).toEqual([]);
@@ -74,9 +74,9 @@ describe('OpenSkiAreaUseCase', () => {
         const second = h.useCase.execute('second');
 
         h.resolvers[1]!({ ...area, id: 'second' });
-        await second;
+        await expect(second).resolves.toBe(true);
         h.resolvers[0]!({ ...area, id: 'first' });
-        await first;
+        await expect(first).resolves.toBe(false);
 
         expect(h.view.shown).toEqual(['second']);
         expect(h.loader.loads).toHaveLength(1);

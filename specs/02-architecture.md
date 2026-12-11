@@ -135,7 +135,7 @@ slopescape/
 | Use case | Responsibility | Called by |
 |----------|----------------|-----------|
 | `SelectRegionUseCase` | Show a raw bbox (`?bbox=` or default region): clear the shown ski area, load the terrain | `UrlRegionSelector` |
-| `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, excerpt hint) and load its region | `UrlRegionSelector` (deep link, back/forward, search selection) |
+| `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, excerpt hint) and load its region; resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, last ski area from `localStorage`, FR-SEARCH-009) |
 | `ResetViewUseCase` | Move the camera back to the initial view of the shown terrain | `DomViewControls` |
 | `SetTextureModeUseCase` | Switch the surface between aerial, aerial + pistes, slope angle and elevation | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |

@@ -10,11 +10,14 @@ export interface OpenSkiAreaDependencies {
     status: StatusView;
 }
 
-/** Shows a ski area with its lifts and runs by its stable ID (search selection, `?skiArea=` deep link, FR-SEARCH-006). */
+/**
+ * Shows a ski area with its lifts and runs by its stable ID (search selection, `?skiArea=` deep link, FR-SEARCH-006).
+ * Resolves to whether the ski area was found and is still the current selection.
+ */
 export class OpenSkiAreaUseCase {
     constructor(private readonly deps: OpenSkiAreaDependencies) {}
 
-    async execute(id: string): Promise<void> {
+    async execute(id: string): Promise<boolean> {
         const { catalog, loader, skiAreaView, status } = this.deps;
         const isCurrent = loader.begin();
         status.showLoading('ski-area');
@@ -23,10 +26,11 @@ export class OpenSkiAreaUseCase {
             area = await catalog.get(id);
         } catch (error) {
             if (isCurrent()) status.showError(error instanceof Error ? error.message : String(error));
-            return;
+            return false;
         }
-        if (!isCurrent()) return;
+        if (!isCurrent()) return false;
         skiAreaView.showSkiArea(area);
         await loader.load({ bbox: area.bbox, skiAreaId: id }, isCurrent);
+        return true;
     }
 }
