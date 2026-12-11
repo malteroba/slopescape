@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { RegionLoader } from '@/application/services/region-loader';
 import { ViewerState } from '@/application/services/viewer-state';
-import { FakeAttributionView, FakeMapLayer, FakeSceneRenderer, FakeStatusView, FakeTerrainRepository } from '~/fakes/fake-ports';
+import {
+    FakeAttributionView,
+    FakeMapLayer,
+    FakeSceneRenderer,
+    FakeStatusView,
+    FakeTerrainRepository,
+    FakeViewStore,
+} from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 
@@ -41,6 +48,45 @@ describe('RegionLoader', () => {
         expect(deps.state.terrain).toMatchObject({ bbox, attribution: 'fake attribution' });
         expect(deps.status.events).toEqual(['loading:terrain', 'hidden']);
         expect(deps.painter.paints).toBe(1);
+    });
+
+    describe('saved view (FR-CAM-007)', () => {
+        it('restores the saved view of the same region, keeping the initial view for reset', async () => {
+            const views = new FakeViewStore();
+            const deps = { ...setup(), views };
+            await new RegionLoader(deps).load({ bbox });
+            const initial = deps.renderer.shown[0]!.view;
+            const saved = {
+                cameraPosition: { ...initial.cameraPosition, x: initial.cameraPosition.x - 10 },
+                target: { ...initial.target, z: initial.target.z + 5 },
+            };
+            views.save(bbox, saved);
+
+            await new RegionLoader(deps).load({ bbox });
+
+            expect(deps.renderer.shown[1]!.view).toEqual(saved);
+            expect(deps.state.initialView).toEqual(initial);
+        });
+
+        it('uses the initial view for another region', async () => {
+            const views = new FakeViewStore();
+            views.save({ ...bbox, minLon: 9 }, { cameraPosition: { x: 1, y: 2, z: 3 }, target: { x: 0, y: 0, z: 0 } });
+            const deps = { ...setup(), views };
+
+            await new RegionLoader(deps).load({ bbox });
+
+            expect(deps.renderer.shown[0]!.view).toBe(deps.state.initialView);
+        });
+
+        it('ignores a saved view that does not fit the terrain', async () => {
+            const views = new FakeViewStore();
+            views.save(bbox, { cameraPosition: { x: 0, y: 1e9, z: 0 }, target: { x: 0, y: 0, z: 0 } });
+            const deps = { ...setup(), views };
+
+            await new RegionLoader(deps).load({ bbox });
+
+            expect(deps.renderer.shown[0]!.view).toBe(deps.state.initialView);
+        });
     });
 
     it('reports loading errors without rendering', async () => {

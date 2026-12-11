@@ -3,11 +3,12 @@ import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/m
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { StatusView } from '@/application/ports/status-view';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
+import type { ViewStore } from '@/application/ports/view-store';
 import type { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain-model';
-import { initialViewFor } from '@/domain/view-state';
+import { initialViewFor, isViewWithin } from '@/domain/view-state';
 
 export interface RegionLoaderOptions {
     maxGridSize?: number;
@@ -24,6 +25,8 @@ export interface RegionLoaderDependencies {
     painter: Pick<SurfacePainter, 'paint'>;
     /** Shown on top of the terrain, in this order. */
     layers?: readonly MapLayer[];
+    /** Restores the saved camera view when the same region is loaded again (FR-CAM-007). */
+    views?: Pick<ViewStore, 'load'>;
 }
 
 /** Tells whether a region selection is still the latest one. */
@@ -72,7 +75,8 @@ export class RegionLoader {
             model = buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1);
             const initialView = initialViewFor(model);
             state.setTerrain({ bbox, model, initialView, attribution });
-            renderer.showTerrain(model, initialView);
+            const saved = this.deps.views?.load(bbox);
+            renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialView);
             attributions.showAttributions(state.attributions);
             status.hide();
         } catch (error) {

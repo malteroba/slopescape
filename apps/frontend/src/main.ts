@@ -16,6 +16,7 @@ import { HttpSkiFeatureRepository } from '@/adapters/out/http/http-ski-feature-r
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
+import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
 import { AvalancheBarrierLayer } from '@/application/layers/avalanche-barrier-layer';
 import { BuildingLayer } from '@/application/layers/building-layer';
@@ -27,6 +28,7 @@ import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
+import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
 import { ResetViewUseCase } from '@/application/usecases/reset-view-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
@@ -56,8 +58,12 @@ const style: RenderingStyle = await new HttpRenderingStyleRepository(`${import.m
         console.warn('Invalid rendering-style.json, using the default style:', error);
         return DEFAULT_RENDERING_STYLE;
     });
+const storage = browserStorage();
+const views = new LocalStorageViewStore(storage);
 const state = new ViewerState();
 const renderer = new ThreeSceneRenderer(byId('viewport'));
+const rememberView = new RememberViewUseCase(state, views);
+renderer.onViewChange((view) => rememberView.execute(view));
 const status = new DomStatusView(byId('status'));
 const attributions = new DomAttributionView(byId('attribution'));
 // shared, so that texture and layers needing the same data make one request
@@ -89,6 +95,7 @@ const loader = new RegionLoader(
         attributions,
         state,
         painter,
+        views,
         // add further map layers here; they are drawn in this order
         layers: [
             new SkiFeatureLayer(skiFeatures, style),
@@ -118,7 +125,7 @@ const urlSelector = new UrlRegionSelector(
         selectRegion: new SelectRegionUseCase(loader, skiAreaView),
     },
     window,
-    browserStorage()
+    storage
 );
 searchBox.start();
 void urlSelector.start();

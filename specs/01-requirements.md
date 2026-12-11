@@ -50,6 +50,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-CAM-004 | The camera SHOULD be prevented from going below the terrain surface. | M1 |
 | FR-CAM-005 | The user SHOULD be able to move the camera with keyboard (WASD / arrow keys, Q/E for up/down). | M2 |
 | FR-CAM-006 | A "reset view" action MUST restore the initial camera position. | M1 |
+| FR-CAM-007 | After a reload the camera position and rotation SHOULD be restored when the same region is shown again (browser `localStorage`, saved when the camera comes to rest); implausible views fall back to the initial view. "Reset view" still uses the initial view. | M2 |
 
 ### Map Texture
 

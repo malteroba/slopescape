@@ -8,6 +8,8 @@ export interface ViewState {
 
 const ELEVATION_ANGLE = (35 * Math.PI) / 180;
 const DISTANCE_PER_DIAGONAL = 0.9;
+/** Largest camera-target distance of a restored view, in terrain diagonals (the renderer's zoom limit). */
+const MAX_DISTANCE_PER_DIAGONAL = 2;
 
 /** Horizontal diagonal of the terrain in metres. */
 export function terrainDiagonal(model: TerrainModel): number {
@@ -29,4 +31,18 @@ export function initialViewFor(model: TerrainModel): ViewState {
             z: target.z + horizontal * Math.SQRT1_2,
         },
     };
+}
+
+/**
+ * Whether a saved view still fits the terrain: finite, target above the terrain's footprint and camera not farther
+ * away than the zoom limit. Guards against views from another terrain scale or corrupted storage.
+ */
+export function isViewWithin(view: ViewState, model: TerrainModel): boolean {
+    const { cameraPosition: camera, target } = view;
+    const values = [camera.x, camera.y, camera.z, target.x, target.y, target.z];
+    if (!values.every(Number.isFinite)) return false;
+    const { min, max } = model.bounds;
+    if (target.x < min.x || target.x > max.x || target.z < min.z || target.z > max.z) return false;
+    const distance = Math.hypot(camera.x - target.x, camera.y - target.y, camera.z - target.z);
+    return distance > 0 && distance <= terrainDiagonal(model) * MAX_DISTANCE_PER_DIAGONAL;
 }

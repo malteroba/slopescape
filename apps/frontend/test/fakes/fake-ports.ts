@@ -11,6 +11,7 @@ import type { LoadingSubject, StatusView } from '@/application/ports/status-view
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
 import type { TreeRepository } from '@/application/ports/tree-repository';
+import type { ViewStore } from '@/application/ports/view-store';
 import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
 import type { Buildings } from '@/domain/building';
 import type { Cliffs } from '@/domain/cliff';
@@ -61,6 +62,25 @@ export class FakeSceneRenderer implements SceneRenderer {
 
     showLayer(id: string, geometry: LayerGeometry): void {
         this.layers.push({ id, geometry });
+    }
+
+    readonly viewListeners: ((view: ViewState) => void)[] = [];
+
+    onViewChange(listener: (view: ViewState) => void): void {
+        this.viewListeners.push(listener);
+    }
+}
+
+export class FakeViewStore implements ViewStore {
+    readonly saved: { bbox: BBox; view: ViewState }[] = [];
+
+    load(bbox: BBox): ViewState | undefined {
+        const last = this.saved.at(-1);
+        return last && JSON.stringify(last.bbox) === JSON.stringify(bbox) ? last.view : undefined;
+    }
+
+    save(bbox: BBox, view: ViewState): void {
+        this.saved.push({ bbox, view });
     }
 }
 

@@ -60,6 +60,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private surfaceTexture: Texture<ImageBitmap> | undefined;
     private readonly flyInput = new KeyboardFlyInput(window);
     private lastFrameTime: number | undefined;
+    private readonly viewListeners: ((view: ViewState) => void)[] = [];
+    /** The camera moved since the last view change was reported. */
+    private viewMoved = false;
 
     constructor(private readonly container: HTMLElement) {
         // the stencil buffer keeps overlapping piste triangles from darkening each other
@@ -88,7 +91,13 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.resize();
         this.renderer.setAnimationLoop((time) => {
             const flew = this.fly(time);
-            if (this.controls.update() || flew) this.render();
+            if (this.controls.update() || flew) {
+                this.render();
+                this.viewMoved = true;
+            } else if (this.viewMoved) {
+                this.viewMoved = false;
+                this.reportView();
+            }
         });
     }
 
@@ -241,6 +250,21 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.controls.target.set(view.target.x, view.target.y, view.target.z);
         this.controls.update();
         this.render();
+        this.viewMoved = true;
+    }
+
+    onViewChange(listener: (view: ViewState) => void): void {
+        this.viewListeners.push(listener);
+    }
+
+    private reportView(): void {
+        const { position } = this.camera;
+        const { target } = this.controls;
+        const view: ViewState = {
+            cameraPosition: { x: position.x, y: position.y, z: position.z },
+            target: { x: target.x, y: target.y, z: target.z },
+        };
+        this.viewListeners.forEach((listener) => listener(view));
     }
 
     /** Applies the keyboard fly input for the time elapsed since the last frame; returns whether the camera moved. */
