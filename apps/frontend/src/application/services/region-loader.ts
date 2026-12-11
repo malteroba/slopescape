@@ -1,21 +1,18 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
+import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { StatusView } from '@/application/ports/status-view';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
-import { buildFeatureLayers } from '@/domain/feature-layers';
-import type { BBox } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { buildPistes } from '@/domain/piste-surfaces';
-import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
-import type { SkiAreaFeatures } from '@/domain/ski-feature';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain-model';
 import { initialViewFor } from '@/domain/view-state';
 
 export interface RegionLoaderOptions {
     maxGridSize?: number;
-    style?: RenderingStyle;
+    /** Elevation scale factor (1 = true proportions). */
+    verticalExaggeration?: number;
 }
 
 export interface RegionLoaderDependencies {
@@ -25,26 +22,27 @@ export interface RegionLoaderDependencies {
     attributions: AttributionView;
     state: ViewerState;
     painter: Pick<SurfacePainter, 'paint'>;
+    /** Shown on top of the terrain, in this order. */
+    layers?: readonly MapLayer[];
 }
 
 /** Tells whether a region selection is still the latest one. */
 export type SelectionTicket = () => boolean;
 
+type Settled = { value: LoadedLayer } | { error: unknown };
+
 /**
- * Loads the terrain of a region, shows it and paints its surface. Shared by all ways to select a region;
- * only the latest selection (see `begin`) is shown, results of superseded ones are dropped.
+ * Loads the terrain of a region, shows it, paints its surface and adds the map layers. Shared by all ways to select
+ * a region; only the latest selection (see `begin`) is shown, results of superseded ones are dropped.
  */
 export class RegionLoader {
     private readonly palette = new HypsometricPalette();
-    private readonly style: RenderingStyle;
     private generation = 0;
 
     constructor(
         private readonly deps: RegionLoaderDependencies,
         private readonly options: RegionLoaderOptions = {}
-    ) {
-        this.style = options.style ?? DEFAULT_RENDERING_STYLE;
-    }
+    ) {}
 
     /** Starts a new selection; all earlier tickets become stale. */
     begin(): SelectionTicket {
@@ -52,23 +50,26 @@ export class RegionLoader {
         return () => generation === this.generation;
     }
 
-    /**
-     * @param features lifts and runs to show on the terrain once both are loaded; requested by the caller so that
-     * they load in parallel with the terrain.
-     */
-    async load(bbox: BBox, isCurrent: SelectionTicket = this.begin(), features?: Promise<SkiAreaFeatures>): Promise<void> {
+    async load(request: RegionRequest, isCurrent: SelectionTicket = this.begin()): Promise<void> {
         const { terrain, renderer, status, attributions, state, painter } = this.deps;
-        // settle early so a failed terrain request does not leave an unhandled rejection behind
-        const settledFeatures = features?.then(
-            (value) => ({ value }),
-            (error: unknown) => ({ error })
-        );
+        const { bbox } = request;
+        // the layers load in parallel with the terrain; settled early so a failed terrain request leaves no
+        // unhandled rejection behind
+        const layers = (this.deps.layers ?? []).flatMap((layer) => {
+            const loading = layer.load(request);
+            if (!loading) return [];
+            const settled: Promise<Settled> = loading.then(
+                (value) => ({ value }),
+                (error: unknown) => ({ error })
+            );
+            return [{ layer, settled }];
+        });
         status.showLoading('terrain');
         let model: TerrainModel;
         try {
             const { grid, attribution } = await terrain.load(bbox, this.options.maxGridSize);
             if (!isCurrent()) return;
-            model = buildTerrainModel(grid, this.palette, this.style.terrain.verticalExaggeration);
+            model = buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1);
             const initialView = initialViewFor(model);
             state.setTerrain({ bbox, model, initialView, attribution });
             renderer.showTerrain(model, initialView);
@@ -78,30 +79,21 @@ export class RegionLoader {
             if (isCurrent()) status.showError(error instanceof Error ? error.message : String(error));
             return;
         }
-        // the terrain is already visible with elevation colours while the texture and features load
-        await Promise.all([painter.paint(), settledFeatures && this.showFeatures(settledFeatures, model, isCurrent)]);
+        // the terrain is already visible with elevation colours while the texture and layers load
+        await Promise.all([painter.paint(), ...layers.map(({ layer, settled }) => this.showLayer(layer, settled, model, isCurrent))]);
     }
 
-    private async showFeatures(
-        features: Promise<{ value: SkiAreaFeatures } | { error: unknown }>,
-        model: TerrainModel,
-        isCurrent: SelectionTicket
-    ): Promise<void> {
+    private async showLayer(layer: MapLayer, settled: Promise<Settled>, model: TerrainModel, isCurrent: SelectionTicket): Promise<void> {
         const { renderer, status, attributions, state } = this.deps;
-        const result = await features;
+        const result = await settled;
         if (!isCurrent()) return;
         if ('error' in result) {
             const { error } = result;
-            status.showError(`Lifts and runs unavailable: ${error instanceof Error ? error.message : String(error)}`);
+            status.showError(`${layer.title} unavailable: ${error instanceof Error ? error.message : String(error)}`);
             return;
         }
-        const { features: skiFeatures } = result.value;
-        const pistes = buildPistes(skiFeatures, model, this.style.pistes);
-        renderer.showFeatures({
-            lines: [pistes.outlines, pistes.centerLines, ...buildFeatureLayers(skiFeatures, model, this.style.lifts)],
-            surfaces: pistes.surfaces,
-        });
-        state.setFeatureAttributions([result.value.attribution]);
+        renderer.showLayer(layer.id, result.value.build(model));
+        state.setLayerAttributions(layer.id, [result.value.attribution]);
         attributions.showAttributions(state.attributions);
     }
 }

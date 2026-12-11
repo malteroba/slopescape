@@ -9,6 +9,7 @@ export type ProblemTypeSuffix =
     | 'catalog-not-ready'
     | 'elevation-unavailable'
     | 'texture-unavailable'
+    | 'layer-unavailable'
     | 'internal';
 
 export interface ProblemDto {

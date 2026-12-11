@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RegionLoader } from '@/application/services/region-loader';
 import { ViewerState } from '@/application/services/viewer-state';
-import type { SkiAreaFeatures } from '@/domain/ski-feature';
-import { FakeAttributionView, FakeSceneRenderer, FakeStatusView, FakeTerrainRepository } from '~/fakes/fake-ports';
+import { FakeAttributionView, FakeMapLayer, FakeSceneRenderer, FakeStatusView, FakeTerrainRepository } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 
@@ -33,7 +32,7 @@ describe('RegionLoader', () => {
     it('loads terrain, renders it, stores the initial view and shows the attribution', async () => {
         const deps = setup();
 
-        await new RegionLoader(deps, { maxGridSize: 256 }).load(bbox);
+        await new RegionLoader(deps, { maxGridSize: 256 }).load({ bbox });
 
         expect(deps.terrain.requests).toEqual([{ bbox, maxSize: 256 }]);
         expect(deps.renderer.shown).toHaveLength(1);
@@ -48,7 +47,7 @@ describe('RegionLoader', () => {
         const deps = setup();
         deps.terrain.failWith = new Error('Region too large');
 
-        await new RegionLoader(deps).load(bbox);
+        await new RegionLoader(deps).load({ bbox });
 
         expect(deps.renderer.shown).toHaveLength(0);
         expect(deps.state.initialView).toBeUndefined();
@@ -62,7 +61,7 @@ describe('RegionLoader', () => {
         const stale = loader.begin();
         loader.begin();
 
-        await loader.load(bbox, stale);
+        await loader.load({ bbox }, stale);
 
         expect(deps.renderer.shown).toHaveLength(0);
         expect(deps.state.terrain).toBeUndefined();
@@ -77,68 +76,81 @@ describe('RegionLoader', () => {
         const stale = loader.begin();
         loader.begin();
 
-        await loader.load(bbox, stale);
+        await loader.load({ bbox }, stale);
 
         expect(deps.status.events).toEqual(['loading:terrain']);
     });
 
-    const features: SkiAreaFeatures = {
-        attribution: 'ski data',
-        features: [
-            {
-                kind: 'run',
-                uses: ['downhill'],
-                difficulty: 'easy',
-                isArea: false,
-                lines: [
-                    [
-                        { lon: 9.85, lat: 47.3 },
-                        { lon: 9.9, lat: 47.3 },
-                    ],
-                ],
-            },
-            {
-                kind: 'lift',
-                liftType: 'chair_lift',
-                lines: [
-                    [
-                        { lon: 9.86, lat: 47.31 },
-                        { lon: 9.88, lat: 47.33 },
-                    ],
-                ],
-            },
-        ],
-    };
+    it('requests every layer for the region and shows them on the new terrain with their attributions', async () => {
+        const runs = new FakeMapLayer('runs');
+        const buildings = new FakeMapLayer('buildings');
+        const deps = { ...setup(), layers: [runs, buildings] };
+        const request = { bbox, skiAreaId: 'area-1' };
 
-    it('shows lifts and runs on the terrain and adds their attribution', async () => {
-        const deps = setup();
+        await new RegionLoader(deps).load(request);
 
-        await new RegionLoader(deps).load(bbox, undefined, Promise.resolve(features));
-
-        const { lines, surfaces } = deps.renderer.features[0]!;
-        expect(lines.filter((layer) => layer.positions.length > 0)).toHaveLength(2);
-        expect(surfaces.some((surface) => surface.positions.length > 0)).toBe(true);
-        expect(deps.attributions.shown.at(-1)).toEqual(['fake attribution', 'ski data']);
-        expect(deps.state.attributions).toEqual(['fake attribution', 'ski data']);
+        expect(runs.requests).toEqual([request]);
+        expect(buildings.requests).toEqual([request]);
+        expect(runs.builtOn).toEqual([deps.renderer.shown[0]!.model]);
+        expect(deps.renderer.layers).toEqual([
+            { id: 'runs', geometry: runs.geometry },
+            { id: 'buildings', geometry: buildings.geometry },
+        ]);
+        expect(deps.state.attributions).toEqual(['fake attribution', 'runs data', 'buildings data']);
+        expect(deps.attributions.shown.at(-1)).toEqual(deps.state.attributions);
     });
 
-    it('keeps the terrain when lifts and runs fail to load', async () => {
-        const deps = setup();
+    it('skips layers that have nothing for the region', async () => {
+        const layer = new FakeMapLayer('runs');
+        layer.outcome = undefined;
+        const deps = { ...setup(), layers: [layer] };
 
-        await new RegionLoader(deps).load(bbox, undefined, Promise.reject(new Error('offline')));
+        await new RegionLoader(deps).load({ bbox });
+
+        expect(deps.renderer.layers).toEqual([]);
+        expect(deps.status.events).toEqual(['loading:terrain', 'hidden']);
+    });
+
+    it('keeps the terrain and the other layers when one layer fails to load', async () => {
+        const failing = new FakeMapLayer('ski-features', 'Lifts and runs');
+        failing.outcome = Promise.reject(new Error('offline'));
+        const buildings = new FakeMapLayer('buildings');
+        const deps = { ...setup(), layers: [failing, buildings] };
+
+        await new RegionLoader(deps).load({ bbox });
 
         expect(deps.renderer.shown).toHaveLength(1);
-        expect(deps.renderer.features).toEqual([]);
+        expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['buildings']);
         expect(deps.status.events.at(-1)).toBe('error:Lifts and runs unavailable: offline');
     });
 
-    it('drops lifts and runs when the terrain fails', async () => {
-        const deps = setup();
+    it('drops the layers when the terrain fails', async () => {
+        const layer = new FakeMapLayer('runs');
+        layer.outcome = Promise.reject(new Error('offline'));
+        const deps = { ...setup(), layers: [layer] };
         deps.terrain.failWith = new Error('Region too large');
 
-        await new RegionLoader(deps).load(bbox, undefined, Promise.reject(new Error('offline')));
+        await new RegionLoader(deps).load({ bbox });
 
-        expect(deps.renderer.features).toEqual([]);
+        expect(deps.renderer.layers).toEqual([]);
         expect(deps.status.events).toEqual(['loading:terrain', 'error:Region too large']);
+    });
+
+    it('drops the layers of a superseded selection', async () => {
+        const layer = new FakeMapLayer('runs');
+        const deps = { ...setup(), layers: [layer] };
+        const loader = new RegionLoader(deps);
+        const ticket = loader.begin();
+        let superseded = false;
+        layer.outcome = Promise.resolve('runs data').then((attribution) => {
+            superseded = true;
+            loader.begin();
+            return attribution;
+        });
+
+        await loader.load({ bbox }, ticket);
+
+        expect(superseded).toBe(true);
+        expect(deps.renderer.layers).toEqual([]);
     });
 });

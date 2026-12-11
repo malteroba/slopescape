@@ -123,6 +123,48 @@ surfaces (non-indexed triangles, sRGB vertex colours by difficulty via `runColor
 All values named above (opacities, widths, offsets, colours) are the initial values of the
 rendering style; the current defaults are in `rendering-style.json`.
 
+## Map Layers
+
+Everything drawn on the terrain besides the texture is a **map layer**
+([ADR-0011](adr/0011-map-layers.md)). A layer implements the application port `MapLayer`
+(`application/ports/map-layer.ts`):
+
+```ts
+interface MapLayer { id: string; title: string; load(request: RegionRequest): Promise<LoadedLayer> | undefined }
+interface LoadedLayer { attribution: string; build(model: TerrainModel): LayerGeometry }
+interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solids: SolidMesh[] }
+```
+
+- `RegionLoader` starts all layers together with the terrain, builds each layer's geometry once
+  the terrain model exists and passes it to `SceneRenderer.showLayer(id, geometry)`. `undefined`
+  means "nothing for this region" (e.g. lifts and runs without a ski area). A failing layer only
+  reports `<title> unavailable: …`; the terrain and other layers stay. Results of superseded
+  selections are dropped.
+- The renderer knows only the three primitive kinds: `lines` (`LineSegments2`), `surfaces`
+  (transparent, stencil per surface) and `solids` (opaque `MeshStandardMaterial`, vertex colours,
+  flat shading). Each layer's objects are replaced/disposed as a group.
+- Registered in `main.ts`: `SkiFeatureLayer` (`ski-features`: pistes and lifts) and
+  `BuildingLayer` (`buildings`).
+
+**Adding a layer:** backend – a `MapLayerDefinition` (Overpass selectors + `toFeatures`), a DTO in
+`contracts/map-layers.ts` (`MapLayerFeatureDtos`, `MAP_LAYER_IDS`) and a `TO_DTO` entry in the
+route; frontend – a repository adapter, a domain builder returning `LayerGeometry` parts, a style
+section in `rendering-style.json` and a `MapLayer` registered in `main.ts`.
+
+## Buildings (M4)
+
+`buildBuildingBlocks(buildings, model, style, cableHeight)` returns one `SolidMesh` (non-indexed
+triangles with sRGB colours by category):
+
+- Footprints are extruded with a flat roof (`earcut`), walls and roof facing outwards whatever
+  the ring orientation. Point lift stations become boxes `liftStation.length × width` along the
+  lift bearing.
+- Height: OSM `height`, else `levels × levelHeight`, else `liftStation.height` (points) or
+  `defaultHeights[category]`. True metres, not exaggerated.
+- The block reaches 1 m below its lowest ground point and at least 1 m above its highest;
+  lift stations at least `lifts.cableHeight` above it, so they reach the cables.
+- Buildings not entirely inside the terrain bounds are skipped.
+
 ## Rendering Style
 
 Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
@@ -132,7 +174,9 @@ true/false), `pistes` (`areaOpacity`,
 `bandOpacity`, `outlineOpacity`, `outlineWidth` px, `centerLineOpacity`, `centerLineWidth` px,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
-`cableHeight` m, `surfaceOffset` m).
+`cableHeight` m, `surfaceOffset` m) and `buildings` (`levelHeight` m, `liftStation.length` /
+`width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
+`lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`).
 
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port

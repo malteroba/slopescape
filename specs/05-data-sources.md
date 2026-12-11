@@ -82,6 +82,29 @@ out geom;
 
 Forests are queried separately (large responses).
 
+### Buildings (implemented)
+
+`OverpassElementSource` (port `OsmElementSource`, endpoint `OVERPASS_URL`, retries with backoff)
+runs the selectors of a `MapLayerDefinition` as one `out geom` query; the buildings layer selects
+`way/relation[building]`, `node/way[aerialway=station]` and `way[aerialway]` (lift lines, for the
+direction of station nodes). Relations use their `outer` rings; only closed rings are kept.
+
+Classification (`classifyBuilding`, first match wins):
+
+| Category | Tags |
+|----------|------|
+| `lift-station` | `aerialway=station`, `building=transportation\|train_station`; also an `other` building with a station node inside or ≤ 15 m away |
+| `hut` | `amenity=restaurant\|bar\|cafe\|fast_food\|pub\|biergarten`, `tourism=alpine_hut\|wilderness_hut`, `building=hut\|cabin` |
+| `accommodation` | `tourism=hotel\|guest_house\|apartment\|hostel\|chalet\|motel`, `building=hotel` |
+| `religious` | `building=chapel\|church\|cathedral\|shrine\|temple`, `amenity=place_of_worship` |
+| `residential` | `building=house\|detached\|semidetached_house\|apartments\|chalet\|farm\|residential\|terrace\|bungalow` |
+| `outbuilding` | `building=shed\|garage\|garages\|service\|roof\|barn\|farm_auxiliary\|carport\|stable\|cowshed` |
+| `other` | everything else |
+
+`height` (m, `ft`/`'` converted, 0 < h ≤ 1000) and `building:levels` (0 < n ≤ 200) are passed on
+when usable. Station nodes without a building become `point` shapes with the bearing of the
+nearest lift line.
+
 ## 3. Map Texture — M2
 
 Texture sources are pluggable (backend port `MapTileSource`, frontend port

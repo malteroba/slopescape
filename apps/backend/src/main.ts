@@ -2,15 +2,18 @@ import { buildServer } from '@/adapters/in/http/server';
 import { PeriodicImportScheduler } from '@/adapters/in/scheduler/periodic-import-scheduler';
 import { CopernicusCogTileSource } from '@/adapters/out/copernicus/copernicus-cog-tile-source';
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
+import { OverpassElementSource } from '@/adapters/out/overpass/overpass-element-source';
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import { BASEMAP_ORTHO, OPENTOPOMAP, OSM_STANDARD, S2CLOUDLESS_2016 } from '@/adapters/out/xyz/map-tile-providers';
 import { XyzMapTileSource } from '@/adapters/out/xyz/xyz-map-tile-source';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
+import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { loadConfig } from '@/config/config';
+import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { RegionLimits } from '@/domain/region-limits';
 import { createSkiData } from '@/ski-data-composition';
 
@@ -26,12 +29,13 @@ const aerial = [ortho, sentinel];
 const topo = new XyzMapTileSource(OPENTOPOMAP, cache, tileOptions);
 const osm = new XyzMapTileSource(OSM_STANDARD, cache, tileOptions);
 const skiData = createSkiData(config, cache, limits);
+const overpass = new OverpassElementSource({ url: config.OVERPASS_URL, userAgent: config.TILE_USER_AGENT });
 
 const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
-        getAttributions: new GetAttributionsUseCase([elevation, ortho, sentinel, topo, osm, skiData.source]),
+        getAttributions: new GetAttributionsUseCase([elevation, ortho, sentinel, topo, osm, skiData.source, overpass]),
         getTexture: new GetTextureUseCase(
             {
                 aerial: { base: aerial, overlays: [] },
@@ -46,6 +50,7 @@ const app = await buildServer(
         searchSkiAreas: skiData.searchSkiAreas,
         getSkiArea: skiData.getSkiArea,
         getSkiAreaFeatures: skiData.getSkiAreaFeatures,
+        getMapLayer: new GetMapLayerUseCase({ buildings: BUILDINGS_LAYER }, overpass, cache, limits),
     },
     { fastify: { logger: true }, staticDir: config.STATIC_DIR }
 );

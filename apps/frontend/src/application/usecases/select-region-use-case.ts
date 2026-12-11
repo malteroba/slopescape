@@ -12,6 +12,6 @@ export class SelectRegionUseCase {
     execute(bbox: BBox): Promise<void> {
         const ticket = this.loader.begin();
         this.skiAreaView.showSkiArea(undefined);
-        return this.loader.load(bbox, ticket);
+        return this.loader.load({ bbox }, ticket);
     }
 }

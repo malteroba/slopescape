@@ -10,6 +10,7 @@ import {
     Mesh,
     MeshStandardMaterial,
     NotEqualStencilFunc,
+    type Object3D,
     PerspectiveCamera,
     ReplaceStencilOp,
     SRGBColorSpace,
@@ -21,8 +22,10 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import type { FeatureScene, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
+import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
+import type { FeatureLayer } from '@/domain/feature-layers';
+import type { LayerGeometry, SolidMesh } from '@/domain/layer-geometry';
 import type { PisteSurface } from '@/domain/piste-surfaces';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
@@ -38,6 +41,10 @@ const FLY_SPEED_PER_DISTANCE = 0.6;
 const FLY_FAST_FACTOR = 3;
 /** Caps a frame's time step so a stalled tab does not jump the camera. */
 const MAX_FRAME_SECONDS = 0.1;
+/** Stencil values are 8 bit; 0 is the cleared buffer. */
+const MAX_STENCIL_REF = 255;
+
+type LayerObject = Mesh<BufferGeometry, MeshStandardMaterial> | LineSegments2;
 
 export class ThreeSceneRenderer implements SceneRenderer {
     private readonly renderer: WebGLRenderer;
@@ -47,8 +54,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly sun = new DirectionalLight(0xffffff, 2.5);
     private terrainMeshes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
     private terrainModel: TerrainModel | undefined;
-    private featureLines: LineSegments2[] = [];
-    private pisteSurfaces: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
+    private readonly layers = new Map<string, LayerObject[]>();
+    /** Last stencil value handed out; every transparent surface and line gets its own (see `nextStencilRef`). */
+    private stencilRef = 0;
     private surfaceTexture: Texture<ImageBitmap> | undefined;
     private readonly flyInput = new KeyboardFlyInput(window);
     private lastFrameTime: number | undefined;
@@ -145,44 +153,34 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.applySurfaceMaterial(mesh, texture);
     }
 
-    showFeatures({ lines, surfaces }: FeatureScene): void {
-        this.disposeFeatures();
-        surfaces.forEach((surface, i) => this.showPisteSurface(surface, i + 1));
-        const color = new Color();
-        lines.forEach((layer, i) => {
-            if (layer.positions.length === 0) return;
-            const geometry = new LineSegmentsGeometry();
-            geometry.setPositions(layer.positions);
-            geometry.setColors(toLinear(layer.colors, color));
-            const material = new LineMaterial({ linewidth: layer.width, vertexColors: true });
-            if (layer.opacity < 1) {
-                // drawn after the surfaces; joints of overlapping segments are blended only once
-                const ref = surfaces.length + i + 1;
-                Object.assign(material, {
-                    transparent: true,
-                    opacity: layer.opacity,
-                    depthWrite: false,
-                    stencilWrite: true,
-                    stencilRef: ref,
-                    stencilFunc: NotEqualStencilFunc,
-                    stencilZPass: ReplaceStencilOp,
-                });
-            }
-            material.resolution.set(this.container.clientWidth, this.container.clientHeight);
-            const line = new LineSegments2(geometry, material);
-            line.renderOrder = surfaces.length + i + 1;
-            this.featureLines.push(line);
-        });
-        if (this.featureLines.length > 0) this.scene.add(...this.featureLines);
+    showLayer(id: string, { lines, surfaces, solids }: LayerGeometry): void {
+        this.disposeLayer(id);
+        // surfaces before lines, so that lines stay visible on top of the fills
+        const objects: LayerObject[] = [
+            ...solids.filter((solid) => solid.positions.length > 0).map((solid) => this.solidMesh(solid)),
+            ...surfaces.filter((surface) => surface.positions.length > 0).map((surface) => this.surfaceMesh(surface)),
+            ...lines.filter((line) => line.positions.length > 0).map((line) => this.lineSegments(line)),
+        ];
+        this.layers.set(id, objects);
+        if (objects.length > 0) this.scene.add(...objects);
         this.render();
     }
 
+    /** Opaque, flat-shaded blocks standing on the terrain. */
+    private solidMesh(solid: SolidMesh): Mesh<BufferGeometry, MeshStandardMaterial> {
+        const geometry = new BufferGeometry();
+        geometry.setAttribute('position', new BufferAttribute(solid.positions, 3));
+        geometry.setAttribute('color', new BufferAttribute(toLinear(solid.colors, new Color()), 3));
+        geometry.computeVertexNormals();
+        return new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }));
+    }
+
     /**
-     * Transparent triangles on the terrain. Every pixel is blended at most once per surface (stencil value `ref`),
+     * Transparent triangles on the terrain. Every pixel is blended at most once per surface (own stencil value),
      * so overlapping runs keep their opacity.
      */
-    private showPisteSurface(surface: PisteSurface, ref: number): void {
-        if (surface.positions.length === 0) return;
+    private surfaceMesh(surface: PisteSurface): Mesh<BufferGeometry, MeshStandardMaterial> {
+        const ref = this.nextStencilRef();
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new BufferAttribute(surface.positions, 3));
         geometry.setAttribute('color', new BufferAttribute(toLinear(surface.colors, new Color()), 3));
@@ -204,8 +202,37 @@ export class ThreeSceneRenderer implements SceneRenderer {
         });
         const mesh = new Mesh(geometry, material);
         mesh.renderOrder = ref;
-        this.pisteSurfaces.push(mesh);
-        this.scene.add(mesh);
+        return mesh;
+    }
+
+    /** Lines of constant screen width; transparent ones blend the joints of overlapping segments only once. */
+    private lineSegments(layer: FeatureLayer): LineSegments2 {
+        const ref = this.nextStencilRef();
+        const geometry = new LineSegmentsGeometry();
+        geometry.setPositions(layer.positions);
+        geometry.setColors(toLinear(layer.colors, new Color()));
+        const material = new LineMaterial({ linewidth: layer.width, vertexColors: true });
+        if (layer.opacity < 1) {
+            Object.assign(material, {
+                transparent: true,
+                opacity: layer.opacity,
+                depthWrite: false,
+                stencilWrite: true,
+                stencilRef: ref,
+                stencilFunc: NotEqualStencilFunc,
+                stencilZPass: ReplaceStencilOp,
+            });
+        }
+        material.resolution.set(this.container.clientWidth, this.container.clientHeight);
+        const line = new LineSegments2(geometry, material);
+        line.renderOrder = ref;
+        return line;
+    }
+
+    /** Also the render order: later layers and objects are drawn on top. Wraps after 255 objects. */
+    private nextStencilRef(): number {
+        this.stencilRef = (this.stencilRef % MAX_STENCIL_REF) + 1;
+        return this.stencilRef;
     }
 
     setView(view: ViewState): void {
@@ -260,23 +287,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
         if (position.y < minY) position.y = minY;
     }
 
-    private disposeFeatures(): void {
-        for (const line of this.featureLines) {
-            this.scene.remove(line);
-            line.geometry.dispose();
-            line.material.dispose();
-        }
-        this.featureLines = [];
-        for (const mesh of this.pisteSurfaces) {
-            this.scene.remove(mesh);
-            mesh.geometry.dispose();
-            mesh.material.dispose();
-        }
-        this.pisteSurfaces = [];
+    private disposeLayer(id: string): void {
+        for (const object of this.layers.get(id) ?? []) disposeObject(this.scene, object);
+        this.layers.delete(id);
     }
 
     private disposeTerrain(): void {
-        this.disposeFeatures();
+        for (const id of [...this.layers.keys()]) this.disposeLayer(id);
+        this.stencilRef = 0;
         this.disposeSurfaceTexture();
         for (const mesh of this.terrainMeshes) {
             this.scene.remove(mesh);
@@ -324,7 +342,11 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.renderer.setSize(clientWidth, clientHeight);
         this.camera.aspect = clientWidth / Math.max(clientHeight, 1);
         this.camera.updateProjectionMatrix();
-        for (const line of this.featureLines) line.material.resolution.set(clientWidth, clientHeight);
+        for (const objects of this.layers.values()) {
+            for (const object of objects) {
+                if (object instanceof LineSegments2) object.material.resolution.set(clientWidth, clientHeight);
+            }
+        }
         this.render();
     }
 
@@ -332,6 +354,12 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.clampCameraAboveTerrain();
         this.renderer.render(this.scene, this.camera);
     }
+}
+
+function disposeObject(scene: Object3D, object: LayerObject): void {
+    scene.remove(object);
+    object.geometry.dispose();
+    object.material.dispose();
 }
 
 /** Converts sRGB vertex colours to the linear space three expects. */

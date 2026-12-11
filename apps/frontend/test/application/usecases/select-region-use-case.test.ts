@@ -12,6 +12,6 @@ describe('SelectRegionUseCase', () => {
         await new SelectRegionUseCase(loader, view).execute(bbox);
 
         expect(view.shown).toEqual([undefined]);
-        expect(loader.loads).toEqual([{ bbox, current: true }]);
+        expect(loader.loads).toEqual([{ request: { bbox }, current: true }]);
     });
 });

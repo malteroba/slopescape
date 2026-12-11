@@ -1,4 +1,5 @@
 import shippedStyle from '../../public/rendering-style.json';
+import { BUILDING_CATEGORIES, type BuildingCategory } from './building';
 
 /** sRGB colour as `0xRRGGBB`. */
 export type HexColor = number;
@@ -58,11 +59,22 @@ export interface SlopeClass {
     color: HexColor;
 }
 
+export interface BuildingStyle {
+    /** Height of one storey in metres, for buildings mapped with `building:levels` but without `height`. */
+    levelHeight: number;
+    /** Size of lift stations mapped as a point only, in metres; `length` runs along the lift. */
+    liftStation: { length: number; width: number; height: number };
+    colors: Record<BuildingCategory, HexColor>;
+    /** Height in metres of buildings mapped without height or levels. */
+    defaultHeights: Record<BuildingCategory, number>;
+}
+
 /** Tunable rendering parameters (see `specs/06-rendering.md`, "Rendering Style"). */
 export interface RenderingStyle {
     terrain: TerrainStyle;
     pistes: PisteStyle;
     lifts: LiftStyle;
+    buildings: BuildingStyle;
 }
 
 /** Changes to the default style; colour tables are merged per key. */
@@ -70,6 +82,11 @@ export interface RenderingStyleOverrides {
     terrain?: Partial<TerrainStyle>;
     pistes?: Partial<Omit<PisteStyle, 'colors'>> & { colors?: Partial<RunColors> };
     lifts?: Partial<LiftStyle>;
+    buildings?: Partial<Pick<BuildingStyle, 'levelHeight'>> & {
+        liftStation?: Partial<BuildingStyle['liftStation']>;
+        colors?: Partial<BuildingStyle['colors']>;
+        defaultHeights?: Partial<BuildingStyle['defaultHeights']>;
+    };
 }
 
 type Check = (value: number) => boolean;
@@ -101,10 +118,20 @@ const LIFT_NUMBERS = { lineWidth: positive, cableHeight: nonNegative, surfaceOff
     Exclude<keyof LiftStyle, 'color'>,
     Check
 >;
+const BUILDING_NUMBERS = { levelHeight: positive } satisfies Record<
+    Exclude<keyof BuildingStyle, 'liftStation' | 'colors' | 'defaultHeights'>,
+    Check
+>;
+const LIFT_STATION_NUMBERS = { length: positive, width: positive, height: positive } satisfies Record<
+    keyof BuildingStyle['liftStation'],
+    Check
+>;
+const BUILDING_HEIGHTS = Object.fromEntries(BUILDING_CATEGORIES.map((category) => [category, positive])) as Record<BuildingCategory, Check>;
+const BUILDING_KEYS = [...Object.keys(BUILDING_NUMBERS), 'liftStation', 'colors', 'defaultHeights'];
 
 /** Validates a rendering style document (all keys optional); unknown keys are rejected to catch typos. */
 export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
-    const root = section(json, '', ['terrain', 'pistes', 'lifts']);
+    const root = section(json, '', ['terrain', 'pistes', 'lifts', 'buildings']);
     const overrides: RenderingStyleOverrides = {};
     if (root.terrain !== undefined) {
         const terrain = section(root.terrain, 'terrain', [...Object.keys(TERRAIN_NUMBERS), 'slopeColors', 'slopeGradient']);
@@ -136,6 +163,22 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...(lifts.color !== undefined && { color: color(lifts.color, 'lifts.color') }),
         };
     }
+    if (root.buildings !== undefined) {
+        const buildings = section(root.buildings, 'buildings', BUILDING_KEYS);
+        overrides.buildings = numbers(buildings, 'buildings', BUILDING_NUMBERS);
+        if (buildings.liftStation !== undefined) {
+            const station = section(buildings.liftStation, 'buildings.liftStation', Object.keys(LIFT_STATION_NUMBERS));
+            overrides.buildings.liftStation = numbers(station, 'buildings.liftStation', LIFT_STATION_NUMBERS);
+        }
+        if (buildings.colors !== undefined) {
+            section(buildings.colors, 'buildings.colors', BUILDING_CATEGORIES);
+            overrides.buildings.colors = colorTable(buildings.colors, 'buildings.colors');
+        }
+        if (buildings.defaultHeights !== undefined) {
+            const heights = section(buildings.defaultHeights, 'buildings.defaultHeights', BUILDING_CATEGORIES);
+            overrides.buildings.defaultHeights = numbers(heights, 'buildings.defaultHeights', BUILDING_HEIGHTS);
+        }
+    }
     return overrides;
 }
 
@@ -146,6 +189,10 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('pistes', overrides.pistes, Object.keys(PISTE_NUMBERS)),
         ...missingKeys('pistes.colors', overrides.pistes?.colors, ['difficulty', 'uses', 'unknown']),
         ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), 'color']),
+        ...missingKeys('buildings', overrides.buildings, BUILDING_KEYS),
+        ...missingKeys('buildings.liftStation', overrides.buildings?.liftStation, Object.keys(LIFT_STATION_NUMBERS)),
+        ...missingKeys('buildings.colors', overrides.buildings?.colors, BUILDING_CATEGORIES),
+        ...missingKeys('buildings.defaultHeights', overrides.buildings?.defaultHeights, BUILDING_CATEGORIES),
     ];
     if (missing.length > 0) throw new Error(`Rendering style is incomplete, missing ${missing.join(', ')}`);
     return overrides as RenderingStyle;
@@ -156,6 +203,7 @@ export const DEFAULT_RENDERING_STYLE: RenderingStyle = completeRenderingStyle(pa
 
 export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: RenderingStyle = DEFAULT_RENDERING_STYLE): RenderingStyle {
     const { colors, ...pistes } = overrides.pistes ?? {};
+    const { liftStation, colors: buildingColors, defaultHeights, ...buildings } = overrides.buildings ?? {};
     return {
         terrain: { ...base.terrain, ...overrides.terrain },
         pistes: {
@@ -168,6 +216,13 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
             },
         },
         lifts: { ...base.lifts, ...overrides.lifts },
+        buildings: {
+            ...base.buildings,
+            ...buildings,
+            liftStation: { ...base.buildings.liftStation, ...liftStation },
+            colors: { ...base.buildings.colors, ...buildingColors },
+            defaultHeights: { ...base.buildings.defaultHeights, ...defaultHeights },
+        },
     };
 }
 

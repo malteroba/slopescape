@@ -34,6 +34,7 @@ All settings are environment variables, parsed and validated in `src/config/`
 | `MAX_TEXTURE_SIZE`          | `4096`                                            | Upper limit for the longer texture side in px (256–8192)                                                   |
 | `TILE_USER_AGENT`           | `SlopeScape/0.1 (self-hosted 3D ski area viewer)` | User-Agent for map tile requests (required by tile usage policies)                                         |
 | `OPENSKIDATA_BASE_URL`      | `https://tiles.openskimap.org`                    | Source of the OpenSkiData GeoJSON exports                                                                  |
+| `OVERPASS_URL`              | `https://overpass-api.de/api/interpreter`         | Overpass API for the map layers (`/api/v1/layers/*`, e.g. buildings)                                       |
 | `SKI_CATALOG_COUNTRIES`     | Alpine countries (see `config.ts`)                | ISO country codes (comma/space separated) included in the ski-area catalog                                 |
 | `SKI_IMPORT_ENABLED`        | `true`                                            | Run the catalog import on start and periodically                                                           |
 | `SKI_IMPORT_INTERVAL_HOURS` | `6`                                               | Interval of the periodic catalog import                                                                    |

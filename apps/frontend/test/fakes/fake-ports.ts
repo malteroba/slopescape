@@ -1,10 +1,14 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
-import type { FeatureScene, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
+import type { BuildingRepository } from '@/application/ports/building-repository';
+import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
+import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
+import type { Buildings } from '@/domain/building';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
+import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
 import type { SkiAreaFeatures } from '@/domain/ski-feature';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { RemoteTextureStyle } from '@/domain/texture-mode';
@@ -44,10 +48,10 @@ export class FakeSceneRenderer implements SceneRenderer {
         this.surfaces.push(appearance);
     }
 
-    readonly features: FeatureScene[] = [];
+    readonly layers: { id: string; geometry: LayerGeometry }[] = [];
 
-    showFeatures(scene: FeatureScene): void {
-        this.features.push(scene);
+    showLayer(id: string, geometry: LayerGeometry): void {
+        this.layers.push({ id, geometry });
     }
 }
 
@@ -60,6 +64,46 @@ export class FakeSkiFeatureRepository implements SkiFeatureRepository {
         this.requests.push(skiAreaId);
         if (this.failWith) throw this.failWith;
         return this.result;
+    }
+}
+
+export class FakeBuildingRepository implements BuildingRepository {
+    readonly requests: BBox[] = [];
+    failWith: Error | undefined;
+    result: Buildings = { buildings: [], attribution: 'building data' };
+
+    async load(bbox: BBox): Promise<Buildings> {
+        this.requests.push(bbox);
+        if (this.failWith) throw this.failWith;
+        return this.result;
+    }
+}
+
+/** Map layer with a fixed outcome; records requests and the models it was built on. */
+export class FakeMapLayer implements MapLayer {
+    readonly requests: RegionRequest[] = [];
+    readonly builtOn: TerrainModel[] = [];
+    /** `undefined`: the layer has nothing for any region. */
+    outcome: Promise<string> | undefined;
+    readonly geometry = layerGeometry({});
+
+    constructor(
+        readonly id: string,
+        readonly title = id,
+        attribution = `${id} data`
+    ) {
+        this.outcome = Promise.resolve(attribution);
+    }
+
+    load(request: RegionRequest): Promise<LoadedLayer> | undefined {
+        this.requests.push(request);
+        return this.outcome?.then((attribution) => ({
+            attribution,
+            build: (model) => {
+                this.builtOn.push(model);
+                return this.geometry;
+            },
+        }));
     }
 }
 
@@ -123,7 +167,7 @@ export class FakeSkiAreaView {
 
 /** Region loader that records loads and hands out tickets like the real one. */
 export class FakeRegionLoader {
-    readonly loads: { bbox: BBox; current: boolean; features?: SkiAreaFeatures }[] = [];
+    readonly loads: { request: RegionRequest; current: boolean }[] = [];
     private generation = 0;
 
     begin(): () => boolean {
@@ -131,7 +175,7 @@ export class FakeRegionLoader {
         return () => generation === this.generation;
     }
 
-    async load(bbox: BBox, isCurrent: () => boolean = this.begin(), features?: Promise<SkiAreaFeatures>): Promise<void> {
-        this.loads.push({ bbox, current: isCurrent(), ...(features && { features: await features }) });
+    async load(request: RegionRequest, isCurrent: () => boolean = this.begin()): Promise<void> {
+        this.loads.push({ request, current: isCurrent() });
     }
 }

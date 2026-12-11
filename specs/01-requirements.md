@@ -68,7 +68,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-FEAT-001 | The backend SHOULD provide map features for the region: lifts and pistes from the OpenSkiData import ([ADR-0008](adr/0008-openskidata-import.md)); huts/restaurants and forests from OSM via the Overpass API. | M4 |
 | FR-FEAT-002 | Lifts SHOULD be rendered as 3D lines/cables draped to the terrain with station markers and labels (name, type). | M4 |
 | FR-FEAT-003 | Pistes SHOULD be rendered as vector geometry with their width (areas with their real shape, other line runs as fainter bands of an estimated width) coloured by difficulty (`piste:difficulty`), on top of every texture mode. | M4 |
-| FR-FEAT-004 | Huts/restaurants SHOULD be rendered as markers with labels. | M4 |
+| FR-FEAT-004 | Buildings from OSM SHOULD be rendered as flat-roofed blocks with their footprint and height (OSM `height`, else `building:levels`, else a default per category), coloured by category (lift station, hut, accommodation, religious, residential, outbuilding, other). Lift stations mapped only as a node become boxes along the lift and reach at least up to the lift cables. Labels/interaction later. | M4 |
 | FR-FEAT-005 | Forest areas SHOULD be rendered with instanced tree meshes (density configurable). | M5 |
 | FR-FEAT-006 | Each feature layer SHOULD be individually toggleable. | M4 |
 

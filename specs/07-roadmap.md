@@ -123,6 +123,8 @@ Linux), catalog import into the volume, `?skiArea=` deep link in the browser, he
 - 3D lift lines with stations and labels; pistes as vector geometry with real (areas) or
   estimated width, coloured by difficulty, in every texture mode (ADR-0010); hut markers.
 - Layer toggles; click/hover shows feature info.
+- Done: generic map layers (ADR-0011), `GET /api/v1/layers/{layer}` via Overpass, buildings as
+  blocks coloured by category (FR-FEAT-004).
 
 ## M5 – Forests & Trees `planned`
 
@@ -134,6 +136,8 @@ Linux), catalog import into the volume, `?skiArea=` deep link in the browser, he
 
 ## Later Ideas
 
+- Further map layers (ADR-0011): 3D markers (peaks, huts with labels), lakes (`natural=water`
+  as surfaces), trees (M5).
 - Sun position by date/time (shadows), snow coverage styling.
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Export of the model as glTF.

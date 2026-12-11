@@ -15,17 +15,20 @@ import { buildServer } from '@/adapters/in/http/server';
 import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
+import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetSkiAreaFeaturesUseCase } from '@/application/usecases/get-ski-area-features-use-case';
 import { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
+import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { RegionLimits } from '@/domain/region-limits';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeElevationTileSource } from '~/fakes/fake-elevation-tile-source';
 import { FakeImageEncoder } from '~/fakes/fake-image-encoder';
 import { FakeMapTileSource } from '~/fakes/fake-map-tile-source';
+import { FakeOsmElementSource, squareWay } from '~/fakes/fake-osm-element-source';
 import { FakeSkiFeatureStore } from '~/fakes/fake-ski-data';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
@@ -61,7 +64,9 @@ featureStore.stored.set('osm-relation-3', {
     runs: Array.from({ length: 50 }, (_, i) => ({ uses: ['downhill'], isArea: false, lines: [Int32Array.of(i, i, i + 1, i + 1)] })),
 });
 
-const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string): Promise<FastifyInstance> => {
+const osm = new FakeOsmElementSource([squareWay(7, { 'building': 'hut', 'name': 'Uga Alp', 'building:levels': '2' }, [9.88, 47.28])]);
+
+const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSource = osm): Promise<FastifyInstance> => {
     const elevation = new FakeElevationTileSource();
     return buildServer(
         {
@@ -81,6 +86,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string): Prom
             searchSkiAreas: new SearchSkiAreasUseCase(index),
             getSkiArea: new GetSkiAreaUseCase(index),
             getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: featureStore }, 'Fake ski data'),
+            getMapLayer: new GetMapLayerUseCase({ buildings: BUILDINGS_LAYER }, osmSource, new FakeBlobCache(), new RegionLimits()),
         },
         { staticDir }
     );
@@ -340,5 +346,46 @@ describe('static frontend', () => {
         const response = await (await createApp()).inject({ url: '/' });
 
         expect(response.statusCode).toBe(404);
+    });
+});
+
+describe('GET /api/v1/layers/:layer', () => {
+    it('returns the buildings in the box', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/layers/buildings?bbox=9.87,47.27,9.89,47.29' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['cache-control']).toContain('max-age');
+        const body = response.json();
+        expect(body).toMatchObject({
+            layer: 'buildings',
+            attribution: '© OpenStreetMap contributors (ODbL)',
+            features: [{ id: 'way/7', category: 'hut', name: 'Uga Alp', levels: 2, shape: { type: 'footprint' } }],
+        });
+        expect(body.features[0].shape.ring).toHaveLength(4);
+    });
+
+    it.each([
+        ['/api/v1/layers/unknown?bbox=9.87,47.27,9.89,47.29', 400],
+        ['/api/v1/layers/buildings', 400],
+        ['/api/v1/layers/buildings?bbox=9,47,9.9,47.9', 422],
+    ])('rejects %s with %i', async (url, status) => {
+        const response = await (await createApp()).inject({ url });
+
+        expect(response.statusCode).toBe(status);
+        expect(response.headers['content-type']).toContain(PROBLEM_CONTENT_TYPE);
+    });
+
+    it('answers 502 when the OSM source fails', async () => {
+        const failing = new FakeOsmElementSource();
+        failing.failing = true;
+
+        const response = await (
+            await createApp(readyIndex(), undefined, failing)
+        ).inject({
+            url: '/api/v1/layers/buildings?bbox=9.87,47.27,9.89,47.29',
+        });
+
+        expect(response.statusCode).toBe(502);
+        expect(response.json().type).toContain('layer-unavailable');
     });
 });

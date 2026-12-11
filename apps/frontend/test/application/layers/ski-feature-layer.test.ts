@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
+import type { ElevationGrid } from '@/domain/geo';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import { FakeSkiFeatureRepository } from '~/fakes/fake-ports';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const grid: ElevationGrid = {
+    bbox,
+    width: 3,
+    height: 3,
+    values: new Float32Array(9).fill(1500),
+    minElevation: 1500,
+    maxElevation: 1500,
+};
+const model = buildTerrainModel(grid, new HypsometricPalette());
+
+describe('SkiFeatureLayer', () => {
+    it('loads the lifts and runs of the ski area and builds them as lines and surfaces', async () => {
+        const repository = new FakeSkiFeatureRepository();
+        repository.result = {
+            attribution: 'ski data',
+            features: [
+                {
+                    kind: 'run',
+                    uses: ['downhill'],
+                    difficulty: 'easy',
+                    isArea: false,
+                    lines: [
+                        [
+                            { lon: 9.85, lat: 47.3 },
+                            { lon: 9.9, lat: 47.3 },
+                        ],
+                    ],
+                },
+                {
+                    kind: 'lift',
+                    liftType: 'chair_lift',
+                    lines: [
+                        [
+                            { lon: 9.86, lat: 47.31 },
+                            { lon: 9.88, lat: 47.33 },
+                        ],
+                    ],
+                },
+            ],
+        };
+
+        const loaded = await new SkiFeatureLayer(repository).load({ bbox, skiAreaId: 'osm-relation-1' })!;
+        const { lines, surfaces, solids } = loaded.build(model);
+
+        expect(repository.requests).toEqual(['osm-relation-1']);
+        expect(loaded.attribution).toBe('ski data');
+        expect(lines.filter((layer) => layer.positions.length > 0)).toHaveLength(2);
+        expect(surfaces.some((surface) => surface.positions.length > 0)).toBe(true);
+        expect(solids).toEqual([]);
+    });
+
+    it('has nothing to show for regions without a ski area', () => {
+        const repository = new FakeSkiFeatureRepository();
+
+        expect(new SkiFeatureLayer(repository).load({ bbox })).toBeUndefined();
+        expect(repository.requests).toEqual([]);
+    });
+});

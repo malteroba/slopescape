@@ -22,6 +22,9 @@ describe('parseRenderingStyle', () => {
         [{ terrain: { slopeColors: { '0': '#ffffff', 'steep': '#ff0000' } } }, 'terrain.slopeColors.steep: key must be an angle'],
         [{ terrain: { slopeColors: { '0': '#ffffff', '90': '#ff0000' } } }, 'terrain.slopeColors.90: key must be an angle'],
         [{ terrain: { slopeGradient: 'yes' } }, 'terrain.slopeGradient must be true or false'],
+        [{ buildings: { colors: { castle: '#ffffff' } } }, 'Unknown key "buildings.colors.castle"'],
+        [{ buildings: { liftStation: { length: 0 } } }, 'buildings.liftStation.length must be a number greater than 0'],
+        [{ buildings: { colors: { hut: 'brown' } } }, 'buildings.colors.hut must be a colour'],
         [{ pistes: [] }, 'pistes must be an object'],
         [null, 'rendering style must be an object'],
     ])('rejects %j', (json, message) => {
@@ -79,5 +82,19 @@ describe('resolveRenderingStyle', () => {
         expect(style.pistes.colors.difficulty).toEqual(DEFAULT_RENDERING_STYLE.pistes.colors.difficulty);
         expect(style.pistes.colors.unknown).toBe(0xffffff);
         expect(style.lifts).toEqual(DEFAULT_RENDERING_STYLE.lifts);
+    });
+
+    it('merges building colours, default heights and lift station dimensions per key', () => {
+        const style = resolveRenderingStyle({
+            buildings: { levelHeight: 2.5, liftStation: { height: 12 }, colors: { hut: 0x123456 }, defaultHeights: { religious: 25 } },
+        });
+        const defaults = DEFAULT_RENDERING_STYLE.buildings;
+
+        expect(style.buildings).toEqual({
+            levelHeight: 2.5,
+            liftStation: { ...defaults.liftStation, height: 12 },
+            colors: { ...defaults.colors, hut: 0x123456 },
+            defaultHeights: { ...defaults.defaultHeights, religious: 25 },
+        });
     });
 });

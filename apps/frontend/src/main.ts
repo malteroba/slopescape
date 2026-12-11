@@ -5,12 +5,15 @@ import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
+import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
 import { HttpSkiFeatureRepository } from '@/adapters/out/http/http-ski-feature-repository';
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
+import { BuildingLayer } from '@/application/layers/building-layer';
+import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
@@ -45,8 +48,20 @@ const painter = new SurfacePainter(
 );
 
 const loader = new RegionLoader(
-    { terrain: new HttpTerrainRepository(apiBaseUrl), renderer, status, attributions, state, painter },
-    { maxGridSize: 512, style }
+    {
+        terrain: new HttpTerrainRepository(apiBaseUrl),
+        renderer,
+        status,
+        attributions,
+        state,
+        painter,
+        // add further map layers here; they are drawn in this order
+        layers: [
+            new SkiFeatureLayer(new HttpSkiFeatureRepository(apiBaseUrl), style),
+            new BuildingLayer(new HttpBuildingRepository(apiBaseUrl), style),
+        ],
+    },
+    { maxGridSize: 512, verticalExaggeration: style.terrain.verticalExaggeration }
 );
 const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
 
@@ -61,7 +76,7 @@ const searchBox = new DomSkiAreaSearchBox(
 const skiAreaView = new DomSkiAreaView(searchBox, byId('excerpt-hint'));
 const urlSelector = new UrlRegionSelector(
     {
-        openSkiArea: new OpenSkiAreaUseCase({ catalog, features: new HttpSkiFeatureRepository(apiBaseUrl), loader, skiAreaView, status }),
+        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status }),
         selectRegion: new SelectRegionUseCase(loader, skiAreaView),
     },
     window

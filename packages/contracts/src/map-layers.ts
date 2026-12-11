@@ -1,0 +1,42 @@
+import type { LonLatDto } from './ski-features';
+
+export const BUILDING_CATEGORIES = ['lift-station', 'hut', 'accommodation', 'religious', 'residential', 'outbuilding', 'other'] as const;
+export type BuildingCategory = (typeof BUILDING_CATEGORIES)[number];
+
+/** A mapped footprint (outer ring, not closed) or a point without one, e.g. a lift station mapped as a node. */
+export type BuildingShapeDto =
+    | { type: 'footprint'; ring: LonLatDto[] }
+    | {
+          type: 'point';
+          position: LonLatDto;
+          /** Direction of the lift at the station in degrees clockwise from north, if known. */
+          bearingDeg?: number;
+      };
+
+export interface BuildingDto {
+    /** OSM element, e.g. `way/123`. */
+    id: string;
+    category: BuildingCategory;
+    shape: BuildingShapeDto;
+    name?: string;
+    /** Metres above the ground (OSM `height`). */
+    height?: number;
+    /** Storeys above the ground (OSM `building:levels`). */
+    levels?: number;
+}
+
+/** Feature type of every map layer served by `GET /api/v1/layers/{layer}`. */
+export interface MapLayerFeatureDtos {
+    buildings: BuildingDto;
+}
+
+export type MapLayerId = keyof MapLayerFeatureDtos;
+
+export const MAP_LAYER_IDS = ['buildings'] as const satisfies readonly MapLayerId[];
+
+/** Response of `GET /api/v1/layers/{layer}?bbox=…`: the layer's objects intersecting the bounding box. */
+export interface MapLayerDto<L extends MapLayerId = MapLayerId> {
+    layer: L;
+    features: MapLayerFeatureDtos[L][];
+    attribution: string;
+}

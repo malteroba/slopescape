@@ -125,6 +125,30 @@ type FeatureProps =
   | { layer: 'forest'; osmId: string; leafType?: string };
 ```
 
+## `GET /api/v1/layers/{layer}` (M4)
+
+Map layers from OSM via Overpass ([ADR-0011](adr/0011-map-layers.md)). `layer` is one of
+`MAP_LAYER_IDS` (contracts; currently `buildings`), query `bbox=minLon,minLat,maxLon,maxLat`
+(same limits as `/terrain`). Response `application/json`, `Cache-Control: public, max-age=86400`:
+
+```ts
+interface MapLayerDto<L extends MapLayerId> { layer: L; features: MapLayerFeatureDtos[L][]; attribution: string }
+
+interface BuildingDto {
+  id: string;                      // OSM element, e.g. "way/123"
+  category: 'lift-station' | 'hut' | 'accommodation' | 'religious' | 'residential' | 'outbuilding' | 'other';
+  shape:
+    | { type: 'footprint'; ring: [lon, lat][] }                 // outer ring, not closed
+    | { type: 'point'; position: [lon, lat]; bearingDeg?: number }; // lift station node; bearing of the lift
+  name?: string;
+  height?: number;                 // metres
+  levels?: number;
+}
+```
+
+Errors: unknown layer / invalid bbox → 400, bbox too large → 422, Overpass unreachable after
+retries → 502 (`LayerUnavailableError`). Results are cached per layer and bbox for 14 days.
+
 ## `GET /api/v1/texture` (M2)
 
 Query:
