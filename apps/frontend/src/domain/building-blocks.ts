@@ -10,11 +10,14 @@ import { type TerrainModel, terrainHeightAt } from './terrain-model';
 const FOUNDATION_M = 1;
 /** Minimum height of a block's roof above the highest ground point. */
 const MIN_CLEARANCE_M = 1;
+/** Lift stations are made this much taller than computed so that sloping cables do not clip through their roof. */
+export const LIFT_STATION_HEIGHT_FACTOR = 1.1;
 
 /**
  * Turns buildings into flat-roofed blocks on the terrain (FR-FEAT-004): footprints are extruded, points become
  * oriented boxes. Heights are true metres, not exaggerated. Lift stations reach at least up to the lift cables
- * (`cableHeight` above their highest ground point). Buildings not entirely on the terrain are skipped.
+ * (`cableHeight` above their highest ground point) and are then raised by 10 % of their height above the lowest
+ * ground point. Buildings not entirely on the terrain are skipped.
  */
 export function buildBuildingBlocks(
     buildings: readonly Building[],
@@ -30,8 +33,10 @@ export function buildBuildingBlocks(
         const ground = footprint.map((p) => terrainHeightAt(model, p.x, p.z));
         const low = Math.min(...ground);
         const high = Math.max(...ground);
-        const clearance = building.category === 'lift-station' ? Math.max(cableHeight, MIN_CLEARANCE_M) : MIN_CLEARANCE_M;
-        const top = Math.max(low + heightOf(building, style), high + clearance);
+        const isLiftStation = building.category === 'lift-station';
+        const clearance = isLiftStation ? Math.max(cableHeight, MIN_CLEARANCE_M) : MIN_CLEARANCE_M;
+        const height = Math.max(heightOf(building, style), high + clearance - low);
+        const top = low + (isLiftStation ? height * LIFT_STATION_HEIGHT_FACTOR : height);
         builder.addPrism(footprint, low - FOUNDATION_M, top, style.colors[building.category]);
     }
     return builder.build();

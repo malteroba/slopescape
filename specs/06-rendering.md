@@ -189,6 +189,8 @@ triangles with sRGB colours by category):
   `defaultHeights[category]`. True metres, not exaggerated.
 - The block reaches 1 m below its lowest ground point and at least 1 m above its highest;
   lift stations at least `lifts.cableHeight` above it, so they reach the cables.
+  Lift stations are then made 10 % taller (height above the lowest ground point × 1.1), so
+  that sloping cables do not clip through the roof.
 - Buildings not entirely inside the terrain bounds are skipped.
 
 ## Forests (M5)

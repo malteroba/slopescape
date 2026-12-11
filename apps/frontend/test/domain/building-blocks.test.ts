@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Building } from '@/domain/building';
-import { buildBuildingBlocks } from '@/domain/building-blocks';
+import { LIFT_STATION_HEIGHT_FACTOR, buildBuildingBlocks } from '@/domain/building-blocks';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { SolidMesh } from '@/domain/layer-geometry';
@@ -134,18 +134,20 @@ describe('buildBuildingBlocks', () => {
         expectOutwardFacing(east);
     });
 
-    it('raises lift stations at least up to the lift cables above their highest ground point', () => {
+    it('raises lift stations 10 % above the lift cables above their highest ground point', () => {
         const ring = rectangle();
-        const high = Math.max(
-            ...ring.map((p) => {
-                const { x, z } = projection.toLocal(p, 0);
-                return terrainHeightAt(model, x, z);
-            })
-        );
-        const top = (category: Building['category'], cableHeight: number): number =>
-            Math.max(...ys(buildBuildingBlocks([footprint(ring, { category, height: 3 })], model, style, cableHeight)));
+        const ground = ring.map((p) => {
+            const { x, z } = projection.toLocal(p, 0);
+            return terrainHeightAt(model, x, z);
+        });
+        const low = Math.min(...ground);
+        const high = Math.max(...ground);
+        const top = (category: Building['category'], cableHeight: number, height = 3): number =>
+            Math.max(...ys(buildBuildingBlocks([footprint(ring, { category, height })], model, style, cableHeight)));
 
-        expect(top('lift-station', 15)).toBeCloseTo(high + 15, 3);
+        expect(top('lift-station', 15)).toBeCloseTo(low + (high + 15 - low) * LIFT_STATION_HEIGHT_FACTOR, 3);
+        expect(top('lift-station', 15, 40)).toBeCloseTo(low + 40 * LIFT_STATION_HEIGHT_FACTOR, 3);
+        expect(top('hut', 15, 40)).toBeCloseTo(low + 40, 3);
         expect(top('hut', 15)).toBeLessThan(high + 15);
     });
 
