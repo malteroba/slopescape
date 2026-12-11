@@ -45,7 +45,7 @@
   },
   "lifts": {
     "color": "#2b2b2b",
-    "lineWidth": 2.5,
+    "lineWidth": 1.5,
     "cableHeight": 12,
     "cableClearance": 6,
     "pylonMinHeight": 8,
