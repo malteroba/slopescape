@@ -69,7 +69,10 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string): Prom
             getRegions: new GetRegionsUseCase(new StaticRegionCatalog([DAMUELS_MELLAU])),
             getAttributions: new GetAttributionsUseCase([elevation]),
             getTexture: new GetTextureUseCase(
-                { aerial: { base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])], overlays: [] } },
+                {
+                    aerial: { base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])], overlays: [] },
+                    topo: { base: [new FakeMapTileSource('topo', [255, 255, 255, 255])], overlays: [] },
+                },
                 new FakeImageEncoder(),
                 new FakeBlobCache(),
                 new RegionLimits(),
@@ -156,6 +159,13 @@ describe('GET /api/v1/texture', () => {
         const response = await (await createApp()).inject({ url: '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&maxSize=256' });
 
         expect(response.headers[TEXTURE_SOURCES_HEADER]).toBe('ortho');
+    });
+
+    it('serves map styles like topo', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/texture?bbox=9.835,47.255,9.935,47.36&style=topo&maxSize=256' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers[TEXTURE_SOURCES_HEADER]).toBe('topo');
     });
 
     it.each([

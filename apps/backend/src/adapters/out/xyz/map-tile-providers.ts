@@ -24,3 +24,25 @@ export const S2CLOUDLESS_2016: XyzProviderConfig = {
     coverage: WORLD,
     maxZoom: 15,
 };
+
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** OpenTopoMap, topographic map rendered from OSM + SRTM, global. Fair use only. */
+export const OPENTOPOMAP: XyzProviderConfig = {
+    sourceId: 'opentopomap',
+    urlTemplate: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
+    attribution: 'Map data: © OpenStreetMap contributors, SRTM | Map style: © OpenTopoMap (CC BY-SA)',
+    coverage: WORLD,
+    maxZoom: 17,
+    cacheTtlMs: THIRTY_DAYS_MS,
+};
+
+/** OpenStreetMap standard tiles; the tile usage policy requires a valid User-Agent and forbids bulk downloads. */
+export const OSM_STANDARD: XyzProviderConfig = {
+    sourceId: 'osm-standard',
+    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '© OpenStreetMap contributors (ODbL)',
+    coverage: WORLD,
+    maxZoom: 19,
+    cacheTtlMs: THIRTY_DAYS_MS,
+};

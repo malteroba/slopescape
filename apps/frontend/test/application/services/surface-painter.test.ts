@@ -55,6 +55,14 @@ describe('SurfacePainter', () => {
         expect(deps.status.events).toEqual(['loading:texture', 'hidden']);
     });
 
+    it.each(['topo', 'osm'] as const)('loads the %s map style from the backend', async (style) => {
+        const deps = setup(style);
+
+        await deps.painter.paint();
+
+        expect(deps.textures.requests).toEqual([{ bbox, style, maxSize: 2048 }]);
+    });
+
     it('applies generated modes as vertex colours without a request', async () => {
         const deps = setup('slope');
         const model = deps.state.terrain!.model;

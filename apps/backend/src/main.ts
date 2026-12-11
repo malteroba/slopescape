@@ -4,7 +4,7 @@ import { CopernicusCogTileSource } from '@/adapters/out/copernicus/copernicus-co
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
-import { BASEMAP_ORTHO, S2CLOUDLESS_2016 } from '@/adapters/out/xyz/map-tile-providers';
+import { BASEMAP_ORTHO, OPENTOPOMAP, OSM_STANDARD, S2CLOUDLESS_2016 } from '@/adapters/out/xyz/map-tile-providers';
 import { XyzMapTileSource } from '@/adapters/out/xyz/xyz-map-tile-source';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
@@ -23,16 +23,26 @@ const tileOptions = { userAgent: config.TILE_USER_AGENT };
 const ortho = new XyzMapTileSource(BASEMAP_ORTHO, cache, tileOptions);
 const sentinel = new XyzMapTileSource(S2CLOUDLESS_2016, cache, tileOptions);
 const aerial = [ortho, sentinel];
+const topo = new XyzMapTileSource(OPENTOPOMAP, cache, tileOptions);
+const osm = new XyzMapTileSource(OSM_STANDARD, cache, tileOptions);
 const skiData = createSkiData(config, cache, limits);
 
 const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
-        getAttributions: new GetAttributionsUseCase([elevation, ortho, sentinel, skiData.source]),
-        getTexture: new GetTextureUseCase({ aerial: { base: aerial, overlays: [] } }, new SharpWebpEncoder(), cache, limits, {
-            maxTextureSize: config.MAX_TEXTURE_SIZE,
-        }),
+        getAttributions: new GetAttributionsUseCase([elevation, ortho, sentinel, topo, osm, skiData.source]),
+        getTexture: new GetTextureUseCase(
+            {
+                aerial: { base: aerial, overlays: [] },
+                topo: { base: [topo], overlays: [] },
+                osm: { base: [osm], overlays: [] },
+            },
+            new SharpWebpEncoder(),
+            cache,
+            limits,
+            { maxTextureSize: config.MAX_TEXTURE_SIZE }
+        ),
         searchSkiAreas: skiData.searchSkiAreas,
         getSkiArea: skiData.getSkiArea,
         getSkiAreaFeatures: skiData.getSkiAreaFeatures,

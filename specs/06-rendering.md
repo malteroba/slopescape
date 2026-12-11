@@ -33,7 +33,8 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 | Mode | Source | Surface |
 |------|--------|---------|
 | Aerial (default) | `GET /texture?style=aerial` | image texture |
-| Aerial + pistes | `GET /texture?style=aerial-pistes` | image texture |
+| OpenTopoMap | `GET /texture?style=topo` | image texture |
+| OpenStreetMap | `GET /texture?style=osm` | image texture |
 | Slope angle | computed in the domain (`slopeColors`) | vertex colours by slope class from `terrain.slopeColors` (default: 5° steps from 10° to 45°, light green → yellow → orange → red → purple); with `terrain.slopeGradient` blended linearly between the class bounds |
 | Elevation | `TerrainModel.colors` (hypsometric) | vertex colours |
 

@@ -3,6 +3,8 @@ import { TEXTURE_MODES, type TextureMode } from '@/domain/texture-mode';
 
 export const TEXTURE_MODE_LABELS: Record<TextureMode, string> = {
     aerial: 'Aerial',
+    topo: 'OpenTopoMap',
+    osm: 'OpenStreetMap',
     slope: 'Slope angle',
     elevation: 'Elevation',
 };

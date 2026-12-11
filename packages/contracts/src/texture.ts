@@ -1,5 +1,5 @@
 /** Texture styles served by `GET /api/v1/texture` (generated styles like slope live in the frontend). */
-export const TEXTURE_STYLES = ['aerial'] as const;
+export const TEXTURE_STYLES = ['aerial', 'topo', 'osm'] as const;
 export type TextureStyle = (typeof TEXTURE_STYLES)[number];
 
 /** Comma-separated IDs of the tile sources used, base layer first. */

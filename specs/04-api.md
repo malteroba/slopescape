@@ -132,7 +132,7 @@ Query:
 | Param | Required | Description |
 |-------|----------|-------------|
 | `bbox` | yes | `minLon,minLat,maxLon,maxLat` (WGS84), same limits as `/terrain` |
-| `style` | no | `aerial` (default) or `aerial-pistes` (contract: `TEXTURE_STYLES`) |
+| `style` | no | `aerial` (default), `topo` (OpenTopoMap) or `osm` (OpenStreetMap standard) (contract: `TEXTURE_STYLES`) |
 | `maxSize` | no | Longest side in px, 256–8192, capped at `MAX_TEXTURE_SIZE` (default 4096) |
 
 The backend chooses the provider (first base source whose coverage contains the bbox and
