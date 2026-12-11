@@ -61,6 +61,9 @@ Run from the repository root (npm workspaces):
 | Format                   | `npm run format`                      |
 | Docker image             | `docker build -t slopescape .`        |
 
+CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, tests and
+build on pushes to `main` and on pull requests.
+
 Before finishing a task, run `npm run lint && npm run typecheck && npm test` (or
 the narrowest subset covering your change) and fix failures you caused.
 

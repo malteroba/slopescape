@@ -108,6 +108,7 @@ Verified 2026-12-11: 1, 5, 6 by automated tests; 2, 3, 4 and back/forward in the
 - Backend: `STATIC_DIR` → `@fastify/static` (hashed assets `immutable`, rest `no-cache`),
   graceful shutdown on `SIGTERM`.
 
+- GitHub Actions: CI (format, lint, typecheck, tests, build) and image build → GHCR.
 - Docker Compose example in the root README for an own server behind an existing reverse proxy.
 
 Verified 2026-12-11: image builds (≈ 300 MB, no dev dependencies), terrain, texture (sharp on

@@ -5,6 +5,8 @@ data only. Search a ski area, and SlopeScape renders its terrain (Copernicus DEM
 GLO-30) with a map texture (OpenStreetMap, OpenTopoMap, orthophotos) in
 Three.js. Rotate, zoom and fly the camera with mouse or keyboard.
 
+[![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
+[![Docker](https://github.com/malteroba/slopescape/actions/workflows/docker.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/docker.yml)
 ![status](https://img.shields.io/badge/status-early%20development-orange)
 
 ## Quick Start
@@ -12,9 +14,8 @@ Three.js. Rotate, zoom and fly the camera with mouse or keyboard.
 **Docker** (API + frontend in one image):
 
 ```sh
-docker build -t slopescape .
-docker run -d -p 3000:3000 -v slopescape-data:/data slopescape
-# → http://localhost:3000
+docker run -d -p 3000:3000 -v slopescape-data:/data ghcr.io/malteroba/slopescape:latest
+# → http://localhost:3000   (or build locally: docker build -t slopescape .)
 ```
 
 Or as a Docker Compose service behind a reverse proxy that terminates TLS:
@@ -22,7 +23,7 @@ Or as a Docker Compose service behind a reverse proxy that terminates TLS:
 ```yaml
 services:
     slopescape:
-        build: .
+        image: ghcr.io/malteroba/slopescape:latest
         restart: unless-stopped
         ports: ['127.0.0.1:3000:3000']
         volumes: ['slopescape-data:/data']

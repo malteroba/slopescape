@@ -13,6 +13,18 @@ docker run -d --name slopescape -p 3000:3000 -v slopescape-data:/data slopescape
 Open `http://localhost:3000`. The ski-area search answers `503` until the first catalog import has
 finished (≈ 20 s, downloads ≈ 50 MB from OpenSkiData); later starts load the catalog from `/data`.
 
+## CI and Registry
+
+| Workflow | Trigger | Does |
+|----------|---------|------|
+| `.github/workflows/ci.yml` | push to `main`, pull requests | `npm ci`, format check, lint, typecheck, tests, build |
+| `.github/workflows/docker.yml` | manual (`workflow_dispatch`) | builds the image (`linux/amd64`) and pushes it to `ghcr.io/malteroba/slopescape` |
+
+Image tags come from `version` in the root `package.json`: `0.1.0`, `0.1` and `latest` (only when
+run on `main`), plus `sha-<short>` on every run. Release: bump the version (`npm version minor
+--no-git-tag-version` or by hand), commit, push, then run the workflow (Actions → Docker → Run
+workflow). Update on the server: `docker compose pull && docker compose up -d`.
+
 ## Own Server
 
 Target: own server, run with Docker Compose (example service in the root
