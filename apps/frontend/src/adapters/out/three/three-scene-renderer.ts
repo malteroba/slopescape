@@ -141,6 +141,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
         // ImageBitmaps ignore WebGL's UNPACK_FLIP_Y, so flip while decoding (v = 1 is the northern edge)
         const bitmap = await createImageBitmap(appearance.image, { imageOrientation: 'flipY' });
+        if (!(appearance.image instanceof Blob)) appearance.image.close();
         if (this.terrainMeshes[0] !== mesh) {
             bitmap.close();
             return;

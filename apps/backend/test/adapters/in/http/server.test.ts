@@ -23,6 +23,7 @@ import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
+import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { RegionLimits } from '@/domain/region-limits';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeElevationTileSource } from '~/fakes/fake-elevation-tile-source';
@@ -64,7 +65,10 @@ featureStore.stored.set('osm-relation-3', {
     runs: Array.from({ length: 50 }, (_, i) => ({ uses: ['downhill'], isArea: false, lines: [Int32Array.of(i, i, i + 1, i + 1)] })),
 });
 
-const osm = new FakeOsmElementSource([squareWay(7, { 'building': 'hut', 'name': 'Uga Alp', 'building:levels': '2' }, [9.88, 47.28])]);
+const osm = new FakeOsmElementSource([
+    squareWay(7, { 'building': 'hut', 'name': 'Uga Alp', 'building:levels': '2' }, [9.88, 47.28]),
+    squareWay(8, { natural: 'wood' }, [9.875, 47.275]),
+]);
 
 const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSource = osm): Promise<FastifyInstance> => {
     const elevation = new FakeElevationTileSource();
@@ -86,7 +90,12 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
             searchSkiAreas: new SearchSkiAreasUseCase(index),
             getSkiArea: new GetSkiAreaUseCase(index),
             getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: featureStore }, 'Fake ski data'),
-            getMapLayer: new GetMapLayerUseCase({ buildings: BUILDINGS_LAYER }, osmSource, new FakeBlobCache(), new RegionLimits()),
+            getMapLayer: new GetMapLayerUseCase(
+                { buildings: BUILDINGS_LAYER, landcover: LAND_COVER_LAYER },
+                osmSource,
+                new FakeBlobCache(),
+                new RegionLimits()
+            ),
         },
         { staticDir }
     );
@@ -362,6 +371,15 @@ describe('GET /api/v1/layers/:layer', () => {
             features: [{ id: 'way/7', category: 'hut', name: 'Uga Alp', levels: 2, shape: { type: 'footprint' } }],
         });
         expect(body.features[0].shape.ring).toHaveLength(4);
+    });
+
+    it('returns the land cover in the box', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/layers/landcover?bbox=9.87,47.27,9.89,47.29' });
+
+        expect(response.statusCode).toBe(200);
+        const body = response.json();
+        expect(body).toMatchObject({ layer: 'landcover', features: [{ id: 'way/8', type: 'area', kind: 'forest' }] });
+        expect(body.features[0].rings[0]).toHaveLength(4);
     });
 
     it.each([

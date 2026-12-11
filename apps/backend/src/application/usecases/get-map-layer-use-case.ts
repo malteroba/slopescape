@@ -44,7 +44,7 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
         if (cached) {
             features = JSON.parse(await cached.text()) as unknown[];
         } else {
-            features = layer.toFeatures(await this.source.fetch(bbox, layer.selectors));
+            features = layer.toFeatures(await this.source.fetch(bbox, layer.selectors), bbox);
             await this.cache.put(key, new TextEncoder().encode(JSON.stringify(features)), {
                 ttlMs: this.options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS,
             });

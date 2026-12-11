@@ -2,8 +2,8 @@ import type { LayerGeometry } from '@/domain/layer-geometry';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { ViewState } from '@/domain/view-state';
 
-/** How the terrain surface is coloured. */
-export type SurfaceAppearance = { kind: 'vertex-colors'; colors: Float32Array } | { kind: 'image'; image: Blob };
+/** How the terrain surface is coloured; an image is north up and spans the terrain's bounding box. */
+export type SurfaceAppearance = { kind: 'vertex-colors'; colors: Float32Array } | { kind: 'image'; image: Blob | ImageBitmap };
 
 export interface SceneRenderer {
     /** Replaces the displayed terrain (coloured with `model.colors`), removes all layers and moves the camera to `view`. */

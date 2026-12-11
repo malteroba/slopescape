@@ -1,5 +1,7 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
 import type { BuildingRepository } from '@/application/ports/building-repository';
+import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
+import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
@@ -8,6 +10,7 @@ import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
 import type { Buildings } from '@/domain/building';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
+import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
 import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
 import type { SkiAreaFeatures } from '@/domain/ski-feature';
 import type { TerrainModel } from '@/domain/terrain-model';
@@ -76,6 +79,38 @@ export class FakeBuildingRepository implements BuildingRepository {
         this.requests.push(bbox);
         if (this.failWith) throw this.failWith;
         return this.result;
+    }
+}
+
+export class FakeLandCoverRepository implements LandCoverRepository {
+    readonly requests: BBox[] = [];
+    failWith: Error | undefined;
+    result: LandCover = { features: [], attribution: 'land cover data' };
+
+    async load(bbox: BBox): Promise<LandCover> {
+        this.requests.push(bbox);
+        if (this.failWith) throw this.failWith;
+        return this.result;
+    }
+}
+
+/** Records drawings and returns bitmaps that remember whether they were closed. */
+export class FakeLandCoverRasterizer implements LandCoverRasterizer {
+    readonly drawings: LandCoverDrawing[] = [];
+    readonly bitmaps: { closed: boolean }[] = [];
+
+    async rasterize(drawing: LandCoverDrawing): Promise<ImageBitmap> {
+        this.drawings.push(drawing);
+        const bitmap = {
+            width: drawing.width,
+            height: drawing.height,
+            closed: false,
+            close() {
+                this.closed = true;
+            },
+        };
+        this.bitmaps.push(bitmap);
+        return bitmap as unknown as ImageBitmap;
     }
 }
 

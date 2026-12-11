@@ -1,13 +1,19 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
+import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
+import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { StatusView } from '@/application/ports/status-view';
 import type { TextureRepository } from '@/application/ports/texture-repository';
-import type { ViewerState } from '@/application/services/viewer-state';
+import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
+import { type LandCoverStyle, landCoverDrawing } from '@/domain/land-cover';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { type SlopePalette, slopeColors } from '@/domain/slope';
-import { isRemoteTexture } from '@/domain/texture-mode';
+import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/texture-mode';
 
 export interface SurfacePainterDependencies {
     textures: TextureRepository;
+    landCover: LandCoverRepository;
+    rasterizer: LandCoverRasterizer;
     renderer: SceneRenderer;
     status: StatusView;
     attributions: AttributionView;
@@ -18,6 +24,15 @@ export interface SurfacePainterOptions {
     maxTextureSize?: number;
     /** Defaults to the slope colours of the default rendering style. */
     slopePalette?: SlopePalette;
+    /** Defaults to the land-cover colours of the default rendering style. */
+    landCoverStyle?: LandCoverStyle;
+}
+
+const DEFAULT_MAX_TEXTURE_SIZE = 4096;
+
+interface SurfaceImage {
+    image: Blob | ImageBitmap;
+    attributions: string[];
 }
 
 /**
@@ -33,14 +48,14 @@ export class SurfacePainter {
     ) {}
 
     async paint(): Promise<void> {
-        const { renderer, status, attributions, state, textures } = this.deps;
+        const { renderer, status, attributions, state } = this.deps;
         const terrain = state.terrain;
         if (!terrain) return;
         const generation = ++this.generation;
         const isCurrent = (): boolean => generation === this.generation && state.terrain === terrain;
         const mode = state.textureMode;
 
-        if (!isRemoteTexture(mode)) {
+        if (mode !== 'landcover' && !isRemoteTexture(mode)) {
             const colors = mode === 'slope' ? slopeColors(terrain.model, this.options.slopePalette) : terrain.model.colors;
             await renderer.setSurface({ kind: 'vertex-colors', colors });
             state.setTextureAttributions([]);
@@ -51,8 +66,11 @@ export class SurfacePainter {
 
         status.showLoading('texture');
         try {
-            const texture = await textures.load(terrain.bbox, mode, this.options.maxTextureSize);
-            if (!isCurrent()) return;
+            const texture = mode === 'landcover' ? await this.landCoverImage(terrain) : await this.remoteImage(terrain, mode);
+            if (!isCurrent()) {
+                if (!(texture.image instanceof Blob)) texture.image.close();
+                return;
+            }
             await renderer.setSurface({ kind: 'image', image: texture.image });
             if (!isCurrent()) return;
             state.setTextureAttributions(texture.attributions);
@@ -65,5 +83,17 @@ export class SurfacePainter {
             attributions.showAttributions(state.attributions);
             status.showError(`Texture unavailable: ${error instanceof Error ? error.message : String(error)}`);
         }
+    }
+
+    private remoteImage(terrain: CurrentTerrain, style: RemoteTextureStyle): Promise<SurfaceImage> {
+        return this.deps.textures.load(terrain.bbox, style, this.options.maxTextureSize);
+    }
+
+    /** Draws the OSM land cover of the region in the browser (FR-FEAT-009). */
+    private async landCoverImage({ bbox }: CurrentTerrain): Promise<SurfaceImage> {
+        const landCover = await this.deps.landCover.load(bbox);
+        const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
+        const drawing = landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE);
+        return { image: await this.deps.rasterizer.rasterize(drawing), attributions: [landCover.attribution] };
     }
 }

@@ -105,6 +105,27 @@ Classification (`classifyBuilding`, first match wins):
 when usable. Station nodes without a building become `point` shapes with the bearing of the
 nearest lift line.
 
+### Land cover (implemented, M5)
+
+The `landcover` layer selects `way/relation` per tag below and `way[waterway=river|stream]`.
+Only `type=multipolygon` relations are used; their member ways are joined into closed rings
+(`assembleRings`, unclosed chains dropped) and combined even-odd, so inner/outer roles are not
+needed. Areas are clipped to the bbox (Sutherland–Hodgman), lines split at its edges
+(Liang–Barsky); waterways with `tunnel=culvert|yes` are skipped.
+
+| Kind | Tags (`natural` wins over `landuse`) |
+|------|------|
+| `forest` | `natural=wood`, `landuse=forest` |
+| `scrub` | `natural=scrub\|heath` |
+| `grassland` | `natural=grassland`, `landuse=meadow\|grass` |
+| `rock` | `natural=bare_rock` |
+| `scree` | `natural=scree\|shingle` |
+| `glacier` | `natural=glacier` |
+| `water` | `natural=water`, `landuse=reservoir\|basin`, `waterway=riverbank` |
+| `river` / `stream` (lines) | `waterway=river\|stream` |
+
+Damüls-Mellau: ~2 700 features, 3.6 MB JSON (1 MB gzip), cold ~40 s (Overpass), then cached.
+
 ## 3. Map Texture — M2
 
 Texture sources are pluggable (backend port `MapTileSource`, frontend port

@@ -57,7 +57,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-TEX-001 | The system SHOULD drape a 2D map raster (e.g. OSM-based or topographic) over the terrain as a texture. | M2 |
 | FR-TEX-002 | The user SHOULD be able to toggle between hypsometric colouring and map texture. | M2 |
 | FR-TEX-003 | Required attributions of texture sources MUST be visible in the UI. | M2 |
-| FR-TEX-004 | The default aerial texture MUST use the highest-resolution open provider covering the whole region (basemap.at in Austria, Sentinel-2 cloudless 2016 elsewhere). | M2 |
+| FR-TEX-004 | The aerial texture MUST use the highest-resolution open provider covering the whole region (basemap.at in Austria, Sentinel-2 cloudless 2016 elsewhere). Since M5 the default texture mode is the land cover (FR-FEAT-009). | M2 |
 | FR-TEX-005 | The user SHOULD be able to add the OpenSnowMap piste overlay on top of the aerial texture. | M2 |
 | FR-TEX-006 | The system SHOULD offer a slope-angle texture computed from the DEM (configurable slope classes). | M2 |
 
@@ -73,6 +73,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-FEAT-006 | Each map layer SHOULD be individually toggleable. | M6 |
 | FR-FEAT-007 | Lifts (name, type), lift stations and huts SHOULD be labelled with 3D markers; peaks and services SHOULD get markers too. | M6 |
 | FR-FEAT-008 | Clicking or hovering a lift or hut SHOULD show its OSM details (e.g. lift capacity and duration, hut opening hours and website). | M6 |
+| FR-FEAT-009 | The default texture SHOULD be a stylised land-cover map from OSM (forest, scrub, grassland, rock, scree, glacier, water; rivers and streams as lines) in flat colours on snow-white ground, drawn in the browser. | M5 |
 
 ### Attribution
 

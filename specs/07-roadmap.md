@@ -129,13 +129,14 @@ Linux), catalog import into the volume, `?skiArea=` deep link in the browser, he
   coloured by category (FR-FEAT-004); lift stations reach at least up to the cables.
 - Moved to M6: labels, station/hut markers, feature info, layer toggles.
 
-## M5 – Low-Poly Land Cover & Trees `planned`
+## M5 – Low-Poly Land Cover & Trees `in progress`
 
 The more 3D detail, the better a stylised low-poly look fits instead of satellite or map
 textures. Land cover from OSM replaces the textures as the default look:
 
-- Land cover areas: water (`natural=water`, lakes and reservoirs), forest, scrub, meadow,
-  bare rock, scree, glacier; streams as lines.
+- ✅ Land cover areas: water (`natural=water`, lakes and reservoirs), forest, scrub, meadow,
+  bare rock, scree, glacier; streams as lines. New default texture mode `landcover`
+  (FR-FEAT-009, [ADR-0012](adr/0012-client-side-land-cover-texture.md)).
 - Forest polygons → tree instances (Poisson-disk sampling inside polygons, density
   configurable, deterministic seed), `InstancedMesh` with 2–3 low-poly tree models.
 - LOD / distance culling for performance.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BoundingBox } from '@/domain/bounding-box';
 import { BUILDINGS_LAYER, type Building, classifyBuilding, parseHeight, parseLevels } from '@/domain/buildings';
 import type { OsmElement } from '@/domain/osm-element';
 import { squareWay } from '~/fakes/fake-osm-element-source';
@@ -51,7 +52,7 @@ describe('parseLevels', () => {
 });
 
 describe('BUILDINGS_LAYER', () => {
-    const build = (elements: OsmElement[]): Building[] => BUILDINGS_LAYER.toFeatures(elements);
+    const build = (elements: OsmElement[]): Building[] => BUILDINGS_LAYER.toFeatures(elements, BoundingBox.create(9, 47, 10, 48));
 
     it('turns closed ways into footprints without the closing point', () => {
         const [building] = build([

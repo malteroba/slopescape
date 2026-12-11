@@ -1,3 +1,4 @@
+import type { BoundingBox } from './bounding-box';
 import type { OsmElement, OsmSelector } from './osm-element';
 
 /**
@@ -8,5 +9,6 @@ export interface MapLayerDefinition<F = unknown> {
     readonly id: string;
     /** The OSM elements the layer is built from. */
     readonly selectors: readonly OsmSelector[];
-    toFeatures(elements: readonly OsmElement[]): F[];
+    /** @param bbox the requested box; elements may extend beyond it, layers may clip them. */
+    toFeatures(elements: readonly OsmElement[], bbox: BoundingBox): F[];
 }

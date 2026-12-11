@@ -6,12 +6,23 @@ import { slopeColors } from '@/domain/slope';
 import { buildTerrainModel } from '@/domain/terrain-model';
 import type { TextureMode } from '@/domain/texture-mode';
 import { initialViewFor } from '@/domain/view-state';
-import { FakeAttributionView, FakeSceneRenderer, FakeStatusView, FakeTextureRepository, fakeTexture, rampGrid } from '~/fakes/fake-ports';
+import {
+    FakeAttributionView,
+    FakeLandCoverRasterizer,
+    FakeLandCoverRepository,
+    FakeSceneRenderer,
+    FakeStatusView,
+    FakeTextureRepository,
+    fakeTexture,
+    rampGrid,
+} from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 
 interface Setup {
     textures: FakeTextureRepository;
+    landCover: FakeLandCoverRepository;
+    rasterizer: FakeLandCoverRasterizer;
     renderer: FakeSceneRenderer;
     status: FakeStatusView;
     attributions: FakeAttributionView;
@@ -22,6 +33,8 @@ interface Setup {
 function setup(mode: TextureMode, withTerrain = true): Setup {
     const deps = {
         textures: new FakeTextureRepository(),
+        landCover: new FakeLandCoverRepository(),
+        rasterizer: new FakeLandCoverRasterizer(),
         renderer: new FakeSceneRenderer(),
         status: new FakeStatusView(),
         attributions: new FakeAttributionView(),
@@ -77,6 +90,60 @@ describe('SurfacePainter', () => {
             { kind: 'vertex-colors', colors: model.colors },
         ]);
         expect(deps.attributions.shown).toEqual([['terrain'], ['terrain']]);
+    });
+
+    it('draws the land cover in the browser and shows its attribution', async () => {
+        const deps = setup('landcover');
+        deps.landCover.result = {
+            features: [
+                {
+                    id: 'way/1',
+                    type: 'area',
+                    kind: 'forest',
+                    rings: [
+                        [
+                            { lon: 9.85, lat: 47.26 },
+                            { lon: 9.9, lat: 47.26 },
+                            { lon: 9.9, lat: 47.3 },
+                        ],
+                    ],
+                },
+            ],
+            attribution: 'land cover data',
+        };
+
+        await deps.painter.paint();
+
+        expect(deps.landCover.requests).toEqual([bbox]);
+        expect(deps.textures.requests).toEqual([]);
+        expect(deps.rasterizer.drawings).toHaveLength(1);
+        expect(deps.rasterizer.drawings[0]!.fills).toHaveLength(1);
+        expect(Math.max(deps.rasterizer.drawings[0]!.width, deps.rasterizer.drawings[0]!.height)).toBeLessThanOrEqual(2048);
+        expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: deps.rasterizer.bitmaps[0] }]);
+        expect(deps.attributions.shown).toEqual([['terrain', 'land cover data']]);
+        expect(deps.status.events).toEqual(['loading:texture', 'hidden']);
+    });
+
+    it('falls back to elevation colours when the land cover is unavailable', async () => {
+        const deps = setup('landcover');
+        deps.landCover.failWith = new Error('overpass down');
+
+        await deps.painter.paint();
+
+        expect(deps.renderer.surfaces).toEqual([{ kind: 'vertex-colors', colors: deps.state.terrain!.model.colors }]);
+        expect(deps.status.events).toEqual(['loading:texture', 'error:Texture unavailable: overpass down']);
+    });
+
+    it('releases land-cover bitmaps of superseded requests', async () => {
+        const deps = setup('landcover');
+
+        const first = deps.painter.paint();
+        deps.state.textureMode = 'slope';
+        await deps.painter.paint();
+        await first;
+
+        expect(deps.rasterizer.bitmaps).toEqual([expect.objectContaining({ closed: true })]);
+        expect(deps.renderer.surfaces).toEqual([{ kind: 'vertex-colors', colors: expect.any(Float32Array) }]);
     });
 
     it('falls back to elevation colours and reports texture errors', async () => {

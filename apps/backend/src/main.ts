@@ -14,6 +14,7 @@ import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { loadConfig } from '@/config/config';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
+import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { RegionLimits } from '@/domain/region-limits';
 import { createSkiData } from '@/ski-data-composition';
 
@@ -50,7 +51,7 @@ const app = await buildServer(
         searchSkiAreas: skiData.searchSkiAreas,
         getSkiArea: skiData.getSkiArea,
         getSkiAreaFeatures: skiData.getSkiAreaFeatures,
-        getMapLayer: new GetMapLayerUseCase({ buildings: BUILDINGS_LAYER }, overpass, cache, limits),
+        getMapLayer: new GetMapLayerUseCase({ buildings: BUILDINGS_LAYER, landcover: LAND_COVER_LAYER }, overpass, cache, limits),
     },
     { fastify: { logger: true }, staticDir: config.STATIC_DIR }
 );

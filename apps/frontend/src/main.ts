@@ -2,10 +2,12 @@ import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
 import { DomViewControls } from '@/adapters/in/ui/dom-view-controls';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
+import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cover-rasterizer';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
+import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
 import { HttpSkiFeatureRepository } from '@/adapters/out/http/http-ski-feature-repository';
@@ -43,8 +45,20 @@ const renderer = new ThreeSceneRenderer(byId('viewport'));
 const status = new DomStatusView(byId('status'));
 const attributions = new DomAttributionView(byId('attribution'));
 const painter = new SurfacePainter(
-    { textures: new HttpTextureRepository(apiBaseUrl), renderer, status, attributions, state },
-    { maxTextureSize: 4096, slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient } }
+    {
+        textures: new HttpTextureRepository(apiBaseUrl),
+        landCover: new HttpLandCoverRepository(apiBaseUrl),
+        rasterizer: new CanvasLandCoverRasterizer(),
+        renderer,
+        status,
+        attributions,
+        state,
+    },
+    {
+        maxTextureSize: 4096,
+        slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient },
+        landCoverStyle: style.landCover,
+    }
 );
 
 const loader = new RegionLoader(

@@ -2,6 +2,7 @@ import type { SetTextureModeUseCase } from '@/application/usecases/set-texture-m
 import { TEXTURE_MODES, type TextureMode } from '@/domain/texture-mode';
 
 export const TEXTURE_MODE_LABELS: Record<TextureMode, string> = {
+    landcover: 'Land cover',
     aerial: 'Aerial',
     topo: 'OpenTopoMap',
     osm: 'OpenStreetMap',

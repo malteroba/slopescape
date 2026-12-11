@@ -9,7 +9,7 @@ describe('DomTextureModeSelector', () => {
         const modes: TextureMode[] = [];
         new DomTextureModeSelector(select, { execute: async (mode) => void modes.push(mode) }, 'aerial').start();
 
-        expect(Array.from(select.options, (option) => option.value)).toEqual(['aerial', 'topo', 'osm', 'slope', 'elevation']);
+        expect(Array.from(select.options, (option) => option.value)).toEqual(['landcover', 'aerial', 'topo', 'osm', 'slope', 'elevation']);
         expect(select.value).toBe('aerial');
 
         select.value = 'slope';

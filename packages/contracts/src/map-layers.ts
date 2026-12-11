@@ -25,14 +25,29 @@ export interface BuildingDto {
     levels?: number;
 }
 
+export const LAND_COVER_AREA_KINDS = ['forest', 'scrub', 'grassland', 'rock', 'scree', 'glacier', 'water'] as const;
+export type LandCoverAreaKind = (typeof LAND_COVER_AREA_KINDS)[number];
+
+export const WATERWAY_KINDS = ['river', 'stream'] as const;
+export type WaterwayKind = (typeof WATERWAY_KINDS)[number];
+
+/**
+ * Land cover clipped to the requested box: an area with open rings (combined even-odd, so holes and several parts
+ * need no roles) or a waterway line. A line leaving and re-entering the box yields one feature per piece.
+ */
+export type LandCoverDto =
+    | { id: string; type: 'area'; kind: LandCoverAreaKind; rings: LonLatDto[][] }
+    | { id: string; type: 'line'; kind: WaterwayKind; line: LonLatDto[] };
+
 /** Feature type of every map layer served by `GET /api/v1/layers/{layer}`. */
 export interface MapLayerFeatureDtos {
     buildings: BuildingDto;
+    landcover: LandCoverDto;
 }
 
 export type MapLayerId = keyof MapLayerFeatureDtos;
 
-export const MAP_LAYER_IDS = ['buildings'] as const satisfies readonly MapLayerId[];
+export const MAP_LAYER_IDS = ['buildings', 'landcover'] as const satisfies readonly MapLayerId[];
 
 /** Response of `GET /api/v1/layers/{layer}?bbox=…`: the layer's objects intersecting the bounding box. */
 export interface MapLayerDto<L extends MapLayerId = MapLayerId> {

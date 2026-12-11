@@ -1,15 +1,26 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { type BuildingDto, MAP_LAYER_IDS, type MapLayerDto, type MapLayerFeatureDtos, type MapLayerId } from '@slopescape/contracts';
+import {
+    type BuildingDto,
+    type LandCoverDto,
+    type LonLatDto,
+    MAP_LAYER_IDS,
+    type MapLayerDto,
+    type MapLayerFeatureDtos,
+    type MapLayerId,
+} from '@slopescape/contracts';
 import type { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import type { Building } from '@/domain/buildings';
+import type { LandCover } from '@/domain/land-cover';
 import type { MapLayerDefinition } from '@/domain/map-layer';
+import type { LonLat } from '@/domain/osm-element';
 import { RequestValidationError } from './problem-mapper';
 import { bboxQuerySchema, toBoundingBox } from './query-schemas';
 
 /** The layers served by the route with the domain type of their features. */
 export type MapLayers = {
     buildings: MapLayerDefinition<Building>;
+    landcover: MapLayerDefinition<LandCover>;
 };
 
 const paramsSchema = z.object({ layer: z.enum(MAP_LAYER_IDS) });
@@ -36,8 +47,18 @@ export function toBuildingDto(building: Building): BuildingDto {
     };
 }
 
+/** Clipped coordinates to 7 decimals (about 1 cm), which keeps large land-cover responses small. */
+const rounded = ([lon, lat]: LonLat): LonLatDto => [Math.round(lon * 1e7) / 1e7, Math.round(lat * 1e7) / 1e7];
+
+export function toLandCoverDto(feature: LandCover): LandCoverDto {
+    return feature.type === 'area'
+        ? { id: feature.id, type: 'area', kind: feature.kind, rings: feature.rings.map((ring) => ring.map(rounded)) }
+        : { id: feature.id, type: 'line', kind: feature.kind, line: feature.line.map(rounded) };
+}
+
 const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } = {
     buildings: toBuildingDto,
+    landcover: toLandCoverDto,
 };
 
 export function registerMapLayersRoute(app: FastifyInstance, getMapLayer: GetMapLayerUseCase<MapLayers>): void {

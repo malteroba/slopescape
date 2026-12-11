@@ -79,5 +79,22 @@
       "outbuilding": 5,
       "other": 6
     }
+  },
+  "landCover": {
+    "background": "#f4f6f8",
+    "metresPerPixel": 2,
+    "colors": {
+      "grassland": "#eaeee8",
+      "scrub": "#c8d4bf",
+      "forest": "#3f6b4a",
+      "scree": "#c9c6bf",
+      "rock": "#9c9a94",
+      "glacier": "#dceaf3",
+      "water": "#5f9fd6"
+    },
+    "waterwayWidths": {
+      "river": 12,
+      "stream": 3
+    }
   }
 }

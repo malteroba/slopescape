@@ -32,7 +32,8 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 
 | Mode | Source | Surface |
 |------|--------|---------|
-| Aerial (default) | `GET /texture?style=aerial` | image texture |
+| Land cover (default) | `GET /layers/landcover`, drawn in the browser (`landCoverDrawing` → `CanvasLandCoverRasterizer`) | image texture |
+| Aerial | `GET /texture?style=aerial` | image texture |
 | OpenTopoMap | `GET /texture?style=topo` | image texture |
 | OpenStreetMap | `GET /texture?style=osm` | image texture |
 | Slope angle | computed in the domain (`slopeColors`) | vertex colours by slope class from `terrain.slopeColors` (default: 5° steps from 10° to 45°, light green → yellow → orange → red → purple); with `terrain.slopeGradient` blended linearly between the class bounds |
@@ -48,6 +49,13 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 - Texture error → elevation colours + error message; attribution = terrain + texture sources.
 - No in-memory texture cache in the frontend: the browser HTTP cache (`max-age=86400`) and
   the backend blob cache make a re-request cheap.
+- Land cover ([ADR-0012](adr/0012-client-side-land-cover-texture.md)): the domain lays out a
+  `LandCoverDrawing` in pixels (equirectangular like the terrain uvs, north up; size from the
+  region in metres at `landCover.metresPerPixel`, coarser to stay ≤ 4096 px). Areas are filled
+  per feature even-odd in the order grassland, scrub, forest, scree, rock, glacier, water;
+  waterways are round strokes in the water colour (`waterwayWidths` m, at least 1.5 px). The
+  `OffscreenCanvas` result is passed to the renderer as `ImageBitmap`. `HttpLandCoverRepository`
+  keeps the last region, so switching modes does not reload it.
 
 ## Lighting & Environment
 
@@ -185,7 +193,9 @@ true/false), `pistes` (`areaOpacity`,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
 `cableSpacing` m, `surfaceOffset` m) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
-`lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`).
+`lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
+`landCover` (`background` = snow, `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
+`scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`).
 
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port

@@ -1,5 +1,6 @@
 import shippedStyle from '../../public/rendering-style.json';
 import { BUILDING_CATEGORIES, type BuildingCategory } from './building';
+import { LAND_COVER_AREA_KINDS, type LandCoverStyle, WATERWAY_KINDS } from './land-cover';
 
 /** sRGB colour as `0xRRGGBB`. */
 export type HexColor = number;
@@ -84,6 +85,7 @@ export interface RenderingStyle {
     pistes: PisteStyle;
     lifts: LiftStyle;
     buildings: BuildingStyle;
+    landCover: LandCoverStyle;
 }
 
 /** Changes to the default style; colour tables are merged per key. */
@@ -95,6 +97,10 @@ export interface RenderingStyleOverrides {
         liftStation?: Partial<BuildingStyle['liftStation']>;
         colors?: Partial<BuildingStyle['colors']>;
         defaultHeights?: Partial<BuildingStyle['defaultHeights']>;
+    };
+    landCover?: Partial<Pick<LandCoverStyle, 'background' | 'metresPerPixel'>> & {
+        colors?: Partial<LandCoverStyle['colors']>;
+        waterwayWidths?: Partial<LandCoverStyle['waterwayWidths']>;
     };
 }
 
@@ -143,10 +149,19 @@ const LIFT_STATION_NUMBERS = { length: positive, width: positive, height: positi
 >;
 const BUILDING_HEIGHTS = Object.fromEntries(BUILDING_CATEGORIES.map((category) => [category, positive])) as Record<BuildingCategory, Check>;
 const BUILDING_KEYS = [...Object.keys(BUILDING_NUMBERS), 'liftStation', 'colors', 'defaultHeights'];
+const LAND_COVER_NUMBERS = { metresPerPixel: positive } satisfies Record<
+    Exclude<keyof LandCoverStyle, 'background' | 'colors' | 'waterwayWidths'>,
+    Check
+>;
+const WATERWAY_WIDTHS = Object.fromEntries(WATERWAY_KINDS.map((kind) => [kind, positive])) as Record<
+    keyof LandCoverStyle['waterwayWidths'],
+    Check
+>;
+const LAND_COVER_KEYS = [...Object.keys(LAND_COVER_NUMBERS), 'background', 'colors', 'waterwayWidths'];
 
 /** Validates a rendering style document (all keys optional); unknown keys are rejected to catch typos. */
 export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
-    const root = section(json, '', ['terrain', 'pistes', 'lifts', 'buildings']);
+    const root = section(json, '', ['terrain', 'pistes', 'lifts', 'buildings', 'landCover']);
     const overrides: RenderingStyleOverrides = {};
     if (root.terrain !== undefined) {
         const terrain = section(root.terrain, 'terrain', [...Object.keys(TERRAIN_NUMBERS), 'slopeColors', 'slopeGradient']);
@@ -194,6 +209,21 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             overrides.buildings.defaultHeights = numbers(heights, 'buildings.defaultHeights', BUILDING_HEIGHTS);
         }
     }
+    if (root.landCover !== undefined) {
+        const landCover = section(root.landCover, 'landCover', LAND_COVER_KEYS);
+        overrides.landCover = {
+            ...numbers(landCover, 'landCover', LAND_COVER_NUMBERS),
+            ...(landCover.background !== undefined && { background: color(landCover.background, 'landCover.background') }),
+        };
+        if (landCover.colors !== undefined) {
+            section(landCover.colors, 'landCover.colors', LAND_COVER_AREA_KINDS);
+            overrides.landCover.colors = colorTable(landCover.colors, 'landCover.colors');
+        }
+        if (landCover.waterwayWidths !== undefined) {
+            const widths = section(landCover.waterwayWidths, 'landCover.waterwayWidths', WATERWAY_KINDS);
+            overrides.landCover.waterwayWidths = numbers(widths, 'landCover.waterwayWidths', WATERWAY_WIDTHS);
+        }
+    }
     return overrides;
 }
 
@@ -208,6 +238,9 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('buildings.liftStation', overrides.buildings?.liftStation, Object.keys(LIFT_STATION_NUMBERS)),
         ...missingKeys('buildings.colors', overrides.buildings?.colors, BUILDING_CATEGORIES),
         ...missingKeys('buildings.defaultHeights', overrides.buildings?.defaultHeights, BUILDING_CATEGORIES),
+        ...missingKeys('landCover', overrides.landCover, LAND_COVER_KEYS),
+        ...missingKeys('landCover.colors', overrides.landCover?.colors, LAND_COVER_AREA_KINDS),
+        ...missingKeys('landCover.waterwayWidths', overrides.landCover?.waterwayWidths, WATERWAY_KINDS),
     ];
     if (missing.length > 0) throw new Error(`Rendering style is incomplete, missing ${missing.join(', ')}`);
     return overrides as RenderingStyle;
@@ -219,6 +252,7 @@ export const DEFAULT_RENDERING_STYLE: RenderingStyle = completeRenderingStyle(pa
 export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: RenderingStyle = DEFAULT_RENDERING_STYLE): RenderingStyle {
     const { colors, ...pistes } = overrides.pistes ?? {};
     const { liftStation, colors: buildingColors, defaultHeights, ...buildings } = overrides.buildings ?? {};
+    const { colors: landCoverColors, waterwayWidths, ...landCover } = overrides.landCover ?? {};
     return {
         terrain: { ...base.terrain, ...overrides.terrain },
         pistes: {
@@ -237,6 +271,12 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
             liftStation: { ...base.buildings.liftStation, ...liftStation },
             colors: { ...base.buildings.colors, ...buildingColors },
             defaultHeights: { ...base.buildings.defaultHeights, ...defaultHeights },
+        },
+        landCover: {
+            ...base.landCover,
+            ...landCover,
+            colors: { ...base.landCover.colors, ...landCoverColors },
+            waterwayWidths: { ...base.landCover.waterwayWidths, ...waterwayWidths },
         },
     };
 }
