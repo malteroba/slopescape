@@ -96,5 +96,15 @@
       "river": 12,
       "stream": 3
     }
+  },
+  "forest": {
+    "cellSize": 10,
+    "canopyHeight": 18,
+    "heightVariation": 0.25,
+    "liftClearingWidth": 16,
+    "buildingClearing": 5,
+    "colors": {
+      "canopy": "#3f6b4a"
+    }
   }
 }

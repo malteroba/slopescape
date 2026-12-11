@@ -98,7 +98,7 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 - Render on demand (only when controls change or on resize) instead of a continuous loop
   where possible; damping requires rendering while the controls are settling.
 - Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as piste
-  overlay texture (see below); trees via `InstancedMesh` (M5);
+  overlay texture (see below); forests as one canopy solid (M5, ADR-0013);
   labels and markers (M6) via `CSS2DRenderer` or sprites, with distance-based culling.
 
 ## Feature Draping (M4+)
@@ -195,7 +195,9 @@ true/false), `pistes` (`areaOpacity`,
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow, `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
-`scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`).
+`scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`)
+and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m,
+`buildingClearing` m, `colors.canopy`).
 
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port

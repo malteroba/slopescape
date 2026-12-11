@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import type { Building } from '@/domain/building';
+import { type ForestClearings, buildForest } from '@/domain/forest-canopy';
+import type { ElevationGrid, GeoPoint } from '@/domain/geo';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import type { LandCoverFeature } from '@/domain/land-cover';
+import type { SolidMesh } from '@/domain/layer-geometry';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import type { SkiFeature } from '@/domain/ski-feature';
+import { hexToRgb } from '@/domain/ski-feature-style';
+import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const grid: ElevationGrid = {
+    bbox,
+    width: 3,
+    height: 3,
+    values: new Float32Array(9).fill(1500),
+    minElevation: 1500,
+    maxElevation: 1500,
+};
+const model = buildTerrainModel(grid, new HypsometricPalette());
+const style = { ...DEFAULT_RENDERING_STYLE, forest: { ...DEFAULT_RENDERING_STYLE.forest, cellSize: 10 } };
+
+/** About 380 m × 400 m around the centre of the region. */
+const square: GeoPoint[] = [
+    { lon: 9.8825, lat: 47.3055 },
+    { lon: 9.8875, lat: 47.3055 },
+    { lon: 9.8875, lat: 47.3095 },
+    { lon: 9.8825, lat: 47.3095 },
+    { lon: 9.8825, lat: 47.3055 },
+];
+const forest: LandCoverFeature = { id: 'way/1', type: 'area', kind: 'forest', rings: [square] };
+const noClearings: ForestClearings = { skiFeatures: [], buildings: [] };
+const throughTheMiddle = [
+    { lon: 9.885, lat: 47.304 },
+    { lon: 9.885, lat: 47.311 },
+];
+
+type Vec = [number, number, number];
+
+function triangles(mesh: SolidMesh): Vec[][] {
+    const result: Vec[][] = [];
+    for (let i = 0; i < mesh.positions.length; i += 9) {
+        const p = Array.from(mesh.positions.slice(i, i + 9));
+        result.push([p.slice(0, 3), p.slice(3, 6), p.slice(6, 9)] as Vec[]);
+    }
+    return result;
+}
+
+function normal([a, b, c]: Vec[]): Vec {
+    const u = [b![0] - a![0], b![1] - a![1], b![2] - a![2]];
+    const v = [c![0] - a![0], c![1] - a![1], c![2] - a![2]];
+    return [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+}
+
+/** Map area covered by triangles facing up, i.e. the canopy and tree tops. */
+const coveredArea = (mesh: SolidMesh): number =>
+    triangles(mesh)
+        .map(normal)
+        .reduce((sum, [, y]) => sum + Math.max(0, y) / 2, 0);
+
+function countColour(mesh: SolidMesh, color: number): number {
+    const [r, g, b] = hexToRgb(color);
+    let count = 0;
+    for (let i = 0; i < mesh.colors.length; i += 9) {
+        const c = mesh.colors;
+        if (Math.abs(c[i]! - r) < 1e-4 && Math.abs(c[i + 1]! - g) < 1e-4 && Math.abs(c[i + 2]! - b) < 1e-4) count++;
+    }
+    return count;
+}
+
+describe('buildForest', () => {
+    it('builds nothing without forest areas', () => {
+        const meadow: LandCoverFeature = { id: 'way/2', type: 'area', kind: 'grassland', rings: [square] };
+
+        expect(buildForest([meadow], noClearings, model, style).positions).toHaveLength(0);
+    });
+
+    it('covers the forest area with a canopy facing up', () => {
+        const mesh = buildForest([forest], noClearings, model, style);
+        const tops = triangles(mesh).filter((t) => normal(t)[1] > 1e-6);
+
+        expect(mesh.positions.length).toBeGreaterThan(0);
+        expect(mesh.colors).toHaveLength(mesh.positions.length);
+        // the smoothed edge loses a little at the corners
+        expect(coveredArea(mesh)).toBeGreaterThan(0.9 * 380 * 445);
+        expect(coveredArea(mesh)).toBeLessThan(1.1 * 380 * 445);
+        expect(tops.length).toBeGreaterThan(0);
+    });
+
+    it('closes the canopy with walls down to the ground', () => {
+        const mesh = buildForest([forest], noClearings, model, style);
+        const walls = triangles(mesh).filter((t) => Math.abs(normal(t)[1]) < 1e-6);
+
+        expect(walls.length).toBeGreaterThan(0);
+        expect(countColour(mesh, style.forest.colors.canopy)).toBeGreaterThan(0);
+    });
+
+    it('has no holes: every edge above the wall bottoms is shared by a triangle in the opposite direction', () => {
+        const lift: SkiFeature = { kind: 'lift', liftType: 'chair_lift', lines: [throughTheMiddle] };
+        const mesh = buildForest([forest], { skiFeatures: [lift], buildings: [] }, model, style);
+        const key = (v: Vec): string => v.join(',');
+        const edges = new Set<string>();
+        const open: string[] = [];
+        const all = triangles(mesh);
+        for (const t of all) t.forEach((v, k) => edges.add(`${key(v)}|${key(t[(k + 1) % 3]!)}`));
+        // wall bottoms reach below the ground and are left open
+        const bottom = (v: Vec): boolean => v[1] < terrainHeightAt(model, v[0], v[2]);
+        for (const t of all) {
+            t.forEach((a, k) => {
+                const b = t[(k + 1) % 3]!;
+                if (!(bottom(a) && bottom(b)) && !edges.has(`${key(b)}|${key(a)}`)) open.push(`${key(a)}|${key(b)}`);
+            });
+        }
+
+        expect(all.length).toBeGreaterThan(0);
+        expect(open).toEqual([]);
+    });
+
+    it('is deterministic', () => {
+        const first = buildForest([forest], noClearings, model, style);
+        const second = buildForest([forest], noClearings, model, style);
+
+        expect(second.positions).toEqual(first.positions);
+        expect(second.colors).toEqual(first.colors);
+    });
+
+    it('cuts aisles for lifts and runs', () => {
+        const uncut = coveredArea(buildForest([forest], noClearings, model, style));
+        const lift: SkiFeature = { kind: 'lift', liftType: 'chair_lift', lines: [throughTheMiddle] };
+        const run: SkiFeature = { kind: 'run', uses: ['downhill'], isArea: false, lines: [throughTheMiddle] };
+
+        const withLift = coveredArea(buildForest([forest], { skiFeatures: [lift], buildings: [] }, model, style));
+        const withRun = coveredArea(buildForest([forest], { skiFeatures: [run], buildings: [] }, model, style));
+
+        expect(withLift).toBeLessThan(uncut - 0.5 * 445 * style.forest.liftClearingWidth);
+        expect(withRun).toBeLessThan(uncut - 0.5 * 445 * style.pistes.estimatedWidth);
+    });
+
+    it('lets ski tours pass through the forest', () => {
+        const uncut = buildForest([forest], noClearings, model, style);
+        const tour: SkiFeature = { kind: 'run', uses: ['skitour'], isArea: false, lines: [throughTheMiddle] };
+
+        expect(buildForest([forest], { skiFeatures: [tour], buildings: [] }, model, style).positions).toEqual(uncut.positions);
+    });
+
+    it('clears the ground around buildings', () => {
+        const uncut = coveredArea(buildForest([forest], noClearings, model, style));
+        const hut: Building = { id: 'node/1', category: 'hut', shape: { type: 'point', position: { lon: 9.885, lat: 47.3075 } } };
+
+        expect(coveredArea(buildForest([forest], { skiFeatures: [], buildings: [hut] }, model, style))).toBeLessThan(uncut - 200);
+    });
+});

@@ -137,9 +137,10 @@ textures. Land cover from OSM replaces the textures as the default look:
 - ✅ Land cover areas: water (`natural=water`, lakes and reservoirs), forest, scrub, meadow,
   bare rock, scree, glacier; streams as lines. New default texture mode `landcover`
   (FR-FEAT-009, [ADR-0012](adr/0012-client-side-land-cover-texture.md)).
-- Forest polygons → tree instances (Poisson-disk sampling inside polygons, density
-  configurable, deterministic seed), `InstancedMesh` with 2–3 low-poly tree models.
-- LOD / distance culling for performance.
+- ✅ Forests as a 3D layer: closed canopy mesh over the forest areas, aisles for lifts/runs and
+  clearings around buildings
+  (FR-FEAT-005, [ADR-0013](adr/0013-forest-canopy.md)).
+- Open: pistes crossing forest areas still lie on the forest colour of the land cover texture.
 - Optional: estimate the width of line runs from the forest gap around them (replaces the
   fixed estimate of ADR-0010).
 

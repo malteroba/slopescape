@@ -15,6 +15,7 @@ import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-reposito
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
 import { BuildingLayer } from '@/application/layers/building-layer';
+import { ForestLayer } from '@/application/layers/forest-layer';
 import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
@@ -44,10 +45,14 @@ const state = new ViewerState();
 const renderer = new ThreeSceneRenderer(byId('viewport'));
 const status = new DomStatusView(byId('status'));
 const attributions = new DomAttributionView(byId('attribution'));
+// shared, so that texture and layers needing the same data make one request
+const landCover = new HttpLandCoverRepository(apiBaseUrl);
+const skiFeatures = new HttpSkiFeatureRepository(apiBaseUrl);
+const buildings = new HttpBuildingRepository(apiBaseUrl);
 const painter = new SurfacePainter(
     {
         textures: new HttpTextureRepository(apiBaseUrl),
-        landCover: new HttpLandCoverRepository(apiBaseUrl),
+        landCover,
         rasterizer: new CanvasLandCoverRasterizer(),
         renderer,
         status,
@@ -71,8 +76,9 @@ const loader = new RegionLoader(
         painter,
         // add further map layers here; they are drawn in this order
         layers: [
-            new SkiFeatureLayer(new HttpSkiFeatureRepository(apiBaseUrl), style),
-            new BuildingLayer(new HttpBuildingRepository(apiBaseUrl), style),
+            new SkiFeatureLayer(skiFeatures, style),
+            new BuildingLayer(buildings, style),
+            new ForestLayer(landCover, skiFeatures, buildings, style),
         ],
     },
     { maxGridSize: 512, verticalExaggeration: style.terrain.verticalExaggeration }

@@ -1,12 +1,12 @@
 import type { MapLayerDto } from '@slopescape/contracts';
-import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, LastRequestCache, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { BBox } from '@/domain/geo';
 import type { LandCover, LandCoverFeature } from '@/domain/land-cover';
 
 /** Loads the `landcover` layer; keeps the last region, so switching texture modes does not reload it. */
 export class HttpLandCoverRepository implements LandCoverRepository {
-    private last: { key: string; result: Promise<LandCover> } | undefined;
+    private readonly cache = new LastRequestCache<LandCover>();
 
     constructor(
         private readonly baseUrl: string,
@@ -15,14 +15,7 @@ export class HttpLandCoverRepository implements LandCoverRepository {
 
     load(bbox: BBox): Promise<LandCover> {
         const key = bboxParam(bbox);
-        if (this.last?.key === key) return this.last.result;
-        const result = this.fetch(key);
-        const entry = { key, result };
-        this.last = entry;
-        result.catch(() => {
-            if (this.last === entry) this.last = undefined;
-        });
-        return result;
+        return this.cache.get(key, () => this.fetch(key));
     }
 
     private async fetch(bboxKey: string): Promise<LandCover> {

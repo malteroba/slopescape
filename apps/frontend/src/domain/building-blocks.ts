@@ -25,7 +25,7 @@ export function buildBuildingBlocks(
     const projection = new LocalProjection(model.origin);
     const builder = new SolidBuilder();
     for (const building of buildings) {
-        const footprint = footprintOf(building, projection, style);
+        const footprint = buildingFootprint(building, projection, style);
         if (footprint.length < 3 || !footprint.every((p) => inside(p, model))) continue;
         const ground = footprint.map((p) => terrainHeightAt(model, p.x, p.z));
         const low = Math.min(...ground);
@@ -43,7 +43,8 @@ function heightOf(building: Building, style: BuildingStyle): number {
     return building.shape.type === 'point' ? style.liftStation.height : style.defaultHeights[building.category];
 }
 
-function footprintOf(building: Building, projection: LocalProjection, style: BuildingStyle): Point2[] {
+/** Open ring of the building's walls in local coordinates; lift stations mapped as points become rectangles. */
+export function buildingFootprint(building: Building, projection: LocalProjection, style: BuildingStyle): Point2[] {
     const { shape } = building;
     if (shape.type === 'footprint') {
         const ring = shape.ring.map((point) => {

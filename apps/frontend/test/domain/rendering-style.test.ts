@@ -25,6 +25,8 @@ describe('parseRenderingStyle', () => {
         [{ buildings: { colors: { castle: '#ffffff' } } }, 'Unknown key "buildings.colors.castle"'],
         [{ buildings: { liftStation: { length: 0 } } }, 'buildings.liftStation.length must be a number greater than 0'],
         [{ buildings: { colors: { hut: 'brown' } } }, 'buildings.colors.hut must be a colour'],
+        [{ forest: { heightVariation: 2 } }, 'forest.heightVariation must be a number between 0 and 1'],
+        [{ forest: { colors: { leaf: '#00ff00' } } }, 'Unknown key "forest.colors.leaf"'],
         [{ pistes: [] }, 'pistes must be an object'],
         [null, 'rendering style must be an object'],
     ])('rejects %j', (json, message) => {

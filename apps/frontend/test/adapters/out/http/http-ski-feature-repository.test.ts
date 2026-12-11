@@ -90,4 +90,20 @@ describe('HttpSkiFeatureRepository', () => {
 
         await expect(new HttpSkiFeatureRepository('', fetchFn).load('x')).rejects.toThrow('Ski area not found');
     });
+
+    it('shares the request for the same ski area and retries after a failure', async () => {
+        let calls = 0;
+        const fetchFn: FetchFn = async () => {
+            calls++;
+            if (calls === 1) return new Response('', { status: 500 });
+            return Response.json(collection);
+        };
+        const repository = new HttpSkiFeatureRepository('', fetchFn);
+
+        await expect(repository.load('a')).rejects.toThrow();
+        await Promise.all([repository.load('a'), repository.load('a')]);
+        await repository.load('b');
+
+        expect(calls).toBe(3);
+    });
 });

@@ -8,7 +8,7 @@ import { hexToRgb } from './ski-feature-style';
  * Twice the signed area in the x/z plane; negative when the ring runs counter-clockwise seen from above
  * (+y looking down, x east, z south).
  */
-function signedArea(ring: readonly Point2[]): number {
+export function signedArea(ring: readonly Point2[]): number {
     let sum = 0;
     for (let i = 0; i < ring.length; i++) {
         const a = ring[i]!;
@@ -18,7 +18,9 @@ function signedArea(ring: readonly Point2[]): number {
     return sum;
 }
 
-/** Collects flat-roofed prisms into one opaque mesh. */
+export type Rgb = readonly [number, number, number];
+
+/** Collects flat-roofed prisms, cones and single triangles into one opaque mesh. */
 export class SolidBuilder {
     private readonly positions: number[] = [];
     private readonly colors: number[] = [];
@@ -63,7 +65,8 @@ export class SolidBuilder {
         return { positions: Float32Array.from(this.positions), colors: Float32Array.from(this.colors) };
     }
 
-    private addTriangle(a: number[], b: number[], c: number[], rgb: number[]): void {
+    /** Corners as `[x, y, z]`, counter-clockwise seen from the side the triangle faces. */
+    addTriangle(a: readonly number[], b: readonly number[], c: readonly number[], rgb: Rgb): void {
         this.positions.push(...a, ...b, ...c);
         this.colors.push(...rgb, ...rgb, ...rgb);
     }
