@@ -117,7 +117,7 @@ Notes:
 | ID | Source | Description |
 |----|--------|-------------|
 | `hypsometric` | DEM | Colour by elevation (M1 default, vertex colours). |
-| `slope` | DEM | Colour by slope angle (< 30° transparent/white, 30–35° yellow, 35–40° orange, > 40° red) – classic avalanche/ski-touring map. Computed in frontend domain. |
+| `slope` | DEM | Colour by slope angle in classes from `rendering-style.json` (`terrain.slopeColors`, default 5° steps from 10° to 45°). Computed in frontend domain. |
 | `osm-rendered` | OSM vector data (Overpass) | Own ski-map style drawn to a canvas: snow-white base, forests, rocks/scree, water, pistes by difficulty, lifts. Most “ski-map-like”, no tile policy issues, but most effort (needs M4 feature pipeline). |
 
 ### Texture pipeline (raster providers)

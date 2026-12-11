@@ -62,7 +62,7 @@
 | FR-TEX-003 | Terrain and texture attributions shown together (`SurfacePainter`, unit-tested, checked in the browser). |
 | FR-TEX-004 | Damüls uses basemap.at; outside Austria Sentinel-2 cloudless 2016 (provider fallback unit-tested in the backend). |
 | FR-TEX-005 | "Aerial + pistes" composites the OpenSnowMap overlay (checked in the browser). |
-| FR-TEX-006 | Slope classes < 30° / 30–35° / 35–40° / > 40° (`slope.ts`, unit-tested); visible striping on some slopes from DEM resampling, possible later smoothing. |
+| FR-TEX-006 | Slope classes (`slope.ts`, unit-tested), configurable in `rendering-style.json` (`terrain.slopeColors`); visible striping on some slopes from DEM resampling, possible later smoothing. |
 | FR-CAM-005 | WASD/arrows, Q/E, Shift (`flyView`, `KeyboardFlyInput`, unit-tested; checked in the browser). |
 
 ## M3 – Ski-Area Search `done`

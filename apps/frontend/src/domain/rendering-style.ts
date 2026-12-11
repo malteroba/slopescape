@@ -46,6 +46,14 @@ export interface LiftStyle {
 export interface TerrainStyle {
     /** Elevation scale factor (1 = true proportions). */
     verticalExaggeration: number;
+    /** Colours of the slope-angle texture, ascending by lower bound; the first class starts at 0°. */
+    slopeColors: readonly SlopeClass[];
+}
+
+export interface SlopeClass {
+    /** Lower bound in degrees (inclusive). */
+    minDegrees: number;
+    color: HexColor;
 }
 
 /** Tunable rendering parameters (see `specs/06-rendering.md`, "Rendering Style"). */
@@ -72,7 +80,7 @@ const RANGE: ReadonlyMap<Check, string> = new Map([
     [nonNegative, 'a number ≥ 0'],
 ]);
 
-const TERRAIN_NUMBERS = { verticalExaggeration: positive } satisfies Record<keyof TerrainStyle, Check>;
+const TERRAIN_NUMBERS = { verticalExaggeration: positive } satisfies Record<Exclude<keyof TerrainStyle, 'slopeColors'>, Check>;
 const PISTE_NUMBERS = {
     areaOpacity: fraction,
     bandOpacity: fraction,
@@ -94,7 +102,11 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
     const root = section(json, '', ['terrain', 'pistes', 'lifts']);
     const overrides: RenderingStyleOverrides = {};
     if (root.terrain !== undefined) {
-        overrides.terrain = numbers(section(root.terrain, 'terrain', Object.keys(TERRAIN_NUMBERS)), 'terrain', TERRAIN_NUMBERS);
+        const terrain = section(root.terrain, 'terrain', [...Object.keys(TERRAIN_NUMBERS), 'slopeColors']);
+        overrides.terrain = {
+            ...numbers(terrain, 'terrain', TERRAIN_NUMBERS),
+            ...(terrain.slopeColors !== undefined && { slopeColors: slopeClasses(terrain.slopeColors, 'terrain.slopeColors') }),
+        };
     }
     if (root.pistes !== undefined) {
         const pistes = section(root.pistes, 'pistes', [...Object.keys(PISTE_NUMBERS), 'colors']);
@@ -121,7 +133,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
 /** A complete style from a document that sets every key; used for the shipped defaults. */
 export function completeRenderingStyle(overrides: RenderingStyleOverrides): RenderingStyle {
     const missing = [
-        ...missingKeys('terrain', overrides.terrain, Object.keys(TERRAIN_NUMBERS)),
+        ...missingKeys('terrain', overrides.terrain, [...Object.keys(TERRAIN_NUMBERS), 'slopeColors']),
         ...missingKeys('pistes', overrides.pistes, Object.keys(PISTE_NUMBERS)),
         ...missingKeys('pistes.colors', overrides.pistes?.colors, ['difficulty', 'uses', 'unknown']),
         ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), 'color']),
@@ -179,6 +191,20 @@ function numbers<K extends string>(section: Record<string, unknown>, path: strin
 function colorTable(value: unknown, path: string): Record<string, HexColor> {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error(`${path} must be an object`);
     return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, color(entry, join(path, key))]));
+}
+
+/** `{ "<min degrees>": "#rrggbb", … }`; a table replaces the default classes as a whole. */
+function slopeClasses(value: unknown, path: string): SlopeClass[] {
+    const classes = Object.entries(colorTable(value, path)).map(([key, entry]) => {
+        const minDegrees = key.trim() === '' ? NaN : Number(key);
+        if (!Number.isFinite(minDegrees) || minDegrees < 0 || minDegrees >= 90) {
+            throw new Error(`${join(path, key)}: key must be an angle in degrees from 0 to below 90`);
+        }
+        return { minDegrees, color: entry };
+    });
+    classes.sort((a, b) => a.minDegrees - b.minDegrees);
+    if (classes[0]?.minDegrees !== 0) throw new Error(`${path} must have a class starting at "0"`);
+    return classes;
 }
 
 function color(value: unknown, path: string): HexColor {

@@ -1,26 +1,14 @@
 import type { Rgb } from './hypsometric-palette';
+import { DEFAULT_RENDERING_STYLE, type SlopeClass } from './rendering-style';
 import type { TerrainModel } from './terrain-model';
 
-export interface SlopeClass {
-    /** Lower bound in degrees (inclusive). */
-    minDegrees: number;
-    color: Rgb;
-}
-
-/** Classic avalanche / ski-touring slope classes. */
-export const SLOPE_CLASSES: readonly SlopeClass[] = [
-    { minDegrees: 0, color: [0.96, 0.96, 0.96] },
-    { minDegrees: 30, color: [1, 0.87, 0.2] },
-    { minDegrees: 35, color: [1, 0.55, 0.1] },
-    { minDegrees: 40, color: [0.85, 0.12, 0.12] },
-];
-
-export function slopeColor(degrees: number): Rgb {
-    let color = SLOPE_CLASSES[0]!.color;
-    for (const slopeClass of SLOPE_CLASSES) {
+/** Colour of the class with the highest lower bound ≤ `degrees`; `classes` are sorted ascending. */
+export function slopeColor(degrees: number, classes: readonly SlopeClass[] = DEFAULT_RENDERING_STYLE.terrain.slopeColors): Rgb {
+    let color = classes[0]!.color;
+    for (const slopeClass of classes) {
         if (degrees >= slopeClass.minDegrees) color = slopeClass.color;
     }
-    return color;
+    return [((color >> 16) & 0xff) / 255, ((color >> 8) & 0xff) / 255, (color & 0xff) / 255];
 }
 
 /**
@@ -48,9 +36,12 @@ export function slopeDegrees(model: TerrainModel): Float32Array {
 }
 
 /** RGB vertex colours (0–1) by slope class. */
-export function slopeColors(model: TerrainModel): Float32Array {
+export function slopeColors(
+    model: TerrainModel,
+    classes: readonly SlopeClass[] = DEFAULT_RENDERING_STYLE.terrain.slopeColors
+): Float32Array {
     const slopes = slopeDegrees(model);
     const colors = new Float32Array(slopes.length * 3);
-    slopes.forEach((degrees, i) => colors.set(slopeColor(degrees), i * 3));
+    slopes.forEach((degrees, i) => colors.set(slopeColor(degrees, classes), i * 3));
     return colors;
 }

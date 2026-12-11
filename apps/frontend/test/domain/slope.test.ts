@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { SLOPE_CLASSES, slopeColor, slopeColors, slopeDegrees } from '@/domain/slope';
+import { slopeColor, slopeColors, slopeDegrees } from '@/domain/slope';
 import { buildTerrainModel } from '@/domain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const classes = [
+    { minDegrees: 0, color: 0xffffff },
+    { minDegrees: 30, color: 0xff0000 },
+    { minDegrees: 35, color: 0x00ff00 },
+    { minDegrees: 40, color: 0x0000ff },
+];
 
 /** Grid rising eastwards by `rise` metres per cell. */
 function eastRamp(rise: number, width = 4, height = 3): ElevationGrid {
@@ -14,14 +20,14 @@ function eastRamp(rise: number, width = 4, height = 3): ElevationGrid {
 
 describe('slopeColor', () => {
     it.each([
-        [0, 0],
-        [29.9, 0],
-        [30, 1],
-        [37, 2],
-        [40, 3],
-        [70, 3],
-    ])('classifies %f° as class %i', (degrees, index) => {
-        expect(slopeColor(degrees)).toBe(SLOPE_CLASSES[index]!.color);
+        [0, [1, 1, 1]],
+        [29.9, [1, 1, 1]],
+        [30, [1, 0, 0]],
+        [37, [0, 1, 0]],
+        [40, [0, 0, 1]],
+        [70, [0, 0, 1]],
+    ])('colours %f° as %j', (degrees, rgb) => {
+        expect(slopeColor(degrees, classes)).toEqual(rgb);
     });
 });
 
@@ -48,9 +54,9 @@ describe('slopeDegrees', () => {
     it('colours every vertex', () => {
         const model = buildTerrainModel(eastRamp(0), palette);
 
-        const colors = slopeColors(model);
+        const colors = slopeColors(model, classes);
 
         expect(colors).toHaveLength(model.width * model.height * 3);
-        expect(Array.from(colors.slice(0, 3))).toEqual(Array.from(new Float32Array(SLOPE_CLASSES[0]!.color)));
+        expect(Array.from(colors.slice(0, 3))).toEqual([1, 1, 1]);
     });
 });

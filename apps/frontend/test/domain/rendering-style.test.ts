@@ -18,6 +18,9 @@ describe('parseRenderingStyle', () => {
         [{ terrain: { verticalExaggeration: 0 } }, 'terrain.verticalExaggeration must be a number greater than 0'],
         [{ lifts: { color: 'red' } }, 'lifts.color must be a colour like "#1f6fd1"'],
         [{ pistes: { colors: { uses: { sled: '#12345' } } } }, 'pistes.colors.uses.sled must be a colour'],
+        [{ terrain: { slopeColors: { '10': '#ffffff' } } }, 'terrain.slopeColors must have a class starting at "0"'],
+        [{ terrain: { slopeColors: { '0': '#ffffff', 'steep': '#ff0000' } } }, 'terrain.slopeColors.steep: key must be an angle'],
+        [{ terrain: { slopeColors: { '0': '#ffffff', '90': '#ff0000' } } }, 'terrain.slopeColors.90: key must be an angle'],
         [{ pistes: [] }, 'pistes must be an object'],
         [null, 'rendering style must be an object'],
     ])('rejects %j', (json, message) => {
@@ -27,6 +30,18 @@ describe('parseRenderingStyle', () => {
     it('accepts colours for difficulties without a default', () => {
         expect(parseRenderingStyle({ pistes: { colors: { difficulty: { very_hard: '#000000' } } } })).toEqual({
             pistes: { colors: { difficulty: { very_hard: 0 } } },
+        });
+    });
+
+    it('reads slope colours as classes sorted by lower bound', () => {
+        expect(parseRenderingStyle({ terrain: { slopeColors: { '0': '#ffffff', '27.5': '#ff0000', '5': '#00ff00' } } })).toEqual({
+            terrain: {
+                slopeColors: [
+                    { minDegrees: 0, color: 0xffffff },
+                    { minDegrees: 5, color: 0x00ff00 },
+                    { minDegrees: 27.5, color: 0xff0000 },
+                ],
+            },
         });
     });
 });
@@ -48,13 +63,15 @@ describe('resolveRenderingStyle', () => {
         expect(resolveRenderingStyle({})).toEqual(DEFAULT_RENDERING_STYLE);
     });
 
-    it('overrides single values and merges colour tables per key', () => {
+    it('overrides single values, merges run colour tables per key and replaces slope colours', () => {
+        const slopeColors = [{ minDegrees: 0, color: 0x000000 }];
         const style = resolveRenderingStyle({
-            terrain: { verticalExaggeration: 1.5 },
+            terrain: { verticalExaggeration: 1.5, slopeColors },
             pistes: { centerLineOpacity: 0.6, colors: { uses: { sled: 0x123456 }, unknown: 0xffffff } },
         });
 
         expect(style.terrain.verticalExaggeration).toBe(1.5);
+        expect(style.terrain.slopeColors).toEqual(slopeColors);
         expect(style.pistes.centerLineOpacity).toBe(0.6);
         expect(style.pistes.areaOpacity).toBe(DEFAULT_RENDERING_STYLE.pistes.areaOpacity);
         expect(style.pistes.colors.uses).toEqual({ ...DEFAULT_RENDERING_STYLE.pistes.colors.uses, sled: 0x123456 });

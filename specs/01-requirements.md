@@ -59,7 +59,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-TEX-003 | Required attributions of texture sources MUST be visible in the UI. | M2 |
 | FR-TEX-004 | The default aerial texture MUST use the highest-resolution open provider covering the whole region (basemap.at in Austria, Sentinel-2 cloudless 2016 elsewhere). | M2 |
 | FR-TEX-005 | The user SHOULD be able to add the OpenSnowMap piste overlay on top of the aerial texture. | M2 |
-| FR-TEX-006 | The system SHOULD offer a slope-angle texture computed from the DEM (classes < 30°, 30–35°, 35–40°, > 40°). | M2 |
+| FR-TEX-006 | The system SHOULD offer a slope-angle texture computed from the DEM (configurable slope classes). | M2 |
 
 ### Map Features
 

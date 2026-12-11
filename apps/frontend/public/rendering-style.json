@@ -1,6 +1,17 @@
 {
   "terrain": {
-    "verticalExaggeration": 1
+    "verticalExaggeration": 1,
+    "slopeColors": {
+      "0": "#f4f4f4",
+      "10": "#c7e9a0",
+      "15": "#8fd16a",
+      "20": "#fff275",
+      "25": "#ffc94a",
+      "30": "#ff8c2a",
+      "35": "#e8452c",
+      "40": "#b0186a",
+      "45": "#5a1a7a"
+    }
   },
   "pistes": {
     "areaOpacity": 0.1,

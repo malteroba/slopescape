@@ -34,7 +34,7 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 |------|--------|---------|
 | Aerial (default) | `GET /texture?style=aerial` | image texture |
 | Aerial + pistes | `GET /texture?style=aerial-pistes` | image texture |
-| Slope angle | computed in the domain (`slopeColors`) | vertex colours: < 30° white, 30–35° yellow, 35–40° orange, ≥ 40° red |
+| Slope angle | computed in the domain (`slopeColors`) | vertex colours by slope class from `terrain.slopeColors` (default: 5° steps from 10° to 45°, light green → yellow → orange → red → purple) |
 | Elevation | `TerrainModel.colors` (hypsometric) | vertex colours |
 
 - The terrain is shown immediately with elevation colours; the texture follows (cold ~6 s).
@@ -122,7 +122,8 @@ rendering style; the current defaults are in `rendering-style.json`.
 ## Rendering Style
 
 Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
-`DEFAULT_RENDERING_STYLE`), sections `terrain` (`verticalExaggeration`), `pistes` (`areaOpacity`,
+`DEFAULT_RENDERING_STYLE`), sections `terrain` (`verticalExaggeration`, `slopeColors` as
+`{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes), `pistes` (`areaOpacity`,
 `bandOpacity`, `outlineOpacity`, `outlineWidth` px, `centerLineOpacity`, `centerLineWidth` px,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
