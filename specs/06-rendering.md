@@ -33,6 +33,8 @@ Selected with the layer button (`DomTextureModeSelector`) → `SetTextureModeUse
 The mode is kept in the URL as `?texture=<mode>` (FR-TEX-007, `UrlTextureModeStore`): read once
 at start (unknown values → default), written with `replaceState` on every switch, left out for
 the default `landcover`; the ski-area parameters are kept.
+While the land cover is drawn, the terrain shows its elevation colours (also when switching from
+another mode, e.g. slope angle).
 
 ## UI Layout
 
@@ -44,10 +46,13 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   shows the current one again; choosing one leaves the field (closes the phone keyboard).
 - Top right: with `?stats`, the render stats (on phones below the search field).
 - Bottom left: layer button (square, preview of the current texture mode, label
-  "Layers"). It opens a panel of tiles, one per mode (preview + name, current one in the accent
-  colour; `role="radiogroup"`); the panel stays open while switching and closes with the button,
-  Escape or a click elsewhere. On desktop it opens to the right of the button, on phones above it,
-  three tiles per row.
+  "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
+  `role="radiogroup"`) for the modes meant for use: Terrain (`landcover`) and Slope angle.
+  Aerial, OpenTopoMap and OSM help testing, Elevation is the placeholder while the land cover
+  loads; they are only reachable with `?texture=`;
+  the button then shows that mode and no tile is checked. The panel stays open while switching
+  and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
+  button, on phones above it.
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
@@ -57,7 +62,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 
 | Mode | Source | Surface |
 |------|--------|---------|
-| Land cover (default) | `GET /layers/landcover`, drawn in the browser (`landCoverDrawing` → `CanvasLandCoverRasterizer`) | image texture |
+| Land cover (default, shown as "Terrain") | `GET /layers/landcover`, drawn in the browser (`landCoverDrawing` → `CanvasLandCoverRasterizer`) | image texture |
 | Aerial | `GET /texture?style=aerial` | image texture |
 | OpenTopoMap | `GET /texture?style=topo` | image texture |
 | OpenStreetMap | `GET /texture?style=osm` | image texture |

@@ -1,14 +1,21 @@
 import type { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
-import { TEXTURE_MODES, type TextureMode } from '@/domain/texture-mode';
+import type { TextureMode } from '@/domain/texture-mode';
 
 export const TEXTURE_MODE_LABELS: Record<TextureMode, string> = {
-    landcover: 'Land cover',
+    landcover: 'Terrain',
     aerial: 'Aerial',
     topo: 'OpenTopoMap',
     osm: 'OpenStreetMap',
     slope: 'Slope angle',
     elevation: 'Elevation',
 };
+
+/**
+ * Modes offered in the panel. The map-tile modes (aerial, OpenTopoMap, OSM) help testing and the elevation colours
+ * are the placeholder while the land cover loads; they stay reachable with `?texture=` (FR-TEX-007), the button
+ * then shows that mode and no tile is checked.
+ */
+export const SELECTABLE_TEXTURE_MODES: readonly TextureMode[] = ['landcover', 'slope'];
 
 /**
  * Layer button with a panel of tiles, one per texture mode (map-app style). The button shows a preview of the
@@ -30,7 +37,7 @@ export class DomTextureModeSelector {
         this.mode = initialMode;
         this.toggle = doc.createElement('button');
         this.panel = doc.createElement('div');
-        this.tiles = TEXTURE_MODES.map((mode) => {
+        this.tiles = SELECTABLE_TEXTURE_MODES.map((mode) => {
             const tile = doc.createElement('button');
             tile.type = 'button';
             tile.className = 'layer-tile';
@@ -67,7 +74,7 @@ export class DomTextureModeSelector {
         this.show(this.mode);
 
         this.toggle.addEventListener('click', () => this.setOpen(this.panel.hidden !== false));
-        this.tiles.forEach((tile, k) => tile.addEventListener('click', () => this.choose(TEXTURE_MODES[k]!)));
+        this.tiles.forEach((tile, k) => tile.addEventListener('click', () => this.choose(SELECTABLE_TEXTURE_MODES[k]!)));
         this.root.addEventListener('keydown', (event) => {
             if (event.key !== 'Escape' || this.panel.hidden) return;
             this.setOpen(false);

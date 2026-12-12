@@ -1,6 +1,6 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
-import type { SceneRenderer } from '@/application/ports/scene-renderer';
+import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { StatusView } from '@/application/ports/status-view';
 import type { TextureRepository } from '@/application/ports/texture-repository';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
@@ -42,6 +42,8 @@ interface SurfaceImage {
  */
 export class SurfacePainter {
     private generation = 0;
+    /** The terrain painted last, and whether it shows its elevation colours (a new terrain starts with them). */
+    private painted: { terrain: CurrentTerrain; elevation: boolean } | undefined;
 
     constructor(
         private readonly deps: SurfacePainterDependencies,
@@ -55,10 +57,16 @@ export class SurfacePainter {
         const generation = ++this.generation;
         const isCurrent = (): boolean => generation === this.generation && state.terrain === terrain;
         const mode = state.textureMode;
+        if (this.painted?.terrain !== terrain) this.painted = { terrain, elevation: true };
+        const painted = this.painted;
+        const setSurface = (surface: SurfaceAppearance): Promise<void> => {
+            painted.elevation = surface.kind === 'vertex-colors' && surface.colors === terrain.model.colors;
+            return renderer.setSurface(surface);
+        };
 
         if (mode !== 'landcover' && !isRemoteTexture(mode)) {
             const colors = mode === 'slope' ? slopeColors(terrain.model, this.options.slopePalette) : terrain.model.colors;
-            await renderer.setSurface({ kind: 'vertex-colors', colors });
+            await setSurface({ kind: 'vertex-colors', colors });
             state.setTextureAttributions([]);
             attributions.showAttributions(state.attributions);
             status.hide();
@@ -66,20 +74,22 @@ export class SurfacePainter {
         }
 
         status.showLoading('texture');
+        // the elevation colours are the placeholder while the land cover is drawn (instead of e.g. the slope colours)
+        if (mode === 'landcover' && !painted.elevation) await setSurface({ kind: 'vertex-colors', colors: terrain.model.colors });
         try {
             const texture = mode === 'landcover' ? await this.landCoverImage(terrain) : await this.remoteImage(terrain, mode);
             if (!isCurrent()) {
                 if (!(texture.image instanceof Blob)) texture.image.close();
                 return;
             }
-            await renderer.setSurface({ kind: 'image', image: texture.image });
+            await setSurface({ kind: 'image', image: texture.image });
             if (!isCurrent()) return;
             state.setTextureAttributions(texture.attributions);
             attributions.showAttributions(state.attributions);
             status.hide();
         } catch (error) {
             if (!isCurrent()) return;
-            await renderer.setSurface({ kind: 'vertex-colors', colors: terrain.model.colors });
+            await setSurface({ kind: 'vertex-colors', colors: terrain.model.colors });
             state.setTextureAttributions([]);
             attributions.showAttributions(state.attributions);
             status.showError(`Texture unavailable: ${error instanceof Error ? error.message : String(error)}`);

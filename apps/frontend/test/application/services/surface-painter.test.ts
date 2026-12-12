@@ -187,6 +187,27 @@ describe('SurfacePainter', () => {
         });
     });
 
+    it('shows the elevation colours while the land cover loads after another mode', async () => {
+        const deps = setup('slope');
+        await deps.painter.paint();
+
+        deps.state.textureMode = 'landcover';
+        await deps.painter.paint();
+
+        expect(deps.renderer.surfaces).toEqual([
+            { kind: 'vertex-colors', colors: expect.any(Float32Array) },
+            { kind: 'vertex-colors', colors: deps.state.terrain!.model.colors },
+            { kind: 'image', image: expect.anything() },
+        ]);
+    });
+
+    it('keeps the elevation colours of a new terrain as the placeholder for the land cover', async () => {
+        const deps = setup('landcover');
+        await deps.painter.paint();
+
+        expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: expect.anything() }]);
+    });
+
     it('falls back to elevation colours when the land cover is unavailable', async () => {
         const deps = setup('landcover');
         deps.landCover.failWith = new Error('overpass down');

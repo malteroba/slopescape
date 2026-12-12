@@ -25,22 +25,22 @@ describe('DomTextureModeSelector', () => {
         expect(panel().hidden).toBe(true);
     });
 
-    it('lists all modes as tiles, the current one checked', () => {
+    it('lists the selectable modes as tiles, none checked for a mode set only by URL', () => {
         toggle().click();
 
         expect(toggle().getAttribute('aria-expanded')).toBe('true');
         expect(panel().hidden).toBe(false);
-        expect(tiles().map((tile) => tile.dataset['mode'])).toEqual(['landcover', 'aerial', 'topo', 'osm', 'slope', 'elevation']);
-        expect(tiles().map((tile) => tile.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false', 'false', 'false', 'false']);
+        expect(tiles().map((tile) => tile.dataset['mode'])).toEqual(['landcover', 'slope']);
+        expect(tiles().map((tile) => tile.textContent)).toEqual(['Terrain', 'Slope angle']);
+        expect(tiles().map((tile) => tile.getAttribute('aria-checked'))).toEqual(['false', 'false']);
     });
 
     it('forwards a chosen mode and keeps the panel open for comparing', () => {
         toggle().click();
-        tiles()[4]!.click();
+        tiles()[1]!.click();
 
         expect(modes).toEqual(['slope']);
-        expect(tiles()[4]!.getAttribute('aria-checked')).toBe('true');
-        expect(tiles()[1]!.getAttribute('aria-checked')).toBe('false');
+        expect(tiles().map((tile) => tile.getAttribute('aria-checked'))).toEqual(['false', 'true']);
         expect(toggle().dataset['mode']).toBe('slope');
         expect(panel().hidden).toBe(false);
     });
@@ -48,8 +48,9 @@ describe('DomTextureModeSelector', () => {
     it('does not forward the current mode again', () => {
         toggle().click();
         tiles()[1]!.click();
+        tiles()[1]!.click();
 
-        expect(modes).toEqual([]);
+        expect(modes).toEqual(['slope']);
     });
 
     it('closes with Escape, the button and a click elsewhere', () => {
