@@ -98,7 +98,7 @@
     }
   },
   "forest": {
-    "cellSize": 10,
+    "cellSize": 20,
     "canopyHeight": 18,
     "heightVariation": 0.25,
     "liftClearingWidth": 16,

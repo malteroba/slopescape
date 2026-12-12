@@ -18,6 +18,11 @@ const ISO = 0.5;
 const MIN_ISO_DISTANCE = 0.05;
 /** Caps the mask grid for large regions; `cellSize` grows instead. */
 const MAX_POINTS_PER_SIDE = 1024;
+/**
+ * Smallest width of an aisle in the mask, in cells. Above one cell every grid row or column crossing the aisle has a
+ * point inside it, so the aisle stays continuous wherever its line runs.
+ */
+const MIN_AISLE_CELLS = 1.2;
 /** Canopy height at the forest edge as a fraction of `canopyHeight`; the canopy rounds off towards its edge. */
 const EDGE_HEIGHT_FACTOR = 0.7;
 /** Edge walls reach this far below the ground so that they do not float on slopes. */
@@ -134,9 +139,11 @@ class MaskGrid {
 
     /**
      * Clears a band of `radius` around a line (or a closed ring), with a soft border, so that the traced edge lies
-     * at `radius` even between grid points.
+     * at `radius` even between grid points. The band is at least `MIN_AISLE_CELLS` cells wide: a narrower one could
+     * miss every grid point and vanish, depending on where the line runs between them.
      */
-    clearAround(values: Float32Array, line: readonly Point2[], radius: number, closed: boolean): void {
+    clearAround(values: Float32Array, line: readonly Point2[], bandRadius: number, closed: boolean): void {
+        const radius = Math.max(bandRadius, (MIN_AISLE_CELLS * this.cellSize) / 2);
         const reach = radius + this.cellSize / 2;
         const segments = closed ? line.length : line.length - 1;
         for (let k = 0; k < segments; k++) {

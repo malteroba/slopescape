@@ -215,7 +215,10 @@ triangles with sRGB colours by category):
   at most 1024 points per side, coarser for large regions) and blurred with a [1,2,1] kernel.
 - Clearings (`forestAisles`, shared with the land-cover texture) set the mask to 0: lifts
   (`liftClearingWidth`), runs (`pistes.estimatedWidth`, real areas filled; not ski tours/hikes)
-  and buildings (footprint + `buildingClearing`). The region border is cleared too.
+  and buildings (footprint + `buildingClearing`). Bands (lifts, runs without area, building
+  rings) are at least 1.2 cells wide in the mask; a band narrower than a cell can miss every grid
+  point and vanish or break up (at 20 m cells a lift aisle is ≥ 24 m wide; the texture keeps the
+  true width). The region border is cleared too.
 - Connected canopy patches (grid points ≥ 0.5, 4-neighbourhood) smaller than
   `forest.minPatchAreaM2` (default 500 m²) are cleared; they would stand as single pillars. The
   land-cover texture still shows them.

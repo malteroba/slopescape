@@ -169,3 +169,29 @@ describe('buildForest', () => {
         expect(coveredArea(buildForest([forest], { skiFeatures: [], buildings: [hut] }, model, style))).toBeLessThan(uncut - 200);
     });
 });
+
+describe('aisles on a coarse mask', () => {
+    it.each([20, 40])('keeps a lift aisle narrower than a %i m cell, wherever the lift runs between the grid points', (cellSize) => {
+        const coarse = { ...style, forest: { ...style.forest, cellSize } };
+        const metresPerDegree = 111_320 * Math.cos((47.3075 * Math.PI) / 180);
+        const uncut = coveredArea(buildForest([forest], noClearings, model, coarse));
+        // shifted in quarter cells, so that one position lies about half-way between grid columns
+        for (const shift of [0, 0.25, 0.5, 0.75]) {
+            const lon = 9.885 + (shift * cellSize) / metresPerDegree;
+            const lift: SkiFeature = {
+                kind: 'lift',
+                liftType: 'chair_lift',
+                lines: [
+                    [
+                        { lon, lat: 47.304 },
+                        { lon, lat: 47.311 },
+                    ],
+                ],
+            };
+
+            const cut = coveredArea(buildForest([forest], { skiFeatures: [lift], buildings: [] }, model, coarse));
+
+            expect(cut, `shift ${shift}`).toBeLessThan(uncut - 0.8 * 445 * style.forest.liftClearingWidth);
+        }
+    });
+});
