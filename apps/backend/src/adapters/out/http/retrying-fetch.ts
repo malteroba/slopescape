@@ -1,3 +1,6 @@
+import type { Logger } from '@/application/ports/logger';
+import { redactUrl } from './logging-fetch';
+
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface RetryOptions {
@@ -8,6 +11,10 @@ export interface RetryOptions {
     timeoutMs?: number;
     sleep?: (ms: number) => Promise<void>;
     random?: () => number;
+    /** Receives a line before each retry. */
+    log?: Logger;
+    /** Name of the external API in log lines. */
+    source?: string;
 }
 
 const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
@@ -23,16 +30,29 @@ export async function fetchWithRetry(fetchFn: FetchFn, url: string, options: Ret
         timeoutMs = 30_000,
         sleep = (ms): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms)),
         random = Math.random,
+        log,
+        source = 'http',
     } = options;
     for (let attempt = 1; ; attempt++) {
         const isLast = attempt >= attempts;
+        let reason: string;
         try {
             const response = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
             if (isLast || !RETRYABLE_STATUS.has(response.status)) return response;
             await response.body?.cancel();
+            reason = `answered ${response.status}`;
         } catch (error) {
             if (isLast) throw error;
+            reason = error instanceof Error ? error.message : String(error);
         }
-        await sleep(baseDelayMs * 2 ** (attempt - 1) * (0.5 + random()));
+        const delayMs = Math.round(baseDelayMs * 2 ** (attempt - 1) * (0.5 + random()));
+        log?.warn(`[${source}] ${redactUrl(url)} ${reason}; retry ${attempt}/${attempts - 1} in ${delayMs} ms`, {
+            source,
+            url: redactUrl(url),
+            reason,
+            attempt,
+            delayMs,
+        });
+        await sleep(delayMs);
     }
 }

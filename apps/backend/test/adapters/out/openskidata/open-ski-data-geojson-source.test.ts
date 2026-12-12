@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FetchFn } from '@/adapters/out/http/retrying-fetch';
 import { OpenSkiDataGeoJsonSource } from '@/adapters/out/openskidata/open-ski-data-geojson-source';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
+import { FakeLogger } from '~/fakes/fake-logger';
 
 const skiAreaLine = (id: string, extra: object = {}): string =>
     JSON.stringify({
@@ -69,7 +70,7 @@ const retry = { attempts: 1 };
 describe('OpenSkiDataGeoJsonSource', () => {
     it('reads the build version and parses ski areas line by line', async () => {
         const { fetchFn } = fakeUpstream({ ski_areas: featureCollection([skiAreaLine('a'), skiAreaLine('b')]) });
-        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
 
         const build = await source.latestBuild();
         const areas = await collect(source.skiAreas(build));
@@ -90,7 +91,7 @@ describe('OpenSkiDataGeoJsonSource', () => {
     it('keeps a valid viewport hint', async () => {
         const hint = { center: [9.88, 47.28], bearing: 10, rotatedWidthMeters: 3000, rotatedHeightMeters: 2000 };
         const { fetchFn } = fakeUpstream({ ski_areas: featureCollection([skiAreaLine('a', { viewportHint: hint })]) });
-        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
 
         const [area] = await collect(source.skiAreas(await source.latestBuild()));
 
@@ -99,7 +100,7 @@ describe('OpenSkiDataGeoJsonSource', () => {
 
     it('parses lifts with their line', async () => {
         const { fetchFn } = fakeUpstream({ lifts: featureCollection([liftLine('a')]) });
-        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
 
         const lifts = await collect(source.lifts(await source.latestBuild()));
 
@@ -134,7 +135,7 @@ describe('OpenSkiDataGeoJsonSource', () => {
                 runLine({ type: 'Point', coordinates: [0, 0] }),
             ]),
         });
-        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
 
         const [lines, polygons, point] = await collect(source.runs(await source.latestBuild()));
 
@@ -150,12 +151,12 @@ describe('OpenSkiDataGeoJsonSource', () => {
         const cache = new FakeBlobCache();
         const files = { ski_areas: featureCollection([skiAreaLine('a')]) };
         const first = fakeUpstream(files);
-        const source = new OpenSkiDataGeoJsonSource(cache, { fetchFn: first.fetchFn, retry });
+        const source = new OpenSkiDataGeoJsonSource(cache, { fetchFn: first.fetchFn, retry, log: new FakeLogger() });
         const build = await source.latestBuild();
         await collect(source.skiAreas(build));
 
         const second = fakeUpstream(files);
-        const restarted = new OpenSkiDataGeoJsonSource(cache, { fetchFn: second.fetchFn, retry });
+        const restarted = new OpenSkiDataGeoJsonSource(cache, { fetchFn: second.fetchFn, retry, log: new FakeLogger() });
         await collect(restarted.skiAreas(build));
         await collect(restarted.skiAreas({ version: 'next' }));
 
@@ -167,20 +168,22 @@ describe('OpenSkiDataGeoJsonSource', () => {
     it('rejects an unsupported format version', async () => {
         const { fetchFn } = fakeUpstream({}, '17.0.0');
 
-        await expect(new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry }).latestBuild()).rejects.toThrow('Unsupported');
+        await expect(
+            new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() }).latestBuild()
+        ).rejects.toThrow('Unsupported');
     });
 
     it('rejects a file with too many invalid features', async () => {
         const invalid = JSON.stringify({ type: 'Feature', properties: { name: 'no id' } });
         const { fetchFn } = fakeUpstream({ ski_areas: featureCollection([skiAreaLine('a'), invalid]) });
-        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
 
         await expect(collect(source.skiAreas(await source.latestBuild()))).rejects.toThrow('1 of 2 features are invalid');
     });
 
     it('rejects a failed download', async () => {
         const { fetchFn } = fakeUpstream({});
-        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
 
         await expect(collect(source.runs(await source.latestBuild()))).rejects.toThrow('HTTP 404');
     });

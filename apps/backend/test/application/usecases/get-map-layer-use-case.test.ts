@@ -34,7 +34,7 @@ const setup = (cache = new FakeBlobCache()): { source: FakeOsmElementSource; cac
 };
 
 describe('GetMapLayerUseCase', () => {
-    it('builds the features from the elements selected by the layer only', async () => {
+    it('builds the features from the elements of the layer query', async () => {
         const { source, useCase } = setup();
 
         const result = await useCase.execute('ids', BBOX);
@@ -42,26 +42,39 @@ describe('GetMapLayerUseCase', () => {
         expect(result).toEqual({ features: ['way/1'], attribution: source.attribution });
     });
 
-    it('queries the selectors of all layers at once, without duplicates', async () => {
+    it('queries only the selectors of the requested layer, without duplicates', async () => {
         const { source, useCase } = setup();
 
-        await useCase.execute('ids', BBOX);
+        await useCase.execute('trees', BBOX);
 
-        expect(source.calls[0]?.selectors).toEqual([
-            { types: ['way'], key: 'building' },
-            { types: ['node'], key: 'natural', value: 'tree' },
+        expect(source.calls.map((c) => c.selectors)).toEqual([
+            [
+                { types: ['node'], key: 'natural', value: 'tree' },
+                { types: ['way'], key: 'building' },
+            ],
         ]);
     });
 
-    it('builds every layer of a box from one query', async () => {
-        const { source, useCase } = setup();
+    it('queries every layer of a box separately and caches each response', async () => {
+        const { source, cache, useCase } = setup();
 
-        const [ids, trees] = await Promise.all([useCase.execute('ids', BBOX), useCase.execute('trees', BBOX)]);
-        const later = await useCase.execute('trees', BBOX);
+        await Promise.all([useCase.execute('ids', BBOX), useCase.execute('trees', BBOX)]);
 
-        expect(ids.features).toEqual(['way/1']);
-        expect(trees.features).toEqual(['tree:way/1', 'tree:node/2']);
-        expect(later.features).toEqual(trees.features);
+        expect(source.calls.map((c) => c.selectors.length)).toEqual([1, 2]);
+        expect(cache.puts.filter((key) => key.startsWith('osm/'))).toHaveLength(2);
+    });
+
+    it('shares the query of layers with the same selectors', async () => {
+        const source = new FakeOsmElementSource([]);
+        const useCase = new GetMapLayerUseCase(
+            { a: IDS_LAYER, b: { ...IDS_LAYER, id: 'b' } },
+            source,
+            new FakeBlobCache(),
+            new RegionLimits(400)
+        );
+
+        await Promise.all([useCase.execute('a', BBOX), useCase.execute('b', BBOX)]);
+
         expect(source.calls).toHaveLength(1);
     });
 
@@ -82,11 +95,12 @@ describe('GetMapLayerUseCase', () => {
     it('reuses cached OSM elements after a restart', async () => {
         const { cache, useCase } = setup();
         await useCase.execute('ids', BBOX);
+        cache.entries.delete('layers/ids/9.800000_47.200000_9.900000_47.300000.json');
 
         const { source, useCase: restarted } = setup(cache);
-        const result = await restarted.execute('trees', BBOX);
+        const result = await restarted.execute('ids', BBOX);
 
-        expect(result.features).toEqual(['tree:way/1', 'tree:node/2']);
+        expect(result.features).toEqual(['way/1']);
         expect(source.calls).toHaveLength(0);
     });
 
@@ -95,8 +109,9 @@ describe('GetMapLayerUseCase', () => {
         await useCase.execute('ids', BBOX);
 
         const source = new FakeOsmElementSource([]);
-        const changed = new GetMapLayerUseCase({ trees: TREES_LAYER }, source, cache, new RegionLimits(400));
-        await changed.execute('trees', BBOX);
+        const changed = new GetMapLayerUseCase({ ids: { ...TREES_LAYER, id: 'ids' } }, source, cache, new RegionLimits(400));
+        cache.entries.delete('layers/ids/9.800000_47.200000_9.900000_47.300000.json');
+        await changed.execute('ids', BBOX);
 
         expect(source.calls).toHaveLength(1);
     });

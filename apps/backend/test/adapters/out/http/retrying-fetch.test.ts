@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type FetchFn, fetchWithRetry } from '@/adapters/out/http/retrying-fetch';
+import { FakeLogger } from '~/fakes/fake-logger';
 
 const sequence = (...results: (number | Error)[]): { fetchFn: FetchFn; calls: () => number } => {
     let calls = 0;
@@ -30,6 +31,18 @@ describe('fetchWithRetry', () => {
         expect(response.status).toBe(200);
         expect(calls()).toBe(3);
         expect(delays).toEqual([100, 200]);
+    });
+
+    it('logs every retry with reason and delay', async () => {
+        const log = new FakeLogger();
+        const { fetchFn } = sequence(503, new Error('reset'), 200);
+
+        await fetchWithRetry(fetchFn, 'https://example.org/x', { ...options, baseDelayMs: 100, log, source: 'osd' });
+
+        expect(log.messages('warn')).toEqual([
+            '[osd] https://example.org/x answered 503; retry 1/3 in 100 ms',
+            '[osd] https://example.org/x reset; retry 2/3 in 200 ms',
+        ]);
     });
 
     it('returns non-retryable responses immediately', async () => {

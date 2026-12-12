@@ -51,7 +51,7 @@ Target: own server, run with Docker Compose (example service in the root
   Keep it across deployments, otherwise every region is a cold start again.
 - `HEALTHCHECK` calls `GET /api/v1/health`.
 - `SIGTERM` closes the server gracefully (open requests finish, import scheduler stops).
-- Logs are JSON lines on stdout (pino).
+- Logs are plain-text lines on stdout/stderr via `ConsoleLogger` ([ADR-0017](adr/0017-console-logging.md)).
 
 ## Configuration
 

@@ -3,7 +3,7 @@ import type { OsmElementSource } from '@/application/ports/osm-element-source';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { LayerUnavailableError } from '@/domain/errors';
 import type { MapLayerDefinition } from '@/domain/map-layer';
-import { type OsmElement, type OsmSelector, matchesAnySelector } from '@/domain/osm-element';
+import type { OsmElement, OsmSelector } from '@/domain/osm-element';
 import type { RegionLimits } from '@/domain/region-limits';
 
 export interface MapLayerResult<F = unknown> {
@@ -19,15 +19,11 @@ export interface GetMapLayerOptions {
 const DEFAULT_CACHE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 /**
- * Objects of a map layer in a region, built from OSM elements (FR-FEAT-004). One OSM query per box covers all
- * layers; its elements and each layer's features are cached per box. Concurrent requests share one load, so
- * the OSM source is asked once per box.
+ * Objects of a map layer in a region, built from OSM elements (FR-FEAT-004). Every layer queries its own
+ * selectors (ADR-0016); the OSM elements of each query and each layer's features are cached per box.
+ * Concurrent requests share one load, so the OSM source is asked once per layer and box.
  */
 export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition> = Record<string, MapLayerDefinition>> {
-    /** Selectors of all layers, queried together. */
-    private readonly selectors: readonly OsmSelector[];
-    /** Changes when a layer's selectors change, so cached elements of an older query are not reused. */
-    private readonly selectorsHash: string;
     private readonly inFlightFeatures = new Map<string, Promise<unknown[]>>();
     private readonly inFlightElements = new Map<string, Promise<OsmElement[]>>();
 
@@ -37,10 +33,7 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
         private readonly cache: BlobCache,
         private readonly limits: RegionLimits,
         private readonly options: GetMapLayerOptions = {}
-    ) {
-        this.selectors = uniqueSelectors(Object.values(layers).flatMap((layer) => layer.selectors));
-        this.selectorsHash = fnv1a(JSON.stringify(this.selectors));
-    }
+    ) {}
 
     /**
      * @throws RegionTooLargeError if the box exceeds the region limits.
@@ -61,21 +54,22 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
     private async loadFeatures(key: string, layer: MapLayerDefinition, bbox: BoundingBox): Promise<unknown[]> {
         const cached = await this.readJson<unknown[]>(key);
         if (cached) return cached;
-        const elements = await this.loadElements(bbox);
-        const features = layer.toFeatures(
-            elements.filter((element) => matchesAnySelector(element, layer.selectors)),
-            bbox
-        );
+        const elements = await this.loadElements(bbox, uniqueSelectors(layer.selectors));
+        const features = layer.toFeatures(elements, bbox);
         await this.writeJson(key, features);
         return features;
     }
 
-    private loadElements(bbox: BoundingBox): Promise<OsmElement[]> {
-        const key = `osm/${this.selectorsHash}/${boxKey(bbox)}.json`;
+    /**
+     * Elements of one query. The selectors hash is part of the key, so changed selectors query again and
+     * layers with the same selectors share the query.
+     */
+    private loadElements(bbox: BoundingBox, selectors: readonly OsmSelector[]): Promise<OsmElement[]> {
+        const key = `osm/${fnv1a(JSON.stringify(selectors))}/${boxKey(bbox)}.json`;
         return shared(this.inFlightElements, key, async () => {
             const cached = await this.readJson<OsmElement[]>(key);
             if (cached) return cached;
-            const elements = await this.source.fetch(bbox, this.selectors);
+            const elements = await this.source.fetch(bbox, selectors);
             await this.writeJson(key, elements);
             return elements;
         });

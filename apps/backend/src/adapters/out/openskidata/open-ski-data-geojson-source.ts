@@ -3,8 +3,10 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip, createGzip } from 'node:zlib';
 import type { z } from 'zod';
+import { loggingFetch } from '@/adapters/out/http/logging-fetch';
 import { type FetchFn, type RetryOptions, fetchWithRetry } from '@/adapters/out/http/retrying-fetch';
 import type { BlobCache } from '@/application/ports/blob-cache';
+import type { Logger } from '@/application/ports/logger';
 import type {
     SkiDataBuild,
     SkiDataSource,
@@ -37,7 +39,11 @@ export interface OpenSkiDataOptions {
     downloadTimeoutMs?: number;
     /** Share of features that may fail validation before the file is rejected as incompatible. */
     maxInvalidShare?: number;
+    /** Requests and retries. */
+    log: Logger;
 }
+
+const LOG_SOURCE = 'openskidata';
 
 const SUPPORTED_FORMAT_MAJOR = '16';
 const CACHE_PREFIX = 'openskidata';
@@ -52,18 +58,21 @@ export class OpenSkiDataGeoJsonSource implements SkiDataSource {
 
     private readonly baseUrl: string;
     private readonly fetchFn: FetchFn;
+    private readonly retry: RetryOptions;
     private readonly downloads = new Map<string, Promise<void>>();
 
     constructor(
         private readonly cache: BlobCache,
-        private readonly options: OpenSkiDataOptions = {}
+        private readonly options: OpenSkiDataOptions
     ) {
         this.baseUrl = (options.baseUrl ?? 'https://tiles.openskimap.org').replace(/\/$/, '');
-        this.fetchFn = options.fetchFn ?? ((input, init): Promise<Response> => fetch(input, init));
+        const { log } = options;
+        this.fetchFn = loggingFetch(options.fetchFn ?? ((input, init): Promise<Response> => fetch(input, init)), log, LOG_SOURCE);
+        this.retry = { log, source: LOG_SOURCE, ...options.retry };
     }
 
     async latestBuild(): Promise<SkiDataBuild> {
-        const response = await fetchWithRetry(this.fetchFn, `${this.baseUrl}/metadata.json`, this.options.retry);
+        const response = await fetchWithRetry(this.fetchFn, `${this.baseUrl}/metadata.json`, this.retry);
         if (!response.ok) throw new Error(`OpenSkiData metadata: HTTP ${response.status}`);
         const metadata = metadataSchema.parse(await response.json());
         const major = metadata.formatVersion.split('.')[0];
@@ -134,7 +143,7 @@ export class OpenSkiDataGeoJsonSource implements SkiDataSource {
             pending = (async (): Promise<void> => {
                 const url = `${this.baseUrl}/geojson/${file}.geojson`;
                 const response = await fetchWithRetry(this.fetchFn, url, {
-                    ...this.options.retry,
+                    ...this.retry,
                     timeoutMs: this.options.downloadTimeoutMs ?? 60_000,
                 });
                 if (!response.ok || !response.body) throw new Error(`OpenSkiData ${file}.geojson: HTTP ${response.status}`);

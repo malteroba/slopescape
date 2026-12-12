@@ -2,6 +2,7 @@ import { BlobCacheSkiAreaCatalog } from '@/adapters/out/blobcache/blob-cache-ski
 import { BlobCacheSkiFeatureStore } from '@/adapters/out/blobcache/blob-cache-ski-feature-store';
 import { OpenSkiDataGeoJsonSource } from '@/adapters/out/openskidata/open-ski-data-geojson-source';
 import type { BlobCache } from '@/application/ports/blob-cache';
+import type { Logger } from '@/application/ports/logger';
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { GetSkiAreaFeaturesUseCase } from '@/application/usecases/get-ski-area-features-use-case';
 import { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
@@ -19,8 +20,8 @@ export interface SkiDataComponents {
 }
 
 /** Wires the ski-area catalog (shared by the server and the import CLI). */
-export function createSkiData(config: AppConfig, cache: BlobCache, limits: RegionLimits): SkiDataComponents {
-    const source = new OpenSkiDataGeoJsonSource(cache, { baseUrl: config.OPENSKIDATA_BASE_URL });
+export function createSkiData(config: AppConfig, cache: BlobCache, limits: RegionLimits, log: Logger): SkiDataComponents {
+    const source = new OpenSkiDataGeoJsonSource(cache, { baseUrl: config.OPENSKIDATA_BASE_URL, log });
     const index = new SkiAreaIndex();
     const features = new BlobCacheSkiFeatureStore(cache);
     return {

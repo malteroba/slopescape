@@ -1,4 +1,5 @@
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
+import { ConsoleLogger } from '@/adapters/out/logging/console-logger';
 import { loadConfig, loadEnvFileIfExists } from '@/config/config';
 import { RegionLimits } from '@/domain/region-limits';
 import { createSkiData } from '@/ski-data-composition';
@@ -7,8 +8,10 @@ import { createSkiData } from '@/ski-data-composition';
 loadEnvFileIfExists(new URL('../.env', import.meta.url));
 const config = loadConfig();
 const limits = new RegionLimits(config.MAX_REGION_AREA_KM2, config.MAX_GRID_SIZE);
-const { importSkiData } = createSkiData(config, new FileSystemBlobCache(config.CACHE_DIR), limits);
+const log = new ConsoleLogger();
+const { importSkiData } = createSkiData(config, new FileSystemBlobCache(config.CACHE_DIR), limits, log);
 
 const startedAt = Date.now();
 const result = await importSkiData.execute();
-console.info({ ...result, durationMs: Date.now() - startedAt });
+const durationMs = Date.now() - startedAt;
+log.info(`Ski data import finished in ${durationMs} ms: ${JSON.stringify(result)}`, { ...result, durationMs });

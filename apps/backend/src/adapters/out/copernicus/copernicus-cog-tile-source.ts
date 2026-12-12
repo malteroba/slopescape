@@ -1,11 +1,13 @@
 import { GeoTIFF } from 'geotiff';
 import type { BlobCache } from '@/application/ports/blob-cache';
 import type { ElevationTileSource } from '@/application/ports/elevation-tile-source';
+import type { Logger } from '@/application/ports/logger';
 import { BoundingBox } from '@/domain/bounding-box';
 import type { DemTileId } from '@/domain/dem-tile-id';
 import { ElevationGrid } from '@/domain/elevation-grid';
 import { ElevationDataUnavailableError } from '@/domain/errors';
 import { fillNoData } from '@/domain/grid-operations';
+import { loggingFetch } from '../http/logging-fetch';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -35,12 +37,16 @@ export class CopernicusCogTileSource implements ElevationTileSource {
     readonly nativeResolutionArcSec = 1;
 
     private readonly tiffs = new Map<string, Promise<GeoTIFF | undefined>>();
+    private readonly fetchFn: FetchFn;
 
     constructor(
         private readonly baseUrl: string,
         private readonly cache: BlobCache,
-        private readonly fetchFn: FetchFn = (input, init) => fetch(input, init)
-    ) {}
+        log: Logger,
+        fetchFn: FetchFn = (input, init) => fetch(input, init)
+    ) {
+        this.fetchFn = loggingFetch(fetchFn, log, this.sourceId);
+    }
 
     async readTileWindow(tile: DemTileId, bbox: BoundingBox): Promise<ElevationGrid | undefined> {
         try {

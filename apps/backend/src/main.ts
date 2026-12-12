@@ -1,7 +1,9 @@
+import { FastifyLogger } from '@/adapters/in/http/fastify-logger';
 import { buildServer } from '@/adapters/in/http/server';
 import { PeriodicImportScheduler } from '@/adapters/in/scheduler/periodic-import-scheduler';
 import { CopernicusCogTileSource } from '@/adapters/out/copernicus/copernicus-cog-tile-source';
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
+import { ConsoleLogger } from '@/adapters/out/logging/console-logger';
 import { OverpassElementSource } from '@/adapters/out/overpass/overpass-element-source';
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
@@ -24,18 +26,19 @@ import { createSkiData } from '@/ski-data-composition';
 // `apps/backend/.env`, from `src/main.ts` and the bundled `dist/main.mjs` alike.
 loadEnvFileIfExists(new URL('../.env', import.meta.url));
 const config = loadConfig();
+const log = new ConsoleLogger();
 const limits = new RegionLimits(config.MAX_REGION_AREA_KM2, config.MAX_GRID_SIZE);
 const cache = new FileSystemBlobCache(config.CACHE_DIR);
-const elevation = new CopernicusCogTileSource(config.COPERNICUS_BASE_URL, cache);
+const elevation = new CopernicusCogTileSource(config.COPERNICUS_BASE_URL, cache, log);
 
-const tileOptions = { userAgent: config.TILE_USER_AGENT };
+const tileOptions = { userAgent: config.TILE_USER_AGENT, log };
 const ortho = new XyzMapTileSource(BASEMAP_ORTHO, cache, tileOptions);
 const sentinel = new XyzMapTileSource(S2CLOUDLESS_2016, cache, tileOptions);
 const aerial = [ortho, sentinel];
 const topo = new XyzMapTileSource(OPENTOPOMAP, cache, tileOptions);
 const osm = new XyzMapTileSource(OSM_STANDARD, cache, tileOptions);
-const skiData = createSkiData(config, cache, limits);
-const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT });
+const skiData = createSkiData(config, cache, limits, log);
+const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
 const app = await buildServer(
     {
@@ -69,19 +72,19 @@ const app = await buildServer(
             limits
         ),
     },
-    { fastify: { logger: true }, staticDir: config.STATIC_DIR }
+    { fastify: { loggerInstance: new FastifyLogger(log) }, staticDir: config.STATIC_DIR }
 );
 await app.listen({ port: config.PORT, host: config.HOST });
 
 const scheduler = config.SKI_IMPORT_ENABLED
-    ? new PeriodicImportScheduler(skiData.importSkiData, app.log, config.SKI_IMPORT_INTERVAL_HOURS * 3_600_000)
+    ? new PeriodicImportScheduler(skiData.importSkiData, log, config.SKI_IMPORT_INTERVAL_HOURS * 3_600_000)
     : undefined;
 scheduler?.start();
 
 // Containers stop with SIGTERM; finish open requests instead of being killed after the grace period.
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.once(signal, () => {
-        app.log.info({ signal }, 'Shutting down');
+        log.info(`Shutting down (${signal})`, { signal });
         scheduler?.stop();
         void app.close().then(() => process.exit(0));
     });

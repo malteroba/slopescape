@@ -54,8 +54,8 @@ Overpass is used only for layers OpenSkiData does not cover.
 |----------|-------|
 | Endpoint | `OVERPASS_URLS` (comma list, tried in order); default `https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter` |
 | Licence | ODbL 1.0 – attribution “© OpenStreetMap contributors” |
-| Usage policy | Max ~10 000 queries/day, ≤ 2 concurrent (policy); SlopeScape runs **one query at a time** over all endpoints; send a descriptive `User-Agent`; cache results (NFR-CACHE-002); one query per box covers all map layers and its elements are cached ([ADR-0015](adr/0015-one-overpass-query-per-box.md)); concurrent requests share one query |
-| Reliability | Frequently returns HTTP 502/504 "at capacity" (observed repeatedly during research); broken mirrors may answer 200 with an HTML error page. 502/503/504: retry the same endpoint after 2 s, 5 s, 15 s (± 50 % jitter), then the next mirror. Network error, non-JSON body or `runtime error` remark: next mirror at once. **429: the endpoint is not asked again for max(30 s, `Retry-After`)**; meanwhile the next mirror is used; if all endpoints pause, the query waits for the first one to resume (≤ 120 s in total, otherwise it fails). Other 4xx: fail without asking mirrors. All endpoints failed → `LayerUnavailableError` (HTTP 502) (NFR-RESIL-001). |
+| Usage policy | Max ~10 000 queries/day, ≤ 2 concurrent (policy); SlopeScape runs **one request at a time** over all endpoints (status checks included); send a descriptive `User-Agent`; cache results (NFR-CACHE-002); one query per map layer and box, each response cached on its own (`osm/<selectors hash>/<bbox>.json`) ([ADR-0016](adr/0016-one-overpass-query-per-layer.md)); concurrent requests share one query |
+| Reliability | Frequently returns HTTP 502/504 "at capacity" (observed repeatedly during research); broken mirrors may answer 200 with an HTML error page. **Slot check:** before each query the endpoint's `/api/status` (path `…/interpreter` → `…/status`) is read; `N slots available now` (N ≥ 1) or `Rate limit: 0` → query; `Slot available after: …, in S seconds` → the endpoint pauses for min(S) + 1 s like after a 429 (mirror meanwhile); missing/unreadable status → query anyway. 502/503/504: retry the same endpoint after 2 s, 5 s, 15 s (± 50 % jitter), then the next mirror. Network error, non-JSON body or `runtime error` remark: next mirror at once. **429: the endpoint is not asked again for max(30 s, `Retry-After`)**; meanwhile the next mirror is used; if all endpoints pause, the query waits for the first one to resume (≤ 120 s in total, otherwise it fails). Other 4xx: fail without asking mirrors. All endpoints failed → `LayerUnavailableError` (HTTP 502) (NFR-RESIL-001). |
 
 **Tags of interest**
 
@@ -85,7 +85,7 @@ Forests are queried separately (large responses).
 ### Buildings (implemented)
 
 `OverpassElementSource` (port `OsmElementSource`, endpoints `OVERPASS_URLS`, one query at a time, 429 pause, mirror fallback)
-runs the selectors of a `MapLayerDefinition` as one `out geom` query; the buildings layer selects
+runs the selectors of one `MapLayerDefinition` as one `out geom` query; the buildings layer selects
 `way/relation[building]`, `node/way[aerialway=station]` and `way[aerialway]` (lift lines, for the
 direction of station nodes). Relations use their `outer` rings; only closed rings are kept.
 

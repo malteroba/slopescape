@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import type { Logger } from '@/application/ports/logger';
 import type { OsmElementSource } from '@/application/ports/osm-element-source';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { LayerUnavailableError } from '@/domain/errors';
 import type { LonLat, OsmElement, OsmSelector } from '@/domain/osm-element';
 import { ConcurrencyLimiter } from '../http/concurrency-limiter';
+import { loggingFetch } from '../http/logging-fetch';
 import type { FetchFn } from '../http/retrying-fetch';
 
 export interface OverpassOptions {
@@ -19,8 +21,11 @@ export interface OverpassOptions {
     /** Current time in epoch milliseconds. */
     now?: () => number;
     random?: () => number;
+    /** Requests, waits and endpoint switches. */
+    log: Logger;
 }
 
+const LOG_SOURCE = 'overpass';
 const DEFAULT_QUERY_TIMEOUT_S = 50;
 const DEFAULT_MAX_CONCURRENT = 1;
 /** Backoff before asking the same endpoint again after 502/503/504; afterwards the next mirror is used. */
@@ -30,6 +35,9 @@ const BUSY_STATUS = new Set([502, 503, 504]);
 export const MIN_RATE_LIMIT_PAUSE_MS = 30_000;
 /** Longest a query waits in total for rate-limited endpoints before it gives up. */
 const MAX_RATE_LIMIT_WAIT_MS = 120_000;
+const STATUS_TIMEOUT_MS = 10_000;
+/** Added to the slot time `/api/status` reports, so the query does not arrive a moment too early. */
+const SLOT_MARGIN_MS = 1_000;
 
 const tagsSchema = z.record(z.string(), z.string()).default({});
 const pointSchema = z.object({ lat: z.number(), lon: z.number() });
@@ -74,13 +82,14 @@ type Attempt =
 
 /**
  * OSM elements from the Overpass API and its mirrors (`specs/05-data-sources.md`, NFR-RESIL-001): at most
- * `maxConcurrent` queries at a time, a pause of at least 30 s for an endpoint after a 429, backoff on
- * 502/503/504 and then the next mirror. Results are not cached here; the layer use case caches the derived
- * features.
+ * `maxConcurrent` queries at a time, a slot check via `/api/status` before each query, a pause of at least
+ * 30 s for an endpoint after a 429, backoff on 502/503/504 and then the next mirror. Results are not cached
+ * here; the layer use case caches them.
  */
 export class OverpassElementSource implements OsmElementSource {
     readonly attribution = '© OpenStreetMap contributors (ODbL)';
     private readonly fetchFn: FetchFn;
+    private readonly log: Logger;
     private readonly limiter: ConcurrencyLimiter;
     private readonly sleep: (ms: number) => Promise<void>;
     private readonly now: () => number;
@@ -90,7 +99,8 @@ export class OverpassElementSource implements OsmElementSource {
 
     constructor(private readonly options: OverpassOptions) {
         if (options.urls.length === 0) throw new Error('At least one Overpass endpoint is required.');
-        const fetchFn = options.fetchFn ?? ((input, init): Promise<Response> => fetch(input, init));
+        this.log = options.log;
+        const fetchFn = loggingFetch(options.fetchFn ?? ((input, init): Promise<Response> => fetch(input, init)), this.log, LOG_SOURCE);
         this.fetchFn = (input, init) => fetchFn(input, { ...init, headers: { 'User-Agent': options.userAgent } });
         this.limiter = new ConcurrencyLimiter(options.maxConcurrent ?? DEFAULT_MAX_CONCURRENT);
         this.sleep = options.sleep ?? ((ms): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -101,7 +111,13 @@ export class OverpassElementSource implements OsmElementSource {
     async fetch(bbox: BoundingBox, selectors: readonly OsmSelector[]): Promise<OsmElement[]> {
         const timeoutS = this.options.queryTimeoutS ?? DEFAULT_QUERY_TIMEOUT_S;
         const query = overpassQuery(bbox, selectors, timeoutS);
-        return this.limiter.run(() => this.query(query, (timeoutS + 10) * 1000));
+        try {
+            return await this.limiter.run(() => this.query(query, (timeoutS + 10) * 1000));
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            this.log.error(`[${LOG_SOURCE}] query failed: ${message}`, { source: LOG_SOURCE, error: message });
+            throw error;
+        }
     }
 
     private async query(query: string, timeoutMs: number): Promise<OsmElement[]> {
@@ -111,11 +127,20 @@ export class OverpassElementSource implements OsmElementSource {
         for (;;) {
             for (const url of this.options.urls) {
                 if (exhausted.has(url) || this.isPaused(url)) continue;
+                await this.checkSlot(url);
+                if (this.isPaused(url)) continue;
                 const result = await this.askEndpoint(url, query, timeoutMs);
                 if (result.kind === 'ok') return result.elements;
-                failures.push(`${new URL(url).host}: ${result.reason}`);
+                failures.push(`${hostOf(url)}: ${result.reason}`);
                 if (result.kind === 'rejected') throw unavailable(failures);
-                if (result.kind !== 'rate-limited') exhausted.add(url);
+                if (result.kind !== 'rate-limited') {
+                    exhausted.add(url);
+                    this.log.warn(`[${LOG_SOURCE}] ${hostOf(url)} ${result.reason}; not asking it again for this query`, {
+                        source: LOG_SOURCE,
+                        endpoint: hostOf(url),
+                        reason: result.reason,
+                    });
+                }
             }
             // every endpoint left is paused after a 429: wait for the first one instead of asking it early
             const resumesAt = Math.min(
@@ -124,13 +149,51 @@ export class OverpassElementSource implements OsmElementSource {
             if (!Number.isFinite(resumesAt)) throw unavailable(failures);
             const waitMs = Math.max(0, resumesAt - this.now());
             if (waitedMs + waitMs > MAX_RATE_LIMIT_WAIT_MS) throw unavailable([...failures, 'all endpoints rate limited']);
+            this.log.warn(`[${LOG_SOURCE}] all endpoints left are paused; waiting ${seconds(waitMs)} for the next one`, {
+                source: LOG_SOURCE,
+                waitMs,
+            });
             await this.sleep(waitMs);
             waitedMs += waitMs;
         }
     }
 
+    /** Pauses the endpoint for at least `pauseMs` (a longer pause already set is kept). */
+    private pause(url: string, pauseMs: number, reason: string): void {
+        const until = Math.max(this.pausedUntil.get(url) ?? 0, this.now() + pauseMs);
+        this.pausedUntil.set(url, until);
+        this.log.warn(`[${LOG_SOURCE}] ${hostOf(url)} ${reason}; pausing it for ${seconds(until - this.now())}`, {
+            source: LOG_SOURCE,
+            endpoint: hostOf(url),
+            reason,
+            pauseMs: until - this.now(),
+        });
+    }
+
     private isPaused(url: string): boolean {
         return (this.pausedUntil.get(url) ?? 0) > this.now();
+    }
+
+    /**
+     * Asks the endpoint's `/api/status` whether a query slot is free and pauses the endpoint until the next
+     * free slot otherwise. An endpoint without a readable status is asked anyway (429 handling still applies).
+     */
+    private async checkSlot(url: string): Promise<void> {
+        const statusUrl = statusUrlOf(url);
+        if (statusUrl === undefined) return;
+        let text: string;
+        try {
+            const response = await this.fetchFn(statusUrl, { signal: AbortSignal.timeout(STATUS_TIMEOUT_MS) });
+            if (!response.ok) {
+                await response.body?.cancel();
+                return;
+            }
+            text = await response.text();
+        } catch {
+            return;
+        }
+        const waitMs = parseSlotWaitMs(text);
+        if (waitMs !== undefined && waitMs > 0) this.pause(url, waitMs, 'has no free query slot');
     }
 
     /** Asks one endpoint, retrying it with backoff while it is busy. */
@@ -139,7 +202,18 @@ export class OverpassElementSource implements OsmElementSource {
             const result = await this.attempt(url, query, timeoutMs);
             const delayMs = BUSY_RETRY_DELAYS_MS[retry];
             if (result.kind !== 'busy' || delayMs === undefined) return result;
-            await this.sleep(delayMs * (0.5 + this.random()));
+            const waitMs = Math.round(delayMs * (0.5 + this.random()));
+            this.log.warn(
+                `[${LOG_SOURCE}] ${hostOf(url)} ${result.reason}; retry ${retry + 1}/${BUSY_RETRY_DELAYS_MS.length} in ${seconds(waitMs)}`,
+                {
+                    source: LOG_SOURCE,
+                    endpoint: hostOf(url),
+                    reason: result.reason,
+                    attempt: retry + 1,
+                    delayMs: waitMs,
+                }
+            );
+            await this.sleep(waitMs);
         }
     }
 
@@ -155,7 +229,7 @@ export class OverpassElementSource implements OsmElementSource {
             const reason = `answered ${response.status}`;
             if (response.status === 429) {
                 const retryAfterMs = parseRetryAfterMs(response.headers.get('Retry-After'), this.now()) ?? 0;
-                this.pausedUntil.set(url, this.now() + Math.max(MIN_RATE_LIMIT_PAUSE_MS, retryAfterMs));
+                this.pause(url, Math.max(MIN_RATE_LIMIT_PAUSE_MS, retryAfterMs), reason);
                 return { kind: 'rate-limited', reason };
             }
             if (BUSY_STATUS.has(response.status)) return { kind: 'busy', reason };
@@ -176,8 +250,30 @@ export class OverpassElementSource implements OsmElementSource {
     }
 }
 
+const hostOf = (url: string): string => new URL(url).host;
+const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
+
 const unavailable = (failures: readonly string[]): LayerUnavailableError =>
     new LayerUnavailableError(`Overpass API unavailable (${failures.join('; ')}).`);
+
+/** `…/api/status` for an `…/api/interpreter` endpoint; undefined for other paths. */
+export function statusUrlOf(interpreterUrl: string): string | undefined {
+    const url = new URL(interpreterUrl);
+    if (!/\/interpreter\/?$/.test(url.pathname)) return undefined;
+    url.pathname = url.pathname.replace(/\/interpreter\/?$/, '/status');
+    return url.toString();
+}
+
+/**
+ * Milliseconds until the next query slot is free, from an Overpass `/api/status` text: 0 if a slot is
+ * free now or there is no rate limit, undefined if the text says neither (e.g. all slots busy with running
+ * queries, or no Overpass status page).
+ */
+export function parseSlotWaitMs(status: string): number | undefined {
+    if (/^Rate limit: 0\s*$/m.test(status) || /^[1-9]\d* slots? available now\./m.test(status)) return 0;
+    const seconds = [...status.matchAll(/^Slot available after: \S+, in (-?\d+) seconds?\./gm)].map((m) => Number(m[1]));
+    return seconds.length > 0 ? Math.max(0, Math.min(...seconds)) * 1000 + SLOT_MARGIN_MS : undefined;
+}
 
 /** `Retry-After` as delay seconds or HTTP date (RFC 9110). */
 export function parseRetryAfterMs(header: string | null, nowMs: number): number | undefined {

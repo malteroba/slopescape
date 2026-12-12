@@ -114,7 +114,7 @@ slopescape/
 | `ImportSkiDataUseCase` | M3: Rebuild the catalog (M4: per-area lifts/runs) from OpenSkiData | `PeriodicImportScheduler`, CLI script |
 | `GetTextureUseCase` | M2: Pick a base source by coverage (fallback on missing imagery), stitch + reproject tiles, composite overlays, encode and cache the texture | HTTP route `GET /api/v1/texture` |
 | `GetSkiAreaFeaturesUseCase` | M4: Return the lifts and runs of a ski area from the import | HTTP route `GET /api/v1/ski-areas/{id}/features` |
-| `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox; one shared OSM query per bbox, elements and features cached; concurrent requests share one load ([ADR-0011](adr/0011-map-layers.md), [ADR-0015](adr/0015-one-overpass-query-per-box.md)) | HTTP route `GET /api/v1/layers/{layer}` |
+| `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox; one OSM query per layer and bbox, elements and features cached; concurrent requests share one load ([ADR-0011](adr/0011-map-layers.md), [ADR-0016](adr/0016-one-overpass-query-per-layer.md)) | HTTP route `GET /api/v1/layers/{layer}` |
 
 ## Backend Driven Ports
 
@@ -124,11 +124,12 @@ slopescape/
 | `SkiDataSource` | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
 | `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
 | `SkiFeatureStore` | Load the per-ski-area lifts and runs written by the import | M4: `BlobCacheSkiFeatureStore` |
-| `OsmElementSource` | Run an OSM query (selectors of all map layers) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URLS`, one query at a time, 429 pause ≥ 30 s, backoff, mirror fallback) |
+| `OsmElementSource` | Run an OSM query (selectors of one map layer) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URLS`, one request at a time, slot check via `/api/status`, 429 pause ≥ 30 s, backoff, mirror fallback) |
 | `MapTileSource` | `readTile(z/x/y)`: one decoded Web Mercator raster tile, `undefined` if the provider has no imagery there; exposes coverage, max zoom, attribution | `XyzMapTileSource` (one instance per provider config, tiles cached via `BlobCache`, ≤ 2 parallel requests) |
 | `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
 | `BlobCache` | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |
 | `RegionCatalog` | Provide predefined regions | `StaticRegionCatalog` |
+| `Logger` | `debug/info/warn/error(message, fields?)`; fields only in structured output | `ConsoleLogger` (plain text, fields hidden) |
 
 ## Frontend Use Cases
 
@@ -175,7 +176,7 @@ Shared services:
 - **Errors:** domain errors are typed classes (`InvalidBoundingBoxError`,
   `RegionTooLargeError`, `ElevationDataUnavailableError`). The HTTP adapter maps
   them to RFC 9457 problem+json responses.
-- **Logging:** Fastify's pino logger, injected into adapters; domain does not log.
+- **Logging:** port `Logger` (`log.info(message, fields?)`), one `ConsoleLogger` created in `main.ts` and injected as `log` into every component that logs; Fastify uses it through `FastifyLogger` ([ADR-0017](adr/0017-console-logging.md)). Outgoing adapters log every external request with URL (redacted) and status, plus retry delays, rate-limit pauses and endpoint switches. Domain does not log.
 - **Dev setup:** Vite dev server proxies `/api` to the backend.
 
 ## Technology

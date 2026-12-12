@@ -1,6 +1,6 @@
 # ADR-0015: One Overpass Query per Box for All Map Layers
 
-- **Status:** accepted
+- **Status:** superseded by [ADR-0016](0016-one-overpass-query-per-layer.md)
 - **Date:** 2026-12-11
 
 ## Context

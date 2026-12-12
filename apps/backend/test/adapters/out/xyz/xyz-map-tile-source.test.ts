@@ -4,6 +4,7 @@ import { type FetchFn, XyzMapTileSource, tileUrl } from '@/adapters/out/xyz/xyz-
 import { BoundingBox } from '@/domain/bounding-box';
 import { TextureUnavailableError } from '@/domain/errors';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
+import { FakeLogger } from '~/fakes/fake-logger';
 
 const TILE = { z: 15, x: 17280, y: 11500 };
 
@@ -35,7 +36,7 @@ const setup = (respond: () => Promise<Response>, emptyTileColor?: readonly [numb
             ...(emptyTileColor && { emptyTileColor }),
         },
         cache,
-        { userAgent: 'SlopeScape-Test/1.0', fetchFn }
+        { userAgent: 'SlopeScape-Test/1.0', fetchFn, log: new FakeLogger() }
     );
     return { source, requests, cache };
 };

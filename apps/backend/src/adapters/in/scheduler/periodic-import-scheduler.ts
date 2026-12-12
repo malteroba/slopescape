@@ -1,9 +1,5 @@
+import type { Logger } from '@/application/ports/logger';
 import type { ImportSkiDataResult } from '@/application/usecases/import-ski-data-use-case';
-
-export interface SchedulerLogger {
-    info(obj: object, msg: string): void;
-    error(obj: object, msg: string): void;
-}
 
 export interface ImportRunner {
     execute(): Promise<ImportSkiDataResult>;
@@ -19,7 +15,7 @@ export class PeriodicImportScheduler {
 
     constructor(
         private readonly importer: ImportRunner,
-        private readonly logger: SchedulerLogger,
+        private readonly log: Logger,
         private readonly intervalMs: number
     ) {}
 
@@ -45,9 +41,15 @@ export class PeriodicImportScheduler {
         const startedAt = Date.now();
         try {
             const result = await this.importer.execute();
-            this.logger.info({ ...result, durationMs: Date.now() - startedAt }, 'Ski data import finished');
+            const durationMs = Date.now() - startedAt;
+            this.log.info(`Ski data import finished in ${durationMs} ms`, { ...result, durationMs });
         } catch (error) {
-            this.logger.error({ err: error, durationMs: Date.now() - startedAt }, 'Ski data import failed; keeping previous catalog');
+            const message = error instanceof Error ? error.message : String(error);
+            this.log.error(`Ski data import failed (${message}); keeping previous catalog`, {
+                error: message,
+                stack: error instanceof Error ? error.stack : undefined,
+                durationMs: Date.now() - startedAt,
+            });
         }
     }
 }

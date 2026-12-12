@@ -1,11 +1,13 @@
 import sharp from 'sharp';
 import type { BlobCache } from '@/application/ports/blob-cache';
+import type { Logger } from '@/application/ports/logger';
 import type { MapTileSource } from '@/application/ports/map-tile-source';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { TextureUnavailableError } from '@/domain/errors';
 import { RasterImage } from '@/domain/raster-image';
 import { type MapTileId, mapTileKey } from '@/domain/web-mercator';
 import { ConcurrencyLimiter } from '../http/concurrency-limiter';
+import { loggingFetch } from '../http/logging-fetch';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -26,6 +28,8 @@ export interface XyzMapTileSourceOptions {
     userAgent: string;
     maxConcurrentRequests?: number;
     fetchFn?: FetchFn;
+    /** Tile requests. */
+    log: Logger;
 }
 
 const EMPTY_TILE_TOLERANCE = 2;
@@ -48,7 +52,11 @@ export class XyzMapTileSource implements MapTileSource {
         private readonly options: XyzMapTileSourceOptions
     ) {
         this.limiter = new ConcurrencyLimiter(options.maxConcurrentRequests ?? 2);
-        this.fetchFn = options.fetchFn ?? ((input, init): Promise<Response> => fetch(input, init));
+        this.fetchFn = loggingFetch(
+            options.fetchFn ?? ((input, init): Promise<Response> => fetch(input, init)),
+            options.log,
+            config.sourceId
+        );
     }
 
     get sourceId(): string {
