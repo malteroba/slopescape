@@ -18,7 +18,9 @@ docker run -d -p 3000:3000 -v slopescape-data:/data ghcr.io/malteroba/slopescape
 # → http://localhost:3000   (or build locally: docker build -t slopescape .)
 ```
 
-Or as a Docker Compose service behind a reverse proxy that terminates TLS:
+Or as a Docker Compose service behind a reverse proxy that terminates TLS. The
+cache lives in `./data` next to the `compose.yaml`, so it survives updates and
+can be filled from outside (see [Pre-caching OSM data](#pre-caching-osm-data)):
 
 ```yaml
 services:
@@ -26,12 +28,13 @@ services:
         image: ghcr.io/malteroba/slopescape:latest
         restart: unless-stopped
         ports: ['127.0.0.1:3000:3000']
-        volumes: ['slopescape-data:/data']
+        volumes: ['./data:/data']
         environment:
             TILE_USER_AGENT: SlopeScape/0.1 (+https://your-instance.example)
-volumes:
-    slopescape-data:
 ```
+
+The container runs as user `node` (uid 1000), so create the folder for it first:
+`mkdir data && sudo chown 1000:1000 data`.
 
 Colours, opacities and line widths of pistes and lifts can be changed without a
 rebuild: copy
@@ -50,6 +53,43 @@ npm test
 
 Deep link a region: `?skiArea=<OpenSkiData id>` or
 `?bbox=west,south,east,north`.
+
+## Pre-caching OSM data
+
+Map layers (buildings, land cover, trees, …) come from OpenStreetMap. Without a
+cache the server asks the Overpass API for every new region, which is slow and
+rate-limited. Instead, build the cache from a
+[Geofabrik](https://download.geofabrik.de/) extract on a machine with enough
+memory (needs [osmium-tool](https://osmcode.org/osmium-tool/) and ~3× the
+extract size in RAM and disk, see
+[ADR-0020](specs/adr/0020-osm-tile-cache-from-extracts.md)):
+
+```sh
+sudo apt install osmium-tool
+npm install
+npm run import:osm -w apps/backend -- europe/austria   # 780 MB, ~5 min, 2.8 GB cache
+npm run import:osm -w apps/backend -- europe/alps      # 2.3 GB, whole Alpine region
+npm run import:osm -w apps/backend -- https://download.geofabrik.de/europe/norway-latest.osm.pbf
+npm run import:osm -w apps/backend -- path/to/region.osm.pbf  # needs path/to/region.poly next to it
+```
+
+The result is written to `apps/backend/.cache/osm/`, so a local `npm run dev`
+uses it right away. Then copy it into the `data` folder next to the server's
+`compose.yaml` (only new and changed files are transferred):
+
+```sh
+rsync -a --info=progress2 apps/backend/.cache/osm/ user@server:/srv/slopescape/data/osm/
+ssh user@server 'sudo chown -R 1000:1000 /srv/slopescape/data/osm'
+```
+
+- Run the import with the version that is deployed: the cache keys contain a
+  hash of the layer definitions, newer or older layers ignore the files.
+- Only tiles completely inside the extract boundary are written; regions at its
+  edge still query Overpass for the rest. Several extracts can be imported one
+  after another (not in parallel).
+- Downloads are kept in `apps/backend/.osm-extracts/`; delete a file there to
+  download a newer extract. Details:
+  [apps/backend/README.md](apps/backend/README.md#osm-extract-import).
 
 ## Repository
 

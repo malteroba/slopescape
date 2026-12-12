@@ -31,7 +31,9 @@ Target: own server, run with Docker Compose (example service in the root
 [README](../README.md#quick-start)), TLS via an **existing reverse proxy** (Q3 / R16).
 
 - Bind the port to `127.0.0.1` so only the proxy reaches the app.
-- Use a named volume for `/data` (survives `docker compose down`, not `down -v`).
+- Mount `./data` next to the `compose.yaml` as `/data` (bind mount, owned by uid 1000, the image's
+  `node` user): it survives updates and can be filled from outside, e.g. with the OSM tile cache built
+  offline ([ADR-0020](adr/0020-osm-tile-cache-from-extracts.md), README “Pre-caching OSM data”).
 - Proxy read timeout ≥ 120 s: cold terrain/texture requests can take a while.
 - Set `TILE_USER_AGENT` to something identifying your instance (URL or contact), as the tile
   usage policies ask for it.
@@ -47,7 +49,7 @@ Target: own server, run with Docker Compose (example service in the root
 | `runtime-deps` | `npm ci --omit=dev --workspace apps/backend` – backend runtime dependencies only (`@slopescape/contracts` is bundled) |
 | final (`node:24-slim`) | `dist/main.mjs`, `node_modules/`, frontend in `public/`; runs as user `node`; ≈ 300 MB |
 
-- `VOLUME /data` holds the cache (`CACHE_DIR`): DEM tiles, map tiles, textures, ski-area catalog.
+- `VOLUME /data` holds the cache (`CACHE_DIR`): DEM tiles, map tiles, textures, ski-area catalog, OSM tiles.
   Keep it across deployments, otherwise every region is a cold start again.
 - `HEALTHCHECK` calls `GET /api/v1/health`.
 - `SIGTERM` closes the server gracefully (open requests finish, import scheduler stops).

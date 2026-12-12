@@ -87,7 +87,8 @@ npm run import:osm -w apps/backend -- path/to/region.osm.pbf  # needs path/to/re
 - Run it with the code version that is deployed: the cache keys contain a hash
   of the layer selectors.
 - To use the result on the server, copy only `osm/` into the server's cache
-  volume, e.g. `rsync -a apps/backend/.cache/osm/ server:/path/to/volume/osm/`.
-  Ages are kept in the `.meta.json` files, so a copy without timestamps is fine.
-  Cached layer features (`layers/`) still expire after `MAP_LAYER_CACHE_DAYS`
-  and are then rebuilt from the imported tiles.
+  volume, e.g.
+  `rsync -a apps/backend/.cache/osm/ user@server:/srv/slopescape/data/osm/` (see
+  the root README). Ages are kept in the `.meta.json` files, so a copy without
+  timestamps is fine. Cached layer features (`layers/`) still expire after
+  `MAP_LAYER_CACHE_DAYS` and are then rebuilt from the imported tiles.
