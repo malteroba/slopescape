@@ -78,6 +78,10 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
   - `maxPolarAngle` slightly below 90° (no view from below)
   - `minDistance` 100 m, `maxDistance` 2 × region diagonal
   - damping enabled
+- Terrain in view (FR-CAM-008): before every render, `constrainView` (domain) moves the orbit target back
+  into the terrain's bounding box (footprint and elevation range) and shifts the camera by the same offset,
+  so the viewing direction is kept. Together with `maxDistance` the screen centre always points at the
+  terrain; there is no "reset view" button.
 - Terrain collision (FR-CAM-004): after each control update, clamp camera
   `y ≥ terrainHeightAt(model, x, z) + 30 m` (applied before every render).
 - Initial view (`initialViewFor`): look at the terrain centre from the south-east at
@@ -85,7 +89,7 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 - Keyboard fly (M2c, FR-CAM-005): `KeyboardFlyInput` (inside the Three.js adapter, next to `OrbitControls`)
   tracks physical keys (`event.code`, layout-independent); the render loop applies `flyView` (domain) per frame:
   - W/S/↑/↓ forward/back and A/D/←/→ left/right along the ground plane in the camera heading,
-    Q/E down/up; camera and target move together, the target is clamped to the terrain bounds.
+    Q/E down/up; camera and target move together, the target is clamped to the terrain bounds (`constrainView`).
   - Speed 0.6 × camera-target distance per second (Shift × 3); time step capped at 0.1 s.
   - Ignored while a form field has focus or with Ctrl/Alt/Meta; all keys are released on window blur.
   - Controls hint shown bottom-left.

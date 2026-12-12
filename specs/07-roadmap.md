@@ -144,6 +144,7 @@ textures. Land cover from OSM replaces the textures as the default look:
 - ✅ OSM avalanche barriers as thin walls on the terrain (layer `avalanche-barriers`, FR-FEAT-011).
 - ✅ Rocks: boulders in bare-rock/scree areas and rock faces along OSM cliffs (layers `rocks`,
   backend `cliffs`, FR-FEAT-012).
+- ✅ Camera limited so the terrain always stays in view; "reset view" button removed (FR-CAM-008).
 - Open: pistes crossing forest areas still lie on the forest colour of the land cover texture.
   Next step for a new session; afterwards decide whether M5 is complete.
 - Optional: estimate the width of line runs from the forest gap around them (replaces the

@@ -61,7 +61,7 @@ slopescape/
 │           │   └── services/
 │           ├── adapters/
 │           │   ├── in/
-│           │   │   ├── ui/        # DOM controls (reset view, toggles)
+│           │   │   ├── ui/        # DOM controls (search, toggles)
 │           │   │   ├── region/    # hard-coded region selector (M1), URL param reader
 │           │   │   └── search/    # ski-area search box (M3)
 │           │   └── out/           # http/ (terrain/texture client), three/ (renderer), dom/ (attribution)
@@ -142,7 +142,6 @@ slopescape/
 |----------|----------------|-----------|
 | `SelectRegionUseCase` | Show a raw bbox (`?bbox=` or default region): clear the shown ski area, load the terrain | `UrlRegionSelector` |
 | `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, excerpt hint) and load its region; resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, last ski area from `localStorage`, FR-SEARCH-009) |
-| `ResetViewUseCase` | Move the camera back to the initial view of the shown terrain | `DomViewControls` |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
 | `SetTextureModeUseCase` | Switch the surface between aerial, aerial + pistes, slope angle and elevation | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |

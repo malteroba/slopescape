@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { type FlyBounds, flyView, isFlyInputIdle } from '@/domain/camera-fly';
-import type { ViewState } from '@/domain/view-state';
+import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
+import type { ViewBounds, ViewState } from '@/domain/view-state';
 
-const BOUNDS: FlyBounds = { min: { x: -1000, y: 1000, z: -1000 }, max: { x: 1000, y: 2000, z: 1000 } };
+const BOUNDS: ViewBounds = { min: { x: -1000, y: 1000, z: -1000 }, max: { x: 1000, y: 2000, z: 1000 } };
 
 /** Camera south of the target (+z), looking north (-z). */
 const VIEW: ViewState = { target: { x: 0, y: 1500, z: 0 }, cameraPosition: { x: 0, y: 1800, z: 400 } };

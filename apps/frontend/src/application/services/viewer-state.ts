@@ -1,12 +1,10 @@
 import type { BBox } from '@/domain/geo';
 import type { TerrainModel } from '@/domain/terrain-model';
 import { DEFAULT_TEXTURE_MODE, type TextureMode } from '@/domain/texture-mode';
-import type { ViewState } from '@/domain/view-state';
 
 export interface CurrentTerrain {
     bbox: BBox;
     model: TerrainModel;
-    initialView: ViewState;
     attribution: string;
 }
 
@@ -44,9 +42,5 @@ export class ViewerState {
 
     get terrain(): CurrentTerrain | undefined {
         return this.current;
-    }
-
-    get initialView(): ViewState | undefined {
-        return this.current?.initialView;
     }
 }

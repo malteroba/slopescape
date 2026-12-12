@@ -49,8 +49,9 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-CAM-003 | The user MUST be able to pan/move the camera target (left mouse / one-finger drag). | M1 |
 | FR-CAM-004 | The camera SHOULD be prevented from going below the terrain surface. | M1 |
 | FR-CAM-005 | The user SHOULD be able to move the camera with keyboard (WASD / arrow keys, Q/E for up/down). | M2 |
-| FR-CAM-006 | A "reset view" action MUST restore the initial camera position. | M1 |
-| FR-CAM-007 | After a reload the camera position and rotation SHOULD be restored when the same region is shown again (browser `localStorage`, saved when the camera comes to rest); implausible views fall back to the initial view. "Reset view" still uses the initial view. | M2 |
+| ~~FR-CAM-006~~ | ~~A "reset view" action MUST restore the initial camera position.~~ Withdrawn: FR-CAM-008 keeps the terrain in view, so there is nothing to reset. | – |
+| FR-CAM-007 | After a reload the camera position and rotation SHOULD be restored when the same region is shown again (browser `localStorage`, saved when the camera comes to rest); implausible views fall back to the initial view. | M2 |
+| FR-CAM-008 | Camera movement MUST be limited so that part of the rendered terrain always stays in view: the orbit target stays inside the terrain's bounding box (pan, zoom to cursor, keyboard). | M5 |
 
 ### Map Texture
 

@@ -5,7 +5,6 @@ import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { slopeColors } from '@/domain/slope';
 import { buildTerrainModel } from '@/domain/terrain-model';
 import type { TextureMode } from '@/domain/texture-mode';
-import { initialViewFor } from '@/domain/view-state';
 import {
     FakeAttributionView,
     FakeLandCoverRasterizer,
@@ -42,7 +41,7 @@ function setup(mode: TextureMode, withTerrain = true): Setup {
     };
     if (withTerrain) {
         const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
-        deps.state.setTerrain({ bbox, model, initialView: initialViewFor(model), attribution: 'terrain' });
+        deps.state.setTerrain({ bbox, model, attribution: 'terrain' });
     }
     return { ...deps, painter: new SurfacePainter(deps, { maxTextureSize: 2048 }) };
 }

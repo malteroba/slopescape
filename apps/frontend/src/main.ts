@@ -1,6 +1,5 @@
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
-import { DomViewControls } from '@/adapters/in/ui/dom-view-controls';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cover-rasterizer';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
@@ -29,7 +28,6 @@ import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
 import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
-import { ResetViewUseCase } from '@/application/usecases/reset-view-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
@@ -110,7 +108,6 @@ const loader = new RegionLoader(
 );
 const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
 
-new DomViewControls(byId<HTMLButtonElement>('reset-view'), new ResetViewUseCase(state, renderer)).start();
 new DomTextureModeSelector(byId<HTMLSelectElement>('texture-mode'), new SetTextureModeUseCase(state, painter), state.textureMode).start();
 
 const searchBox = new DomSkiAreaSearchBox(

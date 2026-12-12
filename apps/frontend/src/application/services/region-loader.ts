@@ -73,10 +73,9 @@ export class RegionLoader {
             const { grid, attribution } = await terrain.load(bbox, this.options.maxGridSize);
             if (!isCurrent()) return;
             model = buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1);
-            const initialView = initialViewFor(model);
-            state.setTerrain({ bbox, model, initialView, attribution });
+            state.setTerrain({ bbox, model, attribution });
             const saved = this.deps.views?.load(bbox);
-            renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialView);
+            renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialViewFor(model));
             attributions.showAttributions(state.attributions);
             status.hide();
         } catch (error) {

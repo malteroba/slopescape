@@ -1,16 +1,10 @@
-import type { Vec3 } from './geo';
-import type { ViewState } from './view-state';
+import { type ViewBounds, type ViewState, constrainView } from './view-state';
 
 /** Requested movement per axis, each in [-1, 1]; forward/right are relative to the camera heading. */
 export interface FlyInput {
     forward: number;
     right: number;
     up: number;
-}
-
-export interface FlyBounds {
-    min: Vec3;
-    max: Vec3;
 }
 
 export function isFlyInputIdle(input: FlyInput): boolean {
@@ -22,7 +16,7 @@ export function isFlyInputIdle(input: FlyInput): boolean {
  * camera's heading, up/down vertically. The target stays within `bounds`, so the view never leaves the terrain;
  * the camera keeps its offset to the target.
  */
-export function flyView(view: ViewState, input: FlyInput, distance: number, bounds: FlyBounds): ViewState {
+export function flyView(view: ViewState, input: FlyInput, distance: number, bounds: ViewBounds): ViewState {
     const { forwardX, forwardZ } = groundHeading(view);
     const rightX = -forwardZ;
     const rightZ = forwardX;
@@ -30,21 +24,17 @@ export function flyView(view: ViewState, input: FlyInput, distance: number, boun
     if (length === 0 || distance <= 0) return view;
     const scale = distance / Math.max(length, 1);
 
-    const { target } = view;
-    const nextTarget = {
-        x: clamp(target.x + (forwardX * input.forward + rightX * input.right) * scale, bounds.min.x, bounds.max.x),
-        y: clamp(target.y + input.up * scale, bounds.min.y, bounds.max.y),
-        z: clamp(target.z + (forwardZ * input.forward + rightZ * input.right) * scale, bounds.min.z, bounds.max.z),
-    };
-    const { cameraPosition } = view;
-    return {
-        target: nextTarget,
-        cameraPosition: {
-            x: cameraPosition.x + nextTarget.x - target.x,
-            y: cameraPosition.y + nextTarget.y - target.y,
-            z: cameraPosition.z + nextTarget.z - target.z,
+    const dx = (forwardX * input.forward + rightX * input.right) * scale;
+    const dy = input.up * scale;
+    const dz = (forwardZ * input.forward + rightZ * input.right) * scale;
+    const { target, cameraPosition } = view;
+    return constrainView(
+        {
+            target: { x: target.x + dx, y: target.y + dy, z: target.z + dz },
+            cameraPosition: { x: cameraPosition.x + dx, y: cameraPosition.y + dy, z: cameraPosition.z + dz },
         },
-    };
+        bounds
+    );
 }
 
 /** Unit vector of the viewing direction projected onto the ground plane; north (-z) when looking straight down. */
@@ -54,8 +44,4 @@ function groundHeading(view: ViewState): { forwardX: number; forwardZ: number } 
     const length = Math.hypot(dx, dz);
     if (length < 1e-9) return { forwardX: 0, forwardZ: -1 };
     return { forwardX: dx / length, forwardZ: dz / length };
-}
-
-function clamp(value: number, min: number, max: number): number {
-    return Math.min(Math.max(value, min), max);
 }

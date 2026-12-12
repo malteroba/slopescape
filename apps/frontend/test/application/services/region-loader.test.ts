@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RegionLoader } from '@/application/services/region-loader';
 import { ViewerState } from '@/application/services/viewer-state';
+import { initialViewFor } from '@/domain/view-state';
 import {
     FakeAttributionView,
     FakeMapLayer,
@@ -43,7 +44,7 @@ describe('RegionLoader', () => {
 
         expect(deps.terrain.requests).toEqual([{ bbox, maxSize: 256 }]);
         expect(deps.renderer.shown).toHaveLength(1);
-        expect(deps.state.initialView).toBe(deps.renderer.shown[0]!.view);
+        expect(deps.renderer.shown[0]!.view).toEqual(initialViewFor(deps.renderer.shown[0]!.model));
         expect(deps.attributions.shown).toEqual([['fake attribution']]);
         expect(deps.state.terrain).toMatchObject({ bbox, attribution: 'fake attribution' });
         expect(deps.status.events).toEqual(['loading:terrain', 'hidden']);
@@ -51,7 +52,7 @@ describe('RegionLoader', () => {
     });
 
     describe('saved view (FR-CAM-007)', () => {
-        it('restores the saved view of the same region, keeping the initial view for reset', async () => {
+        it('restores the saved view of the same region', async () => {
             const views = new FakeViewStore();
             const deps = { ...setup(), views };
             await new RegionLoader(deps).load({ bbox });
@@ -65,7 +66,6 @@ describe('RegionLoader', () => {
             await new RegionLoader(deps).load({ bbox });
 
             expect(deps.renderer.shown[1]!.view).toEqual(saved);
-            expect(deps.state.initialView).toEqual(initial);
         });
 
         it('uses the initial view for another region', async () => {
@@ -75,7 +75,7 @@ describe('RegionLoader', () => {
 
             await new RegionLoader(deps).load({ bbox });
 
-            expect(deps.renderer.shown[0]!.view).toBe(deps.state.initialView);
+            expect(deps.renderer.shown[0]!.view).toEqual(initialViewFor(deps.renderer.shown[0]!.model));
         });
 
         it('ignores a saved view that does not fit the terrain', async () => {
@@ -85,7 +85,7 @@ describe('RegionLoader', () => {
 
             await new RegionLoader(deps).load({ bbox });
 
-            expect(deps.renderer.shown[0]!.view).toBe(deps.state.initialView);
+            expect(deps.renderer.shown[0]!.view).toEqual(initialViewFor(deps.renderer.shown[0]!.model));
         });
     });
 
@@ -96,7 +96,7 @@ describe('RegionLoader', () => {
         await new RegionLoader(deps).load({ bbox });
 
         expect(deps.renderer.shown).toHaveLength(0);
-        expect(deps.state.initialView).toBeUndefined();
+        expect(deps.state.terrain).toBeUndefined();
         expect(deps.status.events).toEqual(['loading:terrain', 'error:Region too large']);
         expect(deps.painter.paints).toBe(0);
     });

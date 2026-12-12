@@ -30,7 +30,7 @@ import type { LayerGeometry, SolidMesh } from '@/domain/layer-geometry';
 import type { PisteSurface } from '@/domain/piste-surfaces';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
-import { type ViewState, terrainDiagonal } from '@/domain/view-state';
+import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-state';
 import { KeyboardFlyInput } from './keyboard-fly-input';
 
 const SKY_COLOR = 0xbfd9f2;
@@ -306,6 +306,18 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.surfaceTexture = undefined;
     }
 
+    /** Keeps the orbit target inside the terrain's box, so panning and zooming cannot lose the terrain (FR-CAM-008). */
+    private keepTargetOnTerrain(): void {
+        if (!this.terrainModel) return;
+        const { position } = this.camera;
+        const { target } = this.controls;
+        const view = { cameraPosition: { x: position.x, y: position.y, z: position.z }, target: { x: target.x, y: target.y, z: target.z } };
+        const next = constrainView(view, this.terrainModel.bounds);
+        if (next === view) return;
+        position.set(next.cameraPosition.x, next.cameraPosition.y, next.cameraPosition.z);
+        target.set(next.target.x, next.target.y, next.target.z);
+    }
+
     /** Keeps the camera above the terrain surface. */
     private clampCameraAboveTerrain(): void {
         if (!this.terrainModel) return;
@@ -378,6 +390,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     private render(): void {
+        this.keepTargetOnTerrain();
         this.clampCameraAboveTerrain();
         this.renderer.render(this.scene, this.camera);
     }

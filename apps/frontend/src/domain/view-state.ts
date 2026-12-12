@@ -6,6 +6,12 @@ export interface ViewState {
     target: Vec3;
 }
 
+/** Axis-aligned box the orbit target must stay in, e.g. `TerrainModel.bounds`. */
+export interface ViewBounds {
+    min: Vec3;
+    max: Vec3;
+}
+
 const ELEVATION_ANGLE = (35 * Math.PI) / 180;
 const DISTANCE_PER_DIAGONAL = 0.9;
 /** Largest camera-target distance of a restored view, in terrain diagonals (the renderer's zoom limit). */
@@ -45,4 +51,24 @@ export function isViewWithin(view: ViewState, model: TerrainModel): boolean {
     if (target.x < min.x || target.x > max.x || target.z < min.z || target.z > max.z) return false;
     const distance = Math.hypot(camera.x - target.x, camera.y - target.y, camera.z - target.z);
     return distance > 0 && distance <= terrainDiagonal(model) * MAX_DISTANCE_PER_DIAGONAL;
+}
+
+/**
+ * Moves the target back into `bounds` and the camera by the same offset, so the viewing direction is kept.
+ * With the target inside the terrain's box the screen centre always points at the rendered area (FR-CAM-008).
+ */
+export function constrainView(view: ViewState, bounds: ViewBounds): ViewState {
+    const { target, cameraPosition } = view;
+    const dx = clamp(target.x, bounds.min.x, bounds.max.x) - target.x;
+    const dy = clamp(target.y, bounds.min.y, bounds.max.y) - target.y;
+    const dz = clamp(target.z, bounds.min.z, bounds.max.z) - target.z;
+    if (dx === 0 && dy === 0 && dz === 0) return view;
+    return {
+        target: { x: target.x + dx, y: target.y + dy, z: target.z + dz },
+        cameraPosition: { x: cameraPosition.x + dx, y: cameraPosition.y + dy, z: cameraPosition.z + dz },
+    };
+}
+
+function clamp(value: number, min: number, max: number): number {
+    return Math.min(Math.max(value, min), max);
 }
