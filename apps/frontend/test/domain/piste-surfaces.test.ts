@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { LocalProjection } from '@/domain/local-projection';
-import { buildPistes, groupRings } from '@/domain/piste-surfaces';
+import { type PisteSurface, buildPistes, groupRings } from '@/domain/piste-surfaces';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiRun } from '@/domain/ski-feature';
 import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
@@ -47,18 +47,12 @@ function localArea(ring: GeoPoint[]): number {
 }
 
 /** Sum of the triangle areas projected onto the x/z plane. */
-function projectedArea(positions: Float32Array): number {
+function projectedArea({ positions, indices }: PisteSurface): number {
+    const x = (k: number): number => positions[indices[k]! * 3]!;
+    const z = (k: number): number => positions[indices[k]! * 3 + 2]!;
     let sum = 0;
-    for (let i = 0; i < positions.length; i += 9) {
-        const [ax, az, bx, bz, cx, cz] = [
-            positions[i]!,
-            positions[i + 2]!,
-            positions[i + 3]!,
-            positions[i + 5]!,
-            positions[i + 6]!,
-            positions[i + 8]!,
-        ];
-        sum += Math.abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax)) / 2;
+    for (let k = 0; k < indices.length; k += 3) {
+        sum += Math.abs((x(k + 1) - x(k)) * (z(k + 2) - z(k)) - (z(k + 1) - z(k)) * (x(k + 2) - x(k))) / 2;
     }
     return sum;
 }
@@ -95,13 +89,22 @@ describe('buildPistes', () => {
         });
         const [areas, bands] = surfaces;
 
-        expect(projectedArea(areas!.positions)).toBeCloseTo(localArea(outer) - localArea(hole), -2);
+        expect(projectedArea(areas!)).toBeCloseTo(localArea(outer) - localArea(hole), -2);
         for (let i = 0; i < areas!.positions.length; i += 3) {
             const [x, y, z] = [areas!.positions[i]!, areas!.positions[i + 1]!, areas!.positions[i + 2]!];
             expect(y).toBeCloseTo(terrainHeightAt(model, x, z) + 1, 2);
         }
         expect(areas!.colors.slice(0, 3)).toEqual(Float32Array.from([0x1f / 255, 0x6f / 255, 0xd1 / 255]));
         expect(bands!.positions).toHaveLength(0);
+    });
+
+    it('stores every point once for all pieces around it', () => {
+        const [areas] = buildPistes([area([outer, hole])], model).surfaces;
+        const keys = new Set<string>();
+        for (let i = 0; i < areas!.positions.length; i += 3) keys.add(`${areas!.positions[i]},${areas!.positions[i + 2]}`);
+
+        expect(keys.size).toBe(areas!.positions.length / 3);
+        expect(areas!.positions.length / 3).toBeLessThan(0.5 * areas!.indices.length);
     });
 
     it('cuts areas off at the edge of the terrain', () => {
@@ -160,7 +163,7 @@ describe('buildPistes', () => {
 
         expect(band.opacity).toBe(0.2);
         expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(20, 3);
-        expect(projectedArea(band.positions)).toBeCloseTo(length * 20, -2);
+        expect(projectedArea(band)).toBeCloseTo(length * 20, -2);
     });
 
     it('ignores runs outside the terrain', () => {

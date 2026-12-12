@@ -222,6 +222,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new BufferAttribute(surface.positions, 3));
         geometry.setAttribute('color', new BufferAttribute(toLinear(surface.colors, new Color()), 3));
+        geometry.setIndex(new BufferAttribute(surface.indices, 1));
         geometry.computeVertexNormals();
         const material = new MeshLambertMaterial({
             vertexColors: true,

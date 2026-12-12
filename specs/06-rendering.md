@@ -148,6 +148,11 @@ surfaces (non-indexed triangles, sRGB vertex colours by difficulty via `runColor
 - **Other line runs**: band of an estimated 20 m width (20 % opacity, marks the estimate) plus
   centre line; band edges are draped on the terrain.
 - Everything is clipped to the terrain bounds.
+- Surfaces are indexed meshes (`PisteSurface.indices`): points of the cut pieces at the same place
+  (within 1 mm) and with the same colour are stored once. Mapped areas are narrow (≈ one terrain
+  cell on average) and finely noded, so nearly every cell they touch is cut into many pieces;
+  sharing keeps ≈ 20 % of the corners (bands ≈ 35 %): Damüls-Mellau-Faschina 0.11 M instead of
+  0.59 M area points, Ski Arlberg 0.16 M instead of 0.80 M.
 - The renderer draws each surface as a transparent `MeshLambertMaterial` (no depth write,
   negative `polygonOffset`) with its own stencil value (`NotEqual` / `Replace`), so overlapping
   triangles of a surface are blended once. The surface material has a positive `polygonOffset`.

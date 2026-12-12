@@ -8,10 +8,12 @@ import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Semi-transparent triangles lying on the terrain; overlapping triangles of one surface must not darken each other. */
 export interface PisteSurface {
-    /** Three xyz points per triangle (non-indexed), in the local frame of the terrain. */
+    /** xyz of every point, each stored once, in the local frame of the terrain. */
     positions: Float32Array;
     /** sRGB colour of every point, rgb in 0–1. */
     colors: Float32Array;
+    /** Three point indices per triangle, counter-clockwise seen from above. */
+    indices: Uint32Array;
     opacity: number;
 }
 
@@ -268,9 +270,30 @@ function clip(polygon: readonly Point2[], halfPlanes: readonly ((p: Point2) => n
     return result;
 }
 
+/** Points closer than this (metres) are stored as one; grid-line crossings of neighbouring pieces meet within it. */
+const SHARED_POINT_PRECISION = 0.001;
+
+/** Range of the rounded coordinates in a key: ±2²⁵ steps of `SHARED_POINT_PRECISION`, i.e. ±33 km. */
+const KEY_RANGE = 2 ** 25;
+
+/** A number unique per point rounded to `SHARED_POINT_PRECISION`; fits a double exactly (< 2⁵²). */
+function pointKey(x: number, z: number): number {
+    const i = Math.round(x / SHARED_POINT_PRECISION) + KEY_RANGE;
+    const j = Math.round(z / SHARED_POINT_PRECISION) + KEY_RANGE;
+    return i * 2 * KEY_RANGE + j;
+}
+
+/**
+ * Collects triangles into an indexed mesh: a point used by several triangles (same place within
+ * `SHARED_POINT_PRECISION`, same colour) is stored once. Cutting the fill along the terrain yields many small pieces
+ * around the same points; sharing keeps ≈ 20 % of the corners (bands ≈ 35 %).
+ */
 class TriangleBuilder {
     private readonly positions: number[] = [];
     private readonly colors: number[] = [];
+    private readonly indices: number[] = [];
+    /** Point indices per colour, by `pointKey`. */
+    private readonly ids = new Map<HexColor, Map<number, number>>();
 
     addTriangle(
         a: { x: number; y: number; z: number },
@@ -278,15 +301,36 @@ class TriangleBuilder {
         c: { x: number; y: number; z: number },
         color: HexColor
     ): void {
-        const rgb = hexToRgb(color);
         // counter-clockwise when viewed from above (+y), like the terrain
         const cross = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
         const [p, q] = cross > 0 ? [c, b] : [b, c];
-        this.positions.push(a.x, a.y, a.z, p.x, p.y, p.z, q.x, q.y, q.z);
-        this.colors.push(...rgb, ...rgb, ...rgb);
+        this.indices.push(this.point(a, color), this.point(p, color), this.point(q, color));
     }
 
     build(opacity: number): PisteSurface {
-        return { positions: Float32Array.from(this.positions), colors: Float32Array.from(this.colors), opacity };
+        return {
+            positions: Float32Array.from(this.positions),
+            colors: Float32Array.from(this.colors),
+            indices: Uint32Array.from(this.indices),
+            opacity,
+        };
+    }
+
+    private point(p: { x: number; y: number; z: number }, color: HexColor): number {
+        let ids = this.ids.get(color);
+        if (!ids) {
+            ids = new Map();
+            this.ids.set(color, ids);
+        }
+        // y follows from x and z (draped on the terrain), so it is not part of the key
+        const key = pointKey(p.x, p.z);
+        let id = ids.get(key);
+        if (id === undefined) {
+            id = this.positions.length / 3;
+            this.positions.push(p.x, p.y, p.z);
+            this.colors.push(...hexToRgb(color));
+            ids.set(key, id);
+        }
+        return id;
     }
 }
