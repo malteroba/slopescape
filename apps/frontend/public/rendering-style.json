@@ -142,9 +142,9 @@
   },
   "smallObjects": {
     "tileSize": 500,
-    "boulderDistance": 5000,
-    "treeDistance": 5000,
-    "avalancheBarrierDistance": 5000,
-    "buildingDistance": 8000
+    "boulderDistancePerMetre": 1000,
+    "treeDistancePerMetre": 300,
+    "buildingDistancePerMetre": 500,
+    "avalancheBarrierDistance": 5000
   }
 }

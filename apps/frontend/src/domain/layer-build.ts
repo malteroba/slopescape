@@ -59,7 +59,9 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'buildings': {
             const { buildings, lifts, smallObjects } = build.style;
             const blocks = buildBuildingBlocks(build.buildings, model, buildings, lifts.cableHeight);
-            return layerGeometry({ smallObjects: tileSolid(blocks, smallObjects.tileSize, smallObjects.buildingDistance) });
+            return layerGeometry({
+                smallObjects: tileSolid(blocks, smallObjects.tileSize, { distancePerMetre: smallObjects.buildingDistancePerMetre }),
+            });
         }
         case 'forest':
             return layerGeometry({ solids: [buildForest(build.landCover, build.clearings, model, build.style)] });
@@ -69,18 +71,22 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             return layerGeometry({
                 // rock faces shape the view from afar, so they are not small objects
                 solids: [buildCliffFaces(build.cliffs, model, cliffs)],
-                smallObjects: tileSolid(boulders, smallObjects.tileSize, smallObjects.boulderDistance),
+                smallObjects: tileSolid(boulders, smallObjects.tileSize, { distancePerMetre: smallObjects.boulderDistancePerMetre }),
             });
         }
         case 'trees': {
             const { trees, smallObjects } = build.style;
             const solid = buildTrees(build.trees, model, trees);
-            return layerGeometry({ smallObjects: tileSolid(solid, smallObjects.tileSize, smallObjects.treeDistance) });
+            return layerGeometry({
+                smallObjects: tileSolid(solid, smallObjects.tileSize, { distancePerMetre: smallObjects.treeDistancePerMetre }),
+            });
         }
         case 'avalanche-barriers': {
             const { avalancheBarriers, smallObjects } = build.style;
             const walls = buildAvalancheBarrierWalls(build.barriers, model, avalancheBarriers);
-            return layerGeometry({ smallObjects: tileSolid(walls, smallObjects.tileSize, smallObjects.avalancheBarrierDistance) });
+            return layerGeometry({
+                smallObjects: tileSolid(walls, smallObjects.tileSize, { distance: smallObjects.avalancheBarrierDistance }),
+            });
         }
     }
 }

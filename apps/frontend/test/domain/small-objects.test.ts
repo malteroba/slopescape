@@ -36,7 +36,7 @@ describe('tileSolid (NFR-PERF-005)', () => {
         // the box at 499.8 reaches into the next tile but belongs to the first by its centre
         const mesh = boxes(10, 499.8, 510);
 
-        const tiles = tileSolid(mesh, 500, 3000);
+        const tiles = tileSolid(mesh, 500, { distance: 3000 });
 
         expect(tiles).toHaveLength(2);
         const [first, second] = tiles as [SolidTile, SolidTile];
@@ -53,11 +53,28 @@ describe('tileSolid (NFR-PERF-005)', () => {
         builder.addBox({ x: 0, z: 0 }, { x: 1, z: 0 }, 1, 1, 0, 1, 0);
         builder.addBox({ x: 900, z: 0 }, { x: 1, z: 0 }, 1, 1, 0, 1, 0);
 
-        expect(tileSolid(builder.build(), 500, 100)).toHaveLength(1);
+        expect(tileSolid(builder.build(), 500, { distance: 100 })).toHaveLength(1);
+    });
+
+    it('lets larger objects stay visible farther, grouped by size class (NFR-PERF-005)', () => {
+        const builder = new SolidBuilder();
+        for (const [x, size] of [
+            [10, 3],
+            [30, 3.5],
+            [50, 20],
+        ] as const) {
+            builder.startObject();
+            builder.addBox({ x, z: 10 }, { x: 1, z: 0 }, size, 1, 0, 2, 0x808080);
+        }
+
+        const tiles = tileSolid(builder.build(), 500, { distancePerMetre: 100 });
+
+        // the two small boxes share the 2–4 m class; the tile keeps the range of its largest object
+        expect(tiles.map((tile) => tile.maxDistance).sort((a, b) => a - b)).toEqual([350, 2000]);
     });
 
     it('returns no tiles for an empty mesh', () => {
-        expect(tileSolid(new SolidBuilder().build(), 500, 100)).toEqual([]);
+        expect(tileSolid(new SolidBuilder().build(), 500, { distance: 100 })).toEqual([]);
     });
 });
 

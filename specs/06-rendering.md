@@ -278,21 +278,25 @@ small objects (see "Small Objects"):
 
 ## Small Objects
 
-Boulders, single trees, buildings and avalanche barriers are hidden beyond a fixed distance from
-the camera, where they would be only a few pixels (NFR-PERF-005); cliff faces, forest and pistes
-stay, they shape the view from afar.
+Boulders, single trees, buildings and avalanche barriers are hidden beyond a distance from the
+camera where they would be only a few pixels (NFR-PERF-005); cliff faces, forest and pistes stay,
+they shape the view from afar.
 
 - Their builders mark every object (`SolidBuilder.startObject`, `SolidMesh.objectStarts`).
-  `tileSolid(mesh, tileSize, maxDistance)` groups whole objects into square tiles of the local
-  frame by the centre of their bounding box (an object is never split) and keeps each tile's
-  bounds; `LayerGeometry.smallObjects` carries the tiles. This runs with the layer build in the
-  worker.
+  `tileSolid(mesh, tileSize, range)` groups whole objects into square tiles of the local frame by
+  the centre of their bounding box (an object is never split) and keeps each tile's bounds;
+  `LayerGeometry.smallObjects` carries the tiles. This runs with the layer build in the worker.
+- Range per object kind (`ObjectRange`): boulders, trees and buildings stay visible for
+  `…DistancePerMetre` × their size (largest bounding-box extent), so larger objects stay longer;
+  they are grouped by size class (powers of two) as well, and a tile takes the range of its
+  largest object. Avalanche barriers – long but low – use a fixed `avalancheBarrierDistance`.
 - The renderer makes one mesh per tile and, before every frame, shows it only while
   `isTileInRange(tile, camera)`: the camera is within `maxDistance` of the tile's bounds. Tiles
   also let Three.js skip those outside the view.
-- Distances in `smallObjects` (defaults: boulders 3 km, trees 4 km, avalanche barriers 5 km,
-  buildings 8 km; tiles 500 m). Everything is still built and uploaded; building only near tiles is
-  the LOD step (Q8).
+- Defaults in `smallObjects`: boulders 1000 m per metre (5 m rock boulder → 5 km, 2.5 m scree
+  boulder → 2.5 km), trees 300 m per metre (16 m spruce → ≈ 5 km), buildings 500 m per metre
+  (7 m hut → 3.5 km, 17 m house → 8.5 km, 150 m complex → 75 km), avalanche barriers 5 km; tiles
+  500 m. Everything is still built and uploaded; building only near tiles is the LOD step (Q8).
 
 ## Rendering Style
 
@@ -315,8 +319,8 @@ and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClea
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
 `screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `color`) and
 `cliffs` (`width` m, `height` m, `heightVariation` 0–1, `shadeVariation` 0–1, `color`) and
-`smallObjects` (`tileSize` m, `boulderDistance` / `treeDistance` / `avalancheBarrierDistance` /
-`buildingDistance` m).
+`smallObjects` (`tileSize` m, `boulderDistancePerMetre` / `treeDistancePerMetre` /
+`buildingDistancePerMetre`, `avalancheBarrierDistance` m).
 
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port
