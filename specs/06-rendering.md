@@ -17,7 +17,8 @@
 - UVs at the cell centres: `u = (col + 0.5)/w`, `v = 1 - (row + 0.5)/h`, so a texture
   covering exactly the bbox (backend `/texture`, pixel centres at `(i + 0.5)/size`) lines
   up with the elevation samples; texture north is up.
-- Material: `MeshStandardMaterial({ roughness: 1 })`, either with `vertexColors` or with
+- Material: `MeshLambertMaterial` (diffuse only, cheaper than `MeshStandardMaterial` per pixel,
+  NFR-PERF-006), either with `vertexColors` or with
   a `map` (see Texture Modes). Initially hypsometric vertex colours.
 - Closed base (`TerrainBase`, built in the domain): vertical walls along all four grid
   edges plus a flat bottom, rendered as a second mesh in dark grey (`#3a3a3a`,
@@ -51,7 +52,7 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
   the backend blob cache make a re-request cheap.
 - Land cover ([ADR-0012](adr/0012-client-side-land-cover-texture.md)): the domain lays out a
   `LandCoverDrawing` in pixels (equirectangular like the terrain uvs, north up; size from the
-  region in metres at `landCover.metresPerPixel`, coarser to stay ≤ 4096 px). Areas are filled
+  region in metres at `landCover.metresPerPixel`, coarser to stay ≤ 4096 px, 2048 px on phones). Areas are filled
   per feature even-odd in the order grassland, scrub, forest, scree, rock, glacier, water;
   waterways are round strokes in the water colour (`waterwayWidths` m, at least 1.5 px).
   Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
@@ -105,7 +106,10 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 
 - Default region ≈ 136 k vertices → a single draw call, trivially fast.
 - Max grid 1024² ≈ 1 M vertices, still fine on WebGL2; above that use LOD or down-sampling.
-- `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))`.
+- `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))` at rest, 1 while the camera moves
+  (from the second frame of a movement until it comes to rest; NFR-PERF-006).
+- On phones (`pointer: coarse`) the surface texture is at most 2048 px instead of 4096 px
+  (16 MB instead of 64 MB of GPU memory).
 - `?stats` in the URL shows a panel below the search (`RenderStatsOverlay`, refreshed every
   0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only),
   mean CPU time per `render` call, draw calls and triangles of the last frame, geometries and
@@ -144,7 +148,7 @@ surfaces (non-indexed triangles, sRGB vertex colours by difficulty via `runColor
 - **Other line runs**: band of an estimated 20 m width (20 % opacity, marks the estimate) plus
   centre line; band edges are draped on the terrain.
 - Everything is clipped to the terrain bounds.
-- The renderer draws each surface as a transparent `MeshStandardMaterial` (no depth write,
+- The renderer draws each surface as a transparent `MeshLambertMaterial` (no depth write,
   negative `polygonOffset`) with its own stencil value (`NotEqual` / `Replace`), so overlapping
   triangles of a surface are blended once. The surface material has a positive `polygonOffset`.
   Lines are `LineSegments2`: outlines (borders of runs mapped as areas) and centre lines (runs
@@ -177,8 +181,8 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solid
   reports `<title> unavailable: …`; the terrain and other layers stay. Results of superseded
   selections are dropped.
 - The renderer knows only the three primitive kinds: `lines` (`LineSegments2`), `surfaces`
-  (transparent, stencil per surface) and `solids` (opaque `MeshStandardMaterial`, vertex colours,
-  flat shading). Each layer's objects are replaced/disposed as a group.
+  (transparent, stencil per surface) and `solids` (opaque `MeshLambertMaterial`, vertex colours,
+  flat shading; no vertex normals, the shader takes each triangle's normal). Each layer's objects are replaced/disposed as a group.
 - Registered in `main.ts`: `SkiFeatureLayer` (`ski-features`: pistes and lifts),
   `BuildingLayer` (`buildings`), `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer`
   (`trees`) and `AvalancheBarrierLayer` (`avalanche-barriers`). Data is shared through

@@ -86,7 +86,8 @@ const painter = new SurfacePainter(
         state,
     },
     {
-        maxTextureSize: 4096,
+        // phones: a quarter of the GPU memory (2048² RGBA = 16 MB instead of 64 MB), NFR-PERF-006
+        maxTextureSize: window.matchMedia('(pointer: coarse)').matches ? 2048 : 4096,
         slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient },
         landCoverStyle: style.landCover,
         forestAisleStyle: style,

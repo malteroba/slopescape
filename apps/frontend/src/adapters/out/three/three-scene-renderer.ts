@@ -8,7 +8,7 @@ import {
     HemisphereLight,
     MOUSE,
     Mesh,
-    MeshStandardMaterial,
+    MeshLambertMaterial,
     NotEqualStencilFunc,
     type Object3D,
     PerspectiveCamera,
@@ -40,6 +40,8 @@ const SKY_COLOR = 0xbfd9f2;
 const BASE_COLOR = 0x3a3a3a;
 const MIN_CLEARANCE_M = 30;
 const MAX_PIXEL_RATIO = 2;
+/** Pixel ratio while the camera moves; the full one returns when it comes to rest. */
+const MOVING_PIXEL_RATIO = 1;
 /** Keyboard fly speed in metres per second per metre of camera-target distance (moves faster when zoomed out). */
 const FLY_SPEED_PER_DISTANCE = 0.6;
 const FLY_FAST_FACTOR = 3;
@@ -50,7 +52,7 @@ const STATS_INTERVAL_MS = 500;
 /** Stencil values are 8 bit; 0 is the cleared buffer. */
 const MAX_STENCIL_REF = 255;
 
-type LayerObject = Mesh<BufferGeometry, MeshStandardMaterial> | LineSegments2;
+type LayerObject = Mesh<BufferGeometry, MeshLambertMaterial> | LineSegments2;
 
 export class ThreeSceneRenderer implements SceneRenderer {
     private readonly renderer: WebGLRenderer;
@@ -58,7 +60,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly camera = new PerspectiveCamera(45, 1, 1, 100_000);
     private readonly controls: OrbitControls;
     private readonly sun = new DirectionalLight(0xffffff, 2.5);
-    private terrainMeshes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
+    private terrainMeshes: Mesh<BufferGeometry, MeshLambertMaterial>[] = [];
     private terrainModel: TerrainModel | undefined;
     private readonly layers = new Map<string, LayerObject[]>();
     /** Last stencil value handed out; every transparent surface and line gets its own (see `nextStencilRef`). */
@@ -83,7 +85,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
             : undefined;
         // the stencil buffer keeps overlapping piste triangles from darkening each other
         this.renderer = new WebGLRenderer({ antialias: true, stencil: true });
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+        this.renderer.setPixelRatio(this.restingPixelRatio());
         container.appendChild(this.renderer.domElement);
 
         this.scene.background = new Color(SKY_COLOR);
@@ -110,10 +112,13 @@ export class ThreeSceneRenderer implements SceneRenderer {
             this.showStats(time);
             const flew = this.fly(time);
             if (this.controls.update() || flew) {
+                // the first frame of a movement is still sharp; the following ones have fewer pixels
+                this.setPixelRatio(MOVING_PIXEL_RATIO);
                 this.render();
                 this.viewMoved = true;
             } else if (this.viewMoved) {
                 this.viewMoved = false;
+                this.setPixelRatio(this.restingPixelRatio());
                 this.reportView();
             }
         });
@@ -131,21 +136,19 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const base = new BufferGeometry();
         base.setAttribute('position', new BufferAttribute(model.base.positions, 3));
         base.setIndex(new BufferAttribute(model.base.indices, 1));
-        base.computeVertexNormals();
 
         this.terrainMeshes = [
             // pushed back in the depth buffer so that the pistes and lifts on the surface stay visible
             new Mesh(
                 surface,
-                new MeshStandardMaterial({
+                new MeshLambertMaterial({
                     vertexColors: true,
-                    roughness: 1,
                     polygonOffset: true,
                     polygonOffsetFactor: 1,
                     polygonOffsetUnits: 1,
                 })
             ),
-            new Mesh(base, new MeshStandardMaterial({ color: BASE_COLOR, roughness: 1, flatShading: true })),
+            new Mesh(base, new MeshLambertMaterial({ color: BASE_COLOR, flatShading: true })),
         ];
         this.scene.add(...this.terrainMeshes);
         this.terrainModel = model;
@@ -201,30 +204,29 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     /** Opaque, flat-shaded blocks standing on the terrain. */
-    private solidMesh(solid: SolidMesh): Mesh<BufferGeometry, MeshStandardMaterial> {
+    private solidMesh(solid: SolidMesh): Mesh<BufferGeometry, MeshLambertMaterial> {
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new BufferAttribute(solid.positions, 3));
         geometry.setAttribute('color', new BufferAttribute(toLinear(solid.colors, new Color()), 3));
-        geometry.computeVertexNormals();
-        return new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }));
+        // flat shading takes the normal of each triangle in the shader; vertex normals would only cost memory
+        return new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     }
 
     /**
      * Transparent triangles on the terrain. Every pixel is blended at most once per surface (own stencil value),
      * so overlapping runs keep their opacity.
      */
-    private surfaceMesh(surface: PisteSurface): Mesh<BufferGeometry, MeshStandardMaterial> {
+    private surfaceMesh(surface: PisteSurface): Mesh<BufferGeometry, MeshLambertMaterial> {
         const ref = this.nextStencilRef();
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new BufferAttribute(surface.positions, 3));
         geometry.setAttribute('color', new BufferAttribute(toLinear(surface.colors, new Color()), 3));
         geometry.computeVertexNormals();
-        const material = new MeshStandardMaterial({
+        const material = new MeshLambertMaterial({
             vertexColors: true,
             transparent: true,
             opacity: surface.opacity,
             depthWrite: false,
-            roughness: 1,
             side: DoubleSide,
             polygonOffset: true,
             polygonOffsetFactor: -1,
@@ -312,7 +314,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         return true;
     }
 
-    private applySurfaceMaterial(mesh: Mesh<BufferGeometry, MeshStandardMaterial>, texture: Texture<ImageBitmap> | undefined): void {
+    private applySurfaceMaterial(mesh: Mesh<BufferGeometry, MeshLambertMaterial>, texture: Texture<ImageBitmap> | undefined): void {
         this.disposeSurfaceTexture();
         this.surfaceTexture = texture;
         mesh.material.map = texture ?? null;
@@ -433,6 +435,21 @@ export class ThreeSceneRenderer implements SceneRenderer {
             this.stats.frames++;
             this.stats.renderMs += performance.now() - start;
         }
+    }
+
+    private restingPixelRatio(): number {
+        return Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+    }
+
+    /**
+     * Renders fewer pixels while the camera moves (NFR-PERF-006). Resizing the canvas clears it, so the frame is
+     * rendered again right away.
+     */
+    private setPixelRatio(ratio: number): void {
+        const next = Math.min(ratio, this.restingPixelRatio());
+        if (next === this.renderer.getPixelRatio()) return;
+        this.renderer.setPixelRatio(next);
+        this.render();
     }
 
     /** Fits the near and far plane to the camera's height and the terrain, against depth flicker. */
