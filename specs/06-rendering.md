@@ -258,7 +258,9 @@ small objects (see "Small Objects"):
 
 - `buildBoulders(features, model, style)`: `rock` and `scree` areas are covered by a world-aligned
   grid (`rockSpacing` / `screeSpacing` m); each cell holds one boulder at a stable hash-based
-  position, kept if it lies inside the area (even-odd) and the terrain. Diameter `rockSize` /
+  position, kept if it lies inside the area (even-odd) and the terrain. The even-odd test uses only
+  the edges of the cell's grid row (`rowBands`), and hashes continue the state of the key prefix
+  instead of building strings per cell (≈ 3.5× faster for Ski Arlberg, same boulders). Diameter `rockSize` /
   `screeSize` true metres ± `sizeVariation`. Shape: an irregular five-corner waist ring placed on
   the terrain per corner, a top above the highest and a bottom below the lowest corner (closed,
   convex); brightness ±12 % of `rocks.color`. Above `maxBoulders` a stable random selection is

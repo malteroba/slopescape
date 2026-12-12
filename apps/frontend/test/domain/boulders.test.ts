@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBoulders, insideRings } from '@/domain/boulders';
+import { buildBoulders, insideEdges, insideRings, rowBands } from '@/domain/boulders';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { LandCoverFeature } from '@/domain/land-cover';
@@ -99,5 +99,42 @@ describe('insideRings', () => {
         expect(insideRings({ x: 2, z: 2 }, [outer, hole])).toBe(true);
         expect(insideRings({ x: 5, z: 5 }, [outer, hole])).toBe(false);
         expect(insideRings({ x: 12, z: 5 }, [outer, hole])).toBe(false);
+    });
+});
+
+describe('rowBands / insideEdges', () => {
+    // concave, with a hole and a vertex exactly on a row border
+    const star = [
+        { x: 0, z: 0 },
+        { x: 30, z: 5 },
+        { x: 12, z: 12 },
+        { x: 30, z: 27 },
+        { x: 2, z: 30 },
+        { x: 9, z: 18 },
+    ];
+    const hole = [
+        { x: 5, z: 5 },
+        { x: 9, z: 6 },
+        { x: 7, z: 9 },
+    ];
+
+    it('decide like insideRings for every point of every row', () => {
+        const spacing = 3;
+        const bands = rowBands([star, hole], -1, 11, spacing);
+        for (let z = -2; z < 33; z += 0.37) {
+            for (let x = -2; x < 33; x += 0.41) {
+                const band = bands[Math.floor(z / spacing) + 1]!;
+                expect(insideEdges({ x, z }, band.edges), `${x}, ${z}`).toBe(insideRings({ x, z }, [star, hole]));
+            }
+        }
+    });
+});
+
+describe('placing boulders', () => {
+    it('does not place twice where areas of the same kind overlap', () => {
+        const once = count(buildBoulders([area('scree')], model, style).positions);
+        const twice = count(buildBoulders([area('scree'), { ...area('scree'), id: 'way/other' }], model, style).positions);
+
+        expect(twice).toBe(once);
     });
 });

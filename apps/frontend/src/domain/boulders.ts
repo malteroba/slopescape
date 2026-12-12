@@ -1,5 +1,5 @@
 import type { Point2 } from './feature-layers';
-import { hashString } from './hash';
+import { continueHash, finishHash, hashState, hashString } from './hash';
 import type { LandCoverFeature } from './land-cover';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
@@ -42,12 +42,15 @@ export function buildBoulders(
 function placeBoulders(features: readonly LandCoverFeature[], model: TerrainModel, style: RockStyle): PlacedBoulder[] {
     const projection = new LocalProjection(model.origin);
     const { min, max } = model.bounds;
-    const seen = new Set<string>();
-    const placed: PlacedBoulder[] = [];
+    // cells already taken per kind, for overlapping areas of the same kind
+    const seen = new Map<string, Set<number>>();
+    const candidates: Candidate[] = [];
     for (const feature of features) {
         if (feature.type !== 'area' || (feature.kind !== 'rock' && feature.kind !== 'scree')) continue;
         const spacing = feature.kind === 'rock' ? style.rockSpacing : style.screeSpacing;
         const size = feature.kind === 'rock' ? style.rockSize : style.screeSize;
+        const taken = seen.get(feature.kind) ?? new Set<number>();
+        seen.set(feature.kind, taken);
         const rings = feature.rings.map((ring) =>
             ring.map((point) => {
                 const { x, z } = projection.toLocal(point, 0);
@@ -60,24 +63,94 @@ function placeBoulders(features: readonly LandCoverFeature[], model: TerrainMode
         const east = Math.min(Math.max(...points.map((p) => p.x)), max.x);
         const north = Math.max(Math.min(...points.map((p) => p.z)), min.z);
         const south = Math.min(Math.max(...points.map((p) => p.z)), max.z);
+        const firstRow = Math.floor(north / spacing);
+        const bands = rowBands(rings, firstRow, Math.floor(south / spacing), spacing);
         for (let i = Math.floor(west / spacing); i * spacing <= east; i++) {
-            for (let j = Math.floor(north / spacing); j * spacing <= south; j++) {
-                const key = `${feature.kind}:${i}:${j}`;
-                if (seen.has(key)) continue;
-                const at = { x: (i + hashString(`${key}:x`)) * spacing, z: (j + hashString(`${key}:z`)) * spacing };
-                if (at.x < min.x || at.x > max.x || at.z < min.z || at.z > max.z || !insideRings(at, rings)) continue;
-                seen.add(key);
-                const diameter = size * (1 + style.sizeVariation * (2 * hashString(`${key}:size`) - 1));
-                placed.push({ key, at, diameter });
+            // the hash state of the key `<kind>:<i>:`; rows continue it, so no key string is built per cell
+            const column = hashState(`${feature.kind}:${i}:`);
+            for (let j = firstRow; j * spacing <= south; j++) {
+                const band = bands[j - firstRow]!;
+                // a point inside the area has edges of the band on both sides
+                if (band.edges.length === 0 || (i + 1) * spacing < band.west || i * spacing > band.east) continue;
+                const cell = cellNumber(i, j);
+                if (taken.has(cell)) continue;
+                const key = continueHash(column, String(j));
+                const at = {
+                    x: (i + finishHash(continueHash(key, ':x'))) * spacing,
+                    z: (j + finishHash(continueHash(key, ':z'))) * spacing,
+                };
+                if (at.x < min.x || at.x > max.x || at.z < min.z || at.z > max.z || !insideEdges(at, band.edges)) continue;
+                taken.add(cell);
+                const diameter = size * (1 + style.sizeVariation * (2 * finishHash(continueHash(key, ':size')) - 1));
+                candidates.push({ kind: feature.kind, i, j, key, at, diameter });
             }
         }
     }
-    if (placed.length <= style.maxBoulders) return placed;
-    return placed
-        .map((boulder) => ({ boulder, rank: hashString(`${boulder.key}:rank`) }))
-        .sort((a, b) => a.rank - b.rank)
-        .slice(0, style.maxBoulders)
-        .map(({ boulder }) => boulder);
+    const kept =
+        candidates.length <= style.maxBoulders
+            ? candidates
+            : candidates
+                  .map((candidate) => ({ candidate, rank: finishHash(continueHash(candidate.key, ':rank')) }))
+                  .sort((a, b) => a.rank - b.rank)
+                  .slice(0, style.maxBoulders)
+                  .map(({ candidate }) => candidate);
+    return kept.map(({ kind, i, j, at, diameter }) => ({ key: `${kind}:${i}:${j}`, at, diameter }));
+}
+
+interface Candidate {
+    kind: string;
+    i: number;
+    j: number;
+    /** Hash state of the boulder's key `<kind>:<i>:<j>`. */
+    key: number;
+    at: Point2;
+    diameter: number;
+}
+
+/** A number unique per grid cell for |i|, |j| < 2^20 (more than 1000 km at 1 m spacing). */
+const cellNumber = (i: number, j: number): number => (i + 2 ** 20) * 2 ** 21 + (j + 2 ** 20);
+
+type Edge = readonly [Point2, Point2];
+
+interface RowBand {
+    /** Edges reaching into the row; only they can cross the horizontal through a point of the row. */
+    edges: Edge[];
+    west: number;
+    east: number;
+}
+
+/**
+ * The edges of the rings per grid row `first`–`last` (z from `row × spacing` to `(row + 1) × spacing`), so that
+ * testing a point needs only the edges of its row instead of all edges of the area.
+ */
+export function rowBands(rings: readonly (readonly Point2[])[], first: number, last: number, spacing: number): RowBand[] {
+    const bands: RowBand[] = Array.from({ length: Math.max(last - first + 1, 0) }, () => ({ edges: [], west: Infinity, east: -Infinity }));
+    for (const ring of rings) {
+        for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) {
+            const a = ring[i]!;
+            const b = ring[k]!;
+            // rows the edge reaches into, plus one on each side against rounding at row borders; extra edges that
+            // do not straddle a point leave its even-odd count unchanged
+            const from = Math.max(Math.floor(Math.min(a.z, b.z) / spacing) - 1, first);
+            const to = Math.min(Math.floor(Math.max(a.z, b.z) / spacing) + 1, last);
+            for (let row = from; row <= to; row++) {
+                const band = bands[row - first]!;
+                band.edges.push([a, b]);
+                band.west = Math.min(band.west, a.x, b.x);
+                band.east = Math.max(band.east, a.x, b.x);
+            }
+        }
+    }
+    return bands;
+}
+
+/** Even-odd test against the edges of the point's row (`insideRings` restricted to the edges that can matter). */
+export function insideEdges(p: Point2, edges: readonly Edge[]): boolean {
+    let inside = false;
+    for (const [a, b] of edges) {
+        if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+    }
+    return inside;
 }
 
 /** Even-odd point-in-polygon test over all rings (open rings). */
