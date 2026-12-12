@@ -42,6 +42,10 @@ start if present; variables set in the real environment take precedence.
 | `SKI_CATALOG_COUNTRIES`     | Alpine countries (see `config.ts`)                | ISO country codes (comma/space separated) included in the ski-area catalog                                                                                                           |
 | `SKI_IMPORT_ENABLED`        | `true`                                            | Run the catalog import on start and periodically                                                                                                                                     |
 | `SKI_IMPORT_INTERVAL_HOURS` | `6`                                               | Interval of the periodic catalog import                                                                                                                                              |
+| `OSM_ELEMENTS_CACHE_DAYS`   | `365`                                             | Lifetime of cached raw Overpass responses (`osm/`)                                                                                                                                   |
+| `MAP_LAYER_CACHE_DAYS`      | `14`                                              | Lifetime of cached map-layer features (`layers/`); expired ones are rebuilt from the cached Overpass responses                                                                       |
+| `TEXTURE_CACHE_DAYS`        | `30`                                              | Lifetime of rendered textures (`textures/`)                                                                                                                                          |
+| `MAP_TILE_CACHE_DAYS`       | `30`                                              | Lifetime of OSM and OpenTopoMap tiles (`map-tiles/`); imagery tiles never expire                                                                                                     |
 
 ## Cache
 
@@ -50,6 +54,10 @@ DEM tiles are downloaded once (~20–50 MB each) and stored under
 markers. Cached regions work offline; delete the directory to force a cold
 start.
 
-Map tiles are cached under `$CACHE_DIR/map-tiles/{sourceId}/` (OpenSnowMap for
-30 days, imagery forever), rendered textures under `$CACHE_DIR/textures/` (30
-days).
+Map tiles are cached under `$CACHE_DIR/map-tiles/{sourceId}/` (OSM and
+OpenTopoMap for `MAP_TILE_CACHE_DAYS`, imagery forever), rendered textures under
+`$CACHE_DIR/textures/` (`TEXTURE_CACHE_DAYS`). Overpass responses are cached
+under `$CACHE_DIR/osm/` (`OSM_ELEMENTS_CACHE_DAYS`), map-layer features under
+`$CACHE_DIR/layers/` (`MAP_LAYER_CACHE_DAYS`). Every entry has a `.meta.json`
+with its creation time; lifetimes are checked on read, so changing a variable
+also applies to entries already cached (ADR-0018).

@@ -13,7 +13,7 @@ not from the number of queries as such.
 
 ## Decision
 - `GetMapLayerUseCase` queries only the selectors of the requested layer, once per layer and box.
-- Each Overpass response is cached on its own (`osm/<selectors hash>/<bbox>.json`, TTL 14 days), next to
+- Each Overpass response is cached on its own (`osm/<selectors hash>/<bbox>.json`, 365 days, see [ADR-0018](0018-cache-age-checked-on-read.md)), next to
   the layer's features (`layers/<id>/<bbox>.json`). Layers with identical selectors share one query and
   cache entry; changing a layer's selectors only re-queries that layer.
 - Concurrent requests share pending loads, of the elements per query and box and of the features per

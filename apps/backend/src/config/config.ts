@@ -33,7 +33,17 @@ const configSchema = z.object({
         ),
     SKI_IMPORT_ENABLED: z.stringbool().default(true),
     SKI_IMPORT_INTERVAL_HOURS: z.coerce.number().positive().default(6),
+    /** Cache lifetimes, checked on read, so changes apply to cached entries too (ADR-0018). */
+    OSM_ELEMENTS_CACHE_DAYS: z.coerce.number().positive().default(365),
+    MAP_LAYER_CACHE_DAYS: z.coerce.number().positive().default(14),
+    TEXTURE_CACHE_DAYS: z.coerce.number().positive().default(30),
+    MAP_TILE_CACHE_DAYS: z.coerce.number().positive().default(30),
 });
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Days from the configuration in milliseconds. */
+export const daysToMs = (days: number): number => days * DAY_MS;
 
 export type AppConfig = z.infer<typeof configSchema>;
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
@@ -44,21 +44,39 @@ describe('FileSystemBlobCache', () => {
         expect(blob?.size).toBe(3);
     });
 
-    it('expires entries after their TTL', async () => {
-        await cache.put('k', new Uint8Array([1]), { ttlMs: 1000 });
+    it('treats entries older than the requested max age as missing', async () => {
+        await cache.put('k', new Uint8Array([1]));
         time += 999;
-        await expect(cache.get('k')).resolves.toBeDefined();
+        await expect(cache.get('k', { maxAgeMs: 1000 })).resolves.toBeDefined();
 
         time += 1;
-        await expect(cache.get('k')).resolves.toBeUndefined();
+        await expect(cache.get('k', { maxAgeMs: 1000 })).resolves.toBeUndefined();
+        await expect(cache.get('k', { maxAgeMs: 2000 })).resolves.toBeDefined();
+        await expect(cache.get('k')).resolves.toBeDefined();
     });
 
-    it('drops the TTL when an entry is overwritten without one', async () => {
-        await cache.put('k', new Uint8Array([1]), { ttlMs: 1000 });
-        await cache.put('k', new Uint8Array([2]));
-        time += 5000;
+    it('stores the creation time, so a changed max age applies to existing entries', async () => {
+        await cache.put('k', new Uint8Array([1]));
 
-        await expect(cache.get('k')).resolves.toBeDefined();
+        expect(JSON.parse(await readFile(join(dir, 'k.meta.json'), 'utf8'))).toEqual({ createdAt: time });
+    });
+
+    it('restarts the age when an entry is overwritten', async () => {
+        await cache.put('k', new Uint8Array([1]));
+        time += 5000;
+        await cache.put('k', new Uint8Array([2]));
+
+        await expect(cache.get('k', { maxAgeMs: 1000 })).resolves.toBeDefined();
+    });
+
+    it('ages entries without a creation time (older format) by their file time', async () => {
+        await cache.put('k', new Uint8Array([1]));
+        await writeFile(join(dir, 'k.meta.json'), JSON.stringify({ expiresAt: 0 }));
+        const old = new Date(time - 10_000);
+        await utimes(join(dir, 'k'), old, old);
+
+        await expect(cache.get('k', { maxAgeMs: 20_000 })).resolves.toBeDefined();
+        await expect(cache.get('k', { maxAgeMs: 10_000 })).resolves.toBeUndefined();
     });
 
     it('leaves no partial file when the stream fails', async () => {

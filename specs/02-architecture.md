@@ -48,7 +48,7 @@ slopescape/
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation, static frontend (STATIC_DIR)
 │   │       │   ├── in/scheduler/  # periodic OpenSkiData import trigger
-│   │       │   └── out/           # copernicus/, openskidata/, overpass/, cache/
+│   │       │   └── out/           # copernicus/, openskidata/, overpass/, xyz/, http/, logging/, filesystem/, blobcache/, sharp/, static/
 │   │       ├── config/            # env parsing
 │   │       └── main.ts            # composition root (wires adapters to ports)
 │   └── frontend/
@@ -127,7 +127,7 @@ slopescape/
 | `OsmElementSource` | Run an OSM query (selectors of one map layer) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URLS`, one request at a time, slot check via `/api/status`, 429 pause ≥ 30 s, backoff, mirror fallback) |
 | `MapTileSource` | `readTile(z/x/y)`: one decoded Web Mercator raster tile, `undefined` if the provider has no imagery there; exposes coverage, max zoom, attribution | `XyzMapTileSource` (one instance per provider config, tiles cached via `BlobCache`, ≤ 2 parallel requests) |
 | `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
-| `BlobCache` | Get/put binary blobs by key with optional TTL | `FileSystemBlobCache` |
+| `BlobCache` | Get/put binary blobs by key; `put` records the creation time, `get` takes an optional max age ([ADR-0018](adr/0018-cache-age-checked-on-read.md)) | `FileSystemBlobCache` (`<key>.meta.json` with `createdAt`) |
 | `RegionCatalog` | Provide predefined regions | `StaticRegionCatalog` |
 | `Logger` | `debug/info/warn/error(message, fields?)`; fields only in structured output | `ConsoleLogger` (plain text, fields hidden) |
 

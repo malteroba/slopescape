@@ -12,11 +12,15 @@ export interface MapLayerResult<F = unknown> {
 }
 
 export interface GetMapLayerOptions {
-    /** Lifetime of the OSM elements and of a layer's features in the cache. */
-    cacheTtlMs?: number;
+    /** How long the raw OSM elements of a query stay cached (NFR-CACHE-002). */
+    elementsCacheTtlMs?: number;
+    /** How long a layer's features stay cached; afterwards they are rebuilt from the cached elements. */
+    featuresCacheTtlMs?: number;
 }
 
-const DEFAULT_CACHE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_ELEMENTS_CACHE_TTL_MS = 365 * DAY_MS;
+const DEFAULT_FEATURES_CACHE_TTL_MS = 14 * DAY_MS;
 
 /**
  * Objects of a map layer in a region, built from OSM elements (FR-FEAT-004). Every layer queries its own
@@ -52,7 +56,7 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
     }
 
     private async loadFeatures(key: string, layer: MapLayerDefinition, bbox: BoundingBox): Promise<unknown[]> {
-        const cached = await this.readJson<unknown[]>(key);
+        const cached = await this.readJson<unknown[]>(key, this.options.featuresCacheTtlMs ?? DEFAULT_FEATURES_CACHE_TTL_MS);
         if (cached) return cached;
         const elements = await this.loadElements(bbox, uniqueSelectors(layer.selectors));
         const features = layer.toFeatures(elements, bbox);
@@ -67,7 +71,7 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
     private loadElements(bbox: BoundingBox, selectors: readonly OsmSelector[]): Promise<OsmElement[]> {
         const key = `osm/${fnv1a(JSON.stringify(selectors))}/${boxKey(bbox)}.json`;
         return shared(this.inFlightElements, key, async () => {
-            const cached = await this.readJson<OsmElement[]>(key);
+            const cached = await this.readJson<OsmElement[]>(key, this.options.elementsCacheTtlMs ?? DEFAULT_ELEMENTS_CACHE_TTL_MS);
             if (cached) return cached;
             const elements = await this.source.fetch(bbox, selectors);
             await this.writeJson(key, elements);
@@ -75,15 +79,13 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
         });
     }
 
-    private async readJson<T>(key: string): Promise<T | undefined> {
-        const cached = await this.cache.get(key);
+    private async readJson<T>(key: string, maxAgeMs: number): Promise<T | undefined> {
+        const cached = await this.cache.get(key, { maxAgeMs });
         return cached && (JSON.parse(await cached.text()) as T);
     }
 
     private writeJson(key: string, value: unknown): Promise<void> {
-        return this.cache.put(key, new TextEncoder().encode(JSON.stringify(value)), {
-            ttlMs: this.options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS,
-        });
+        return this.cache.put(key, new TextEncoder().encode(JSON.stringify(value)));
     }
 }
 

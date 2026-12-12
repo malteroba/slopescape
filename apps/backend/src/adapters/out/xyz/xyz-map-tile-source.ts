@@ -81,7 +81,7 @@ export class XyzMapTileSource implements MapTileSource {
             let bytes = await this.cachedBytes(key);
             if (!bytes) {
                 bytes = await this.limiter.run(() => this.download(tile));
-                await this.cache.put(key, bytes, this.config.cacheTtlMs === undefined ? {} : { ttlMs: this.config.cacheTtlMs });
+                await this.cache.put(key, bytes);
             }
             if (bytes.byteLength === 0) {
                 return undefined;
@@ -97,7 +97,7 @@ export class XyzMapTileSource implements MapTileSource {
     }
 
     private async cachedBytes(key: string): Promise<Uint8Array | undefined> {
-        const blob = await this.cache.get(key);
+        const blob = await this.cache.get(key, { maxAgeMs: this.config.cacheTtlMs });
         return blob && new Uint8Array(await blob.arrayBuffer());
     }
 

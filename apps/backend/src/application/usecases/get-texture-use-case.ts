@@ -82,7 +82,7 @@ export class GetTextureUseCase {
         }
         const sources = [base, ...overlays];
         const encoded = await this.encoder.encode(image);
-        await this.cache.put(this.cacheKey(sources, bbox, maxSize), encoded, { ttlMs: this.options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS });
+        await this.cache.put(this.cacheKey(sources, bbox, maxSize), encoded);
         return this.result(encoded, sources);
     }
 
@@ -114,7 +114,9 @@ export class GetTextureUseCase {
     }
 
     private async fromCache(sources: readonly MapTileSource[], bbox: BoundingBox, maxSize: number): Promise<TextureResult | undefined> {
-        const blob = await this.cache.get(this.cacheKey(sources, bbox, maxSize));
+        const blob = await this.cache.get(this.cacheKey(sources, bbox, maxSize), {
+            maxAgeMs: this.options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS,
+        });
         return blob && this.result(new Uint8Array(await blob.arrayBuffer()), sources);
     }
 

@@ -19,6 +19,22 @@ describe('loadConfig', () => {
     });
 });
 
+describe('cache lifetimes', () => {
+    it('default to 365 days for OSM elements, 14 for layers and 30 for textures and tiles', () => {
+        expect(loadConfig({})).toMatchObject({
+            OSM_ELEMENTS_CACHE_DAYS: 365,
+            MAP_LAYER_CACHE_DAYS: 14,
+            TEXTURE_CACHE_DAYS: 30,
+            MAP_TILE_CACHE_DAYS: 30,
+        });
+    });
+
+    it('accepts fractional days and rejects non-positive values', () => {
+        expect(loadConfig({ MAP_LAYER_CACHE_DAYS: '0.5' }).MAP_LAYER_CACHE_DAYS).toBe(0.5);
+        expect(() => loadConfig({ OSM_ELEMENTS_CACHE_DAYS: '0' })).toThrow();
+    });
+});
+
 describe('loadEnvFileIfExists', () => {
     const dir = mkdtempSync(join(tmpdir(), 'slopescape-env-'));
 

@@ -8,13 +8,13 @@ import { OverpassElementSource } from '@/adapters/out/overpass/overpass-element-
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import { BASEMAP_ORTHO, OPENTOPOMAP, OSM_STANDARD, S2CLOUDLESS_2016 } from '@/adapters/out/xyz/map-tile-providers';
-import { XyzMapTileSource } from '@/adapters/out/xyz/xyz-map-tile-source';
+import { XyzMapTileSource, type XyzProviderConfig } from '@/adapters/out/xyz/xyz-map-tile-source';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
-import { loadConfig, loadEnvFileIfExists } from '@/config/config';
+import { daysToMs, loadConfig, loadEnvFileIfExists } from '@/config/config';
 import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { CLIFFS_LAYER } from '@/domain/cliffs';
@@ -32,11 +32,14 @@ const cache = new FileSystemBlobCache(config.CACHE_DIR);
 const elevation = new CopernicusCogTileSource(config.COPERNICUS_BASE_URL, cache, log);
 
 const tileOptions = { userAgent: config.TILE_USER_AGENT, log };
-const ortho = new XyzMapTileSource(BASEMAP_ORTHO, cache, tileOptions);
-const sentinel = new XyzMapTileSource(S2CLOUDLESS_2016, cache, tileOptions);
+// providers whose tiles expire (tile usage policies) use the configured lifetime; imagery stays forever
+const withTileLifetime = (provider: XyzProviderConfig): XyzProviderConfig =>
+    provider.cacheTtlMs === undefined ? provider : { ...provider, cacheTtlMs: daysToMs(config.MAP_TILE_CACHE_DAYS) };
+const ortho = new XyzMapTileSource(withTileLifetime(BASEMAP_ORTHO), cache, tileOptions);
+const sentinel = new XyzMapTileSource(withTileLifetime(S2CLOUDLESS_2016), cache, tileOptions);
 const aerial = [ortho, sentinel];
-const topo = new XyzMapTileSource(OPENTOPOMAP, cache, tileOptions);
-const osm = new XyzMapTileSource(OSM_STANDARD, cache, tileOptions);
+const topo = new XyzMapTileSource(withTileLifetime(OPENTOPOMAP), cache, tileOptions);
+const osm = new XyzMapTileSource(withTileLifetime(OSM_STANDARD), cache, tileOptions);
 const skiData = createSkiData(config, cache, limits, log);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
@@ -54,7 +57,7 @@ const app = await buildServer(
             new SharpWebpEncoder(),
             cache,
             limits,
-            { maxTextureSize: config.MAX_TEXTURE_SIZE }
+            { maxTextureSize: config.MAX_TEXTURE_SIZE, cacheTtlMs: daysToMs(config.TEXTURE_CACHE_DAYS) }
         ),
         searchSkiAreas: skiData.searchSkiAreas,
         getSkiArea: skiData.getSkiArea,
@@ -69,7 +72,11 @@ const app = await buildServer(
             },
             overpass,
             cache,
-            limits
+            limits,
+            {
+                elementsCacheTtlMs: daysToMs(config.OSM_ELEMENTS_CACHE_DAYS),
+                featuresCacheTtlMs: daysToMs(config.MAP_LAYER_CACHE_DAYS),
+            }
         ),
     },
     { fastify: { loggerInstance: new FastifyLogger(log) }, staticDir: config.STATIC_DIR }

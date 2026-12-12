@@ -9,6 +9,7 @@ import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeOsmElementSource, squareWay } from '~/fakes/fake-osm-element-source';
 
 const BBOX = BoundingBox.create(9.8, 47.2, 9.9, 47.3);
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const IDS_LAYER: MapLayerDefinition<string> = {
     id: 'ids',
@@ -114,6 +115,30 @@ describe('GetMapLayerUseCase', () => {
         await changed.execute('ids', BBOX);
 
         expect(source.calls).toHaveLength(1);
+    });
+
+    it('rebuilds expired features from the cached OSM elements', async () => {
+        const { source, cache, useCase } = setup();
+        await useCase.execute('ids', BBOX);
+
+        cache.nowMs += 15 * DAY_MS;
+        const result = await useCase.execute('ids', BBOX);
+
+        expect(result.features).toEqual(['way/1']);
+        expect(source.calls).toHaveLength(1);
+    });
+
+    it('queries OSM again once the cached elements are a year old', async () => {
+        const { source, cache, useCase } = setup();
+        await useCase.execute('ids', BBOX);
+
+        cache.nowMs += 364 * DAY_MS;
+        await useCase.execute('ids', BBOX);
+        expect(source.calls).toHaveLength(1);
+
+        cache.nowMs += 15 * DAY_MS;
+        await useCase.execute('ids', BBOX);
+        expect(source.calls).toHaveLength(2);
     });
 
     it('rejects regions over the limit before fetching', async () => {

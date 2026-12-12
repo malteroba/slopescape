@@ -54,7 +54,7 @@ Overpass is used only for layers OpenSkiData does not cover.
 |----------|-------|
 | Endpoint | `OVERPASS_URLS` (comma list, tried in order); default `https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter` |
 | Licence | ODbL 1.0 – attribution “© OpenStreetMap contributors” |
-| Usage policy | Max ~10 000 queries/day, ≤ 2 concurrent (policy); SlopeScape runs **one request at a time** over all endpoints (status checks included); send a descriptive `User-Agent`; cache results (NFR-CACHE-002); one query per map layer and box, each response cached on its own (`osm/<selectors hash>/<bbox>.json`) ([ADR-0016](adr/0016-one-overpass-query-per-layer.md)); concurrent requests share one query |
+| Usage policy | Max ~10 000 queries/day, ≤ 2 concurrent (policy); SlopeScape runs **one request at a time** over all endpoints (status checks included); send a descriptive `User-Agent`; cache results (NFR-CACHE-002); one query per map layer and box, each response cached on its own for 365 days (`osm/<selectors hash>/<bbox>.json`), layer features for 14 days ([ADR-0016](adr/0016-one-overpass-query-per-layer.md)); concurrent requests share one query |
 | Reliability | Frequently returns HTTP 502/504 "at capacity" (observed repeatedly during research); broken mirrors may answer 200 with an HTML error page. **Slot check:** before each query the endpoint's `/api/status` (path `…/interpreter` → `…/status`) is read; `N slots available now` (N ≥ 1) or `Rate limit: 0` → query; `Slot available after: …, in S seconds` → the endpoint pauses for min(S) + 1 s like after a 429 (mirror meanwhile); missing/unreadable status → query anyway. 502/503/504: retry the same endpoint after 2 s, 5 s, 15 s (± 50 % jitter), then the next mirror. Network error, non-JSON body or `runtime error` remark: next mirror at once. **429: the endpoint is not asked again for max(30 s, `Retry-After`)**; meanwhile the next mirror is used; if all endpoints pause, the query waits for the first one to resume (≤ 120 s in total, otherwise it fails). Other 4xx: fail without asking mirrors. All endpoints failed → `LayerUnavailableError` (HTTP 502) (NFR-RESIL-001). |
 
 **Tags of interest**
@@ -182,7 +182,7 @@ Notes:
 - Maps with baked-in hillshade (OpenTopoMap) look doubly shaded under 3D lighting; reduce
   light intensity or prefer maps without hillshade.
 - OpenSnowMap is an overlay, composited on top of any base layer.
-- OSM and OpenTopoMap tiles are cached for 30 days (`cacheTtlMs`), the other providers forever.
+- OSM and OpenTopoMap tiles are cached for 30 days (`MAP_TILE_CACHE_DAYS`), the other providers forever.
 
 ### B. Generated textures (no external tile provider)
 
@@ -202,7 +202,7 @@ Notes:
 3. Stitch and **reproject** Web Mercator → equirectangular bbox grid (bilinear on
    premultiplied alpha, pixel centres at `(i + 0.5) / size`).
 4. Composite overlays (e.g. `opensnowmap`) "source over"; missing overlay tiles stay transparent.
-5. Encode as WebP (sharp, quality 85), cache under `textures/…` (TTL 30 days) and serve via
+5. Encode as WebP (sharp, quality 85), cache under `textures/…` (`TEXTURE_CACHE_DAYS`, default 30) and serve via
    `GET /api/v1/texture`.
 
 Default region at z15 ≈ 9 × 14 tiles (~3.3 m/px at 47° N) → 2330 × 3608 px texture
