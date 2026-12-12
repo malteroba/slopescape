@@ -147,7 +147,7 @@ export interface CliffStyle {
     height: number;
     /** Random height deviation as a fraction of the mean, 0–1. */
     heightVariation: number;
-    /** Random brightness deviation per mask cell, 0–1; shows the mask grid as a checkerboard. */
+    /** Random brightness deviation per mask grid point, 0–1; blends between the points, shows the mask grid. */
     shadeVariation: number;
     color: HexColor;
 }

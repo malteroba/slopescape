@@ -20,6 +20,37 @@ export function signedArea(ring: readonly Point2[]): number {
 
 export type Rgb = readonly [number, number, number];
 
+/**
+ * Collects triangles over shared points into an indexed mesh: a point used by several triangles (with the same
+ * colour) is stored once. Flat shading needs no vertex normals, so sharing is only limited by the colours.
+ */
+export class IndexedSolidBuilder {
+    private readonly positions: number[] = [];
+    private readonly colors: number[] = [];
+    private readonly indices: number[] = [];
+
+    /** Adds a point and returns its index. */
+    vertex(position: readonly number[], rgb: Rgb): number {
+        this.positions.push(position[0]!, position[1]!, position[2]!);
+        this.colors.push(...rgb);
+        return this.positions.length / 3 - 1;
+    }
+
+    /** A triangle of points added before, counter-clockwise seen from outside. */
+    triangle(a: number, b: number, c: number): void {
+        this.indices.push(a, b, c);
+    }
+
+    build(): SolidMesh {
+        if (this.indices.length === 0) return { positions: new Float32Array(), colors: new Float32Array() };
+        return {
+            positions: Float32Array.from(this.positions),
+            colors: Float32Array.from(this.colors),
+            indices: Uint32Array.from(this.indices),
+        };
+    }
+}
+
 /** Collects flat-roofed prisms, cones and single triangles into one opaque mesh. */
 export class SolidBuilder {
     private readonly positions: number[] = [];

@@ -6,7 +6,7 @@ import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from './rendering-style';
 import { hexToRgb } from './ski-feature-style';
-import { type Rgb, SolidBuilder, signedArea } from './solid-builder';
+import { IndexedSolidBuilder, type Rgb, signedArea } from './solid-builder';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Mask value of the forest edge. */
@@ -49,7 +49,7 @@ export function buildForest(
             return { x, z };
         });
     const forests = landCover.flatMap((feature) => (feature.type === 'area' && feature.kind === 'forest' ? [feature] : []));
-    if (forests.length === 0) return new SolidBuilder().build();
+    if (forests.length === 0) return new IndexedSolidBuilder().build();
 
     const mask = new MaskGrid(model.bounds, style.forest.cellSize);
     const forest = mask.layer(0);
@@ -233,16 +233,30 @@ type Vertex = readonly [number, number, number];
 
 interface CellVertex {
     point: Vertex;
+    /** Index of the point in the mesh. */
+    id: number;
     /** On the forest edge (between grid points) rather than a grid point inside the forest. */
     edge: boolean;
+    /** Grid point index, or for an edge point the key of its grid edge (`edgeKey`). */
+    key: number;
 }
 
-/** Traces the mask with marching squares into canopy and edge walls. */
+/**
+ * Traces the mask with marching squares into canopy and edge walls, as an indexed mesh: every grid point and edge
+ * point is stored once and shared by the triangles of all cells around it. Brightness varies per point, so that
+ * neighbouring cells can share their corners; flat shading keeps the faceted look.
+ */
 class ForestBuilder {
-    private readonly builder = new SolidBuilder();
+    private readonly builder = new IndexedSolidBuilder();
     /** Float64 so that every cell sharing a grid point gets exactly the same height. */
     private readonly ground: Float64Array;
     private readonly canopy: Rgb;
+    private readonly wall: Rgb;
+    /** Mesh index of every canopy point, by grid point or edge key. */
+    private readonly canopyIds = new Map<number, number>();
+    private readonly edgeIds = new Map<number, number>();
+    /** Mesh indices of the top and bottom of the wall under every edge point. */
+    private readonly wallIds = new Map<number, readonly [number, number]>();
 
     constructor(
         private readonly mask: MaskGrid,
@@ -252,6 +266,7 @@ class ForestBuilder {
     ) {
         this.ground = new Float64Array(mask.nx * mask.nz).fill(NaN);
         this.canopy = hexToRgb(style.colors.canopy);
+        this.wall = scale(this.canopy, WALL_SHADE);
     }
 
     build(): SolidMesh {
@@ -271,8 +286,8 @@ class ForestBuilder {
         for (let k = 0; k < 4; k++) {
             const a = corners[k]!;
             const b = corners[(k + 1) % 4]!;
-            if (inside[k]) walk.push({ point: this.canopyPoint(a), edge: false });
-            if (inside[k] !== inside[(k + 1) % 4]) walk.push({ point: this.edgePoint(a, b), edge: true });
+            if (inside[k]) walk.push(this.canopyVertex(a));
+            if (inside[k] !== inside[(k + 1) % 4]) walk.push(this.edgeVertex(a, b));
         }
         const saddle = inside[0] === inside[2] && inside[1] === inside[3] && inside[0] !== inside[1];
         const centre = corners.reduce((sum, index) => sum + this.values[index]!, 0) / 4;
@@ -281,17 +296,15 @@ class ForestBuilder {
         if (saddle && centre < ISO) {
             polygons = walk[0]!.edge ? [walk.slice(0, 3), walk.slice(3)] : [[walk[5]!, walk[0]!, walk[1]!], walk.slice(2, 5)];
         }
-        const shade = 0.93 + 0.14 * hash(i, j, 1);
-        for (const polygon of polygons) this.addPolygon(polygon, shade);
+        for (const polygon of polygons) this.addPolygon(polygon);
     }
 
-    private addPolygon(polygon: readonly CellVertex[], shade: number): void {
-        const top = scale(this.canopy, shade);
+    private addPolygon(polygon: readonly CellVertex[]): void {
         const [first, ...rest] = polygon;
         for (let k = 0; k + 1 < rest.length; k++) {
-            let [b, c] = [rest[k]!.point, rest[k + 1]!.point];
-            if (signedArea([xz(first!.point), xz(b), xz(c)]) > 0) [b, c] = [c, b];
-            this.builder.addTriangle(first!.point, b, c, top);
+            let [b, c] = [rest[k]!, rest[k + 1]!];
+            if (signedArea([xz(first!.point), xz(b.point), xz(c.point)]) > 0) [b, c] = [c, b];
+            this.builder.triangle(first!.id, b.id, c.id);
         }
         const centroid = polygon.reduce((sum, v) => ({ x: sum.x + v.point[0] / polygon.length, z: sum.z + v.point[2] / polygon.length }), {
             x: 0,
@@ -299,43 +312,71 @@ class ForestBuilder {
         });
         polygon.forEach((a, k) => {
             const b = polygon[(k + 1) % polygon.length]!;
-            if (a.edge && b.edge) this.addEdge(a.point, b.point, centroid);
+            if (a.edge && b.edge) this.addEdge(a, b, centroid);
         });
     }
 
-    /** Wall under the canopy edge. */
-    private addEdge(a: Vertex, b: Vertex, centroid: Point2): void {
-        const dx = b[0] - a[0];
-        const dz = b[2] - a[2];
-        const mid = { x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2 };
+    /** Wall under the canopy edge; neighbouring walls share their top and bottom points. */
+    private addEdge(a: CellVertex, b: CellVertex, centroid: Point2): void {
+        const dx = b.point[0] - a.point[0];
+        const dz = b.point[2] - a.point[2];
+        const mid = { x: (a.point[0] + b.point[0]) / 2, z: (a.point[2] + b.point[2]) / 2 };
         // the wall a → b faces (-dz, dx); turn it away from the polygon
         if (-dz * (mid.x - centroid.x) + dx * (mid.z - centroid.z) < 0) [a, b] = [b, a];
-        const groundA = terrainHeightAt(this.model, a[0], a[2]) - FOUNDATION_M;
-        const groundB = terrainHeightAt(this.model, b[0], b[2]) - FOUNDATION_M;
-        const wall = scale(this.canopy, WALL_SHADE);
-        const aBottom = [a[0], groundA, a[2]];
-        const bBottom = [b[0], groundB, b[2]];
-        this.builder.addTriangle(aBottom, bBottom, b, wall);
-        this.builder.addTriangle(aBottom, b, a, wall);
+        const [aTop, aBottom] = this.wallPoints(a);
+        const [bTop, bBottom] = this.wallPoints(b);
+        this.builder.triangle(aBottom, bBottom, bTop);
+        this.builder.triangle(aBottom, bTop, aTop);
+    }
+
+    private wallPoints(edge: CellVertex): readonly [number, number] {
+        let ids = this.wallIds.get(edge.key);
+        if (!ids) {
+            const [x, y, z] = edge.point;
+            const bottom = terrainHeightAt(this.model, x, z) - FOUNDATION_M;
+            ids = [this.builder.vertex([x, y, z], this.wall), this.builder.vertex([x, bottom, z], this.wall)];
+            this.wallIds.set(edge.key, ids);
+        }
+        return ids;
     }
 
     /** Grid point inside the forest: canopy with random bumps. */
-    private canopyPoint(index: number): Vertex {
+    private canopyVertex(index: number): CellVertex {
         const i = index % this.mask.nx;
         const j = (index - i) / this.mask.nx;
         const { canopyHeight, heightVariation } = this.style;
         const top = this.groundAt(index) + canopyHeight * (1 + heightVariation * (2 * hash(i, j, 0) - 1));
-        return [this.mask.x(i), top, this.mask.z(j)];
+        const point: Vertex = [this.mask.x(i), top, this.mask.z(j)];
+        let id = this.canopyIds.get(index);
+        if (id === undefined) {
+            id = this.builder.vertex(point, scale(this.canopy, this.shade(index)));
+            this.canopyIds.set(index, id);
+        }
+        return { point, id, edge: false, key: index };
     }
 
     /** Edge crossing between two grid points; computed the same way from both neighbouring cells. */
-    private edgePoint(a: number, b: number): Vertex {
+    private edgeVertex(a: number, b: number): CellVertex {
         const [low, high] = a < b ? [a, b] : [b, a];
-        const t = (ISO - this.values[low]!) / (this.values[high]! - this.values[low]!);
         const nx = this.mask.nx;
+        // a grid edge runs east (high = low + 1) or south (high = low + nx) from its lower point
+        const key = low * 2 + (high - low === 1 ? 0 : 1);
+        const t = (ISO - this.values[low]!) / (this.values[high]! - this.values[low]!);
         const x = this.mask.x(low % nx) + t * (this.mask.x(high % nx) - this.mask.x(low % nx));
         const z = this.mask.z(Math.floor(low / nx)) + t * (this.mask.z(Math.floor(high / nx)) - this.mask.z(Math.floor(low / nx)));
-        return [x, terrainHeightAt(this.model, x, z) + EDGE_HEIGHT_FACTOR * this.style.canopyHeight, z];
+        const point: Vertex = [x, terrainHeightAt(this.model, x, z) + EDGE_HEIGHT_FACTOR * this.style.canopyHeight, z];
+        let id = this.edgeIds.get(key);
+        if (id === undefined) {
+            id = this.builder.vertex(point, scale(this.canopy, (this.shade(low) + this.shade(high)) / 2));
+            this.edgeIds.set(key, id);
+        }
+        return { point, id, edge: true, key };
+    }
+
+    /** Brightness of a grid point, 0.93–1.07. */
+    private shade(index: number): number {
+        const i = index % this.mask.nx;
+        return 0.93 + 0.14 * hash(i, (index - i) / this.mask.nx, 1);
     }
 
     private groundAt(index: number): number {

@@ -240,6 +240,13 @@ triangles with sRGB colours by category):
   `heightVariation` (hash jitter); edge points at ground + 0.7 × `canopyHeight`; walls from the
   edge down to 1 m below the ground, slightly darker. Saddles with a low centre are split.
 - Heights in true metres above the (exaggerated) terrain; deterministic output.
+- Indexed mesh (`SolidMesh.indices`, `IndexedSolidBuilder`): every grid point and edge point is
+  stored once and shared by all triangles around it; wall tops and bottoms are shared by
+  neighbouring walls. Brightness varies per grid point (0.93–1.07, edge points the mean of their
+  two grid points) instead of per cell, so that neighbouring cells can share corners; flat
+  shading still shows the facets. ≈ 21 % of the points of the unindexed mesh: 9–10 MB instead of
+  23–25 MB (35–38 MB with the former vertex normals) for Damüls-Mellau-Faschina and Ski Arlberg
+  (NFR-PERF-006).
 
 ## Single Trees (M5)
 
@@ -290,8 +297,9 @@ small objects (see "Small Objects"):
   as a union, blurred and traced with marching squares. Bends, rings and joints therefore need no
   special geometry and leave no gaps. Surface `height` true metres ± `heightVariation`
   per grid point, edge at 0.5 × `height`, walls 1 m into the ground (open bottom),
-  brightness 1 ± `shadeVariation` per cell (default 0: on the flat band per-cell brightness
-  shows the regular mask grid as a checkerboard), walls 0.8; colour `color`.
+  brightness 1 ± `shadeVariation` per grid point, blended between the points (default 0: on the
+  flat band it shows the regular mask grid), walls 0.8; colour `color`. Indexed mesh like the
+  forest canopy: every grid and edge point is stored once (≈ 28 % of the corners).
 
 ## Small Objects
 

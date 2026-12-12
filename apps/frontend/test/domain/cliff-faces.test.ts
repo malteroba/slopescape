@@ -35,12 +35,12 @@ const eastward = cliff([
 
 type Vec = [number, number, number];
 
+/** The points of every triangle, indexed or not. */
 function triangles(mesh: SolidMesh): Vec[][] {
+    const point = (index: number): Vec => Array.from(mesh.positions.slice(index * 3, index * 3 + 3)) as Vec;
+    const indices = mesh.indices ?? Uint32Array.from({ length: mesh.positions.length / 3 }, (_, k) => k);
     const result: Vec[][] = [];
-    for (let i = 0; i < mesh.positions.length; i += 9) {
-        const p = Array.from(mesh.positions.slice(i, i + 9));
-        result.push([p.slice(0, 3), p.slice(3, 6), p.slice(6, 9)] as Vec[]);
-    }
+    for (let k = 0; k < indices.length; k += 3) result.push([point(indices[k]!), point(indices[k + 1]!), point(indices[k + 2]!)]);
     return result;
 }
 
@@ -91,6 +91,14 @@ describe('buildCliffFaces (FR-FEAT-012)', () => {
             { lon: 10.101, lat: 47.3 },
         ]);
         expect(buildCliffFaces([outside], model, style).positions).toHaveLength(0);
+    });
+
+    it('stores every point once for all triangles around it', () => {
+        const model = buildTerrainModel(sloped, new HypsometricPalette());
+        const mesh = buildCliffFaces([eastward], model, style);
+
+        expect(mesh.indices).toBeDefined();
+        expect(mesh.positions.length / 3).toBeLessThan(0.35 * triangles(mesh).length * 3);
     });
 
     it('is closed along a straight cliff', () => {

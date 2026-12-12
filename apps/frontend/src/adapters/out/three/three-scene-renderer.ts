@@ -208,6 +208,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new BufferAttribute(solid.positions, 3));
         geometry.setAttribute('color', new BufferAttribute(toLinear(solid.colors, new Color()), 3));
+        if (solid.indices) geometry.setIndex(new BufferAttribute(solid.indices, 1));
         // flat shading takes the normal of each triangle in the shader; vertex normals would only cost memory
         return new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     }

@@ -40,12 +40,12 @@ const throughTheMiddle = [
 
 type Vec = [number, number, number];
 
+/** The points of every triangle, indexed or not. */
 function triangles(mesh: SolidMesh): Vec[][] {
+    const point = (index: number): Vec => Array.from(mesh.positions.slice(index * 3, index * 3 + 3)) as Vec;
+    const indices = mesh.indices ?? Uint32Array.from({ length: mesh.positions.length / 3 }, (_, k) => k);
     const result: Vec[][] = [];
-    for (let i = 0; i < mesh.positions.length; i += 9) {
-        const p = Array.from(mesh.positions.slice(i, i + 9));
-        result.push([p.slice(0, 3), p.slice(3, 6), p.slice(6, 9)] as Vec[]);
-    }
+    for (let k = 0; k < indices.length; k += 3) result.push([point(indices[k]!), point(indices[k + 1]!), point(indices[k + 2]!)]);
     return result;
 }
 
@@ -61,14 +61,12 @@ const coveredArea = (mesh: SolidMesh): number =>
         .map(normal)
         .reduce((sum, [, y]) => sum + Math.max(0, y) / 2, 0);
 
-function countColour(mesh: SolidMesh, color: number): number {
-    const [r, g, b] = hexToRgb(color);
-    let count = 0;
-    for (let i = 0; i < mesh.colors.length; i += 9) {
-        const c = mesh.colors;
-        if (Math.abs(c[i]! - r) < 1e-4 && Math.abs(c[i + 1]! - g) < 1e-4 && Math.abs(c[i + 2]! - b) < 1e-4) count++;
-    }
-    return count;
+/** Brightness of every point relative to `color` (green channel). */
+function shades(mesh: SolidMesh, color: number): number[] {
+    const [, g] = hexToRgb(color);
+    const result: number[] = [];
+    for (let i = 1; i < mesh.colors.length; i += 3) result.push(mesh.colors[i]! / g);
+    return result;
 }
 
 describe('buildForest', () => {
@@ -111,7 +109,19 @@ describe('buildForest', () => {
         const walls = triangles(mesh).filter((t) => Math.abs(normal(t)[1]) < 1e-6);
 
         expect(walls.length).toBeGreaterThan(0);
-        expect(countColour(mesh, style.forest.colors.canopy)).toBeGreaterThan(0);
+        const brightness = shades(mesh, style.forest.colors.canopy);
+        // canopy 0.93–1.07, walls 0.8
+        expect(brightness.every((shade) => (shade > 0.92 && shade < 1.08) || Math.abs(shade - 0.8) < 1e-4)).toBe(true);
+        expect(brightness.some((shade) => Math.abs(shade - 0.8) < 1e-4)).toBe(true);
+    });
+
+    it('stores every point once for all triangles around it', () => {
+        const mesh = buildForest([forest], noClearings, model, style);
+        const corners = triangles(mesh).length * 3;
+
+        expect(mesh.indices).toBeDefined();
+        // canopy points are shared by up to six triangles, wall points by up to three
+        expect(mesh.positions.length / 3).toBeLessThan(0.3 * corners);
     });
 
     it('has no holes: every edge above the wall bottoms is shared by a triangle in the opposite direction', () => {
