@@ -1,11 +1,12 @@
+import type { RegionData } from '@/application/services/region-data';
 import type { BBox } from '@/domain/geo';
 import type { TerrainModel } from '@/domain/terrain-model';
 import { DEFAULT_TEXTURE_MODE, type TextureMode } from '@/domain/texture-mode';
 
 export interface CurrentTerrain {
     bbox: BBox;
-    /** Set when the terrain was opened as a ski area. */
-    skiAreaId?: string;
+    /** The region's data, shared by layers, surface painter and later features. */
+    data: RegionData;
     model: TerrainModel;
     attribution: string;
 }

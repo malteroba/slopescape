@@ -1,12 +1,10 @@
 import type { MapLayerDto } from '@slopescape/contracts';
-import { type FetchFn, LastRequestCache, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
 import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-barrier-repository';
 import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
 import type { BBox } from '@/domain/geo';
 
 export class HttpAvalancheBarrierRepository implements AvalancheBarrierRepository {
-    private readonly cache = new LastRequestCache<AvalancheBarriers>();
-
     constructor(
         private readonly baseUrl: string,
         private readonly fetchFn: FetchFn = (input, init) => fetch(input, init)
@@ -14,7 +12,7 @@ export class HttpAvalancheBarrierRepository implements AvalancheBarrierRepositor
 
     load(bbox: BBox): Promise<AvalancheBarriers> {
         const key = bboxParam(bbox);
-        return this.cache.get(key, () => this.fetch(key));
+        return this.fetch(key);
     }
 
     private async fetch(bboxKey: string): Promise<AvalancheBarriers> {

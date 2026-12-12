@@ -1,12 +1,10 @@
 import type { MapLayerDto } from '@slopescape/contracts';
-import { type FetchFn, LastRequestCache, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
 import type { CliffRepository } from '@/application/ports/cliff-repository';
 import type { Cliffs } from '@/domain/cliff';
 import type { BBox } from '@/domain/geo';
 
 export class HttpCliffRepository implements CliffRepository {
-    private readonly cache = new LastRequestCache<Cliffs>();
-
     constructor(
         private readonly baseUrl: string,
         private readonly fetchFn: FetchFn = (input, init) => fetch(input, init)
@@ -14,7 +12,7 @@ export class HttpCliffRepository implements CliffRepository {
 
     load(bbox: BBox): Promise<Cliffs> {
         const key = bboxParam(bbox);
-        return this.cache.get(key, () => this.fetch(key));
+        return this.fetch(key);
     }
 
     private async fetch(bboxKey: string): Promise<Cliffs> {

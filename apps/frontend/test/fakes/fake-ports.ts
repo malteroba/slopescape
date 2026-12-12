@@ -4,6 +4,7 @@ import type { BuildingRepository } from '@/application/ports/building-repository
 import type { CliffRepository } from '@/application/ports/cliff-repository';
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
+import type { LayerBuildOptions, LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
@@ -12,12 +13,15 @@ import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
 import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { ViewStore } from '@/application/ports/view-store';
+import { RegionData, type RegionDataSources } from '@/application/services/region-data';
 import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
 import type { Buildings } from '@/domain/building';
 import type { Cliffs } from '@/domain/cliff';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
 import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
+import type { LayerBuild } from '@/domain/layer-build';
 import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiAreaFeatures } from '@/domain/ski-feature';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { RemoteTextureStyle } from '@/domain/texture-mode';
@@ -176,13 +180,28 @@ export class FakeLandCoverRasterizer implements LandCoverRasterizer {
     }
 }
 
-/** Map layer with a fixed outcome; records requests and the models it was built on. */
+/** Fake data sources of a region; each can be replaced. */
+export function fakeRegionSources(overrides: Partial<RegionDataSources> = {}): RegionDataSources {
+    return {
+        landCover: new FakeLandCoverRepository(),
+        skiFeatures: new FakeSkiFeatureRepository(),
+        buildings: new FakeBuildingRepository(),
+        cliffs: new FakeCliffRepository(),
+        trees: new FakeTreeRepository(),
+        avalancheBarriers: new FakeAvalancheBarrierRepository(),
+        ...overrides,
+    };
+}
+
+export const fakeRegionData = (request: RegionRequest, overrides: Partial<RegionDataSources> = {}): RegionData =>
+    new RegionData(request, fakeRegionSources(overrides));
+
+/** Map layer with a fixed outcome; records the requests of the region data it was given. */
 export class FakeMapLayer implements MapLayer {
     readonly requests: RegionRequest[] = [];
-    readonly builtOn: TerrainModel[] = [];
     /** `undefined`: the layer has nothing for any region. */
     outcome: Promise<string> | undefined;
-    readonly geometry = layerGeometry({});
+    readonly build: LayerBuild = { kind: 'trees', trees: [], style: { trees: DEFAULT_RENDERING_STYLE.trees } };
 
     constructor(
         readonly id: string,
@@ -192,15 +211,22 @@ export class FakeMapLayer implements MapLayer {
         this.outcome = Promise.resolve(attribution);
     }
 
-    load(request: RegionRequest): Promise<LoadedLayer> | undefined {
-        this.requests.push(request);
-        return this.outcome?.then((attribution) => ({
-            attribution,
-            build: (model) => {
-                this.builtOn.push(model);
-                return this.geometry;
-            },
-        }));
+    load(data: RegionData): Promise<LoadedLayer> | undefined {
+        this.requests.push(data.request);
+        return this.outcome?.then((attribution) => ({ attribution, build: this.build }));
+    }
+}
+
+/** Builds nothing; records the builds with their terrain and can fail or wait. */
+export class FakeLayerGeometryBuilder implements LayerGeometryBuilder {
+    readonly builds: { build: LayerBuild; model: TerrainModel; signal: AbortSignal | undefined }[] = [];
+    readonly geometry = layerGeometry({});
+    failWith: Error | undefined;
+
+    async build(build: LayerBuild, model: TerrainModel, options: LayerBuildOptions = {}): Promise<LayerGeometry> {
+        this.builds.push({ build, model, signal: options.signal });
+        if (this.failWith) throw this.failWith;
+        return this.geometry;
     }
 }
 

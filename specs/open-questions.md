@@ -28,13 +28,12 @@ cache is filled from Geofabrik extracts (Austria first) on a developer machine a
 Open: which further extracts (Alps 2.2 GB, other countries), and whether the import should also build
 the layer features (`layers/`) of the catalog's ski areas.
 
-## Q7 Shared region data [before M6]
-Layers and the surface painter load their data themselves; that they share requests (land cover, ski
-features, buildings) relies on the HTTP adapters' `LastRequestCache`, which keeps only the last request.
-M6 adds more consumers of the same data (markers, ski-area info, search within the ski area). Proposal: the
-`RegionLoader` creates a `RegionData` per selection that loads each resource once, lazily, and hands it to
-layers, painter and the M6 features (ADR). Open: lifetime (selection vs. texture-mode switch), whether the
-adapter caches can then go.
+## Q7 ~~Shared region data~~ → resolved (R20)
+
+## Q8 Level of detail [after measuring]
+Which layers get LOD, tile size of the local frame, detail levels per builder, and whether the
+renderer uses `THREE.LOD` or swaps tile geometry at rest (see ADR-0021, "Level of Detail"). Measure
+first: frame time and GPU memory (`renderer.info`) on a phone for Damüls-Mellau-Faschina and Ski Arlberg.
 
 ## Resolved
 
@@ -59,3 +58,4 @@ adapter caches can then go.
 | R17 | Code licence? | MIT (`LICENSE`). Data keeps its own licences (ODbL, Copernicus). |
 | R18 | Project name? | **SlopeScape** (working title “SkiMap” collides with the data source Skimap.org). GitHub, npm, `.com`/`.de` were free on 2026-12-11. |
 | R19 | Tree rendering fidelity (Q5)? | No single trees: forests are one closed low-poly canopy mesh; edge trees were tried and dropped (ADR-0013). |
+| R20 | Shared region data (Q7)? | `RegionData` per selection, layers return serialisable `LayerBuild`s, geometry built in a Web Worker (ADR-0021). |

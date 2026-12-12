@@ -153,13 +153,18 @@ Everything drawn on the terrain besides the texture is a **map layer**
 (`application/ports/map-layer.ts`):
 
 ```ts
-interface MapLayer { id: string; title: string; load(request: RegionRequest): Promise<LoadedLayer> | undefined }
-interface LoadedLayer { attribution: string; build(model: TerrainModel): LayerGeometry }
+interface MapLayer { id: string; title: string; load(data: RegionData): Promise<LoadedLayer> | undefined }
+interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
 interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solids: SolidMesh[] }
 ```
 
-- `RegionLoader` starts all layers together with the terrain, builds each layer's geometry once
-  the terrain model exists and passes it to `SceneRenderer.showLayer(id, geometry)`. `undefined`
+- `RegionLoader` creates one `RegionData` per selection and starts all layers with it, together
+  with the terrain. Once the terrain model exists, the `LayerGeometryBuilder` port turns each
+  `LayerBuild` into geometry (`buildLayerGeometry`, domain) – in a Web Worker
+  (`WorkerLayerGeometryBuilder`, one job at a time, terrain posted once per model, buffers
+  transferred) or, without `Worker`, on the main thread – and the loader passes it to
+  `SceneRenderer.showLayer(id, geometry)` ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
+  Builds of a superseded selection are aborted (ticket signal). `undefined`
   means "nothing for this region" (e.g. lifts and runs without a ski area). A failing layer only
   reports `<title> unavailable: …`; the terrain and other layers stay. Results of superseded
   selections are dropped.
@@ -168,9 +173,9 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solid
   flat shading). Each layer's objects are replaced/disposed as a group.
 - Registered in `main.ts`: `SkiFeatureLayer` (`ski-features`: pistes and lifts),
   `BuildingLayer` (`buildings`), `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer`
-  (`trees`) and `AvalancheBarrierLayer` (`avalanche-barriers`). Repositories are shared: the HTTP
-  adapters memoise the last request (`LastRequestCache`), so land cover, ski features and
-  buildings are fetched once per region although the texture and several layers use them.
+  (`trees`) and `AvalancheBarrierLayer` (`avalanche-barriers`). Data is shared through
+  `RegionData`: land cover, ski features and buildings are fetched once per selection although
+  the texture and several layers use them; the HTTP adapters do not cache.
 - **Solids must be closed meshes.** They are rendered single-sided (`FrontSide`) with flat
   shading, so every missing, flipped or vertical sliver triangle shows as a hole. Triangles are
   counter-clockwise seen from outside (`SolidBuilder.addTriangle`); points shared by neighbouring
@@ -181,7 +186,8 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solid
 
 **Adding a layer:** backend – a `MapLayerDefinition` (Overpass selectors + `toFeatures`), a DTO in
 `contracts/map-layers.ts` (`MapLayerFeatureDtos`, `MAP_LAYER_IDS`) and a `TO_DTO` entry in the
-route; frontend – a repository adapter, a domain builder returning `LayerGeometry` parts, a style
+route; frontend – a repository adapter (added to `RegionDataSources` and `RegionData`), a domain
+builder returning `LayerGeometry` parts with a `LayerBuild` kind in `buildLayerGeometry`, a style
 section in `rendering-style.json` and a `MapLayer` registered in `main.ts`.
 
 ## Buildings (M4)

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { BuildingLayer } from '@/application/layers/building-layer';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { buildLayerGeometry } from '@/domain/layer-build';
 import { buildTerrainModel } from '@/domain/terrain-model';
-import { FakeBuildingRepository } from '~/fakes/fake-ports';
+import { FakeBuildingRepository, fakeRegionData } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const grid: ElevationGrid = {
@@ -24,8 +25,8 @@ describe('BuildingLayer', () => {
             buildings: [{ id: 'node/1', category: 'lift-station', shape: { type: 'point', position: { lon: 9.885, lat: 47.3 } } }],
         };
 
-        const loaded = await new BuildingLayer(repository).load({ bbox, skiAreaId: 'x' });
-        const geometry = loaded.build(model);
+        const loaded = await new BuildingLayer().load(fakeRegionData({ bbox, skiAreaId: 'x' }, { buildings: repository }));
+        const geometry = buildLayerGeometry(loaded.build, model);
 
         expect(repository.requests).toEqual([bbox]);
         expect(loaded.attribution).toBe('© OpenStreetMap contributors');
@@ -38,7 +39,7 @@ describe('BuildingLayer', () => {
     it('also loads buildings for regions without a ski area', async () => {
         const repository = new FakeBuildingRepository();
 
-        await new BuildingLayer(repository).load({ bbox });
+        await new BuildingLayer().load(fakeRegionData({ bbox }, { buildings: repository }));
 
         expect(repository.requests).toEqual([bbox]);
     });

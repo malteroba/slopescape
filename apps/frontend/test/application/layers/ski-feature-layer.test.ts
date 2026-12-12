@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { buildLayerGeometry } from '@/domain/layer-build';
 import { buildTerrainModel } from '@/domain/terrain-model';
-import { FakeSkiFeatureRepository } from '~/fakes/fake-ports';
+import { FakeSkiFeatureRepository, fakeRegionData } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const grid: ElevationGrid = {
@@ -48,8 +49,10 @@ describe('SkiFeatureLayer', () => {
             ],
         };
 
-        const loaded = await new SkiFeatureLayer(repository).load({ bbox, skiAreaId: 'osm-relation-1' })!;
-        const { lines, surfaces, solids } = loaded.build(model);
+        const loaded = await new SkiFeatureLayer().load(
+            fakeRegionData({ bbox, skiAreaId: 'osm-relation-1' }, { skiFeatures: repository })
+        )!;
+        const { lines, surfaces, solids } = buildLayerGeometry(loaded.build, model);
 
         expect(repository.requests).toEqual(['osm-relation-1']);
         expect(loaded.attribution).toBe('ski data');
@@ -62,7 +65,7 @@ describe('SkiFeatureLayer', () => {
     it('has nothing to show for regions without a ski area', () => {
         const repository = new FakeSkiFeatureRepository();
 
-        expect(new SkiFeatureLayer(repository).load({ bbox })).toBeUndefined();
+        expect(new SkiFeatureLayer().load(fakeRegionData({ bbox }, { skiFeatures: repository }))).toBeUndefined();
         expect(repository.requests).toEqual([]);
     });
 });

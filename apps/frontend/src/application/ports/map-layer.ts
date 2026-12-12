@@ -1,6 +1,6 @@
+import type { RegionData } from '@/application/services/region-data';
 import type { BBox } from '@/domain/geo';
-import type { LayerGeometry } from '@/domain/layer-geometry';
-import type { TerrainModel } from '@/domain/terrain-model';
+import type { LayerBuild } from '@/domain/layer-build';
 
 /** The region being shown; `skiAreaId` is set when it was opened as a ski area. */
 export interface RegionRequest {
@@ -8,10 +8,10 @@ export interface RegionRequest {
     skiAreaId?: string;
 }
 
-/** Data of one layer for one region, ready to be placed on the terrain. */
+/** Data of one layer for one region, ready to be placed on the terrain by a `LayerGeometryBuilder`. */
 export interface LoadedLayer {
     attribution: string;
-    build(model: TerrainModel): LayerGeometry;
+    build: LayerBuild;
 }
 
 /**
@@ -24,6 +24,6 @@ export interface MapLayer {
     readonly id: string;
     /** Shown in error messages, e.g. "Buildings unavailable: …". */
     readonly title: string;
-    /** Starts loading the layer's data, or returns `undefined` if the layer has nothing for this kind of region. */
-    load(request: RegionRequest): Promise<LoadedLayer> | undefined;
+    /** Takes the layer's data from the region, or returns `undefined` if the layer has nothing for this kind of region. */
+    load(data: RegionData): Promise<LoadedLayer> | undefined;
 }

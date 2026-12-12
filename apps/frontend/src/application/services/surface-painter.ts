@@ -1,10 +1,8 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
-import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { StatusView } from '@/application/ports/status-view';
 import type { TextureRepository } from '@/application/ports/texture-repository';
-import type { ForestClearingsLoader } from '@/application/services/forest-clearings-loader';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
 import { type ForestAisleStyle, forestAisles } from '@/domain/forest-aisles';
 import { type LandCoverStyle, landCoverDrawing, landCoverProjection } from '@/domain/land-cover';
@@ -14,9 +12,6 @@ import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/texture-mode'
 
 export interface SurfacePainterDependencies {
     textures: TextureRepository;
-    landCover: LandCoverRepository;
-    /** Lifts, runs and buildings cut aisles into the forests of the land-cover texture. */
-    forestClearings: Pick<ForestClearingsLoader, 'load'>;
     rasterizer: LandCoverRasterizer;
     renderer: SceneRenderer;
     status: StatusView;
@@ -99,11 +94,8 @@ export class SurfacePainter {
      * Draws the OSM land cover of the region in the browser (FR-FEAT-009), with the same aisles in the forests as
      * the forest canopy.
      */
-    private async landCoverImage({ bbox, skiAreaId }: CurrentTerrain): Promise<SurfaceImage> {
-        const [landCover, clearings] = await Promise.all([
-            this.deps.landCover.load(bbox),
-            this.deps.forestClearings.load({ bbox, ...(skiAreaId !== undefined && { skiAreaId }) }),
-        ]);
+    private async landCoverImage({ bbox, data }: CurrentTerrain): Promise<SurfaceImage> {
+        const [landCover, clearings] = await Promise.all([data.landCover(), data.forestClearings()]);
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
         const aisles = forestAisles(clearings, landCoverProjection(bbox), this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE);
         const drawing = landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles);

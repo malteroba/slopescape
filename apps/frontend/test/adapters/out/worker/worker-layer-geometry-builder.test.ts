@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import {
+    LayerWorkerHandler,
+    type LayerWorkerRequest,
+    type LayerWorkerResponse,
+    geometryTransferables,
+} from '@/adapters/out/worker/layer-geometry-protocol';
+import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
+import { type LayerWorkerEndpoint, WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
+import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import { rampGrid } from '~/fakes/fake-ports';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
+const build: LayerBuild = {
+    kind: 'avalanche-barriers',
+    barriers: [
+        {
+            id: 'way/1',
+            line: [
+                { lon: 9.86, lat: 47.3 },
+                { lon: 9.9, lat: 47.31 },
+            ],
+        },
+    ],
+    style,
+};
+
+/** Runs the worker handler behind cloned messages; answers only when `reply` is called. */
+class FakeWorker implements LayerWorkerEndpoint {
+    readonly posted: LayerWorkerRequest[] = [];
+    private readonly handler = new LayerWorkerHandler();
+    onmessage: ((event: MessageEvent<LayerWorkerResponse>) => void) | null = null;
+    onerror: ((event: ErrorEvent) => void) | null = null;
+    private readonly pending: LayerWorkerResponse[] = [];
+
+    postMessage(message: LayerWorkerRequest): void {
+        this.posted.push(message);
+        const response = this.handler.handle(structuredClone(message));
+        if (response) this.pending.push(response);
+    }
+
+    /** Delivers the oldest pending response. */
+    reply(): void {
+        const response = this.pending.shift();
+        if (response) this.onmessage?.({ data: response } as MessageEvent<LayerWorkerResponse>);
+    }
+}
+
+describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
+    it('posts the terrain once and builds the layers on it one at a time', async () => {
+        const worker = new FakeWorker();
+        const builder = new WorkerLayerGeometryBuilder(worker);
+
+        const first = builder.build(build, model);
+        const second = builder.build(build, model);
+        expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'build']);
+        worker.reply();
+        await expect(first).resolves.toEqual(buildLayerGeometry(build, model));
+        expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'build', 'build']);
+        worker.reply();
+        await expect(second).resolves.toEqual(buildLayerGeometry(build, model));
+    });
+
+    it('posts a new terrain when the model changes', async () => {
+        const worker = new FakeWorker();
+        const builder = new WorkerLayerGeometryBuilder(worker);
+        const other = buildTerrainModel(rampGrid(bbox, 4, 4), new HypsometricPalette());
+
+        const first = builder.build(build, model);
+        worker.reply();
+        await first;
+        const second = builder.build(build, other);
+        worker.reply();
+        await second;
+
+        expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'build', 'terrain', 'build']);
+    });
+
+    it('drops jobs aborted while waiting without sending them', async () => {
+        const worker = new FakeWorker();
+        const builder = new WorkerLayerGeometryBuilder(worker);
+        const controller = new AbortController();
+
+        const running = builder.build(build, model);
+        const waiting = builder.build(build, model, { signal: controller.signal });
+        controller.abort(new Error('superseded'));
+        worker.reply();
+        await running;
+
+        await expect(waiting).rejects.toThrow('superseded');
+        expect(worker.posted.filter(({ type }) => type === 'build')).toHaveLength(1);
+    });
+
+    it('rejects with the error of a failed build', async () => {
+        const worker = new FakeWorker();
+        const builder = new WorkerLayerGeometryBuilder(worker);
+        const broken = { ...build, barriers: null } as unknown as LayerBuild;
+
+        const result = builder.build(broken, model);
+        worker.reply();
+
+        await expect(result).rejects.toThrow();
+    });
+});
+
+describe('LayerWorkerHandler', () => {
+    it('refuses builds on a terrain it does not have', () => {
+        const response = new LayerWorkerHandler().handle({ type: 'build', jobId: 1, terrainId: 7, build });
+
+        expect(response).toEqual({ type: 'failed', jobId: 1, message: 'Terrain of the layer is not loaded' });
+    });
+
+    it('lists every geometry buffer once for transfer', () => {
+        const geometry = buildLayerGeometry(build, model);
+
+        const buffers = geometryTransferables(geometry);
+
+        expect(buffers).toContain(geometry.solids[0]!.positions.buffer);
+        expect(buffers).toContain(geometry.solids[0]!.colors.buffer);
+        expect(new Set(buffers).size).toBe(buffers.length);
+    });
+});
+
+describe('SameThreadLayerGeometryBuilder', () => {
+    it('builds directly and honours an aborted signal', async () => {
+        const builder = new SameThreadLayerGeometryBuilder();
+
+        await expect(builder.build(build, model)).resolves.toEqual(buildLayerGeometry(build, model));
+        await expect(builder.build(build, model, { signal: AbortSignal.abort(new Error('stale')) })).rejects.toThrow('stale');
+    });
+});

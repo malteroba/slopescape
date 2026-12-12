@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { RockLayer } from '@/application/layers/rock-layer';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { buildLayerGeometry } from '@/domain/layer-build';
 import { buildTerrainModel } from '@/domain/terrain-model';
-import { FakeCliffRepository, FakeLandCoverRepository } from '~/fakes/fake-ports';
+import { FakeCliffRepository, FakeLandCoverRepository, fakeRegionData } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const grid: ElevationGrid = {
@@ -56,8 +57,8 @@ describe('RockLayer (FR-FEAT-012)', () => {
     it('builds boulders and cliff faces of the region as solids', async () => {
         const { landCover, cliffs } = repositories();
 
-        const loaded = await new RockLayer(landCover, cliffs).load({ bbox, skiAreaId: 'x' });
-        const geometry = loaded.build(model);
+        const loaded = await new RockLayer().load(fakeRegionData({ bbox, skiAreaId: 'x' }, { landCover, cliffs }));
+        const geometry = buildLayerGeometry(loaded.build, model);
 
         expect(landCover.requests).toEqual([bbox]);
         expect(cliffs.requests).toEqual([bbox]);
@@ -72,7 +73,10 @@ describe('RockLayer (FR-FEAT-012)', () => {
         const { landCover, cliffs } = repositories();
         cliffs.failWith = new Error('down');
 
-        const geometry = (await new RockLayer(landCover, cliffs).load({ bbox, skiAreaId: 'x' })).build(model);
+        const geometry = buildLayerGeometry(
+            (await new RockLayer().load(fakeRegionData({ bbox, skiAreaId: 'x' }, { landCover, cliffs }))).build,
+            model
+        );
 
         expect(geometry.solids[0]!.positions.length).toBeGreaterThan(0);
         expect(geometry.solids[1]!.positions).toHaveLength(0);
@@ -82,6 +86,6 @@ describe('RockLayer (FR-FEAT-012)', () => {
         const { landCover, cliffs } = repositories();
         landCover.failWith = new Error('down');
 
-        await expect(new RockLayer(landCover, cliffs).load({ bbox, skiAreaId: 'x' })).rejects.toThrow('down');
+        await expect(new RockLayer().load(fakeRegionData({ bbox, skiAreaId: 'x' }, { landCover, cliffs }))).rejects.toThrow('down');
     });
 });

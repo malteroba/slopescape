@@ -17,13 +17,15 @@ import { HttpTextureRepository } from '@/adapters/out/http/http-texture-reposito
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
+import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
+import { WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
 import { AvalancheBarrierLayer } from '@/application/layers/avalanche-barrier-layer';
 import { BuildingLayer } from '@/application/layers/building-layer';
 import { ForestLayer } from '@/application/layers/forest-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
 import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
-import { ForestClearingsLoader } from '@/application/services/forest-clearings-loader';
+import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
@@ -50,6 +52,13 @@ function browserStorage(): Storage | undefined {
     }
 }
 
+/** Builds layer geometry in a worker, so the page stays responsive (ADR-0021). */
+function layerGeometryBuilder(): LayerGeometryBuilder {
+    if (typeof Worker === 'undefined') return new SameThreadLayerGeometryBuilder();
+    const worker = new Worker(new URL('./adapters/out/worker/layer-geometry-worker.ts', import.meta.url), { type: 'module' });
+    return new WorkerLayerGeometryBuilder(worker);
+}
+
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '';
 const style: RenderingStyle = await new HttpRenderingStyleRepository(`${import.meta.env.BASE_URL}rendering-style.json`)
     .load()
@@ -65,16 +74,9 @@ const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));
 const status = new DomStatusView(byId('status'));
 const attributions = new DomAttributionView(byId('attribution'));
-// shared, so that texture and layers needing the same data make one request
-const landCover = new HttpLandCoverRepository(apiBaseUrl);
-const skiFeatures = new HttpSkiFeatureRepository(apiBaseUrl);
-const buildings = new HttpBuildingRepository(apiBaseUrl);
-const forestClearings = new ForestClearingsLoader(skiFeatures, buildings);
 const painter = new SurfacePainter(
     {
         textures: new HttpTextureRepository(apiBaseUrl),
-        landCover,
-        forestClearings,
         rasterizer: new CanvasLandCoverRasterizer(),
         renderer,
         status,
@@ -98,14 +100,24 @@ const loader = new RegionLoader(
         state,
         painter,
         views,
+        // loaded once per selection and shared by the layers and the surface painter (RegionData, ADR-0021)
+        sources: {
+            landCover: new HttpLandCoverRepository(apiBaseUrl),
+            skiFeatures: new HttpSkiFeatureRepository(apiBaseUrl),
+            buildings: new HttpBuildingRepository(apiBaseUrl),
+            cliffs: new HttpCliffRepository(apiBaseUrl),
+            trees: new HttpTreeRepository(apiBaseUrl),
+            avalancheBarriers: new HttpAvalancheBarrierRepository(apiBaseUrl),
+        },
+        geometry: layerGeometryBuilder(),
         // add further map layers here; they are drawn in this order
         layers: [
-            new SkiFeatureLayer(skiFeatures, style),
-            new BuildingLayer(buildings, style),
-            new ForestLayer(landCover, forestClearings, style),
-            new RockLayer(landCover, new HttpCliffRepository(apiBaseUrl), style),
-            new TreeLayer(new HttpTreeRepository(apiBaseUrl), style),
-            new AvalancheBarrierLayer(new HttpAvalancheBarrierRepository(apiBaseUrl), style),
+            new SkiFeatureLayer(style),
+            new BuildingLayer(style),
+            new ForestLayer(style),
+            new RockLayer(style),
+            new TreeLayer(style),
+            new AvalancheBarrierLayer(style),
         ],
     },
     { maxGridSize: 512, verticalExaggeration: style.terrain.verticalExaggeration }

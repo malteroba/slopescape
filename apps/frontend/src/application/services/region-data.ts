@@ -1,0 +1,93 @@
+import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-barrier-repository';
+import type { BuildingRepository } from '@/application/ports/building-repository';
+import type { CliffRepository } from '@/application/ports/cliff-repository';
+import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
+import type { RegionRequest } from '@/application/ports/map-layer';
+import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
+import type { TreeRepository } from '@/application/ports/tree-repository';
+import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
+import type { Buildings } from '@/domain/building';
+import type { Cliffs } from '@/domain/cliff';
+import type { ForestClearings } from '@/domain/forest-aisles';
+import type { LandCover } from '@/domain/land-cover';
+import type { SkiAreaFeatures } from '@/domain/ski-feature';
+import type { Trees } from '@/domain/tree';
+
+/** Where `RegionData` loads from. */
+export interface RegionDataSources {
+    landCover: LandCoverRepository;
+    skiFeatures: SkiFeatureRepository;
+    buildings: BuildingRepository;
+    cliffs: CliffRepository;
+    trees: TreeRepository;
+    avalancheBarriers: AvalancheBarrierRepository;
+}
+
+/**
+ * The data of one region selection, shared by its map layers, the surface painter and later features (ADR-0021).
+ * Every resource is loaded at most once, on first use; a failed load stays failed for this selection.
+ */
+export class RegionData {
+    private readonly loads = new Map<string, Promise<unknown>>();
+
+    constructor(
+        readonly request: RegionRequest,
+        private readonly sources: RegionDataSources
+    ) {}
+
+    landCover(): Promise<LandCover> {
+        return this.once('landCover', () => this.sources.landCover.load(this.request.bbox));
+    }
+
+    /** Lifts and runs; `undefined` for regions that were not opened as a ski area. */
+    skiFeatures(): Promise<SkiAreaFeatures> | undefined {
+        const { skiAreaId } = this.request;
+        if (skiAreaId === undefined) return undefined;
+        return this.once('skiFeatures', () => this.sources.skiFeatures.load(skiAreaId));
+    }
+
+    buildings(): Promise<Buildings> {
+        return this.once('buildings', () => this.sources.buildings.load(this.request.bbox));
+    }
+
+    cliffs(): Promise<Cliffs> {
+        return this.once('cliffs', () => this.sources.cliffs.load(this.request.bbox));
+    }
+
+    trees(): Promise<Trees> {
+        return this.once('trees', () => this.sources.trees.load(this.request.bbox));
+    }
+
+    avalancheBarriers(): Promise<AvalancheBarriers> {
+        return this.once('avalancheBarriers', () => this.sources.avalancheBarriers.load(this.request.bbox));
+    }
+
+    /**
+     * What cuts aisles into the forests: the ski area's lifts and runs and the buildings. Never fails: a part that
+     * is missing or failed to load is empty, and the forests stay uncut there.
+     */
+    forestClearings(): Promise<ForestClearings> {
+        return this.once('forestClearings', async () => {
+            const [skiFeatures, buildings] = await Promise.all([
+                this.skiFeatures()?.then(
+                    ({ features }) => features,
+                    () => []
+                ) ?? [],
+                this.buildings().then(
+                    (result) => result.buildings,
+                    () => []
+                ),
+            ]);
+            return { skiFeatures, buildings };
+        });
+    }
+
+    private once<T>(key: string, load: () => Promise<T>): Promise<T> {
+        let loading = this.loads.get(key) as Promise<T> | undefined;
+        if (!loading) {
+            loading = load();
+            this.loads.set(key, loading);
+        }
+        return loading;
+    }
+}

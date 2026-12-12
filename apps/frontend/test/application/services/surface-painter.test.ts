@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ForestClearingsLoader } from '@/application/services/forest-clearings-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
@@ -15,6 +14,7 @@ import {
     FakeSkiFeatureRepository,
     FakeStatusView,
     FakeTextureRepository,
+    fakeRegionData,
     fakeTexture,
     rampGrid,
 } from '~/fakes/fake-ports';
@@ -37,24 +37,23 @@ interface Setup {
 function setup(mode: TextureMode, withTerrain = true, skiAreaId?: string): Setup {
     const deps = {
         textures: new FakeTextureRepository(),
-        landCover: new FakeLandCoverRepository(),
         rasterizer: new FakeLandCoverRasterizer(),
         renderer: new FakeSceneRenderer(),
         status: new FakeStatusView(),
         attributions: new FakeAttributionView(),
         state: new ViewerState(mode),
     };
-    const skiFeatures = new FakeSkiFeatureRepository();
-    const buildings = new FakeBuildingRepository();
+    const sources = {
+        landCover: new FakeLandCoverRepository(),
+        skiFeatures: new FakeSkiFeatureRepository(),
+        buildings: new FakeBuildingRepository(),
+    };
     if (withTerrain) {
         const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
-        deps.state.setTerrain({ bbox, ...(skiAreaId !== undefined && { skiAreaId }), model, attribution: 'terrain' });
+        const data = fakeRegionData({ bbox, ...(skiAreaId !== undefined && { skiAreaId }) }, sources);
+        deps.state.setTerrain({ bbox, data, model, attribution: 'terrain' });
     }
-    const painter = new SurfacePainter(
-        { ...deps, forestClearings: new ForestClearingsLoader(skiFeatures, buildings) },
-        { maxTextureSize: 2048 }
-    );
-    return { ...deps, skiFeatures, buildings, painter };
+    return { ...deps, ...sources, painter: new SurfacePainter(deps, { maxTextureSize: 2048 }) };
 }
 
 describe('SurfacePainter', () => {

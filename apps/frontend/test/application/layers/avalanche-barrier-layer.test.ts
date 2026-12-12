@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { AvalancheBarrierLayer } from '@/application/layers/avalanche-barrier-layer';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { buildLayerGeometry } from '@/domain/layer-build';
 import { buildTerrainModel } from '@/domain/terrain-model';
-import { FakeAvalancheBarrierRepository } from '~/fakes/fake-ports';
+import { FakeAvalancheBarrierRepository, fakeRegionData } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const grid: ElevationGrid = {
@@ -32,8 +33,8 @@ describe('AvalancheBarrierLayer', () => {
             ],
         };
 
-        const loaded = await new AvalancheBarrierLayer(repository).load({ bbox, skiAreaId: 'x' });
-        const geometry = loaded.build(model);
+        const loaded = await new AvalancheBarrierLayer().load(fakeRegionData({ bbox, skiAreaId: 'x' }, { avalancheBarriers: repository }));
+        const geometry = buildLayerGeometry(loaded.build, model);
 
         expect(repository.requests).toEqual([bbox]);
         expect(loaded.attribution).toBe('© OpenStreetMap contributors');

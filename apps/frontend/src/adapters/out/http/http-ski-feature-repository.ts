@@ -1,19 +1,16 @@
 import type { SkiFeatureCollectionDto, SkiLineGeometryDto } from '@slopescape/contracts';
-import { type FetchFn, LastRequestCache, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, problemMessage } from '@/adapters/out/http/http-support';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { SkiAreaFeatures, SkiFeature, SkiLine } from '@/domain/ski-feature';
 
-/** Keeps the last ski area, so that the ski-feature and forest layers share one request. */
 export class HttpSkiFeatureRepository implements SkiFeatureRepository {
-    private readonly cache = new LastRequestCache<SkiAreaFeatures>();
-
     constructor(
         private readonly baseUrl: string,
         private readonly fetchFn: FetchFn = (input, init) => fetch(input, init)
     ) {}
 
     load(skiAreaId: string): Promise<SkiAreaFeatures> {
-        return this.cache.get(skiAreaId, () => this.fetch(skiAreaId));
+        return this.fetch(skiAreaId);
     }
 
     private async fetch(skiAreaId: string): Promise<SkiAreaFeatures> {

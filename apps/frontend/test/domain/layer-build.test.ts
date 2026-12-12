@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
+import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import { rampGrid } from '~/fakes/fake-ports';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
+const line = [
+    { lon: 9.86, lat: 47.3 },
+    { lon: 9.9, lat: 47.31 },
+];
+
+describe('buildLayerGeometry', () => {
+    it('builds every kind of layer from plain data', () => {
+        const builds: LayerBuild[] = [
+            { kind: 'ski-features', features: [{ kind: 'lift', liftType: 't-bar', lines: [line] }], style },
+            {
+                kind: 'buildings',
+                buildings: [{ id: 'node/1', category: 'hut', shape: { type: 'point', position: line[0]! } }],
+                style,
+            },
+            { kind: 'forest', landCover: [], clearings: { skiFeatures: [], buildings: [] }, style },
+            { kind: 'rocks', landCover: [], cliffs: [{ id: 'way/1', line }], style },
+            { kind: 'trees', trees: [{ id: 'node/2', type: 'tree', position: line[0]! }], style },
+            { kind: 'avalanche-barriers', barriers: [{ id: 'way/2', line }], style },
+        ];
+
+        const geometries = builds.map((build) => buildLayerGeometry(build, model));
+
+        expect(geometries[0]!.lines.some((part) => part.positions.length > 0)).toBe(true);
+        for (const index of [1, 3, 4, 5]) expect(geometries[index]!.solids.some((solid) => solid.positions.length > 0)).toBe(true);
+        expect(geometries[2]!.solids[0]!.positions).toHaveLength(0);
+    });
+
+    it('survives structured cloning, like a message to a worker', () => {
+        const build: LayerBuild = { kind: 'avalanche-barriers', barriers: [{ id: 'way/2', line }], style };
+
+        expect(buildLayerGeometry(structuredClone(build), structuredClone(model))).toEqual(buildLayerGeometry(build, model));
+    });
+});

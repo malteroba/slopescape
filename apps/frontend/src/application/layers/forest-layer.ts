@@ -1,8 +1,5 @@
-import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
-import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
-import type { ForestClearingsLoader } from '@/application/services/forest-clearings-loader';
-import { buildForest } from '@/domain/forest-canopy';
-import { layerGeometry } from '@/domain/layer-geometry';
+import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
+import type { RegionData } from '@/application/services/region-data';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 
 /**
@@ -13,16 +10,18 @@ export class ForestLayer implements MapLayer {
     readonly id = 'forest';
     readonly title = 'Forest';
 
-    constructor(
-        private readonly landCover: LandCoverRepository,
-        private readonly clearings: Pick<ForestClearingsLoader, 'load'>,
-        private readonly style: Pick<RenderingStyle, 'forest' | 'pistes' | 'buildings'> = DEFAULT_RENDERING_STYLE
-    ) {}
+    constructor(private readonly style: Pick<RenderingStyle, 'forest' | 'pistes' | 'buildings'> = DEFAULT_RENDERING_STYLE) {}
 
-    load(request: RegionRequest): Promise<LoadedLayer> {
-        return Promise.all([this.landCover.load(request.bbox), this.clearings.load(request)]).then(([landCover, clearings]) => ({
+    load(data: RegionData): Promise<LoadedLayer> {
+        return Promise.all([data.landCover(), data.forestClearings()]).then(([landCover, clearings]) => ({
             attribution: landCover.attribution,
-            build: (model) => layerGeometry({ solids: [buildForest(landCover.features, clearings, model, this.style)] }),
+            build: {
+                kind: 'forest',
+                // only forests are needed; keeps the data sent to the geometry builder small
+                landCover: landCover.features.filter((feature) => feature.type === 'area' && feature.kind === 'forest'),
+                clearings,
+                style: { forest: this.style.forest, pistes: this.style.pistes, buildings: this.style.buildings },
+            },
         }));
     }
 }

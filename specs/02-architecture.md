@@ -64,7 +64,7 @@ slopescape/
 │           │   │   ├── ui/        # DOM controls (search, toggles)
 │           │   │   ├── region/    # hard-coded region selector (M1), URL param reader
 │           │   │   └── search/    # ski-area search box (M3)
-│           │   └── out/           # http/ (terrain/texture client), three/ (renderer), dom/ (attribution)
+│           │   └── out/           # http/ (data clients), three/ (renderer), dom/ (views), canvas/, storage/, worker/ (layer geometry)
 │           └── main.ts            # composition root
 ```
 
@@ -148,17 +148,20 @@ slopescape/
 
 Shared services:
 
-- `ViewerState` holds the currently shown terrain (bbox, ski-area ID, `TerrainModel`,
+- `ViewerState` holds the currently shown terrain (bbox, `RegionData`, `TerrainModel`,
   attribution) and the selected texture mode.
 - `SurfacePainter` applies the selected texture mode to the current terrain (loads remote
   textures, drops superseded results, falls back to elevation colours on errors); used by
   `RegionLoader` and `SetTextureModeUseCase`.
-- `ForestClearingsLoader` loads what cuts aisles into forests (the ski area's lifts and runs,
-  the region's buildings; empty on failure); used by `ForestLayer` and `SurfacePainter`, so
-  canopy and land-cover texture get the same clearings.
+- `RegionData` holds the data of one region selection: each resource (land cover, ski
+  features, buildings, cliffs, trees, avalanche barriers) is loaded at most once, on first use;
+  `forestClearings()` derives what cuts aisles into forests (never fails). Created by the
+  `RegionLoader`, used by the map layers and the `SurfacePainter`
+  ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
 - `RegionLoader` loads the terrain of a bbox, shows it (with the saved camera view of the same bbox if it is
-  plausible, FR-CAM-007, else the initial view) and paints the surface; every selection takes
-  a ticket (`begin()`), results and errors of superseded selections are dropped; used by
+  plausible, FR-CAM-007, else the initial view), paints the surface and builds the map layers;
+  every selection takes a ticket (`begin()`, with an `AbortSignal` aborted by the next one),
+  results and errors of superseded selections are dropped; used by
   `SelectRegionUseCase` and `OpenSkiAreaUseCase`.
 
 ## Frontend Driven Ports
@@ -173,6 +176,7 @@ Shared services:
 | `StatusView` | Show loading / error state, hide when ready | `DomStatusView` |
 | `AttributionView` | Display data attributions | `DomAttributionView` |
 | `ViewStore` | Keep the last camera view per bbox | `LocalStorageViewStore` (`localStorage` key `slopescape.view`, one entry) |
+| `LayerGeometryBuilder` | Turn a `LayerBuild` into `LayerGeometry` on a terrain model, abortable | `WorkerLayerGeometryBuilder` (module Web Worker, `adapters/out/worker/`), `SameThreadLayerGeometryBuilder` (fallback) |
 
 ## Cross-Cutting
 

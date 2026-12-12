@@ -1,13 +1,10 @@
 import type { MapLayerDto } from '@slopescape/contracts';
-import { type FetchFn, LastRequestCache, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
 import type { BuildingRepository } from '@/application/ports/building-repository';
 import type { Building, Buildings } from '@/domain/building';
 import type { BBox } from '@/domain/geo';
 
-/** Keeps the last region, so that the building and forest layers share one request. */
 export class HttpBuildingRepository implements BuildingRepository {
-    private readonly cache = new LastRequestCache<Buildings>();
-
     constructor(
         private readonly baseUrl: string,
         private readonly fetchFn: FetchFn = (input, init) => fetch(input, init)
@@ -15,7 +12,7 @@ export class HttpBuildingRepository implements BuildingRepository {
 
     load(bbox: BBox): Promise<Buildings> {
         const key = bboxParam(bbox);
-        return this.cache.get(key, () => this.fetch(key));
+        return this.fetch(key);
     }
 
     private async fetch(bboxKey: string): Promise<Buildings> {

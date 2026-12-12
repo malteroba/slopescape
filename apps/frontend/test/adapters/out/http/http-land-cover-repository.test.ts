@@ -72,35 +72,13 @@ describe('HttpLandCoverRepository', () => {
         });
     });
 
-    it('reuses the result for the same region', async () => {
-        let calls = 0;
-        const fetchFn: FetchFn = async () => {
-            calls++;
-            return Response.json(layer);
-        };
-        const repository = new HttpLandCoverRepository('', fetchFn);
-
-        await repository.load(bbox);
-        await repository.load({ ...bbox });
-        await repository.load({ ...bbox, maxLat: 47.4 });
-
-        expect(calls).toBe(2);
-    });
-
-    it('turns problem responses into errors and retries afterwards', async () => {
-        let calls = 0;
-        const fetchFn: FetchFn = async () => {
-            calls++;
-            if (calls > 1) return Response.json(layer);
-            return new Response(JSON.stringify({ type: 'x', title: 'Map layer unavailable', status: 502 }), {
+    it('turns problem responses into errors', async () => {
+        const fetchFn: FetchFn = async () =>
+            new Response(JSON.stringify({ type: 'x', title: 'Map layer unavailable', status: 502 }), {
                 status: 502,
                 headers: { 'content-type': PROBLEM_CONTENT_TYPE },
             });
-        };
-        const repository = new HttpLandCoverRepository('', fetchFn);
 
-        await expect(repository.load(bbox)).rejects.toThrow('Map layer unavailable');
-        await expect(repository.load(bbox)).resolves.toMatchObject({ features: expect.any(Array) });
-        expect(calls).toBe(2);
+        await expect(new HttpLandCoverRepository('', fetchFn).load(bbox)).rejects.toThrow('Map layer unavailable');
     });
 });

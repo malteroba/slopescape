@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import type { RegionDataSources } from '@/application/services/region-data';
 import { RegionLoader } from '@/application/services/region-loader';
 import { ViewerState } from '@/application/services/viewer-state';
 import { initialViewFor } from '@/domain/view-state';
 import {
     FakeAttributionView,
+    FakeLayerGeometryBuilder,
     FakeMapLayer,
     FakeSceneRenderer,
     FakeStatusView,
     FakeTerrainRepository,
     FakeViewStore,
+    fakeRegionSources,
 } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -20,8 +23,12 @@ function setup(): {
     attributions: FakeAttributionView;
     state: ViewerState;
     painter: { paints: number; paint: () => Promise<void> };
+    sources: RegionDataSources;
+    geometry: FakeLayerGeometryBuilder;
 } {
     return {
+        sources: fakeRegionSources(),
+        geometry: new FakeLayerGeometryBuilder(),
         terrain: new FakeTerrainRepository(),
         renderer: new FakeSceneRenderer(),
         status: new FakeStatusView(),
@@ -137,13 +144,46 @@ describe('RegionLoader', () => {
 
         expect(runs.requests).toEqual([request]);
         expect(buildings.requests).toEqual([request]);
-        expect(runs.builtOn).toEqual([deps.renderer.shown[0]!.model]);
+        expect(deps.geometry.builds.map(({ build, model }) => [build, model])).toEqual([
+            [runs.build, deps.renderer.shown[0]!.model],
+            [buildings.build, deps.renderer.shown[0]!.model],
+        ]);
         expect(deps.renderer.layers).toEqual([
-            { id: 'runs', geometry: runs.geometry },
-            { id: 'buildings', geometry: buildings.geometry },
+            { id: 'runs', geometry: deps.geometry.geometry },
+            { id: 'buildings', geometry: deps.geometry.geometry },
         ]);
         expect(deps.state.attributions).toEqual(['fake attribution', 'runs data', 'buildings data']);
         expect(deps.attributions.shown.at(-1)).toEqual(deps.state.attributions);
+    });
+
+    it('shares one RegionData per selection between the layers and the state (ADR-0021)', async () => {
+        const deps = setup();
+
+        await new RegionLoader(deps).load({ bbox, skiAreaId: 'area-1' });
+
+        expect(deps.state.terrain?.data.request).toEqual({ bbox, skiAreaId: 'area-1' });
+    });
+
+    it('reports layers whose geometry cannot be built', async () => {
+        const deps = { ...setup(), layers: [new FakeMapLayer('runs', 'Lifts and runs')] };
+        deps.geometry.failWith = new Error('worker crashed');
+
+        await new RegionLoader(deps).load({ bbox });
+
+        expect(deps.renderer.layers).toEqual([]);
+        expect(deps.status.events.at(-1)).toBe('error:Lifts and runs unavailable: worker crashed');
+    });
+
+    it('aborts the geometry builds of a superseded selection', async () => {
+        const deps = { ...setup(), layers: [new FakeMapLayer('runs')] };
+        const loader = new RegionLoader(deps);
+
+        await loader.load({ bbox });
+        const signal = deps.geometry.builds[0]?.signal;
+        expect(signal?.aborted).toBe(false);
+        loader.begin();
+
+        expect(signal?.aborted).toBe(true);
     });
 
     it('skips layers that have nothing for the region', async () => {

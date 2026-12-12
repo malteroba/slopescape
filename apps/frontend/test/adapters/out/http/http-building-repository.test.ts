@@ -73,18 +73,4 @@ describe('HttpBuildingRepository', () => {
 
         await expect(new HttpBuildingRepository('', fetchFn).load(bbox)).rejects.toThrow('Map layer unavailable');
     });
-
-    it('shares the request for the same region between callers', async () => {
-        let calls = 0;
-        const fetchFn: FetchFn = async () => {
-            calls++;
-            return Response.json(layer);
-        };
-        const repository = new HttpBuildingRepository('', fetchFn);
-
-        await Promise.all([repository.load(bbox), repository.load({ ...bbox })]);
-        await repository.load({ ...bbox, maxLat: 47.4 });
-
-        expect(calls).toBe(2);
-    });
 });

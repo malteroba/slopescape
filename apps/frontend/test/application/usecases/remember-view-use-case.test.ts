@@ -3,7 +3,7 @@ import { ViewerState } from '@/application/services/viewer-state';
 import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { buildTerrainModel } from '@/domain/terrain-model';
-import { FakeViewStore, rampGrid } from '~/fakes/fake-ports';
+import { FakeViewStore, fakeRegionData, rampGrid } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const view = { cameraPosition: { x: 1, y: 2, z: 3 }, target: { x: 0, y: 0, z: 0 } };
@@ -21,7 +21,7 @@ describe('RememberViewUseCase (FR-CAM-007)', () => {
         const state = new ViewerState();
         const store = new FakeViewStore();
         const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
-        state.setTerrain({ bbox, model, attribution: 'a' });
+        state.setTerrain({ bbox, data: fakeRegionData({ bbox }), model, attribution: 'a' });
 
         new RememberViewUseCase(state, store).execute(view);
 
