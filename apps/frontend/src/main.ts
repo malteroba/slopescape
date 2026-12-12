@@ -69,7 +69,9 @@ const style: RenderingStyle = await new HttpRenderingStyleRepository(`${import.m
 const storage = browserStorage();
 const views = new LocalStorageViewStore(storage);
 const state = new ViewerState();
-const renderer = new ThreeSceneRenderer(byId('viewport'));
+// `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
+const showStats = new URLSearchParams(window.location.search).has('stats');
+const renderer = new ThreeSceneRenderer(byId('viewport'), showStats ? { statsContainer: byId('top-left') } : {});
 const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));
 const status = new DomStatusView(byId('status'));

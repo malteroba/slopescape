@@ -69,7 +69,11 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 
 ## Camera & Controls
 
-- `PerspectiveCamera`, fov 45°, `near` = 1 m, `far` = 4 × region diagonal.
+- `PerspectiveCamera`, fov 45°. Before every frame `depthRange` (domain) fits the depth planes:
+  `near` = 0.1 × the camera's height above the ground (at least 1 m), `far` = 1.05 × the distance
+  to the farthest corner of the terrain box. A fixed `near` of 1 m over a far plane of up to
+  100 km left too little depth precision far away; surfaces lying on each other (terrain,
+  pistes, forest) flickered, above all on phones.
 - Controls: `OrbitControls` with map-style mouse buttons and touch gestures (as in `MapControls`):
   one pointer moves the map like a 2D map, the other gesture rotates:
   - pan: left drag (grabbing cursor) / one-finger drag (`screenSpacePanning = false` to pan on ground plane)
@@ -102,6 +106,10 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 - Default region ≈ 136 k vertices → a single draw call, trivially fast.
 - Max grid 1024² ≈ 1 M vertices, still fine on WebGL2; above that use LOD or down-sampling.
 - `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))`.
+- `?stats` in the URL shows a panel below the search (`RenderStatsOverlay`, refreshed every
+  0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only),
+  mean CPU time per `render` call, draw calls and triangles of the last frame, geometries and
+  textures in GPU memory, depth range and pixel ratio. Meant for measuring on a device.
 - Render on demand (only when controls change or on resize) instead of a continuous loop
   where possible; damping requires rendering while the controls are settling.
 - Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as piste

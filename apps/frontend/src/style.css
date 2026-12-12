@@ -43,6 +43,16 @@ body {
     background: rgb(255 255 255 / 75%);
 }
 
+.render-stats {
+    width: fit-content;
+    margin: 0.25rem 0 0;
+    padding: 0.3rem 0.8rem;
+    border-radius: 0.5rem;
+    font-size: 0.7rem;
+    pointer-events: none;
+    background: rgb(255 255 255 / 75%);
+}
+
 #controls {
     position: fixed;
     top: 1rem;

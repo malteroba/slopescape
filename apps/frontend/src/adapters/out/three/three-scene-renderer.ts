@@ -25,6 +25,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
+import { depthRange } from '@/domain/depth-range';
 import type { FeatureLayer } from '@/domain/feature-layers';
 import type { LayerGeometry, SolidMesh, SolidTile } from '@/domain/layer-geometry';
 import type { PisteSurface } from '@/domain/piste-surfaces';
@@ -33,6 +34,7 @@ import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
 import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-state';
 import { KeyboardFlyInput } from './keyboard-fly-input';
+import { RenderStatsOverlay } from './render-stats-overlay';
 
 const SKY_COLOR = 0xbfd9f2;
 const BASE_COLOR = 0x3a3a3a;
@@ -43,6 +45,8 @@ const FLY_SPEED_PER_DISTANCE = 0.6;
 const FLY_FAST_FACTOR = 3;
 /** Caps a frame's time step so a stalled tab does not jump the camera. */
 const MAX_FRAME_SECONDS = 0.1;
+/** How often the stats panel is refreshed. */
+const STATS_INTERVAL_MS = 500;
 /** Stencil values are 8 bit; 0 is the cleared buffer. */
 const MAX_STENCIL_REF = 255;
 
@@ -67,8 +71,16 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly smallObjectTiles = new WeakMap<Object3D, SolidTile>();
     /** The camera moved since the last view change was reported. */
     private viewMoved = false;
+    private readonly stats: { overlay: RenderStatsOverlay; since: number; frames: number; renderMs: number } | undefined;
 
-    constructor(private readonly container: HTMLElement) {
+    /** `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device. */
+    constructor(
+        private readonly container: HTMLElement,
+        options: { statsContainer?: HTMLElement } = {}
+    ) {
+        this.stats = options.statsContainer
+            ? { overlay: new RenderStatsOverlay(options.statsContainer), since: 0, frames: 0, renderMs: 0 }
+            : undefined;
         // the stencil buffer keeps overlapping piste triangles from darkening each other
         this.renderer = new WebGLRenderer({ antialias: true, stencil: true });
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
@@ -95,6 +107,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         new ResizeObserver(() => this.resize()).observe(container);
         this.resize();
         this.renderer.setAnimationLoop((time) => {
+            this.showStats(time);
             const flew = this.fly(time);
             if (this.controls.update() || flew) {
                 this.render();
@@ -138,8 +151,6 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.terrainModel = model;
 
         const diagonal = terrainDiagonal(model);
-        this.camera.far = diagonal * 4;
-        this.camera.updateProjectionMatrix();
         this.controls.maxDistance = diagonal * 2;
         this.scene.fog = new Fog(SKY_COLOR, diagonal * 1.5, diagonal * 4);
         this.setView(view);
@@ -414,8 +425,47 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private render(): void {
         this.keepTargetOnTerrain();
         this.clampCameraAboveTerrain();
+        this.fitDepthRange();
         this.showNearSmallObjects();
+        const start = performance.now();
         this.renderer.render(this.scene, this.camera);
+        if (this.stats) {
+            this.stats.frames++;
+            this.stats.renderMs += performance.now() - start;
+        }
+    }
+
+    /** Fits the near and far plane to the camera's height and the terrain, against depth flicker. */
+    private fitDepthRange(): void {
+        if (!this.terrainModel) return;
+        const { position } = this.camera;
+        const ground = terrainHeightAt(this.terrainModel, position.x, position.z);
+        const { near, far } = depthRange({ x: position.x, y: position.y, z: position.z }, ground, this.terrainModel.bounds);
+        // the projection changes only when a plane moves noticeably
+        if (Math.abs(near - this.camera.near) < 0.01 * near && Math.abs(far - this.camera.far) < 0.01 * far) return;
+        this.camera.near = near;
+        this.camera.far = far;
+        this.camera.updateProjectionMatrix();
+    }
+
+    private showStats(time: number): void {
+        const stats = this.stats;
+        if (!stats || time - stats.since < STATS_INTERVAL_MS) return;
+        const { render, memory } = this.renderer.info;
+        stats.overlay.show({
+            fps: stats.since === 0 ? 0 : (stats.frames * 1000) / (time - stats.since),
+            renderMs: stats.frames > 0 ? stats.renderMs / stats.frames : 0,
+            drawCalls: render.calls,
+            triangles: render.triangles,
+            geometries: memory.geometries,
+            textures: memory.textures,
+            near: this.camera.near,
+            far: this.camera.far,
+            pixelRatio: this.renderer.getPixelRatio(),
+        });
+        stats.since = time;
+        stats.frames = 0;
+        stats.renderMs = 0;
     }
 }
 
