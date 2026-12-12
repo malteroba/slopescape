@@ -38,7 +38,9 @@ export function buildAvalancheBarrierWalls(
         );
         for (const piece of clipToBounds(line, model.bounds)) {
             const run = withoutRepeats(densify(piece, MAX_PIECE_M));
-            if (run.length >= 2) addWall(builder, run, model, style, rgb);
+            if (run.length < 2) continue;
+            builder.startObject();
+            addWall(builder, run, model, style, rgb);
         }
     }
     return builder.build();

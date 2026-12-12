@@ -18,7 +18,7 @@ const grid: ElevationGrid = {
 const model = buildTerrainModel(grid, new HypsometricPalette());
 
 describe('AvalancheBarrierLayer', () => {
-    it('loads the avalanche barriers of the region and builds them as solids', async () => {
+    it('loads the avalanche barriers of the region and builds them as small-object tiles', async () => {
         const repository = new FakeAvalancheBarrierRepository();
         repository.result = {
             attribution: '© OpenStreetMap contributors',
@@ -40,7 +40,8 @@ describe('AvalancheBarrierLayer', () => {
         expect(loaded.attribution).toBe('© OpenStreetMap contributors');
         expect(geometry.lines).toEqual([]);
         expect(geometry.surfaces).toEqual([]);
-        expect(geometry.solids).toHaveLength(1);
-        expect(geometry.solids[0]!.positions.length).toBeGreaterThan(0);
+        expect(geometry.solids).toEqual([]);
+        expect(geometry.smallObjects.length).toBeGreaterThan(0);
+        expect(geometry.smallObjects.every((tile) => tile.mesh.positions.length > 0)).toBe(true);
     });
 });

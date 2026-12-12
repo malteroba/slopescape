@@ -7,12 +7,12 @@ export class TreeLayer implements MapLayer {
     readonly id = 'trees';
     readonly title = 'Single trees';
 
-    constructor(private readonly style: Pick<RenderingStyle, 'trees'> = DEFAULT_RENDERING_STYLE) {}
+    constructor(private readonly style: Pick<RenderingStyle, 'trees' | 'smallObjects'> = DEFAULT_RENDERING_STYLE) {}
 
     load(data: RegionData): Promise<LoadedLayer> {
         return data.trees().then(({ trees, attribution }) => ({
             attribution,
-            build: { kind: 'trees', trees, style: { trees: this.style.trees } },
+            build: { kind: 'trees', trees, style: { trees: this.style.trees, smallObjects: this.style.smallObjects } },
         }));
     }
 }

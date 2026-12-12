@@ -37,6 +37,7 @@ export function buildBuildingBlocks(
         const clearance = isLiftStation ? Math.max(cableHeight, MIN_CLEARANCE_M) : MIN_CLEARANCE_M;
         const height = Math.max(heightOf(building, style), high + clearance - low);
         const top = low + (isLiftStation ? height * LIFT_STATION_HEIGHT_FACTOR : height);
+        builder.startObject();
         builder.addPrism(footprint, low - FOUNDATION_M, top, style.colors[building.category]);
     }
     return builder.build();

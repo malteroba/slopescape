@@ -14,6 +14,7 @@ import { buildPistes } from './piste-surfaces';
 import type { RenderingStyle } from './rendering-style';
 import { buildTrees } from './single-trees';
 import type { SkiFeature } from './ski-feature';
+import { tileSolid } from './small-objects';
 import type { TerrainModel } from './terrain-model';
 import type { Tree } from './tree';
 
@@ -23,18 +24,27 @@ import type { Tree } from './tree';
  */
 export type LayerBuild =
     | { kind: 'ski-features'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'pistes' | 'lifts'> }
-    | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts'> }
+    | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> }
     | {
           kind: 'forest';
           landCover: readonly LandCoverFeature[];
           clearings: ForestClearings;
           style: Pick<RenderingStyle, 'forest' | 'pistes' | 'buildings'>;
       }
-    | { kind: 'rocks'; landCover: readonly LandCoverFeature[]; cliffs: readonly Cliff[]; style: Pick<RenderingStyle, 'rocks' | 'cliffs'> }
-    | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees'> }
-    | { kind: 'avalanche-barriers'; barriers: readonly AvalancheBarrier[]; style: Pick<RenderingStyle, 'avalancheBarriers'> };
+    | {
+          kind: 'rocks';
+          landCover: readonly LandCoverFeature[];
+          cliffs: readonly Cliff[];
+          style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'smallObjects'>;
+      }
+    | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
+    | {
+          kind: 'avalanche-barriers';
+          barriers: readonly AvalancheBarrier[];
+          style: Pick<RenderingStyle, 'avalancheBarriers' | 'smallObjects'>;
+      };
 
-/** Places a layer on the terrain. */
+/** Places a layer on the terrain; boulders, single trees, buildings and avalanche barriers as small objects. */
 export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): LayerGeometry {
     switch (build.kind) {
         case 'ski-features': {
@@ -46,22 +56,31 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 solids: [lifts.pylons],
             });
         }
-        case 'buildings':
-            return layerGeometry({
-                solids: [buildBuildingBlocks(build.buildings, model, build.style.buildings, build.style.lifts.cableHeight)],
-            });
+        case 'buildings': {
+            const { buildings, lifts, smallObjects } = build.style;
+            const blocks = buildBuildingBlocks(build.buildings, model, buildings, lifts.cableHeight);
+            return layerGeometry({ smallObjects: tileSolid(blocks, smallObjects.tileSize, smallObjects.buildingDistance) });
+        }
         case 'forest':
             return layerGeometry({ solids: [buildForest(build.landCover, build.clearings, model, build.style)] });
-        case 'rocks':
+        case 'rocks': {
+            const { rocks, cliffs, smallObjects } = build.style;
+            const boulders = buildBoulders(build.landCover, model, rocks);
             return layerGeometry({
-                solids: [
-                    buildBoulders(build.landCover, model, build.style.rocks),
-                    buildCliffFaces(build.cliffs, model, build.style.cliffs),
-                ],
+                // rock faces shape the view from afar, so they are not small objects
+                solids: [buildCliffFaces(build.cliffs, model, cliffs)],
+                smallObjects: tileSolid(boulders, smallObjects.tileSize, smallObjects.boulderDistance),
             });
-        case 'trees':
-            return layerGeometry({ solids: [buildTrees(build.trees, model, build.style.trees)] });
-        case 'avalanche-barriers':
-            return layerGeometry({ solids: [buildAvalancheBarrierWalls(build.barriers, model, build.style.avalancheBarriers)] });
+        }
+        case 'trees': {
+            const { trees, smallObjects } = build.style;
+            const solid = buildTrees(build.trees, model, trees);
+            return layerGeometry({ smallObjects: tileSolid(solid, smallObjects.tileSize, smallObjects.treeDistance) });
+        }
+        case 'avalanche-barriers': {
+            const { avalancheBarriers, smallObjects } = build.style;
+            const walls = buildAvalancheBarrierWalls(build.barriers, model, avalancheBarriers);
+            return layerGeometry({ smallObjects: tileSolid(walls, smallObjects.tileSize, smallObjects.avalancheBarrierDistance) });
+        }
     }
 }

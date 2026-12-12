@@ -18,7 +18,7 @@ const grid: ElevationGrid = {
 const model = buildTerrainModel(grid, new HypsometricPalette());
 
 describe('BuildingLayer', () => {
-    it('loads the buildings of the region and builds them as solid blocks', async () => {
+    it('loads the buildings of the region and builds them as small-object tiles', async () => {
         const repository = new FakeBuildingRepository();
         repository.result = {
             attribution: '© OpenStreetMap contributors',
@@ -32,8 +32,9 @@ describe('BuildingLayer', () => {
         expect(loaded.attribution).toBe('© OpenStreetMap contributors');
         expect(geometry.lines).toEqual([]);
         expect(geometry.surfaces).toEqual([]);
-        expect(geometry.solids).toHaveLength(1);
-        expect(geometry.solids[0]!.positions.length).toBeGreaterThan(0);
+        expect(geometry.solids).toEqual([]);
+        expect(geometry.smallObjects.length).toBeGreaterThan(0);
+        expect(geometry.smallObjects.every((tile) => tile.mesh.positions.length > 0)).toBe(true);
     });
 
     it('also loads buildings for regions without a ski area', async () => {

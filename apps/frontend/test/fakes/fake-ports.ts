@@ -201,7 +201,7 @@ export class FakeMapLayer implements MapLayer {
     readonly requests: RegionRequest[] = [];
     /** `undefined`: the layer has nothing for any region. */
     outcome: Promise<string> | undefined;
-    readonly build: LayerBuild = { kind: 'trees', trees: [], style: { trees: DEFAULT_RENDERING_STYLE.trees } };
+    readonly build: LayerBuild = { kind: 'trees', trees: [], style: DEFAULT_RENDERING_STYLE };
 
     constructor(
         readonly id: string,

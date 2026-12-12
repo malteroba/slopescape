@@ -26,8 +26,9 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
 import type { FeatureLayer } from '@/domain/feature-layers';
-import type { LayerGeometry, SolidMesh } from '@/domain/layer-geometry';
+import type { LayerGeometry, SolidMesh, SolidTile } from '@/domain/layer-geometry';
 import type { PisteSurface } from '@/domain/piste-surfaces';
+import { isTileInRange } from '@/domain/small-objects';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
 import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-state';
@@ -62,6 +63,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly flyInput = new KeyboardFlyInput(window);
     private lastFrameTime: number | undefined;
     private readonly viewListeners: ((view: ViewState) => void)[] = [];
+    /** Meshes of small-object tiles, shown only near the camera (NFR-PERF-005). */
+    private readonly smallObjectTiles = new WeakMap<Object3D, SolidTile>();
     /** The camera moved since the last view change was reported. */
     private viewMoved = false;
 
@@ -165,11 +168,19 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.applySurfaceMaterial(mesh, texture);
     }
 
-    showLayer(id: string, { lines, surfaces, solids }: LayerGeometry): void {
+    showLayer(id: string, { lines, surfaces, solids, smallObjects }: LayerGeometry): void {
         this.disposeLayer(id);
+        const tiles = smallObjects
+            .filter((tile) => tile.mesh.positions.length > 0)
+            .map((tile) => {
+                const mesh = this.solidMesh(tile.mesh);
+                this.smallObjectTiles.set(mesh, tile);
+                return mesh;
+            });
         // surfaces before lines, so that lines stay visible on top of the fills
         const objects: LayerObject[] = [
             ...solids.filter((solid) => solid.positions.length > 0).map((solid) => this.solidMesh(solid)),
+            ...tiles,
             ...surfaces.filter((surface) => surface.positions.length > 0).map((surface) => this.surfaceMesh(surface)),
             ...lines.filter((line) => line.positions.length > 0).map((line) => this.lineSegments(line)),
         ];
@@ -318,6 +329,17 @@ export class ThreeSceneRenderer implements SceneRenderer {
         target.set(next.target.x, next.target.y, next.target.z);
     }
 
+    /** Hides small-object tiles farther from the camera than their `maxDistance`. */
+    private showNearSmallObjects(): void {
+        const { x, y, z } = this.camera.position;
+        for (const objects of this.layers.values()) {
+            for (const object of objects) {
+                const tile = this.smallObjectTiles.get(object);
+                if (tile) object.visible = isTileInRange(tile, { x, y, z });
+            }
+        }
+    }
+
     /** Keeps the camera above the terrain surface. */
     private clampCameraAboveTerrain(): void {
         if (!this.terrainModel) return;
@@ -392,6 +414,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private render(): void {
         this.keepTargetOnTerrain();
         this.clampCameraAboveTerrain();
+        this.showNearSmallObjects();
         this.renderer.render(this.scene, this.camera);
     }
 }

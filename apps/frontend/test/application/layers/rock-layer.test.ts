@@ -54,7 +54,7 @@ function repositories(): { landCover: FakeLandCoverRepository; cliffs: FakeCliff
 }
 
 describe('RockLayer (FR-FEAT-012)', () => {
-    it('builds boulders and cliff faces of the region as solids', async () => {
+    it('builds cliff faces as solids and boulders as small objects', async () => {
         const { landCover, cliffs } = repositories();
 
         const loaded = await new RockLayer().load(fakeRegionData({ bbox, skiAreaId: 'x' }, { landCover, cliffs }));
@@ -65,8 +65,9 @@ describe('RockLayer (FR-FEAT-012)', () => {
         expect(loaded.attribution).toBe('© OpenStreetMap contributors');
         expect(geometry.lines).toEqual([]);
         expect(geometry.surfaces).toEqual([]);
-        expect(geometry.solids).toHaveLength(2);
-        expect(geometry.solids.every((solid) => solid.positions.length > 0)).toBe(true);
+        expect(geometry.solids).toHaveLength(1);
+        expect(geometry.solids[0]!.positions.length).toBeGreaterThan(0);
+        expect(geometry.smallObjects.length).toBeGreaterThan(0);
     });
 
     it('still shows the boulders when the cliffs cannot be loaded', async () => {
@@ -78,8 +79,8 @@ describe('RockLayer (FR-FEAT-012)', () => {
             model
         );
 
-        expect(geometry.solids[0]!.positions.length).toBeGreaterThan(0);
-        expect(geometry.solids[1]!.positions).toHaveLength(0);
+        expect(geometry.smallObjects.length).toBeGreaterThan(0);
+        expect(geometry.solids[0]!.positions).toHaveLength(0);
     });
 
     it('fails without land cover', async () => {

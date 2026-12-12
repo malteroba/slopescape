@@ -1,4 +1,5 @@
 import type { FeatureLayer } from './feature-layers';
+import type { Vec3 } from './geo';
 import type { PisteSurface } from './piste-surfaces';
 
 /** Opaque, flat-shaded triangles, e.g. building blocks. */
@@ -7,6 +8,16 @@ export interface SolidMesh {
     positions: Float32Array;
     /** sRGB colour of every point, rgb in 0–1. */
     colors: Float32Array;
+    /** First vertex of every object (ascending), if the mesh is made of separate objects such as boulders. */
+    objectStarts?: Uint32Array;
+}
+
+/** Small objects of one tile; hidden while the camera is farther than `maxDistance` from `min`–`max`. */
+export interface SolidTile {
+    mesh: SolidMesh;
+    min: Vec3;
+    max: Vec3;
+    maxDistance: number;
 }
 
 /** Everything one map layer draws on the terrain, in the renderer-agnostic form the renderer understands. */
@@ -16,6 +27,14 @@ export interface LayerGeometry {
     /** Semi-transparent surfaces lying on the terrain, drawn in this order. */
     surfaces: PisteSurface[];
     solids: SolidMesh[];
+    /** Opaque small objects, shown only near the camera. */
+    smallObjects: SolidTile[];
 }
 
-export const layerGeometry = (parts: Partial<LayerGeometry>): LayerGeometry => ({ lines: [], surfaces: [], solids: [], ...parts });
+export const layerGeometry = (parts: Partial<LayerGeometry>): LayerGeometry => ({
+    lines: [],
+    surfaces: [],
+    solids: [],
+    smallObjects: [],
+    ...parts,
+});

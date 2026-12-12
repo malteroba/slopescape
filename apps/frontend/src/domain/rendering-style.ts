@@ -152,6 +152,19 @@ export interface CliffStyle {
     color: HexColor;
 }
 
+/**
+ * Small objects are hidden beyond a fixed distance from the camera, where they would be only a few pixels; they are
+ * grouped into square tiles for this. Sizes in true metres.
+ */
+export interface SmallObjectStyle {
+    /** Edge of the tiles; an object belongs to the tile of its centre. */
+    tileSize: number;
+    boulderDistance: number;
+    treeDistance: number;
+    avalancheBarrierDistance: number;
+    buildingDistance: number;
+}
+
 /** Tunable rendering parameters (see `specs/06-rendering.md`, "Rendering Style"). */
 export interface RenderingStyle {
     terrain: TerrainStyle;
@@ -164,6 +177,7 @@ export interface RenderingStyle {
     avalancheBarriers: AvalancheBarrierStyle;
     rocks: RockStyle;
     cliffs: CliffStyle;
+    smallObjects: SmallObjectStyle;
 }
 
 /** Changes to the default style; colour tables are merged per key. */
@@ -185,6 +199,7 @@ export interface RenderingStyleOverrides {
     avalancheBarriers?: Partial<AvalancheBarrierStyle>;
     rocks?: Partial<RockStyle>;
     cliffs?: Partial<CliffStyle>;
+    smallObjects?: Partial<SmallObjectStyle>;
 }
 
 type Check = (value: number) => boolean;
@@ -278,6 +293,13 @@ const CLIFF_NUMBERS = {
     shadeVariation: fraction,
 } satisfies Record<Exclude<keyof CliffStyle, 'color'>, Check>;
 const CLIFF_KEYS = [...Object.keys(CLIFF_NUMBERS), 'color'];
+const SMALL_OBJECT_NUMBERS = {
+    tileSize: positive,
+    boulderDistance: positive,
+    treeDistance: positive,
+    avalancheBarrierDistance: positive,
+    buildingDistance: positive,
+} satisfies Record<keyof SmallObjectStyle, Check>;
 
 /** Validates a rendering style document (all keys optional); unknown keys are rejected to catch typos. */
 export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
@@ -292,6 +314,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         'avalancheBarriers',
         'rocks',
         'cliffs',
+        'smallObjects',
     ]);
     const overrides: RenderingStyleOverrides = {};
     if (root.terrain !== undefined) {
@@ -392,6 +415,10 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...(cliffs.color !== undefined && { color: color(cliffs.color, 'cliffs.color') }),
         };
     }
+    if (root.smallObjects !== undefined) {
+        const smallObjects = section(root.smallObjects, 'smallObjects', Object.keys(SMALL_OBJECT_NUMBERS));
+        overrides.smallObjects = numbers(smallObjects, 'smallObjects', SMALL_OBJECT_NUMBERS);
+    }
     return overrides;
 }
 
@@ -416,6 +443,7 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('avalancheBarriers', overrides.avalancheBarriers, AVALANCHE_BARRIER_KEYS),
         ...missingKeys('rocks', overrides.rocks, ROCK_KEYS),
         ...missingKeys('cliffs', overrides.cliffs, CLIFF_KEYS),
+        ...missingKeys('smallObjects', overrides.smallObjects, Object.keys(SMALL_OBJECT_NUMBERS)),
     ];
     if (missing.length > 0) throw new Error(`Rendering style is incomplete, missing ${missing.join(', ')}`);
     return overrides as RenderingStyle;
@@ -460,6 +488,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
         avalancheBarriers: { ...base.avalancheBarriers, ...overrides.avalancheBarriers },
         rocks: { ...base.rocks, ...overrides.rocks },
         cliffs: { ...base.cliffs, ...overrides.cliffs },
+        smallObjects: { ...base.smallObjects, ...overrides.smallObjects },
     };
 }
 

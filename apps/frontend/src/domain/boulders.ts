@@ -32,7 +32,10 @@ export function buildBoulders(
 ): SolidMesh {
     const builder = new SolidBuilder();
     const rgb = hexToRgb(style.color);
-    for (const boulder of placeBoulders(features, model, style)) addBoulder(builder, boulder, model, rgb);
+    for (const boulder of placeBoulders(features, model, style)) {
+        builder.startObject();
+        addBoulder(builder, boulder, model, rgb);
+    }
     return builder.build();
 }
 

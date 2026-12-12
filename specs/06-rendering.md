@@ -253,7 +253,8 @@ triangles with sRGB colours by category):
 ## Rocks (M5)
 
 `RockLayer` (`rocks`, FR-FEAT-012) uses the shared land cover and the `cliffs` layer; if the
-cliffs fail, only the boulders are shown. It returns two `SolidMesh`es:
+cliffs fail, only the boulders are shown. It returns the cliff faces as a solid and the boulders as
+small objects (see "Small Objects"):
 
 - `buildBoulders(features, model, style)`: `rock` and `scree` areas are covered by a world-aligned
   grid (`rockSpacing` / `screeSpacing` m); each cell holds one boulder at a stable hash-based
@@ -275,6 +276,24 @@ cliffs fail, only the boulders are shown. It returns two `SolidMesh`es:
   brightness 1 ± `shadeVariation` per cell (default 0: on the flat band per-cell brightness
   shows the regular mask grid as a checkerboard), walls 0.8; colour `color`.
 
+## Small Objects
+
+Boulders, single trees, buildings and avalanche barriers are hidden beyond a fixed distance from
+the camera, where they would be only a few pixels (NFR-PERF-005); cliff faces, forest and pistes
+stay, they shape the view from afar.
+
+- Their builders mark every object (`SolidBuilder.startObject`, `SolidMesh.objectStarts`).
+  `tileSolid(mesh, tileSize, maxDistance)` groups whole objects into square tiles of the local
+  frame by the centre of their bounding box (an object is never split) and keeps each tile's
+  bounds; `LayerGeometry.smallObjects` carries the tiles. This runs with the layer build in the
+  worker.
+- The renderer makes one mesh per tile and, before every frame, shows it only while
+  `isTileInRange(tile, camera)`: the camera is within `maxDistance` of the tile's bounds. Tiles
+  also let Three.js skip those outside the view.
+- Distances in `smallObjects` (defaults: boulders 3 km, trees 4 km, avalanche barriers 5 km,
+  buildings 8 km; tiles 500 m). Everything is still built and uploaded; building only near tiles is
+  the LOD step (Q8).
+
 ## Rendering Style
 
 Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
@@ -295,7 +314,9 @@ and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClea
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
 `screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `color`) and
-`cliffs` (`width` m, `height` m, `heightVariation` 0–1, `shadeVariation` 0–1, `color`).
+`cliffs` (`width` m, `height` m, `heightVariation` 0–1, `shadeVariation` 0–1, `color`) and
+`smallObjects` (`tileSize` m, `boulderDistance` / `treeDistance` / `avalancheBarrierDistance` /
+`buildingDistance` m).
 
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port

@@ -119,8 +119,9 @@ describe('LayerWorkerHandler', () => {
 
         const buffers = geometryTransferables(geometry);
 
-        expect(buffers).toContain(geometry.solids[0]!.positions.buffer);
-        expect(buffers).toContain(geometry.solids[0]!.colors.buffer);
+        const tile = geometry.smallObjects[0]!;
+        expect(buffers).toContain(tile.mesh.positions.buffer);
+        expect(buffers).toContain(tile.mesh.colors.buffer);
         expect(new Set(buffers).size).toBe(buffers.length);
     });
 });

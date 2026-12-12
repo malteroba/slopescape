@@ -30,7 +30,8 @@ describe('buildLayerGeometry', () => {
         const geometries = builds.map((build) => buildLayerGeometry(build, model));
 
         expect(geometries[0]!.lines.some((part) => part.positions.length > 0)).toBe(true);
-        for (const index of [1, 3, 4, 5]) expect(geometries[index]!.solids.some((solid) => solid.positions.length > 0)).toBe(true);
+        for (const index of [1, 4, 5]) expect(geometries[index]!.smallObjects.length).toBeGreaterThan(0);
+        expect(geometries[3]!.solids[0]!.positions.length).toBeGreaterThan(0);
         expect(geometries[2]!.solids[0]!.positions).toHaveLength(0);
     });
 

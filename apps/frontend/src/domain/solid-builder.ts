@@ -24,6 +24,13 @@ export type Rgb = readonly [number, number, number];
 export class SolidBuilder {
     private readonly positions: number[] = [];
     private readonly colors: number[] = [];
+    private readonly objectStarts: number[] = [];
+
+    /** Starts a new object: the triangles added from now on belong to it (see `SolidMesh.objectStarts`). */
+    startObject(): void {
+        const vertex = this.positions.length / 3;
+        if (this.objectStarts.at(-1) !== vertex) this.objectStarts.push(vertex);
+    }
 
     /** Walls and a flat roof; the ring may run either way round and must not be closed. */
     addPrism(footprint: readonly Point2[], bottom: number, top: number, color: HexColor): void {
@@ -62,7 +69,10 @@ export class SolidBuilder {
     }
 
     build(): SolidMesh {
-        return { positions: Float32Array.from(this.positions), colors: Float32Array.from(this.colors) };
+        const mesh: SolidMesh = { positions: Float32Array.from(this.positions), colors: Float32Array.from(this.colors) };
+        // a start after the last triangle marks an empty object
+        const starts = this.objectStarts.filter((start) => start < this.positions.length / 3);
+        return starts.length > 0 ? { ...mesh, objectStarts: Uint32Array.from(starts) } : mesh;
     }
 
     /** Corners as `[x, y, z]`, counter-clockwise seen from the side the triangle faces. */

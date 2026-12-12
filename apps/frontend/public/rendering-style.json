@@ -127,8 +127,8 @@
   "rocks": {
     "rockSpacing": 18,
     "screeSpacing": 9,
-    "rockSize": 5,
-    "screeSize": 2.5,
+    "rockSize": 10,
+    "screeSize": 5,
     "sizeVariation": 0.5,
     "maxBoulders": 20000,
     "color": "#8c8780"
@@ -139,5 +139,12 @@
     "heightVariation": 0.9,
     "shadeVariation": 0,
     "color": "#7a756e"
+  },
+  "smallObjects": {
+    "tileSize": 500,
+    "boulderDistance": 5000,
+    "treeDistance": 5000,
+    "avalancheBarrierDistance": 5000,
+    "buildingDistance": 8000
   }
 }

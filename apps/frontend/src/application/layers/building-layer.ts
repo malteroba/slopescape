@@ -7,12 +7,16 @@ export class BuildingLayer implements MapLayer {
     readonly id = 'buildings';
     readonly title = 'Buildings';
 
-    constructor(private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts'> = DEFAULT_RENDERING_STYLE) {}
+    constructor(private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> = DEFAULT_RENDERING_STYLE) {}
 
     load(data: RegionData): Promise<LoadedLayer> {
         return data.buildings().then(({ buildings, attribution }) => ({
             attribution,
-            build: { kind: 'buildings', buildings, style: { buildings: this.style.buildings, lifts: this.style.lifts } },
+            build: {
+                kind: 'buildings',
+                buildings,
+                style: { buildings: this.style.buildings, lifts: this.style.lifts, smallObjects: this.style.smallObjects },
+            },
         }));
     }
 }

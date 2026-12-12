@@ -48,6 +48,7 @@ export function buildTrees(trees: readonly Tree[], model: TerrainModel, style: T
         const trunk = Math.max(shape.trunkWidth * height, 0.2);
         const crownBottom = ground + shape.crownBottom * height;
         const radius = shape.radius * height;
+        builder.startObject();
         builder.addBox(tree.at, { x: 1, z: 0 }, trunk, trunk, ground - FOUNDATION_M, crownBottom + radius * 0.1, style.colors.trunk);
         if (tree.leafType === 'needleleaved') {
             addCone(builder, tree.at, radius, crownBottom, ground + height, colors.needleleaved);

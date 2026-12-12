@@ -29,9 +29,9 @@ export class LayerWorkerHandler {
 }
 
 /** The buffers of the geometry's typed arrays, to hand them over without copying. */
-export function geometryTransferables({ lines, surfaces, solids }: LayerGeometry): ArrayBuffer[] {
+export function geometryTransferables({ lines, surfaces, solids, smallObjects }: LayerGeometry): ArrayBuffer[] {
     const buffers = new Set<ArrayBuffer>();
-    for (const part of [...lines, ...surfaces, ...solids]) {
+    for (const part of [...lines, ...surfaces, ...solids, ...smallObjects.map((tile) => tile.mesh)]) {
         for (const value of Object.values(part)) {
             if (ArrayBuffer.isView(value) && value.buffer instanceof ArrayBuffer) buffers.add(value.buffer);
         }

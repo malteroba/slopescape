@@ -7,12 +7,16 @@ export class AvalancheBarrierLayer implements MapLayer {
     readonly id = 'avalanche-barriers';
     readonly title = 'Avalanche barriers';
 
-    constructor(private readonly style: Pick<RenderingStyle, 'avalancheBarriers'> = DEFAULT_RENDERING_STYLE) {}
+    constructor(private readonly style: Pick<RenderingStyle, 'avalancheBarriers' | 'smallObjects'> = DEFAULT_RENDERING_STYLE) {}
 
     load(data: RegionData): Promise<LoadedLayer> {
         return data.avalancheBarriers().then(({ barriers, attribution }) => ({
             attribution,
-            build: { kind: 'avalanche-barriers', barriers, style: { avalancheBarriers: this.style.avalancheBarriers } },
+            build: {
+                kind: 'avalanche-barriers',
+                barriers,
+                style: { avalancheBarriers: this.style.avalancheBarriers, smallObjects: this.style.smallObjects },
+            },
         }));
     }
 }

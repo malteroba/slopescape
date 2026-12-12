@@ -31,6 +31,7 @@ describe('parseRenderingStyle', () => {
         [{ rocks: { maxBoulders: -1 } }, 'rocks.maxBoulders must be a number ≥ 0'],
         [{ rocks: { colors: { boulder: '#888888' } } }, 'Unknown key "rocks.colors"'],
         [{ cliffs: { heightVariation: 2 } }, 'cliffs.heightVariation must be a number between 0 and 1'],
+        [{ smallObjects: { boulderDistance: 0 } }, 'smallObjects.boulderDistance must be a number greater than 0'],
         [{ pistes: [] }, 'pistes must be an object'],
         [null, 'rendering style must be an object'],
     ])('rejects %j', (json, message) => {
@@ -109,5 +110,11 @@ describe('resolveRenderingStyle', () => {
 
         expect(style.rocks).toEqual({ ...DEFAULT_RENDERING_STYLE.rocks, rockSpacing: 30 });
         expect(style.cliffs).toEqual({ ...DEFAULT_RENDERING_STYLE.cliffs, color: 0x654321 });
+    });
+
+    it('merges small-object distances per key (NFR-PERF-005)', () => {
+        const style = resolveRenderingStyle({ smallObjects: { treeDistance: 1500 } });
+
+        expect(style.smallObjects).toEqual({ ...DEFAULT_RENDERING_STYLE.smallObjects, treeDistance: 1500 });
     });
 });
