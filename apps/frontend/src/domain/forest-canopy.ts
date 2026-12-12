@@ -1,12 +1,10 @@
-import type { Building } from './building';
-import { buildingFootprint } from './building-blocks';
 import type { Point2 } from './feature-layers';
+import { type ForestClearings, forestAisles } from './forest-aisles';
 import type { Vec3 } from './geo';
 import type { LandCoverFeature } from './land-cover';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from './rendering-style';
-import type { SkiFeature } from './ski-feature';
 import { hexToRgb } from './ski-feature-style';
 import { type Rgb, SolidBuilder, signedArea } from './solid-builder';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
@@ -25,14 +23,6 @@ const EDGE_HEIGHT_FACTOR = 0.7;
 /** Edge walls reach this far below the ground so that they do not float on slopes. */
 const FOUNDATION_M = 1;
 const WALL_SHADE = 0.8;
-/** Runs along natural terrain that do not cut aisles into forests. */
-const NO_AISLE_USES = new Set(['skitour', 'hike']);
-
-export interface ForestClearings {
-    skiFeatures: readonly SkiFeature[];
-    buildings: readonly Building[];
-}
-
 type ForestRenderingStyle = Pick<RenderingStyle, 'forest' | 'pistes' | 'buildings'>;
 
 /**
@@ -62,23 +52,13 @@ export function buildForest(
     mask.blur(forest);
 
     const open = mask.layer(1);
-    for (const feature of clearings.skiFeatures) {
-        const lines = feature.lines.map(toLocal);
-        if (feature.kind === 'lift') {
-            for (const line of lines) mask.clearAround(open, line, style.forest.liftClearingWidth / 2, false);
-        } else if (feature.uses.length === 0 || feature.uses.some((use) => !NO_AISLE_USES.has(use))) {
-            if (feature.isArea) mask.fill(open, lines, 0);
-            else for (const line of lines) mask.clearAround(open, line, style.pistes.estimatedWidth / 2, false);
-        }
-    }
-    for (const building of clearings.buildings) {
-        const footprint = buildingFootprint(building, projection, style.buildings);
-        if (footprint.length < 3) continue;
-        mask.fill(open, [footprint], 0);
-        mask.clearAround(open, footprint, style.forest.buildingClearing, true);
+    for (const aisle of forestAisles(clearings, projection, style)) {
+        if (aisle.type === 'area') mask.fill(open, aisle.rings, 0);
+        else mask.clearAround(open, aisle.line, aisle.halfWidthM, aisle.closed);
     }
     for (let k = 0; k < forest.length; k++) forest[k] = Math.min(forest[k]!, open[k]!);
     mask.clearBorder(forest);
+    mask.removeSmallPatches(forest, ISO, style.forest.minPatchAreaM2);
     for (let k = 0; k < forest.length; k++) {
         const value = forest[k]!;
         if (Math.abs(value - ISO) < MIN_ISO_DISTANCE) forest[k] = value >= ISO ? ISO + MIN_ISO_DISTANCE : ISO - MIN_ISO_DISTANCE;
@@ -195,6 +175,35 @@ class MaskGrid {
                 const down = Math.min(j + 1, nz - 1) * nx;
                 values[j * nx + i] = (copy[up + i]! + 2 * copy[j * nx + i]! + copy[down + i]!) / 4;
             }
+        }
+    }
+
+    /**
+     * Clears connected patches of points at or above `iso` (4-neighbourhood) whose area, one cell per point, is
+     * below `minAreaM2`.
+     */
+    removeSmallPatches(values: Float32Array, iso: number, minAreaM2: number): void {
+        const { nx, nz } = this;
+        const minPoints = minAreaM2 / (this.dx * this.dz);
+        const visited = new Uint8Array(values.length);
+        const patch: number[] = [];
+        for (let start = 0; start < values.length; start++) {
+            if (visited[start] || values[start]! < iso) continue;
+            patch.length = 0;
+            visited[start] = 1;
+            patch.push(start);
+            for (let n = 0; n < patch.length; n++) {
+                const k = patch[n]!;
+                const i = k % nx;
+                const j = (k - i) / nx;
+                const neighbours = [i > 0 ? k - 1 : -1, i < nx - 1 ? k + 1 : -1, j > 0 ? k - nx : -1, j < nz - 1 ? k + nx : -1];
+                for (const m of neighbours) {
+                    if (m < 0 || visited[m] || values[m]! < iso) continue;
+                    visited[m] = 1;
+                    patch.push(m);
+                }
+            }
+            if (patch.length < minPoints) for (const k of patch) values[k] = 0;
         }
     }
 

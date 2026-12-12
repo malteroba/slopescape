@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { ForestAisle } from '@/domain/forest-aisles';
 import type { GeoPoint } from '@/domain/geo';
-import { type LandCover, type LandCoverStyle, landCoverDrawing } from '@/domain/land-cover';
+import { type LandCover, type LandCoverStyle, landCoverDrawing, landCoverProjection } from '@/domain/land-cover';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 
 const bbox = { minLon: 10, minLat: 47, maxLon: 10.01, maxLat: 47.01 };
@@ -41,8 +42,9 @@ describe('landCoverDrawing', () => {
 
         const drawing = landCoverDrawing(landCover, bbox, style, 4096);
 
-        expect(drawing.fills.map((fill) => fill.color)).toEqual([style.colors.forest, style.colors.rock]);
-        const [x0, y0, x1, y1] = drawing.fills[0]!.rings[0]!;
+        const fills = drawing.shapes.flatMap((shape) => (shape.type === 'fill' ? [shape] : []));
+        expect(fills.map((fill) => fill.color)).toEqual([style.colors.forest, style.colors.rock]);
+        const [x0, y0, x1, y1] = fills[0]!.rings[0]!;
         expect([x0, y0]).toEqual([0, drawing.height]);
         expect(x1).toBeCloseTo(drawing.width);
         expect(y1).toBeCloseTo(drawing.height);
@@ -63,10 +65,60 @@ describe('landCoverDrawing', () => {
 
         const drawing = landCoverDrawing(landCover, bbox, { ...style, waterwayWidths: { river: 12, stream: 1 } }, 4096);
 
-        expect(drawing.strokes.map((stroke) => [stroke.color, stroke.width])).toEqual([
+        const strokes = drawing.shapes.flatMap((shape) => (shape.type === 'stroke' ? [shape] : []));
+        expect(strokes.map((stroke) => [stroke.color, stroke.width])).toEqual([
             [style.colors.water, 6],
             [style.colors.water, 1.5],
         ]);
-        expect(drawing.strokes[0]!.points[1]).toBeCloseTo(drawing.height / 2);
+        expect(strokes[0]!.points[1]).toBeCloseTo(drawing.height / 2);
+    });
+
+    describe('forest aisles', () => {
+        const forestAndRock: LandCover = {
+            attribution: '',
+            features: [
+                { id: 'f', type: 'area', kind: 'forest', rings: [square(10, 47, 0.005)] },
+                { id: 'g', type: 'area', kind: 'forest', rings: [square(10.006, 47.006, 0.003)] },
+                { id: 'r', type: 'area', kind: 'rock', rings: [square(10, 47, 0.001)] },
+            ],
+        };
+        const projection = landCoverProjection(bbox);
+        const local = (lon: number, lat: number): { x: number; z: number } => {
+            const { x, z } = projection.toLocal({ lon, lat }, 0);
+            return { x, z };
+        };
+
+        it('paints aisles in the background colour inside the forests they cross, before rock', () => {
+            const aisle: ForestAisle = { type: 'band', line: [local(10, 47.0025), local(10.004, 47.0025)], halfWidthM: 10, closed: false };
+
+            const drawing = landCoverDrawing(forestAndRock, bbox, style, 4096, [aisle]);
+
+            expect(drawing.shapes.map((shape) => (shape.type === 'fill' ? shape.color : shape.type))).toEqual([
+                style.colors.forest,
+                style.colors.forest,
+                'clip',
+                style.colors.rock,
+            ]);
+            const clip = drawing.shapes[2]!;
+            if (clip.type !== 'clip') throw new Error('expected a clip');
+            const fills = drawing.shapes.flatMap((shape) => (shape.type === 'fill' ? [shape] : []));
+            expect(clip.rings).toEqual(fills[0]!.rings);
+            const stroke = clip.shapes[0];
+            if (stroke?.type !== 'stroke') throw new Error('expected a stroke');
+            expect(stroke).toMatchObject({ color: style.background, width: 10, closed: false });
+            // 47.0025° lies a quarter of the box above its southern edge
+            expect(stroke.points[1]).toBeCloseTo(drawing.height * 0.75, 0);
+        });
+
+        it('fills aisle areas and leaves drawings without aisles unclipped', () => {
+            const area: ForestAisle = { type: 'area', rings: [[local(10.001, 47.001), local(10.002, 47.001), local(10.002, 47.002)]] };
+
+            const withArea = landCoverDrawing(forestAndRock, bbox, style, 4096, [area]);
+            const without = landCoverDrawing(forestAndRock, bbox, style, 4096);
+
+            const clip = withArea.shapes.find((shape) => shape.type === 'clip');
+            expect(clip?.type === 'clip' && clip.shapes).toEqual([{ type: 'fill', color: style.background, rings: [expect.any(Array)] }]);
+            expect(without.shapes.some((shape) => shape.type === 'clip')).toBe(false);
+        });
     });
 });

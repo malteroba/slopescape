@@ -73,7 +73,7 @@ export class RegionLoader {
             const { grid, attribution } = await terrain.load(bbox, this.options.maxGridSize);
             if (!isCurrent()) return;
             model = buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1);
-            state.setTerrain({ bbox, model, attribution });
+            state.setTerrain({ bbox, ...(request.skiAreaId !== undefined && { skiAreaId: request.skiAreaId }), model, attribution });
             const saved = this.deps.views?.load(bbox);
             renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialViewFor(model));
             attributions.showAttributions(state.attributions);

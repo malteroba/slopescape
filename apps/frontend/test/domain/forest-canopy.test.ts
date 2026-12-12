@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Building } from '@/domain/building';
-import { type ForestClearings, buildForest } from '@/domain/forest-canopy';
+import type { ForestClearings } from '@/domain/forest-aisles';
+import { buildForest } from '@/domain/forest-canopy';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { LandCoverFeature } from '@/domain/land-cover';
@@ -71,6 +72,22 @@ function countColour(mesh: SolidMesh, color: number): number {
 }
 
 describe('buildForest', () => {
+    it('leaves out canopy patches below the minimum area (FR-FEAT-005)', () => {
+        // about 30 m × 33 m ≈ 1000 m²
+        const copse: GeoPoint[] = [
+            { lon: 9.885, lat: 47.307 },
+            { lon: 9.8854, lat: 47.307 },
+            { lon: 9.8854, lat: 47.3073 },
+            { lon: 9.885, lat: 47.3073 },
+        ];
+        const small: LandCoverFeature = { id: 'way/3', type: 'area', kind: 'forest', rings: [copse] };
+        const withMinimum = (minPatchAreaM2: number): typeof style => ({ ...style, forest: { ...style.forest, minPatchAreaM2 } });
+
+        expect(buildForest([small], noClearings, model, withMinimum(500)).positions.length).toBeGreaterThan(0);
+        expect(buildForest([small], noClearings, model, withMinimum(2000)).positions).toHaveLength(0);
+        expect(buildForest([forest], noClearings, model, withMinimum(2000)).positions.length).toBeGreaterThan(0);
+    });
+
     it('builds nothing without forest areas', () => {
         const meadow: LandCoverFeature = { id: 'way/2', type: 'area', kind: 'grassland', rings: [square] };
 

@@ -93,6 +93,8 @@ export interface ForestStyle {
     liftClearingWidth: number;
     /** Free space around buildings in forests. */
     buildingClearing: number;
+    /** Canopy patches smaller than this (after the clearings) are left out; they would look like single pillars. */
+    minPatchAreaM2: number;
     colors: Record<(typeof FOREST_COLOR_KEYS)[number], HexColor>;
 }
 
@@ -245,6 +247,7 @@ const FOREST_NUMBERS = {
     heightVariation: fraction,
     liftClearingWidth: nonNegative,
     buildingClearing: nonNegative,
+    minPatchAreaM2: nonNegative,
 } satisfies Record<Exclude<keyof ForestStyle, 'colors'>, Check>;
 const FOREST_KEYS = [...Object.keys(FOREST_NUMBERS), 'colors'];
 const TREE_NUMBERS = {

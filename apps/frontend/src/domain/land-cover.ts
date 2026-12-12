@@ -1,3 +1,5 @@
+import type { Point2 } from './feature-layers';
+import type { ForestAisle } from './forest-aisles';
 import type { BBox, GeoPoint } from './geo';
 import { LocalProjection } from './local-projection';
 import type { HexColor } from './rendering-style';
@@ -28,29 +30,48 @@ export interface LandCoverStyle {
     metresPerPixel: number;
 }
 
-/** Areas drawn later cover earlier ones, e.g. rock inside a forest polygon. */
+/** Areas drawn later cover earlier ones, e.g. rock inside a forest polygon; forest aisles are drawn right after forests. */
 const DRAW_ORDER: readonly LandCoverAreaKind[] = ['grassland', 'scrub', 'forest', 'scree', 'rock', 'glacier', 'water'];
 const MIN_STROKE_PX = 1.5;
+
+/** A fill (rings flat `[x0, y0, x1, y1, …]`, even-odd) or a stroke with round caps and joins, in pixels. */
+export type LandCoverPaint =
+    | { type: 'fill'; color: HexColor; rings: number[][] }
+    | { type: 'stroke'; color: HexColor; width: number; points: number[]; closed: boolean };
+
+/** `clip` paints its shapes only inside its rings (even-odd). */
+export type LandCoverShape = LandCoverPaint | { type: 'clip'; rings: number[][]; shapes: LandCoverPaint[] };
 
 /** Shapes of a land-cover texture in pixel coordinates: x east from the west edge, y south from the north edge. */
 export interface LandCoverDrawing {
     width: number;
     height: number;
     background: HexColor;
-    /** In drawing order; each fill's rings are flat `[x0, y0, x1, y1, …]` and filled even-odd. */
-    fills: { color: HexColor; rings: number[][] }[];
-    strokes: { color: HexColor; width: number; points: number[] }[];
+    /** In drawing order. */
+    shapes: LandCoverShape[];
+}
+
+/** The local frame forest aisles for `landCoverDrawing` are given in: origin at the west edge, mid latitude. */
+export function landCoverProjection(bbox: BBox): LocalProjection {
+    return new LocalProjection({ lon: bbox.minLon, lat: (bbox.minLat + bbox.maxLat) / 2 });
 }
 
 /**
  * Lays out the land-cover texture of a region. The image spans the box linearly in longitude and latitude, like
- * the terrain's texture coordinates and the backend's map textures.
+ * the terrain's texture coordinates and the backend's map textures. Forest aisles (in `landCoverProjection`) are
+ * painted in the background colour inside forests, matching the gaps in the forest canopy.
  */
-export function landCoverDrawing(landCover: LandCover, bbox: BBox, style: LandCoverStyle, maxSize: number): LandCoverDrawing {
-    const projection = new LocalProjection({ lon: bbox.minLon, lat: (bbox.minLat + bbox.maxLat) / 2 });
+export function landCoverDrawing(
+    landCover: LandCover,
+    bbox: BBox,
+    style: LandCoverStyle,
+    maxSize: number,
+    aisles: readonly ForestAisle[] = []
+): LandCoverDrawing {
+    const projection = landCoverProjection(bbox);
+    const north = projection.toLocal({ lon: bbox.minLon, lat: bbox.maxLat }, 0).z;
     const widthM = projection.toLocal({ lon: bbox.maxLon, lat: projection.origin.lat }, 0).x;
-    const heightM =
-        projection.toLocal({ lon: bbox.minLon, lat: bbox.minLat }, 0).z - projection.toLocal({ lon: bbox.minLon, lat: bbox.maxLat }, 0).z;
+    const heightM = projection.toLocal({ lon: bbox.minLon, lat: bbox.minLat }, 0).z - north;
     const metresPerPixel = Math.max(style.metresPerPixel, Math.max(widthM, heightM) / maxSize);
     const width = Math.max(1, Math.round(widthM / metresPerPixel));
     const height = Math.max(1, Math.round(heightM / metresPerPixel));
@@ -59,19 +80,70 @@ export function landCoverDrawing(landCover: LandCover, bbox: BBox, style: LandCo
             ((lon - bbox.minLon) / (bbox.maxLon - bbox.minLon)) * width,
             ((bbox.maxLat - lat) / (bbox.maxLat - bbox.minLat)) * height,
         ]);
+    // the projection is linear in longitude and latitude, so local metres map to pixels linearly as well
+    const localToPixels = (points: readonly Point2[]): number[] =>
+        points.flatMap(({ x, z }) => [(x / widthM) * width, ((z - north) / heightM) * height]);
+    const strokeWidth = (widthInM: number): number => Math.max(MIN_STROKE_PX, widthInM / metresPerPixel);
+
+    const aislePaints: { paint: LandCoverPaint; box: PixelBox }[] = aisles.map((aisle) => {
+        if (aisle.type === 'area') {
+            const rings = aisle.rings.map(localToPixels);
+            return { paint: { type: 'fill', color: style.background, rings }, box: pixelBox(rings, 0) };
+        }
+        const points = localToPixels(aisle.line);
+        const lineWidth = strokeWidth(2 * aisle.halfWidthM);
+        return {
+            paint: { type: 'stroke', color: style.background, width: lineWidth, points, closed: aisle.closed },
+            box: pixelBox([points], lineWidth / 2),
+        };
+    });
 
     const areas = landCover.features.flatMap((feature) => (feature.type === 'area' ? [feature] : []));
-    const fills = DRAW_ORDER.flatMap((kind) =>
-        areas.filter((area) => area.kind === kind).map((area) => ({ color: style.colors[kind], rings: area.rings.map(toPixels) }))
-    );
-    const strokes = WATERWAY_KINDS.flatMap((kind) =>
-        landCover.features
-            .filter((feature) => feature.type === 'line' && feature.kind === kind)
-            .map((feature) => ({
+    const shapes: LandCoverShape[] = [];
+    for (const kind of DRAW_ORDER) {
+        const fills = areas.filter((area) => area.kind === kind).map((area) => area.rings.map(toPixels));
+        shapes.push(...fills.map((rings): LandCoverShape => ({ type: 'fill', color: style.colors[kind], rings })));
+        if (kind !== 'forest' || aislePaints.length === 0) continue;
+        // clipped per forest, since overlapping forest polygons would cancel out in one even-odd clip path
+        for (const rings of fills) {
+            const box = pixelBox(rings, 0);
+            const inside = aislePaints.filter((aisle) => overlaps(aisle.box, box)).map((aisle) => aisle.paint);
+            if (inside.length > 0) shapes.push({ type: 'clip', rings, shapes: inside });
+        }
+    }
+    for (const kind of WATERWAY_KINDS) {
+        for (const feature of landCover.features) {
+            if (feature.type !== 'line' || feature.kind !== kind) continue;
+            shapes.push({
+                type: 'stroke',
                 color: style.colors.water,
-                width: Math.max(MIN_STROKE_PX, style.waterwayWidths[kind] / metresPerPixel),
-                points: feature.type === 'line' ? toPixels(feature.line) : [],
-            }))
-    );
-    return { width, height, background: style.background, fills, strokes };
+                width: strokeWidth(style.waterwayWidths[kind]),
+                points: toPixels(feature.line),
+                closed: false,
+            });
+        }
+    }
+    return { width, height, background: style.background, shapes };
 }
+
+interface PixelBox {
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+}
+
+function pixelBox(rings: readonly number[][], margin: number): PixelBox {
+    const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    for (const ring of rings) {
+        for (let i = 0; i + 1 < ring.length; i += 2) {
+            box.minX = Math.min(box.minX, ring[i]! - margin);
+            box.maxX = Math.max(box.maxX, ring[i]! + margin);
+            box.minY = Math.min(box.minY, ring[i + 1]! - margin);
+            box.maxY = Math.max(box.maxY, ring[i + 1]! + margin);
+        }
+    }
+    return box;
+}
+
+const overlaps = (a: PixelBox, b: PixelBox): boolean => a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;

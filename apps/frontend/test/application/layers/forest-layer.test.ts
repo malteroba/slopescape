@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ForestLayer } from '@/application/layers/forest-layer';
+import { ForestClearingsLoader } from '@/application/services/forest-clearings-loader';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { buildTerrainModel } from '@/domain/terrain-model';
@@ -43,7 +44,7 @@ describe('ForestLayer', () => {
     it('loads land cover and clearings of the region and builds the forest as one solid', async () => {
         const { landCover, skiFeatures, buildings } = repositories();
 
-        const loaded = await new ForestLayer(landCover, skiFeatures, buildings).load({ bbox, skiAreaId: 'x' });
+        const loaded = await new ForestLayer(landCover, new ForestClearingsLoader(skiFeatures, buildings)).load({ bbox, skiAreaId: 'x' });
         const geometry = loaded.build(model);
 
         expect(landCover.requests).toEqual([bbox]);
@@ -59,23 +60,17 @@ describe('ForestLayer', () => {
         skiFeatures.failWith = new Error('down');
         buildings.failWith = new Error('down');
 
-        const loaded = await new ForestLayer(landCover, skiFeatures, buildings).load({ bbox, skiAreaId: 'x' });
+        const loaded = await new ForestLayer(landCover, new ForestClearingsLoader(skiFeatures, buildings)).load({ bbox, skiAreaId: 'x' });
 
         expect(loaded.build(model).solids[0]!.positions.length).toBeGreaterThan(0);
-    });
-
-    it('requests no ski features for regions without a ski area', async () => {
-        const { landCover, skiFeatures, buildings } = repositories();
-
-        await new ForestLayer(landCover, skiFeatures, buildings).load({ bbox });
-
-        expect(skiFeatures.requests).toEqual([]);
     });
 
     it('fails without land cover', async () => {
         const { landCover, skiFeatures, buildings } = repositories();
         landCover.failWith = new Error('Overpass down');
 
-        await expect(new ForestLayer(landCover, skiFeatures, buildings).load({ bbox })).rejects.toThrow('Overpass down');
+        await expect(new ForestLayer(landCover, new ForestClearingsLoader(skiFeatures, buildings)).load({ bbox })).rejects.toThrow(
+            'Overpass down'
+        );
     });
 });

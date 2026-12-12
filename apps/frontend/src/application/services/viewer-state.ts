@@ -4,6 +4,8 @@ import { DEFAULT_TEXTURE_MODE, type TextureMode } from '@/domain/texture-mode';
 
 export interface CurrentTerrain {
     bbox: BBox;
+    /** Set when the terrain was opened as a ski area. */
+    skiAreaId?: string;
     model: TerrainModel;
     attribution: string;
 }

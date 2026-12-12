@@ -23,6 +23,7 @@ import { ForestLayer } from '@/application/layers/forest-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
 import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
+import { ForestClearingsLoader } from '@/application/services/forest-clearings-loader';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
@@ -68,10 +69,12 @@ const attributions = new DomAttributionView(byId('attribution'));
 const landCover = new HttpLandCoverRepository(apiBaseUrl);
 const skiFeatures = new HttpSkiFeatureRepository(apiBaseUrl);
 const buildings = new HttpBuildingRepository(apiBaseUrl);
+const forestClearings = new ForestClearingsLoader(skiFeatures, buildings);
 const painter = new SurfacePainter(
     {
         textures: new HttpTextureRepository(apiBaseUrl),
         landCover,
+        forestClearings,
         rasterizer: new CanvasLandCoverRasterizer(),
         renderer,
         status,
@@ -82,6 +85,7 @@ const painter = new SurfacePainter(
         maxTextureSize: 4096,
         slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient },
         landCoverStyle: style.landCover,
+        forestAisleStyle: style,
     }
 );
 
@@ -98,7 +102,7 @@ const loader = new RegionLoader(
         layers: [
             new SkiFeatureLayer(skiFeatures, style),
             new BuildingLayer(buildings, style),
-            new ForestLayer(landCover, skiFeatures, buildings, style),
+            new ForestLayer(landCover, forestClearings, style),
             new RockLayer(landCover, new HttpCliffRepository(apiBaseUrl), style),
             new TreeLayer(new HttpTreeRepository(apiBaseUrl), style),
             new AvalancheBarrierLayer(new HttpAvalancheBarrierRepository(apiBaseUrl), style),

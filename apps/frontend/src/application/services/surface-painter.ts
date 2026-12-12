@@ -4,8 +4,10 @@ import type { LandCoverRepository } from '@/application/ports/land-cover-reposit
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { StatusView } from '@/application/ports/status-view';
 import type { TextureRepository } from '@/application/ports/texture-repository';
+import type { ForestClearingsLoader } from '@/application/services/forest-clearings-loader';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
-import { type LandCoverStyle, landCoverDrawing } from '@/domain/land-cover';
+import { type ForestAisleStyle, forestAisles } from '@/domain/forest-aisles';
+import { type LandCoverStyle, landCoverDrawing, landCoverProjection } from '@/domain/land-cover';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { type SlopePalette, slopeColors } from '@/domain/slope';
 import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/texture-mode';
@@ -13,6 +15,8 @@ import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/texture-mode'
 export interface SurfacePainterDependencies {
     textures: TextureRepository;
     landCover: LandCoverRepository;
+    /** Lifts, runs and buildings cut aisles into the forests of the land-cover texture. */
+    forestClearings: Pick<ForestClearingsLoader, 'load'>;
     rasterizer: LandCoverRasterizer;
     renderer: SceneRenderer;
     status: StatusView;
@@ -26,6 +30,8 @@ export interface SurfacePainterOptions {
     slopePalette?: SlopePalette;
     /** Defaults to the land-cover colours of the default rendering style. */
     landCoverStyle?: LandCoverStyle;
+    /** Widths of the forest aisles; defaults to the default rendering style, like the forest canopy. */
+    forestAisleStyle?: ForestAisleStyle;
 }
 
 const DEFAULT_MAX_TEXTURE_SIZE = 4096;
@@ -89,11 +95,18 @@ export class SurfacePainter {
         return this.deps.textures.load(terrain.bbox, style, this.options.maxTextureSize);
     }
 
-    /** Draws the OSM land cover of the region in the browser (FR-FEAT-009). */
-    private async landCoverImage({ bbox }: CurrentTerrain): Promise<SurfaceImage> {
-        const landCover = await this.deps.landCover.load(bbox);
+    /**
+     * Draws the OSM land cover of the region in the browser (FR-FEAT-009), with the same aisles in the forests as
+     * the forest canopy.
+     */
+    private async landCoverImage({ bbox, skiAreaId }: CurrentTerrain): Promise<SurfaceImage> {
+        const [landCover, clearings] = await Promise.all([
+            this.deps.landCover.load(bbox),
+            this.deps.forestClearings.load({ bbox, ...(skiAreaId !== undefined && { skiAreaId }) }),
+        ]);
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
-        const drawing = landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE);
+        const aisles = forestAisles(clearings, landCoverProjection(bbox), this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE);
+        const drawing = landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles);
         return { image: await this.deps.rasterizer.rasterize(drawing), attributions: [landCover.attribution] };
     }
 }

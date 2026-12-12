@@ -53,8 +53,11 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
   `LandCoverDrawing` in pixels (equirectangular like the terrain uvs, north up; size from the
   region in metres at `landCover.metresPerPixel`, coarser to stay ≤ 4096 px). Areas are filled
   per feature even-odd in the order grassland, scrub, forest, scree, rock, glacier, water;
-  waterways are round strokes in the water colour (`waterwayWidths` m, at least 1.5 px). The
-  `OffscreenCanvas` result is passed to the renderer as `ImageBitmap`. `HttpLandCoverRepository`
+  waterways are round strokes in the water colour (`waterwayWidths` m, at least 1.5 px).
+  Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
+  painted in the background colour, clipped to each forest polygon they overlap; the painter
+  loads ski features and buildings for them through the shared repositories and draws the
+  forests uncut if those fail. The `OffscreenCanvas` result is passed to the renderer as `ImageBitmap`. `HttpLandCoverRepository`
   keeps the last region, so switching modes does not reload it.
 
 ## Lighting & Environment
@@ -204,16 +207,18 @@ triangles with sRGB colours by category):
 
 - Forest polygons (land cover kind `forest`) are rasterised to a mask grid (`forest.cellSize`,
   at most 1024 points per side, coarser for large regions) and blurred with a [1,2,1] kernel.
-- Clearings set the mask to 0: lifts (`liftClearingWidth`), runs (`pistes.estimatedWidth`, real
-  areas filled; not ski tours/hikes) and buildings (footprint + `buildingClearing`). The region
-  border is cleared too.
+- Clearings (`forestAisles`, shared with the land-cover texture) set the mask to 0: lifts
+  (`liftClearingWidth`), runs (`pistes.estimatedWidth`, real areas filled; not ski tours/hikes)
+  and buildings (footprint + `buildingClearing`). The region border is cleared too.
+- Connected canopy patches (grid points ≥ 0.5, 4-neighbourhood) smaller than
+  `forest.minPatchAreaM2` (default 500 m²) are cleared; they would stand as single pillars. The
+  land-cover texture still shows them.
 - Mask values closer than 0.05 to the threshold 0.5 are pushed away from it; otherwise the edge
   runs through grid points and leaves vertical slivers (visible gaps).
 - Marching squares at 0.5: grid points inside → canopy at ground + `canopyHeight` ±
   `heightVariation` (hash jitter); edge points at ground + 0.7 × `canopyHeight`; walls from the
   edge down to 1 m below the ground, slightly darker. Saddles with a low centre are split.
 - Heights in true metres above the (exaggerated) terrain; deterministic output.
-- Known gap: pistes crossing forest still lie on the forest colour of the land cover texture.
 
 ## Single Trees (M5)
 
@@ -279,7 +284,7 @@ true/false), `pistes` (`areaOpacity`,
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow, `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
 `scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`)
-and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m,
+and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
 `buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /

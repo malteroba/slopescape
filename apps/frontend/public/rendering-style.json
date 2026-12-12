@@ -103,6 +103,7 @@
     "heightVariation": 0.25,
     "liftClearingWidth": 16,
     "buildingClearing": 5,
+    "minPatchAreaM2": 500,
     "colors": {
       "canopy": "#3f6b4a"
     }

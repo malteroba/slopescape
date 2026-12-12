@@ -28,6 +28,14 @@ cache is filled from Geofabrik extracts (Austria first) on a developer machine a
 Open: which further extracts (Alps 2.2 GB, other countries), and whether the import should also build
 the layer features (`layers/`) of the catalog's ski areas.
 
+## Q7 Shared region data [before M6]
+Layers and the surface painter load their data themselves; that they share requests (land cover, ski
+features, buildings) relies on the HTTP adapters' `LastRequestCache`, which keeps only the last request.
+M6 adds more consumers of the same data (markers, ski-area info, search within the ski area). Proposal: the
+`RegionLoader` creates a `RegionData` per selection that loads each resource once, lazily, and hands it to
+layers, painter and the M6 features (ADR). Open: lifetime (selection vs. texture-mode switch), whether the
+adapter caches can then go.
+
 ## Resolved
 
 | ID | Question | Decision |

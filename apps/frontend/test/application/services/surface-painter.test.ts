@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ForestClearingsLoader } from '@/application/services/forest-clearings-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
@@ -7,9 +8,11 @@ import { buildTerrainModel } from '@/domain/terrain-model';
 import type { TextureMode } from '@/domain/texture-mode';
 import {
     FakeAttributionView,
+    FakeBuildingRepository,
     FakeLandCoverRasterizer,
     FakeLandCoverRepository,
     FakeSceneRenderer,
+    FakeSkiFeatureRepository,
     FakeStatusView,
     FakeTextureRepository,
     fakeTexture,
@@ -21,6 +24,8 @@ const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 interface Setup {
     textures: FakeTextureRepository;
     landCover: FakeLandCoverRepository;
+    skiFeatures: FakeSkiFeatureRepository;
+    buildings: FakeBuildingRepository;
     rasterizer: FakeLandCoverRasterizer;
     renderer: FakeSceneRenderer;
     status: FakeStatusView;
@@ -29,7 +34,7 @@ interface Setup {
     painter: SurfacePainter;
 }
 
-function setup(mode: TextureMode, withTerrain = true): Setup {
+function setup(mode: TextureMode, withTerrain = true, skiAreaId?: string): Setup {
     const deps = {
         textures: new FakeTextureRepository(),
         landCover: new FakeLandCoverRepository(),
@@ -39,11 +44,17 @@ function setup(mode: TextureMode, withTerrain = true): Setup {
         attributions: new FakeAttributionView(),
         state: new ViewerState(mode),
     };
+    const skiFeatures = new FakeSkiFeatureRepository();
+    const buildings = new FakeBuildingRepository();
     if (withTerrain) {
         const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
-        deps.state.setTerrain({ bbox, model, attribution: 'terrain' });
+        deps.state.setTerrain({ bbox, ...(skiAreaId !== undefined && { skiAreaId }), model, attribution: 'terrain' });
     }
-    return { ...deps, painter: new SurfacePainter(deps, { maxTextureSize: 2048 }) };
+    const painter = new SurfacePainter(
+        { ...deps, forestClearings: new ForestClearingsLoader(skiFeatures, buildings) },
+        { maxTextureSize: 2048 }
+    );
+    return { ...deps, skiFeatures, buildings, painter };
 }
 
 describe('SurfacePainter', () => {
@@ -116,11 +127,65 @@ describe('SurfacePainter', () => {
         expect(deps.landCover.requests).toEqual([bbox]);
         expect(deps.textures.requests).toEqual([]);
         expect(deps.rasterizer.drawings).toHaveLength(1);
-        expect(deps.rasterizer.drawings[0]!.fills).toHaveLength(1);
+        expect(deps.rasterizer.drawings[0]!.shapes).toEqual([expect.objectContaining({ type: 'fill' })]);
         expect(Math.max(deps.rasterizer.drawings[0]!.width, deps.rasterizer.drawings[0]!.height)).toBeLessThanOrEqual(2048);
         expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: deps.rasterizer.bitmaps[0] }]);
         expect(deps.attributions.shown).toEqual([['terrain', 'land cover data']]);
         expect(deps.status.events).toEqual(['loading:texture', 'hidden']);
+    });
+
+    describe('forest aisles (FR-FEAT-009)', () => {
+        const forest = {
+            features: [
+                {
+                    id: 'way/1',
+                    type: 'area' as const,
+                    kind: 'forest' as const,
+                    rings: [
+                        [
+                            { lon: 9.85, lat: 47.26 },
+                            { lon: 9.9, lat: 47.26 },
+                            { lon: 9.9, lat: 47.3 },
+                        ],
+                    ],
+                },
+            ],
+            attribution: 'land cover data',
+        };
+        const lift = {
+            kind: 'lift' as const,
+            lines: [
+                [
+                    { lon: 9.86, lat: 47.27 },
+                    { lon: 9.89, lat: 47.28 },
+                ],
+            ],
+        };
+        const clips = (deps: Setup): unknown[] => deps.rasterizer.drawings[0]!.shapes.filter((shape) => shape.type === 'clip');
+
+        it("cuts the ski area's lifts and runs into the forests", async () => {
+            const deps = setup('landcover', true, 'osm-relation-1');
+            deps.landCover.result = forest;
+            deps.skiFeatures.result = { features: [lift], attribution: 'ski data' };
+
+            await deps.painter.paint();
+
+            expect(deps.skiFeatures.requests).toEqual(['osm-relation-1']);
+            expect(deps.buildings.requests).toEqual([bbox]);
+            expect(clips(deps)).toHaveLength(1);
+        });
+
+        it('keeps the forests uncut when ski features and buildings are unavailable', async () => {
+            const deps = setup('landcover', true, 'osm-relation-1');
+            deps.landCover.result = forest;
+            deps.skiFeatures.failWith = new Error('down');
+            deps.buildings.failWith = new Error('down');
+
+            await deps.painter.paint();
+
+            expect(clips(deps)).toEqual([]);
+            expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: expect.anything() }]);
+        });
     });
 
     it('falls back to elevation colours when the land cover is unavailable', async () => {

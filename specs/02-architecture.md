@@ -148,11 +148,14 @@ slopescape/
 
 Shared services:
 
-- `ViewerState` holds the currently shown terrain (bbox, `TerrainModel`, initial view,
+- `ViewerState` holds the currently shown terrain (bbox, ski-area ID, `TerrainModel`,
   attribution) and the selected texture mode.
 - `SurfacePainter` applies the selected texture mode to the current terrain (loads remote
   textures, drops superseded results, falls back to elevation colours on errors); used by
   `RegionLoader` and `SetTextureModeUseCase`.
+- `ForestClearingsLoader` loads what cuts aisles into forests (the ski area's lifts and runs,
+  the region's buildings; empty on failure); used by `ForestLayer` and `SurfacePainter`, so
+  canopy and land-cover texture get the same clearings.
 - `RegionLoader` loads the terrain of a bbox, shows it (with the saved camera view of the same bbox if it is
   plausible, FR-CAM-007, else the initial view) and paints the surface; every selection takes
   a ticket (`begin()`), results and errors of superseded selections are dropped; used by

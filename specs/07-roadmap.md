@@ -129,7 +129,7 @@ Linux), catalog import into the volume, `?skiArea=` deep link in the browser, he
   coloured by category (FR-FEAT-004); lift stations reach at least up to the cables.
 - Moved to M6: labels, station/hut markers, feature info, layer toggles.
 
-## M5 – Low-Poly Land Cover & Trees `in progress`
+## M5 – Low-Poly Land Cover & Trees `done`
 
 The more 3D detail, the better a stylised low-poly look fits instead of satellite or map
 textures. Land cover from OSM replaces the textures as the default look:
@@ -145,10 +145,12 @@ textures. Land cover from OSM replaces the textures as the default look:
 - ✅ Rocks: boulders in bare-rock/scree areas and rock faces along OSM cliffs (layers `rocks`,
   backend `cliffs`, FR-FEAT-012).
 - ✅ Camera limited so the terrain always stays in view; "reset view" button removed (FR-CAM-008).
-- Open: pistes crossing forest areas still lie on the forest colour of the land cover texture.
-  Next step for a new session; afterwards decide whether M5 is complete.
-- Optional: estimate the width of line runs from the forest gap around them (replaces the
-  fixed estimate of ADR-0010).
+- ✅ Forest aisles of lifts, runs and buildings are also painted into the land cover texture
+  (snow colour), so pistes crossing forests no longer lie on the forest colour.
+- ✅ Canopy patches below `forest.minPatchAreaM2` are left out (no single green pillars).
+
+Verified 2026-12-12: automated tests; forest aisles in the texture checked in the browser by the
+maintainer.
 
 ## M6 – Interactivity `planned`
 
@@ -165,3 +167,5 @@ textures. Land cover from OSM replaces the textures as the default look:
 - Sun position by date/time (shadows), snow coverage styling.
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Export of the model as glTF.
+- Estimate the width of line runs from the forest gap around them (replaces the fixed estimate
+  of ADR-0010).
