@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BoundingBox } from '@/domain/bounding-box';
-import { chooseZoom, mapTileKey, pixelExtent, tileRangeCovering, tilesIn, worldX, worldY } from '@/domain/web-mercator';
+import { chooseZoom, mapTileKey, pixelExtent, tileBounds, tileRangeCovering, tilesIn, worldX, worldY } from '@/domain/web-mercator';
 
 const DAMUELS = BoundingBox.create(9.835, 47.255, 9.935, 47.36);
 
@@ -41,5 +41,24 @@ describe('web mercator', () => {
         expect(Math.max(...Object.values(pixelExtent(DAMUELS, z + 1)))).toBeGreaterThan(4096);
         expect(chooseZoom(DAMUELS, 4096, 12)).toBe(12);
         expect(chooseZoom(DAMUELS, 1, 19, 10)).toBe(10);
+    });
+});
+
+describe('tileBounds', () => {
+    it('returns the WGS84 extent of a tile', () => {
+        const bounds = tileBounds({ z: 12, x: 2160, y: 1436 });
+
+        expect(bounds.minLon).toBeCloseTo(9.84375, 9);
+        expect(bounds.maxLon).toBeCloseTo(9.931640625, 9);
+        expect(bounds.minLat).toBeCloseTo(47.2195681, 6);
+        expect(bounds.maxLat).toBeCloseTo(47.279229, 6);
+    });
+
+    it('is the inverse of tileRangeCovering', () => {
+        const tile = { z: 12, x: 2160, y: 1436 };
+        const bounds = tileBounds(tile);
+        const inner = BoundingBox.create(bounds.minLon + 1e-6, bounds.minLat + 1e-6, bounds.maxLon - 1e-6, bounds.maxLat - 1e-6);
+
+        expect(tilesIn(tileRangeCovering(inner, 12))).toEqual([tile]);
     });
 });

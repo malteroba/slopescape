@@ -3,8 +3,9 @@ import type { OsmElementSource } from '@/application/ports/osm-element-source';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { LayerUnavailableError } from '@/domain/errors';
 import type { MapLayerDefinition } from '@/domain/map-layer';
-import type { OsmElement, OsmSelector } from '@/domain/osm-element';
+import { type OsmElement, type OsmSelector, mergeElements, overlapsBox } from '@/domain/osm-element';
 import type { RegionLimits } from '@/domain/region-limits';
+import { type MapTileId, mapTileKey, tileBounds, tileRangeCovering, tilesIn } from '@/domain/web-mercator';
 
 export interface MapLayerResult<F = unknown> {
     features: F[];
@@ -19,13 +20,16 @@ export interface GetMapLayerOptions {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Web Mercator zoom of the query grid: tiles of ~6.7 km × 6.7 km in the Alps (ADR-0019). */
+export const OSM_QUERY_ZOOM = 12;
 const DEFAULT_ELEMENTS_CACHE_TTL_MS = 365 * DAY_MS;
 const DEFAULT_FEATURES_CACHE_TTL_MS = 14 * DAY_MS;
 
 /**
  * Objects of a map layer in a region, built from OSM elements (FR-FEAT-004). Every layer queries its own
- * selectors (ADR-0016); the OSM elements of each query and each layer's features are cached per box.
- * Concurrent requests share one load, so the OSM source is asked once per layer and box.
+ * selectors (ADR-0016) per Web Mercator tile of a fixed zoom (ADR-0019), so overlapping regions share
+ * cached queries; a layer's features are cached per region. Concurrent requests share one load, so the
+ * OSM source is asked once per layer selectors and tile.
  */
 export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition> = Record<string, MapLayerDefinition>> {
     private readonly inFlightFeatures = new Map<string, Promise<unknown[]>>();
@@ -58,22 +62,25 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
     private async loadFeatures(key: string, layer: MapLayerDefinition, bbox: BoundingBox): Promise<unknown[]> {
         const cached = await this.readJson<unknown[]>(key, this.options.featuresCacheTtlMs ?? DEFAULT_FEATURES_CACHE_TTL_MS);
         if (cached) return cached;
-        const elements = await this.loadElements(bbox, uniqueSelectors(layer.selectors));
+        const selectors = uniqueSelectors(layer.selectors);
+        const tiles = tilesIn(tileRangeCovering(bbox, OSM_QUERY_ZOOM));
+        const batches = await Promise.all(tiles.map((tile) => this.loadElements(tile, selectors)));
+        const elements = mergeElements(batches).filter((element) => overlapsBox(element, bbox));
         const features = layer.toFeatures(elements, bbox);
         await this.writeJson(key, features);
         return features;
     }
 
     /**
-     * Elements of one query. The selectors hash is part of the key, so changed selectors query again and
-     * layers with the same selectors share the query.
+     * Elements of one query for one tile. The selectors hash is part of the key, so changed selectors
+     * query again and layers with the same selectors share the query.
      */
-    private loadElements(bbox: BoundingBox, selectors: readonly OsmSelector[]): Promise<OsmElement[]> {
-        const key = `osm/${fnv1a(JSON.stringify(selectors))}/${boxKey(bbox)}.json`;
+    private loadElements(tile: MapTileId, selectors: readonly OsmSelector[]): Promise<OsmElement[]> {
+        const key = `osm/${fnv1a(JSON.stringify(selectors))}/${mapTileKey(tile)}.json`;
         return shared(this.inFlightElements, key, async () => {
             const cached = await this.readJson<OsmElement[]>(key, this.options.elementsCacheTtlMs ?? DEFAULT_ELEMENTS_CACHE_TTL_MS);
             if (cached) return cached;
-            const elements = await this.source.fetch(bbox, selectors);
+            const elements = await this.source.fetch(tileBounds(tile), selectors);
             await this.writeJson(key, elements);
             return elements;
         });

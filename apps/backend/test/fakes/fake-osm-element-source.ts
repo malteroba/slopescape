@@ -1,9 +1,9 @@
 import type { OsmElementSource } from '@/application/ports/osm-element-source';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { LayerUnavailableError } from '@/domain/errors';
-import { type OsmElement, type OsmSelector, matchesAnySelector } from '@/domain/osm-element';
+import { type OsmElement, type OsmSelector, matchesAnySelector, overlapsBox } from '@/domain/osm-element';
 
-/** Answers like Overpass: only the elements matching a selector of the query. */
+/** Answers like Overpass: only the elements in the box matching a selector of the query. */
 export class FakeOsmElementSource implements OsmElementSource {
     readonly attribution = '© OpenStreetMap contributors (ODbL)';
     readonly calls: { bbox: BoundingBox; selectors: readonly OsmSelector[] }[] = [];
@@ -14,7 +14,7 @@ export class FakeOsmElementSource implements OsmElementSource {
     async fetch(bbox: BoundingBox, selectors: readonly OsmSelector[]): Promise<OsmElement[]> {
         this.calls.push({ bbox, selectors });
         if (this.failing) throw new LayerUnavailableError('Overpass down');
-        return this.elements.filter((element) => matchesAnySelector(element, selectors));
+        return this.elements.filter((element) => overlapsBox(element, bbox) && matchesAnySelector(element, selectors));
     }
 }
 

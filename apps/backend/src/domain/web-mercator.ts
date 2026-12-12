@@ -1,4 +1,4 @@
-import type { BoundingBox } from './bounding-box';
+import { BoundingBox } from './bounding-box';
 
 /** Edge length of a Web Mercator (XYZ) tile in pixels. */
 export const TILE_SIZE = 256;
@@ -81,3 +81,14 @@ export function tilesIn(range: TileRange): MapTileId[] {
 }
 
 export const mapTileKey = (tile: MapTileId): string => `${tile.z}/${tile.x}/${tile.y}`;
+
+/** Longitude of the west edge of tile column `x` at zoom `z`. */
+const tileLon = (x: number, z: number): number => (x / 2 ** z) * 360 - 180;
+
+/** Latitude of the north edge of tile row `y` at zoom `z` (inverse of the Mercator projection). */
+const tileLat = (y: number, z: number): number => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
+
+/** WGS84 extent of a tile. */
+export function tileBounds(tile: MapTileId): BoundingBox {
+    return BoundingBox.create(tileLon(tile.x, tile.z), tileLat(tile.y + 1, tile.z), tileLon(tile.x + 1, tile.z), tileLat(tile.y, tile.z));
+}

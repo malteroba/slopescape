@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type OsmElement, matchesAnySelector, matchesSelector } from '@/domain/osm-element';
+import { type OsmElement, matchesAnySelector, matchesSelector, mergeElements, overlapsBox } from '@/domain/osm-element';
 
 const node = (tags: Record<string, string>): OsmElement => ({ type: 'node', id: 1, tags, position: [9.8, 47.2] });
 
@@ -33,5 +33,49 @@ describe('matchesAnySelector', () => {
 
         expect(matchesAnySelector(node({ natural: 'tree' }), selectors)).toBe(true);
         expect(matchesAnySelector(node({ natural: 'peak' }), selectors)).toBe(false);
+    });
+});
+
+describe('overlapsBox', () => {
+    const box = { minLon: 9, minLat: 47, maxLon: 10, maxLat: 48 };
+    const way = (geometry: [number, number][]): OsmElement => ({ type: 'way', id: 2, tags: {}, geometry });
+
+    it.each<[string, OsmElement, boolean]>([
+        ['a node inside', node({}), true],
+        ['a node outside', { type: 'node', id: 1, tags: {}, position: [10.5, 47.5] }, false],
+        [
+            'a way crossing the edge',
+            way([
+                [8.5, 47.5],
+                [9.5, 47.5],
+            ]),
+            true,
+        ],
+        [
+            'a way outside',
+            way([
+                [10.5, 47.5],
+                [11, 47.5],
+            ]),
+            false,
+        ],
+        [
+            'a relation with a member inside',
+            { type: 'relation', id: 3, tags: {}, members: [{ role: 'outer', geometry: [[9.5, 47.5]] }] },
+            true,
+        ],
+        ['an element without coordinates', { type: 'relation', id: 4, tags: {}, members: [] }, true],
+    ])('%s → %s', (_, element, expected) => {
+        expect(overlapsBox(element, box)).toBe(expected);
+    });
+});
+
+describe('mergeElements', () => {
+    it('keeps the first occurrence of each type and id', () => {
+        const a = node({ name: 'a' });
+        const b = node({ name: 'b' });
+        const way: OsmElement = { type: 'way', id: 1, tags: {}, geometry: [] };
+
+        expect(mergeElements([[a, way], [b]])).toEqual([a, way]);
     });
 });

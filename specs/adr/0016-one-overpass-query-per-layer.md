@@ -3,6 +3,7 @@
 - **Status:** accepted
 - **Date:** 2026-12-12
 - **Supersedes:** [ADR-0015](0015-one-overpass-query-per-box.md)
+- **Amended by:** [ADR-0019](0019-overpass-queries-on-a-tile-grid.md) (queries and cache per z12 tile instead of per box)
 
 ## Context
 ADR-0015 combined the selectors of all map layers into one Overpass query per box. The combined query is

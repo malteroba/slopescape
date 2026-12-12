@@ -44,6 +44,48 @@ export interface OsmSelector {
 
 export const osmElementId = (element: OsmElement): string => `${element.type}/${element.id}`;
 
+function elementPoints(element: OsmElement): readonly LonLat[] {
+    switch (element.type) {
+        case 'node':
+            return [element.position];
+        case 'way':
+            return element.geometry;
+        case 'relation':
+            return element.members.flatMap((member) => member.geometry);
+    }
+}
+
+/**
+ * Whether the element's extent overlaps the box (bounds in `minLon, minLat, maxLon, maxLat`). A way that
+ * only passes the box diagonally can overlap without touching it; layers clip to the box anyway.
+ * Elements without coordinates are kept.
+ */
+export function overlapsBox(element: OsmElement, box: { minLon: number; minLat: number; maxLon: number; maxLat: number }): boolean {
+    const points = elementPoints(element);
+    if (points.length === 0) return true;
+    let minLon = Infinity;
+    let minLat = Infinity;
+    let maxLon = -Infinity;
+    let maxLat = -Infinity;
+    for (const [lon, lat] of points) {
+        minLon = Math.min(minLon, lon);
+        minLat = Math.min(minLat, lat);
+        maxLon = Math.max(maxLon, lon);
+        maxLat = Math.max(maxLat, lat);
+    }
+    return minLon <= box.maxLon && maxLon >= box.minLon && minLat <= box.maxLat && maxLat >= box.minLat;
+}
+
+/** Elements of several queries (e.g. adjacent tiles) without duplicates; the first occurrence wins. */
+export function mergeElements(batches: readonly (readonly OsmElement[])[]): OsmElement[] {
+    const byId = new Map<string, OsmElement>();
+    for (const element of batches.flat()) {
+        const id = osmElementId(element);
+        if (!byId.has(id)) byId.set(id, element);
+    }
+    return [...byId.values()];
+}
+
 /** Whether the element is one the selector asks for. */
 export const matchesSelector = (element: OsmElement, { types, key, value }: OsmSelector): boolean =>
     types.includes(element.type) && (value === undefined ? element.tags[key] !== undefined : element.tags[key] === value);

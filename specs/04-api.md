@@ -163,8 +163,10 @@ type CliffDto =                    // top edge, lower side to the right; rounded
 ```
 
 Errors: unknown layer / invalid bbox → 400, bbox too large → 422, Overpass unreachable after
-retries → 502 (`LayerUnavailableError`). Results are cached per layer and bbox for 14 days. Each layer runs its own Overpass query, whose
-elements are cached for 365 days ([ADR-0016](adr/0016-one-overpass-query-per-layer.md)); expired features are rebuilt from them without a new query.
+retries → 502 (`LayerUnavailableError`). Results are cached per layer and bbox for 14 days. Each layer queries Overpass per Web Mercator z12
+tile covering the bbox; tile elements are cached for 365 days and shared by overlapping regions
+([ADR-0016](adr/0016-one-overpass-query-per-layer.md), [ADR-0019](adr/0019-overpass-queries-on-a-tile-grid.md));
+expired features are rebuilt from them without a new query.
 
 ## `GET /api/v1/texture` (M2)
 

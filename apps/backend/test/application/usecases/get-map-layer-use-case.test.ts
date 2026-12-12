@@ -8,7 +8,8 @@ import { RegionLimits } from '@/domain/region-limits';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeOsmElementSource, squareWay } from '~/fakes/fake-osm-element-source';
 
-const BBOX = BoundingBox.create(9.8, 47.2, 9.9, 47.3);
+/** Inside the single z12 tile 2160/1436 (lon 9.84375–9.93164, lat 47.21957–47.27923). */
+const BBOX = BoundingBox.create(9.85, 47.25, 9.86, 47.26);
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const IDS_LAYER: MapLayerDefinition<string> = {
@@ -26,10 +27,10 @@ const TREES_LAYER: MapLayerDefinition<string> = {
     toFeatures: (elements) => elements.map((e) => `tree:${e.type}/${e.id}`),
 };
 
-const TREE: OsmElement = { type: 'node', id: 2, tags: { natural: 'tree' }, position: [9.85, 47.25] };
+const TREE: OsmElement = { type: 'node', id: 2, tags: { natural: 'tree' }, position: [9.855, 47.255] };
 
 const setup = (cache = new FakeBlobCache()): { source: FakeOsmElementSource; cache: FakeBlobCache; useCase: GetMapLayerUseCase } => {
-    const source = new FakeOsmElementSource([squareWay(1, { building: 'yes' }, [9.85, 47.25]), TREE]);
+    const source = new FakeOsmElementSource([squareWay(1, { building: 'yes' }, [9.855, 47.255]), TREE]);
     const useCase = new GetMapLayerUseCase({ ids: IDS_LAYER, trees: TREES_LAYER }, source, cache, new RegionLimits(400));
     return { source, cache, useCase };
 };
@@ -88,15 +89,15 @@ describe('GetMapLayerUseCase', () => {
         expect(result.features).toEqual(['way/1']);
         expect(source.calls).toHaveLength(1);
         expect(cache.puts).toEqual([
-            expect.stringMatching(/^osm\/[0-9a-f]{8}\/9\.800000_47\.200000_9\.900000_47\.300000\.json$/),
-            'layers/ids/9.800000_47.200000_9.900000_47.300000.json',
+            expect.stringMatching(/^osm\/[0-9a-f]{8}\/12\/2160\/1436\.json$/),
+            'layers/ids/9.850000_47.250000_9.860000_47.260000.json',
         ]);
     });
 
     it('reuses cached OSM elements after a restart', async () => {
         const { cache, useCase } = setup();
         await useCase.execute('ids', BBOX);
-        cache.entries.delete('layers/ids/9.800000_47.200000_9.900000_47.300000.json');
+        cache.entries.delete('layers/ids/9.850000_47.250000_9.860000_47.260000.json');
 
         const { source, useCase: restarted } = setup(cache);
         const result = await restarted.execute('ids', BBOX);
@@ -111,7 +112,7 @@ describe('GetMapLayerUseCase', () => {
 
         const source = new FakeOsmElementSource([]);
         const changed = new GetMapLayerUseCase({ ids: { ...TREES_LAYER, id: 'ids' } }, source, cache, new RegionLimits(400));
-        cache.entries.delete('layers/ids/9.800000_47.200000_9.900000_47.300000.json');
+        cache.entries.delete('layers/ids/9.850000_47.250000_9.860000_47.260000.json');
         await changed.execute('ids', BBOX);
 
         expect(source.calls).toHaveLength(1);
@@ -139,6 +140,36 @@ describe('GetMapLayerUseCase', () => {
         cache.nowMs += 15 * DAY_MS;
         await useCase.execute('ids', BBOX);
         expect(source.calls).toHaveLength(2);
+    });
+
+    it('queries every z12 tile covering the region with the tile bounds', async () => {
+        const { source, useCase } = setup();
+
+        await useCase.execute('ids', BoundingBox.create(9.9, 47.25, 9.95, 47.26));
+
+        expect(source.calls.map((c) => c.bbox.minLon)).toEqual([9.84375, 9.931640625]);
+    });
+
+    it('merges elements of several tiles without duplicates and drops those outside the region', async () => {
+        const { source, useCase } = setup();
+        const across = squareWay(3, { building: 'yes' }, [9.9316, 47.255], 0.001);
+        const outside = squareWay(4, { building: 'yes' }, [9.87, 47.24]);
+        source.elements = [across, outside];
+
+        const result = await useCase.execute('ids', BoundingBox.create(9.9, 47.25, 9.95, 47.26));
+
+        expect(source.calls).toHaveLength(2);
+        expect(result.features).toEqual(['way/3']);
+    });
+
+    it('shares the cached tile queries between overlapping regions', async () => {
+        const { source, cache, useCase } = setup();
+
+        await useCase.execute('ids', BBOX);
+        await useCase.execute('ids', BoundingBox.create(9.86, 47.24, 9.87, 47.25));
+
+        expect(source.calls).toHaveLength(1);
+        expect(cache.puts.filter((key) => key.startsWith('layers/'))).toHaveLength(2);
     });
 
     it('rejects regions over the limit before fetching', async () => {
@@ -175,7 +206,7 @@ describe('GetMapLayerUseCase', () => {
     it('loads different boxes separately', async () => {
         const { source, useCase } = setup();
 
-        await Promise.all([useCase.execute('ids', BBOX), useCase.execute('ids', BoundingBox.create(9.9, 47.2, 10, 47.3))]);
+        await Promise.all([useCase.execute('ids', BBOX), useCase.execute('ids', BoundingBox.create(9.95, 47.25, 9.96, 47.26))]);
 
         expect(source.calls).toHaveLength(2);
     });
