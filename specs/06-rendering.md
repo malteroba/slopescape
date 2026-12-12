@@ -77,7 +77,19 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
   pistes, forest) flickered, above all on phones.
 - Controls: `OrbitControls` with map-style mouse buttons and touch gestures (as in `MapControls`):
   one pointer moves the map like a 2D map, the other gesture rotates:
-  - pan: left drag (grabbing cursor) / one-finger drag (`screenSpacePanning = false` to pan on ground plane)
+  - pan: left drag (grabbing cursor) / one-finger drag, as grab panning instead of the controls' own
+    panning (`enablePan = false`), which lagged behind the pointer (damping) and moved the ground faster or
+    slower than the pointer in oblique views. `GrabPanInput` (Three.js adapter) passes the drag on; at its
+    start the terrain point under the pointer is held (`intersectTerrain`), and every move shifts camera and
+    target on the ground plane so that this point lies under the pointer again (`grabPanShift`, domain: the
+    pointer ray cut with the horizontal plane through the held point). No damping while dragging. The pointer
+    ray is followed up to 4 × the distance of the held point, so a drag towards the horizon stops instead of
+    racing off. A second finger ends the drag and hands over to pinch/rotate; panning resumes only after all
+    fingers were lifted. A drag starting on the sky does not pan.
+  - glide: released in motion (moved within the last 50 ms), the view glides on with the speed of the last
+    100 ms (`releaseVelocity`), slowing down exponentially (time constant 0.3 s, `glide`), at most
+    4 × camera-target distance per second, and ends below 1 % of that distance per second
+    (`isGlideOver`). Any new drag, rotation or zoom stops it.
   - rotate: right drag (or Ctrl/Shift + left drag) / two-finger drag
   - zoom: wheel / pinch (`zoomToCursor = true`)
   - pivot: when an interaction starts, the orbit target moves along the view axis onto the terrain
@@ -85,7 +97,7 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
     the hit is closer than `minDistance` or misses the terrain; the view does not jump
   - `maxPolarAngle` slightly below 90° (no view from below)
   - `minDistance` 100 m, `maxDistance` 2 × region diagonal
-  - damping enabled
+  - damping enabled (rotate and zoom)
 - Terrain in view (FR-CAM-008): before every render, `constrainView` (domain) moves the orbit target back
   into the terrain's bounding box (footprint and elevation range) and shifts the camera by the same offset,
   so the viewing direction is kept. Together with `maxDistance` the screen centre always points at the

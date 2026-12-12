@@ -17,6 +17,7 @@ import {
     Scene,
     TOUCH,
     Texture,
+    Vector3,
     WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -27,12 +28,15 @@ import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
 import { depthRange } from '@/domain/depth-range';
 import type { FeatureLayer } from '@/domain/feature-layers';
+import type { Vec3 } from '@/domain/geo';
+import { type GroundShift, type PanSample, glide, grabPanShift, isGlideOver, releaseVelocity } from '@/domain/grab-pan';
 import type { LayerGeometry, SolidMesh, SolidTile } from '@/domain/layer-geometry';
 import type { PisteSurface } from '@/domain/piste-surfaces';
 import { isTileInRange } from '@/domain/small-objects';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
 import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-state';
+import { GrabPanInput } from './grab-pan-input';
 import { KeyboardFlyInput } from './keyboard-fly-input';
 import { RenderStatsOverlay } from './render-stats-overlay';
 
@@ -45,6 +49,10 @@ const MOVING_PIXEL_RATIO = 1;
 /** Keyboard fly speed in metres per second per metre of camera-target distance (moves faster when zoomed out). */
 const FLY_SPEED_PER_DISTANCE = 0.6;
 const FLY_FAST_FACTOR = 3;
+/** Grab panning follows the pointer up to this many times the distance of the grabbed point (not to the horizon). */
+const GRAB_REACH_FACTOR = 4;
+/** Caps the glide after a release, in metres per second per metre of camera-target distance. */
+const MAX_GLIDE_SPEED_PER_DISTANCE = 4;
 /** Caps a frame's time step so a stalled tab does not jump the camera. */
 const MAX_FRAME_SECONDS = 0.1;
 /** How often the stats panel is refreshed. */
@@ -71,6 +79,12 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly viewListeners: ((view: ViewState) => void)[] = [];
     /** Meshes of small-object tiles, shown only near the camera (NFR-PERF-005). */
     private readonly smallObjectTiles = new WeakMap<Object3D, SolidTile>();
+    /** The terrain point held under the pointer while panning, with the reach and the shifts so far. */
+    private grab: { point: Vec3; reachM: number; samples: PanSample[] } | undefined;
+    /** Velocity of the glide after a pan, until it has slowed down. */
+    private glideVelocity: GroundShift | undefined;
+    /** The view was panned since the last frame. */
+    private panned = false;
     /** The camera moved since the last view change was reported. */
     private viewMoved = false;
     private readonly stats: { overlay: RenderStatsOverlay; since: number; frames: number; renderMs: number } | undefined;
@@ -97,21 +111,34 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
         this.controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
         this.controls.touches = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE };
+        // panning is grab panning (`GrabPanInput`); the controls rotate and zoom, damped
+        this.controls.enablePan = false;
         this.controls.enableDamping = true;
         this.controls.zoomToCursor = true;
-        this.controls.screenSpacePanning = false;
         this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
         this.controls.minDistance = 100;
         this.controls.addEventListener('change', () => this.render());
-        this.controls.addEventListener('start', () => this.pivotOnTerrain());
+        this.controls.addEventListener('start', () => {
+            this.glideVelocity = undefined;
+            this.pivotOnTerrain();
+        });
         this.showPanCursor(this.renderer.domElement);
+        new GrabPanInput(this.renderer.domElement, {
+            start: (x, y, time) => this.startGrab(x, y, time),
+            move: (x, y, time) => this.moveGrab(x, y, time),
+            end: (time, released) => this.endGrab(time, released),
+        });
 
         new ResizeObserver(() => this.resize()).observe(container);
         this.resize();
         this.renderer.setAnimationLoop((time) => {
             this.showStats(time);
-            const flew = this.fly(time);
-            if (this.controls.update() || flew) {
+            const seconds = this.lastFrameTime === undefined ? 0 : Math.min((time - this.lastFrameTime) / 1000, MAX_FRAME_SECONDS);
+            this.lastFrameTime = time;
+            const flew = this.fly(seconds);
+            const panned = this.glideOn(seconds) || this.panned;
+            this.panned = false;
+            if (this.controls.update() || flew || panned) {
                 // the first frame of a movement is still sharp; the following ones have fewer pixels
                 this.setPixelRatio(MOVING_PIXEL_RATIO);
                 this.render();
@@ -296,9 +323,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     /** Applies the keyboard fly input for the time elapsed since the last frame; returns whether the camera moved. */
-    private fly(time: number): boolean {
-        const seconds = this.lastFrameTime === undefined ? 0 : Math.min((time - this.lastFrameTime) / 1000, MAX_FRAME_SECONDS);
-        this.lastFrameTime = time;
+    private fly(seconds: number): boolean {
         const input = this.flyInput.input;
         if (!this.terrainModel || isFlyInputIdle(input) || seconds <= 0) return false;
 
@@ -397,6 +422,78 @@ export class ThreeSceneRenderer implements SceneRenderer {
         if (hit && Math.hypot(hit.x - position.x, hit.y - position.y, hit.z - position.z) >= this.controls.minDistance) {
             target.set(hit.x, hit.y, hit.z);
         }
+    }
+
+    /** Holds the terrain point under the pointer (FR-CAM-003); a running glide stops. */
+    private startGrab(clientX: number, clientY: number, timeMs: number): void {
+        this.glideVelocity = undefined;
+        this.grab = undefined;
+        const ray = this.pointerRay(clientX, clientY);
+        const point = this.terrainModel && intersectTerrain(this.terrainModel, ray.origin, ray.direction);
+        if (!point) return;
+        const distance = Math.hypot(point.x - ray.origin.x, point.y - ray.origin.y, point.z - ray.origin.z);
+        this.grab = { point, reachM: GRAB_REACH_FACTOR * distance, samples: [{ timeMs, x: 0, z: 0 }] };
+    }
+
+    /** Shifts the view so that the grabbed point is under the pointer again. */
+    private moveGrab(clientX: number, clientY: number, timeMs: number): void {
+        if (!this.grab) return;
+        const ray = this.pointerRay(clientX, clientY);
+        const shift = grabPanShift(this.grab.point, ray.origin, ray.direction, this.grab.reachM);
+        if (!shift) return;
+        this.shiftView(shift);
+        const last = this.grab.samples.at(-1)!;
+        this.grab.samples.push({ timeMs, x: last.x + shift.x, z: last.z + shift.z });
+        // a long drag only needs the recent moves for the release speed
+        if (this.grab.samples.length > 64) this.grab.samples.splice(0, 32);
+    }
+
+    /** After a release in motion, the view glides on and slows down. */
+    private endGrab(timeMs: number, released: boolean): void {
+        const grab = this.grab;
+        this.grab = undefined;
+        if (!grab || !released) return;
+        const velocity = releaseVelocity(grab.samples, timeMs);
+        const distance = this.camera.position.distanceTo(this.controls.target);
+        const speed = Math.hypot(velocity.x, velocity.z);
+        const scale = Math.min(1, (MAX_GLIDE_SPEED_PER_DISTANCE * distance) / (speed || 1));
+        const capped = { x: velocity.x * scale, z: velocity.z * scale };
+        this.glideVelocity = isGlideOver(capped, distance) ? undefined : capped;
+    }
+
+    private glideOn(seconds: number): boolean {
+        if (!this.glideVelocity || seconds <= 0) return false;
+        const step = glide(this.glideVelocity, seconds);
+        this.shiftView(step.shift);
+        const distance = this.camera.position.distanceTo(this.controls.target);
+        this.glideVelocity = isGlideOver(step.velocity, distance) ? undefined : step.velocity;
+        return true;
+    }
+
+    /** Moves camera and target together on the ground plane, kept on the terrain (FR-CAM-008). */
+    private shiftView(shift: GroundShift): void {
+        this.camera.position.x += shift.x;
+        this.camera.position.z += shift.z;
+        this.controls.target.x += shift.x;
+        this.controls.target.z += shift.z;
+        this.keepTargetOnTerrain();
+        this.clampCameraAboveTerrain();
+        // the next pointer ray must start from the moved camera, before the next frame is rendered
+        this.camera.updateMatrixWorld();
+        this.panned = true;
+    }
+
+    /** Ray from the camera through a point of the canvas, in the local frame. */
+    private pointerRay(clientX: number, clientY: number): { origin: Vec3; direction: Vec3 } {
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        const ndcX = ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+        const ndcY = 1 - ((clientY - rect.top) / Math.max(rect.height, 1)) * 2;
+        const { position } = this.camera;
+        const through = new Vector3(ndcX, ndcY, 0.5).unproject(this.camera);
+        return {
+            origin: { x: position.x, y: position.y, z: position.z },
+            direction: { x: through.x - position.x, y: through.y - position.y, z: through.z - position.z },
+        };
     }
 
     /** Grabbing cursor while panning with the left mouse button; with a modifier the controls rotate instead. */
