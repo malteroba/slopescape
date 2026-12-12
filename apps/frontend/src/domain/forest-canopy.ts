@@ -132,7 +132,8 @@ class MaskGrid {
             for (let k = 0; k + 1 < xs.length; k += 2) {
                 const i0 = Math.max(0, Math.ceil((xs[k]! - this.min.x) / this.dx));
                 const i1 = Math.min(this.nx - 1, Math.floor((xs[k + 1]! - this.min.x) / this.dx));
-                values.fill(value, j * this.nx + i0, j * this.nx + i1 + 1);
+                // a span beside the grid gives i1 < i0; a negative end would count from the array's end
+                if (i1 >= i0) values.fill(value, j * this.nx + i0, j * this.nx + i1 + 1);
             }
         });
     }

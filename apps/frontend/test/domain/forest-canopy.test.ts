@@ -195,3 +195,27 @@ describe('aisles on a coarse mask', () => {
         }
     });
 });
+
+describe('mask fill', () => {
+    it('ignores areas beside the grid (regression: the first row wrapped around to the end of the mask)', () => {
+        // west of the region, across its northern edge, i.e. the first row of the mask
+        const west: LandCoverFeature = {
+            id: 'way/9',
+            type: 'area',
+            kind: 'forest',
+            rings: [
+                [
+                    { lon: 9.8, lat: 47.34 },
+                    { lon: 9.82, lat: 47.34 },
+                    { lon: 9.82, lat: 47.38 },
+                    { lon: 9.8, lat: 47.38 },
+                ],
+            ],
+        };
+
+        // coarse cells keep the test fast even when the bug fills the whole mask
+        const coarse = { ...style, forest: { ...style.forest, cellSize: 200 } };
+
+        expect(buildForest([forest, west], noClearings, model, coarse)).toEqual(buildForest([forest], noClearings, model, coarse));
+    });
+});
