@@ -9,13 +9,14 @@ box. Architecture and API contracts:
 
 Run from the repository root:
 
-| Command                         | Purpose                                                        |
-| ------------------------------- | -------------------------------------------------------------- |
-| `npm run dev`                   | Backend (`tsx watch`, port 3000) + frontend with `/api` proxy  |
-| `npm run dev -w apps/backend`   | Backend only                                                   |
-| `npm run build -w apps/backend` | Bundle to `dist/` (tsdown)                                     |
-| `npm run start -w apps/backend` | Run the built bundle                                           |
-| `docker build -t slopescape .`  | Single image with API + frontend, see `specs/09-deployment.md` |
+| Command                                                | Purpose                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `npm run dev`                                          | Backend (`tsx watch`, port 3000) + frontend with `/api` proxy                   |
+| `npm run dev -w apps/backend`                          | Backend only                                                                    |
+| `npm run build -w apps/backend`                        | Bundle to `dist/` (tsdown)                                                      |
+| `npm run start -w apps/backend`                        | Run the built bundle                                                            |
+| `docker build -t slopescape .`                         | Single image with API + frontend, see `specs/09-deployment.md`                  |
+| `npm run import:osm -w apps/backend -- europe/austria` | Fill the OSM tile cache from a Geofabrik extract (needs osmium-tool), see below |
 
 ## Configuration
 
@@ -44,6 +45,7 @@ start if present; variables set in the real environment take precedence.
 | `SKI_IMPORT_INTERVAL_HOURS` | `6`                                               | Interval of the periodic catalog import                                                                                                                                              |
 | `OSM_ELEMENTS_CACHE_DAYS`   | `365`                                             | Lifetime of cached raw Overpass responses (`osm/`)                                                                                                                                   |
 | `MAP_LAYER_CACHE_DAYS`      | `14`                                              | Lifetime of cached map-layer features (`layers/`); expired ones are rebuilt from the cached Overpass responses                                                                       |
+| `OSM_EXTRACT_DIR`           | `.osm-extracts`                                   | Downloads and intermediate files of `npm run import:osm`                                                                                                                             |
 | `TEXTURE_CACHE_DAYS`        | `30`                                              | Lifetime of rendered textures (`textures/`)                                                                                                                                          |
 | `MAP_TILE_CACHE_DAYS`       | `30`                                              | Lifetime of OSM and OpenTopoMap tiles (`map-tiles/`); imagery tiles never expire                                                                                                     |
 
@@ -61,3 +63,31 @@ under `$CACHE_DIR/osm/` (`OSM_ELEMENTS_CACHE_DAYS`), map-layer features under
 `$CACHE_DIR/layers/` (`MAP_LAYER_CACHE_DAYS`). Every entry has a `.meta.json`
 with its creation time; lifetimes are checked on read, so changing a variable
 also applies to entries already cached (ADR-0018).
+
+## OSM extract import
+
+Map layers query Overpass per z12 tile and cache the answers under
+`$CACHE_DIR/osm/`. To query Overpass as little as possible, the same entries can
+be built offline from an OSM extract (ADR-0020):
+
+```sh
+npm run import:osm -w apps/backend -- europe/austria          # Geofabrik region name
+npm run import:osm -w apps/backend -- https://download.geofabrik.de/europe/austria-latest.osm.pbf
+npm run import:osm -w apps/backend -- path/to/region.osm.pbf  # needs path/to/region.poly next to it
+```
+
+- Needs [osmium-tool](https://osmcode.org/osmium-tool/)
+  (`apt install osmium-tool`); the server and the Docker image do not.
+- Downloads go to `OSM_EXTRACT_DIR` (default `apps/backend/.osm-extracts/`,
+  gitignored) and are reused; delete a file there to download it again
+  (Geofabrik updates daily, monthly is plenty for us).
+- Only z12 tiles completely inside the extract boundary (`.poly`) are written,
+  for every map layer and also when empty; tiles on the boundary stay with
+  Overpass.
+- Run it with the code version that is deployed: the cache keys contain a hash
+  of the layer selectors.
+- To use the result on the server, copy only `osm/` into the server's cache
+  volume, e.g. `rsync -a apps/backend/.cache/osm/ server:/path/to/volume/osm/`.
+  Ages are kept in the `.meta.json` files, so a copy without timestamps is fine.
+  Cached layer features (`layers/`) still expire after `MAP_LAYER_CACHE_DAYS`
+  and are then rebuilt from the imported tiles.

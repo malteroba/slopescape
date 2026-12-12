@@ -9,7 +9,8 @@
     "build": "tsdown",
     "start": "node dist/main.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "import:skidata": "tsx src/import-skidata.ts"
+    "import:skidata": "tsx src/import-skidata.ts",
+    "import:osm": "tsx src/import-osm.ts"
   },
   "dependencies": {
     "@fastify/compress": "^9.3.1",

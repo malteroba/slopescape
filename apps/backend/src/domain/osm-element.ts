@@ -1,3 +1,5 @@
+import type { GeoExtent } from './geo-extent';
+
 /** `[lon, lat]` in WGS84 degrees. */
 export type LonLat = readonly [number, number];
 
@@ -55,14 +57,10 @@ function elementPoints(element: OsmElement): readonly LonLat[] {
     }
 }
 
-/**
- * Whether the element's extent overlaps the box (bounds in `minLon, minLat, maxLon, maxLat`). A way that
- * only passes the box diagonally can overlap without touching it; layers clip to the box anyway.
- * Elements without coordinates are kept.
- */
-export function overlapsBox(element: OsmElement, box: { minLon: number; minLat: number; maxLon: number; maxLat: number }): boolean {
+/** Extent of the element's coordinates; undefined for elements without coordinates. */
+export function elementExtent(element: OsmElement): GeoExtent | undefined {
     const points = elementPoints(element);
-    if (points.length === 0) return true;
+    if (points.length === 0) return undefined;
     let minLon = Infinity;
     let minLat = Infinity;
     let maxLon = -Infinity;
@@ -73,7 +71,16 @@ export function overlapsBox(element: OsmElement, box: { minLon: number; minLat: 
         maxLon = Math.max(maxLon, lon);
         maxLat = Math.max(maxLat, lat);
     }
-    return minLon <= box.maxLon && maxLon >= box.minLon && minLat <= box.maxLat && maxLat >= box.minLat;
+    return { minLon, minLat, maxLon, maxLat };
+}
+
+/**
+ * Whether the element's extent overlaps the box. A way that only passes the box diagonally can overlap
+ * without touching it; layers clip to the box anyway. Elements without coordinates are kept.
+ */
+export function overlapsBox(element: OsmElement, box: GeoExtent): boolean {
+    const e = elementExtent(element);
+    return e === undefined || (e.minLon <= box.maxLon && e.maxLon >= box.minLon && e.minLat <= box.maxLat && e.maxLat >= box.minLat);
 }
 
 /** Elements of several queries (e.g. adjacent tiles) without duplicates; the first occurrence wins. */

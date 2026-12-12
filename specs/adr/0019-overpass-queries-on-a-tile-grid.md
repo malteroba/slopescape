@@ -3,6 +3,7 @@
 - **Status:** accepted
 - **Date:** 2026-12-12
 - **Amends:** [ADR-0016](0016-one-overpass-query-per-layer.md)
+- **Extended by:** [ADR-0020](0020-osm-tile-cache-from-extracts.md) (tiles filled from OSM extracts)
 
 ## Context
 Map layers queried Overpass with the exact bbox of the region and cached the response under that bbox.

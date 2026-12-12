@@ -23,9 +23,10 @@ progress vs. partial results), priorities (user request before prefetch), persis
 
 ## Q6 Prefetching ski areas [later]
 Loading the map layers of supported ski areas without user interaction. Overpass is unsuitable for bulk
-loading (usage policy ~10 000 queries/day, no bulk downloads); prefetching the whole catalog would need
-an OSM extract (e.g. Geofabrik PBF per country, processed locally). A small configured list via the
-queue at low priority would be acceptable.
+loading (usage policy ~10 000 queries/day, no bulk downloads). Partly answered by ADR-0020: the OSM tile
+cache is filled from Geofabrik extracts (Austria first) on a developer machine and copied to the server.
+Open: which further extracts (Alps 2.2 GB, other countries), and whether the import should also build
+the layer features (`layers/`) of the catalog's ski areas.
 
 ## Resolved
 

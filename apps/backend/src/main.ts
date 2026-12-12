@@ -16,12 +16,8 @@ import { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { daysToMs, loadConfig, loadEnvFileIfExists } from '@/config/config';
-import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
-import { BUILDINGS_LAYER } from '@/domain/buildings';
-import { CLIFFS_LAYER } from '@/domain/cliffs';
-import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { RegionLimits } from '@/domain/region-limits';
-import { TREES_LAYER } from '@/domain/trees';
+import { MAP_LAYERS } from '@/map-layers';
 import { createSkiData } from '@/ski-data-composition';
 
 // `apps/backend/.env`, from `src/main.ts` and the bundled `dist/main.mjs` alike.
@@ -63,22 +59,10 @@ const app = await buildServer(
         searchSkiAreas: skiData.searchSkiAreas,
         getSkiArea: skiData.getSkiArea,
         getSkiAreaFeatures: skiData.getSkiAreaFeatures,
-        getMapLayer: new GetMapLayerUseCase(
-            {
-                'buildings': BUILDINGS_LAYER,
-                'landcover': LAND_COVER_LAYER,
-                'trees': TREES_LAYER,
-                'avalanche-barriers': AVALANCHE_BARRIERS_LAYER,
-                'cliffs': CLIFFS_LAYER,
-            },
-            overpass,
-            cache,
-            limits,
-            {
-                elementsCacheTtlMs: daysToMs(config.OSM_ELEMENTS_CACHE_DAYS),
-                featuresCacheTtlMs: daysToMs(config.MAP_LAYER_CACHE_DAYS),
-            }
-        ),
+        getMapLayer: new GetMapLayerUseCase(MAP_LAYERS, overpass, cache, limits, {
+            elementsCacheTtlMs: daysToMs(config.OSM_ELEMENTS_CACHE_DAYS),
+            featuresCacheTtlMs: daysToMs(config.MAP_LAYER_CACHE_DAYS),
+        }),
         getStatus: new GetStatusUseCase(overpass),
     },
     { fastify: { loggerInstance: new FastifyLogger(log) }, staticDir: config.STATIC_DIR }

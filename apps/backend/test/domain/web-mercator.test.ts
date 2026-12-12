@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { BoundingBox } from '@/domain/bounding-box';
-import { chooseZoom, mapTileKey, pixelExtent, tileBounds, tileRangeCovering, tilesIn, worldX, worldY } from '@/domain/web-mercator';
+import {
+    chooseZoom,
+    mapTileKey,
+    pixelExtent,
+    tileBounds,
+    tileRangeCovering,
+    tileRangeTouching,
+    tilesIn,
+    worldX,
+    worldY,
+} from '@/domain/web-mercator';
 
 const DAMUELS = BoundingBox.create(9.835, 47.255, 9.935, 47.36);
 
@@ -60,5 +70,24 @@ describe('tileBounds', () => {
         const inner = BoundingBox.create(bounds.minLon + 1e-6, bounds.minLat + 1e-6, bounds.maxLon - 1e-6, bounds.maxLat - 1e-6);
 
         expect(tilesIn(tileRangeCovering(inner, 12))).toEqual([tile]);
+    });
+});
+
+describe('tileRangeTouching', () => {
+    it('accepts a point', () => {
+        expect(tilesIn(tileRangeTouching({ minLon: 9.85, minLat: 47.25, maxLon: 9.85, maxLat: 47.25 }, 12))).toEqual([
+            { z: 12, x: 2160, y: 1436 },
+        ]);
+    });
+
+    it('includes both tiles for an extent on a tile edge', () => {
+        const edge = tileBounds({ z: 12, x: 2160, y: 1436 }).maxLon;
+
+        expect(tilesIn(tileRangeTouching({ minLon: edge, minLat: 47.25, maxLon: edge, maxLat: 47.25 }, 12)).map((t) => t.x)).toEqual([
+            2161,
+        ]);
+        expect(tilesIn(tileRangeTouching({ minLon: edge - 0.01, minLat: 47.25, maxLon: edge, maxLat: 47.25 }, 12)).map((t) => t.x)).toEqual(
+            [2160, 2161]
+        );
     });
 });

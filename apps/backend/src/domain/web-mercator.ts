@@ -1,4 +1,5 @@
 import { BoundingBox } from './bounding-box';
+import type { GeoExtent } from './geo-extent';
 
 /** Edge length of a Web Mercator (XYZ) tile in pixels. */
 export const TILE_SIZE = 256;
@@ -67,6 +68,22 @@ export function tileRangeCovering(bbox: BoundingBox, z: number): TileRange {
         maxX: tile(worldX(bbox.maxLon, z) - eps),
         minY: tile(worldY(bbox.maxLat, z)),
         maxY: tile(worldY(bbox.minLat, z) - eps),
+    };
+}
+
+/**
+ * Tiles at zoom `z` an extent touches; unlike `tileRangeCovering` the extent may be a point, and an
+ * extent that ends on a tile edge includes the tile beyond it.
+ */
+export function tileRangeTouching(extent: GeoExtent, z: number): TileRange {
+    const last = 2 ** z - 1;
+    const tile = (pixel: number): number => Math.min(last, Math.max(0, Math.floor(pixel / TILE_SIZE)));
+    return {
+        z,
+        minX: tile(worldX(extent.minLon, z)),
+        maxX: tile(worldX(extent.maxLon, z)),
+        minY: tile(worldY(extent.maxLat, z)),
+        maxY: tile(worldY(extent.minLat, z)),
     };
 }
 

@@ -1,0 +1,18 @@
+import type { MapLayers } from '@/adapters/in/http/map-layers-route';
+import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
+import { BUILDINGS_LAYER } from '@/domain/buildings';
+import { CLIFFS_LAYER } from '@/domain/cliffs';
+import { LAND_COVER_LAYER } from '@/domain/land-cover';
+import { TREES_LAYER } from '@/domain/trees';
+
+/**
+ * The served map layers; shared by the server and the OSM extract import so both use the same selector
+ * sets and therefore the same OSM tile cache keys.
+ */
+export const MAP_LAYERS: MapLayers = {
+    'buildings': BUILDINGS_LAYER,
+    'landcover': LAND_COVER_LAYER,
+    'trees': TREES_LAYER,
+    'avalanche-barriers': AVALANCHE_BARRIERS_LAYER,
+    'cliffs': CLIFFS_LAYER,
+};

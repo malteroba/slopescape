@@ -152,6 +152,20 @@ Boulders need no extra data: they are placed in the `rock` / `scree` areas of th
 layer. Not used: `natural=stone` (only a few nodes), `natural=arete` / `ridge` (lines on the DEM
 crest). Damüls-Mellau (2026): 95 cliff ways, 230 `bare_rock`, 262 `scree`, 16 `shingle` areas.
 
+### OSM extracts (Geofabrik) for the tile cache
+
+The Overpass tile cache can be filled offline from a regional extract ([ADR-0020](adr/0020-osm-tile-cache-from-extracts.md)),
+run on a developer machine and copied to the server.
+
+| Property | Value |
+|----------|-------|
+| Source | Geofabrik `https://download.geofabrik.de/<region>-latest.osm.pbf` with boundary `<region>.poly`; any local `.osm.pbf` with a `.poly` next to it |
+| Licence | ODbL 1.0 (OpenStreetMap contributors), same attribution as Overpass |
+| Updates | Geofabrik daily; we download on demand (file kept in `OSM_EXTRACT_DIR`, delete to refresh), monthly is enough |
+| Processing | osmium-tool: `tags-filter` with the layer selectors (keeps referenced objects for geometry), `export -f geojsonseq` with ways as lines and multipolygon relations as areas; mapped to Overpass-like elements (relation rings → `outer`/`inner` members) |
+| Coverage | Only z12 tiles completely inside the `.poly` boundary are written (also empty ones); boundary tiles stay with Overpass |
+| Not covered | Relations that are not multipolygons (e.g. `type=building`) are not exported by osmium and are missing compared to Overpass |
+
 ## 3. Map Texture — M2
 
 Texture sources are pluggable (backend port `MapTileSource`, frontend port
