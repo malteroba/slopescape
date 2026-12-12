@@ -15,6 +15,18 @@ Note: distributing the derived OpenSkiData catalog publicly triggers ODbL share-
 ## Q4 Missing GLO-30 tiles [later]
 Fall back to GLO-90 automatically, or fail with an error? (Not relevant for Austria.)
 
+## Q5 Non-blocking map layers [next step]
+Map-layer requests wait until all Overpass tile queries of the region are done (minutes for a cold, large
+region). Planned: the backend queues tile queries and answers before they are done; the frontend polls
+or shows progress (`GET /api/v1/status` exists since 2026-12-12). Open: response while queued (202 with
+progress vs. partial results), priorities (user request before prefetch), persistence of the queue.
+
+## Q6 Prefetching ski areas [later]
+Loading the map layers of supported ski areas without user interaction. Overpass is unsuitable for bulk
+loading (usage policy ~10 000 queries/day, no bulk downloads); prefetching the whole catalog would need
+an OSM extract (e.g. Geofabrik PBF per country, processed locally). A small configured list via the
+queue at low priority would be acceptable.
+
 ## Resolved
 
 | ID | Question | Decision |

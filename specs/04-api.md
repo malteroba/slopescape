@@ -192,6 +192,26 @@ resolution of the chosen zoom level, scaled down to `maxSize`. Headers:
 | `X-SlopeScape-Attributions` | URI-encoded JSON `string[]` (codec `encodeAttributionsHeader` / `decodeAttributionsHeader`) |
 | `Cache-Control` | `public, max-age=86400` |
 
+## `GET /api/v1/status`
+
+State of background work, for monitoring (no UI yet). JSON (contract: `StatusDto`),
+`Cache-Control: no-store`. Counts are since the server started; endpoints are given by host only.
+
+```jsonc
+{
+  "osm": {
+    "queued": 12,                       // Overpass queries waiting (one runs at a time)
+    "running": { "startedAt": "2026-12-12T10:00:00.000Z", "endpoint": "overpass-api.de" }, // or null; endpoint null while waiting for a paused endpoint
+    "pausedEndpoints": [{ "endpoint": "overpass-api.de", "until": "2026-12-12T10:00:30.000Z", "reason": "answered 429" }],
+    "completed": 40,
+    "failed": 1
+  }
+}
+```
+
+Map-layer requests still wait for their queries (blocking); a non-blocking flow with progress in the
+frontend is planned as a next step.
+
 ## `GET /api/v1/attributions`
 
 Returns the attribution strings of all configured sources as a JSON `string[]`

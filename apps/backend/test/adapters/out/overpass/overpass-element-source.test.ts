@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { FetchFn } from '@/adapters/out/http/retrying-fetch';
 import {
     MIN_RATE_LIMIT_PAUSE_MS,
@@ -279,6 +279,47 @@ describe('OverpassElementSource', () => {
         await Promise.all(Array.from({ length: 5 }, () => source.fetch(BBOX, SELECTORS)));
 
         expect(maxRunning).toBe(1);
+    });
+
+    it('reports queued and running queries, paused endpoints and counts', async () => {
+        const pending: (() => void)[] = [];
+        const release = async (): Promise<void> => {
+            await vi.waitFor(() => expect(pending).toHaveLength(1));
+            pending.pop()?.();
+        };
+        let mainCalls = 0;
+        const { source } = setup(
+            (endpoint) => {
+                if (endpoint === MAIN && ++mainCalls === 1) return status(429)();
+                return new Promise((resolve) => pending.push(() => resolve(Response.json({ elements: [] }))));
+            },
+            [MAIN, MIRROR]
+        );
+
+        const first = source.fetch(BBOX, SELECTORS);
+        const second = source.fetch(BBOX, SELECTORS);
+        await vi.waitFor(() => expect(source.status().running?.endpoint).toBe('mirror.test'));
+
+        expect(source.status()).toEqual({
+            queued: 1,
+            running: { startedAt: expect.any(Number), endpoint: 'mirror.test' },
+            pausedEndpoints: [{ endpoint: 'main.test', until: expect.any(Number), reason: 'answered 429' }],
+            completed: 0,
+            failed: 0,
+        });
+        await release();
+        await first;
+        await release();
+        await second;
+        expect(source.status()).toMatchObject({ queued: 0, running: undefined, completed: 2, failed: 0 });
+    });
+
+    it('counts failed queries', async () => {
+        const { source } = setup(status(400));
+
+        await expect(source.fetch(BBOX, SELECTORS)).rejects.toBeInstanceOf(LayerUnavailableError);
+
+        expect(source.status()).toMatchObject({ completed: 0, failed: 1 });
     });
 
     it('runs one query at a time', async () => {

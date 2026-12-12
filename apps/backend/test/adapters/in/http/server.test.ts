@@ -13,12 +13,14 @@ import {
 } from '@slopescape/contracts';
 import { buildServer } from '@/adapters/in/http/server';
 import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
+import type { OsmQueryStatus } from '@/application/ports/osm-query-monitor';
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetSkiAreaFeaturesUseCase } from '@/application/usecases/get-ski-area-features-use-case';
 import { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
+import { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
@@ -67,6 +69,14 @@ featureStore.stored.set('osm-relation-3', {
     lifts: [],
     runs: Array.from({ length: 50 }, (_, i) => ({ uses: ['downhill'], isArea: false, lines: [Int32Array.of(i, i, i + 1, i + 1)] })),
 });
+
+const OSM_STATUS: OsmQueryStatus = {
+    queued: 2,
+    running: { startedAt: Date.UTC(2026, 11, 12, 10), endpoint: undefined },
+    pausedEndpoints: [{ endpoint: 'overpass-api.de', until: Date.UTC(2026, 11, 12, 10, 0, 30), reason: 'answered 429' }],
+    completed: 5,
+    failed: 1,
+};
 
 const osm = new FakeOsmElementSource([
     squareWay(7, { 'building': 'hut', 'name': 'Uga Alp', 'building:levels': '2' }, [9.88, 47.28]),
@@ -124,6 +134,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
                 new FakeBlobCache(),
                 new RegionLimits()
             ),
+            getStatus: new GetStatusUseCase({ status: () => OSM_STATUS }),
         },
         { staticDir }
     );
@@ -181,6 +192,24 @@ describe('GET /api/v1/attributions', () => {
 
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual(['fake data']);
+    });
+});
+
+describe('GET /api/v1/status', () => {
+    it('reports the OSM query queue with ISO times', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/status' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['cache-control']).toBe('no-store');
+        expect(response.json()).toEqual({
+            osm: {
+                queued: 2,
+                running: { startedAt: '2026-12-12T10:00:00.000Z', endpoint: null },
+                pausedEndpoints: [{ endpoint: 'overpass-api.de', until: '2026-12-12T10:00:30.000Z', reason: 'answered 429' }],
+                completed: 5,
+                failed: 1,
+            },
+        });
     });
 });
 

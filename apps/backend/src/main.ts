@@ -12,6 +12,7 @@ import { XyzMapTileSource, type XyzProviderConfig } from '@/adapters/out/xyz/xyz
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
+import { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { daysToMs, loadConfig, loadEnvFileIfExists } from '@/config/config';
@@ -78,6 +79,7 @@ const app = await buildServer(
                 featuresCacheTtlMs: daysToMs(config.MAP_LAYER_CACHE_DAYS),
             }
         ),
+        getStatus: new GetStatusUseCase(overpass),
     },
     { fastify: { loggerInstance: new FastifyLogger(log) }, staticDir: config.STATIC_DIR }
 );

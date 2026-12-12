@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Logger } from '@/application/ports/logger';
 import type { OsmElementSource } from '@/application/ports/osm-element-source';
+import type { OsmQueryMonitor, OsmQueryStatus } from '@/application/ports/osm-query-monitor';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { LayerUnavailableError } from '@/domain/errors';
 import type { LonLat, OsmElement, OsmSelector } from '@/domain/osm-element';
@@ -86,7 +87,7 @@ type Attempt =
  * 30 s for an endpoint after a 429, backoff on 502/503/504 and then the next mirror. Results are not cached
  * here; the layer use case caches them.
  */
-export class OverpassElementSource implements OsmElementSource {
+export class OverpassElementSource implements OsmElementSource, OsmQueryMonitor {
     readonly attribution = '© OpenStreetMap contributors (ODbL)';
     private readonly fetchFn: FetchFn;
     private readonly log: Logger;
@@ -96,6 +97,12 @@ export class OverpassElementSource implements OsmElementSource {
     private readonly random: () => number;
     /** Epoch milliseconds until which an endpoint must not be asked after a 429. */
     private readonly pausedUntil = new Map<string, number>();
+    /** Why an endpoint is paused, for the status. */
+    private readonly pauseReasons = new Map<string, string>();
+    /** The query being run; `endpoint` is the host asked at the moment. */
+    private running: { startedAt: number; endpoint: string | undefined } | undefined;
+    private completed = 0;
+    private failed = 0;
 
     constructor(private readonly options: OverpassOptions) {
         if (options.urls.length === 0) throw new Error('At least one Overpass endpoint is required.');
@@ -112,12 +119,36 @@ export class OverpassElementSource implements OsmElementSource {
         const timeoutS = this.options.queryTimeoutS ?? DEFAULT_QUERY_TIMEOUT_S;
         const query = overpassQuery(bbox, selectors, timeoutS);
         try {
-            return await this.limiter.run(() => this.query(query, (timeoutS + 10) * 1000));
+            const elements = await this.limiter.run(async () => {
+                this.running = { startedAt: this.now(), endpoint: undefined };
+                try {
+                    return await this.query(query, (timeoutS + 10) * 1000);
+                } finally {
+                    this.running = undefined;
+                }
+            });
+            this.completed++;
+            return elements;
         } catch (error) {
+            this.failed++;
             const message = error instanceof Error ? error.message : String(error);
             this.log.error(`[${LOG_SOURCE}] query failed: ${message}`, { source: LOG_SOURCE, error: message });
             throw error;
         }
+    }
+
+    status(): OsmQueryStatus {
+        const now = this.now();
+        return {
+            queued: this.limiter.pending,
+            running: this.running && { ...this.running },
+            pausedEndpoints: this.options.urls.flatMap((url) => {
+                const until = this.pausedUntil.get(url) ?? 0;
+                return until > now ? [{ endpoint: hostOf(url), until, reason: this.pauseReasons.get(url) ?? 'paused' }] : [];
+            }),
+            completed: this.completed,
+            failed: this.failed,
+        };
     }
 
     private async query(query: string, timeoutMs: number): Promise<OsmElement[]> {
@@ -127,6 +158,7 @@ export class OverpassElementSource implements OsmElementSource {
         for (;;) {
             for (const url of this.options.urls) {
                 if (exhausted.has(url) || this.isPaused(url)) continue;
+                if (this.running) this.running.endpoint = hostOf(url);
                 await this.checkSlot(url);
                 if (this.isPaused(url)) continue;
                 const result = await this.askEndpoint(url, query, timeoutMs);
@@ -153,6 +185,7 @@ export class OverpassElementSource implements OsmElementSource {
                 source: LOG_SOURCE,
                 waitMs,
             });
+            if (this.running) this.running.endpoint = undefined;
             await this.sleep(waitMs);
             waitedMs += waitMs;
         }
@@ -162,6 +195,7 @@ export class OverpassElementSource implements OsmElementSource {
     private pause(url: string, pauseMs: number, reason: string): void {
         const until = Math.max(this.pausedUntil.get(url) ?? 0, this.now() + pauseMs);
         this.pausedUntil.set(url, until);
+        this.pauseReasons.set(url, reason);
         this.log.warn(`[${LOG_SOURCE}] ${hostOf(url)} ${reason}; pausing it for ${seconds(until - this.now())}`, {
             source: LOG_SOURCE,
             endpoint: hostOf(url),

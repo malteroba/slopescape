@@ -6,6 +6,7 @@ import type { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-us
 import type { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import type { GetSkiAreaFeaturesUseCase } from '@/application/usecases/get-ski-area-features-use-case';
 import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
+import type { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import type { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
@@ -15,6 +16,7 @@ import { toProblem } from './problem-mapper';
 import { registerRegionsRoute } from './regions-route';
 import { registerSkiAreasRoute } from './ski-areas-route';
 import { registerStaticFiles } from './static-files';
+import { registerStatusRoute } from './status-route';
 import { registerTerrainRoute } from './terrain-route';
 import { registerTextureRoute } from './texture-route';
 
@@ -27,6 +29,7 @@ export interface ServerDependencies {
     getSkiArea: GetSkiAreaUseCase;
     getSkiAreaFeatures: GetSkiAreaFeaturesUseCase;
     getMapLayer: GetMapLayerUseCase<MapLayers>;
+    getStatus: GetStatusUseCase;
 }
 
 export interface ServerOptions {
@@ -54,6 +57,7 @@ export async function buildServer(deps: ServerDependencies, options: ServerOptio
     registerTextureRoute(app, deps.getTexture);
     registerSkiAreasRoute(app, deps);
     registerMapLayersRoute(app, deps.getMapLayer);
+    registerStatusRoute(app, deps.getStatus);
     if (options.staticDir) await registerStaticFiles(app, options.staticDir);
 
     return app;
