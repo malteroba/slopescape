@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
             },
         },
         server: {
+            allowedHosts: true, // ok for local development
+            host: true,
             port: Number(env.FRONTEND_PORT ?? 5173),
             proxy: {
                 '/api/': {

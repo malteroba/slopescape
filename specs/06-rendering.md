@@ -67,11 +67,11 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
 ## Camera & Controls
 
 - `PerspectiveCamera`, fov 45°, `near` = 1 m, `far` = 4 × region diagonal.
-- Controls: `OrbitControls` with map-style mouse buttons (left = pan, right = rotate, as in
-  `MapControls`); touch keeps the `OrbitControls` gestures:
-  - rotate: right drag (or Ctrl/Shift + left drag) / one-finger drag
+- Controls: `OrbitControls` with map-style mouse buttons and touch gestures (as in `MapControls`):
+  one pointer moves the map like a 2D map, the other gesture rotates:
+  - pan: left drag (grabbing cursor) / one-finger drag (`screenSpacePanning = false` to pan on ground plane)
+  - rotate: right drag (or Ctrl/Shift + left drag) / two-finger drag
   - zoom: wheel / pinch (`zoomToCursor = true`)
-  - pan: left drag (grabbing cursor) / two-finger drag (`screenSpacePanning = false` to pan on ground plane)
   - pivot: when an interaction starts, the orbit target moves along the view axis onto the terrain
     in the screen centre (`intersectTerrain`: ray marching on `terrainHeightAt` + bisection), unless
     the hit is closer than `minDistance` or misses the terrain; the view does not jump

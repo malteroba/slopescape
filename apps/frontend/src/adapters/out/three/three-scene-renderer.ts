@@ -15,6 +15,7 @@ import {
     ReplaceStencilOp,
     SRGBColorSpace,
     Scene,
+    TOUCH,
     Texture,
     WebGLRenderer,
 } from 'three';
@@ -78,6 +79,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
         this.controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
+        this.controls.touches = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE };
         this.controls.enableDamping = true;
         this.controls.zoomToCursor = true;
         this.controls.screenSpacePanning = false;
