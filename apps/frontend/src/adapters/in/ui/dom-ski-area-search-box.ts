@@ -18,6 +18,8 @@ export class DomSkiAreaSearchBox {
     private activeIndex = -1;
     private timer: ReturnType<typeof setTimeout> | undefined;
     private pending: AbortController | undefined;
+    /** Label of the ski area shown; the field shows it again when left without choosing another one. */
+    private shownText = '';
 
     constructor(
         private readonly root: HTMLElement,
@@ -50,8 +52,9 @@ export class DomSkiAreaSearchBox {
 
         this.input.addEventListener('input', () => this.onInput());
         this.input.addEventListener('keydown', (event) => this.onKeyDown(event));
-        this.input.addEventListener('blur', () => this.close());
-        this.input.addEventListener('focus', () => this.items.length > 0 && this.open());
+        this.input.addEventListener('blur', () => this.leave());
+        // a click into the field starts a new search
+        this.input.addEventListener('focus', () => this.showText('', false));
         // Keep the focus in the input while clicking a suggestion.
         this.list.addEventListener('mousedown', (event) => event.preventDefault());
         this.list.addEventListener('click', (event) => {
@@ -62,10 +65,11 @@ export class DomSkiAreaSearchBox {
     }
 
     /** Shows a text in the field without searching, e.g. the label of a ski area opened via deep link. */
-    showText(text: string): void {
+    showText(text: string, keep = true): void {
         clearTimeout(this.timer);
         this.pending?.abort();
         this.input.value = text;
+        if (keep) this.shownText = text;
         this.showItems([]);
         this.showMessage(undefined);
     }
@@ -132,7 +136,10 @@ export class DomSkiAreaSearchBox {
         clearTimeout(this.timer);
         this.pending?.abort();
         this.input.value = skiAreaLabel(area);
+        this.shownText = this.input.value;
         this.close();
+        // a following click into the field starts a new search again; on phones the keyboard closes
+        this.input.blur();
         this.onSelect(area);
     }
 
@@ -175,6 +182,12 @@ export class DomSkiAreaSearchBox {
         option.setAttribute('aria-selected', 'true');
         option.scrollIntoView?.({ block: 'nearest' });
         this.input.setAttribute('aria-activedescendant', option.id);
+    }
+
+    /** Leaving the field drops the search and shows the current ski area again. */
+    private leave(): void {
+        this.showText(this.shownText);
+        this.close();
     }
 
     private open(): void {

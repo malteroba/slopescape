@@ -63,6 +63,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-TEX-004 | The aerial texture MUST use the highest-resolution open provider covering the whole region (basemap.at in Austria, Sentinel-2 cloudless 2016 elsewhere). Since M5 the default texture mode is the land cover (FR-FEAT-009). | M2 |
 | FR-TEX-005 | The user SHOULD be able to add the OpenSnowMap piste overlay on top of the aerial texture. | M2 |
 | FR-TEX-006 | The system SHOULD offer a slope-angle texture computed from the DEM (configurable slope classes). | M2 |
+| FR-TEX-007 | The chosen texture mode SHOULD be kept in the URL (`?texture=<mode>`, left out for the default) so that a link or a reload shows the same surface; switching does not add a history entry. | M5 |
 
 ### Map Features
 

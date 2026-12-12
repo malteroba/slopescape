@@ -28,8 +28,32 @@
 
 ## Texture Modes (M2)
 
-Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` →
+Selected with the layer button (`DomTextureModeSelector`) → `SetTextureModeUseCase` →
 `SurfacePainter` (shared service, also called by `RegionLoader` after the terrain is shown).
+The mode is kept in the URL as `?texture=<mode>` (FR-TEX-007, `UrlTextureModeStore`): read once
+at start (unknown values → default), written with `replaceState` on every switch, left out for
+the default `landcover`; the ski-area parameters are kept.
+
+## UI Layout
+
+Floating white cards with a soft shadow over the full-screen view, in the style of common map apps:
+
+- Top left: search field (pill, magnifier; the suggestions are a separate rounded card below it),
+  below it the excerpt hint. On phones the field spans the
+  width. Focusing the field clears it for a new search; leaving it without choosing a ski area
+  shows the current one again; choosing one leaves the field (closes the phone keyboard).
+- Top right: with `?stats`, the render stats (on phones below the search field).
+- Bottom left: layer button (square, preview of the current texture mode, label
+  "Layers"). It opens a panel of tiles, one per mode (preview + name, current one in the accent
+  colour; `role="radiogroup"`); the panel stays open while switching and closes with the button,
+  Escape or a click elsewhere. On desktop it opens to the right of the button, on phones above it,
+  three tiles per row.
+- Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
+  valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
+  cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
+- Bottom right: attribution (FR-ATTR-001); on phones (≤ 768 px or touch) along the whole bottom
+  edge, with the layer button above it.
+- Top centre: status / error message.
 
 | Mode | Source | Surface |
 |------|--------|---------|
@@ -112,7 +136,6 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
     Q/E down/up; camera and target move together, the target is clamped to the terrain bounds (`constrainView`).
   - Speed 0.6 × camera-target distance per second (Shift × 3); time step capped at 0.1 s.
   - Ignored while a form field has focus or with Ctrl/Alt/Meta; all keys are released on window blur.
-  - Controls hint shown bottom-left.
 
 ## Performance Guidelines
 
@@ -122,7 +145,7 @@ Selected in a `<select>` (`DomTextureModeSelector`) → `SetTextureModeUseCase` 
   (from the second frame of a movement until it comes to rest; NFR-PERF-006).
 - On phones (`pointer: coarse`) the surface texture is at most 2048 px instead of 4096 px
   (16 MB instead of 64 MB of GPU memory).
-- `?stats` in the URL shows a panel below the search (`RenderStatsOverlay`, refreshed every
+- `?stats` in the URL shows a panel top right (`RenderStatsOverlay`, refreshed every
   0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only),
   mean CPU time per `render` call, draw calls and triangles of the last frame, geometries and
   textures in GPU memory, depth range and pixel ratio. Meant for measuring on a device.

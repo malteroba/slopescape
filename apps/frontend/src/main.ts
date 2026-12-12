@@ -17,6 +17,7 @@ import { HttpTextureRepository } from '@/adapters/out/http/http-texture-reposito
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
+import { UrlTextureModeStore } from '@/adapters/out/url/url-texture-mode-store';
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
 import { WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
 import { AvalancheBarrierLayer } from '@/application/layers/avalanche-barrier-layer';
@@ -68,10 +69,11 @@ const style: RenderingStyle = await new HttpRenderingStyleRepository(`${import.m
     });
 const storage = browserStorage();
 const views = new LocalStorageViewStore(storage);
-const state = new ViewerState();
+const textureModes = new UrlTextureModeStore(window);
+const state = new ViewerState(textureModes.load());
 // `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
 const showStats = new URLSearchParams(window.location.search).has('stats');
-const renderer = new ThreeSceneRenderer(byId('viewport'), showStats ? { statsContainer: byId('top-left') } : {});
+const renderer = new ThreeSceneRenderer(byId('viewport'), showStats ? { statsContainer: byId('top-right') } : {});
 const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));
 const status = new DomStatusView(byId('status'));
@@ -127,7 +129,7 @@ const loader = new RegionLoader(
 );
 const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
 
-new DomTextureModeSelector(byId<HTMLSelectElement>('texture-mode'), new SetTextureModeUseCase(state, painter), state.textureMode).start();
+new DomTextureModeSelector(byId('layers'), new SetTextureModeUseCase(state, painter, textureModes), state.textureMode).start();
 
 const searchBox = new DomSkiAreaSearchBox(
     byId('search'),

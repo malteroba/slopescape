@@ -177,4 +177,39 @@ describe('DomSkiAreaSearchBox', () => {
         expect(list.hidden).toBe(true);
         expect(message.hidden).toBe(true);
     });
+
+    it('clears the field for a new search when it gets the focus', async () => {
+        const { box, input, list, type } = setup();
+        box.showText('Damüls (Vorarlberg, Austria)');
+        await type('dam');
+
+        input.dispatchEvent(new Event('blur'));
+        input.dispatchEvent(new Event('focus'));
+
+        expect(input.value).toBe('');
+        expect(list.hidden).toBe(true);
+    });
+
+    it('shows the current ski area again when left without choosing one', async () => {
+        const { box, input, type } = setup();
+        box.showText('Damüls (Vorarlberg, Austria)');
+        input.dispatchEvent(new Event('focus'));
+        await type('mel');
+
+        input.dispatchEvent(new Event('blur'));
+
+        expect(input.value).toBe('Damüls (Vorarlberg, Austria)');
+    });
+
+    it('keeps a chosen ski area in the field', async () => {
+        const { input, key, type } = setup();
+        input.dispatchEvent(new Event('focus'));
+        await type('dam');
+        key('ArrowDown');
+        key('Enter');
+
+        input.dispatchEvent(new Event('blur'));
+
+        expect(input.value).toBe('Damüls (Vorarlberg, Austria)');
+    });
 });
