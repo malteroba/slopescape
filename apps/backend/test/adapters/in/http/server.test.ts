@@ -29,6 +29,7 @@ import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { CLIFFS_LAYER } from '@/domain/cliffs';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { RegionLimits } from '@/domain/region-limits';
+import { ROADS_LAYER } from '@/domain/roads';
 import { TREES_LAYER } from '@/domain/trees';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeElevationSource } from '~/fakes/fake-elevation-source';
@@ -93,6 +94,15 @@ const osm = new FakeOsmElementSource([
     },
     {
         type: 'way',
+        id: 12,
+        tags: { highway: 'secondary' },
+        geometry: [
+            [9.884, 47.284],
+            [9.885, 47.284],
+        ],
+    },
+    {
+        type: 'way',
         id: 11,
         tags: { natural: 'cliff' },
         geometry: [
@@ -129,6 +139,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
                     'trees': TREES_LAYER,
                     'avalanche-barriers': AVALANCHE_BARRIERS_LAYER,
                     'cliffs': CLIFFS_LAYER,
+                    'roads': ROADS_LAYER,
                 },
                 osmSource,
                 new FakeBlobCache(),
@@ -462,6 +473,25 @@ describe('GET /api/v1/layers/:layer', () => {
                     line: [
                         [9.882, 47.282],
                         [9.883, 47.282],
+                    ],
+                },
+            ],
+        });
+    });
+
+    it('returns the main roads in the box (FR-FEAT-014)', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/layers/roads?bbox=9.87,47.27,9.89,47.29' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toMatchObject({
+            layer: 'roads',
+            features: [
+                {
+                    id: 'way/12',
+                    roadClass: 'secondary',
+                    line: [
+                        [9.884, 47.284],
+                        [9.885, 47.284],
                     ],
                 },
             ],

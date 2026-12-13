@@ -324,11 +324,11 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; soli
 - The renderer knows only the three primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface) and `solids` (opaque `MeshLambertMaterial`, vertex colours,
   flat shading; no vertex normals, the shader takes each triangle's normal). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `WaterLayer` (`water`), `BuildingLayer` (`buildings`),
+- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). The worker builds one layer at a time
-  in this order: lifts take milliseconds and show right after the terrain; lakes and rivers have a large visual
-  effect and follow; the many small streams (≈ 0.15 s for Obertauern) and the runs (≈ 1.5 s for Damüls-Mellau) come
+  in this order: lifts take milliseconds and show right after the terrain; lakes, rivers and main roads have a
+  large visual effect and follow; the many small streams (≈ 0.15 s for Obertauern) and the runs (≈ 1.5 s for Damüls-Mellau) come
   last, so the other layers do not wait for them. Data is shared through
   `RegionData`: land cover, ski features and buildings are fetched once per selection although
   the texture and several layers use them; the HTTP adapters do not cache.
@@ -366,6 +366,14 @@ modes.
 `maxViewDistance` m from its target (zoomed out to an overview, `FeatureLayer.maxViewDistance`), sampled at the terrain spacing like the
 run centre lines: no band polygons and no cutting along the terrain, so the layer takes a few milliseconds instead
 of ≈ 150 ms for Obertauern.
+
+## Roads
+
+`buildRoads(roads, model, style)` (FR-FEAT-014) draws the main roads like the rivers: each line, simplified to
+half its width, becomes a band of its class width (`bandShape`, style `roads.widths`) and is triangulated and cut
+along the terrain triangles (`addDrapedPolygon`), as one opaque `DrapedSurface` in `roads.color`, a cleared-road
+grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. The backend
+leaves out tunnels and galleries, so pass roads do not run over the mountain.
 
 ## Buildings (M4)
 
@@ -500,6 +508,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
 `cableSpacing` m, `surfaceOffset` m) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
+`roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and

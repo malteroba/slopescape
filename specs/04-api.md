@@ -133,7 +133,7 @@ Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.
 ## `GET /api/v1/layers/{layer}` (M4)
 
 Map layers from OSM via Overpass ([ADR-0011](adr/0011-map-layers.md)). `layer` is one of
-`MAP_LAYER_IDS` (contracts; currently `buildings`, `landcover`, `trees`, `avalanche-barriers`, `cliffs`), query `bbox=minLon,minLat,maxLon,maxLat`
+`MAP_LAYER_IDS` (contracts; currently `buildings`, `landcover`, `trees`, `avalanche-barriers`, `cliffs`, `roads`), query `bbox=minLon,minLat,maxLon,maxLat`
 (same limits as `/terrain`). Response `application/json`, `Cache-Control: public, max-age=86400`:
 
 ```ts
@@ -164,6 +164,9 @@ type AvalancheBarrierDto =         // coordinates rounded to 7 decimals, lines s
 
 type CliffDto =                    // top edge, lower side to the right; rounded and split like barriers
   { id: string; line: [lon, lat][] };
+
+type RoadDto =                     // main road on the surface (no tunnels/galleries); rounded and split like barriers
+  { id: string; roadClass: 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary'; line: [lon, lat][] };
 ```
 
 Errors: unknown layer / invalid bbox → 400, bbox too large → 422, Overpass unreachable after

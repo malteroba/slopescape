@@ -86,6 +86,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-FEAT-011 | Avalanche barriers mapped as ways in OSM (`fence=avalanche`, `man_made=avalanche_protection`, `avalanche_protection=*`) SHOULD be rendered as thin 3D walls of a configurable height following the terrain. | M5 |
 | FR-FEAT-012 | Rocks SHOULD be rendered in 3D: low-poly boulders scattered in bare-rock and scree areas, and flat rock bands draped on the terrain along OSM cliffs (`natural=cliff`), mainly on their lower side. | M5 |
 | FR-FEAT-013 | Runs SHOULD be shown or hidden by category in the layer panel: pistes (downhill, connection, playground), freeride (downhill runs with difficulty `freeride` or `extreme`), snow park, nordic, ski touring, sledding, winter hiking, other. Pistes and snow parks are shown by default; lifts are always shown. The choice is kept in the URL (`?runs=<category,…>`, `?runs=` for none, left out for the default) so that a reload shows the same runs. | M6 |
+| FR-FEAT-014 | Main roads from OSM (`highway=motorway`, `trunk`, `primary`, `secondary`, `tertiary` and their `*_link` ramps) SHOULD be rendered as bands of a configurable width per class, draped on the terrain below the runs; tunnels (`tunnel=*` except `no`) and galleries (`covered=yes`) are left out, as they do not run on the surface. Minor roads and tracks are not shown. | M8 |
 
 ### Attribution
 

@@ -53,6 +53,16 @@ export interface AvalancheBarrierDto {
     line: LonLatDto[];
 }
 
+/** Main road class (OSM `highway`, ramps counted as their class). */
+export type RoadClassDto = 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary';
+
+/** A main road on the surface (no tunnels or galleries) as a line clipped to the box. */
+export interface RoadDto {
+    id: string;
+    roadClass: RoadClassDto;
+    line: LonLatDto[];
+}
+
 /** A cliff as its top edge clipped to the box; the lower side lies to the right of the line direction. */
 export interface CliffDto {
     id: string;
@@ -66,11 +76,19 @@ export interface MapLayerFeatureDtos {
     'trees': TreeDto;
     'avalanche-barriers': AvalancheBarrierDto;
     'cliffs': CliffDto;
+    'roads': RoadDto;
 }
 
 export type MapLayerId = keyof MapLayerFeatureDtos;
 
-export const MAP_LAYER_IDS = ['buildings', 'landcover', 'trees', 'avalanche-barriers', 'cliffs'] as const satisfies readonly MapLayerId[];
+export const MAP_LAYER_IDS = [
+    'buildings',
+    'landcover',
+    'trees',
+    'avalanche-barriers',
+    'cliffs',
+    'roads',
+] as const satisfies readonly MapLayerId[];
 
 /** Response of `GET /api/v1/layers/{layer}?bbox=…`: the layer's objects intersecting the bounding box. */
 export interface MapLayerDto<L extends MapLayerId = MapLayerId> {

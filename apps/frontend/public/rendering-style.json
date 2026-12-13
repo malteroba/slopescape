@@ -52,6 +52,17 @@
     "riverWidth": 12,
     "offset": 0.5
   },
+  "roads": {
+    "color": "#6f7378",
+    "widths": {
+      "motorway": 20,
+      "trunk": 14,
+      "primary": 10,
+      "secondary": 8,
+      "tertiary": 6
+    },
+    "offset": 0.75
+  },
   "buildings": {
     "levelHeight": 4,
     "liftStation": {

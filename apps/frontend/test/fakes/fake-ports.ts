@@ -6,6 +6,7 @@ import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasteri
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { LayerBuildOptions, LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
+import type { RoadRepository } from '@/application/ports/road-repository';
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
@@ -23,6 +24,7 @@ import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
 import type { LayerBuild } from '@/domain/layer-build';
 import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import type { Roads } from '@/domain/road';
 import type { SkiAreaFeatures } from '@/domain/ski-feature';
 import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
@@ -138,6 +140,18 @@ export class FakeAvalancheBarrierRepository implements AvalancheBarrierRepositor
     }
 }
 
+export class FakeRoadRepository implements RoadRepository {
+    readonly requests: BBox[] = [];
+    failWith: Error | undefined;
+    result: Roads = { roads: [], attribution: 'road data' };
+
+    async load(bbox: BBox): Promise<Roads> {
+        this.requests.push(bbox);
+        if (this.failWith) throw this.failWith;
+        return this.result;
+    }
+}
+
 export class FakeLandCoverRepository implements LandCoverRepository {
     readonly requests: BBox[] = [];
     failWith: Error | undefined;
@@ -191,6 +205,7 @@ export function fakeRegionSources(overrides: Partial<RegionDataSources> = {}): R
         cliffs: new FakeCliffRepository(),
         trees: new FakeTreeRepository(),
         avalancheBarriers: new FakeAvalancheBarrierRepository(),
+        roads: new FakeRoadRepository(),
         ...overrides,
     };
 }

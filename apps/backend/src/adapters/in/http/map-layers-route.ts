@@ -10,6 +10,7 @@ import {
     type MapLayerDto,
     type MapLayerFeatureDtos,
     type MapLayerId,
+    type RoadDto,
     type TreeDto,
 } from '@slopescape/contracts';
 import type { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
@@ -19,6 +20,7 @@ import type { Cliff } from '@/domain/cliffs';
 import type { LandCover } from '@/domain/land-cover';
 import type { MapLayerDefinition } from '@/domain/map-layer';
 import type { LonLat } from '@/domain/osm-element';
+import type { Road } from '@/domain/roads';
 import type { Tree } from '@/domain/trees';
 import { RequestValidationError } from './problem-mapper';
 import { bboxQuerySchema, toBoundingBox } from './query-schemas';
@@ -30,6 +32,7 @@ export type MapLayers = {
     'trees': MapLayerDefinition<Tree>;
     'avalanche-barriers': MapLayerDefinition<AvalancheBarrier>;
     'cliffs': MapLayerDefinition<Cliff>;
+    'roads': MapLayerDefinition<Road>;
 };
 
 const paramsSchema = z.object({ layer: z.enum(MAP_LAYER_IDS) });
@@ -84,12 +87,17 @@ export function toCliffDto(cliff: Cliff): CliffDto {
     return { id: cliff.id, line: cliff.line.map(rounded) };
 }
 
+export function toRoadDto(road: Road): RoadDto {
+    return { id: road.id, roadClass: road.roadClass, line: road.line.map(rounded) };
+}
+
 const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } = {
     'buildings': toBuildingDto,
     'landcover': toLandCoverDto,
     'trees': toTreeDto,
     'avalanche-barriers': toAvalancheBarrierDto,
     'cliffs': toCliffDto,
+    'roads': toRoadDto,
 };
 
 export function registerMapLayersRoute(app: FastifyInstance, getMapLayer: GetMapLayerUseCase<MapLayers>): void {

@@ -237,13 +237,17 @@ together). The rendering style has one section per map layer (`water`, `streams`
 lakes are an icy blue. Checked in the browser by the maintainer (glacier ski areas included).
 Streams then became thin, semi-transparent lines of constant screen width, hidden when zoomed out beyond
 `streams.maxViewDistance` (153 ms as bands → a few milliseconds).
+Main roads (FR-FEAT-014, 2026-12-13): `motorway` … `tertiary` without tunnels and galleries as draped bands of a
+width per class (`RoadLayer`, after the water; backend layer `roads`). Load time: terrain model 340 → 110 ms
+(written straight into the arrays) and land-cover ground 89 → 31 ms (crests only at the mesh samples), Obertauern
+in the desktop browser.
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.
 
 ## Later Ideas
 
-- Further map layers (ADR-0011): roads and hiking paths, power lines, protected areas.
+- Further map layers (ADR-0011): minor roads and hiking paths, power lines, protected areas.
 - Sun position by date/time (shadows), snow coverage styling.
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Further national elevation sources (swissALTI3D, DGM1 Bavaria, …) as `ElevationSource` adapters (ADR-0022).

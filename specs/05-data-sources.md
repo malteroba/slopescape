@@ -183,6 +183,15 @@ them, so all barriers look alike. Damüls-Mellau (2026): 330 `fence=avalanche`, 
 `man_made=avalanche_protection`, 1 `avalanche_protection=snow_bridge` way; 3–192 m long, ~11.6 km
 in total.
 
+### Roads (implemented, M8)
+
+The `roads` layer (FR-FEAT-014) selects ways with `highway=motorway`, `trunk`, `primary`,
+`secondary`, `tertiary` and their `*_link` ramps (counted as their class) and splits them at the bbox
+edges. Tunnels (`tunnel=*` except `no`, including avalanche galleries `tunnel=avalanche_protector`)
+and `covered=yes` are dropped, since they do not run on the surface; bridges are kept and lie on the
+terrain. Minor roads and tracks are not loaded: in ski areas they are mostly snowed over or runs in
+winter. Obertauern (2026): 39 pieces, all `primary` (the Radstädter Tauern pass road).
+
 ### Cliffs (implemented, M5)
 
 The `cliffs` layer selects `way[natural=cliff]` and splits them at the bbox edges. By OSM

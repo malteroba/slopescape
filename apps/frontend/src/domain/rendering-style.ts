@@ -1,6 +1,7 @@
 import shippedStyle from '../../public/rendering-style.json';
 import { BUILDING_CATEGORIES, type BuildingCategory } from './building';
 import { LAND_COVER_COLOR_KINDS, type LandCoverStyle, type RockThreshold } from './land-cover';
+import { ROAD_CLASSES, type RoadClass } from './road';
 
 /** sRGB colour as `0xRRGGBB`. */
 export type HexColor = number;
@@ -182,6 +183,15 @@ export interface WaterStyle {
     offset: number;
 }
 
+/** Main roads (the `roads` layer, FR-FEAT-014). */
+export interface RoadStyle {
+    color: HexColor;
+    /** Band width per road class in metres. */
+    widths: Record<RoadClass, number>;
+    /** Height above the terrain in metres; above the water, below the runs. */
+    offset: number;
+}
+
 /** Streams (the `streams` layer, ADR-0025). */
 export interface StreamStyle {
     color: HexColor;
@@ -204,6 +214,7 @@ export interface RenderingStyle {
     runs: PisteStyle;
     lifts: LiftStyle;
     water: WaterStyle;
+    roads: RoadStyle;
     streams: StreamStyle;
     buildings: BuildingStyle;
     landCover: LandCoverStyle;
@@ -221,6 +232,7 @@ export interface RenderingStyleOverrides {
     runs?: Partial<Omit<PisteStyle, 'colors'>> & { colors?: Partial<RunColors> };
     lifts?: Partial<LiftStyle>;
     water?: Partial<WaterStyle>;
+    roads?: Partial<Omit<RoadStyle, 'widths'>> & { widths?: Partial<RoadStyle['widths']> };
     streams?: Partial<StreamStyle>;
     buildings?: Partial<Pick<BuildingStyle, 'levelHeight'>> & {
         liftStation?: Partial<BuildingStyle['liftStation']>;
@@ -284,6 +296,9 @@ const STREAM_NUMBERS = { width: positive, opacity: fraction, maxViewDistance: po
     Check
 >;
 const STREAM_KEYS = [...Object.keys(STREAM_NUMBERS), 'color'];
+const ROAD_NUMBERS = { offset: nonNegative } satisfies Record<Exclude<keyof RoadStyle, 'color' | 'widths'>, Check>;
+const ROAD_KEYS = [...Object.keys(ROAD_NUMBERS), 'color', 'widths'];
+const ROAD_WIDTHS = Object.fromEntries(ROAD_CLASSES.map((roadClass) => [roadClass, positive])) as Record<RoadClass, Check>;
 const BUILDING_NUMBERS = { levelHeight: positive } satisfies Record<
     Exclude<keyof BuildingStyle, 'liftStation' | 'colors' | 'defaultHeights'>,
     Check
@@ -354,6 +369,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         'runs',
         'lifts',
         'water',
+        'roads',
         'streams',
         'buildings',
         'landCover',
@@ -395,6 +411,17 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...(water.lakeColor !== undefined && { lakeColor: color(water.lakeColor, 'water.lakeColor') }),
             ...(water.riverColor !== undefined && { riverColor: color(water.riverColor, 'water.riverColor') }),
         };
+    }
+    if (root.roads !== undefined) {
+        const roads = section(root.roads, 'roads', ROAD_KEYS);
+        overrides.roads = {
+            ...numbers(roads, 'roads', ROAD_NUMBERS),
+            ...(roads.color !== undefined && { color: color(roads.color, 'roads.color') }),
+        };
+        if (roads.widths !== undefined) {
+            const widths = section(roads.widths, 'roads.widths', ROAD_CLASSES);
+            overrides.roads.widths = numbers(widths, 'roads.widths', ROAD_WIDTHS);
+        }
     }
     if (root.streams !== undefined) {
         const streams = section(root.streams, 'streams', STREAM_KEYS);
@@ -494,6 +521,8 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('runs.colors', overrides.runs?.colors, ['difficulty', 'uses', 'unknown']),
         ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), 'color']),
         ...missingKeys('water', overrides.water, WATER_KEYS),
+        ...missingKeys('roads', overrides.roads, ROAD_KEYS),
+        ...missingKeys('roads.widths', overrides.roads?.widths, ROAD_CLASSES),
         ...missingKeys('streams', overrides.streams, STREAM_KEYS),
         ...missingKeys('buildings', overrides.buildings, BUILDING_KEYS),
         ...missingKeys('buildings.liftStation', overrides.buildings?.liftStation, Object.keys(LIFT_STATION_NUMBERS)),
@@ -523,6 +552,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
     const { colors: landCoverColors, ...landCover } = overrides.landCover ?? {};
     const { colors: forestColors, ...forest } = overrides.forest ?? {};
     const { colors: treeColors, ...trees } = overrides.trees ?? {};
+    const { widths: roadWidths, ...roads } = overrides.roads ?? {};
     return {
         terrain: { ...base.terrain, ...overrides.terrain },
         runs: {
@@ -536,6 +566,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
         },
         lifts: { ...base.lifts, ...overrides.lifts },
         water: { ...base.water, ...overrides.water },
+        roads: { ...base.roads, ...roads, widths: { ...base.roads.widths, ...roadWidths } },
         streams: { ...base.streams, ...overrides.streams },
         buildings: {
             ...base.buildings,

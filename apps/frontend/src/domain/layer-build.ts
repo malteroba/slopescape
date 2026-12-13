@@ -12,6 +12,8 @@ import type { LandCoverFeature } from './land-cover';
 import { type LayerGeometry, layerGeometry } from './layer-geometry';
 import { buildPistes } from './piste-surfaces';
 import type { RenderingStyle } from './rendering-style';
+import type { Road } from './road';
+import { buildRoads } from './road-surfaces';
 import { buildTrees } from './single-trees';
 import type { SkiFeature } from './ski-feature';
 import { tileSolid } from './small-objects';
@@ -42,6 +44,7 @@ export type LayerBuild =
     | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
     | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
     | { kind: 'streams'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'streams'> }
+    | { kind: 'roads'; roads: readonly Road[]; style: Pick<RenderingStyle, 'roads'> }
     | {
           kind: 'avalanche-barriers';
           barriers: readonly AvalancheBarrier[];
@@ -60,6 +63,8 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const paint = { areaColor: lakeColor, waterways: { river: { color: riverColor, width: riverWidth } }, offset };
             return layerGeometry({ surfaces: [buildWater(build.landCover, model, paint)] });
         }
+        case 'roads':
+            return layerGeometry({ surfaces: [buildRoads(build.roads, model, build.style.roads)] });
         case 'streams':
             return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });
         case 'runs': {
