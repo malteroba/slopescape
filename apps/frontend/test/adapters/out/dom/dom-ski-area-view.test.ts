@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { APP_TITLE, DomSkiAreaView, EXCERPT_HINT } from '@/adapters/out/dom/dom-ski-area-view';
-import type { SkiArea } from '@/domain/ski-area';
+import { type SkiArea, skiAreaLabel } from '@/domain/ski-area';
 
 const area = (isExcerpt: boolean): SkiArea => ({
     id: 'osm-relation-1',
@@ -19,7 +19,12 @@ const setup = (): { view: DomSkiAreaView; texts: string[]; hint: HTMLElement; pa
     const hint = document.createElement('div');
     hint.hidden = true;
     const page = { title: APP_TITLE };
-    return { view: new DomSkiAreaView({ showText: (text) => void texts.push(text) }, hint, page), texts, hint, page };
+    return {
+        view: new DomSkiAreaView({ showSkiArea: (area) => void texts.push(area ? skiAreaLabel(area) : '') }, hint, page),
+        texts,
+        hint,
+        page,
+    };
 };
 
 describe('DomSkiAreaView', () => {

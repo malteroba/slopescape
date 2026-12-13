@@ -119,6 +119,24 @@ body {
     background-color: var(--hover);
 }
 
+/* recently viewed ski areas: a clock instead of the pin */
+#search ul.recent li[role='option'] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2370757a'%3E%3Cpath d='M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z'/%3E%3C/svg%3E");
+}
+
+#search li.search-heading {
+    min-height: 0;
+    padding: 0.5rem 1rem 0.25rem;
+    background: none;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    cursor: default;
+}
+
+#search li.search-heading:hover {
+    background-color: transparent;
+}
+
 #search .location {
     font-size: 0.8rem;
     color: var(--text-secondary);

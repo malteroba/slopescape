@@ -1,3 +1,4 @@
+import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-store';
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { StatusView } from '@/application/ports/status-view';
@@ -8,11 +9,13 @@ export interface OpenSkiAreaDependencies {
     loader: Pick<RegionLoader, 'begin' | 'load'>;
     skiAreaView: SkiAreaView;
     status: StatusView;
+    /** Remembers the shown ski area (FR-SEARCH-009, FR-SEARCH-011). */
+    recent?: Pick<RecentSkiAreaStore, 'add'>;
 }
 
 /**
  * Shows a ski area with its lifts and runs by its stable ID (search selection, `?skiArea=` deep link, FR-SEARCH-006).
- * Resolves to whether the ski area was found and is still the current selection.
+ * Resolves to whether the ski area was found and is still the current selection; then it is remembered as recent.
  */
 export class OpenSkiAreaUseCase {
     constructor(private readonly deps: OpenSkiAreaDependencies) {}
@@ -34,6 +37,7 @@ export class OpenSkiAreaUseCase {
         // marks the start of a load in the browser console, before the duration logs of its jobs
         console.log(`Loading ski area ${area.name} (${id})`);
         skiAreaView.showSkiArea(area);
+        this.deps.recent?.add(area);
         await loader.load({ bbox: area.bbox, skiAreaId: id }, isCurrent);
         return true;
     }

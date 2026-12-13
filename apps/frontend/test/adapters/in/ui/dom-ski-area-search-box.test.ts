@@ -27,7 +27,10 @@ interface Harness {
     box: DomSkiAreaSearchBox;
 }
 
-const setup = (execute: (query: string, signal?: AbortSignal) => Promise<SkiArea[]> = async () => AREAS): Harness => {
+const setup = (
+    execute: (query: string, signal?: AbortSignal) => Promise<SkiArea[]> = async () => AREAS,
+    recent: SkiArea[] = []
+): Harness => {
     const root = document.createElement('div');
     root.id = 'search';
     document.body.replaceChildren(root);
@@ -42,7 +45,7 @@ const setup = (execute: (query: string, signal?: AbortSignal) => Promise<SkiArea
             },
         },
         (chosen) => selected.push(chosen),
-        { debounceMs: 100 }
+        { debounceMs: 100, recent: { execute: () => recent } }
     );
     box.start();
     const input = root.querySelector('input')!;
@@ -211,5 +214,81 @@ describe('DomSkiAreaSearchBox', () => {
         input.dispatchEvent(new Event('blur'));
 
         expect(input.value).toBe('Damüls (Vorarlberg, Austria)');
+    });
+
+    describe('recently viewed ski areas (FR-SEARCH-011)', () => {
+        const RECENT = [area('c', 'Obertauern'), area('a', 'Damüls')];
+
+        it('lists them under a heading when the field gets the focus', () => {
+            const { input, list } = setup(undefined, RECENT);
+
+            input.dispatchEvent(new Event('focus'));
+
+            expect(list.hidden).toBe(false);
+            expect(list.classList.contains('recent')).toBe(true);
+            expect(list.querySelector('.search-heading')!.textContent).toBe('Recently viewed');
+            expect(optionTexts(list)).toEqual(['ObertauernVorarlberg, Austria', 'DamülsVorarlberg, Austria']);
+        });
+
+        it('lists them again while the search text is too short, and search results otherwise', async () => {
+            const { input, list, type } = setup(undefined, RECENT);
+            input.dispatchEvent(new Event('focus'));
+
+            await type('dam');
+            expect(list.classList.contains('recent')).toBe(false);
+            expect(list.querySelector('.search-heading')).toBeNull();
+            expect(optionTexts(list)).toEqual(['DamülsVorarlberg, Austria', 'Damüls-MellauVorarlberg, Austria']);
+
+            await type('d');
+            expect(optionTexts(list)).toEqual(['ObertauernVorarlberg, Austria', 'DamülsVorarlberg, Austria']);
+        });
+
+        it('selects one with the keyboard', () => {
+            const { input, key, selected } = setup(undefined, RECENT);
+            input.dispatchEvent(new Event('focus'));
+
+            key('ArrowDown');
+            key('Enter');
+
+            expect(selected.map((chosen) => chosen.id)).toEqual(['c']);
+        });
+
+        it('leaves out the shown ski area', () => {
+            const { box, input, list } = setup(undefined, RECENT);
+            box.showSkiArea(RECENT[0]);
+
+            input.dispatchEvent(new Event('focus'));
+
+            expect(optionTexts(list)).toEqual(['DamülsVorarlberg, Austria']);
+        });
+
+        it('leaves out a ski area chosen in the search', async () => {
+            const { input, key, list, type } = setup(undefined, RECENT);
+            await type('dam');
+            key('ArrowDown');
+            key('Enter');
+
+            input.dispatchEvent(new Event('focus'));
+
+            expect(optionTexts(list)).toEqual(['ObertauernVorarlberg, Austria']);
+        });
+
+        it('lists at most five', () => {
+            const many = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => area(id, id));
+            const { input, list } = setup(undefined, many);
+
+            input.dispatchEvent(new Event('focus'));
+
+            expect(list.querySelectorAll('[role="option"]')).toHaveLength(5);
+        });
+
+        it('shows nothing without recent ski areas', () => {
+            const { input, list } = setup();
+
+            input.dispatchEvent(new Event('focus'));
+
+            expect(list.hidden).toBe(true);
+            expect(list.querySelector('.search-heading')).toBeNull();
+        });
     });
 });

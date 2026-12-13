@@ -1,14 +1,21 @@
+import type { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { type SkiArea, skiAreaLabel, skiAreaLocation } from '@/domain/ski-area';
+
+/** At most this many recent ski areas are listed. */
+const MAX_RECENT_SHOWN = 5;
 
 export interface SkiAreaSearchBoxOptions {
     /** Delay between the last keystroke and the request. */
     debounceMs?: number;
+    /** Ski areas offered while there is nothing to search for yet (FR-SEARCH-011). */
+    recent?: Pick<ListRecentSkiAreasUseCase, 'execute'>;
 }
 
 /**
  * Search field with a suggestion list (ARIA combobox, FR-SEARCH-001): debounced requests, stale requests are
- * aborted, keyboard navigation with arrows/Enter/Escape. Reports the chosen ski area to `onSelect`.
+ * aborted, keyboard navigation with arrows/Enter/Escape. Reports the chosen ski area to `onSelect`. Until a search
+ * text is long enough, it lists the recently shown ski areas except the shown one (FR-SEARCH-011).
  */
 export class DomSkiAreaSearchBox {
     private readonly input: HTMLInputElement;
@@ -20,6 +27,8 @@ export class DomSkiAreaSearchBox {
     private pending: AbortController | undefined;
     /** Label of the ski area shown; the field shows it again when left without choosing another one. */
     private shownText = '';
+    /** ID of the ski area shown; left out of the recent ski areas. */
+    private shownId: string | undefined;
 
     constructor(
         private readonly root: HTMLElement,
@@ -53,8 +62,11 @@ export class DomSkiAreaSearchBox {
         this.input.addEventListener('input', () => this.onInput());
         this.input.addEventListener('keydown', (event) => this.onKeyDown(event));
         this.input.addEventListener('blur', () => this.leave());
-        // a click into the field starts a new search
-        this.input.addEventListener('focus', () => this.showText('', false));
+        // a click into the field starts a new search, offering the recent ski areas
+        this.input.addEventListener('focus', () => {
+            this.showText('', false);
+            this.showRecent();
+        });
         // Keep the focus in the input while clicking a suggestion.
         this.list.addEventListener('mousedown', (event) => event.preventDefault());
         this.list.addEventListener('click', (event) => {
@@ -64,7 +76,13 @@ export class DomSkiAreaSearchBox {
         });
     }
 
-    /** Shows a text in the field without searching, e.g. the label of a ski area opened via deep link. */
+    /** Shows the label of the shown ski area (e.g. opened via deep link), empty without one. */
+    showSkiArea(area: SkiArea | undefined): void {
+        this.shownId = area?.id;
+        this.showText(area ? skiAreaLabel(area) : '');
+    }
+
+    /** Shows a text in the field without searching. */
     showText(text: string, keep = true): void {
         clearTimeout(this.timer);
         this.pending?.abort();
@@ -79,7 +97,7 @@ export class DomSkiAreaSearchBox {
         this.pending?.abort();
         const query = this.input.value;
         if (query.trim().length < 2) {
-            this.showItems([]);
+            this.showRecent();
             this.showMessage(undefined);
             return;
         }
@@ -137,18 +155,31 @@ export class DomSkiAreaSearchBox {
         this.pending?.abort();
         this.input.value = skiAreaLabel(area);
         this.shownText = this.input.value;
+        this.shownId = area.id;
         this.close();
         // a following click into the field starts a new search again; on phones the keyboard closes
         this.input.blur();
         this.onSelect(area);
     }
 
-    private showItems(items: SkiArea[]): void {
+    private showRecent(): void {
+        const recent = this.options.recent?.execute() ?? [];
+        this.showItems(recent.filter((area) => area.id !== this.shownId).slice(0, MAX_RECENT_SHOWN), 'Recently viewed');
+    }
+
+    /** `heading`: a caption above the items, not selectable. */
+    private showItems(items: SkiArea[], heading?: string): void {
         this.items = items;
         this.activeIndex = -1;
         this.input.removeAttribute('aria-activedescendant');
         const doc = this.root.ownerDocument;
+        const caption = doc.createElement('li');
+        caption.className = 'search-heading';
+        caption.setAttribute('role', 'presentation');
+        caption.textContent = heading ?? '';
+        this.list.classList.toggle('recent', heading !== undefined);
         this.list.replaceChildren(
+            ...(heading !== undefined && items.length > 0 ? [caption] : []),
             ...items.map((area, index) => {
                 const option = doc.createElement('li');
                 option.id = `${this.list.id}-${index}`;
@@ -177,7 +208,7 @@ export class DomSkiAreaSearchBox {
     private setActive(index: number): void {
         this.list.querySelector('[aria-selected="true"]')?.setAttribute('aria-selected', 'false');
         this.activeIndex = index;
-        const option = this.list.children[index];
+        const option = this.list.querySelector(`[data-index="${index}"]`);
         if (!option) return;
         option.setAttribute('aria-selected', 'true');
         option.scrollIntoView?.({ block: 'nearest' });

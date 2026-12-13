@@ -141,12 +141,13 @@ slopescape/
 | Use case | Responsibility | Called by |
 |----------|----------------|-----------|
 | `SelectRegionUseCase` | Show a raw bbox (`?bbox=` or default region): clear the shown ski area, load the terrain | `UrlRegionSelector` |
-| `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, excerpt hint) and load its region; resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, last ski area from `localStorage`, FR-SEARCH-009) |
+| `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, excerpt hint) and load its region; resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, last ski area, FR-SEARCH-009); remembers a shown ski area in `RecentSkiAreaStore` |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
 | `SetRunCategoriesUseCase` | Show the runs of the chosen categories (FR-FEAT-013): keep them in the URL and rebuild the runs layer | `DomRunCategoryToggles` |
 | `SetLabelCategoriesUseCase` | Show the flags of the chosen categories (peaks, places; FR-FEAT-019): keep them in the URL and rebuild the labels layer | `DomLabelCategoryToggles` |
 | `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, OSM, slope angle, elevation) and keep it in the URL | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |
+| `ListRecentSkiAreasUseCase` | The recently shown ski areas, offered before anything is typed (FR-SEARCH-011) | `DomSkiAreaSearchBox` |
 
 Shared services:
 
@@ -179,6 +180,7 @@ Shared services:
 | `StatusView` | Show what is loading (ski area, terrain, texture, runs; several at once, each ended by `done`) or an error; hidden when nothing loads | `DomStatusView` |
 | `AttributionView` | Display data attributions | `DomAttributionView` |
 | `ViewStore` | Keep the last camera view per bbox | `LocalStorageViewStore` (`localStorage` key `slopescape.view`, one entry) |
+| `RecentSkiAreaStore` | Keep the recently shown ski areas, most recent first (FR-SEARCH-009, FR-SEARCH-011) | `LocalStorageRecentSkiAreaStore` (`localStorage` key `slopescape.recentSkiAreas`, up to 6 entries with name and location: 5 listed plus the shown one) |
 | `TextureModeStore` | Keep the chosen texture mode (FR-TEX-007) | `UrlTextureModeStore` (`?texture=<mode>`, default left out, `replaceState`) |
 | `RunCategoryStore` | Keep the shown run categories (FR-FEAT-013); a `CategoryStore<RunCategory>` | `UrlRunCategoryStore` (`?runs=<category,…>`, default left out, `replaceState`) |
 | `CategoryStore<LabelCategory>` | Keep the shown label categories (FR-FEAT-019) | `UrlLabelCategoryStore` (`?labels=<category,…>`) |

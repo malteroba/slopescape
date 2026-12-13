@@ -90,6 +90,9 @@ Split into two steps (decided 2026-12-10).
   development, otherwise the default region (Damüls); a search selection pushes a history entry, so
   back/forward switch between ski areas.
 - `DomSkiAreaView` shows the selected ski area in the search field and the excerpt hint below it.
+- Later (2026-12-13, FR-SEARCH-011): the focused search field lists the recently viewed ski areas
+  (`RecentSkiAreaStore` in `localStorage`; up to 5, without the shown one) until a search text is long enough; the redirect of
+  FR-SEARCH-009 takes the most recent one (replaces the single `slopescape.lastSkiArea` entry).
 
 **Acceptance criteria**
 1. Typing "damul" suggests "Skigebiet Damüls-Mellau-Faschina (Vorarlberg, Austria)" within 100 ms.

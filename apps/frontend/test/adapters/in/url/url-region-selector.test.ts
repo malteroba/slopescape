@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    type BrowserStorage,
-    type BrowserWindow,
-    DEFAULT_REGION,
-    LAST_SKI_AREA_KEY,
-    UrlRegionSelector,
-    parseBBoxParam,
-} from '@/adapters/in/url/url-region-selector';
+import { type BrowserWindow, DEFAULT_REGION, UrlRegionSelector, parseBBoxParam } from '@/adapters/in/url/url-region-selector';
 import type { BBox } from '@/domain/geo';
 import type { SkiArea } from '@/domain/ski-area';
 
@@ -26,7 +19,8 @@ interface Harness {
     selected: BBox[];
     pushed: string[];
     replaced: string[];
-    stored: Map<string, string>;
+    /** Ids of the remembered ski areas, most recent first. */
+    recent: string[];
     href(): string;
     navigate(url: string): Promise<void>;
 }
@@ -34,7 +28,6 @@ interface Harness {
 interface Options {
     lastSkiArea?: string;
     unknownIds?: string[];
-    storage?: BrowserStorage | null;
 }
 
 const setup = (initialUrl: string, options: Options = {}): Harness => {
@@ -44,11 +37,10 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
     const replaced: string[] = [];
     const listeners: (() => void)[] = [];
     const location = { href: initialUrl };
-    const stored = new Map<string, string>(options.lastSkiArea ? [[LAST_SKI_AREA_KEY, options.lastSkiArea]] : []);
-    const storage: BrowserStorage = {
-        getItem: (key) => stored.get(key) ?? null,
-        setItem: (key, value) => void stored.set(key, value),
-        removeItem: (key) => void stored.delete(key),
+    let recent = options.lastSkiArea ? [options.lastSkiArea] : [];
+    const store = {
+        load: (): SkiArea[] => recent.map(area),
+        remove: (id: string): void => void (recent = recent.filter((other) => other !== id)),
     };
     const fakeWindow = {
         location,
@@ -77,7 +69,7 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
             selectRegion: { execute: async (bbox) => void selected.push(bbox) },
         },
         fakeWindow,
-        options.storage === null ? undefined : (options.storage ?? storage)
+        store
     );
     return {
         selector,
@@ -85,7 +77,9 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
         selected,
         pushed,
         replaced,
-        stored,
+        get recent() {
+            return recent;
+        },
         href: () => location.href,
         navigate: async (url): Promise<void> => {
             location.href = url;
@@ -115,23 +109,6 @@ describe('UrlRegionSelector', () => {
     });
 
     describe('last ski area (FR-SEARCH-009)', () => {
-        it('remembers a shown ski area', async () => {
-            const h = setup('http://app.test/?skiArea=a');
-            await h.selector.start();
-
-            await h.selector.selectSkiArea(area('b'));
-
-            expect(h.stored.get(LAST_SKI_AREA_KEY)).toBe('b');
-        });
-
-        it('does not remember an unknown ski area', async () => {
-            const h = setup('http://app.test/?skiArea=gone', { lastSkiArea: 'a', unknownIds: ['gone'] });
-
-            await h.selector.start();
-
-            expect(h.stored.get(LAST_SKI_AREA_KEY)).toBe('a');
-        });
-
         it('redirects the start page to the last ski area', async () => {
             const h = setup('http://app.test/?debug=1', { lastSkiArea: 'a' });
 
@@ -158,7 +135,7 @@ describe('UrlRegionSelector', () => {
             await h.selector.start();
 
             expect(h.href()).toBe('http://app.test/');
-            expect(h.stored.has(LAST_SKI_AREA_KEY)).toBe(false);
+            expect(h.recent).toEqual([]);
             expect(h.selected).toEqual([DEFAULT_REGION]);
         });
 
@@ -171,32 +148,6 @@ describe('UrlRegionSelector', () => {
 
             expect(h.selected).toEqual([DEFAULT_REGION, DEFAULT_REGION]);
             expect(h.replaced).toEqual([]);
-        });
-
-        it.each([
-            ['without storage', null],
-            [
-                'with failing storage',
-                {
-                    getItem: () => {
-                        throw new Error('blocked');
-                    },
-                    setItem: () => {
-                        throw new Error('blocked');
-                    },
-                    removeItem: () => {
-                        throw new Error('blocked');
-                    },
-                },
-            ],
-        ])('works %s', async (_name, storage) => {
-            const h = setup('http://app.test/', { storage });
-
-            await h.selector.start();
-            await h.selector.selectSkiArea(area('a'));
-
-            expect(h.selected).toEqual([DEFAULT_REGION]);
-            expect(h.opened).toEqual(['a']);
         });
     });
 

@@ -19,6 +19,7 @@ import { HttpSkiFeatureRepository } from '@/adapters/out/http/http-ski-feature-r
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
+import { LocalStorageRecentSkiAreaStore } from '@/adapters/out/storage/local-storage-recent-ski-area-store';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
 import { UrlLabelCategoryStore } from '@/adapters/out/url/url-label-category-store';
@@ -42,6 +43,7 @@ import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builde
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
+import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
 import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
@@ -83,6 +85,7 @@ const style: RenderingStyle = await new HttpRenderingStyleRepository(`${import.m
     });
 const storage = browserStorage();
 const views = new LocalStorageViewStore(storage);
+const recentSkiAreas = new LocalStorageRecentSkiAreaStore(storage);
 const textureModes = new UrlTextureModeStore(window);
 const runCategories = new UrlRunCategoryStore(window);
 const labelCategories = new UrlLabelCategoryStore(window);
@@ -184,16 +187,17 @@ layerPanel.addSection(
 const searchBox = new DomSkiAreaSearchBox(
     byId('search'),
     new SearchSkiAreasUseCase(catalog),
-    (area) => void urlSelector.selectSkiArea(area)
+    (area) => void urlSelector.selectSkiArea(area),
+    { recent: new ListRecentSkiAreasUseCase(recentSkiAreas) }
 );
 const skiAreaView = new DomSkiAreaView(searchBox, byId('excerpt-hint'), document);
 const urlSelector = new UrlRegionSelector(
     {
-        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status }),
+        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status, recent: recentSkiAreas }),
         selectRegion: new SelectRegionUseCase(loader, skiAreaView),
     },
     window,
-    storage
+    recentSkiAreas
 );
 searchBox.start();
 void urlSelector.start();

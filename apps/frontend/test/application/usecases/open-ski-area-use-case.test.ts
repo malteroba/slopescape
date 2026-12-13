@@ -20,6 +20,7 @@ interface Harness {
     status: FakeStatusView;
     requests: string[];
     resolvers: ((area: SkiArea) => void)[];
+    recent: SkiArea[];
 }
 
 const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
@@ -28,6 +29,7 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
     const status = new FakeStatusView();
     const requests: string[] = [];
     const resolvers: ((area: SkiArea) => void)[] = [];
+    const recent: SkiArea[] = [];
     const catalog = {
         get: (id: string): Promise<SkiArea> => {
             requests.push(id);
@@ -35,12 +37,19 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
         },
     };
     return {
-        useCase: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView: view, status }),
+        useCase: new OpenSkiAreaUseCase({
+            catalog,
+            loader,
+            skiAreaView: view,
+            status,
+            recent: { add: (shown) => void recent.push(shown) },
+        }),
         loader,
         view,
         status,
         requests,
         resolvers,
+        recent,
     };
 };
 
@@ -78,6 +87,14 @@ describe('OpenSkiAreaUseCase', () => {
         expect(h.loader.loads).toEqual([{ request: { bbox: area.bbox, skiAreaId: 'osm-relation-6940815' }, current: true }]);
     });
 
+    it('remembers a shown ski area as recent (FR-SEARCH-011)', async () => {
+        const h = setup(async () => area);
+
+        await h.useCase.execute('osm-relation-6940815');
+
+        expect(h.recent).toEqual([area]);
+    });
+
     it('reports unknown ski areas without loading terrain', async () => {
         const h = setup(async () => {
             throw new Error('Ski area "x" not found.');
@@ -88,6 +105,7 @@ describe('OpenSkiAreaUseCase', () => {
         expect(h.status.events).toEqual(['loading:ski-area', 'error:Ski area "x" not found.', 'done:ski-area']);
         expect(h.view.shown).toEqual([]);
         expect(h.loader.loads).toEqual([]);
+        expect(h.recent).toEqual([]);
     });
 
     it('ignores a lookup that finishes after a newer selection', async () => {

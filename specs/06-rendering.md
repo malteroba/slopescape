@@ -81,7 +81,9 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Top left: search field (pill, magnifier; the suggestions are a separate rounded card below it),
   below it the excerpt hint. On phones the field spans the
   width. Focusing the field clears it for a new search; leaving it without choosing a ski area
-  shows the current one again; choosing one leaves the field (closes the phone keyboard).
+  shows the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is
+  long enough to search, the suggestions list up to 5 recently viewed ski areas, without the shown one (FR-SEARCH-011), under a
+  "Recently viewed" caption, with a clock instead of the pin.
 - Top right: with `?stats`, the render stats (on phones below the search field).
 - Bottom left: layer button (square, preview of the current texture mode, label
   "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
