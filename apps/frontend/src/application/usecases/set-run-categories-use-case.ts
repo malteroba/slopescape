@@ -3,7 +3,7 @@ import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
 import { type RunCategory, orderedRunCategories } from '@/domain/run-category';
 
-/** Shows the runs of the chosen categories (FR-FEAT-013): keeps them and rebuilds the lifts and runs layer. */
+/** Shows the runs of the chosen categories (FR-FEAT-013): keeps them and rebuilds the runs layer (the lifts stay). */
 export class SetRunCategoriesUseCase {
     constructor(
         private readonly state: ViewerState,

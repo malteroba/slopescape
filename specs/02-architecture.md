@@ -143,7 +143,7 @@ slopescape/
 | `SelectRegionUseCase` | Show a raw bbox (`?bbox=` or default region): clear the shown ski area, load the terrain | `UrlRegionSelector` |
 | `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, excerpt hint) and load its region; resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, last ski area from `localStorage`, FR-SEARCH-009) |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
-| `SetRunCategoriesUseCase` | Show the runs of the chosen categories (FR-FEAT-013): keep them in the URL and rebuild the lifts and runs layer | `DomRunCategoryToggles` |
+| `SetRunCategoriesUseCase` | Show the runs of the chosen categories (FR-FEAT-013): keep them in the URL and rebuild the runs layer | `DomRunCategoryToggles` |
 | `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, OSM, slope angle, elevation) and keep it in the URL | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |
 

@@ -25,8 +25,9 @@ import { WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-g
 import { AvalancheBarrierLayer } from '@/application/layers/avalanche-barrier-layer';
 import { BuildingLayer } from '@/application/layers/building-layer';
 import { ForestLayer } from '@/application/layers/forest-layer';
+import { LiftLayer } from '@/application/layers/lift-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
-import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
+import { RunLayer } from '@/application/layers/run-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
@@ -106,6 +107,7 @@ const painter = new SurfacePainter(
     }
 );
 
+const runLayer = new RunLayer(style, () => state.runCategories);
 const geometry = geometryBuilder();
 const loader = new RegionLoader(
     {
@@ -127,14 +129,16 @@ const loader = new RegionLoader(
         },
         geometry,
         meshes: geometry,
-        // add further map layers here; they are drawn in this order
+        // add further map layers here; they are built in this order, one at a time: the quick lifts first, the slow
+        // runs last, so the other layers need not wait for them
         layers: [
-            new SkiFeatureLayer(style, () => state.runCategories),
+            new LiftLayer(style),
             new BuildingLayer(style),
             new ForestLayer(style),
             new RockLayer(style),
             new TreeLayer(style),
             new AvalancheBarrierLayer(style),
+            runLayer,
         ],
     },
     // finer elevation sources (BEV 1 m) pay off up to this size; phones keep a quarter of the vertices (ADR-0022)
@@ -148,10 +152,8 @@ const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
 
 const layerPanel = new DomTextureModeSelector(byId('layers'), new SetTextureModeUseCase(state, painter, textureModes), state.textureMode);
 layerPanel.start();
-const skiFeatureLayerId = new SkiFeatureLayer().id;
 layerPanel.addSection(
-    new DomRunCategoryToggles(document, new SetRunCategoriesUseCase(state, runCategories, loader, skiFeatureLayerId), state.runCategories)
-        .element
+    new DomRunCategoryToggles(document, new SetRunCategoriesUseCase(state, runCategories, loader, runLayer.id), state.runCategories).element
 );
 
 const searchBox = new DomSkiAreaSearchBox(

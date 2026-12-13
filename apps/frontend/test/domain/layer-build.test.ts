@@ -15,7 +15,12 @@ const line = [
 describe('buildLayerGeometry', () => {
     it('builds every kind of layer from plain data', () => {
         const builds: LayerBuild[] = [
-            { kind: 'ski-features', features: [{ kind: 'lift', liftType: 't-bar', lines: [line] }], style },
+            { kind: 'lifts', features: [{ kind: 'lift', liftType: 't-bar', lines: [line] }], style },
+            {
+                kind: 'runs',
+                features: [{ kind: 'run', uses: ['downhill'], difficulty: 'easy', isArea: false, lines: [line] }],
+                style,
+            },
             {
                 kind: 'buildings',
                 buildings: [{ id: 'node/1', category: 'hut', shape: { type: 'point', position: line[0]! } }],
@@ -30,9 +35,10 @@ describe('buildLayerGeometry', () => {
         const geometries = builds.map((build) => buildLayerGeometry(build, model));
 
         expect(geometries[0]!.lines.some((part) => part.positions.length > 0)).toBe(true);
-        for (const index of [1, 4, 5]) expect(geometries[index]!.smallObjects.length).toBeGreaterThan(0);
-        expect(geometries[3]!.solids[0]!.positions.length).toBeGreaterThan(0);
-        expect(geometries[2]!.solids[0]!.positions).toHaveLength(0);
+        expect(geometries[1]!.surfaces.some((surface) => surface.positions.length > 0)).toBe(true);
+        for (const index of [2, 5, 6]) expect(geometries[index]!.smallObjects.length).toBeGreaterThan(0);
+        expect(geometries[4]!.solids[0]!.positions.length).toBeGreaterThan(0);
+        expect(geometries[3]!.solids[0]!.positions).toHaveLength(0);
     });
 
     it('survives structured cloning, like a message to a worker', () => {

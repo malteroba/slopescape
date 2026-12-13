@@ -23,7 +23,8 @@ import type { Tree } from './tree';
  * (ADR-0021). The rendering style is part of it.
  */
 export type LayerBuild =
-    | { kind: 'ski-features'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'pistes' | 'lifts'> }
+    | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts'> }
+    | { kind: 'runs'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'pistes'> }
     | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> }
     | {
           kind: 'forest';
@@ -47,14 +48,13 @@ export type LayerBuild =
 /** Places a layer on the terrain; boulders, single trees, buildings and avalanche barriers as small objects. */
 export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): LayerGeometry {
     switch (build.kind) {
-        case 'ski-features': {
-            const pistes = buildPistes(build.features, model, build.style.pistes);
+        case 'lifts': {
             const lifts = buildLifts(build.features, model, build.style.lifts);
-            return layerGeometry({
-                lines: [pistes.centerLines, lifts.lines],
-                surfaces: pistes.surfaces,
-                solids: [lifts.pylons],
-            });
+            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons] });
+        }
+        case 'runs': {
+            const pistes = buildPistes(build.features, model, build.style.pistes);
+            return layerGeometry({ lines: [pistes.centerLines], surfaces: pistes.surfaces });
         }
         case 'buildings': {
             const { buildings, lifts, smallObjects } = build.style;

@@ -4,15 +4,15 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering
 import { DEFAULT_RUN_CATEGORIES, type RunCategory, withRunCategories } from '@/domain/run-category';
 
 /**
- * Lifts and runs of a ski area (FR-FEAT-002, FR-FEAT-003); regions without a ski area have none. Only the runs of
- * the shown categories are drawn (FR-FEAT-013); lifts always.
+ * Runs of a ski area as surfaces, outlines and centre lines (FR-FEAT-003); regions without a ski area have none. Only
+ * the runs of the shown categories are drawn (FR-FEAT-013).
  */
-export class SkiFeatureLayer implements MapLayer {
-    readonly id = 'ski-features';
-    readonly title = 'Lifts and runs';
+export class RunLayer implements MapLayer {
+    readonly id = 'runs';
+    readonly title = 'Runs';
 
     constructor(
-        private readonly style: Pick<RenderingStyle, 'pistes' | 'lifts'> = DEFAULT_RENDERING_STYLE,
+        private readonly style: Pick<RenderingStyle, 'pistes'> = DEFAULT_RENDERING_STYLE,
         private readonly shownRuns: () => ReadonlySet<RunCategory> = () => new Set(DEFAULT_RUN_CATEGORIES)
     ) {}
 
@@ -21,7 +21,11 @@ export class SkiFeatureLayer implements MapLayer {
             const { features, attribution } = withRunCategories(all, this.shownRuns());
             return {
                 attribution,
-                build: { kind: 'ski-features', features, style: { pistes: this.style.pistes, lifts: this.style.lifts } },
+                build: {
+                    kind: 'runs',
+                    features: features.filter((feature) => feature.kind === 'run'),
+                    style: { pistes: this.style.pistes },
+                },
             };
         });
     }

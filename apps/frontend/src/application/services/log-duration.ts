@@ -25,7 +25,7 @@ export function logDuration<T>(done: string, job: () => T, detail?: (result: Awa
     return result;
 }
 
-/** "Tree layer" for the layer build kind `trees`, "Ski features layer" for `ski-features`. */
+/** "Trees layer" for the layer build kind `trees`, "Avalanche barriers layer" for `avalanche-barriers`. */
 export function layerName(kind: string): string {
     const words = kind.replace(/-/g, ' ');
     return `${words.charAt(0).toUpperCase()}${words.slice(1)} layer`;

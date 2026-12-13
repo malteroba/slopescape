@@ -64,9 +64,9 @@ Runs are shown or hidden by category (FR-FEAT-013, domain `run-category.ts`): ev
 `piste:type` of a run maps to one category (`downhill`, `connection`, `playground` → pistes, but
 `downhill` with `piste:difficulty` `freeride` or `extreme` → freeride, off by default;
 `snow_park`, `nordic`, `skitour`, `sled`, `hike` → their own; anything else → other), and a run is
-shown if any of its categories is. `SkiFeatureLayer` filters the runs before building; lifts are
-always shown. Switching (checkboxes in the layer panel → `SetRunCategoriesUseCase`) rebuilds only the
-lifts and runs layer from the region's data (`RegionLoader.reloadLayer`, nothing is fetched again); a
+shown if any of its categories is. `RunLayer` filters the runs before building; lifts are a layer
+of their own and always shown. Switching (checkboxes in the layer panel → `SetRunCategoriesUseCase`) rebuilds only the
+runs layer from the region's data (`RegionLoader.reloadLayer`, nothing is fetched again); a
 build started before a later switch is not shown. Hidden runs neither replace bands (a line run in a
 hidden area gets its band) nor merge outlines; forest aisles still follow all runs, since they are
 real clearings. The choice is kept as `?runs=<category,…>` (`UrlRunCategoryStore`, `replaceState`,
@@ -307,9 +307,11 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solid
 - The renderer knows only the three primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface) and `solids` (opaque `MeshLambertMaterial`, vertex colours,
   flat shading; no vertex normals, the shader takes each triangle's normal). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`: `SkiFeatureLayer` (`ski-features`: pistes and lifts),
-  `BuildingLayer` (`buildings`), `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer`
-  (`trees`) and `AvalancheBarrierLayer` (`avalanche-barriers`). Data is shared through
+- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `BuildingLayer` (`buildings`),
+  `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
+  (`avalanche-barriers`) and `RunLayer` (`runs`). The worker builds one layer at a time in this
+  order: lifts take milliseconds and show right after the terrain, runs take longest (≈ 1.5 s for
+  Damüls-Mellau) and come last, so the other layers do not wait for them. Data is shared through
   `RegionData`: land cover, ski features and buildings are fetched once per selection although
   the texture and several layers use them; the HTTP adapters do not cache.
 - **Solids must be closed meshes.** They are rendered single-sided (`FrontSide`) with flat

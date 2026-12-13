@@ -18,7 +18,7 @@ export class ViewerState {
     private textureAttributions: string[] = [];
     private readonly layerAttributions = new Map<string, string[]>();
     textureMode: TextureMode;
-    /** Run categories shown in the lifts and runs layer (FR-FEAT-013). */
+    /** Run categories shown in the runs layer (FR-FEAT-013). */
     runCategories: ReadonlySet<RunCategory>;
 
     constructor(textureMode: TextureMode = DEFAULT_TEXTURE_MODE, runCategories: Iterable<RunCategory> = DEFAULT_RUN_CATEGORIES) {

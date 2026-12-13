@@ -279,7 +279,7 @@ describe('RegionLoader', () => {
     });
 
     it('keeps the terrain and the other layers when one layer fails to load', async () => {
-        const failing = new FakeMapLayer('ski-features', 'Lifts and runs');
+        const failing = new FakeMapLayer('runs', 'Runs');
         failing.outcome = Promise.reject(new Error('offline'));
         const buildings = new FakeMapLayer('buildings');
         const deps = { ...setup(), layers: [failing, buildings] };
@@ -288,7 +288,7 @@ describe('RegionLoader', () => {
 
         expect(deps.renderer.shown).toHaveLength(1);
         expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['buildings']);
-        expect(deps.status.events.at(-1)).toBe('error:Lifts and runs unavailable: offline');
+        expect(deps.status.events.at(-1)).toBe('error:Runs unavailable: offline');
     });
 
     it('drops the layers when the terrain fails', async () => {

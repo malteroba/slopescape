@@ -20,14 +20,14 @@ describe('SetRunCategoriesUseCase (FR-FEAT-013)', () => {
         const store = new FakeRunCategoryStore();
         const reloaded: string[] = [];
 
-        await new SetRunCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, 'ski-features').execute([
+        await new SetRunCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, 'runs').execute([
             'nordic',
             'pistes',
         ]);
 
         expect([...state.runCategories]).toEqual(['pistes', 'nordic']);
         expect(store.saved).toEqual([['pistes', 'nordic']]);
-        expect(reloaded).toEqual(['ski-features']);
+        expect(reloaded).toEqual(['runs']);
     });
 
     it('does nothing when the categories are unchanged', async () => {
@@ -35,7 +35,7 @@ describe('SetRunCategoriesUseCase (FR-FEAT-013)', () => {
         const store = new FakeRunCategoryStore();
         const reloaded: string[] = [];
 
-        await new SetRunCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, 'ski-features').execute([
+        await new SetRunCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, 'runs').execute([
             'snow_park',
             'pistes',
         ]);

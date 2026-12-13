@@ -27,6 +27,6 @@ describe('logDuration', () => {
 
     it('names layers after their build kind', () => {
         expect(layerName('trees')).toBe('Trees layer');
-        expect(layerName('ski-features')).toBe('Ski features layer');
+        expect(layerName('avalanche-barriers')).toBe('Avalanche barriers layer');
     });
 });
