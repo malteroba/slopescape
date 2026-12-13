@@ -84,8 +84,11 @@
   "landCover": {
     "background": "#f4f6f8",
     "valley": "#e2e1dc",
-    "rockAboveDegrees": 35,
-    "ridgeRockDegrees": 35,
+    "rockThresholds": [
+      { "fromM": 1800, "rockAboveDegrees": 40, "ridgeRockDegrees": 45 },
+      { "fromM": 2000, "rockAboveDegrees": 35, "ridgeRockDegrees": 35 },
+      { "fromM": 2500, "rockAboveDegrees": 0, "ridgeRockDegrees": 0 }
+    ],
     "metresPerPixel": 2,
     "colors": {
       "grassland": "#eaeee8",

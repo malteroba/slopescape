@@ -29,8 +29,27 @@ describe('parseRenderingStyle', () => {
         [{ forest: { colors: { leaf: '#00ff00' } } }, 'Unknown key "forest.colors.leaf"'],
         [{ terrain: { creaseAngleDegrees: 200 } }, 'terrain.creaseAngleDegrees must be an angle between 0 and 180'],
         [{ terrain: { maxErrorM: -1 } }, 'terrain.maxErrorM must be a number ≥ 0'],
-        [{ landCover: { rockAboveDegrees: 95 } }, 'landCover.rockAboveDegrees must be an angle between 0 and 90'],
-        [{ landCover: { ridgeRockDegrees: -1 } }, 'landCover.ridgeRockDegrees must be an angle between 0 and 180'],
+        [{ landCover: { rockThresholds: [] } }, 'landCover.rockThresholds must be a non-empty list'],
+        [
+            { landCover: { rockThresholds: [{ fromM: 0, rockAboveDegrees: 95, ridgeRockDegrees: 30 }] } },
+            'landCover.rockThresholds[0].rockAboveDegrees must be an angle between 0 and 90',
+        ],
+        [
+            { landCover: { rockThresholds: [{ fromM: 0, rockAboveDegrees: 30, ridgeRockDegrees: -1 }] } },
+            'landCover.rockThresholds[0].ridgeRockDegrees must be an angle between 0 and 180',
+        ],
+        [{ landCover: { rockThresholds: [{ fromM: 0, rockAboveDegrees: 30 }] } }, 'Missing landCover.rockThresholds[0].ridgeRockDegrees'],
+        [
+            {
+                landCover: {
+                    rockThresholds: [
+                        { fromM: 100, rockAboveDegrees: 30, ridgeRockDegrees: 30 },
+                        { fromM: 100, rockAboveDegrees: 20, ridgeRockDegrees: 20 },
+                    ],
+                },
+            },
+            'landCover.rockThresholds must not repeat an elevation',
+        ],
         [{ landCover: { valley: 'grey' } }, 'landCover.valley must be a colour'],
         [{ rocks: { sizeVariation: 1.5 } }, 'rocks.sizeVariation must be a number between 0 and 1'],
         [{ rocks: { maxBoulders: -1 } }, 'rocks.maxBoulders must be a number ≥ 0'],
@@ -59,6 +78,13 @@ describe('parseRenderingStyle', () => {
                 ],
             },
         });
+    });
+
+    it('reads rock thresholds sorted by elevation', () => {
+        const high = { fromM: 2600, rockAboveDegrees: 25, ridgeRockDegrees: 25 };
+        const low = { fromM: 1800, rockAboveDegrees: 35, ridgeRockDegrees: 35 };
+
+        expect(parseRenderingStyle({ landCover: { rockThresholds: [high, low] } })).toEqual({ landCover: { rockThresholds: [low, high] } });
     });
 });
 

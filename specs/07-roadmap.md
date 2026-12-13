@@ -195,7 +195,9 @@ FR-TERRAIN-010):
 
 Done (2026-12-13): mesh, triangle index, base walls, piste cutting, worker job and style key; Obertauern
 1024 × 685: 75 k triangles at 4 m (0.5 s to build, Node), height lookup about 1.5× the grid's. Default `maxErrorM`
-chosen in the browser by the maintainer (2026-12-13).
+chosen in the browser by the maintainer (2026-12-13). Ground per facet (`groundFacets`): the unmapped ground is
+drawn triangle by triangle into the land-cover texture, so snow/rock edges follow the facets; to be judged in
+the browser.
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.

@@ -111,11 +111,20 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   sharpest of four profiles through a sample — east-west, north-south, both diagonals — that falls to
   both sides, the sum of both fall angles to the neighbouring samples, as the angle between the flank
   faces; blended softly), so regions with little OSM land cover (e.g. Obertauern) are not plain
-  white. Areas are filled
+  white. On the low-poly surface (ADR-0023) the ground is drawn facet by facet instead (`groundFacets`):
+  every rendered triangle is filled (and stroked against seams) in one colour, so colour edges are mesh
+  edges: the snow tint from its mean elevation, rock where the triangle itself is steeper than
+  `rockAboveDegrees` or where two of its corners lie on a crest sharper than `ridgeRockDegrees` (the
+  facets along a crest edge); no blending. Both rock angles depend on the elevation, in both variants (`rockThresholds`: a list of
+  `fromM`, `rockAboveDegrees`, `ridgeRockDegrees`, interpolated linearly between the entries by the true
+  elevation of the sample or the triangle's mean, the first entry below and the last above), so rock can
+  show earlier higher up, where wind and sun keep slopes and crests barer. Areas are filled
   per feature even-odd in the order grassland, scrub, forest, scree, rock, glacier, water;
   waterways are round strokes in the water colour (`waterwayWidths` m, at least 1.5 px).
   Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
-  painted in the background colour, clipped to each forest polygon they overlap; the painter
+  erased (paint colour `'ground'`, `destination-out`), clipped to each forest polygon they overlap, so the
+  ground (snow tint, rock facets) shows through them; the shapes are painted on a layer of their own that
+  is then drawn over the ground. The painter
   loads ski features and buildings for them through the shared repositories and draws the
   forests uncut if those fail. The `OffscreenCanvas` result is passed to the renderer as `ImageBitmap`. `HttpLandCoverRepository`
   keeps the last region, so switching modes does not reload it.
@@ -427,7 +436,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point,
-`rockAboveDegrees` = rock on steeper unmapped ground, `ridgeRockDegrees` = rock on sharper crests, `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
+`rockThresholds` = list of `{ fromM, rockAboveDegrees, ridgeRockDegrees }`: rock on steeper unmapped ground and sharper crests by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
 `scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`)
 and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
 `buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,

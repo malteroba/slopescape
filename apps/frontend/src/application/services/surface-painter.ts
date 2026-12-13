@@ -7,7 +7,7 @@ import { logDuration } from '@/application/services/log-duration';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
 import { type ForestAisleStyle, forestAisles } from '@/domain/forest-aisles';
 import { type LandCoverStyle, landCoverDrawing, landCoverProjection } from '@/domain/land-cover';
-import { groundImage } from '@/domain/land-cover-ground';
+import { groundFacets, groundImage } from '@/domain/land-cover-ground';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { type SlopePalette, slopeColors } from '@/domain/slope';
 import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/texture-mode';
@@ -117,7 +117,10 @@ export class SurfacePainter {
             ...logDuration('Land cover drawing built', () =>
                 landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles)
             ),
-            ground: logDuration('Land cover ground computed', () => groundImage(model, style)),
+            // the low-poly surface gets its ground facet by facet, so colour edges are mesh edges (ADR-0023)
+            ground: logDuration('Land cover ground computed', () =>
+                model.surface === 'simplified' ? groundFacets(model, style) : groundImage(model, style)
+            ),
         };
         const image = await logDuration('Land cover texture rasterized', () => this.deps.rasterizer.rasterize(drawing));
         return { image, attributions: [landCover.attribution] };

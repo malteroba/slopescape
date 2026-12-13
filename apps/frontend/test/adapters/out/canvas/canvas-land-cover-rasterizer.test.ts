@@ -14,8 +14,9 @@ function recordingCanvas(calls: string[]): { create: (width: number, height: num
         moveTo: (x: number, y: number) => calls.push(`moveTo ${x},${y}`),
         lineTo: (x: number, y: number) => calls.push(`lineTo ${x},${y}`),
         closePath: () => calls.push('closePath'),
-        fill: (rule: string) => calls.push(`fill ${rule} ${context.fillStyle}`),
-        stroke: () => calls.push(`stroke ${context.strokeStyle} ${context.lineWidth} ${context.lineCap}`),
+        fill: (rule: string) => calls.push(`fill ${rule} ${context.fillStyle}${erasing()}`),
+        stroke: () => calls.push(`stroke ${context.strokeStyle} ${context.lineWidth} ${context.lineCap}${erasing()}`),
+        globalCompositeOperation: 'source-over',
         clip: (rule: string) => calls.push(`clip ${rule}`),
         save: () => calls.push('save'),
         restore: () => calls.push('restore'),
@@ -26,6 +27,7 @@ function recordingCanvas(calls: string[]): { create: (width: number, height: num
         drawImage: (_source: unknown, ...args: number[]) =>
             calls.push(`drawImage ${args.join(',')} ${String(context.imageSmoothingEnabled)} ${context.imageSmoothingQuality}`),
     };
+    const erasing = (): string => (context.globalCompositeOperation === 'source-over' ? '' : ` ${context.globalCompositeOperation}`);
     return {
         bitmap,
         create: (width, height) => {
@@ -54,6 +56,8 @@ describe('CanvasLandCoverRasterizer', () => {
         expect(calls).toEqual([
             'canvas 4x3',
             'fillRect 0,0,4,3 #f4f6f8',
+            // the shapes are painted on a layer of their own, then drawn over the ground
+            'canvas 4x3',
             'beginPath',
             'moveTo 0,0',
             'lineTo 2,0',
@@ -64,6 +68,29 @@ describe('CanvasLandCoverRasterizer', () => {
             'moveTo 0,1',
             'lineTo 3,1',
             'stroke #0000ff 1.5 round',
+            'drawImage 0,0 false low',
+        ]);
+    });
+
+    it('erases ground-coloured shapes from the shapes painted before, so the ground shows there', async () => {
+        const calls: string[] = [];
+        const canvas = recordingCanvas(calls);
+
+        await new CanvasLandCoverRasterizer(canvas.create).rasterize({
+            width: 4,
+            height: 3,
+            background: 0xf4f6f8,
+            shapes: [
+                { type: 'fill', color: 0x3f6b4a, rings: [[0, 0, 2, 0, 2, 2]] },
+                { type: 'stroke', color: 'ground', width: 2, points: [0, 1, 3, 1], closed: false },
+                { type: 'fill', color: 0x777777, rings: [[0, 0, 1, 0, 1, 1]] },
+            ],
+        });
+
+        expect(calls.filter((call) => call.startsWith('fill ') || call.startsWith('stroke '))).toEqual([
+            'fill evenodd #3f6b4a',
+            'stroke #000000 2 round destination-out',
+            'fill evenodd #777777',
         ]);
     });
 
@@ -84,7 +111,7 @@ describe('CanvasLandCoverRasterizer', () => {
             ],
         });
 
-        expect(calls.slice(2)).toEqual([
+        expect(calls.slice(3, -1)).toEqual([
             'save',
             'beginPath',
             'moveTo 0,0',
@@ -121,6 +148,29 @@ describe('CanvasLandCoverRasterizer', () => {
             'putImageData 1x1 1,2,3,255',
             'drawImage 0,0,4,3 true high',
         ]);
-        expect(calls[5]).toBe('beginPath');
+        expect(calls.slice(5, 7)).toEqual(['canvas 4x3', 'beginPath']);
+    });
+
+    it('fills and strokes the ground facets in their colours, with vertices on the sample centres', async () => {
+        const calls: string[] = [];
+        const canvas = recordingCanvas(calls);
+
+        await new CanvasLandCoverRasterizer(canvas.create).rasterize({
+            width: 4,
+            height: 4,
+            background: 0xf4f6f8,
+            ground: { gridWidth: 2, gridHeight: 2, indices: Uint32Array.from([0, 2, 1]), colors: Uint32Array.from([0x123456]) },
+            shapes: [],
+        });
+
+        expect(calls.slice(2, 9)).toEqual([
+            'beginPath',
+            'moveTo 1,1',
+            'lineTo 1,3',
+            'lineTo 3,1',
+            'closePath',
+            'fill undefined #123456',
+            'stroke #123456 1 butt',
+        ]);
     });
 });

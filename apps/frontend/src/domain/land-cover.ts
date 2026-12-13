@@ -1,7 +1,7 @@
 import type { Point2 } from './feature-layers';
 import type { ForestAisle } from './forest-aisles';
 import type { BBox, GeoPoint } from './geo';
-import type { RgbaImage } from './land-cover-ground';
+import type { GroundFacets, RgbaImage } from './land-cover-ground';
 import { LocalProjection } from './local-projection';
 import type { HexColor } from './rendering-style';
 
@@ -21,15 +21,26 @@ export interface LandCover {
     attribution: string;
 }
 
+/** Rock angles of unmapped ground from an elevation on. */
+export interface RockThreshold {
+    /** True elevation in metres. */
+    fromM: number;
+    /** Slope angle in degrees from which the ground shows rock, since snow does not stay. */
+    rockAboveDegrees: number;
+    /** Crest sharpness in degrees (sum of the fall angles to both sides) from which ridges show rock. */
+    ridgeRockDegrees: number;
+}
+
 export interface LandCoverStyle {
     /** Ground without mapped land cover, i.e. snow; at the highest point of the region. */
     background: HexColor;
     /** Snow at the lowest point of the region; blends linearly into `background` with the elevation. */
     valley: HexColor;
-    /** Slope angle in degrees from which unmapped ground shows rock (`colors.rock`), since snow does not stay. */
-    rockAboveDegrees: number;
-    /** Crest sharpness in degrees (sum of the fall angles to both sides) from which ridges show rock. */
-    ridgeRockDegrees: number;
+    /**
+     * From which angles unmapped ground shows rock (`colors.rock`), by elevation: ascending by `fromM`, interpolated
+     * linearly in between, the first and last entry hold below and above (see `rockThresholdsAt`).
+     */
+    rockThresholds: readonly RockThreshold[];
     colors: Record<LandCoverAreaKind, HexColor>;
     /** Drawn width of waterways in metres; they use the water colour. */
     waterwayWidths: Record<WaterwayKind, number>;
@@ -42,9 +53,12 @@ const DRAW_ORDER: readonly LandCoverAreaKind[] = ['grassland', 'scrub', 'forest'
 const MIN_STROKE_PX = 1.5;
 
 /** A fill (rings flat `[x0, y0, x1, y1, …]`, even-odd) or a stroke with round caps and joins, in pixels. */
+/** `'ground'` erases what the shapes painted before, so the ground below shows (e.g. forest aisles). */
+export type LandCoverPaintColor = HexColor | 'ground';
+
 export type LandCoverPaint =
-    | { type: 'fill'; color: HexColor; rings: number[][] }
-    | { type: 'stroke'; color: HexColor; width: number; points: number[]; closed: boolean };
+    | { type: 'fill'; color: LandCoverPaintColor; rings: number[][] }
+    | { type: 'stroke'; color: LandCoverPaintColor; width: number; points: number[]; closed: boolean };
 
 /** `clip` paints its shapes only inside its rings (even-odd). */
 export type LandCoverShape = LandCoverPaint | { type: 'clip'; rings: number[][]; shapes: LandCoverPaint[] };
@@ -54,8 +68,11 @@ export interface LandCoverDrawing {
     width: number;
     height: number;
     background: HexColor;
-    /** Unmapped ground below the shapes, stretched over the image (see `groundImage`); else `background`. */
-    ground?: RgbaImage;
+    /**
+     * Unmapped ground below the shapes: an image stretched over the drawing (`groundImage`), or facets of the
+     * low-poly terrain (`groundFacets`, ADR-0023); else `background`.
+     */
+    ground?: RgbaImage | GroundFacets;
     /** In drawing order. */
     shapes: LandCoverShape[];
 }
@@ -68,7 +85,7 @@ export function landCoverProjection(bbox: BBox): LocalProjection {
 /**
  * Lays out the land-cover texture of a region. The image spans the box linearly in longitude and latitude, like
  * the terrain's texture coordinates and the backend's map textures. Forest aisles (in `landCoverProjection`) are
- * painted in the background colour inside forests, matching the gaps in the forest canopy.
+ * erased from the forests, so the ground shows there, matching the gaps in the forest canopy.
  */
 export function landCoverDrawing(
     landCover: LandCover,
@@ -97,12 +114,12 @@ export function landCoverDrawing(
     const aislePaints: { paint: LandCoverPaint; box: PixelBox }[] = aisles.map((aisle) => {
         if (aisle.type === 'area') {
             const rings = aisle.rings.map(localToPixels);
-            return { paint: { type: 'fill', color: style.background, rings }, box: pixelBox(rings, 0) };
+            return { paint: { type: 'fill', color: 'ground', rings }, box: pixelBox(rings, 0) };
         }
         const points = localToPixels(aisle.line);
         const lineWidth = strokeWidth(2 * aisle.halfWidthM);
         return {
-            paint: { type: 'stroke', color: style.background, width: lineWidth, points, closed: aisle.closed },
+            paint: { type: 'stroke', color: 'ground', width: lineWidth, points, closed: aisle.closed },
             box: pixelBox([points], lineWidth / 2),
         };
     });

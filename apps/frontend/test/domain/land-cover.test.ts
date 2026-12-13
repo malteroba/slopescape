@@ -88,7 +88,7 @@ describe('landCoverDrawing', () => {
             return { x, z };
         };
 
-        it('paints aisles in the background colour inside the forests they cross, before rock', () => {
+        it('erases aisles to the ground inside the forests they cross, before rock', () => {
             const aisle: ForestAisle = { type: 'band', line: [local(10, 47.0025), local(10.004, 47.0025)], halfWidthM: 10, closed: false };
 
             const drawing = landCoverDrawing(forestAndRock, bbox, style, 4096, [aisle]);
@@ -105,7 +105,7 @@ describe('landCoverDrawing', () => {
             expect(clip.rings).toEqual(fills[0]!.rings);
             const stroke = clip.shapes[0];
             if (stroke?.type !== 'stroke') throw new Error('expected a stroke');
-            expect(stroke).toMatchObject({ color: style.background, width: 10, closed: false });
+            expect(stroke).toMatchObject({ color: 'ground', width: 10, closed: false });
             // 47.0025° lies a quarter of the box above its southern edge
             expect(stroke.points[1]).toBeCloseTo(drawing.height * 0.75, 0);
         });
@@ -117,7 +117,7 @@ describe('landCoverDrawing', () => {
             const without = landCoverDrawing(forestAndRock, bbox, style, 4096);
 
             const clip = withArea.shapes.find((shape) => shape.type === 'clip');
-            expect(clip?.type === 'clip' && clip.shapes).toEqual([{ type: 'fill', color: style.background, rings: [expect.any(Array)] }]);
+            expect(clip?.type === 'clip' && clip.shapes).toEqual([{ type: 'fill', color: 'ground', rings: [expect.any(Array)] }]);
             expect(without.shapes.some((shape) => shape.type === 'clip')).toBe(false);
         });
     });

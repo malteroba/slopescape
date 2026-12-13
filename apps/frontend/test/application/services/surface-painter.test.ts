@@ -3,7 +3,8 @@ import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { slopeColors } from '@/domain/slope';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import { buildTerrainMesh } from '@/domain/terrain-mesh';
+import { buildTerrainModel, simplifyTerrainModel } from '@/domain/terrain-model';
 import type { TextureMode } from '@/domain/texture-mode';
 import {
     FakeAttributionView,
@@ -136,6 +137,18 @@ describe('SurfacePainter', () => {
         expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: deps.rasterizer.bitmaps[0] }]);
         expect(deps.attributions.shown).toEqual([['terrain', 'land cover data']]);
         expect(deps.status.events).toEqual(['loading:texture', 'hidden']);
+    });
+
+    it('draws the ground of a low-poly terrain facet by facet (ADR-0023)', async () => {
+        const deps = setup('landcover');
+        const terrain = deps.state.terrain!;
+        const grid = rampGrid(bbox);
+        const model = simplifyTerrainModel(terrain.model, buildTerrainMesh(grid.values, grid.width, grid.height, 1));
+        deps.state.setTerrain({ ...terrain, model });
+
+        await deps.painter.paint();
+
+        expect(deps.rasterizer.drawings[0]!.ground).toMatchObject({ gridWidth: model.width, indices: model.indices });
     });
 
     describe('forest aisles (FR-FEAT-009)', () => {

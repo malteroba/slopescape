@@ -1,6 +1,6 @@
 import shippedStyle from '../../public/rendering-style.json';
 import { BUILDING_CATEGORIES, type BuildingCategory } from './building';
-import { LAND_COVER_AREA_KINDS, type LandCoverStyle, WATERWAY_KINDS } from './land-cover';
+import { LAND_COVER_AREA_KINDS, type LandCoverStyle, type RockThreshold, WATERWAY_KINDS } from './land-cover';
 
 /** sRGB colour as `0xRRGGBB`. */
 export type HexColor = number;
@@ -196,7 +196,7 @@ export interface RenderingStyleOverrides {
         colors?: Partial<BuildingStyle['colors']>;
         defaultHeights?: Partial<BuildingStyle['defaultHeights']>;
     };
-    landCover?: Partial<Pick<LandCoverStyle, 'background' | 'valley' | 'metresPerPixel' | 'rockAboveDegrees' | 'ridgeRockDegrees'>> & {
+    landCover?: Partial<Omit<LandCoverStyle, 'colors' | 'waterwayWidths'>> & {
         colors?: Partial<LandCoverStyle['colors']>;
         waterwayWidths?: Partial<LandCoverStyle['waterwayWidths']>;
     };
@@ -256,15 +256,18 @@ const LIFT_STATION_NUMBERS = { length: positive, width: positive, height: positi
 >;
 const BUILDING_HEIGHTS = Object.fromEntries(BUILDING_CATEGORIES.map((category) => [category, positive])) as Record<BuildingCategory, Check>;
 const BUILDING_KEYS = [...Object.keys(BUILDING_NUMBERS), 'liftStation', 'colors', 'defaultHeights'];
-const LAND_COVER_NUMBERS = { metresPerPixel: positive, rockAboveDegrees: angle, ridgeRockDegrees: halfTurn } satisfies Record<
-    Exclude<keyof LandCoverStyle, 'background' | 'valley' | 'colors' | 'waterwayWidths'>,
-    Check
->;
+const LAND_COVER_NUMBERS = {
+    metresPerPixel: positive,
+} satisfies Record<Exclude<keyof LandCoverStyle, 'background' | 'valley' | 'rockThresholds' | 'colors' | 'waterwayWidths'>, Check>;
 const WATERWAY_WIDTHS = Object.fromEntries(WATERWAY_KINDS.map((kind) => [kind, positive])) as Record<
     keyof LandCoverStyle['waterwayWidths'],
     Check
 >;
-const LAND_COVER_KEYS = [...Object.keys(LAND_COVER_NUMBERS), 'background', 'valley', 'colors', 'waterwayWidths'];
+const LAND_COVER_KEYS = [...Object.keys(LAND_COVER_NUMBERS), 'background', 'valley', 'rockThresholds', 'colors', 'waterwayWidths'];
+const ROCK_THRESHOLD_NUMBERS = { rockAboveDegrees: angle, ridgeRockDegrees: halfTurn } satisfies Record<
+    Exclude<keyof RockThreshold, 'fromM'>,
+    Check
+>;
 const FOREST_NUMBERS = {
     cellSize: positive,
     canopyHeight: positive,
@@ -378,6 +381,9 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...numbers(landCover, 'landCover', LAND_COVER_NUMBERS),
             ...(landCover.background !== undefined && { background: color(landCover.background, 'landCover.background') }),
             ...(landCover.valley !== undefined && { valley: color(landCover.valley, 'landCover.valley') }),
+            ...(landCover.rockThresholds !== undefined && {
+                rockThresholds: rockThresholds(landCover.rockThresholds, 'landCover.rockThresholds'),
+            }),
         };
         if (landCover.colors !== undefined) {
             section(landCover.colors, 'landCover.colors', LAND_COVER_AREA_KINDS);
@@ -545,6 +551,25 @@ function slopeClasses(value: unknown, path: string): SlopeClass[] {
     classes.sort((a, b) => a.minDegrees - b.minDegrees);
     if (classes[0]?.minDegrees !== 0) throw new Error(`${path} must have a class starting at "0"`);
     return classes;
+}
+
+/**
+ * `[{ "fromM": …, "rockAboveDegrees": …, "ridgeRockDegrees": … }, …]`, at least one entry, distinct elevations;
+ * sorted by `fromM`. A list replaces the default as a whole.
+ */
+function rockThresholds(value: unknown, path: string): RockThreshold[] {
+    if (!Array.isArray(value) || value.length === 0) throw new Error(`${path} must be a non-empty list`);
+    const entries = value.map((item: unknown, i) => {
+        const entryPath = `${path}[${i}]`;
+        const entry = section(item, entryPath, ['fromM', ...Object.keys(ROCK_THRESHOLD_NUMBERS)]);
+        const missing = missingKeys(entryPath, entry, ['fromM', ...Object.keys(ROCK_THRESHOLD_NUMBERS)]);
+        if (missing.length > 0) throw new Error(`Missing ${missing.join(', ')}`);
+        if (typeof entry.fromM !== 'number' || !Number.isFinite(entry.fromM)) throw new Error(`${entryPath}.fromM must be a number`);
+        return { fromM: entry.fromM, ...numbers(entry, entryPath, ROCK_THRESHOLD_NUMBERS) } as RockThreshold;
+    });
+    entries.sort((a, b) => a.fromM - b.fromM);
+    if (entries.some((entry, i) => i > 0 && entry.fromM === entries[i - 1]!.fromM)) throw new Error(`${path} must not repeat an elevation`);
+    return entries;
 }
 
 function color(value: unknown, path: string): HexColor {

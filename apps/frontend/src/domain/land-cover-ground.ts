@@ -1,4 +1,4 @@
-import type { LandCoverStyle } from './land-cover';
+import type { LandCoverStyle, RockThreshold } from './land-cover';
 import { slopeDegrees } from './slope';
 import type { TerrainModel } from './terrain-model';
 
@@ -9,7 +9,7 @@ export interface RgbaImage {
     data: Uint8ClampedArray<ArrayBuffer>;
 }
 
-export type GroundStyle = Pick<LandCoverStyle, 'background' | 'valley' | 'rockAboveDegrees' | 'ridgeRockDegrees'> & {
+export type GroundStyle = Pick<LandCoverStyle, 'background' | 'valley' | 'rockThresholds'> & {
     colors: Pick<LandCoverStyle['colors'], 'rock'>;
 };
 
@@ -43,8 +43,12 @@ export function groundImage(model: TerrainModel, style: GroundStyle): RgbaImage 
     for (let i = 0; i < width * height; i++) {
         // y is scaled by the exaggeration, so is the relief: the ratio does not depend on it
         const high = reliefY > 0 ? (positions[i * 3 + 1]! - lowestY) / reliefY : 1;
-        const steep = smoothstep((slopes[i]! - style.rockAboveDegrees) / ROCK_BLEND_DEGREES + 0.5);
-        const crest = smoothstep((crests[i]! - style.ridgeRockDegrees) / ROCK_BLEND_DEGREES + 0.5);
+        const { rockAboveDegrees, ridgeRockDegrees } = rockThresholdsAt(
+            positions[i * 3 + 1]! / model.verticalExaggeration,
+            style.rockThresholds
+        );
+        const steep = smoothstep((slopes[i]! - rockAboveDegrees) / ROCK_BLEND_DEGREES + 0.5);
+        const crest = smoothstep((crests[i]! - ridgeRockDegrees) / ROCK_BLEND_DEGREES + 0.5);
         const toRock = Math.max(steep, crest);
         for (let c = 0; c < 3; c++) {
             const ground = valley[c]! + (snow[c]! - valley[c]!) * high;
@@ -53,6 +57,94 @@ export function groundImage(model: TerrainModel, style: GroundStyle): RgbaImage 
         data[i * 4 + 3] = 255;
     }
     return { width, height, data };
+}
+
+/** The ground as flat-coloured triangles of the terrain mesh, in grid coordinates (see `groundFacets`). */
+export interface GroundFacets {
+    /** Grid size: vertex `v` lies at column `v % gridWidth`, row `floor(v / gridWidth)`. */
+    gridWidth: number;
+    gridHeight: number;
+    /** Three grid vertex indices per triangle. */
+    indices: Uint32Array;
+    /** One colour per triangle. */
+    colors: Uint32Array;
+}
+
+/**
+ * The ground of a low-poly terrain (ADR-0023) facet by facet, so that colour edges are the mesh edges: like
+ * `groundImage`, but decided per rendered triangle without blending: snow tinted by the triangle's mean elevation,
+ * rock where the triangle itself is at least `rockAboveDegrees` steep or where two of its corners lie on a crest
+ * of at least `ridgeRockDegrees` (the facets along a crest edge).
+ */
+export function groundFacets(model: TerrainModel, style: GroundStyle): GroundFacets {
+    const { width, height, positions, indices, bounds, verticalExaggeration } = model;
+    const crests = crestDegrees(model);
+    const lowestY = bounds.min.y;
+    const reliefY = bounds.max.y - bounds.min.y;
+    const valley = channels(style.valley);
+    const snow = channels(style.background);
+    const colors = new Uint32Array(indices.length / 3);
+    for (let t = 0; t < colors.length; t++) {
+        const a = indices[3 * t]!;
+        const b = indices[3 * t + 1]!;
+        const c = indices[3 * t + 2]!;
+        const meanY = (positions[a * 3 + 1]! + positions[b * 3 + 1]! + positions[c * 3 + 1]!) / 3;
+        const { rockAboveDegrees, ridgeRockDegrees } = rockThresholdsAt(meanY / verticalExaggeration, style.rockThresholds);
+        const steepCos = Math.cos((rockAboveDegrees * Math.PI) / 180);
+        if (
+            middle(crests[a]!, crests[b]!, crests[c]!) >= ridgeRockDegrees ||
+            faceCos(positions, a, b, c, verticalExaggeration) <= steepCos
+        ) {
+            colors[t] = style.colors.rock;
+            continue;
+        }
+        const high = reliefY > 0 ? (meanY - lowestY) / reliefY : 1;
+        let color = 0;
+        for (let k = 0; k < 3; k++) color = (color << 8) | Math.round(valley[k]! + (snow[k]! - valley[k]!) * high);
+        colors[t] = color;
+    }
+    return { gridWidth: width, gridHeight: height, indices, colors };
+}
+
+/**
+ * The rock angles at `elevationM` (true elevation): interpolated linearly between the neighbouring entries of
+ * `thresholds` (ascending by `fromM`), those of the first entry below it and of the last above it.
+ */
+export function rockThresholdsAt(elevationM: number, thresholds: readonly RockThreshold[]): Omit<RockThreshold, 'fromM'> {
+    const upper = thresholds.findIndex(({ fromM }) => fromM > elevationM);
+    const at = (entry: RockThreshold): Omit<RockThreshold, 'fromM'> => ({
+        rockAboveDegrees: entry.rockAboveDegrees,
+        ridgeRockDegrees: entry.ridgeRockDegrees,
+    });
+    if (upper === 0) return at(thresholds[0]!);
+    if (upper < 0) return at(thresholds[thresholds.length - 1]!);
+    const low = thresholds[upper - 1]!;
+    const high = thresholds[upper]!;
+    const t = (elevationM - low.fromM) / (high.fromM - low.fromM);
+    return {
+        rockAboveDegrees: low.rockAboveDegrees + (high.rockAboveDegrees - low.rockAboveDegrees) * t,
+        ridgeRockDegrees: low.ridgeRockDegrees + (high.ridgeRockDegrees - low.ridgeRockDegrees) * t,
+    };
+}
+
+/** The middle one of three values. */
+function middle(a: number, b: number, c: number): number {
+    return Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+}
+
+/** Cosine of the slope of triangle (a, b, c), i.e. the vertical part of its unit normal, at true elevations. */
+function faceCos(positions: Float32Array, a: number, b: number, c: number, verticalExaggeration: number): number {
+    const p = (v: number, k: number): number => positions[v * 3 + k]! / (k === 1 ? verticalExaggeration : 1);
+    const ux = p(b, 0) - p(a, 0);
+    const uy = p(b, 1) - p(a, 1);
+    const uz = p(b, 2) - p(a, 2);
+    const vx = p(c, 0) - p(a, 0);
+    const vy = p(c, 1) - p(a, 1);
+    const vz = p(c, 2) - p(a, 2);
+    const nx = uy * vz - uz * vy;
+    const ny = uz * vx - ux * vz;
+    const nz = ux * vy - uy * vx;
+    return Math.abs(ny) / Math.hypot(nx, ny, nz);
 }
 
 /**
