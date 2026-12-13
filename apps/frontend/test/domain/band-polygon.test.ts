@@ -103,6 +103,21 @@ describe('bandShape', () => {
         expectCoversBand(shape, line, 10);
     });
 
+    it('fills a real run ending in a short segment, not a degenerate sliver (Obertauern)', () => {
+        // 13.567537,47.267513 → 13.566453,47.266608 in local metres around 13.567537,47.267513
+        const metresPerDegreeLon = 111_320 * Math.cos((47.267513 * Math.PI) / 180);
+        const line = [
+            [13.567537, 47.267513],
+            [13.567097, 47.267129],
+            [13.566642, 47.266761],
+            [13.566453, 47.266608],
+        ].map(([lon, lat]) => ({ x: (lon! - 13.567537) * metresPerDegreeLon, z: -(lat! - 47.267513) * 111_320 }));
+        const shape = bandShape(line, 20);
+
+        for (const ring of shape.fills) expect(selfCrossing(ring)).toBe(false);
+        expectCoversBand(shape, line, 10);
+    });
+
     it('leaves no gaps in a hairpin narrower than the width', () => {
         const line = [
             { x: 0, z: 0 },

@@ -62,7 +62,9 @@ function bandRing(line: readonly Point2[], width: number): Point2[] | undefined 
     // width plus a full circle for the round corners
     let length = 0;
     for (let i = 1; i < line.length; i++) length += Math.hypot(line[i]!.x - line[i - 1]!.x, line[i]!.z - line[i - 1]!.z);
-    return area(ring) <= length * width + Math.PI * half * half ? ring : undefined;
+    // nor much smaller than its length times its width (a degenerate outline)
+    const ringArea = area(ring);
+    return ringArea <= length * width + Math.PI * half * half && ringArea >= length * width * 0.3 ? ring : undefined;
 }
 
 /** The band of one segment, a rectangle. */
@@ -309,13 +311,14 @@ function distanceToLine(p: Point2, line: readonly Point2[]): number {
 }
 
 /**
- * Cuts off the loops where the ring crosses itself: of the two parts between the crossing segments, the one with
- * points closer than `half` to the line (inside the band, e.g. on the inner side of a tight bend) goes. `undefined`
- * if that does not decide it, i.e. the band overlaps itself.
+ * Cuts off the loops where the ring crosses itself. Of the two parts between the crossing segments the smaller one (by
+ * area) goes if it is a sliver or has points closer than `half` to the line (inside the band, e.g. the inner side of
+ * a tight bend). `undefined` otherwise: the band overlaps itself and has no simple outline.
  */
 function removeInnerLoops(input: Point2[], line: readonly Point2[], half: number): Point2[] | undefined {
     let ring = input;
     const inside = (points: readonly Point2[]): boolean => points.some((p) => distanceToLine(p, line) < half * (1 - 1e-6));
+    const sliver = half * half * 0.05;
     for (let i = 0; i < ring.length; i++) {
         for (let j = i + 2; j < ring.length; j++) {
             if (i === 0 && j === ring.length - 1) continue;
@@ -323,19 +326,12 @@ function removeInnerLoops(input: Point2[], line: readonly Point2[], half: number
             if (!hit) continue;
             const loop = [hit, ...ring.slice(i + 1, j + 1)];
             const rest = [...ring.slice(0, i + 1), hit, ...ring.slice(j + 1)];
-            const loopInside = inside(loop.slice(1));
-            // the loop is usually the small part: test the large rest only when that does not decide it
-            if (loopInside && loop.length <= rest.length) {
-                ring = rest;
-                // the ring before segment i is unchanged and free of crossings: go on with segment i
-                i--;
-                break;
-            }
-            const restInside = inside([...ring.slice(0, i + 1), ...ring.slice(j + 1)]);
-            if (!loopInside && !restInside) return undefined;
-            // both inside: other loops of the inner side are still part of the ring, cut off the smaller part first
-            ring = loopInside && !restInside ? rest : loop;
-            i = -1;
+            const loopIsSmaller = area(loop) <= area(rest);
+            const smaller = loopIsSmaller ? loop : rest;
+            if (area(smaller) >= sliver && !inside(smaller.filter((p) => p !== hit))) return undefined;
+            ring = loopIsSmaller ? rest : loop;
+            // after cutting the loop the ring before segment i is unchanged and free of crossings: go on with segment i
+            i = loopIsSmaller ? i - 1 : -1;
             break;
         }
     }
