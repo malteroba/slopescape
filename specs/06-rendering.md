@@ -85,9 +85,9 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Top right: with `?stats`, the render stats (on phones below the search field).
 - Bottom left: layer button (square, preview of the current texture mode, label
   "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
-  `role="radiogroup"`) for the modes meant for use: Terrain (`landcover`) and Slope angle.
-  Aerial, OpenTopoMap and OSM help testing, Elevation is the placeholder while the land cover
-  loads; they are only reachable with `?texture=`;
+  `role="radiogroup"`): Terrain (`landcover`), Aerial, OpenTopoMap and Slope angle (aerial and
+  OpenTopoMap for comparing the model with reality while it is developed). OSM and Elevation (the
+  placeholder while the land cover loads) are only reachable with `?texture=`;
   the button then shows that mode and no tile is checked. The panel stays open while switching
   and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
   button, on phones above it. Below the tiles the panel lists the run categories as checkboxes
