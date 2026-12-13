@@ -25,6 +25,10 @@ run on `main`), plus `sha-<short>` on every run. Release: bump the version (`npm
 --no-git-tag-version` or by hand), commit, push, then run the workflow (Actions → Docker → Run
 workflow). Update on the server: `docker compose pull && docker compose up -d`.
 
+Dependency updates: Dependabot (`.github/dependabot.yml`) opens weekly pull requests for npm (all workspaces via the
+root lockfile; minor and patch grouped, majors one by one), GitHub Actions (grouped) and the Dockerfile base images.
+CI checks them like any pull request; the maintainer reviews and merges.
+
 ## Own Server
 
 Target: own server, run with Docker Compose (example service in the root
