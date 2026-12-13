@@ -78,6 +78,13 @@ describe('crestDegrees', () => {
         expect(crestDegrees(gully)[5 + 2]).toBe(0);
         expect(crestDegrees(buildTerrainModel(eastRamp(3300, 5, 3), new HypsometricPalette()))[5 + 2]).toBe(0);
     });
+
+    it('computes only the given samples, the same as for the whole grid', () => {
+        const model = ridge(35);
+        const all = crestDegrees(model);
+        const some = crestDegrees(model, Uint32Array.of(5 + 2, 5 + 2, 5 + 3));
+        expect(Array.from(some)).toEqual(Array.from(all).map((value, i) => (i === 5 + 2 || i === 5 + 3 ? value : 0)));
+    });
 });
 
 describe('groundImage on crests', () => {

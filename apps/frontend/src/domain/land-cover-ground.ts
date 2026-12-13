@@ -65,7 +65,8 @@ export function groundImage(model: TerrainModel, style: GroundStyle): RgbaImage 
  */
 export function groundFacets(model: TerrainModel, style: GroundStyle): Uint32Array {
     const { positions, indices, bounds, verticalExaggeration } = model;
-    const crests = crestDegrees(model);
+    // only the samples the triangles use (a few percent of the grid for the low-poly mesh)
+    const crests = crestDegrees(model, indices);
     const lowestY = bounds.min.y;
     const reliefY = bounds.max.y - bounds.min.y;
     const valley = channels(style.valley);
@@ -151,27 +152,40 @@ function faceCos(positions: Float32Array, a: number, b: number, c: number, verti
  * diagonals) through the sample where the ground falls away to both sides, the sum of both fall angles to the
  * neighbouring samples; 0 where no profile falls to both sides. A crest whose flanks fall at 30° each gives 60°, as
  * the angle between the two flank faces, like the crease angle of the shading. True elevations, independent of the
- * vertical exaggeration.
+ * vertical exaggeration. With `only` (sample indices), just those samples; the others stay 0.
  */
-export function crestDegrees(model: TerrainModel): Float32Array {
+export function crestDegrees(model: TerrainModel, only?: Uint32Array): Float32Array {
     const { width, height, positions, verticalExaggeration, bounds } = model;
     const cellX = (bounds.max.x - bounds.min.x) / Math.max(width - 1, 1);
     const cellZ = (bounds.max.z - bounds.min.z) / Math.max(height - 1, 1);
-    const y = (col: number, row: number): number => positions[(row * width + col) * 3 + 1]! / verticalExaggeration;
-    const fall = (rise: number, distance: number): number => (Math.atan(rise / distance) * 180) / Math.PI;
+    const distances = PROFILES.map(([dc, dr]) => Math.hypot(dc * cellX, dr * cellZ));
+    const offsets = PROFILES.map(([dc, dr]) => dr * width + dc);
     const crests = new Float32Array(width * height);
-    for (let row = 1; row < height - 1; row++) {
-        for (let col = 1; col < width - 1; col++) {
-            const centre = y(col, row);
-            let sharpest = 0;
-            for (const [dc, dr] of PROFILES) {
-                const distance = Math.hypot(dc * cellX, dr * cellZ);
-                const before = centre - y(col - dc, row - dr);
-                const after = centre - y(col + dc, row + dr);
-                if (before > 0 && after > 0) sharpest = Math.max(sharpest, fall(before, distance) + fall(after, distance));
+    const crestAt = (i: number): void => {
+        const row = Math.floor(i / width);
+        const col = i - row * width;
+        if (row < 1 || col < 1 || row >= height - 1 || col >= width - 1) return;
+        const centre = positions[i * 3 + 1]! / verticalExaggeration;
+        let sharpest = 0;
+        for (let p = 0; p < PROFILES.length; p++) {
+            const before = centre - positions[(i - offsets[p]!) * 3 + 1]! / verticalExaggeration;
+            const after = centre - positions[(i + offsets[p]!) * 3 + 1]! / verticalExaggeration;
+            if (before > 0 && after > 0) {
+                const sum = Math.atan(before / distances[p]!) + Math.atan(after / distances[p]!);
+                if (sum > sharpest) sharpest = sum;
             }
-            crests[row * width + col] = sharpest;
         }
+        crests[i] = (sharpest * 180) / Math.PI;
+    };
+    if (only) {
+        const done = new Uint8Array(width * height);
+        for (const i of only) {
+            if (done[i] === 1) continue;
+            done[i] = 1;
+            crestAt(i);
+        }
+    } else {
+        for (let i = 0; i < width * height; i++) crestAt(i);
     }
     return crests;
 }
