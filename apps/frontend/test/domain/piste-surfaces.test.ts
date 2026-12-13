@@ -258,6 +258,40 @@ describe('buildPistes', () => {
         expect(projectedArea(band)).toBeCloseTo(length * 20, -2);
     });
 
+    it('lays bands on the terrain everywhere, like areas, also across a low-poly mesh', () => {
+        const lowPoly = simplifyTerrainModel(model, buildTerrainMesh(grid.values, size, size, 30));
+        const curvy = lineRun([
+            { lon: 9.84, lat: 47.33 },
+            { lon: 9.9, lat: 47.331 },
+            { lon: 9.901, lat: 47.3 },
+            { lon: 9.86, lat: 47.29 },
+        ]);
+        for (const terrain of [model, lowPoly]) {
+            const [band] = buildPistes([curvy], terrain, { ...DEFAULT_RENDERING_STYLE.pistes, offset: 1, estimatedWidth: 200 }).surfaces;
+            const { positions, indices } = band!;
+            expect(indices.length).toBeGreaterThan(0);
+            for (let t = 0; t < indices.length; t += 3) {
+                const centre = [0, 1, 2].map((axis) => [0, 1, 2].reduce((sum, k) => sum + positions[indices[t + k]! * 3 + axis]!, 0) / 3);
+                expect(centre[1]).toBeCloseTo(terrainHeightAt(terrain, centre[0]!, centre[2]!) + 1, 2);
+            }
+        }
+    });
+
+    it('fills a closed line run segment by segment', () => {
+        const loop = lineRun([
+            { lon: 9.86, lat: 47.29 },
+            { lon: 9.91, lat: 47.29 },
+            { lon: 9.91, lat: 47.33 },
+            { lon: 9.86, lat: 47.29 },
+        ]);
+        const [band] = buildPistes([loop], model, { ...DEFAULT_RENDERING_STYLE.pistes, estimatedWidth: 50, outlineOpacity: 0.5 }).surfaces;
+
+        // the inside of the loop (half the square) stays free
+        expect(projectedArea(band!)).toBeGreaterThan(0);
+        expect(projectedArea(band!)).toBeLessThan(localArea(square(9.86, 47.29, 9.91, 47.33)) / 2);
+        expect(band!.outline!.positions.length).toBeGreaterThan(0);
+    });
+
     it('draws the easier of overlapping runs first, so it shows where they overlap (blue > red > black)', () => {
         const crossing = (difficulty: string, from: GeoPoint, to: GeoPoint): SkiRun => ({ ...lineRun([from, to]), difficulty });
         const black = crossing('advanced', { lon: 9.84, lat: 47.33 }, { lon: 9.93, lat: 47.33 });

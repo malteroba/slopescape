@@ -228,7 +228,12 @@ e.g. for debugging (decided by the maintainer; changes the default of ADR-0010):
   fill lies exactly on the surface (+1 m); `areaOpacity`, draped outline.
 - **Line runs** with ≥ 50 % of their samples inside an area: centre line only.
 - **Other line runs**: band of an estimated 20 m width (the same `areaOpacity` as the areas; its outline marks it) plus centre
-  line; band edges are draped on the terrain. Bands are outlined like the areas (both edges and both
+  line. The band is built as a polygon (`bandShape`: both sides offset by half the width, round on the outer
+side of bends, the loops on the inner side of tight bends cut off) and filled like an area (triangulated and
+cut along the terrain triangles), so it lies on the terrain everywhere and has no overlapping corners in
+bends. Where a line gives no simple polygon (it crosses itself or turns back within the width), it is halved
+at a vertex until every piece gives one, and a disc closes each joint; the outline is the border of the
+union (the parts of every polygon not inside another one). Bands are outlined like the areas (both edges and both
   ends, outline style), so a band stands out from the ground and from lifts or runs crossing it.
 - Drawing order: bands first, areas on top (areas are mapped, bands only estimated). Each surface carries
   its outline (`PisteSurface.outline`), drawn right after it, so an area also covers the outlines of the

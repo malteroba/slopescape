@@ -24,7 +24,7 @@
     "centerLineWidth": 1,
     "estimatedWidth": 20,
     "offset": 1,
-    "coveredFraction": 0.5,
+    "coveredFraction": 1,
     "colors": {
       "difficulty": {
         "novice": "#2e9e3e",

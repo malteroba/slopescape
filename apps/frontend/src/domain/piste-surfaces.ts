@@ -1,4 +1,5 @@
 import earcut from 'earcut';
+import { bandShape } from './band-polygon';
 import { type FeatureLayer, type Point2, SegmentBuilder, clipToBounds, densify, project, sampleSpacing } from './feature-layers';
 import { LocalProjection } from './local-projection';
 import { DEFAULT_RENDERING_STYLE, type PisteStyle } from './rendering-style';
@@ -94,9 +95,13 @@ export function buildPistes(
                 if (points.length < 2) continue;
                 if (style.centerLineOpacity > 0) centerLines.addPolyline(points.map(drape), centerLineColor);
                 if (style.areaOpacity > 0 && insideFraction(points, areaPolygons) < coveredFraction) {
-                    const border = addBand(bands, points, estimatedWidth, drape, bandColor);
-                    // outlined like the areas, so a band stands out from the ground and from other runs
-                    if (style.outlineOpacity > 0) bandOutlines.addPolyline(border, outlineColor);
+                    for (const border of addBand(bands, piece, estimatedWidth, model, offset, bandColor)) {
+                        // outlined like the areas, so a band stands out from the ground and from other runs
+                        if (style.outlineOpacity > 0) {
+                            for (const part of clipToBounds(border, model.bounds))
+                                bandOutlines.addPolyline(densify(part, spacing).map(drape), outlineColor);
+                        }
+                    }
                 }
             }
         }
@@ -209,34 +214,21 @@ function addPolygon(builder: TriangleBuilder, polygon: Polygon, model: TerrainMo
     }
 }
 
-/** Band around a centre line, following the terrain at both edges; returns its border as a closed polyline. */
+/**
+ * Band of `width` around the run line `line` (local metres), filled like an area (cut along the terrain triangles, so
+ * it lies on the terrain everywhere, not only along its edges); returns its border polylines to outline.
+ */
 function addBand(
     builder: TriangleBuilder,
-    points: readonly Point2[],
+    line: readonly Point2[],
     width: number,
-    drape: (p: Point2) => { x: number; y: number; z: number },
+    model: TerrainModel,
+    offset: number,
     color: HexColor
-): { x: number; y: number; z: number }[] {
-    const half = width / 2;
-    const edges = points.map((p, i) => {
-        const prev = points[Math.max(i - 1, 0)]!;
-        const next = points[Math.min(i + 1, points.length - 1)]!;
-        const dx = next.x - prev.x;
-        const dz = next.z - prev.z;
-        const length = Math.hypot(dx, dz) || 1;
-        const nx = -dz / length;
-        const nz = dx / length;
-        return [drape({ x: p.x + nx * half, z: p.z + nz * half }), drape({ x: p.x - nx * half, z: p.z - nz * half })] as const;
-    });
-    for (let i = 1; i < edges.length; i++) {
-        const [l0, r0] = edges[i - 1]!;
-        const [l1, r1] = edges[i]!;
-        builder.addTriangle(l0, r0, l1, color);
-        builder.addTriangle(l1, r0, r1, color);
-    }
-    const left = edges.map(([l]) => l);
-    const right = edges.map(([, r]) => r).reverse();
-    return [...left, ...right, left[0]!];
+): Point2[][] {
+    const { fills, outlines } = bandShape(line, width);
+    for (const outer of fills) addPolygon(builder, { outer, holes: [], ...extent(outer) }, model, offset, color);
+    return outlines;
 }
 
 /** Maps local x/z to grid coordinates of the terrain (column, row as floats) and back. */
