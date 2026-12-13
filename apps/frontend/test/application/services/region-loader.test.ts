@@ -191,6 +191,52 @@ describe('RegionLoader', () => {
         expect(deps.attributions.shown.at(-1)).toEqual(deps.state.attributions);
     });
 
+    describe('reloadLayer (FR-FEAT-013)', () => {
+        it('loads and shows one layer of the current region again, from the same region data', async () => {
+            const runs = new FakeMapLayer('runs');
+            const buildings = new FakeMapLayer('buildings');
+            const deps = { ...setup(), layers: [runs, buildings] };
+            const loader = new RegionLoader(deps);
+            await loader.load({ bbox, skiAreaId: 'area-1' });
+
+            await loader.reloadLayer('runs');
+
+            expect(runs.requests).toHaveLength(2);
+            expect(buildings.requests).toHaveLength(1);
+            expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['runs', 'buildings', 'runs']);
+            expect(deps.terrain.requests).toHaveLength(1);
+        });
+
+        it('does nothing before a terrain is shown or for an unknown layer', async () => {
+            const runs = new FakeMapLayer('runs');
+            const deps = { ...setup(), layers: [runs] };
+            const loader = new RegionLoader(deps);
+
+            await loader.reloadLayer('runs');
+            await loader.load({ bbox });
+            await loader.reloadLayer('lifts');
+
+            expect(runs.requests).toHaveLength(1);
+        });
+
+        it('drops a build started before a later reload of the same layer', async () => {
+            const runs = new FakeMapLayer('runs');
+            const deps = { ...setup(), layers: [runs] };
+            const loader = new RegionLoader(deps);
+            await loader.load({ bbox });
+            let release: (attribution: string) => void = () => undefined;
+            runs.outcome = new Promise((resolve) => (release = resolve));
+            const first = loader.reloadLayer('runs');
+            runs.outcome = Promise.resolve('runs data');
+
+            await loader.reloadLayer('runs');
+            release('stale');
+            await first;
+
+            expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['runs', 'runs']);
+        });
+    });
+
     it('shares one RegionData per selection between the layers and the state (ADR-0021)', async () => {
         const deps = setup();
 

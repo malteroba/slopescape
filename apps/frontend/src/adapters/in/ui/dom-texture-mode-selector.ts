@@ -20,11 +20,13 @@ export const SELECTABLE_TEXTURE_MODES: readonly TextureMode[] = ['landcover', 's
 /**
  * Layer button with a panel of tiles, one per texture mode (map-app style). The button shows a preview of the
  * current mode (`data-mode`, styled in CSS); the panel stays open while switching, so modes can be compared, and
- * closes with the button, Escape or a click elsewhere. Forwards the chosen mode to the use case.
+ * closes with the button, Escape or a click elsewhere. Forwards the chosen mode to the use case. Further sections
+ * (`addSection`) follow the tiles in the panel.
  */
 export class DomTextureModeSelector {
     private readonly toggle: HTMLButtonElement;
     private readonly panel: HTMLDivElement;
+    private readonly modes: HTMLDivElement;
     private readonly tiles: HTMLButtonElement[];
     private mode: TextureMode;
 
@@ -37,6 +39,7 @@ export class DomTextureModeSelector {
         this.mode = initialMode;
         this.toggle = doc.createElement('button');
         this.panel = doc.createElement('div');
+        this.modes = doc.createElement('div');
         this.tiles = SELECTABLE_TEXTURE_MODES.map((mode) => {
             const tile = doc.createElement('button');
             tile.type = 'button';
@@ -66,9 +69,11 @@ export class DomTextureModeSelector {
 
         this.panel.id = panelId;
         this.panel.className = 'layer-panel';
-        this.panel.setAttribute('role', 'radiogroup');
-        this.panel.setAttribute('aria-label', 'Surface texture');
-        this.panel.append(...this.tiles);
+        this.modes.className = 'layer-modes';
+        this.modes.setAttribute('role', 'radiogroup');
+        this.modes.setAttribute('aria-label', 'Surface texture');
+        this.modes.append(...this.tiles);
+        this.panel.prepend(this.modes);
         this.root.replaceChildren(this.toggle, this.panel);
         this.setOpen(false);
         this.show(this.mode);
@@ -83,6 +88,11 @@ export class DomTextureModeSelector {
         doc.addEventListener('pointerdown', (event) => {
             if (!this.panel.hidden && !this.root.contains(event.target as Node | null)) this.setOpen(false);
         });
+    }
+
+    /** Adds a further section below the texture tiles, e.g. the run categories. */
+    addSection(section: HTMLElement): void {
+        this.panel.append(section);
     }
 
     private choose(mode: TextureMode): void {

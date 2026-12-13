@@ -58,6 +58,20 @@ the default `landcover`; the ski-area parameters are kept.
 While the land cover is drawn, the terrain shows its elevation colours (also when switching from
 another mode, e.g. slope angle).
 
+## Run Categories (M6)
+
+Runs are shown or hidden by category (FR-FEAT-013, domain `run-category.ts`): every OSM
+`piste:type` of a run maps to one category (`downhill`, `connection`, `playground` → pistes, but
+`downhill` with `piste:difficulty` `freeride` or `extreme` → freeride, off by default;
+`snow_park`, `nordic`, `skitour`, `sled`, `hike` → their own; anything else → other), and a run is
+shown if any of its categories is. `SkiFeatureLayer` filters the runs before building; lifts are
+always shown. Switching (checkboxes in the layer panel → `SetRunCategoriesUseCase`) rebuilds only the
+lifts and runs layer from the region's data (`RegionLoader.reloadLayer`, nothing is fetched again); a
+build started before a later switch is not shown. Hidden runs neither replace bands (a line run in a
+hidden area gets its band) nor merge outlines; forest aisles still follow all runs, since they are
+real clearings. The choice is kept as `?runs=<category,…>` (`UrlRunCategoryStore`, `replaceState`,
+left out for the default pistes + snow park, `?runs=` for none, unknown values ignored).
+
 ## UI Layout
 
 Floating white cards with a soft shadow over the full-screen view, in the style of common map apps:
@@ -74,7 +88,9 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   loads; they are only reachable with `?texture=`;
   the button then shows that mode and no tile is checked. The panel stays open while switching
   and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
-  button, on phones above it.
+  button, on phones above it. Below the tiles the panel lists the run categories as checkboxes
+  ("Runs", `DomRunCategoryToggles`, FR-FEAT-013): Pistes, Freeride, Snow park, Nordic, Ski touring, Sledding,
+  Winter hiking, Other; Pistes and Snow park checked by default.
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.

@@ -1,0 +1,22 @@
+import type { RunCategoryStore } from '@/application/ports/run-category-store';
+import type { RegionLoader } from '@/application/services/region-loader';
+import type { ViewerState } from '@/application/services/viewer-state';
+import { type RunCategory, orderedRunCategories } from '@/domain/run-category';
+
+/** Shows the runs of the chosen categories (FR-FEAT-013): keeps them and rebuilds the lifts and runs layer. */
+export class SetRunCategoriesUseCase {
+    constructor(
+        private readonly state: ViewerState,
+        private readonly store: RunCategoryStore,
+        private readonly loader: Pick<RegionLoader, 'reloadLayer'>,
+        private readonly layerId: string
+    ) {}
+
+    async execute(categories: Iterable<RunCategory>): Promise<void> {
+        const next = orderedRunCategories(categories);
+        if (next.join(',') === orderedRunCategories(this.state.runCategories).join(',')) return;
+        this.state.runCategories = new Set(next);
+        this.store.save(next);
+        await this.loader.reloadLayer(this.layerId);
+    }
+}

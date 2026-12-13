@@ -85,6 +85,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-FEAT-010 | Single trees (`natural=tree`) and tree rows (`natural=tree_row`) from OSM SHOULD be rendered as low-poly 3D trees: conifers as cones, broadleaved trees as double pyramids by `leaf_type` (unknown → conifer), with OSM `height` or a default height per type. | M5 |
 | FR-FEAT-011 | Avalanche barriers mapped as ways in OSM (`fence=avalanche`, `man_made=avalanche_protection`, `avalanche_protection=*`) SHOULD be rendered as thin 3D walls of a configurable height following the terrain. | M5 |
 | FR-FEAT-012 | Rocks SHOULD be rendered in 3D: low-poly boulders scattered in bare-rock and scree areas, and flat rock bands draped on the terrain along OSM cliffs (`natural=cliff`), mainly on their lower side. | M5 |
+| FR-FEAT-013 | Runs SHOULD be shown or hidden by category in the layer panel: pistes (downhill, connection, playground), freeride (downhill runs with difficulty `freeride` or `extreme`), snow park, nordic, ski touring, sledding, winter hiking, other. Pistes and snow parks are shown by default; lifts are always shown. The choice is kept in the URL (`?runs=<category,…>`, `?runs=` for none, left out for the default) so that a reload shows the same runs. | M6 |
 
 ### Attribution
 

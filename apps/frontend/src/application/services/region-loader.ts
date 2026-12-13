@@ -55,6 +55,10 @@ export class RegionLoader {
     private readonly palette = new HypsometricPalette();
     private generation = 0;
     private selection: AbortController | undefined;
+    /** Ticket of the latest selection, for reloading a layer of it. */
+    private current: SelectionTicket | undefined;
+    /** Reloads per layer id: a build started before a later reload of its layer is not shown. */
+    private readonly reloads = new Map<string, number>();
 
     constructor(
         private readonly deps: RegionLoaderDependencies,
@@ -66,7 +70,28 @@ export class RegionLoader {
         const generation = ++this.generation;
         this.selection?.abort();
         this.selection = new AbortController();
-        return Object.assign(() => generation === this.generation, { signal: this.selection.signal });
+        this.current = Object.assign(() => generation === this.generation, { signal: this.selection.signal });
+        return this.current;
+    }
+
+    /**
+     * Loads and shows one layer of the current region again, e.g. after its options changed (FR-FEAT-013); the
+     * region's data is shared, so nothing is fetched twice. Does nothing before a terrain is shown.
+     */
+    async reloadLayer(layerId: string): Promise<void> {
+        const terrain = this.deps.state.terrain;
+        const layer = this.deps.layers?.find((candidate) => candidate.id === layerId);
+        const selection = this.current;
+        if (!terrain || !layer || !selection) return;
+        const isCurrent = this.layerTicket(layerId, selection, (this.reloads.get(layerId) ?? 0) + 1);
+        this.reloads.set(layerId, (this.reloads.get(layerId) ?? 0) + 1);
+        const loading = layer.load(terrain.data);
+        if (!loading) return;
+        const settled: Promise<Settled> = loading.then(
+            (value) => ({ value }),
+            (error: unknown) => ({ error })
+        );
+        await this.showLayer(layer, settled, terrain.model, isCurrent);
     }
 
     async load(request: RegionRequest, isCurrent: SelectionTicket = this.begin()): Promise<void> {
@@ -82,7 +107,7 @@ export class RegionLoader {
                 (value) => ({ value }),
                 (error: unknown) => ({ error })
             );
-            return [{ layer, settled }];
+            return [{ layer, settled, reloads: this.reloads.get(layer.id) ?? 0 }];
         });
         status.showLoading('terrain');
         let model: TerrainModel;
@@ -105,7 +130,20 @@ export class RegionLoader {
             return;
         }
         // the terrain is already visible with elevation colours while the texture and layers load
-        await Promise.all([painter.paint(), ...layers.map(({ layer, settled }) => this.showLayer(layer, settled, model, isCurrent))]);
+        await Promise.all([
+            painter.paint(),
+            ...layers.map(({ layer, settled, reloads }) =>
+                this.showLayer(layer, settled, model, this.layerTicket(layer.id, isCurrent, reloads))
+            ),
+        ]);
+    }
+
+    /** Valid while the selection is current and the layer has not been reloaded since (`reloads` then). */
+    private layerTicket(layerId: string, selection: SelectionTicket, reloads: number): SelectionTicket {
+        return Object.assign(
+            () => selection() && (this.reloads.get(layerId) ?? 0) === reloads,
+            selection.signal ? { signal: selection.signal } : {}
+        );
     }
 
     private async showLayer(layer: MapLayer, settled: Promise<Settled>, model: TerrainModel, isCurrent: SelectionTicket): Promise<void> {

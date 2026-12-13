@@ -16,7 +16,7 @@ describe('DomTextureModeSelector', () => {
     });
 
     const toggle = (): HTMLButtonElement => root.querySelector<HTMLButtonElement>('.layer-toggle')!;
-    const panel = (): HTMLElement => root.querySelector<HTMLElement>('[role="radiogroup"]')!;
+    const panel = (): HTMLElement => root.querySelector<HTMLElement>('.layer-panel')!;
     const tiles = (): HTMLButtonElement[] => Array.from(root.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
 
     it('shows the current mode on a closed layer button', () => {
@@ -65,5 +65,15 @@ describe('DomTextureModeSelector', () => {
         toggle().click();
         document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
         expect(panel().hidden).toBe(true);
+    });
+
+    it('adds further sections below the tiles', () => {
+        const section = document.createElement('fieldset');
+        const selector = new DomTextureModeSelector(root, { execute: async () => undefined }, 'landcover');
+        selector.start();
+
+        selector.addSection(section);
+
+        expect(panel().lastElementChild).toBe(section);
     });
 });

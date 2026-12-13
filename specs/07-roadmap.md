@@ -163,6 +163,7 @@ maintainer.
 - Click/hover on lifts and huts shows feature info (lift capacity, duration, heating; hut
   opening hours, website).
 - Layer toggles: each map layer individually switchable.
+  - Done (2026-12-13): run categories (FR-FEAT-013) as checkboxes in the layer panel, kept in `?runs=`.
 
 ## M7 – Finer Elevation Data `in progress`
 

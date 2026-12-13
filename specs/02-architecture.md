@@ -143,13 +143,14 @@ slopescape/
 | `SelectRegionUseCase` | Show a raw bbox (`?bbox=` or default region): clear the shown ski area, load the terrain | `UrlRegionSelector` |
 | `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, excerpt hint) and load its region; resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, last ski area from `localStorage`, FR-SEARCH-009) |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
+| `SetRunCategoriesUseCase` | Show the runs of the chosen categories (FR-FEAT-013): keep them in the URL and rebuild the lifts and runs layer | `DomRunCategoryToggles` |
 | `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, OSM, slope angle, elevation) and keep it in the URL | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |
 
 Shared services:
 
 - `ViewerState` holds the currently shown terrain (bbox, `RegionData`, `TerrainModel`,
-  attribution) and the selected texture mode.
+  attribution), the selected texture mode and the shown run categories.
 - `SurfacePainter` applies the selected texture mode to the current terrain (loads remote
   textures, drops superseded results, falls back to elevation colours on errors); used by
   `RegionLoader` and `SetTextureModeUseCase`.
@@ -162,7 +163,8 @@ Shared services:
   plausible, FR-CAM-007, else the initial view), paints the surface and builds the map layers;
   every selection takes a ticket (`begin()`, with an `AbortSignal` aborted by the next one),
   results and errors of superseded selections are dropped; used by
-  `SelectRegionUseCase` and `OpenSkiAreaUseCase`.
+  `SelectRegionUseCase` and `OpenSkiAreaUseCase`. `reloadLayer(id)` builds one layer of the current
+  selection again from its `RegionData` (used by `SetRunCategoriesUseCase`).
 
 ## Frontend Driven Ports
 
@@ -177,6 +179,7 @@ Shared services:
 | `AttributionView` | Display data attributions | `DomAttributionView` |
 | `ViewStore` | Keep the last camera view per bbox | `LocalStorageViewStore` (`localStorage` key `slopescape.view`, one entry) |
 | `TextureModeStore` | Keep the chosen texture mode (FR-TEX-007) | `UrlTextureModeStore` (`?texture=<mode>`, default left out, `replaceState`) |
+| `RunCategoryStore` | Keep the shown run categories (FR-FEAT-013) | `UrlRunCategoryStore` (`?runs=<category,…>`, default left out, `replaceState`) |
 | `LayerGeometryBuilder` | Turn a `LayerBuild` into `LayerGeometry` on a terrain model, abortable | `WorkerLayerGeometryBuilder` (module Web Worker, `adapters/out/worker/`), `SameThreadLayerGeometryBuilder` (fallback) |
 
 ## Cross-Cutting

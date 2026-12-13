@@ -1,3 +1,4 @@
+import { DomRunCategoryToggles } from '@/adapters/in/ui/dom-run-category-toggles';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
@@ -17,6 +18,7 @@ import { HttpTextureRepository } from '@/adapters/out/http/http-texture-reposito
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
+import { UrlRunCategoryStore } from '@/adapters/out/url/url-run-category-store';
 import { UrlTextureModeStore } from '@/adapters/out/url/url-texture-mode-store';
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
 import { WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
@@ -35,6 +37,7 @@ import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-cas
 import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
+import { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
 import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import './style.css';
@@ -71,7 +74,8 @@ const style: RenderingStyle = await new HttpRenderingStyleRepository(`${import.m
 const storage = browserStorage();
 const views = new LocalStorageViewStore(storage);
 const textureModes = new UrlTextureModeStore(window);
-const state = new ViewerState(textureModes.load());
+const runCategories = new UrlRunCategoryStore(window);
+const state = new ViewerState(textureModes.load(), runCategories.load());
 // `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
 /** Touch devices get smaller textures and terrain grids (NFR-PERF-006). */
 const isPhone = window.matchMedia('(pointer: coarse)').matches;
@@ -125,7 +129,7 @@ const loader = new RegionLoader(
         meshes: geometry,
         // add further map layers here; they are drawn in this order
         layers: [
-            new SkiFeatureLayer(style),
+            new SkiFeatureLayer(style, () => state.runCategories),
             new BuildingLayer(style),
             new ForestLayer(style),
             new RockLayer(style),
@@ -142,7 +146,13 @@ const loader = new RegionLoader(
 );
 const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
 
-new DomTextureModeSelector(byId('layers'), new SetTextureModeUseCase(state, painter, textureModes), state.textureMode).start();
+const layerPanel = new DomTextureModeSelector(byId('layers'), new SetTextureModeUseCase(state, painter, textureModes), state.textureMode);
+layerPanel.start();
+const skiFeatureLayerId = new SkiFeatureLayer().id;
+layerPanel.addSection(
+    new DomRunCategoryToggles(document, new SetRunCategoriesUseCase(state, runCategories, loader, skiFeatureLayerId), state.runCategories)
+        .element
+);
 
 const searchBox = new DomSkiAreaSearchBox(
     byId('search'),

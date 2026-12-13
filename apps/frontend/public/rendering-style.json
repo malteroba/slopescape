@@ -20,7 +20,7 @@
     "areaOpacity": 0.2,
     "outlineOpacity": 0.4,
     "outlineWidth": 2,
-    "centerLineOpacity": 0,
+    "centerLineOpacity": 0.5,
     "centerLineWidth": 1,
     "estimatedWidth": 20,
     "offset": 1,
