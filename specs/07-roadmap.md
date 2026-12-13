@@ -91,8 +91,10 @@ Split into two steps (decided 2026-12-10).
   back/forward switch between ski areas.
 - `DomSkiAreaView` shows the selected ski area in the search field and the excerpt hint below it.
 - Later (2026-12-13, FR-SEARCH-011): the focused search field lists the recently viewed ski areas
-  (`RecentSkiAreaStore` in `localStorage`; up to 5, without the shown one) until a search text is long enough; the redirect of
-  FR-SEARCH-009 takes the most recent one (replaces the single `slopescape.lastSkiArea` entry).
+  (`RecentSkiAreaStore` in `localStorage`; up to 5, without the shown one) until a search text is long enough (replaces the single `slopescape.lastSkiArea` entry).
+- Later (2026-12-13/14, FR-SEARCH-012): without a selection a start screen (logo, introduction, six popular ski areas as
+  tiles, data sources) replaces the default region; no terrain is loaded. The recently viewed ski areas are in the
+  search; the redirect to the last ski area (FR-SEARCH-009) is withdrawn.
 
 **Acceptance criteria**
 1. Typing "damul" suggests "Skigebiet Damüls-Mellau-Faschina (Vorarlberg, Austria)" within 100 ms.

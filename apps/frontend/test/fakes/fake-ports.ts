@@ -62,6 +62,12 @@ export class FakeSceneRenderer implements SceneRenderer {
         this.views.push(view);
     }
 
+    clears = 0;
+
+    clear(): void {
+        this.clears++;
+    }
+
     readonly surfaces: SurfaceAppearance[] = [];
 
     async setSurface(appearance: SurfaceAppearance): Promise<void> {

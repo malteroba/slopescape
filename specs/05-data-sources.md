@@ -389,7 +389,8 @@ Derived from OSM aerialway extents (Damüls, Mellau, Faschina; lifts span
 lat 47.268–47.347, lon 9.855–9.908, verified with OpenSkiData lifts) plus ≥ 1.4 km margin.
 The OSM `site=piste` relation 6940815 extends further east (to lon 9.956) through members
 without lifts; these are intentionally not covered. From M3 on, this region is the ski area
-`osm-relation-6940815` and its bbox comes from `deriveRegionBox`.
+`osm-relation-6940815` and its bbox comes from `deriveRegionBox`. It is no longer shown at start (FR-SEARCH-012:
+start screen instead) but stays the reference region for measurements (NFR-PERF-*).
 
 ```ts
 export const DAMUELS_MELLAU = {

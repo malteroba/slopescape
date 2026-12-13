@@ -14,4 +14,12 @@ describe('SelectRegionUseCase', () => {
         expect(view.shown).toEqual([undefined]);
         expect(loader.loads).toEqual([{ request: { bbox }, current: true }]);
     });
+
+    it('hides the start screen', async () => {
+        let hidden = 0;
+
+        await new SelectRegionUseCase(new FakeRegionLoader(), new FakeSkiAreaView(), { hide: () => void hidden++ }).execute(bbox);
+
+        expect(hidden).toBe(1);
+    });
 });

@@ -45,6 +45,21 @@ function setup(): {
 }
 
 describe('RegionLoader', () => {
+    it('clears the shown terrain with its attributions and drops a pending load (FR-SEARCH-012)', async () => {
+        const deps = setup();
+        const loader = new RegionLoader(deps);
+        await loader.load({ bbox });
+        const pending = loader.begin();
+
+        const ticket = loader.clear();
+
+        expect(pending()).toBe(false);
+        expect(ticket()).toBe(true);
+        expect(deps.renderer.clears).toBe(1);
+        expect(deps.state.terrain).toBeUndefined();
+        expect(deps.attributions.shown.at(-1)).toEqual([]);
+    });
+
     it('loads terrain, renders it, stores the initial view and shows the attribution', async () => {
         const deps = setup();
 

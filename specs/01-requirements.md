@@ -26,9 +26,10 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-SEARCH-006 | The selected ski area MUST be reflected in the URL (`?skiArea=<stableId>`) so a link opens it directly. | M3 |
 | FR-SEARCH-007 | Ski-area IDs MUST be stable across catalog rebuilds (derived from OSM / Skimap.org source IDs). | M3 |
 | FR-SEARCH-008 | The catalog MUST be refreshed by an import job at most once per day; a failed import MUST keep the previous catalog. | M3 |
-| FR-SEARCH-009 | The frontend MUST remember the last shown ski area in the browser (`localStorage`, no server state; the most recent of FR-SEARCH-011); opening the app without `?skiArea=` / `?bbox=` MUST redirect (history replace) to it. A remembered ski area that no longer exists MUST be forgotten and the default region shown. Back/forward to a parameterless entry does not redirect. | M3 |
+| ~~FR-SEARCH-009~~ | ~~Opening the app without parameters redirects to the last shown ski area.~~ Withdrawn (2026-12-13): the start screen (FR-SEARCH-012) is shown instead; the recently viewed ski areas are offered in the search (FR-SEARCH-011). | – |
 | FR-SEARCH-010 | The browser tab title MUST be `<ski area name> – SlopeScape` while a ski area is shown, otherwise `SlopeScape`. | M3 |
 | FR-SEARCH-011 | While the search field is focused and its text is too short to search, the suggestions SHOULD list the recently shown ski areas except the shown one (up to 5, most recent first, from the browser storage). | M3 |
+| FR-SEARCH-012 | Without a selection (no `?skiArea=`, no valid `?bbox=`) the app SHOULD show a start screen with logo, a short introduction (with the rounded catalog size), some popular ski areas to pick and the data sources instead of a region, and load no terrain; navigating back to a parameterless entry shows it again. | M3 |
 
 ### Terrain
 

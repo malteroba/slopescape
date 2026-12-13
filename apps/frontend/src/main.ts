@@ -7,6 +7,7 @@ import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cov
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
+import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
 import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanche-barrier-repository';
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
 import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
@@ -51,6 +52,7 @@ import { SelectRegionUseCase } from '@/application/usecases/select-region-use-ca
 import { SetLabelCategoriesUseCase } from '@/application/usecases/set-label-categories-use-case';
 import { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
 import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
+import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import './style.css';
 
@@ -191,13 +193,14 @@ const searchBox = new DomSkiAreaSearchBox(
     { recent: new ListRecentSkiAreasUseCase(recentSkiAreas) }
 );
 const skiAreaView = new DomSkiAreaView(searchBox, byId('excerpt-hint'), document);
+const welcome = new DomWelcomeView(byId('welcome'), (area) => void urlSelector.selectSkiArea(area));
 const urlSelector = new UrlRegionSelector(
     {
-        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status, recent: recentSkiAreas }),
-        selectRegion: new SelectRegionUseCase(loader, skiAreaView),
+        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status, recent: recentSkiAreas, welcome }),
+        selectRegion: new SelectRegionUseCase(loader, skiAreaView, welcome),
+        showWelcome: new ShowWelcomeUseCase({ loader, skiAreaView, welcome, catalog }),
     },
-    window,
-    recentSkiAreas
+    window
 );
 searchBox.start();
 void urlSelector.start();

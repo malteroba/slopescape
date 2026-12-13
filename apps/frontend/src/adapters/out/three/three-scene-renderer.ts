@@ -468,6 +468,11 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.labelView.show(id, []);
     }
 
+    clear(): void {
+        this.disposeTerrain();
+        this.render();
+    }
+
     private disposeTerrain(): void {
         for (const id of [...this.layers.keys()]) this.disposeLayer(id);
         this.stencilRef = 0;

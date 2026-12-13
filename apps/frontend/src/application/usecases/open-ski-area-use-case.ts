@@ -2,6 +2,7 @@ import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-sto
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { StatusView } from '@/application/ports/status-view';
+import type { WelcomeView } from '@/application/ports/welcome-view';
 import type { RegionLoader } from '@/application/services/region-loader';
 
 export interface OpenSkiAreaDependencies {
@@ -9,8 +10,10 @@ export interface OpenSkiAreaDependencies {
     loader: Pick<RegionLoader, 'begin' | 'load'>;
     skiAreaView: SkiAreaView;
     status: StatusView;
-    /** Remembers the shown ski area (FR-SEARCH-009, FR-SEARCH-011). */
-    recent?: Pick<RecentSkiAreaStore, 'add'>;
+    /** Remembers the shown ski area and forgets one that no longer exists (FR-SEARCH-011). */
+    recent?: Pick<RecentSkiAreaStore, 'add' | 'remove'>;
+    /** Hidden once the ski area shows (FR-SEARCH-012). */
+    welcome?: Pick<WelcomeView, 'hide'>;
 }
 
 /**
@@ -28,6 +31,8 @@ export class OpenSkiAreaUseCase {
         try {
             area = await catalog.get(id);
         } catch (error) {
+            // e.g. a recently viewed ski area that left the catalog
+            this.deps.recent?.remove(id);
             if (isCurrent()) status.showError(error instanceof Error ? error.message : String(error));
             return false;
         } finally {
@@ -36,6 +41,7 @@ export class OpenSkiAreaUseCase {
         if (!isCurrent()) return false;
         // marks the start of a load in the browser console, before the duration logs of its jobs
         console.log(`Loading ski area ${area.name} (${id})`);
+        this.deps.welcome?.hide();
         skiAreaView.showSkiArea(area);
         this.deps.recent?.add(area);
         await loader.load({ bbox: area.bbox, skiAreaId: id }, isCurrent);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type BrowserWindow, DEFAULT_REGION, UrlRegionSelector, parseBBoxParam } from '@/adapters/in/url/url-region-selector';
+import { type BrowserWindow, UrlRegionSelector, parseBBoxParam } from '@/adapters/in/url/url-region-selector';
 import type { BBox } from '@/domain/geo';
 import type { SkiArea } from '@/domain/ski-area';
 
@@ -17,31 +17,27 @@ interface Harness {
     selector: UrlRegionSelector;
     opened: string[];
     selected: BBox[];
+    /** How often the start screen was shown. */
+    welcomes: number;
     pushed: string[];
     replaced: string[];
     /** Ids of the remembered ski areas, most recent first. */
-    recent: string[];
     href(): string;
     navigate(url: string): Promise<void>;
 }
 
 interface Options {
-    lastSkiArea?: string;
     unknownIds?: string[];
 }
 
 const setup = (initialUrl: string, options: Options = {}): Harness => {
     const opened: string[] = [];
     const selected: BBox[] = [];
+    let welcomes = 0;
     const pushed: string[] = [];
     const replaced: string[] = [];
     const listeners: (() => void)[] = [];
     const location = { href: initialUrl };
-    let recent = options.lastSkiArea ? [options.lastSkiArea] : [];
-    const store = {
-        load: (): SkiArea[] => recent.map(area),
-        remove: (id: string): void => void (recent = recent.filter((other) => other !== id)),
-    };
     const fakeWindow = {
         location,
         history: {
@@ -67,19 +63,19 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
                 },
             },
             selectRegion: { execute: async (bbox) => void selected.push(bbox) },
+            showWelcome: { execute: async () => void welcomes++ },
         },
-        fakeWindow,
-        store
+        fakeWindow
     );
     return {
         selector,
         opened,
         selected,
+        get welcomes() {
+            return welcomes;
+        },
         pushed,
         replaced,
-        get recent() {
-            return recent;
-        },
         href: () => location.href,
         navigate: async (url): Promise<void> => {
             location.href = url;
@@ -90,12 +86,13 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
 };
 
 describe('UrlRegionSelector', () => {
-    it('shows the default region without parameters', async () => {
+    it('shows the start screen without parameters (FR-SEARCH-012)', async () => {
         const h = setup('http://app.test/');
 
         await h.selector.start();
 
-        expect(h.selected).toEqual([DEFAULT_REGION]);
+        expect(h.welcomes).toBe(1);
+        expect(h.selected).toEqual([]);
         expect(h.opened).toEqual([]);
     });
 
@@ -108,45 +105,15 @@ describe('UrlRegionSelector', () => {
         expect(h.selected).toEqual([]);
     });
 
-    describe('last ski area (FR-SEARCH-009)', () => {
-        it('redirects the start page to the last ski area', async () => {
-            const h = setup('http://app.test/?debug=1', { lastSkiArea: 'a' });
-
-            await h.selector.start();
-
-            expect(h.replaced).toEqual(['http://app.test/?debug=1&skiArea=a']);
-            expect(h.pushed).toEqual([]);
-            expect(h.opened).toEqual(['a']);
-            expect(h.selected).toEqual([]);
-        });
-
-        it.each(['http://app.test/?skiArea=b', 'http://app.test/?bbox=10,47,10.1,47.1'])('keeps an explicit URL %s', async (url) => {
-            const h = setup(url, { lastSkiArea: 'a' });
-
-            await h.selector.start();
-
-            expect(h.replaced).toEqual([]);
-            expect(h.opened).not.toContain('a');
-        });
-
-        it('forgets a last ski area that no longer exists and shows the default region', async () => {
-            const h = setup('http://app.test/', { lastSkiArea: 'gone', unknownIds: ['gone'] });
-
-            await h.selector.start();
-
-            expect(h.href()).toBe('http://app.test/');
-            expect(h.recent).toEqual([]);
-            expect(h.selected).toEqual([DEFAULT_REGION]);
-        });
-
-        it('does not redirect when navigating back to the start page', async () => {
+    describe('start screen (FR-SEARCH-012)', () => {
+        it('shows it again when navigating back to the start page', async () => {
             const h = setup('http://app.test/');
             await h.selector.start();
             await h.selector.selectSkiArea(area('a'));
 
             await h.navigate('http://app.test/');
 
-            expect(h.selected).toEqual([DEFAULT_REGION, DEFAULT_REGION]);
+            expect(h.welcomes).toBe(2);
             expect(h.replaced).toEqual([]);
         });
     });
@@ -159,12 +126,13 @@ describe('UrlRegionSelector', () => {
         expect(h.selected).toEqual([{ minLon: 10, minLat: 47, maxLon: 10.1, maxLat: 47.1 }]);
     });
 
-    it('falls back to the default region for a malformed bbox', async () => {
+    it('falls back to the start screen for a malformed bbox', async () => {
         const h = setup('http://app.test/?bbox=10,47,oops');
 
         await h.selector.start();
 
-        expect(h.selected).toEqual([DEFAULT_REGION]);
+        expect(h.selected).toEqual([]);
+        expect(h.welcomes).toBe(1);
     });
 
     it('puts a selected ski area into the URL, replacing a bbox', async () => {
@@ -195,7 +163,7 @@ describe('UrlRegionSelector', () => {
         await h.navigate('http://app.test/');
 
         expect(h.opened).toEqual(['a', 'b']);
-        expect(h.selected).toEqual([DEFAULT_REGION]);
+        expect(h.welcomes).toBe(1);
     });
 });
 

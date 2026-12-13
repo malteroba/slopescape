@@ -82,6 +82,18 @@ export class RegionLoader {
     }
 
     /**
+     * Shows no region: stops pending loads and removes the terrain with its layers and attributions. The ticket stays
+     * current until the next selection.
+     */
+    clear(): SelectionTicket {
+        const ticket = this.begin();
+        this.deps.state.clearTerrain();
+        this.deps.renderer.clear();
+        this.deps.attributions.showAttributions(this.deps.state.attributions);
+        return ticket;
+    }
+
+    /**
      * Loads and shows one layer of the current region again, e.g. after its options changed (FR-FEAT-013); the
      * region's data is shared, so nothing is fetched twice. Does nothing before a terrain is shown.
      */

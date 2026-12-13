@@ -41,6 +41,13 @@ export class ViewerState {
         this.layerAttributions.clear();
     }
 
+    /** No terrain shown any more (start screen); its attributions are dropped. */
+    clearTerrain(): void {
+        this.current = undefined;
+        this.textureAttributions = [];
+        this.layerAttributions.clear();
+    }
+
     setTextureAttributions(attributions: string[]): void {
         this.textureAttributions = attributions;
     }

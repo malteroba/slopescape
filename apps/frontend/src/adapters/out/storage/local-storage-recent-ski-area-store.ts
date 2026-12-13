@@ -9,7 +9,7 @@ export const MAX_RECENT_SKI_AREAS = 6;
 export type RecentStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 /**
- * Keeps the recently shown ski areas in the browser storage (FR-SEARCH-009, FR-SEARCH-011), most recent first, with
+ * Keeps the recently shown ski areas in the browser storage (FR-SEARCH-011), most recent first, with
  * what the search lists (name, location), so they show without a request. Missing, blocked or corrupted storage means
  * there is just nothing remembered; malformed entries are skipped.
  */

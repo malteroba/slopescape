@@ -78,6 +78,15 @@ left out for the default pistes + snow park, `?runs=` for none, unknown values i
 
 Floating white cards with a soft shadow over the full-screen view, in the style of common map apps:
 
+- Start screen (FR-SEARCH-012, `DomWelcomeView`, `#welcome` in `index.html`): without a selection the viewport stays
+  empty (sky background, no terrain loaded). Below the search, scrolling if needed: logo, name, a short introduction
+  (static text with the rounded catalog size, "more than 3,000", to be updated by hand), six popular ski areas as
+  tiles in a grid (name and location; a fixed list in `domain/popular-ski-areas.ts`, looked up in the catalog, unknown
+  IDs left out; a click opens the ski area like a search result) and, below, the data sources of the model
+  (FR-ATTR-001; the attribution bar is empty without a region). While the start screen shows (`body.welcome`), the
+  search field stays top left but is larger, and the layer button is hidden. It hides once a ski area or `?bbox=`
+  region shows.
+
 - Top left: search field (pill, magnifier; the suggestions are a separate rounded card below it),
   below it the excerpt hint. On phones the field spans the
   width. Focusing the field clears it for a new search; leaving it without choosing a ski area

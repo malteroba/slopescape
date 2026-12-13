@@ -40,6 +40,124 @@ body {
     color: #c5221f;
 }
 
+/* --- start screen (FR-SEARCH-012) ------------------------------------------------------------------ */
+
+/* below the search field, scrolling if the tiles do not fit */
+#welcome {
+    position: fixed;
+    top: calc(var(--gap) + 4.5rem);
+    bottom: var(--gap);
+    left: 50%;
+    box-sizing: border-box;
+    width: min(48rem, calc(100vw - 2 * var(--gap)));
+    padding-bottom: var(--gap);
+    overflow-y: auto;
+    transform: translateX(-50%);
+    text-align: center;
+}
+
+#welcome[hidden] {
+    display: none;
+}
+
+#welcome img {
+    width: min(10rem, 40vw);
+}
+
+#welcome h1 {
+    margin: 1rem 0 1.25rem;
+    font-size: 2rem;
+    font-weight: 600;
+}
+
+#welcome p {
+    margin: 0.6rem 0;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+#welcome .welcome-lead {
+    font-size: 1.15rem;
+    color: var(--text);
+}
+
+#welcome h2 {
+    margin: 2.5rem 0 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.welcome-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 1rem;
+    margin: 1.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+}
+
+.welcome-list button {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 1rem 1.25rem;
+    border: none;
+    border-radius: 0.75rem;
+    font: inherit;
+    text-align: left;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+}
+
+.welcome-list button:hover {
+    background: var(--hover);
+}
+
+.welcome-list button:focus-visible {
+    outline: 0.125rem solid var(--accent);
+}
+
+.welcome-list .name {
+    font-weight: 500;
+}
+
+.welcome-list .location {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.welcome-sources ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.welcome-sources li + li {
+    margin-top: 0.5rem;
+}
+
+body.welcome #search input {
+    height: 3.5rem;
+    border-radius: 1.75rem;
+    font-size: 1.05rem;
+}
+
+body.welcome #layers {
+    visibility: hidden;
+}
+
 /* --- search ---------------------------------------------------------------------------------------- */
 
 #top-left {

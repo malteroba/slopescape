@@ -21,6 +21,8 @@ interface Harness {
     requests: string[];
     resolvers: ((area: SkiArea) => void)[];
     recent: SkiArea[];
+    welcomeHides: true[];
+    removed: string[];
 }
 
 const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
@@ -30,6 +32,8 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
     const requests: string[] = [];
     const resolvers: ((area: SkiArea) => void)[] = [];
     const recent: SkiArea[] = [];
+    const welcomeHides: true[] = [];
+    const removed: string[] = [];
     const catalog = {
         get: (id: string): Promise<SkiArea> => {
             requests.push(id);
@@ -42,7 +46,8 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
             loader,
             skiAreaView: view,
             status,
-            recent: { add: (shown) => void recent.push(shown) },
+            recent: { add: (shown) => void recent.push(shown), remove: (id) => void removed.push(id) },
+            welcome: { hide: () => void welcomeHides.push(true) },
         }),
         loader,
         view,
@@ -50,6 +55,8 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
         requests,
         resolvers,
         recent,
+        welcomeHides,
+        removed,
     };
 };
 
@@ -93,6 +100,7 @@ describe('OpenSkiAreaUseCase', () => {
         await h.useCase.execute('osm-relation-6940815');
 
         expect(h.recent).toEqual([area]);
+        expect(h.welcomeHides).toHaveLength(1);
     });
 
     it('reports unknown ski areas without loading terrain', async () => {
@@ -106,6 +114,9 @@ describe('OpenSkiAreaUseCase', () => {
         expect(h.view.shown).toEqual([]);
         expect(h.loader.loads).toEqual([]);
         expect(h.recent).toEqual([]);
+        expect(h.welcomeHides).toEqual([]);
+        // forgotten, e.g. a recently viewed ski area that left the catalog
+        expect(h.removed).toEqual(['x']);
     });
 
     it('ignores a lookup that finishes after a newer selection', async () => {

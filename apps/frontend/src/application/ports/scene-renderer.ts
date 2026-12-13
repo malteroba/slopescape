@@ -15,6 +15,8 @@ export type SurfaceAppearance =
 export interface SceneRenderer {
     /** Replaces the displayed terrain (coloured with `model.colors`), removes all layers and moves the camera to `view`. */
     showTerrain(model: TerrainModel, view: ViewState): void;
+    /** Removes the terrain and all layers (start screen). */
+    clear(): void;
     /** Moves the camera without changing the scene content. */
     setView(view: ViewState): void;
     /** Changes the colouring of the current terrain surface; resolves once it is visible. */
