@@ -24,7 +24,7 @@ describe('forestAisles', () => {
 
         expect(aisles.map((aisle) => (aisle.type === 'band' ? aisle.halfWidthM : aisle.type))).toEqual([
             style.forest.liftClearingWidth / 2,
-            style.pistes.estimatedWidth / 2,
+            style.runs.estimatedWidth / 2,
             'area',
         ]);
         const first = aisles[0]!;

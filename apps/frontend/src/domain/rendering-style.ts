@@ -1,6 +1,6 @@
 import shippedStyle from '../../public/rendering-style.json';
 import { BUILDING_CATEGORIES, type BuildingCategory } from './building';
-import { LAND_COVER_AREA_KINDS, type LandCoverStyle, type RockThreshold, WATERWAY_KINDS } from './land-cover';
+import { LAND_COVER_COLOR_KINDS, type LandCoverStyle, type RockThreshold } from './land-cover';
 
 /** sRGB colour as `0xRRGGBB`. */
 export type HexColor = number;
@@ -13,6 +13,7 @@ export interface RunColors {
     unknown: HexColor;
 }
 
+/** The runs layer (`runs`). */
 export interface PisteStyle {
     /** Fill of runs mapped as areas and of the bands around line runs, 0–1. */
     areaOpacity: number;
@@ -171,11 +172,39 @@ export interface SmallObjectStyle {
     avalancheBarrierDistance: number;
 }
 
-/** Tunable rendering parameters (see `specs/06-rendering.md`, "Rendering Style"). */
+/** Lakes and other water areas and rivers (the `water` layer, ADR-0025). */
+export interface WaterStyle {
+    lakeColor: HexColor;
+    riverColor: HexColor;
+    /** Width of the river bands in metres. */
+    riverWidth: number;
+    /** Height above the terrain in metres; below the runs' offset, so runs crossing water lie above it. */
+    offset: number;
+}
+
+/** Streams (the `streams` layer, ADR-0025). */
+export interface StreamStyle {
+    color: HexColor;
+    /** Width of the stream lines in CSS pixels, independent of the zoom. */
+    width: number;
+    /** 0–1, so the many small streams do not stand out. */
+    opacity: number;
+    /** Hidden while the camera is farther than this from its target, in metres (zoomed out to an overview). */
+    maxViewDistance: number;
+    /** Height above the terrain in metres. */
+    offset: number;
+}
+
+/**
+ * Tunable rendering parameters (see `specs/06-rendering.md`, "Rendering Style"): one section per map layer, plus the
+ * terrain, its land-cover texture and the small-object distances.
+ */
 export interface RenderingStyle {
     terrain: TerrainStyle;
-    pistes: PisteStyle;
+    runs: PisteStyle;
     lifts: LiftStyle;
+    water: WaterStyle;
+    streams: StreamStyle;
     buildings: BuildingStyle;
     landCover: LandCoverStyle;
     forest: ForestStyle;
@@ -189,17 +218,16 @@ export interface RenderingStyle {
 /** Changes to the default style; colour tables are merged per key. */
 export interface RenderingStyleOverrides {
     terrain?: Partial<TerrainStyle>;
-    pistes?: Partial<Omit<PisteStyle, 'colors'>> & { colors?: Partial<RunColors> };
+    runs?: Partial<Omit<PisteStyle, 'colors'>> & { colors?: Partial<RunColors> };
     lifts?: Partial<LiftStyle>;
+    water?: Partial<WaterStyle>;
+    streams?: Partial<StreamStyle>;
     buildings?: Partial<Pick<BuildingStyle, 'levelHeight'>> & {
         liftStation?: Partial<BuildingStyle['liftStation']>;
         colors?: Partial<BuildingStyle['colors']>;
         defaultHeights?: Partial<BuildingStyle['defaultHeights']>;
     };
-    landCover?: Partial<Omit<LandCoverStyle, 'colors' | 'waterwayWidths'>> & {
-        colors?: Partial<LandCoverStyle['colors']>;
-        waterwayWidths?: Partial<LandCoverStyle['waterwayWidths']>;
-    };
+    landCover?: Partial<Omit<LandCoverStyle, 'colors'>> & { colors?: Partial<LandCoverStyle['colors']> };
     forest?: Partial<Omit<ForestStyle, 'colors'>> & { colors?: Partial<ForestStyle['colors']> };
     trees?: Partial<Omit<TreeStyle, 'colors'>> & { colors?: Partial<TreeStyle['colors']> };
     avalancheBarriers?: Partial<AvalancheBarrierStyle>;
@@ -246,6 +274,16 @@ const LIFT_NUMBERS = {
     cableSpacing: positive,
     surfaceOffset: nonNegative,
 } satisfies Record<Exclude<keyof LiftStyle, 'color'>, Check>;
+const WATER_NUMBERS = { riverWidth: positive, offset: nonNegative } satisfies Record<
+    Exclude<keyof WaterStyle, 'lakeColor' | 'riverColor'>,
+    Check
+>;
+const WATER_KEYS = [...Object.keys(WATER_NUMBERS), 'lakeColor', 'riverColor'];
+const STREAM_NUMBERS = { width: positive, opacity: fraction, maxViewDistance: positive, offset: nonNegative } satisfies Record<
+    Exclude<keyof StreamStyle, 'color'>,
+    Check
+>;
+const STREAM_KEYS = [...Object.keys(STREAM_NUMBERS), 'color'];
 const BUILDING_NUMBERS = { levelHeight: positive } satisfies Record<
     Exclude<keyof BuildingStyle, 'liftStation' | 'colors' | 'defaultHeights'>,
     Check
@@ -258,23 +296,8 @@ const BUILDING_HEIGHTS = Object.fromEntries(BUILDING_CATEGORIES.map((category) =
 const BUILDING_KEYS = [...Object.keys(BUILDING_NUMBERS), 'liftStation', 'colors', 'defaultHeights'];
 const LAND_COVER_NUMBERS = {
     metresPerPixel: positive,
-} satisfies Record<
-    Exclude<keyof LandCoverStyle, 'background' | 'valley' | 'groundRock' | 'rockThresholds' | 'colors' | 'waterwayWidths'>,
-    Check
->;
-const WATERWAY_WIDTHS = Object.fromEntries(WATERWAY_KINDS.map((kind) => [kind, positive])) as Record<
-    keyof LandCoverStyle['waterwayWidths'],
-    Check
->;
-const LAND_COVER_KEYS = [
-    ...Object.keys(LAND_COVER_NUMBERS),
-    'background',
-    'valley',
-    'groundRock',
-    'rockThresholds',
-    'colors',
-    'waterwayWidths',
-];
+} satisfies Record<Exclude<keyof LandCoverStyle, 'background' | 'valley' | 'groundRock' | 'rockThresholds' | 'colors'>, Check>;
+const LAND_COVER_KEYS = [...Object.keys(LAND_COVER_NUMBERS), 'background', 'valley', 'groundRock', 'rockThresholds', 'colors'];
 const ROCK_THRESHOLD_NUMBERS = { rockAboveDegrees: angle, ridgeRockDegrees: halfTurn } satisfies Record<
     Exclude<keyof RockThreshold, 'fromM'>,
     Check
@@ -328,8 +351,10 @@ const SMALL_OBJECT_NUMBERS = {
 export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
     const root = section(json, '', [
         'terrain',
-        'pistes',
+        'runs',
         'lifts',
+        'water',
+        'streams',
         'buildings',
         'landCover',
         'forest',
@@ -351,17 +376,32 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...(terrain.slopeGradient !== undefined && { slopeGradient: terrain.slopeGradient }),
         };
     }
-    if (root.pistes !== undefined) {
-        const pistes = section(root.pistes, 'pistes', [...Object.keys(PISTE_NUMBERS), 'colors']);
-        overrides.pistes = numbers(pistes, 'pistes', PISTE_NUMBERS);
-        if (pistes.colors !== undefined) {
-            const colors = section(pistes.colors, 'pistes.colors', ['difficulty', 'uses', 'unknown']);
-            overrides.pistes.colors = {
-                ...(colors.difficulty !== undefined && { difficulty: colorTable(colors.difficulty, 'pistes.colors.difficulty') }),
-                ...(colors.uses !== undefined && { uses: colorTable(colors.uses, 'pistes.colors.uses') }),
-                ...(colors.unknown !== undefined && { unknown: color(colors.unknown, 'pistes.colors.unknown') }),
+    if (root.runs !== undefined) {
+        const runs = section(root.runs, 'runs', [...Object.keys(PISTE_NUMBERS), 'colors']);
+        overrides.runs = numbers(runs, 'runs', PISTE_NUMBERS);
+        if (runs.colors !== undefined) {
+            const colors = section(runs.colors, 'runs.colors', ['difficulty', 'uses', 'unknown']);
+            overrides.runs.colors = {
+                ...(colors.difficulty !== undefined && { difficulty: colorTable(colors.difficulty, 'runs.colors.difficulty') }),
+                ...(colors.uses !== undefined && { uses: colorTable(colors.uses, 'runs.colors.uses') }),
+                ...(colors.unknown !== undefined && { unknown: color(colors.unknown, 'runs.colors.unknown') }),
             };
         }
+    }
+    if (root.water !== undefined) {
+        const water = section(root.water, 'water', WATER_KEYS);
+        overrides.water = {
+            ...numbers(water, 'water', WATER_NUMBERS),
+            ...(water.lakeColor !== undefined && { lakeColor: color(water.lakeColor, 'water.lakeColor') }),
+            ...(water.riverColor !== undefined && { riverColor: color(water.riverColor, 'water.riverColor') }),
+        };
+    }
+    if (root.streams !== undefined) {
+        const streams = section(root.streams, 'streams', STREAM_KEYS);
+        overrides.streams = {
+            ...numbers(streams, 'streams', STREAM_NUMBERS),
+            ...(streams.color !== undefined && { color: color(streams.color, 'streams.color') }),
+        };
     }
     if (root.lifts !== undefined) {
         const lifts = section(root.lifts, 'lifts', [...Object.keys(LIFT_NUMBERS), 'color']);
@@ -398,12 +438,8 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             }),
         };
         if (landCover.colors !== undefined) {
-            section(landCover.colors, 'landCover.colors', LAND_COVER_AREA_KINDS);
+            section(landCover.colors, 'landCover.colors', LAND_COVER_COLOR_KINDS);
             overrides.landCover.colors = colorTable(landCover.colors, 'landCover.colors');
-        }
-        if (landCover.waterwayWidths !== undefined) {
-            const widths = section(landCover.waterwayWidths, 'landCover.waterwayWidths', WATERWAY_KINDS);
-            overrides.landCover.waterwayWidths = numbers(widths, 'landCover.waterwayWidths', WATERWAY_WIDTHS);
         }
     }
     if (root.forest !== undefined) {
@@ -454,16 +490,17 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
 export function completeRenderingStyle(overrides: RenderingStyleOverrides): RenderingStyle {
     const missing = [
         ...missingKeys('terrain', overrides.terrain, [...Object.keys(TERRAIN_NUMBERS), 'slopeColors', 'slopeGradient']),
-        ...missingKeys('pistes', overrides.pistes, Object.keys(PISTE_NUMBERS)),
-        ...missingKeys('pistes.colors', overrides.pistes?.colors, ['difficulty', 'uses', 'unknown']),
+        ...missingKeys('runs', overrides.runs, Object.keys(PISTE_NUMBERS)),
+        ...missingKeys('runs.colors', overrides.runs?.colors, ['difficulty', 'uses', 'unknown']),
         ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), 'color']),
+        ...missingKeys('water', overrides.water, WATER_KEYS),
+        ...missingKeys('streams', overrides.streams, STREAM_KEYS),
         ...missingKeys('buildings', overrides.buildings, BUILDING_KEYS),
         ...missingKeys('buildings.liftStation', overrides.buildings?.liftStation, Object.keys(LIFT_STATION_NUMBERS)),
         ...missingKeys('buildings.colors', overrides.buildings?.colors, BUILDING_CATEGORIES),
         ...missingKeys('buildings.defaultHeights', overrides.buildings?.defaultHeights, BUILDING_CATEGORIES),
         ...missingKeys('landCover', overrides.landCover, LAND_COVER_KEYS),
-        ...missingKeys('landCover.colors', overrides.landCover?.colors, LAND_COVER_AREA_KINDS),
-        ...missingKeys('landCover.waterwayWidths', overrides.landCover?.waterwayWidths, WATERWAY_KINDS),
+        ...missingKeys('landCover.colors', overrides.landCover?.colors, LAND_COVER_COLOR_KINDS),
         ...missingKeys('forest', overrides.forest, FOREST_KEYS),
         ...missingKeys('forest.colors', overrides.forest?.colors, FOREST_COLOR_KEYS),
         ...missingKeys('trees', overrides.trees, TREE_KEYS),
@@ -481,23 +518,25 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
 export const DEFAULT_RENDERING_STYLE: RenderingStyle = completeRenderingStyle(parseRenderingStyle(shippedStyle));
 
 export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: RenderingStyle = DEFAULT_RENDERING_STYLE): RenderingStyle {
-    const { colors, ...pistes } = overrides.pistes ?? {};
+    const { colors, ...runs } = overrides.runs ?? {};
     const { liftStation, colors: buildingColors, defaultHeights, ...buildings } = overrides.buildings ?? {};
-    const { colors: landCoverColors, waterwayWidths, ...landCover } = overrides.landCover ?? {};
+    const { colors: landCoverColors, ...landCover } = overrides.landCover ?? {};
     const { colors: forestColors, ...forest } = overrides.forest ?? {};
     const { colors: treeColors, ...trees } = overrides.trees ?? {};
     return {
         terrain: { ...base.terrain, ...overrides.terrain },
-        pistes: {
-            ...base.pistes,
-            ...pistes,
+        runs: {
+            ...base.runs,
+            ...runs,
             colors: {
-                difficulty: { ...base.pistes.colors.difficulty, ...colors?.difficulty },
-                uses: { ...base.pistes.colors.uses, ...colors?.uses },
-                unknown: colors?.unknown ?? base.pistes.colors.unknown,
+                difficulty: { ...base.runs.colors.difficulty, ...colors?.difficulty },
+                uses: { ...base.runs.colors.uses, ...colors?.uses },
+                unknown: colors?.unknown ?? base.runs.colors.unknown,
             },
         },
         lifts: { ...base.lifts, ...overrides.lifts },
+        water: { ...base.water, ...overrides.water },
+        streams: { ...base.streams, ...overrides.streams },
         buildings: {
             ...base.buildings,
             ...buildings,
@@ -509,7 +548,6 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
             ...base.landCover,
             ...landCover,
             colors: { ...base.landCover.colors, ...landCoverColors },
-            waterwayWidths: { ...base.landCover.waterwayWidths, ...waterwayWidths },
         },
         forest: { ...base.forest, ...forest, colors: { ...base.forest.colors, ...forestColors } },
         trees: { ...base.trees, ...trees, colors: { ...base.trees.colors, ...treeColors } },

@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { StreamLayer } from '@/application/layers/stream-layer';
+import { WaterLayer } from '@/application/layers/water-layer';
+import type { ElevationGrid } from '@/domain/geo';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { buildLayerGeometry } from '@/domain/layer-build';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import { FakeLandCoverRepository, fakeRegionData } from '~/fakes/fake-ports';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const grid: ElevationGrid = {
+    bbox,
+    width: 3,
+    height: 3,
+    values: new Float32Array(9).fill(1500),
+    minElevation: 1500,
+    maxElevation: 1500,
+};
+const model = buildTerrainModel(grid, new HypsometricPalette());
+
+describe('WaterLayer', () => {
+    it('builds water areas and rivers as one surface, without streams and the other land cover', async () => {
+        const landCover = new FakeLandCoverRepository();
+        const ring = [
+            { lon: 9.88, lat: 47.3 },
+            { lon: 9.89, lat: 47.3 },
+            { lon: 9.89, lat: 47.31 },
+        ];
+        landCover.result = {
+            attribution: '© OpenStreetMap contributors',
+            features: [
+                { id: 'way/1', type: 'area', kind: 'water', rings: [ring] },
+                { id: 'way/2', type: 'area', kind: 'forest', rings: [ring] },
+                { id: 'way/3', type: 'line', kind: 'river', line: ring },
+                { id: 'way/4', type: 'line', kind: 'stream', line: ring },
+            ],
+        };
+
+        const loaded = await new WaterLayer().load(fakeRegionData({ bbox, skiAreaId: 'x' }, { landCover }));
+        const geometry = buildLayerGeometry(loaded.build, model);
+
+        expect(loaded.attribution).toBe('© OpenStreetMap contributors');
+        expect(loaded.build).toMatchObject({ kind: 'water', landCover: [{ id: 'way/1' }, { id: 'way/3' }] });
+        expect(geometry.surfaces).toHaveLength(1);
+        expect(geometry.surfaces[0]!.positions.length).toBeGreaterThan(0);
+        expect(geometry.solids).toEqual([]);
+    });
+});
+
+describe('StreamLayer', () => {
+    it('builds only the streams', async () => {
+        const landCover = new FakeLandCoverRepository();
+        const line = [
+            { lon: 9.88, lat: 47.3 },
+            { lon: 9.89, lat: 47.3 },
+        ];
+        landCover.result = {
+            attribution: '© OpenStreetMap contributors',
+            features: [
+                { id: 'way/1', type: 'line', kind: 'river', line },
+                { id: 'way/2', type: 'line', kind: 'stream', line },
+            ],
+        };
+
+        const loaded = await new StreamLayer().load(fakeRegionData({ bbox, skiAreaId: 'x' }, { landCover }));
+
+        expect(loaded.build).toMatchObject({ kind: 'streams', landCover: [{ id: 'way/2' }] });
+        const geometry = buildLayerGeometry(loaded.build, model);
+        expect(geometry.surfaces).toEqual([]);
+        expect(geometry.lines[0]!.positions.length).toBeGreaterThan(0);
+    });
+});

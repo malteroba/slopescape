@@ -17,6 +17,7 @@ import type { SkiFeature } from './ski-feature';
 import { tileSolid } from './small-objects';
 import type { TerrainModel } from './terrain-model';
 import type { Tree } from './tree';
+import { buildStreamLines, buildWater } from './water-surfaces';
 
 /**
  * What to build for a map layer: plain, serialisable data, so that the geometry can be built in another thread
@@ -24,13 +25,13 @@ import type { Tree } from './tree';
  */
 export type LayerBuild =
     | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts'> }
-    | { kind: 'runs'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'pistes'> }
+    | { kind: 'runs'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'runs'> }
     | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> }
     | {
           kind: 'forest';
           landCover: readonly LandCoverFeature[];
           clearings: ForestClearings;
-          style: Pick<RenderingStyle, 'forest' | 'pistes' | 'buildings'>;
+          style: Pick<RenderingStyle, 'forest' | 'runs' | 'buildings'>;
       }
     | {
           kind: 'rocks';
@@ -39,6 +40,8 @@ export type LayerBuild =
           style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'smallObjects'>;
       }
     | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
+    | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
+    | { kind: 'streams'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'streams'> }
     | {
           kind: 'avalanche-barriers';
           barriers: readonly AvalancheBarrier[];
@@ -52,8 +55,15 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const lifts = buildLifts(build.features, model, build.style.lifts);
             return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons] });
         }
+        case 'water': {
+            const { lakeColor, riverColor, riverWidth, offset } = build.style.water;
+            const paint = { areaColor: lakeColor, waterways: { river: { color: riverColor, width: riverWidth } }, offset };
+            return layerGeometry({ surfaces: [buildWater(build.landCover, model, paint)] });
+        }
+        case 'streams':
+            return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });
         case 'runs': {
-            const pistes = buildPistes(build.features, model, build.style.pistes);
+            const pistes = buildPistes(build.features, model, build.style.runs);
             return layerGeometry({ lines: [pistes.centerLines], surfaces: pistes.surfaces });
         }
         case 'buildings': {

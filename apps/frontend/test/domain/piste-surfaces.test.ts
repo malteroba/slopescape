@@ -95,7 +95,7 @@ describe('buildPistes', () => {
     const hole = square(9.87, 47.29, 9.88, 47.3);
 
     it('fills areas with their real shape, lying exactly on the terrain', () => {
-        const style = DEFAULT_RENDERING_STYLE.pistes;
+        const style = DEFAULT_RENDERING_STYLE.runs;
         const { surfaces } = buildPistes([area([outer, hole])], model, {
             ...style,
             offset: 1,
@@ -122,7 +122,7 @@ describe('buildPistes', () => {
         const lowPoly = simplifyTerrainModel(model, buildTerrainMesh(grid.values, size, size, 30));
         expect(lowPoly.indices.length).toBeLessThan(model.indices.length);
 
-        const [, areas] = buildPistes([area([outer, hole])], lowPoly, { ...DEFAULT_RENDERING_STYLE.pistes, offset: 1 }).surfaces;
+        const [, areas] = buildPistes([area([outer, hole])], lowPoly, { ...DEFAULT_RENDERING_STYLE.runs, offset: 1 }).surfaces;
 
         expect(projectedArea(areas!)).toBeCloseTo(localArea(outer) - localArea(hole), -2);
         // the centre of every piece lies on the surface too, so no piece spans a fold of the mesh
@@ -151,7 +151,7 @@ describe('buildPistes', () => {
     });
 
     it('outlines areas', () => {
-        const [band, areas] = buildPistes([area([outer])], model, { ...DEFAULT_RENDERING_STYLE.pistes, outlineOpacity: 0.5 }).surfaces;
+        const [band, areas] = buildPistes([area([outer])], model, { ...DEFAULT_RENDERING_STYLE.runs, outlineOpacity: 0.5 }).surfaces;
 
         expect(areas!.outline!.positions.length).toBeGreaterThan(0);
         expect(band!.outline!.positions).toHaveLength(0);
@@ -163,7 +163,7 @@ describe('buildPistes', () => {
             { lon: 9.93, lat: 47.33 },
         ]);
         const { surfaces } = buildPistes([westToEast], model, {
-            ...DEFAULT_RENDERING_STYLE.pistes,
+            ...DEFAULT_RENDERING_STYLE.runs,
             estimatedWidth: 20,
             outlineOpacity: 0.5,
         });
@@ -178,7 +178,7 @@ describe('buildPistes', () => {
             Math.max(...xs(band.positions)),
         ]);
         expect(Math.max(...zs(outlines.positions)) - Math.min(...zs(outlines.positions))).toBeCloseTo(20, 3);
-        const { intermediate } = DEFAULT_RENDERING_STYLE.pistes.colors.difficulty;
+        const { intermediate } = DEFAULT_RENDERING_STYLE.runs.colors.difficulty;
         expect(Array.from(outlines.colors.slice(0, 3))).toEqual(channelsOf(onWhite(intermediate!, 0.5)));
     });
 
@@ -194,14 +194,14 @@ describe('buildPistes', () => {
 
     it('styles the outlines', () => {
         const outlines = buildPistes([area([outer])], model, {
-            ...DEFAULT_RENDERING_STYLE.pistes,
+            ...DEFAULT_RENDERING_STYLE.runs,
             outlineOpacity: 0.3,
             outlineWidth: 1,
         }).surfaces[1]!.outline!;
 
         expect([outlines.opacity, outlines.width]).toEqual([1, 1]);
         expect(Array.from(outlines.colors.slice(0, 3))).toEqual(
-            channelsOf(onWhite(DEFAULT_RENDERING_STYLE.pistes.colors.difficulty.easy!, 0.3))
+            channelsOf(onWhite(DEFAULT_RENDERING_STYLE.runs.colors.difficulty.easy!, 0.3))
         );
     });
 
@@ -211,14 +211,14 @@ describe('buildPistes', () => {
             { lon: 9.895, lat: 47.315 },
         ]);
         const { centerLines } = buildPistes([area([outer]), inside], model, {
-            ...DEFAULT_RENDERING_STYLE.pistes,
+            ...DEFAULT_RENDERING_STYLE.runs,
             centerLineOpacity: 0.8,
             centerLineWidth: 3,
         });
 
         expect(centerLines.positions.length).toBeGreaterThan(0);
         expect([centerLines.opacity, centerLines.width]).toEqual([1, 3]);
-        const { intermediate } = DEFAULT_RENDERING_STYLE.pistes.colors.difficulty;
+        const { intermediate } = DEFAULT_RENDERING_STYLE.runs.colors.difficulty;
         expect(Array.from(centerLines.colors.slice(0, 3))).toEqual(channelsOf(onWhite(intermediate!, 0.8)));
     });
 
@@ -228,7 +228,7 @@ describe('buildPistes', () => {
             { lon: 9.93, lat: 47.33 },
         ]);
         const { surfaces, centerLines } = buildPistes([area([outer]), line], model, {
-            ...DEFAULT_RENDERING_STYLE.pistes,
+            ...DEFAULT_RENDERING_STYLE.runs,
             areaOpacity: 0,
             outlineOpacity: 0,
             centerLineOpacity: 0,
@@ -244,7 +244,7 @@ describe('buildPistes', () => {
             { lon: 9.84, lat: 47.33 },
             { lon: 9.93, lat: 47.33 },
         ]);
-        const { surfaces } = buildPistes([westToEast], model, { ...DEFAULT_RENDERING_STYLE.pistes, estimatedWidth: 20, areaOpacity: 0.2 });
+        const { surfaces } = buildPistes([westToEast], model, { ...DEFAULT_RENDERING_STYLE.runs, estimatedWidth: 20, areaOpacity: 0.2 });
         const band = surfaces[0]!;
         const xs = band.positions.filter((_, i) => i % 3 === 0);
         const length = Math.max(...xs) - Math.min(...xs);
@@ -252,7 +252,7 @@ describe('buildPistes', () => {
 
         expect(band.opacity).toBe(1);
         expect(Array.from(band.colors.slice(0, 3))).toEqual(
-            channelsOf(onWhite(DEFAULT_RENDERING_STYLE.pistes.colors.difficulty.intermediate!, 0.2))
+            channelsOf(onWhite(DEFAULT_RENDERING_STYLE.runs.colors.difficulty.intermediate!, 0.2))
         );
         expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(20, 3);
         expect(projectedArea(band)).toBeCloseTo(length * 20, -2);
@@ -267,7 +267,7 @@ describe('buildPistes', () => {
             { lon: 9.86, lat: 47.29 },
         ]);
         for (const terrain of [model, lowPoly]) {
-            const [band] = buildPistes([curvy], terrain, { ...DEFAULT_RENDERING_STYLE.pistes, offset: 1, estimatedWidth: 200 }).surfaces;
+            const [band] = buildPistes([curvy], terrain, { ...DEFAULT_RENDERING_STYLE.runs, offset: 1, estimatedWidth: 200 }).surfaces;
             const { positions, indices } = band!;
             expect(indices.length).toBeGreaterThan(0);
             for (let t = 0; t < indices.length; t += 3) {
@@ -284,7 +284,7 @@ describe('buildPistes', () => {
             { lon: 9.91, lat: 47.33 },
             { lon: 9.86, lat: 47.29 },
         ]);
-        const [band] = buildPistes([loop], model, { ...DEFAULT_RENDERING_STYLE.pistes, estimatedWidth: 50, outlineOpacity: 0.5 }).surfaces;
+        const [band] = buildPistes([loop], model, { ...DEFAULT_RENDERING_STYLE.runs, estimatedWidth: 50, outlineOpacity: 0.5 }).surfaces;
 
         // the inside of the loop (half the square) stays free
         expect(projectedArea(band!)).toBeGreaterThan(0);
@@ -297,7 +297,7 @@ describe('buildPistes', () => {
         const black = crossing('advanced', { lon: 9.84, lat: 47.33 }, { lon: 9.93, lat: 47.33 });
         const red = crossing('intermediate', { lon: 9.885, lat: 47.28 }, { lon: 9.885, lat: 47.35 });
         const blue = crossing('easy', { lon: 9.86, lat: 47.3 }, { lon: 9.91, lat: 47.34 });
-        const style = { ...DEFAULT_RENDERING_STYLE.pistes, areaOpacity: 0.5 };
+        const style = { ...DEFAULT_RENDERING_STYLE.runs, areaOpacity: 0.5 };
         const [band] = buildPistes([black, red, blue], model, style).surfaces;
         const { difficulty } = style.colors;
         const colorOfTriangle = (t: number): number[] =>
@@ -311,7 +311,7 @@ describe('buildPistes', () => {
     });
 
     it('leaves out the border between runs of the same colour, so they read as one run', () => {
-        const style = { ...DEFAULT_RENDERING_STYLE.pistes, outlineOpacity: 0.5 };
+        const style = { ...DEFAULT_RENDERING_STYLE.runs, outlineOpacity: 0.5 };
         // two easy areas sharing the edge at lon 9.88, and an overlapping band of the same colour
         const left = area([square(9.86, 47.29, 9.88, 47.31)]);
         const right = area([square(9.88, 47.29, 9.9, 47.31)]);
@@ -330,7 +330,7 @@ describe('buildPistes', () => {
     });
 
     it('leaves out the outline of a band inside a band of the same colour', () => {
-        const style = { ...DEFAULT_RENDERING_STYLE.pistes, outlineOpacity: 0.5, estimatedWidth: 400 };
+        const style = { ...DEFAULT_RENDERING_STYLE.runs, outlineOpacity: 0.5, estimatedWidth: 400 };
         const long = lineRun([
             { lon: 9.86, lat: 47.3 },
             { lon: 9.91, lat: 47.3 },
@@ -358,7 +358,7 @@ describe('buildPistes', () => {
             { lon: 11.1, lat: 48.1 },
         ]);
         const { surfaces } = buildPistes([outside, area([square(11, 48, 11.1, 48.1)])], model, {
-            ...DEFAULT_RENDERING_STYLE.pistes,
+            ...DEFAULT_RENDERING_STYLE.runs,
             outlineOpacity: 0.5,
         });
 

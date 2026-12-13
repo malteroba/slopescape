@@ -144,8 +144,9 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   `fromM`, `rockAboveDegrees`, `ridgeRockDegrees`, interpolated linearly between the entries by the true
   elevation of the sample or the triangle's mean, the first entry below and the last above), so rock can
   show earlier higher up, where wind and sun keep slopes and crests barer. Areas are filled
-  per feature even-odd in the order grassland, scrub, forest, scree, rock, glacier, water;
-  waterways are round strokes in the water colour (`waterwayWidths` m, at least 1.5 px).
+  per feature even-odd in the order grassland, scrub, forest, scree, rock, glacier. Water areas and
+  waterways are not drawn into the texture; the water layer drapes them as surfaces (see Map Layers,
+  [ADR-0025](adr/0025-water-as-draped-surfaces.md)).
   Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
   erased (paint colour `'ground'`, `destination-out`), clipped to each forest polygon they overlap, so the
   ground (snow tint, rock; on the low-poly surface the facet colours below the transparent texture) shows
@@ -267,7 +268,7 @@ union (the parts of every polygon not inside another one). Bands are outlined li
   area or band of that colour or on its border (within 0.5 m, e.g. the shared edge of neighbouring areas).
   Runs of different colours keep their borders.
 - Drawing order: bands first, areas on top (areas are mapped, bands only estimated). Each surface carries
-  its outline (`PisteSurface.outline`), drawn right after it, so an area also covers the outlines of the
+  its outline (`DrapedSurface.outline`), drawn right after it, so an area also covers the outlines of the
   bands below it.
 - Overlapping runs of one surface: the easier run shows (blue > red > black; `difficultyRank` by OSM
   `piste:difficulty`, unknown last), since runs are added easiest first and the stencil keeps the first
@@ -276,7 +277,7 @@ union (the parts of every polygon not inside another one). Bands are outlined li
 - Opacities are applied against white (`onWhite`): areas, bands, outlines and centre lines are drawn
   opaque in their colour blended with white, so runs look the same on snow, rock or forest – as if on
   white ground – and the ground below never shows through (e.g. rock under a run).
-- Surfaces are indexed meshes (`PisteSurface.indices`): points of the cut pieces at the same place
+- Surfaces are indexed meshes (`DrapedSurface.indices`, `DrapedSurfaceBuilder` in `draped-surface.ts`): points of the cut pieces at the same place
   (within 1 mm) and with the same colour are stored once. Mapped areas are narrow (≈ one terrain
   cell on average) and finely noded, so nearly every cell they touch is cut into many pieces;
   sharing keeps ≈ 20 % of the corners (bands ≈ 35 %): Damüls-Mellau-Faschina 0.11 M instead of
@@ -307,7 +308,7 @@ interface MapLayer {
     load(data: RegionData): Promise<LoadedLayer> | undefined;
 }
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
-interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solids: SolidMesh[] }
+interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[] }
 ```
 
 - `RegionLoader` creates one `RegionData` per selection and starts all layers with it, together
@@ -323,11 +324,12 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solid
 - The renderer knows only the three primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface) and `solids` (opaque `MeshLambertMaterial`, vertex colours,
   flat shading; no vertex normals, the shader takes each triangle's normal). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `BuildingLayer` (`buildings`),
+- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `WaterLayer` (`water`), `BuildingLayer` (`buildings`),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
-  (`avalanche-barriers`) and `RunLayer` (`runs`). The worker builds one layer at a time in this
-  order: lifts take milliseconds and show right after the terrain, runs take longest (≈ 1.5 s for
-  Damüls-Mellau) and come last, so the other layers do not wait for them. Data is shared through
+  (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). The worker builds one layer at a time
+  in this order: lifts take milliseconds and show right after the terrain; lakes and rivers have a large visual
+  effect and follow; the many small streams (≈ 0.15 s for Obertauern) and the runs (≈ 1.5 s for Damüls-Mellau) come
+  last, so the other layers do not wait for them. Data is shared through
   `RegionData`: land cover, ski features and buildings are fetched once per selection although
   the texture and several layers use them; the HTTP adapters do not cache.
 - **Solids must be closed meshes.** They are rendered single-sided (`FrontSide`) with flat
@@ -343,6 +345,27 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solid
 route; frontend – a repository adapter (added to `RegionDataSources` and `RegionData`), a domain
 builder returning `LayerGeometry` parts with a `LayerBuild` kind in `buildLayerGeometry`, a style
 section in `rendering-style.json` and a `MapLayer` registered in `main.ts`.
+
+## Water
+
+Two layers (ADR-0025): the `WaterLayer` (water areas and rivers: few features with a large visual effect, built
+early) and the `StreamLayer` (streams: many small features with little visual weight, built late).
+
+`buildWater(features, model, paint)` returns one opaque `DrapedSurface` for the `WaterLayer` (style `water`: lakes
+in `lakeColor`, an icy blue as lakes freeze in winter, rivers in `riverColor` as bands of `riverWidth` m). Water
+areas get their
+real shape (rings grouped into polygons with holes, `groupRings`); river lines are first simplified to half their
+width (`simplifyPolyline`) and then widened to bands (`bandShape`). Like the run surfaces they are triangulated and
+cut along the terrain triangles (`addDrapedPolygon` in `draped-surface.ts`, shared with the runs), so they lie
+exactly on the grid or the low-poly facets and stay sharp at any zoom. Each layer lies at its own `offset` above the
+terrain, below the runs' `offset`, so runs crossing water lie above it. The water also shows over the map-tile
+modes.
+
+`buildStreamLines(features, model, style)` draws the streams as lines of constant screen width (style `streams`:
+`color`, `width` CSS px, `opacity` so they do not stand out, `offset` m), hidden while the camera is farther than
+`maxViewDistance` m from its target (zoomed out to an overview, `FeatureLayer.maxViewDistance`), sampled at the terrain spacing like the
+run centre lines: no band polygons and no cutting along the terrain, so the layer takes a few milliseconds instead
+of ≈ 150 ms for Obertauern.
 
 ## Buildings (M4)
 
@@ -368,7 +391,7 @@ triangles with sRGB colours by category):
 - Forest polygons (land cover kind `forest`) are rasterised to a mask grid (`forest.cellSize`,
   at most 1024 points per side, coarser for large regions) and blurred with a [1,2,1] kernel.
 - Clearings (`forestAisles`, shared with the land-cover texture) set the mask to 0: lifts
-  (`liftClearingWidth`), runs (`pistes.estimatedWidth`, real areas filled; not ski tours/hikes)
+  (`liftClearingWidth`), runs (`runs.estimatedWidth`, real areas filled; not ski tours/hikes)
   and buildings (footprint + `buildingClearing`). Bands (lifts, runs without area, building
   rings) are at least 1.2 cells wide in the mask; a band narrower than a cell can miss every grid
   point and vanish or break up (at 20 m cells a lift aisle is ≥ 24 m wide; the texture keeps the
@@ -468,20 +491,22 @@ they shape the view from afar.
 ## Rendering Style
 
 Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
-`DEFAULT_RENDERING_STYLE`), sections `terrain` (`verticalExaggeration`, `slopeColors` as
+`DEFAULT_RENDERING_STYLE`, shipped as `public/rendering-style.json`). There is one section per map layer, in layer
+order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
-true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `pistes` (`areaOpacity` for areas and bands,
+true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `runs` (`areaOpacity` for areas and bands,
 `outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
-`cableSpacing` m, `surfaceOffset` m) and `buildings` (`levelHeight` m, `liftStation.length` /
+`cableSpacing` m, `surfaceOffset` m) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
+`streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock
 of the unmapped ground (mapped rock areas use `colors.rock`),
 `rockThresholds` = list of `{ fromM, rockAboveDegrees, ridgeRockDegrees }`: rock on steeper unmapped ground and sharper crests by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
-`scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`)
+`scree`, `glacier`, `metresPerPixel`)
 and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
 `buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and

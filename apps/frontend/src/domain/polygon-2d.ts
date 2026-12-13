@@ -175,3 +175,31 @@ function covers(r: Region, p: Point2, borderTolerance: number): boolean {
         })
     );
 }
+
+/**
+ * Douglas–Peucker: keeps the end points and every point needed so that no dropped point lies farther than
+ * `toleranceM` from the simplified line.
+ */
+export function simplifyPolyline(points: readonly Point2[], toleranceM: number): Point2[] {
+    if (points.length <= 2 || toleranceM <= 0) return points.slice();
+    const keep = new Uint8Array(points.length);
+    keep[0] = 1;
+    keep[points.length - 1] = 1;
+    const stack: [number, number][] = [[0, points.length - 1]];
+    while (stack.length > 0) {
+        const [first, last] = stack.pop()!;
+        let farthest = -1;
+        let farthestDistance = toleranceM;
+        for (let i = first + 1; i < last; i++) {
+            const distance = distanceToSegment(points[i]!, points[first]!, points[last]!);
+            if (distance > farthestDistance) {
+                farthest = i;
+                farthestDistance = distance;
+            }
+        }
+        if (farthest < 0) continue;
+        keep[farthest] = 1;
+        stack.push([first, farthest], [farthest, last]);
+    }
+    return points.filter((_, i) => keep[i] === 1);
+}

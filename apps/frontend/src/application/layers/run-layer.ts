@@ -13,7 +13,7 @@ export class RunLayer implements MapLayer {
     readonly loadingSubject = 'runs';
 
     constructor(
-        private readonly style: Pick<RenderingStyle, 'pistes'> = DEFAULT_RENDERING_STYLE,
+        private readonly style: Pick<RenderingStyle, 'runs'> = DEFAULT_RENDERING_STYLE,
         private readonly shownRuns: () => ReadonlySet<RunCategory> = () => new Set(DEFAULT_RUN_CATEGORIES)
     ) {}
 
@@ -25,7 +25,7 @@ export class RunLayer implements MapLayer {
                 build: {
                     kind: 'runs',
                     features: features.filter((feature) => feature.kind === 'run'),
-                    style: { pistes: this.style.pistes },
+                    style: { runs: this.style.runs },
                 },
             };
         });

@@ -1,6 +1,6 @@
+import type { DrapedSurface } from './draped-surface';
 import type { FeatureLayer } from './feature-layers';
 import type { Vec3 } from './geo';
-import type { PisteSurface } from './piste-surfaces';
 
 /** Opaque, flat-shaded triangles, e.g. building blocks. */
 export interface SolidMesh {
@@ -30,7 +30,7 @@ export interface LayerGeometry {
     /** Lines of constant screen width, drawn in this order. */
     lines: FeatureLayer[];
     /** Semi-transparent surfaces lying on the terrain, drawn in this order. */
-    surfaces: PisteSurface[];
+    surfaces: DrapedSurface[];
     solids: SolidMesh[];
     /** Opaque small objects, shown only near the camera. */
     smallObjects: SolidTile[];

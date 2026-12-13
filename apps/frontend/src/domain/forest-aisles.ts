@@ -13,7 +13,7 @@ export interface ForestClearings {
     buildings: readonly Building[];
 }
 
-export type ForestAisleStyle = Pick<RenderingStyle, 'forest' | 'pistes' | 'buildings'>;
+export type ForestAisleStyle = Pick<RenderingStyle, 'forest' | 'runs' | 'buildings'>;
 
 /** Open ground cut into forests, in local metres: filled areas (even-odd) and bands of `halfWidthM` along lines. */
 export type ForestAisle = { type: 'area'; rings: Point2[][] } | { type: 'band'; line: Point2[]; halfWidthM: number; closed: boolean };
@@ -35,7 +35,7 @@ export function forestAisles(clearings: ForestClearings, projection: LocalProjec
             for (const line of lines) aisles.push({ type: 'band', line, halfWidthM: style.forest.liftClearingWidth / 2, closed: false });
         } else if (feature.uses.length === 0 || feature.uses.some((use) => !NO_AISLE_USES.has(use))) {
             if (feature.isArea) aisles.push({ type: 'area', rings: lines });
-            else for (const line of lines) aisles.push({ type: 'band', line, halfWidthM: style.pistes.estimatedWidth / 2, closed: false });
+            else for (const line of lines) aisles.push({ type: 'band', line, halfWidthM: style.runs.estimatedWidth / 2, closed: false });
         }
     }
     for (const building of clearings.buildings) {

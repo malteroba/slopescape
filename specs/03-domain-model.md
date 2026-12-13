@@ -127,7 +127,11 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 #### Plane geometry and runs
 - `polygon-2d.ts`: shared plane-polygon helpers in local x/z metres – `Region` (outer ring, holes,
   bounding box), area, point in ring/region, segment crossing and distance, `outsideRegions` (the parts of a
-  polyline outside given regions, with a border tolerance). Used by pistes, bands, masks and boulders.
+  polyline outside given regions, with a border tolerance), `simplifyPolyline` (Douglas–Peucker). Used by pistes,
+  bands, water, masks and boulders.
+- `draped-surface.ts`: `DrapedSurface` and `DrapedSurfaceBuilder`, `addDrapedPolygon` (triangulate a polygon and cut
+  it along the terrain triangles), `groupRings`; shared by the runs and the water (ADR-0025).
+- `water-surfaces.ts`: `buildWater` – water areas and waterway bands as one draped surface.
 - `band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
   (see 06-rendering, Pistes).
 - `run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).

@@ -230,6 +230,13 @@ Afterwards (2026-12-13, [ADR-0024](adr/0024-ground-as-facet-colours.md)): the gr
 mesh and the land cover is a transparent texture over it; Ski Arlberg rasterises the texture in 309 ms instead of
 909 ms (desktop); mapped rock is drawn darker than the ground's rock (`landCover.groundRock`). Checked in the
 browser by the maintainer.
+Afterwards (2026-12-13, [ADR-0025](adr/0025-water-as-draped-surfaces.md)): water left the texture; lakes and
+rivers (`WaterLayer`, early) and streams (`StreamLayer`, late) are draped surfaces like the runs, sharp at any zoom;
+waterway lines are simplified to half their width (Obertauern: water 87 ms, streams 153 ms instead of 383 ms
+together). The rendering style has one section per map layer (`water`, `streams`, `runs` instead of `pistes`);
+lakes are an icy blue. Checked in the browser by the maintainer (glacier ski areas included).
+Streams then became thin, semi-transparent lines of constant screen width, hidden when zoomed out beyond
+`streams.maxViewDistance` (153 ms as bands → a few milliseconds).
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.

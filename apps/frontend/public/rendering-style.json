@@ -16,7 +16,119 @@
       "45": "#5a1a7a"
     }
   },
-  "pistes": {
+  "landCover": {
+    "background": "#f4f6f8",
+    "valley": "#e2e1dc",
+    "groundRock": "#9c9a94",
+    "rockThresholds": [
+      { "fromM": 1800, "rockAboveDegrees": 50, "ridgeRockDegrees": 50 },
+      { "fromM": 2000, "rockAboveDegrees": 35, "ridgeRockDegrees": 35 },
+      { "fromM": 2200, "rockAboveDegrees": 0, "ridgeRockDegrees": 0 }
+    ],
+    "metresPerPixel": 2,
+    "colors": {
+      "grassland": "#eaeee8",
+      "scrub": "#c8d4bf",
+      "forest": "#3f6b4a",
+      "scree": "#c9c6bf",
+      "rock": "#85837d",
+      "glacier": "#dceaf3"
+    }
+  },
+  "lifts": {
+    "color": "#2b2b2b",
+    "lineWidth": 1.5,
+    "cableHeight": 12,
+    "cableClearance": 6,
+    "pylonMinHeight": 8,
+    "pylonMaxHeight": 35,
+    "pylonWidth": 1.2,
+    "cableSpacing": 5,
+    "surfaceOffset": 2
+  },
+  "water": {
+    "lakeColor": "#d8e9ec",
+    "riverColor": "#5f9fd6",
+    "riverWidth": 12,
+    "offset": 0.5
+  },
+  "buildings": {
+    "levelHeight": 4,
+    "liftStation": {
+      "length": 20,
+      "width": 10,
+      "height": 8
+    },
+    "colors": {
+      "lift-station": "#5b6770",
+      "hut": "#a0522d",
+      "accommodation": "#c8a165",
+      "religious": "#e8e0c8",
+      "residential": "#d9cbb5",
+      "outbuilding": "#8f8a80",
+      "other": "#b5b0a8"
+    },
+    "defaultHeights": {
+      "lift-station": 12,
+      "hut": 7,
+      "accommodation": 12,
+      "religious": 16,
+      "residential": 12,
+      "outbuilding": 6,
+      "other": 12
+    }
+  },
+  "forest": {
+    "cellSize": 20,
+    "canopyHeight": 18,
+    "heightVariation": 0.25,
+    "liftClearingWidth": 16,
+    "buildingClearing": 5,
+    "minPatchAreaM2": 500,
+    "colors": {
+      "canopy": "#3f6b4a"
+    }
+  },
+  "rocks": {
+    "rockSpacing": 18,
+    "screeSpacing": 9,
+    "rockSize": 10,
+    "screeSize": 5,
+    "sizeVariation": 0.5,
+    "maxBoulders": 20000,
+    "color": "#8c8780"
+  },
+  "cliffs": {
+    "width": 10,
+    "height": 3,
+    "heightVariation": 0.9,
+    "shadeVariation": 0,
+    "color": "#7a756e"
+  },
+  "trees": {
+    "needleleavedHeight": 16,
+    "broadleavedHeight": 12,
+    "heightVariation": 0.2,
+    "rowSpacing": 8,
+    "colors": {
+      "needleleaved": "#3f6b4a",
+      "broadleaved": "#6a8f4e",
+      "trunk": "#6b5240"
+    }
+  },
+  "avalancheBarriers": {
+    "height": 3.5,
+    "thickness": 0.4,
+    "color": "#5b5f66"
+  },
+  "streams": {
+    "color": "#5f9fd6",
+    "width": 2,
+    "opacity": 0.2,
+    "maxViewDistance": 3000,
+    "offset": 0.5
+  },
+  "runs": {
     "areaOpacity": 0.2,
     "outlineOpacity": 0.4,
     "outlineWidth": 2,
@@ -44,110 +156,6 @@
       },
       "unknown": "#1f6fd1"
     }
-  },
-  "lifts": {
-    "color": "#2b2b2b",
-    "lineWidth": 1.5,
-    "cableHeight": 12,
-    "cableClearance": 6,
-    "pylonMinHeight": 8,
-    "pylonMaxHeight": 35,
-    "pylonWidth": 1.2,
-    "cableSpacing": 5,
-    "surfaceOffset": 2
-  },
-  "buildings": {
-    "levelHeight": 3,
-    "liftStation": {
-      "length": 20,
-      "width": 10,
-      "height": 8
-    },
-    "colors": {
-      "lift-station": "#5b6770",
-      "hut": "#a0522d",
-      "accommodation": "#c8a165",
-      "religious": "#e8e0c8",
-      "residential": "#d9cbb5",
-      "outbuilding": "#8f8a80",
-      "other": "#b5b0a8"
-    },
-    "defaultHeights": {
-      "lift-station": 8,
-      "hut": 7,
-      "accommodation": 12,
-      "religious": 12,
-      "residential": 8,
-      "outbuilding": 5,
-      "other": 6
-    }
-  },
-  "landCover": {
-    "background": "#f4f6f8",
-    "valley": "#e2e1dc",
-    "groundRock": "#9c9a94",
-    "rockThresholds": [
-      { "fromM": 1800, "rockAboveDegrees": 50, "ridgeRockDegrees": 50 },
-      { "fromM": 2000, "rockAboveDegrees": 35, "ridgeRockDegrees": 35 },
-      { "fromM": 2200, "rockAboveDegrees": 0, "ridgeRockDegrees": 0 }
-    ],
-    "metresPerPixel": 2,
-    "colors": {
-      "grassland": "#eaeee8",
-      "scrub": "#c8d4bf",
-      "forest": "#3f6b4a",
-      "scree": "#c9c6bf",
-      "rock": "#85837d",
-      "glacier": "#dceaf3",
-      "water": "#5f9fd6"
-    },
-    "waterwayWidths": {
-      "river": 12,
-      "stream": 3
-    }
-  },
-  "forest": {
-    "cellSize": 20,
-    "canopyHeight": 18,
-    "heightVariation": 0.25,
-    "liftClearingWidth": 16,
-    "buildingClearing": 5,
-    "minPatchAreaM2": 500,
-    "colors": {
-      "canopy": "#3f6b4a"
-    }
-  },
-  "trees": {
-    "needleleavedHeight": 16,
-    "broadleavedHeight": 12,
-    "heightVariation": 0.2,
-    "rowSpacing": 8,
-    "colors": {
-      "needleleaved": "#3f6b4a",
-      "broadleaved": "#6a8f4e",
-      "trunk": "#6b5240"
-    }
-  },
-  "avalancheBarriers": {
-    "height": 3.5,
-    "thickness": 0.4,
-    "color": "#5b5f66"
-  },
-  "rocks": {
-    "rockSpacing": 18,
-    "screeSpacing": 9,
-    "rockSize": 10,
-    "screeSize": 5,
-    "sizeVariation": 0.5,
-    "maxBoulders": 20000,
-    "color": "#8c8780"
-  },
-  "cliffs": {
-    "width": 10,
-    "height": 3,
-    "heightVariation": 0.9,
-    "shadeVariation": 0,
-    "color": "#7a756e"
   },
   "smallObjects": {
     "tileSize": 500,

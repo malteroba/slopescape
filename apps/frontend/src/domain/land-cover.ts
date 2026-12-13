@@ -8,6 +8,10 @@ import type { HexColor } from './rendering-style';
 export const LAND_COVER_AREA_KINDS = ['forest', 'scrub', 'grassland', 'rock', 'scree', 'glacier', 'water'] as const;
 export type LandCoverAreaKind = (typeof LAND_COVER_AREA_KINDS)[number];
 
+/** Area kinds drawn into the land-cover texture; water is drawn by the water layer (ADR-0025). */
+export const LAND_COVER_COLOR_KINDS = ['forest', 'scrub', 'grassland', 'rock', 'scree', 'glacier'] as const;
+export type LandCoverColorKind = (typeof LAND_COVER_COLOR_KINDS)[number];
+
 export const WATERWAY_KINDS = ['river', 'stream'] as const;
 export type WaterwayKind = (typeof WATERWAY_KINDS)[number];
 
@@ -43,15 +47,16 @@ export interface LandCoverStyle {
      * linearly in between, the first and last entry hold below and above (see `rockThresholdsAt`).
      */
     rockThresholds: readonly RockThreshold[];
-    colors: Record<LandCoverAreaKind, HexColor>;
-    /** Drawn width of waterways in metres; they use the water colour. */
-    waterwayWidths: Record<WaterwayKind, number>;
+    colors: Record<LandCoverColorKind, HexColor>;
     /** Target resolution of the land-cover texture; coarser if the region exceeds the maximum texture size. */
     metresPerPixel: number;
 }
 
-/** Areas drawn later cover earlier ones, e.g. rock inside a forest polygon; forest aisles are drawn right after forests. */
-const DRAW_ORDER: readonly LandCoverAreaKind[] = ['grassland', 'scrub', 'forest', 'scree', 'rock', 'glacier', 'water'];
+/**
+ * Areas drawn later cover earlier ones, e.g. rock inside a forest polygon; forest aisles are drawn right after forests.
+ * Water is not part of the texture: lakes, rivers and streams are surfaces of the water layer (`buildWater`).
+ */
+const DRAW_ORDER: readonly LandCoverColorKind[] = ['grassland', 'scrub', 'forest', 'scree', 'rock', 'glacier'];
 const MIN_STROKE_PX = 1.5;
 
 /** A fill (rings flat `[x0, y0, x1, y1, …]`, even-odd) or a stroke with round caps and joins, in pixels. */
@@ -135,18 +140,6 @@ export function landCoverDrawing(
             const box = pixelBox(rings, 0);
             const inside = aislePaints.filter((aisle) => overlaps(aisle.box, box)).map((aisle) => aisle.paint);
             if (inside.length > 0) shapes.push({ type: 'clip', rings, shapes: inside });
-        }
-    }
-    for (const kind of WATERWAY_KINDS) {
-        for (const feature of landCover.features) {
-            if (feature.type !== 'line' || feature.kind !== kind) continue;
-            shapes.push({
-                type: 'stroke',
-                color: style.colors.water,
-                width: strokeWidth(style.waterwayWidths[kind]),
-                points: toPixels(feature.line),
-                closed: false,
-            });
         }
     }
     return { width, height, background: style.background, shapes };

@@ -28,7 +28,9 @@ import { ForestLayer } from '@/application/layers/forest-layer';
 import { LiftLayer } from '@/application/layers/lift-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
 import { RunLayer } from '@/application/layers/run-layer';
+import { StreamLayer } from '@/application/layers/stream-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
+import { WaterLayer } from '@/application/layers/water-layer';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import { RegionLoader } from '@/application/services/region-loader';
@@ -133,11 +135,13 @@ const loader = new RegionLoader(
         // runs last, so the other layers need not wait for them
         layers: [
             new LiftLayer(style),
+            new WaterLayer(style),
             new BuildingLayer(style),
             new ForestLayer(style),
             new RockLayer(style),
             new TreeLayer(style),
             new AvalancheBarrierLayer(style),
+            new StreamLayer(style),
             runLayer,
         ],
     },

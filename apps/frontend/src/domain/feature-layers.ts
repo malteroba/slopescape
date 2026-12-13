@@ -18,6 +18,8 @@ export interface FeatureLayer {
     positions: Float32Array;
     /** sRGB colour of every point, rgb in 0–1. */
     colors: Float32Array;
+    /** Hidden while the camera is farther than this from its target (metres), e.g. zoomed out to an overview. */
+    maxViewDistance?: number;
 }
 
 /** Draped lines are sampled several times per grid cell so they follow the surface. */

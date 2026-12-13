@@ -162,7 +162,7 @@ describe('buildForest', () => {
         const withRun = coveredArea(buildForest([forest], { skiFeatures: [run], buildings: [] }, model, style));
 
         expect(withLift).toBeLessThan(uncut - 0.5 * 445 * style.forest.liftClearingWidth);
-        expect(withRun).toBeLessThan(uncut - 0.5 * 445 * style.pistes.estimatedWidth);
+        expect(withRun).toBeLessThan(uncut - 0.5 * 445 * style.runs.estimatedWidth);
     });
 
     it('lets ski tours pass through the forest', () => {

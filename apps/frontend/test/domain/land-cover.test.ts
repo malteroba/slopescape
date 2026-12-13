@@ -50,27 +50,24 @@ describe('landCoverDrawing', () => {
         expect(y1).toBeCloseTo(drawing.height);
     });
 
-    it('strokes waterways in the water colour with a minimum width', () => {
-        const line = [
-            { lon: 10, lat: 47.005 },
-            { lon: 10.01, lat: 47.005 },
-        ];
+    it('leaves water areas and waterways to the water layer', () => {
         const landCover: LandCover = {
             attribution: '',
             features: [
-                { id: 's', type: 'line', kind: 'stream', line },
-                { id: 'r', type: 'line', kind: 'river', line },
+                { id: 'w', type: 'area', kind: 'water', rings: [square(10, 47, 0.005)] },
+                {
+                    id: 's',
+                    type: 'line',
+                    kind: 'stream',
+                    line: [
+                        { lon: 10, lat: 47.005 },
+                        { lon: 10.01, lat: 47.005 },
+                    ],
+                },
             ],
         };
 
-        const drawing = landCoverDrawing(landCover, bbox, { ...style, waterwayWidths: { river: 12, stream: 1 } }, 4096);
-
-        const strokes = drawing.shapes.flatMap((shape) => (shape.type === 'stroke' ? [shape] : []));
-        expect(strokes.map((stroke) => [stroke.color, stroke.width])).toEqual([
-            [style.colors.water, 6],
-            [style.colors.water, 1.5],
-        ]);
-        expect(strokes[0]!.points[1]).toBeCloseTo(drawing.height / 2);
+        expect(landCoverDrawing(landCover, bbox, style, 4096).shapes).toEqual([]);
     });
 
     describe('forest aisles', () => {

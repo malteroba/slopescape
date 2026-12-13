@@ -27,11 +27,11 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
 import { depthRange } from '@/domain/depth-range';
+import type { DrapedSurface } from '@/domain/draped-surface';
 import type { FeatureLayer } from '@/domain/feature-layers';
 import type { Vec3 } from '@/domain/geo';
 import { type GroundShift, type PanSample, glide, grabPanShift, isGlideOver, releaseVelocity } from '@/domain/grab-pan';
 import type { LayerGeometry, SolidMesh, SolidTile } from '@/domain/layer-geometry';
-import type { PisteSurface } from '@/domain/piste-surfaces';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { isTileInRange } from '@/domain/small-objects';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
@@ -86,6 +86,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly viewListeners: ((view: ViewState) => void)[] = [];
     /** Meshes of small-object tiles, shown only near the camera (NFR-PERF-005). */
     private readonly smallObjectTiles = new WeakMap<Object3D, SolidTile>();
+    /** Lines hidden while the camera is farther than this from its target (`FeatureLayer.maxViewDistance`). */
+    private readonly maxViewDistances = new WeakMap<Object3D, number>();
     /** The terrain point held under the pointer while panning, with the reach and the shifts so far. */
     private grab: { point: Vec3; reachM: number; samples: PanSample[] } | undefined;
     /** Velocity of the glide after a pan, until it has slowed down. */
@@ -297,7 +299,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
      * Transparent triangles on the terrain. Every pixel is blended at most once per surface (own stencil value),
      * so overlapping runs keep their opacity.
      */
-    private surfaceMesh(surface: PisteSurface): Mesh<BufferGeometry, MeshLambertMaterial> {
+    private surfaceMesh(surface: DrapedSurface): Mesh<BufferGeometry, MeshLambertMaterial> {
         const ref = this.nextStencilRef();
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new BufferAttribute(surface.positions, 3));
@@ -347,6 +349,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         material.resolution.set(this.container.clientWidth, this.container.clientHeight);
         const line = new LineSegments2(geometry, material);
         line.renderOrder = ref;
+        if (layer.maxViewDistance !== undefined) this.maxViewDistances.set(line, layer.maxViewDistance);
         return line;
     }
 
@@ -430,13 +433,19 @@ export class ThreeSceneRenderer implements SceneRenderer {
         target.set(next.target.x, next.target.y, next.target.z);
     }
 
-    /** Hides small-object tiles farther from the camera than their `maxDistance`. */
+    /**
+     * Hides small-object tiles farther from the camera than their `maxDistance`, and lines with a `maxViewDistance`
+     * while the camera is farther than that from its target.
+     */
     private showNearSmallObjects(): void {
         const { x, y, z } = this.camera.position;
+        const viewDistance = this.camera.position.distanceTo(this.controls.target);
         for (const objects of this.layers.values()) {
             for (const object of objects) {
                 const tile = this.smallObjectTiles.get(object);
                 if (tile) object.visible = isTileInRange(tile, { x, y, z });
+                const maxViewDistance = this.maxViewDistances.get(object);
+                if (maxViewDistance !== undefined) object.visible = viewDistance <= maxViewDistance;
             }
         }
     }

@@ -29,7 +29,7 @@ const EDGE_HEIGHT_FACTOR = 0.7;
 /** Edge walls reach this far below the ground so that they do not float on slopes. */
 const FOUNDATION_M = 1;
 const WALL_SHADE = 0.8;
-type ForestRenderingStyle = Pick<RenderingStyle, 'forest' | 'pistes' | 'buildings'>;
+type ForestRenderingStyle = Pick<RenderingStyle, 'forest' | 'runs' | 'buildings'>;
 
 /**
  * Forests as one low-poly solid (FR-FEAT-005): a closed canopy following the terrain, with walls down to the ground

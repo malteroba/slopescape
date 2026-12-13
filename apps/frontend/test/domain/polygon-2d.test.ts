@@ -10,6 +10,7 @@ import {
     ringArea,
     segmentCrossing,
     signedArea,
+    simplifyPolyline,
 } from '@/domain/polygon-2d';
 
 const square = (x0: number, z0: number, size: number): Point2[] => [
@@ -77,5 +78,22 @@ describe('polygon-2d', () => {
             ],
         ]);
         expect(outsideRegions(line, [])).toEqual([line]);
+    });
+});
+
+describe('simplifyPolyline', () => {
+    it('drops points within the tolerance and keeps the ends and the corners beyond it', () => {
+        const line = [
+            { x: 0, z: 0 },
+            { x: 5, z: 0.4 },
+            { x: 10, z: 0 },
+            { x: 15, z: 5 },
+            { x: 20, z: 2.7 },
+            { x: 25, z: 0 },
+        ];
+
+        expect(simplifyPolyline(line, 1)).toEqual([line[0], line[2], line[3], line[5]]);
+        expect(simplifyPolyline(line, 0)).toEqual(line);
+        expect(simplifyPolyline(line, 100)).toEqual([line[0], line[5]]);
     });
 });

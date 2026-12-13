@@ -11,13 +11,13 @@ describe('DEFAULT_RENDERING_STYLE', () => {
 describe('parseRenderingStyle', () => {
     it.each([
         [{ piste: {} }, 'Unknown key "piste"'],
-        [{ pistes: { areaOpacty: 0.3 } }, 'Unknown key "pistes.areaOpacty"'],
-        [{ pistes: { areaOpacity: 1.5 } }, 'pistes.areaOpacity must be a number between 0 and 1'],
-        [{ pistes: { outlineWidth: '2' } }, 'pistes.outlineWidth must be a number greater than 0'],
+        [{ runs: { areaOpacty: 0.3 } }, 'Unknown key "runs.areaOpacty"'],
+        [{ runs: { areaOpacity: 1.5 } }, 'runs.areaOpacity must be a number between 0 and 1'],
+        [{ runs: { outlineWidth: '2' } }, 'runs.outlineWidth must be a number greater than 0'],
         [{ lifts: { cableHeight: -1 } }, 'lifts.cableHeight must be a number ≥ 0'],
         [{ terrain: { verticalExaggeration: 0 } }, 'terrain.verticalExaggeration must be a number greater than 0'],
         [{ lifts: { color: 'red' } }, 'lifts.color must be a colour like "#1f6fd1"'],
-        [{ pistes: { colors: { uses: { sled: '#12345' } } } }, 'pistes.colors.uses.sled must be a colour'],
+        [{ runs: { colors: { uses: { sled: '#12345' } } } }, 'runs.colors.uses.sled must be a colour'],
         [{ terrain: { slopeColors: { '10': '#ffffff' } } }, 'terrain.slopeColors must have a class starting at "0"'],
         [{ terrain: { slopeColors: { '0': '#ffffff', 'steep': '#ff0000' } } }, 'terrain.slopeColors.steep: key must be an angle'],
         [{ terrain: { slopeColors: { '0': '#ffffff', '90': '#ff0000' } } }, 'terrain.slopeColors.90: key must be an angle'],
@@ -52,20 +52,26 @@ describe('parseRenderingStyle', () => {
         ],
         [{ landCover: { valley: 'grey' } }, 'landCover.valley must be a colour'],
         [{ landCover: { groundRock: 'grey' } }, 'landCover.groundRock must be a colour'],
+        [{ water: { lakeColor: 'ice' } }, 'water.lakeColor must be a colour'],
+        [{ water: { riverWidth: 0 } }, 'water.riverWidth must be a number greater than 0'],
+        [{ streams: { color: '#12345' } }, 'streams.color must be a colour'],
+        [{ streams: { offset: -1 } }, 'streams.offset must be a number ≥ 0'],
+        [{ streams: { opacity: 2 } }, 'streams.opacity must be a number between 0 and 1'],
+        [{ streams: { maxViewDistance: 0 } }, 'streams.maxViewDistance must be a number greater than 0'],
         [{ rocks: { sizeVariation: 1.5 } }, 'rocks.sizeVariation must be a number between 0 and 1'],
         [{ rocks: { maxBoulders: -1 } }, 'rocks.maxBoulders must be a number ≥ 0'],
         [{ rocks: { colors: { boulder: '#888888' } } }, 'Unknown key "rocks.colors"'],
         [{ cliffs: { heightVariation: 2 } }, 'cliffs.heightVariation must be a number between 0 and 1'],
         [{ smallObjects: { boulderDistancePerMetre: 0 } }, 'smallObjects.boulderDistancePerMetre must be a number greater than 0'],
-        [{ pistes: [] }, 'pistes must be an object'],
+        [{ runs: [] }, 'runs must be an object'],
         [null, 'rendering style must be an object'],
     ])('rejects %j', (json, message) => {
         expect(() => parseRenderingStyle(json)).toThrow(message);
     });
 
     it('accepts colours for difficulties without a default', () => {
-        expect(parseRenderingStyle({ pistes: { colors: { difficulty: { very_hard: '#000000' } } } })).toEqual({
-            pistes: { colors: { difficulty: { very_hard: 0 } } },
+        expect(parseRenderingStyle({ runs: { colors: { difficulty: { very_hard: '#000000' } } } })).toEqual({
+            runs: { colors: { difficulty: { very_hard: 0 } } },
         });
     });
 
@@ -92,11 +98,11 @@ describe('parseRenderingStyle', () => {
 describe('completeRenderingStyle', () => {
     it('names every missing key', () => {
         const { lifts, ...rest } = DEFAULT_RENDERING_STYLE;
-        const { unknown, ...colors } = rest.pistes.colors;
+        const { unknown, ...colors } = rest.runs.colors;
         expect(lifts).toBeDefined();
         expect(unknown).toBeDefined();
-        expect(() => completeRenderingStyle({ ...rest, pistes: { ...rest.pistes, colors } })).toThrow(
-            'missing pistes.colors.unknown, lifts.lineWidth, lifts.cableHeight, lifts.cableClearance, lifts.pylonMinHeight, lifts.pylonMaxHeight, lifts.pylonWidth, lifts.cableSpacing, lifts.surfaceOffset, lifts.color'
+        expect(() => completeRenderingStyle({ ...rest, runs: { ...rest.runs, colors } })).toThrow(
+            'missing runs.colors.unknown, lifts.lineWidth, lifts.cableHeight, lifts.cableClearance, lifts.pylonMinHeight, lifts.pylonMaxHeight, lifts.pylonWidth, lifts.cableSpacing, lifts.surfaceOffset, lifts.color'
         );
     });
 });
@@ -110,16 +116,16 @@ describe('resolveRenderingStyle', () => {
         const slopeColors = [{ minDegrees: 0, color: 0x000000 }];
         const style = resolveRenderingStyle({
             terrain: { verticalExaggeration: 1.5, slopeColors },
-            pistes: { outlineOpacity: 0.6, colors: { uses: { sled: 0x123456 }, unknown: 0xffffff } },
+            runs: { outlineOpacity: 0.6, colors: { uses: { sled: 0x123456 }, unknown: 0xffffff } },
         });
 
         expect(style.terrain.verticalExaggeration).toBe(1.5);
         expect(style.terrain.slopeColors).toEqual(slopeColors);
-        expect(style.pistes.outlineOpacity).toBe(0.6);
-        expect(style.pistes.areaOpacity).toBe(DEFAULT_RENDERING_STYLE.pistes.areaOpacity);
-        expect(style.pistes.colors.uses).toEqual({ ...DEFAULT_RENDERING_STYLE.pistes.colors.uses, sled: 0x123456 });
-        expect(style.pistes.colors.difficulty).toEqual(DEFAULT_RENDERING_STYLE.pistes.colors.difficulty);
-        expect(style.pistes.colors.unknown).toBe(0xffffff);
+        expect(style.runs.outlineOpacity).toBe(0.6);
+        expect(style.runs.areaOpacity).toBe(DEFAULT_RENDERING_STYLE.runs.areaOpacity);
+        expect(style.runs.colors.uses).toEqual({ ...DEFAULT_RENDERING_STYLE.runs.colors.uses, sled: 0x123456 });
+        expect(style.runs.colors.difficulty).toEqual(DEFAULT_RENDERING_STYLE.runs.colors.difficulty);
+        expect(style.runs.colors.unknown).toBe(0xffffff);
         expect(style.lifts).toEqual(DEFAULT_RENDERING_STYLE.lifts);
     });
 
