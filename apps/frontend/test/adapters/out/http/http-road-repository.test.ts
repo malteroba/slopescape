@@ -20,17 +20,46 @@ const layer: MapLayerDto<'roads'> = {
     ],
 };
 
+const paths: MapLayerDto<'paths'> = {
+    layer: 'paths',
+    attribution: '© OpenStreetMap contributors',
+    features: [
+        {
+            id: 'way/3',
+            pathClass: 'residential',
+            line: [
+                [9.84, 47.24],
+                [9.85, 47.24],
+            ],
+        },
+        {
+            id: 'way/4',
+            pathClass: 'track',
+            line: [
+                [9.86, 47.26],
+                [9.87, 47.26],
+            ],
+        },
+    ],
+};
+
+const fakeApi =
+    (urls: string[]): FetchFn =>
+    async (url) => {
+        urls.push(url);
+        return Response.json(url.includes('/layers/paths') ? paths : layer);
+    };
+
 describe('HttpRoadRepository', () => {
-    it('requests the roads in the bounding box and maps them to domain roads', async () => {
+    it('requests the main roads and the minor roads of the paths layer, without tracks and paths', async () => {
         const urls: string[] = [];
-        const fetchFn: FetchFn = async (url) => {
-            urls.push(url);
-            return Response.json(layer);
-        };
 
-        const result = await new HttpRoadRepository('http://api.test', fetchFn).load(bbox);
+        const result = await new HttpRoadRepository('http://api.test', fakeApi(urls)).load(bbox);
 
-        expect(urls).toEqual(['http://api.test/api/v1/layers/roads?bbox=9.8,47.2,9.9,47.3']);
+        expect(urls).toEqual([
+            'http://api.test/api/v1/layers/roads?bbox=9.8,47.2,9.9,47.3',
+            'http://api.test/api/v1/layers/paths?bbox=9.8,47.2,9.9,47.3',
+        ]);
         expect(result).toEqual({
             attribution: '© OpenStreetMap contributors',
             roads: [
@@ -40,6 +69,14 @@ describe('HttpRoadRepository', () => {
                     line: [
                         { lon: 9.82, lat: 47.22 },
                         { lon: 9.83, lat: 47.22 },
+                    ],
+                },
+                {
+                    id: 'way/3',
+                    roadClass: 'residential',
+                    line: [
+                        { lon: 9.84, lat: 47.24 },
+                        { lon: 9.85, lat: 47.24 },
                     ],
                 },
             ],

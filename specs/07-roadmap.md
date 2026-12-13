@@ -246,6 +246,9 @@ Main roads (FR-FEAT-014, 2026-12-13): `motorway` … `tertiary` without tunnels 
 width per class (`RoadLayer`, after the water; backend layer `roads`). Load time: terrain model 340 → 110 ms
 (written straight into the arrays) and land-cover ground 89 → 31 ms (crests only at the mesh samples), Obertauern
 in the desktop browser.
+Minor roads (2026-12-13): `residential`, `unclassified`, `service` from the `paths` layer join the main roads in
+`RoadLayer` as narrower bands (5 / 5 / 3.5 m); tracks and paths are not shown yet. Roads layer in Damüls-Mellau
+72–100 ms (before: 16 ms), less elsewhere; accepted by the maintainer for the visual gain.
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.

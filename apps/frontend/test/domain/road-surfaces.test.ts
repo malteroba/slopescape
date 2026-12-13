@@ -21,7 +21,7 @@ const model = buildTerrainModel(grid, new HypsometricPalette());
 const projection = new LocalProjection(model.origin);
 const style: RoadStyle = {
     color: 0x6f7378,
-    widths: { motorway: 20, trunk: 14, primary: 10, secondary: 8, tertiary: 6 },
+    widths: { motorway: 20, trunk: 14, primary: 10, secondary: 8, tertiary: 6, residential: 5, unclassified: 5, service: 3.5 },
     offset: 0.75,
 };
 const road = (roadClass: Road['roadClass']): Road => ({

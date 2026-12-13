@@ -189,8 +189,8 @@ The `roads` layer (FR-FEAT-014) selects ways with `highway=motorway`, `trunk`, `
 `secondary`, `tertiary` and their `*_link` ramps (counted as their class) and splits them at the bbox
 edges. Tunnels (`tunnel=*` except `no`, including avalanche galleries `tunnel=avalanche_protector`)
 and `covered=yes` are dropped, since they do not run on the surface; bridges are kept and lie on the
-terrain. Minor roads and tracks are not loaded: in ski areas they are mostly snowed over or runs in
-winter. Obertauern (2026): 39 pieces, all `primary` (the Radstädter Tauern pass road).
+terrain. Minor roads come from the `paths` layer (below); the frontend shows its `residential`,
+`unclassified` and `service` roads with the main roads. Obertauern (2026): 39 pieces, all `primary` (the Radstädter Tauern pass road).
 
 ### Peaks, places, points of interest, paths (backend implemented, M6)
 

@@ -59,7 +59,7 @@ describe('parseRenderingStyle', () => {
         [{ streams: { opacity: 2 } }, 'streams.opacity must be a number between 0 and 1'],
         [{ roads: { color: 'grey' } }, 'roads.color must be a colour like "#1f6fd1"'],
         [{ roads: { widths: { primary: 0 } } }, 'roads.widths.primary must be a number greater than 0'],
-        [{ roads: { widths: { residential: 5 } } }, 'Unknown key "roads.widths.residential"'],
+        [{ roads: { widths: { track: 3 } } }, 'Unknown key "roads.widths.track"'],
         [{ streams: { maxViewDistance: 0 } }, 'streams.maxViewDistance must be a number greater than 0'],
         [{ rocks: { sizeVariation: 1.5 } }, 'rocks.sizeVariation must be a number between 0 and 1'],
         [{ rocks: { maxBoulders: -1 } }, 'rocks.maxBoulders must be a number ≥ 0'],
