@@ -27,6 +27,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-SEARCH-007 | Ski-area IDs MUST be stable across catalog rebuilds (derived from OSM / Skimap.org source IDs). | M3 |
 | FR-SEARCH-008 | The catalog MUST be refreshed by an import job at most once per day; a failed import MUST keep the previous catalog. | M3 |
 | FR-SEARCH-009 | The frontend MUST remember the last shown ski area in the browser (`localStorage`, no server state); opening the app without `?skiArea=` / `?bbox=` MUST redirect (history replace) to it. A remembered ski area that no longer exists MUST be forgotten and the default region shown. Back/forward to a parameterless entry does not redirect. | M3 |
+| FR-SEARCH-010 | The browser tab title MUST be `<ski area name> – SlopeScape` while a ski area is shown, otherwise `SlopeScape`. | M3 |
 
 ### Terrain
 

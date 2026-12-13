@@ -136,7 +136,7 @@ const searchBox = new DomSkiAreaSearchBox(
     new SearchSkiAreasUseCase(catalog),
     (area) => void urlSelector.selectSkiArea(area)
 );
-const skiAreaView = new DomSkiAreaView(searchBox, byId('excerpt-hint'));
+const skiAreaView = new DomSkiAreaView(searchBox, byId('excerpt-hint'), document);
 const urlSelector = new UrlRegionSelector(
     {
         openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status }),

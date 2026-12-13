@@ -169,7 +169,7 @@ Shared services:
 | Port | Responsibility | Adapter(s) |
 |------|----------------|------------|
 | `SkiAreaCatalog` | Search ski areas / get one by ID | `HttpSkiAreaCatalog` |
-| `SkiAreaView` | Show the selected ski area (or none) | `DomSkiAreaView` (search field text, excerpt hint) |
+| `SkiAreaView` | Show the selected ski area (or none) | `DomSkiAreaView` (search field text, excerpt hint, tab title) |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
 | `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring, report the resting camera view (`showTerrain`, `setView`, `setSurface`, `onViewChange`) | `ThreeSceneRenderer` |

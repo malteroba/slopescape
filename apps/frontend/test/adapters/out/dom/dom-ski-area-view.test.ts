@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { DomSkiAreaView, EXCERPT_HINT } from '@/adapters/out/dom/dom-ski-area-view';
+import { APP_TITLE, DomSkiAreaView, EXCERPT_HINT } from '@/adapters/out/dom/dom-ski-area-view';
 import type { SkiArea } from '@/domain/ski-area';
 
 const area = (isExcerpt: boolean): SkiArea => ({
@@ -14,11 +14,12 @@ const area = (isExcerpt: boolean): SkiArea => ({
     isExcerpt,
 });
 
-const setup = (): { view: DomSkiAreaView; texts: string[]; hint: HTMLElement } => {
+const setup = (): { view: DomSkiAreaView; texts: string[]; hint: HTMLElement; page: { title: string } } => {
     const texts: string[] = [];
     const hint = document.createElement('div');
     hint.hidden = true;
-    return { view: new DomSkiAreaView({ showText: (text) => void texts.push(text) }, hint), texts, hint };
+    const page = { title: APP_TITLE };
+    return { view: new DomSkiAreaView({ showText: (text) => void texts.push(text) }, hint, page), texts, hint, page };
 };
 
 describe('DomSkiAreaView', () => {
@@ -42,5 +43,15 @@ describe('DomSkiAreaView', () => {
         view.showSkiArea(undefined);
         expect(texts.at(-1)).toBe('');
         expect(hint.hidden).toBe(true);
+    });
+
+    it('uses the ski area name as tab title and resets it without ski area (FR-SEARCH-010)', () => {
+        const { view, page } = setup();
+
+        view.showSkiArea(area(false));
+        expect(page.title).toBe('Dolomiti Superski – SlopeScape');
+
+        view.showSkiArea(undefined);
+        expect(page.title).toBe(APP_TITLE);
     });
 });
