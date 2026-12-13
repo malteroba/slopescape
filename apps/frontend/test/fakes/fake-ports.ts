@@ -4,6 +4,7 @@ import type { BuildingRepository } from '@/application/ports/building-repository
 import type { CliffRepository } from '@/application/ports/cliff-repository';
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
+import type { LandmarkRepository } from '@/application/ports/landmark-repository';
 import type { LayerBuildOptions, LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
 import type { RoadRepository } from '@/application/ports/road-repository';
@@ -21,6 +22,7 @@ import type { Buildings } from '@/domain/building';
 import type { Cliffs } from '@/domain/cliff';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
 import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
+import type { Landmarks } from '@/domain/landmark';
 import type { LayerBuild } from '@/domain/layer-build';
 import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
@@ -140,6 +142,16 @@ export class FakeAvalancheBarrierRepository implements AvalancheBarrierRepositor
     }
 }
 
+export class FakeLandmarkRepository implements LandmarkRepository {
+    readonly requests: BBox[] = [];
+    result: Landmarks = { peaks: [], places: [], attribution: 'landmark data' };
+
+    async load(bbox: BBox): Promise<Landmarks> {
+        this.requests.push(bbox);
+        return this.result;
+    }
+}
+
 export class FakeRoadRepository implements RoadRepository {
     readonly requests: BBox[] = [];
     failWith: Error | undefined;
@@ -206,6 +218,7 @@ export function fakeRegionSources(overrides: Partial<RegionDataSources> = {}): R
         trees: new FakeTreeRepository(),
         avalancheBarriers: new FakeAvalancheBarrierRepository(),
         roads: new FakeRoadRepository(),
+        landmarks: new FakeLandmarkRepository(),
         ...overrides,
     };
 }

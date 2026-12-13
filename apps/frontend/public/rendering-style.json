@@ -143,6 +143,15 @@
     "maxViewDistance": 3000,
     "offset": 0.5
   },
+  "labels": {
+    "peakTopFraction": 0.3,
+    "peakDominance": 1500,
+    "poleHeightFactor": 2.5,
+    "minPoleHeight": 4,
+    "fullSizeDistance": 2500,
+    "minScale": 0.45,
+    "maxDistance": 25000
+  },
   "runs": {
     "areaOpacity": 0.2,
     "outlineOpacity": 0.4,

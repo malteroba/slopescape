@@ -165,6 +165,11 @@ maintainer.
   extract import fills their tile cache. Frontend after that import.
 - Done (2026-12-13): runs carry OpenSkiData's `tunnel` flag (e.g. ski tunnels in Damüls); the frontend
   draws them as dashed lines on the surface instead of bands, and they cut no forest aisle.
+- Done (2026-12-13): flags naming peaks and main places (FR-FEAT-019, ADR-0026): HTML pole + blurred panel,
+  smaller with the distance, no occlusion or declutter (both flickered); thinned by data (places from village up,
+  peaks in the top 30 % of the elevation range and dominant within 1.5 km); peaks and places switchable in the layer
+  panel (`?labels=`). Further labels (huts, services, lifts) shall show in context. Checked in the browser by the
+  maintainer (Obertauern, Ski Arlberg).
 - Click/hover on lifts and huts shows feature info (lift capacity, duration, heating; hut
   opening hours, website).
 - Layer toggles: each map layer individually switchable.

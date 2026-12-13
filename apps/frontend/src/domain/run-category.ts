@@ -1,3 +1,4 @@
+import { inOrder } from './category-order';
 import type { SkiAreaFeatures, SkiRun } from './ski-feature';
 
 /** Kinds of runs that can be shown or hidden one by one (FR-FEAT-013). */
@@ -41,6 +42,5 @@ export function withRunCategories(features: SkiAreaFeatures, shown: ReadonlySet<
 
 /** The categories in the order of `RUN_CATEGORIES`, without duplicates. */
 export function orderedRunCategories(categories: Iterable<RunCategory>): RunCategory[] {
-    const set = new Set(categories);
-    return RUN_CATEGORIES.filter((category) => set.has(category));
+    return inOrder(RUN_CATEGORIES, categories);
 }

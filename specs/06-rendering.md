@@ -92,7 +92,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
   button, on phones above it. Below the tiles the panel lists the run categories as checkboxes
   ("Runs", `DomRunCategoryToggles`, FR-FEAT-013): Pistes, Freeride, Snow park, Nordic, Ski touring, Sledding,
-  Winter hiking, Other; Pistes and Snow park checked by default.
+  Winter hiking, Other; Pistes and Snow park checked by default. Below them "Labels" (`DomLabelCategoryToggles`,
+  FR-FEAT-019): Peaks, Places, both checked by default. Both groups use the generic `DomCategoryToggles`.
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
@@ -224,7 +225,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   where possible; damping requires rendering while the controls are settling.
 - Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as piste
   overlay texture (see below); forests as one canopy solid (M5, ADR-0013);
-  labels and markers (M6) via `CSS2DRenderer` or sprites, with distance-based culling.
+  labels as HTML flags (see "Labels").
 
 ## Feature Draping (M4+)
 
@@ -312,7 +313,7 @@ interface MapLayer {
     load(data: RegionData): Promise<LoadedLayer> | undefined;
 }
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
-interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[] }
+interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; labels: Label[] }
 ```
 
 - `RegionLoader` creates one `RegionData` per selection and starts all layers with it, together
@@ -325,10 +326,10 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; soli
   means "nothing for this region" (e.g. lifts and runs without a ski area). A failing layer only
   reports `<title> unavailable: …`; the terrain and other layers stay. Results of superseded
   selections are dropped.
-- The renderer knows only the three primitive kinds: `lines` (`LineSegments2`), `surfaces`
-  (transparent, stencil per surface) and `solids` (opaque `MeshLambertMaterial`, vertex colours,
-  flat shading; no vertex normals, the shader takes each triangle's normal). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`),
+- The renderer knows only four primitive kinds: `lines` (`LineSegments2`), `surfaces`
+  (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
+  flat shading; no vertex normals, the shader takes each triangle's normal) and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
+- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). The worker builds one layer at a time
   in this order: lifts take milliseconds and show right after the terrain; lakes, rivers and main roads have a
@@ -349,6 +350,30 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; soli
 route; frontend – a repository adapter (added to `RegionDataSources` and `RegionData`), a domain
 builder returning `LayerGeometry` parts with a `LayerBuild` kind in `buildLayerGeometry`, a style
 section in `rendering-style.json` and a `MapLayer` registered in `main.ts`.
+
+## Labels (M6)
+
+Peaks and places are named by flags ([ADR-0026](adr/0026-html-flag-labels.md), FR-FEAT-007, FR-FEAT-019).
+`LabelLayer` loads the `peaks` and `places` layers (`HttpLandmarkRepository`, `RegionData.landmarks`);
+`buildLabels` (domain, in the worker) turns them into `Label`s with a foot point on the terrain:
+
+- Places: `city`, `town` and `village` only; hamlets, single farms and field names (`locality`) are too many.
+- Peaks: named `natural=peak` only (no saddles), in the top part of the terrain's elevation range
+  (`peakTopFraction`; lower ones are hills in the valley) and with no higher named peak within `peakDominance`
+  (foresummits and side peaks give way). Elevation is the mapped `ele`, else the terrain's; shown as subtitle.
+- Priority: larger places first, places before peaks, higher peaks before lower ones.
+
+`HtmlLabelView` (in `ThreeSceneRenderer`, updated after every render) draws each flag as one DOM element in an
+overlay over the canvas: a half-transparent white pole upright on the screen, standing on the projected foot point,
+`poleHeightFactor` times as high as the panel and at least `minPoleHeight` rem; the panel (translucent, blurred
+backdrop, name and small elevation) hangs at its top right. Up to `fullSizeDistance` from the camera a flag has its
+full size, farther ones shrink with the distance down to `minScale`. Flags behind the camera, out of view or farther
+than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
+the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem).
+
+Peaks and places are switched separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds only the labels
+layer) and kept as `?labels=<category,…>` (`UrlLabelCategoryStore`, left out for the default both, `?labels=` for
+none).
 
 ## Water
 
@@ -515,7 +540,9 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `cableSpacing` m, `surfaceOffset` m) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
 `roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `residential`,
 `unclassified`, `service`, `offset` m) and
-`streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `buildings` (`levelHeight` m, `liftStation.length` /
+`streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
+0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
+`maxDistance` m) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock

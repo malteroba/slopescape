@@ -15,6 +15,7 @@ body {
     margin: 0;
     height: 100%;
     font-family: Roboto, system-ui, sans-serif;
+    font-size: 16px;
     color: var(--text);
 }
 
@@ -244,7 +245,7 @@ body {
     gap: 0.25rem;
 }
 
-.layer-runs {
+.layer-categories {
     display: grid;
     grid-template-columns: repeat(2, max-content);
     gap: 0.2rem 0.75rem;
@@ -256,14 +257,14 @@ body {
     color: var(--text);
 }
 
-.layer-runs legend {
+.layer-categories legend {
     float: left;
     grid-column: 1 / -1;
     padding: 0 0 0.25rem;
     font-weight: 500;
 }
 
-.layer-runs label {
+.layer-categories label {
     display: flex;
     align-items: center;
     gap: 0.35rem;
@@ -271,7 +272,7 @@ body {
     cursor: pointer;
 }
 
-.layer-runs input {
+.layer-categories input {
     margin: 0;
     accent-color: var(--accent);
 }
@@ -391,4 +392,57 @@ body {
         grid-auto-flow: row;
         grid-template-columns: repeat(3, 1fr);
     }
+}
+
+/* Flag labels: a pole upright on the screen with a panel at its top, see HtmlLabelView */
+.label-overlay {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.flag {
+    --pole-width: 0.125rem;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--pole-width);
+    /* the element is the pole; its top left is moved to the foot, then it is scaled around the foot */
+    height: var(--pole-height);
+    margin-top: calc(-1 * var(--pole-height));
+    transform-origin: 0 100%;
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(0.375rem) saturate(1.4);
+    will-change: transform;
+}
+
+.flag-panel {
+    position: absolute;
+    top: 0;
+    left: var(--pole-width);
+    padding: 0.1875rem 0.5rem 0.25rem;
+    /*border-radius: 0.375rem;*/
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(0.375rem) saturate(1.4);
+    /*-webkit-backdrop-filter: blur(0.375rem) saturate(1.4);*/
+    /*box-shadow: 0 0.0625rem 0.1875rem rgba(0, 0, 0, 0.15);*/
+    color: #1f2328;
+    white-space: nowrap;
+}
+
+.flag-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.flag-subtitle {
+    font-size: 0.875rem;
+    line-height: 1.2;
+    color: #57606a;
+}
+
+.flag-place .flag-title {
+    font-size: 1.5rem;
 }

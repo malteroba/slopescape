@@ -32,7 +32,7 @@ import type { FeatureLayer } from '@/domain/feature-layers';
 import type { Vec3 } from '@/domain/geo';
 import { type GroundShift, type PanSample, glide, grabPanShift, isGlideOver, releaseVelocity } from '@/domain/grab-pan';
 import type { LayerGeometry, SolidMesh, SolidTile } from '@/domain/layer-geometry';
-import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import { DEFAULT_RENDERING_STYLE, type LabelStyle } from '@/domain/rendering-style';
 import { isTileInRange } from '@/domain/small-objects';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
@@ -40,6 +40,7 @@ import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-st
 import { applyCreaseShading } from './crease-shading';
 import { GrabPanInput } from './grab-pan-input';
 import { withGroundUnderMap } from './ground-under-map';
+import { HtmlLabelView } from './html-label-view';
 import { KeyboardFlyInput } from './keyboard-fly-input';
 import { RenderStatsOverlay } from './render-stats-overlay';
 
@@ -78,6 +79,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     /** Triangle corners of the terrain surface when its vertices are not shared (low-poly: colours per facet). */
     private terrainCorners: Uint32Array | undefined;
     private readonly layers = new Map<string, LayerObject[]>();
+    private readonly labelView: HtmlLabelView;
     /** Last stencil value handed out; every transparent surface and line gets its own (see `nextStencilRef`). */
     private stencilRef = 0;
     private surfaceTexture: Texture<ImageBitmap> | undefined;
@@ -101,7 +103,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     /** `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device. */
     constructor(
         private readonly container: HTMLElement,
-        options: { statsContainer?: HTMLElement; creaseAngleDegrees?: number } = {}
+        options: { statsContainer?: HTMLElement; creaseAngleDegrees?: number; labels?: LabelStyle } = {}
     ) {
         this.creaseAngleDegrees = options.creaseAngleDegrees ?? DEFAULT_RENDERING_STYLE.terrain.creaseAngleDegrees;
         this.stats = options.statsContainer
@@ -111,6 +113,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.renderer = new WebGLRenderer({ antialias: true, stencil: true });
         this.renderer.setPixelRatio(this.restingPixelRatio());
         container.appendChild(this.renderer.domElement);
+        this.labelView = new HtmlLabelView(container, options.labels ?? DEFAULT_RENDERING_STYLE.labels);
 
         this.scene.background = new Color(SKY_COLOR);
         this.scene.add(new HemisphereLight(0xffffff, 0x445544, 1.2));
@@ -260,7 +263,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         return true;
     }
 
-    showLayer(id: string, { lines, surfaces, solids, smallObjects }: LayerGeometry): void {
+    showLayer(id: string, { lines, surfaces, solids, smallObjects, labels }: LayerGeometry): void {
         this.disposeLayer(id);
         const tiles = smallObjects
             .filter((tile) => tile.mesh.positions.length > 0)
@@ -282,6 +285,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         ];
         this.layers.set(id, objects);
         if (objects.length > 0) this.scene.add(...objects);
+        this.labelView.show(id, labels);
         this.render();
     }
 
@@ -461,6 +465,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private disposeLayer(id: string): void {
         for (const object of this.layers.get(id) ?? []) disposeObject(this.scene, object);
         this.layers.delete(id);
+        this.labelView.show(id, []);
     }
 
     private disposeTerrain(): void {
@@ -600,6 +605,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.fitDepthRange();
         this.showNearSmallObjects();
         const start = performance.now();
+        const { clientWidth, clientHeight } = this.container;
+        this.labelView.update(this.camera, clientWidth, clientHeight);
         this.renderer.render(this.scene, this.camera);
         if (this.stats) {
             this.stats.frames++;

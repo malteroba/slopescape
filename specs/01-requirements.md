@@ -91,6 +91,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-FEAT-016 | The backend SHOULD provide named places from OSM (`place=city`, `town`, `village`, `hamlet`, `isolated_dwelling`, `locality` nodes) for labels. | M6 |
 | FR-FEAT-017 | The backend SHOULD provide points of interest from OSM in the categories gastronomy (restaurants, cafés, bars, huts), ski services (ski shops, rental, ski schools), transport (parking, fuel, bus stops, stations) and safety (mountain rescue, defibrillators, first aid, doctors, pharmacies); areas are given by their centre, private ones are left out. Accommodation and information boards are not included. | M6 |
 | FR-FEAT-018 | The backend SHOULD provide minor roads, tracks and paths from OSM (`highway=residential`, `unclassified`, `service`, `track`, `path`, `footway`) without tunnels, galleries, parking aisles and driveways. | M6 |
+| FR-FEAT-019 | Peaks and main places SHOULD be named by flags on the terrain, few enough not to clutter the view; peaks and places SHOULD be switchable separately in the layer panel and kept in the URL. | M6 |
 
 ### Attribution
 

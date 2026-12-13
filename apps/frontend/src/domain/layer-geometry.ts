@@ -1,6 +1,7 @@
 import type { DrapedSurface } from './draped-surface';
 import type { FeatureLayer } from './feature-layers';
 import type { Vec3 } from './geo';
+import type { Label } from './labels';
 
 /** Opaque, flat-shaded triangles, e.g. building blocks. */
 export interface SolidMesh {
@@ -34,6 +35,8 @@ export interface LayerGeometry {
     solids: SolidMesh[];
     /** Opaque small objects, shown only near the camera. */
     smallObjects: SolidTile[];
+    /** Flags naming peaks and places, drawn by the renderer as screen-aligned overlays. */
+    labels: Label[];
 }
 
 export const layerGeometry = (parts: Partial<LayerGeometry>): LayerGeometry => ({
@@ -41,5 +44,6 @@ export const layerGeometry = (parts: Partial<LayerGeometry>): LayerGeometry => (
     surfaces: [],
     solids: [],
     smallObjects: [],
+    labels: [],
     ...parts,
 });

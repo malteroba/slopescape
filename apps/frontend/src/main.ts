@@ -1,3 +1,4 @@
+import { DomLabelCategoryToggles } from '@/adapters/in/ui/dom-label-category-toggles';
 import { DomRunCategoryToggles } from '@/adapters/in/ui/dom-run-category-toggles';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
@@ -10,6 +11,7 @@ import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanc
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
 import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
 import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
+import { HttpLandmarkRepository } from '@/adapters/out/http/http-landmark-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import { HttpRoadRepository } from '@/adapters/out/http/http-road-repository';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
@@ -19,6 +21,7 @@ import { HttpTextureRepository } from '@/adapters/out/http/http-texture-reposito
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
+import { UrlLabelCategoryStore } from '@/adapters/out/url/url-label-category-store';
 import { UrlRunCategoryStore } from '@/adapters/out/url/url-run-category-store';
 import { UrlTextureModeStore } from '@/adapters/out/url/url-texture-mode-store';
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
@@ -26,6 +29,7 @@ import { WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-g
 import { AvalancheBarrierLayer } from '@/application/layers/avalanche-barrier-layer';
 import { BuildingLayer } from '@/application/layers/building-layer';
 import { ForestLayer } from '@/application/layers/forest-layer';
+import { LabelLayer } from '@/application/layers/label-layer';
 import { LiftLayer } from '@/application/layers/lift-layer';
 import { RoadLayer } from '@/application/layers/road-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
@@ -42,6 +46,7 @@ import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-cas
 import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
+import { SetLabelCategoriesUseCase } from '@/application/usecases/set-label-categories-use-case';
 import { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
 import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
@@ -80,13 +85,15 @@ const storage = browserStorage();
 const views = new LocalStorageViewStore(storage);
 const textureModes = new UrlTextureModeStore(window);
 const runCategories = new UrlRunCategoryStore(window);
-const state = new ViewerState(textureModes.load(), runCategories.load());
+const labelCategories = new UrlLabelCategoryStore(window);
+const state = new ViewerState(textureModes.load(), runCategories.load(), labelCategories.load());
 // `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
 /** Touch devices get smaller textures and terrain grids (NFR-PERF-006). */
 const isPhone = window.matchMedia('(pointer: coarse)').matches;
 const showStats = new URLSearchParams(window.location.search).has('stats');
 const renderer = new ThreeSceneRenderer(byId('viewport'), {
     creaseAngleDegrees: style.terrain.creaseAngleDegrees,
+    labels: style.labels,
     ...(showStats && { statsContainer: byId('top-right') }),
 });
 const rememberView = new RememberViewUseCase(state, views);
@@ -112,6 +119,7 @@ const painter = new SurfacePainter(
 );
 
 const runLayer = new RunLayer(style, () => state.runCategories);
+const labelLayer = new LabelLayer(style, () => state.labelCategories);
 const geometry = geometryBuilder();
 const loader = new RegionLoader(
     {
@@ -131,6 +139,7 @@ const loader = new RegionLoader(
             trees: new HttpTreeRepository(apiBaseUrl),
             avalancheBarriers: new HttpAvalancheBarrierRepository(apiBaseUrl),
             roads: new HttpRoadRepository(apiBaseUrl),
+            landmarks: new HttpLandmarkRepository(apiBaseUrl),
         },
         geometry,
         meshes: geometry,
@@ -138,6 +147,7 @@ const loader = new RegionLoader(
         // runs last, so the other layers need not wait for them
         layers: [
             new LiftLayer(style),
+            labelLayer,
             new WaterLayer(style),
             new RoadLayer(style),
             new BuildingLayer(style),
@@ -162,6 +172,13 @@ const layerPanel = new DomTextureModeSelector(byId('layers'), new SetTextureMode
 layerPanel.start();
 layerPanel.addSection(
     new DomRunCategoryToggles(document, new SetRunCategoriesUseCase(state, runCategories, loader, runLayer.id), state.runCategories).element
+);
+layerPanel.addSection(
+    new DomLabelCategoryToggles(
+        document,
+        new SetLabelCategoriesUseCase(state, labelCategories, loader, labelLayer.id),
+        state.labelCategories
+    ).element
 );
 
 const searchBox = new DomSkiAreaSearchBox(

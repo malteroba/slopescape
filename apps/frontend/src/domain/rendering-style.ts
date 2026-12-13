@@ -207,6 +207,24 @@ export interface StreamStyle {
     offset: number;
 }
 
+/** Flags naming peaks and places (the `labels` layer, ADR-0026). */
+export interface LabelStyle {
+    /** Peaks get a flag only in this top fraction (0–1) of the terrain's elevation range. */
+    peakTopFraction: number;
+    /** A peak gets a flag only if no higher named peak lies within this distance, in metres. */
+    peakDominance: number;
+    /** The pole is this many times as high as its panel … */
+    poleHeightFactor: number;
+    /** … but at least this high, in rem. */
+    minPoleHeight: number;
+    /** Flags up to this distance from the camera have their full size, farther ones shrink, in metres. */
+    fullSizeDistance: number;
+    /** Smallest scale (0–1) of a far flag. */
+    minScale: number;
+    /** Flags farther from the camera are not shown, in metres. */
+    maxDistance: number;
+}
+
 /**
  * Tunable rendering parameters (see `specs/06-rendering.md`, "Rendering Style"): one section per map layer, plus the
  * terrain, its land-cover texture and the small-object distances.
@@ -218,6 +236,7 @@ export interface RenderingStyle {
     water: WaterStyle;
     roads: RoadStyle;
     streams: StreamStyle;
+    labels: LabelStyle;
     buildings: BuildingStyle;
     landCover: LandCoverStyle;
     forest: ForestStyle;
@@ -236,6 +255,7 @@ export interface RenderingStyleOverrides {
     water?: Partial<WaterStyle>;
     roads?: Partial<Omit<RoadStyle, 'widths'>> & { widths?: Partial<RoadStyle['widths']> };
     streams?: Partial<StreamStyle>;
+    labels?: Partial<LabelStyle>;
     buildings?: Partial<Pick<BuildingStyle, 'levelHeight'>> & {
         liftStation?: Partial<BuildingStyle['liftStation']>;
         colors?: Partial<BuildingStyle['colors']>;
@@ -299,6 +319,15 @@ const STREAM_NUMBERS = { width: positive, opacity: fraction, maxViewDistance: po
     Check
 >;
 const STREAM_KEYS = [...Object.keys(STREAM_NUMBERS), 'color'];
+const LABEL_NUMBERS = {
+    peakTopFraction: fraction,
+    peakDominance: nonNegative,
+    poleHeightFactor: nonNegative,
+    minPoleHeight: nonNegative,
+    fullSizeDistance: positive,
+    minScale: fraction,
+    maxDistance: positive,
+} satisfies Record<keyof LabelStyle, Check>;
 const ROAD_NUMBERS = { offset: nonNegative } satisfies Record<Exclude<keyof RoadStyle, 'color' | 'widths'>, Check>;
 const ROAD_KEYS = [...Object.keys(ROAD_NUMBERS), 'color', 'widths'];
 const ROAD_WIDTHS = Object.fromEntries(ROAD_CLASSES.map((roadClass) => [roadClass, positive])) as Record<RoadClass, Check>;
@@ -374,6 +403,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         'water',
         'roads',
         'streams',
+        'labels',
         'buildings',
         'landCover',
         'forest',
@@ -432,6 +462,9 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...numbers(streams, 'streams', STREAM_NUMBERS),
             ...(streams.color !== undefined && { color: color(streams.color, 'streams.color') }),
         };
+    }
+    if (root.labels !== undefined) {
+        overrides.labels = numbers(section(root.labels, 'labels', Object.keys(LABEL_NUMBERS)), 'labels', LABEL_NUMBERS);
     }
     if (root.lifts !== undefined) {
         const lifts = section(root.lifts, 'lifts', [...Object.keys(LIFT_NUMBERS), 'color']);
@@ -527,6 +560,7 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('roads', overrides.roads, ROAD_KEYS),
         ...missingKeys('roads.widths', overrides.roads?.widths, ROAD_CLASSES),
         ...missingKeys('streams', overrides.streams, STREAM_KEYS),
+        ...missingKeys('labels', overrides.labels, Object.keys(LABEL_NUMBERS)),
         ...missingKeys('buildings', overrides.buildings, BUILDING_KEYS),
         ...missingKeys('buildings.liftStation', overrides.buildings?.liftStation, Object.keys(LIFT_STATION_NUMBERS)),
         ...missingKeys('buildings.colors', overrides.buildings?.colors, BUILDING_CATEGORIES),
@@ -571,6 +605,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
         water: { ...base.water, ...overrides.water },
         roads: { ...base.roads, ...roads, widths: { ...base.roads.widths, ...roadWidths } },
         streams: { ...base.streams, ...overrides.streams },
+        labels: { ...base.labels, ...overrides.labels },
         buildings: {
             ...base.buildings,
             ...buildings,

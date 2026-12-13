@@ -2,6 +2,7 @@ import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-b
 import type { BuildingRepository } from '@/application/ports/building-repository';
 import type { CliffRepository } from '@/application/ports/cliff-repository';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
+import type { LandmarkRepository } from '@/application/ports/landmark-repository';
 import type { RegionRequest } from '@/application/ports/map-layer';
 import type { RoadRepository } from '@/application/ports/road-repository';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
@@ -11,6 +12,7 @@ import type { Buildings } from '@/domain/building';
 import type { Cliffs } from '@/domain/cliff';
 import type { ForestClearings } from '@/domain/forest-aisles';
 import type { LandCover } from '@/domain/land-cover';
+import type { Landmarks } from '@/domain/landmark';
 import type { Roads } from '@/domain/road';
 import type { SkiAreaFeatures } from '@/domain/ski-feature';
 import type { Trees } from '@/domain/tree';
@@ -24,6 +26,7 @@ export interface RegionDataSources {
     trees: TreeRepository;
     avalancheBarriers: AvalancheBarrierRepository;
     roads: RoadRepository;
+    landmarks: LandmarkRepository;
 }
 
 /**
@@ -67,6 +70,10 @@ export class RegionData {
 
     roads(): Promise<Roads> {
         return this.once('roads', () => this.sources.roads.load(this.request.bbox));
+    }
+
+    landmarks(): Promise<Landmarks> {
+        return this.once('landmarks', () => this.sources.landmarks.load(this.request.bbox));
     }
 
     /**

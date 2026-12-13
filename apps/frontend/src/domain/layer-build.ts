@@ -8,7 +8,9 @@ import { buildCliffFaces } from './cliff-faces';
 import { buildLifts } from './feature-layers';
 import type { ForestClearings } from './forest-aisles';
 import { buildForest } from './forest-canopy';
+import { buildLabels } from './labels';
 import type { LandCoverFeature } from './land-cover';
+import type { Landmarks } from './landmark';
 import { type LayerGeometry, layerGeometry } from './layer-geometry';
 import { buildPistes } from './piste-surfaces';
 import type { RenderingStyle } from './rendering-style';
@@ -45,6 +47,7 @@ export type LayerBuild =
     | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
     | { kind: 'streams'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'streams'> }
     | { kind: 'roads'; roads: readonly Road[]; style: Pick<RenderingStyle, 'roads'> }
+    | { kind: 'labels'; landmarks: Landmarks; style: Pick<RenderingStyle, 'labels'> }
     | {
           kind: 'avalanche-barriers';
           barriers: readonly AvalancheBarrier[];
@@ -63,6 +66,8 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const paint = { areaColor: lakeColor, waterways: { river: { color: riverColor, width: riverWidth } }, offset };
             return layerGeometry({ surfaces: [buildWater(build.landCover, model, paint)] });
         }
+        case 'labels':
+            return layerGeometry({ labels: buildLabels(build.landmarks, model, build.style.labels) });
         case 'roads':
             return layerGeometry({ surfaces: [buildRoads(build.roads, model, build.style.roads)] });
         case 'streams':

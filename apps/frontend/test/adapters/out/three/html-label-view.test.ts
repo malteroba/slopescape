@@ -1,0 +1,75 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest';
+import { PerspectiveCamera } from 'three';
+import { HtmlLabelView } from '@/adapters/out/three/html-label-view';
+import type { Label } from '@/domain/labels';
+
+const style = { poleHeightFactor: 2.5, minPoleHeight: 4, fullSizeDistance: 2500, minScale: 0.45, maxDistance: 25_000 };
+
+/** Camera at the origin looking north (−z), 800 × 600 px. */
+function camera(): PerspectiveCamera {
+    const result = new PerspectiveCamera(60, 800 / 600, 1, 100_000);
+    result.position.set(0, 0, 0);
+    result.lookAt(0, 0, -1);
+    result.updateMatrixWorld();
+    return result;
+}
+
+const label = (id: string, z: number, subtitle?: string): Label => ({
+    id,
+    kind: 'peak',
+    position: { x: 0, y: 0, z },
+    title: id,
+    ...(subtitle !== undefined && { subtitle }),
+    priority: 0,
+});
+
+function setup(labels: Label[]): { flags: Map<string, HTMLElement> } {
+    const container = document.createElement('div');
+    document.body.replaceChildren(container);
+    const view = new HtmlLabelView(container, style);
+    view.show('labels', labels);
+    view.update(camera(), 800, 600);
+    const flags = new Map<string, HTMLElement>();
+    for (const flag of container.querySelectorAll<HTMLElement>('.flag')) flags.set(flag.textContent ?? '', flag);
+    return { flags };
+}
+
+describe('HtmlLabelView', () => {
+    it('builds a pole with a panel holding title and subtitle', () => {
+        const { flags } = setup([label('Valluga', -1000, '2809 m')]);
+        const flag = flags.get('Valluga2809 m')!;
+
+        expect(flag.className).toBe('flag flag-peak');
+        expect(flag.querySelector('.flag-title')!.textContent).toBe('Valluga');
+        expect(flag.querySelector('.flag-subtitle')!.textContent).toBe('2809 m');
+        // the panel has no layout in the test DOM, so the pole gets its minimum height
+        expect(flag.style.getPropertyValue('--pole-height')).toBe('4.000rem');
+    });
+
+    it('stands the flag on its projected foot, full size when near and smaller when far', () => {
+        const { flags } = setup([label('Near', -1000), label('Far', -10_000)]);
+
+        expect(flags.get('Near')!.style.transform).toBe('translate(400px, 300px) scale(1.000)');
+        expect(flags.get('Far')!.style.transform).toBe('translate(400px, 300px) scale(0.450)');
+        expect(Number(flags.get('Near')!.style.zIndex)).toBeGreaterThan(Number(flags.get('Far')!.style.zIndex));
+        expect(flags.get('Near')!.style.visibility).toBe('visible');
+    });
+
+    it('hides flags behind the camera and beyond the maximum distance', () => {
+        const { flags } = setup([label('Behind', 1000), label('Too far', -30_000)]);
+
+        expect(flags.get('Behind')!.style.visibility).toBe('hidden');
+        expect(flags.get('Too far')!.style.visibility).toBe('hidden');
+    });
+
+    it('replaces the flags of a layer when it is shown again', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+
+        view.show('labels', [label('A', -1000), label('B', -1000)]);
+        view.show('labels', [label('C', -1000)]);
+
+        expect([...container.querySelectorAll('.flag')].map((flag) => flag.textContent)).toEqual(['C']);
+    });
+});
