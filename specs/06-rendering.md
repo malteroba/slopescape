@@ -13,6 +13,9 @@
 - Built in the frontend **domain** (`TerrainModel`) as plain typed arrays, converted
   to `THREE.BufferGeometry` in the adapter.
 - One vertex per grid sample; two triangles per cell; `Uint32Array` indices.
+- Grid size requested from `/terrain` (`maxSize`): 1024 per axis on desktop, 512 on phones (≤ 768 px or
+  touch), as for the texture size (M7, [ADR-0022](adr/0022-finer-regional-elevation-sources.md); before: 512
+  everywhere). Finer sources (BEV 1 m) only pay off up to this limit.
 - Vertex normals computed (`computeVertexNormals`) in the adapter.
 - UVs at the cell centres: `u = (col + 0.5)/w`, `v = 1 - (row + 0.5)/h`, so a texture
   covering exactly the bbox (backend `/texture`, pixel centres at `(i + 0.5)/size`) lines

@@ -100,12 +100,16 @@ interface TerrainHeaderDto {
   sampleLocation: 'cell-center';
   minElevation: number;
   maxElevation: number;
-  verticalDatum: 'EGM2008';
+  verticalDatum: string;      // of the source, e.g. 'EGM2008' (GLO-30), see 05-data-sources
   noDataFill: 'zero' | 'nearest';
-  source: string;             // e.g. "copernicus-glo30"
+  source: string;             // elevation source used for the whole grid: "copernicus-glo30" | "bev-als-dtm" | …
   attribution: string;
 }
 ```
+
+The grid comes from one elevation source only: the first source in `ELEVATION_SOURCES` that covers
+every sample of the bbox with valid data, else GLO-30 ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)).
+`source`, `verticalDatum` and `attribution` describe that source.
 
 `packages/contracts` exports `encodeTerrain(header, values): ArrayBuffer` and
 `decodeTerrain(buf: ArrayBuffer): { header, values: Float32Array }` with round-trip tests.

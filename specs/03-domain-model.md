@@ -36,7 +36,7 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 
 #### `ElevationGrid`
 - `spec: GridSpec`
-- `values: Float32Array` (length `width*height`, row-major, north→south, west→east, metres above EGM2008 geoid)
+- `values: Float32Array` (length `width*height`, row-major, north→south, west→east, metres above the source's vertical datum, e.g. EGM2008)
 - `noDataFill: 'zero' | 'nearest'` – how NoData was filled
 - Derived: `minElevation`, `maxElevation`
 - Invariant: `values.length === width*height`, no NaN after construction.
@@ -84,9 +84,18 @@ Longitude first (`lon, lat`), matching GeoJSON order.
     samples the tile windows into one target grid; uncovered samples are filled.
   - `resampleGrid(source: ElevationGrid, target: GridSpec): ElevationGrid` – bilinear.
   - `fillNoData(values, width, height, noDataValue, strategy)`.
-- `computeTargetGridSpec(bbox, nativeResolutionArcSec, limits, maxSize?): GridSpec`
-  (`domain/grid-spec.ts`) – native resolution capped to `maxGridSize` (or the smaller
-  requested `maxSize`) per axis, preserving aspect.
+- `computeTargetGridSpec(bbox, nativeResolutionM, limits, maxSize?): GridSpec`
+  (`domain/grid-spec.ts`) – native resolution (metres, converted per axis at the bbox's mid
+  latitude) capped to `maxGridSize` (or the smaller requested `maxSize`) per axis, preserving
+  aspect. Computed per elevation source (ADR-0022).
+- Projections (`domain/projections/`, M7): `LaeaEurope` (EPSG:3035, ETRS89 Lambert azimuthal
+  equal-area, ellipsoidal GRS80 formulas) with `forward(GeoPoint): {x, y}` and `inverse`.
+  Further CRS are added as further projections.
+- `ProjectedRaster` (M7): `origin` (outer corner of the north-west pixel), `pixelSizeM`, `width`,
+  `height`, `values: Float32Array`, `noData` – a window of a source in its own CRS.
+- `resampleProjected(raster, projection, target: GridSpec): ElevationGrid | undefined` (M7) –
+  bilinear sample at the geographic cell centres of `target`; `undefined` if any sample hits
+  NoData or lies outside the raster (the source does not cover the region).
 
 ## Frontend Domain
 

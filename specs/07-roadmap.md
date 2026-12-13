@@ -163,11 +163,28 @@ maintainer.
   opening hours, website).
 - Layer toggles: each map layer individually switchable.
 
+## M7 – Finer Elevation Data `planned`
+
+Regions fully inside a finer open terrain model get it instead of GLO-30, without mixing sources
+([ADR-0022](adr/0022-finer-regional-elevation-sources.md)):
+
+- Port `ElevationSource`, priority order `ELEVATION_SOURCES`, first complete source wins
+  (FR-TERRAIN-008/009); `CopernicusElevationSource` wraps the existing GLO-30 logic.
+- `LaeaEurope` projection (EPSG:3035) and `resampleProjected` in the backend domain.
+- `CogRangeSource` (range requests, block cache in `BlobCache`) and `BevAlsDtmElevationSource` (Austria, 1 m).
+- Terrain header names the source, datum and attribution; attribution shown in the UI (FR-ATTR-001).
+- Frontend grid size 1024 on desktop, 512 on phones.
+
+Acceptance: Obertauern loads from BEV (header `source = bev-als-dtm`) with visibly sharper ridges and peaks; a
+region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small EPSG:3035
+fixture COG without network; cold and warm `/terrain` times measured for Obertauern and Ski Arlberg.
+
 ## Later Ideas
 
 - Further map layers (ADR-0011): roads and hiking paths, power lines, protected areas.
 - Sun position by date/time (shadows), snow coverage styling.
 - GLO-90 fallback for unavailable GLO-30 tiles.
+- Further national elevation sources (swissALTI3D, DGM1 Bavaria, …) as `ElevationSource` adapters (ADR-0022).
 - Export of the model as glTF.
 - Estimate the width of line runs from the forest gap around them (replaces the fixed estimate
   of ADR-0010).

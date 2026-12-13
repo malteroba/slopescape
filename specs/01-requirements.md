@@ -33,13 +33,15 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 
 | ID | Requirement | MS |
 |----|-------------|----|
-| FR-TERRAIN-001 | The backend MUST fetch elevation data from Copernicus GLO-30 DEM. | M1 |
+| FR-TERRAIN-001 | The backend MUST fetch elevation data from Copernicus GLO-30 DEM (global fallback, see FR-TERRAIN-008). | M1 |
 | FR-TERRAIN-002 | The backend MUST clip the DEM to the requested bounding box and return an elevation grid in the binary terrain format ([04-api.md](04-api.md)). | M1 |
 | FR-TERRAIN-003 | The backend MUST be able to merge multiple DEM tiles when a bounding box crosses 1° tile borders. | M1 |
 | FR-TERRAIN-004 | The backend MUST support optional down-sampling to a maximum grid size per axis. | M1 |
 | FR-TERRAIN-005 | NoData cells (e.g. ocean / missing tiles) MUST be handled deterministically (filled with 0 m or nearest valid neighbour, documented in metadata). | M1 |
 | FR-TERRAIN-006 | The frontend MUST render the grid as a 3D mesh with realistic horizontal-to-vertical proportions (metres), with a configurable vertical exaggeration (default 1.0). | M1 |
 | FR-TERRAIN-007 | In M1 the terrain MUST be coloured by elevation (hypsometric tinting) and lit with a directional "sun" light. | M1 |
+| FR-TERRAIN-008 | The backend SHOULD use a finer regional elevation source (first: BEV ALS-DTM, Austria) when it covers the whole region with valid data; otherwise the whole region MUST come from GLO-30. Sources MUST NOT be mixed within one region ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)). | M7 |
+| FR-TERRAIN-009 | Elevation sources MUST be pluggable: each is one adapter of the port `ElevationSource`, their priority order is configured (`ELEVATION_SOURCES`), and the terrain response names the source used and its attribution. | M7 |
 
 ### Camera / Interaction
 
@@ -87,7 +89,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 
 | ID | Requirement | MS |
 |----|-------------|----|
-| FR-ATTR-001 | The UI MUST permanently display attributions for all data sources in use (Copernicus, OSM, OpenSkiData, texture provider). | M1 |
+| FR-ATTR-001 | The UI MUST permanently display attributions for all data sources in use (elevation source of the region, e.g. Copernicus or BEV; OSM, OpenSkiData, texture provider). | M1 |
 
 ## Non-Functional Requirements
 

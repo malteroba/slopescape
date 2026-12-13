@@ -9,7 +9,7 @@
 │  UI / Three.js adapters ─▶ application ─▶ domain         │        │  HTTP adapter ─▶ application ─▶ domain  │
 │                    ▲            │                        │        │                       │                 │
 │                    └── ports ◀──┘ (HTTP terrain client)  │        │   ports ◀─────────────┘                 │
-└──────────────────────────────────────────────────────────┘        │   ├─ Copernicus COG adapter ──▶ AWS S3  │
+└──────────────────────────────────────────────────────────┘        │   ├─ Elevation COG adapters ─▶ S3, BEV  │
 │   ├─ OpenSkiData import ──▶ openskimap  │
 │   ├─ Overpass adapter ─────▶ OSM        │
 │   └─ File cache adapter ──▶ .cache/     │
@@ -106,7 +106,7 @@ slopescape/
 
 | Use case | Responsibility | Called by |
 |----------|----------------|-----------|
-| `GetTerrainUseCase` | Return an `ElevationGrid` for a `BoundingBox` and options | HTTP route `GET /api/v1/terrain` |
+| `GetTerrainUseCase` | Return an `ElevationGrid` for a `BoundingBox` and options from the first `ElevationSource` (priority order) that covers the whole bbox; never mixes sources ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)) | HTTP route `GET /api/v1/terrain` |
 | `GetRegionsUseCase` | List predefined regions | HTTP route `GET /api/v1/regions` |
 | `GetAttributionsUseCase` | List the attributions of all configured sources | HTTP route `GET /api/v1/attributions` |
 | `SearchSkiAreasUseCase` | M3: Search the ski-area catalog by name | HTTP route `GET /api/v1/ski-areas?q=` |
@@ -122,7 +122,7 @@ slopescape/
 
 | Port | Responsibility | Adapter |
 |------|----------------|---------|
-| `ElevationTileSource` | `readTileWindow(tile, bbox)`: native-resolution samples of one DEM tile, `undefined` for no-data tiles | `CopernicusCogTileSource` (geotiff.js, full tile cached via `BlobCache`) |
+| `ElevationSource` | `id`, `attribution`, `verticalDatum`, `nativeResolutionM`; `readRegion(bbox, target)`: the whole target grid, or `undefined` unless the source covers every sample with valid data ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)) | `CopernicusElevationSource` (GLO-30 tiles, full tile cached via `BlobCache`; always answers, ocean = 0 m), `BevAlsDtmElevationSource` (EPSG:3035 COG tiles via `CogRangeSource`: range requests, 1 MiB blocks cached in `BlobCache`, overview by target spacing) |
 | `SkiDataSource` | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
 | `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
 | `SkiFeatureStore` | Load the per-ski-area lifts and runs written by the import | M4: `BlobCacheSkiFeatureStore` |

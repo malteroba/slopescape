@@ -41,6 +41,7 @@ Options: (a) raise the terrain locally with a pointed cone where an OSM `natural
 (data-based; pistes, lifts and forest follow automatically), (b) a separate rock spike mesh like the cliff faces
 (terrain unchanged, may collide with pistes/lifts), (c) sharpen local maxima detected from the DEM shape alone
 (no extra data, but invented geometry). Open: approach, and whether peaks are loaded before the M6 peak markers.
+Largely answered by data where a finer source covers the region (ADR-0022, M7); revisit after M7 for GLO-30 regions.
 
 ## Resolved
 
