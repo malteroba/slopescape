@@ -240,14 +240,15 @@ Runs are vector geometry, sharp at any zoom and visible in every texture mode
 ([ADR-0010](adr/0010-vector-pistes.md)). Domain `buildPistes(features, model)` returns two
 surfaces (non-indexed triangles, sRGB vertex colours via `runColor`: downhill runs by difficulty, other runs by
 their use – `nordic`, `skitour`, `sled`, `snow_park`, `hike` –, anything else `unknown`) with their outlines
-and one line layer (centre lines). Since 2026-12-13 the centre lines are off by default
-(`centerLineOpacity` 0): areas and bands show the runs well enough, also from afar; they can be switched on,
-e.g. for debugging (decided by the maintainer; changes the default of ADR-0010):
+and one line layer (centre lines). Areas and bands show the runs well enough, also from afar; the centre
+lines are optional and switched off with `centerLineOpacity` 0 (kept e.g. for debugging; decided by the
+maintainer 2026-12-13, ADR-0010 had them always on). Any part with opacity 0 is not built at all:
 
 - **Areas** (`isArea`): rings are regrouped into outers and holes by containment depth,
   triangulated with `earcut` and cut along the terrain triangles (in grid coordinates), so the
   fill lies exactly on the surface (+1 m); `areaOpacity`, draped outline.
-- **Line runs** with ≥ 50 % of their samples inside an area: centre line only.
+- **Line runs** with at least `coveredFraction` of their samples inside a shown area (any colour): centre
+  line only, no band.
 - **Other line runs**: band of an estimated 20 m width (the same `areaOpacity` as the areas; its outline marks it) plus centre
   line. The band is built as a polygon (`bandShape`: both sides offset by half the width, round on the outer
 side of bends, the loops on the inner side of tight bends cut off) and filled like an area (triangulated and
@@ -293,7 +294,12 @@ Everything drawn on the terrain besides the texture is a **map layer**
 (`application/ports/map-layer.ts`):
 
 ```ts
-interface MapLayer { id: string; title: string; load(data: RegionData): Promise<LoadedLayer> | undefined }
+interface MapLayer {
+    id: string;
+    title: string;
+    loadingSubject?: LoadingSubject; // shown in the status while the layer loads and builds (only `runs`)
+    load(data: RegionData): Promise<LoadedLayer> | undefined;
+}
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
 interface LayerGeometry { lines: FeatureLayer[]; surfaces: PisteSurface[]; solids: SolidMesh[] }
 ```

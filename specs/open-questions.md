@@ -42,6 +42,8 @@ Options: (a) raise the terrain locally with a pointed cone where an OSM `natural
 (terrain unchanged, may collide with pistes/lifts), (c) sharpen local maxima detected from the DEM shape alone
 (no extra data, but invented geometry). Open: approach, and whether peaks are loaded before the M6 peak markers.
 Largely answered by data where a finer source covers the region (ADR-0022, M7); revisit after M7 for GLO-30 regions.
+Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp crests and the low-poly mesh
+(ADR-0023) make ridges look sharper (Obertauern, checked by the maintainer).
 
 ## Resolved
 

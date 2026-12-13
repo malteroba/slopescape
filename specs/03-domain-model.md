@@ -124,6 +124,14 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `base: TerrainBase` – side walls and bottom (`buildTerrainBase`, `baseYFor`) that
   close the surface into a solid block.
 
+#### Plane geometry and runs
+- `polygon-2d.ts`: shared plane-polygon helpers in local x/z metres – `Region` (outer ring, holes,
+  bounding box), area, point in ring/region, segment crossing and distance, `outsideRegions` (the parts of a
+  polyline outside given regions, with a border tolerance). Used by pistes, bands, masks and boulders.
+- `band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
+  (see 06-rendering, Pistes).
+- `run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
+
 #### `HypsometricPalette`
 - Ordered colour stops by elevation (e.g. valley green → rock grey → snow white).
 - `colorAt(elevation): RGB`.
