@@ -201,7 +201,7 @@ Acceptance: Obertauern loads from BEV (header `source = bev-als-dtm`) with visib
 region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small synthetic
 EPSG:3035 GeoTIFF without network; cold and warm `/terrain` times measured for Obertauern and Ski Arlberg.
 
-## M8 – Low-Poly Terrain `in progress`
+## M8 – Low-Poly Terrain `done`
 
 The terrain gets the low-poly look of the other layers ([ADR-0023](adr/0023-low-poly-terrain-mesh.md),
 FR-TERRAIN-010):
@@ -221,7 +221,10 @@ Damüls-Mellau in the desktop browser: mesh 0.36–0.38 s for 76 k triangles; wi
 ≈ 30–40 % longer than on the full grid (height lookup).
 Ski Arlberg (GLO-30, see M7) checked in the browser by the maintainer (2026-12-13): mesh 549 ms for 197 k
 triangles, land-cover texture rasterised in 909 ms (main thread), forest 652 ms, rocks 958 ms, runs 2378 ms;
-slow but acceptable for now. Open: mesh build time and triangle count on a phone.
+slow but acceptable for now. On an Android phone (Chromium, grid 512): mesh 324 ms for 159 k triangles, land-cover
+texture rasterised in 1765 ms (main thread), forest 762 ms, rocks 1329 ms, runs 2128 ms. The phone grid has
+≈ 60 % fewer samples than the desktop grid (GLO-30 native, about 790 × 690), but the mesh only ≈ 20 % fewer triangles:
+the error limit keeps the relief, not the grid.
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.
