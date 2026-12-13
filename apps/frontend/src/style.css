@@ -360,7 +360,8 @@ body {
     }
 
     /* below the search field, which spans the width */
-    #top-right {
+    #top-right,
+    #status {
         top: calc(var(--gap) + 3.5rem);
     }
 
@@ -379,12 +380,15 @@ body {
         max-width: none;
     }
 
-    /* the tiles open above the button, three per row */
+    /* the panel opens above the button, the tiles three per row */
     .layer-panel {
         bottom: calc(100% + 0.5rem);
         left: 0;
+        width: max-content;
+    }
+
+    .layer-modes {
         grid-auto-flow: row;
         grid-template-columns: repeat(3, 1fr);
-        width: max-content;
     }
 }

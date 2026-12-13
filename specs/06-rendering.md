@@ -96,7 +96,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
 - Bottom right: attribution (FR-ATTR-001); on phones (≤ 768 px or touch) along the whole bottom
   edge, with the layer button above it.
-- Top centre: status / error message.
+- Top centre: status / error message (on phones below the search field, which spans the width).
 
 | Mode | Source | Surface |
 |------|--------|---------|
