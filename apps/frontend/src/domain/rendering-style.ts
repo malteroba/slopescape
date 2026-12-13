@@ -191,7 +191,7 @@ export interface RenderingStyleOverrides {
         colors?: Partial<BuildingStyle['colors']>;
         defaultHeights?: Partial<BuildingStyle['defaultHeights']>;
     };
-    landCover?: Partial<Pick<LandCoverStyle, 'background' | 'metresPerPixel'>> & {
+    landCover?: Partial<Pick<LandCoverStyle, 'background' | 'valley' | 'metresPerPixel' | 'rockAboveDegrees'>> & {
         colors?: Partial<LandCoverStyle['colors']>;
         waterwayWidths?: Partial<LandCoverStyle['waterwayWidths']>;
     };
@@ -207,7 +207,9 @@ type Check = (value: number) => boolean;
 const fraction: Check = (v) => v >= 0 && v <= 1;
 const positive: Check = (v) => v > 0;
 const nonNegative: Check = (v) => v >= 0;
+const angle: Check = (v) => v >= 0 && v <= 90;
 const RANGE: ReadonlyMap<Check, string> = new Map([
+    [angle, 'an angle between 0 and 90'],
     [fraction, 'a number between 0 and 1'],
     [positive, 'a number greater than 0'],
     [nonNegative, 'a number ≥ 0'],
@@ -248,15 +250,15 @@ const LIFT_STATION_NUMBERS = { length: positive, width: positive, height: positi
 >;
 const BUILDING_HEIGHTS = Object.fromEntries(BUILDING_CATEGORIES.map((category) => [category, positive])) as Record<BuildingCategory, Check>;
 const BUILDING_KEYS = [...Object.keys(BUILDING_NUMBERS), 'liftStation', 'colors', 'defaultHeights'];
-const LAND_COVER_NUMBERS = { metresPerPixel: positive } satisfies Record<
-    Exclude<keyof LandCoverStyle, 'background' | 'colors' | 'waterwayWidths'>,
+const LAND_COVER_NUMBERS = { metresPerPixel: positive, rockAboveDegrees: angle } satisfies Record<
+    Exclude<keyof LandCoverStyle, 'background' | 'valley' | 'colors' | 'waterwayWidths'>,
     Check
 >;
 const WATERWAY_WIDTHS = Object.fromEntries(WATERWAY_KINDS.map((kind) => [kind, positive])) as Record<
     keyof LandCoverStyle['waterwayWidths'],
     Check
 >;
-const LAND_COVER_KEYS = [...Object.keys(LAND_COVER_NUMBERS), 'background', 'colors', 'waterwayWidths'];
+const LAND_COVER_KEYS = [...Object.keys(LAND_COVER_NUMBERS), 'background', 'valley', 'colors', 'waterwayWidths'];
 const FOREST_NUMBERS = {
     cellSize: positive,
     canopyHeight: positive,
@@ -369,6 +371,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         overrides.landCover = {
             ...numbers(landCover, 'landCover', LAND_COVER_NUMBERS),
             ...(landCover.background !== undefined && { background: color(landCover.background, 'landCover.background') }),
+            ...(landCover.valley !== undefined && { valley: color(landCover.valley, 'landCover.valley') }),
         };
         if (landCover.colors !== undefined) {
             section(landCover.colors, 'landCover.colors', LAND_COVER_AREA_KINDS);

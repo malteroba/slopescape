@@ -82,6 +82,8 @@
   },
   "landCover": {
     "background": "#f4f6f8",
+    "valley": "#e2e1dc",
+    "rockAboveDegrees": 35,
     "metresPerPixel": 2,
     "colors": {
       "grassland": "#eaeee8",

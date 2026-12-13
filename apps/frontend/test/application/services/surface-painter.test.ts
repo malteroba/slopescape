@@ -127,6 +127,11 @@ describe('SurfacePainter', () => {
         expect(deps.textures.requests).toEqual([]);
         expect(deps.rasterizer.drawings).toHaveLength(1);
         expect(deps.rasterizer.drawings[0]!.shapes).toEqual([expect.objectContaining({ type: 'fill' })]);
+        // the ground below has one pixel per terrain sample
+        expect(deps.rasterizer.drawings[0]!.ground).toMatchObject({
+            width: deps.state.terrain!.model.width,
+            height: deps.state.terrain!.model.height,
+        });
         expect(Math.max(deps.rasterizer.drawings[0]!.width, deps.rasterizer.drawings[0]!.height)).toBeLessThanOrEqual(2048);
         expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: deps.rasterizer.bitmaps[0] }]);
         expect(deps.attributions.shown).toEqual([['terrain', 'land cover data']]);

@@ -1,6 +1,7 @@
 import type { Point2 } from './feature-layers';
 import type { ForestAisle } from './forest-aisles';
 import type { BBox, GeoPoint } from './geo';
+import type { RgbaImage } from './land-cover-ground';
 import { LocalProjection } from './local-projection';
 import type { HexColor } from './rendering-style';
 
@@ -21,8 +22,12 @@ export interface LandCover {
 }
 
 export interface LandCoverStyle {
-    /** Ground without mapped land cover, i.e. snow. */
+    /** Ground without mapped land cover, i.e. snow; at the highest point of the region. */
     background: HexColor;
+    /** Snow at the lowest point of the region; blends linearly into `background` with the elevation. */
+    valley: HexColor;
+    /** Slope angle in degrees from which unmapped ground shows rock (`colors.rock`), since snow does not stay. */
+    rockAboveDegrees: number;
     colors: Record<LandCoverAreaKind, HexColor>;
     /** Drawn width of waterways in metres; they use the water colour. */
     waterwayWidths: Record<WaterwayKind, number>;
@@ -47,6 +52,8 @@ export interface LandCoverDrawing {
     width: number;
     height: number;
     background: HexColor;
+    /** Unmapped ground below the shapes, stretched over the image (see `groundImage`); else `background`. */
+    ground?: RgbaImage;
     /** In drawing order. */
     shapes: LandCoverShape[];
 }

@@ -1,5 +1,6 @@
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverDrawing, LandCoverPaint } from '@/domain/land-cover';
+import type { RgbaImage } from '@/domain/land-cover-ground';
 
 type Context = Pick<
     OffscreenCanvasRenderingContext2D,
@@ -18,6 +19,11 @@ type Context = Pick<
     | 'clip'
     | 'save'
     | 'restore'
+    | 'createImageData'
+    | 'putImageData'
+    | 'drawImage'
+    | 'imageSmoothingEnabled'
+    | 'imageSmoothingQuality'
 >;
 
 export interface RasterCanvas {
@@ -25,18 +31,24 @@ export interface RasterCanvas {
     transferToImageBitmap(): ImageBitmap;
 }
 
+/** Creates the canvas the ground image is put into before it is drawn scaled; must be drawable (`CanvasImageSource`). */
+export type CanvasFactory = (width: number, height: number) => RasterCanvas;
+
+const offscreenCanvas: CanvasFactory = (w, h) => new OffscreenCanvas(w, h);
+
 const css = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
 
 /** Draws land cover with the 2D canvas API on an `OffscreenCanvas`. */
 export class CanvasLandCoverRasterizer implements LandCoverRasterizer {
-    constructor(private readonly createCanvas: (width: number, height: number) => RasterCanvas = (w, h) => new OffscreenCanvas(w, h)) {}
+    constructor(private readonly createCanvas: CanvasFactory = offscreenCanvas) {}
 
-    async rasterize({ width, height, background, shapes }: LandCoverDrawing): Promise<ImageBitmap> {
+    async rasterize({ width, height, background, ground, shapes }: LandCoverDrawing): Promise<ImageBitmap> {
         const canvas = this.createCanvas(width, height);
         const context = canvas.getContext('2d');
         if (!context) throw new Error('2D canvas is not supported');
         context.fillStyle = css(background);
         context.fillRect(0, 0, width, height);
+        if (ground) this.drawGround(context, ground, width, height);
         context.lineCap = 'round';
         context.lineJoin = 'round';
         for (const shape of shapes) {
@@ -51,6 +63,19 @@ export class CanvasLandCoverRasterizer implements LandCoverRasterizer {
             context.restore();
         }
         return canvas.transferToImageBitmap();
+    }
+
+    /** Stretches the ground image over the canvas, smoothed (bilinear) between its pixels. */
+    private drawGround(context: Context, ground: RgbaImage, width: number, height: number): void {
+        const source = this.createCanvas(ground.width, ground.height);
+        const sourceContext = source.getContext('2d');
+        if (!sourceContext) throw new Error('2D canvas is not supported');
+        const pixels = sourceContext.createImageData(ground.width, ground.height);
+        pixels.data.set(ground.data);
+        sourceContext.putImageData(pixels, 0, 0);
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(source as unknown as CanvasImageSource, 0, 0, width, height);
     }
 }
 

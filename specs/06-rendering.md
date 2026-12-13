@@ -81,7 +81,12 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   the backend blob cache make a re-request cheap.
 - Land cover ([ADR-0012](adr/0012-client-side-land-cover-texture.md)): the domain lays out a
   `LandCoverDrawing` in pixels (equirectangular like the terrain uvs, north up; size from the
-  region in metres at `landCover.metresPerPixel`, coarser to stay ≤ 4096 px, 2048 px on phones). Areas are filled
+  region in metres at `landCover.metresPerPixel`, coarser to stay ≤ 4096 px, 2048 px on phones).
+  Below the areas lies the ground from the DEM (`groundImage`, one pixel per terrain sample, stretched
+  over the texture with bilinear smoothing): snow from `valley` at the region's lowest point linearly
+  to `background` at its highest, and `colors.rock` from `rockAboveDegrees` slope on (true slope as in
+  the slope mode, blended over 4°), so regions with little OSM land cover (e.g. Obertauern) are not plain
+  white. Areas are filled
   per feature even-odd in the order grassland, scrub, forest, scree, rock, glacier, water;
   waterways are round strokes in the water colour (`waterwayWidths` m, at least 1.5 px).
   Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
@@ -381,7 +386,8 @@ true/false), `pistes` (`areaOpacity`,
 `cableSpacing` m, `surfaceOffset` m) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
-`landCover` (`background` = snow, `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
+`landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point,
+`rockAboveDegrees` = rock on steeper unmapped ground, `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
 `scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`)
 and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
 `buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,

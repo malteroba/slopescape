@@ -148,6 +148,8 @@ textures. Land cover from OSM replaces the textures as the default look:
 - ✅ Forest aisles of lifts, runs and buildings are also painted into the land cover texture
   (snow colour), so pistes crossing forests no longer lie on the forest colour.
 - ✅ Canopy patches below `forest.minPatchAreaM2` are left out (no single green pillars).
+- ✅ Unmapped ground from the DEM: snow tinted by elevation, rock on steep slopes (FR-FEAT-009,
+  `landCover.valley` / `rockAboveDegrees`); added 2026-12-13, to be checked in the browser.
 
 Verified 2026-12-12: automated tests; forest aisles in the texture checked in the browser by the
 maintainer.

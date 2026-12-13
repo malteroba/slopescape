@@ -6,6 +6,7 @@ import type { TextureRepository } from '@/application/ports/texture-repository';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
 import { type ForestAisleStyle, forestAisles } from '@/domain/forest-aisles';
 import { type LandCoverStyle, landCoverDrawing, landCoverProjection } from '@/domain/land-cover';
+import { groundImage } from '@/domain/land-cover-ground';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { type SlopePalette, slopeColors } from '@/domain/slope';
 import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/texture-mode';
@@ -101,14 +102,17 @@ export class SurfacePainter {
     }
 
     /**
-     * Draws the OSM land cover of the region in the browser (FR-FEAT-009), with the same aisles in the forests as
-     * the forest canopy.
+     * Draws the OSM land cover of the region in the browser (FR-FEAT-009) over the ground derived from the terrain
+     * (elevation tint, rock on steep slopes), with the same aisles in the forests as the forest canopy.
      */
-    private async landCoverImage({ bbox, data }: CurrentTerrain): Promise<SurfaceImage> {
+    private async landCoverImage({ bbox, data, model }: CurrentTerrain): Promise<SurfaceImage> {
         const [landCover, clearings] = await Promise.all([data.landCover(), data.forestClearings()]);
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
         const aisles = forestAisles(clearings, landCoverProjection(bbox), this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE);
-        const drawing = landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles);
+        const drawing = {
+            ...landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles),
+            ground: groundImage(model, style),
+        };
         return { image: await this.deps.rasterizer.rasterize(drawing), attributions: [landCover.attribution] };
     }
 }

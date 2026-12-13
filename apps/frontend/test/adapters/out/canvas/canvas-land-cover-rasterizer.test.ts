@@ -19,6 +19,12 @@ function recordingCanvas(calls: string[]): { create: (width: number, height: num
         clip: (rule: string) => calls.push(`clip ${rule}`),
         save: () => calls.push('save'),
         restore: () => calls.push('restore'),
+        imageSmoothingEnabled: false,
+        imageSmoothingQuality: 'low',
+        createImageData: (width: number, height: number) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
+        putImageData: (image: ImageData) => calls.push(`putImageData ${image.width}x${image.height} ${image.data.join(',')}`),
+        drawImage: (_source: unknown, ...args: number[]) =>
+            calls.push(`drawImage ${args.join(',')} ${String(context.imageSmoothingEnabled)} ${context.imageSmoothingQuality}`),
     };
     return {
         bitmap,
@@ -94,5 +100,27 @@ describe('CanvasLandCoverRasterizer', () => {
             'stroke #f4f6f8 2 round',
             'restore',
         ]);
+    });
+
+    it('stretches the ground image smoothed over the background before the shapes', async () => {
+        const calls: string[] = [];
+        const canvas = recordingCanvas(calls);
+
+        await new CanvasLandCoverRasterizer(canvas.create).rasterize({
+            width: 4,
+            height: 3,
+            background: 0xf4f6f8,
+            ground: { width: 1, height: 1, data: new Uint8ClampedArray([1, 2, 3, 255]) },
+            shapes: [{ type: 'fill', color: 0x3f6b4a, rings: [[0, 0, 2, 0, 2, 2]] }],
+        });
+
+        expect(calls.slice(0, 5)).toEqual([
+            'canvas 4x3',
+            'fillRect 0,0,4,3 #f4f6f8',
+            'canvas 1x1',
+            'putImageData 1x1 1,2,3,255',
+            'drawImage 0,0,4,3 true high',
+        ]);
+        expect(calls[5]).toBe('beginPath');
     });
 });

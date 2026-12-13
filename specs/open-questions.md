@@ -35,6 +35,13 @@ Which layers get LOD, tile size of the local frame, detail levels per builder, a
 renderer uses `THREE.LOD` or swaps tile geometry at rest (see ADR-0021, "Level of Detail"). Measure
 first: frame time and GPU memory (`renderer.info`) on a phone for Damüls-Mellau-Faschina and Ski Arlberg.
 
+## Q9 Sharp peaks [later]
+GLO-30 averages over ~30 m cells, so summits lie lower than in reality and look rounded (e.g. Obertauern).
+Options: (a) raise the terrain locally with a pointed cone where an OSM `natural=peak` `ele` lies above the DEM
+(data-based; pistes, lifts and forest follow automatically), (b) a separate rock spike mesh like the cliff faces
+(terrain unchanged, may collide with pistes/lifts), (c) sharpen local maxima detected from the DEM shape alone
+(no extra data, but invented geometry). Open: approach, and whether peaks are loaded before the M6 peak markers.
+
 ## Resolved
 
 | ID | Question | Decision |
