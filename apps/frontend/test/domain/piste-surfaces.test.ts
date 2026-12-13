@@ -310,6 +310,48 @@ describe('buildPistes', () => {
         expect(first(difficulty.advanced!)).toBeGreaterThan(first(difficulty.intermediate!));
     });
 
+    it('leaves out the border between runs of the same colour, so they read as one run', () => {
+        const style = { ...DEFAULT_RENDERING_STYLE.pistes, outlineOpacity: 0.5 };
+        // two easy areas sharing the edge at lon 9.88, and an overlapping band of the same colour
+        const left = area([square(9.86, 47.29, 9.88, 47.31)]);
+        const right = area([square(9.88, 47.29, 9.9, 47.31)]);
+        const outline = (runs: SkiRun[]): Float32Array => buildPistes(runs, model, style).surfaces[1]!.outline!.positions;
+        const sharedEdge = projection.toLocal({ lon: 9.88, lat: 47.3 }, 0).x;
+        // segments (pairs of points) running along the shared edge
+        const onSharedEdge = (positions: Float32Array): number =>
+            Array.from({ length: positions.length / 6 }, (_, i) => [positions[i * 6]!, positions[i * 6 + 3]!]).filter((xs) =>
+                xs.every((x) => Math.abs(x - sharedEdge) < 0.01)
+            ).length;
+
+        expect(onSharedEdge(outline([left]))).toBeGreaterThan(0);
+        expect(onSharedEdge(outline([left, right]))).toBe(0);
+        // another colour keeps its border
+        expect(onSharedEdge(outline([left, { ...right, difficulty: 'advanced' }]))).toBeGreaterThan(0);
+    });
+
+    it('leaves out the outline of a band inside a band of the same colour', () => {
+        const style = { ...DEFAULT_RENDERING_STYLE.pistes, outlineOpacity: 0.5, estimatedWidth: 400 };
+        const long = lineRun([
+            { lon: 9.86, lat: 47.3 },
+            { lon: 9.91, lat: 47.3 },
+        ]);
+        // crosses the long run in the middle; the borders inside the other band lie within 250 m of the crossing
+        const cross = lineRun([
+            { lon: 9.885, lat: 47.29 },
+            { lon: 9.885, lat: 47.31 },
+        ]);
+        const centre = projection.toLocal({ lon: 9.885, lat: 47.3 }, 0);
+        const nearCentre = (runs: SkiRun[]): number => {
+            const { positions } = buildPistes(runs, model, style).surfaces[0]!.outline!;
+            return Array.from({ length: positions.length / 3 }, (_, i) => i).filter(
+                (i) => Math.hypot(positions[i * 3]! - centre.x, positions[i * 3 + 2]! - centre.z) < 250
+            ).length;
+        };
+
+        expect(nearCentre([long, { ...cross, difficulty: 'advanced' }])).toBeGreaterThan(0);
+        expect(nearCentre([long, cross])).toBe(0);
+    });
+
     it('ignores runs outside the terrain', () => {
         const outside = lineRun([
             { lon: 11, lat: 48 },

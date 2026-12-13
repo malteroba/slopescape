@@ -1,5 +1,5 @@
 import earcut from 'earcut';
-import { bandShape } from './band-polygon';
+import { type Region, bandShape, outsideRegions, region } from './band-polygon';
 import { type FeatureLayer, type Point2, SegmentBuilder, clipToBounds, densify, project, sampleSpacing } from './feature-layers';
 import { LocalProjection } from './local-projection';
 import { DEFAULT_RENDERING_STYLE, type PisteStyle } from './rendering-style';
@@ -30,6 +30,23 @@ export interface PisteScene {
     surfaces: PisteSurface[];
     /** Runs mapped as lines; empty for opacity 0 (the default: areas and bands show the runs). */
     centerLines: FeatureLayer;
+}
+
+/** Distance within which the border of one run counts as shared with a run of the same colour, in metres. */
+const SHARED_BORDER_M = 0.5;
+
+interface OwnedRegion extends Region {
+    /** The run (area) or band it belongs to; its own outline is not trimmed by it. */
+    owner: number;
+}
+
+interface PendingOutline {
+    polyline: Point2[];
+    /** Colour of the run, to find the runs of the same colour. */
+    color: HexColor;
+    outlineColor: HexColor;
+    owner: number;
+    builder: SegmentBuilder;
 }
 
 interface Polygon {
@@ -68,19 +85,32 @@ export function buildPistes(
     const bandOutlines = new SegmentBuilder(style.outlineWidth, 1);
     const centerLines = new SegmentBuilder(style.centerLineWidth, 1);
     const areaPolygons: Polygon[] = [];
+    // outlines are drawn once all runs are known: where a run meets another one of the same colour, the border between
+    // them is left out, so they read as one run
+    const pending: PendingOutline[] = [];
+    const regions = new Map<HexColor, OwnedRegion[]>();
+    const addRegion = (color: HexColor, owner: number, r: Region): void => {
+        const list = regions.get(color) ?? [];
+        list.push({ ...r, owner });
+        regions.set(color, list);
+    };
+    let owner = 0;
 
     for (const run of runs.filter((r) => r.isArea)) {
         const color = runColor(run, style.colors);
         const areaColor = onWhite(color, style.areaOpacity);
         const outlineColor = onWhite(color, style.outlineOpacity);
         const rings = run.lines.map((line) => openRing(project(line, projection))).filter((ring) => ring.length >= 3);
+        owner++;
         for (const polygon of groupRings(rings)) {
             areaPolygons.push(polygon);
-            if (style.areaOpacity > 0) addPolygon(areas, polygon, model, offset, areaColor);
+            if (style.areaOpacity > 0) {
+                addPolygon(areas, polygon, model, offset, areaColor);
+                addRegion(color, owner, polygon);
+            }
         }
         for (const ring of style.outlineOpacity > 0 ? rings : []) {
-            for (const piece of clipToBounds([...ring, ring[0]!], model.bounds))
-                areaOutlines.addPolyline(densify(piece, spacing).map(drape), outlineColor);
+            pending.push({ polyline: [...ring, ring[0]!], color, outlineColor, owner, builder: areaOutlines });
         }
     }
 
@@ -95,15 +125,26 @@ export function buildPistes(
                 if (points.length < 2) continue;
                 if (style.centerLineOpacity > 0) centerLines.addPolyline(points.map(drape), centerLineColor);
                 if (style.areaOpacity > 0 && insideFraction(points, areaPolygons) < coveredFraction) {
-                    for (const border of addBand(bands, piece, estimatedWidth, model, offset, bandColor)) {
-                        // outlined like the areas, so a band stands out from the ground and from other runs
-                        if (style.outlineOpacity > 0) {
-                            for (const part of clipToBounds(border, model.bounds))
-                                bandOutlines.addPolyline(densify(part, spacing).map(drape), outlineColor);
-                        }
+                    const { fills, outlines } = bandShape(piece, estimatedWidth);
+                    owner++;
+                    for (const outer of fills) {
+                        const r = region(outer);
+                        addPolygon(bands, { ...r, holes: [] }, model, offset, bandColor);
+                        addRegion(color, owner, r);
+                    }
+                    // outlined like the areas, so a band stands out from the ground and from other runs
+                    for (const polyline of style.outlineOpacity > 0 ? outlines : []) {
+                        pending.push({ polyline, color, outlineColor, owner, builder: bandOutlines });
                     }
                 }
             }
+        }
+    }
+
+    for (const { polyline, color, outlineColor, owner: own, builder } of pending) {
+        const others = (regions.get(color) ?? []).filter((r) => r.owner !== own);
+        for (const part of outsideRegions(polyline, others, SHARED_BORDER_M)) {
+            for (const piece of clipToBounds(part, model.bounds)) builder.addPolyline(densify(piece, spacing).map(drape), outlineColor);
         }
     }
 
@@ -212,23 +253,6 @@ function addPolygon(builder: TriangleBuilder, polygon: Polygon, model: TerrainMo
             for (let i = 1; i < points.length - 1; i++) builder.addTriangle(points[0]!, points[i]!, points[i + 1]!, color);
         }
     }
-}
-
-/**
- * Band of `width` around the run line `line` (local metres), filled like an area (cut along the terrain triangles, so
- * it lies on the terrain everywhere, not only along its edges); returns its border polylines to outline.
- */
-function addBand(
-    builder: TriangleBuilder,
-    line: readonly Point2[],
-    width: number,
-    model: TerrainModel,
-    offset: number,
-    color: HexColor
-): Point2[][] {
-    const { fills, outlines } = bandShape(line, width);
-    for (const outer of fills) addPolygon(builder, { outer, holes: [], ...extent(outer) }, model, offset, color);
-    return outlines;
 }
 
 /** Maps local x/z to grid coordinates of the terrain (column, row as floats) and back. */

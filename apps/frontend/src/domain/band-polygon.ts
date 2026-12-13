@@ -34,10 +34,11 @@ export function bandShape(points: readonly Point2[], width: number): BandShape {
     };
     addPiece(0, line.length - 1);
     if (fills.length === 1) return { fills, outlines: [[...fills[0]!, fills[0]![0]!]] };
+    const regions = fills.map((ring) => region(ring));
     const outlines = fills.flatMap((ring, i) =>
-        outsideOthers(
+        outsideRegions(
             [...ring, ring[0]!],
-            fills.filter((_, k) => k !== i)
+            regions.filter((_, k) => k !== i)
         )
     );
     return { fills, outlines };
@@ -92,26 +93,71 @@ function inRing(p: Point2, ring: readonly Point2[]): boolean {
     return inside;
 }
 
-/** The parts of the polyline not inside any of `rings`: split at every crossing with them, tested at the middle. */
-function outsideOthers(polyline: readonly Point2[], rings: readonly Point2[][]): Point2[][] {
+/** A polygon with holes and its bounding box. */
+export interface Region {
+    outer: Point2[];
+    holes: Point2[][];
+    min: Point2;
+    max: Point2;
+}
+
+export function region(outer: Point2[], holes: Point2[][] = []): Region {
+    const xs = outer.map((p) => p.x);
+    const zs = outer.map((p) => p.z);
+    return { outer, holes, min: { x: Math.min(...xs), z: Math.min(...zs) }, max: { x: Math.max(...xs), z: Math.max(...zs) } };
+}
+
+/**
+ * The parts of the polyline not covered by any of `regions`: split at every crossing with their borders and tested at
+ * the middle of each piece; a piece within `borderTolerance` of a region's border counts as covered too (e.g. the
+ * shared edge of two neighbouring areas).
+ */
+export function outsideRegions(polyline: readonly Point2[], regions: readonly Region[], borderTolerance = 0): Point2[][] {
+    const box = region([...polyline]);
+    const near = regions.filter((r) => overlaps(r, box, borderTolerance));
+    if (near.length === 0) return polyline.length > 1 ? [[...polyline]] : [];
     const parts: Point2[][] = [];
     let current: Point2[] = [];
     for (let i = 0; i + 1 < polyline.length; i++) {
         const a = polyline[i]!;
         const b = polyline[i + 1]!;
+        const minX = Math.min(a.x, b.x);
+        const maxX = Math.max(a.x, b.x);
+        const minZ = Math.min(a.z, b.z);
+        const maxZ = Math.max(a.z, b.z);
+        const candidates = near.filter(
+            (r) =>
+                r.min.x - borderTolerance <= maxX &&
+                r.max.x + borderTolerance >= minX &&
+                r.min.z - borderTolerance <= maxZ &&
+                r.max.z + borderTolerance >= minZ
+        );
         const cuts = [0, 1];
-        for (const ring of rings) {
-            for (let k = 0; k < ring.length; k++) {
-                const t = crossingParameter(a, b, ring[k]!, ring[(k + 1) % ring.length]!);
-                if (t !== undefined) cuts.push(t);
+        for (const r of candidates) {
+            for (const ring of [r.outer, ...r.holes]) {
+                for (let k = 0; k < ring.length; k++) {
+                    const q1 = ring[k]!;
+                    const q2 = ring[(k + 1) % ring.length]!;
+                    // cheap rejection by the boxes of both segments
+                    if (
+                        Math.max(q1.x, q2.x) < minX ||
+                        Math.min(q1.x, q2.x) > maxX ||
+                        Math.max(q1.z, q2.z) < minZ ||
+                        Math.min(q1.z, q2.z) > maxZ
+                    )
+                        continue;
+                    const t = crossingParameter(a, b, q1, q2);
+                    if (t !== undefined) cuts.push(t);
+                }
             }
         }
         cuts.sort((x, y) => x - y);
         const at = (t: number): Point2 => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
         for (let c = 0; c + 1 < cuts.length; c++) {
             if (cuts[c + 1]! - cuts[c]! < 1e-9) continue;
-            const outside = !rings.some((ring) => inRing(at((cuts[c]! + cuts[c + 1]!) / 2), ring));
-            if (outside) {
+            const middle = at((cuts[c]! + cuts[c + 1]!) / 2);
+            const covered = candidates.some((r) => covers(r, middle, borderTolerance));
+            if (!covered) {
                 if (current.length === 0) current.push(at(cuts[c]!));
                 current.push(at(cuts[c + 1]!));
             } else if (current.length > 0) {
@@ -121,7 +167,39 @@ function outsideOthers(polyline: readonly Point2[], rings: readonly Point2[][]):
         }
     }
     if (current.length > 1) parts.push(current);
-    return parts.filter((part) => part.length > 1);
+    return parts;
+}
+
+function overlaps(r: Region, box: Region, margin: number): boolean {
+    return r.min.x - margin <= box.max.x && r.max.x + margin >= box.min.x && r.min.z - margin <= box.max.z && r.max.z + margin >= box.min.z;
+}
+
+function covers(r: Region, p: Point2, borderTolerance: number): boolean {
+    const t = borderTolerance;
+    if (p.x < r.min.x - t || p.x > r.max.x + t || p.z < r.min.z - t || p.z > r.max.z + t) return false;
+    if (inRing(p, r.outer) && !r.holes.some((hole) => inRing(p, hole))) return true;
+    if (t <= 0) return false;
+    return [r.outer, ...r.holes].some((ring) =>
+        ring.some((q, k) => {
+            const q2 = ring[(k + 1) % ring.length]!;
+            if (
+                Math.min(q.x, q2.x) - t > p.x ||
+                Math.max(q.x, q2.x) + t < p.x ||
+                Math.min(q.z, q2.z) - t > p.z ||
+                Math.max(q.z, q2.z) + t < p.z
+            )
+                return false;
+            return distanceToSegment(p, q, q2) <= t;
+        })
+    );
+}
+
+function distanceToSegment(p: Point2, a: Point2, b: Point2): number {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const length2 = dx * dx + dz * dz;
+    const t = length2 > 0 ? Math.min(Math.max(((p.x - a.x) * dx + (p.z - a.z) * dz) / length2, 0), 1) : 0;
+    return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz);
 }
 
 /** Around `b` on the left side of a→b→c, from the offset of a→b to the offset of b→c, both ends included. */
@@ -226,14 +304,7 @@ function crossing(p1: Point2, p2: Point2, q1: Point2, q2: Point2): Point2 | unde
 /** Distance from `p` to the polyline `line`. */
 function distanceToLine(p: Point2, line: readonly Point2[]): number {
     let best = Infinity;
-    for (let i = 0; i + 1 < line.length; i++) {
-        const a = line[i]!;
-        const b = line[i + 1]!;
-        const dx = b.x - a.x;
-        const dz = b.z - a.z;
-        const t = Math.min(Math.max(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz), 0), 1);
-        best = Math.min(best, Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz));
-    }
+    for (let i = 0; i + 1 < line.length; i++) best = Math.min(best, distanceToSegment(p, line[i]!, line[i + 1]!));
     return best;
 }
 

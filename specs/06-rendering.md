@@ -235,6 +235,9 @@ bends. Where a line gives no simple polygon (it crosses itself or turns back wit
 at a vertex until every piece gives one, and a disc closes each joint; the outline is the border of the
 union (the parts of every polygon not inside another one). Bands are outlined like the areas (both edges and both
   ends, outline style), so a band stands out from the ground and from lifts or runs crossing it.
+- Runs of the same colour (difficulty) read as one: an outline is left out where it lies inside another
+  area or band of that colour or on its border (within 0.5 m, e.g. the shared edge of neighbouring areas).
+  Runs of different colours keep their borders.
 - Drawing order: bands first, areas on top (areas are mapped, bands only estimated). Each surface carries
   its outline (`PisteSurface.outline`), drawn right after it, so an area also covers the outlines of the
   bands below it.
