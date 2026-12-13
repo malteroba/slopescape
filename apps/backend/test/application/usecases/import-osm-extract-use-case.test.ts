@@ -47,7 +47,7 @@ const BARN = squareWay(2, { building: 'barn' }, [a.maxLon, 47.25], 0.002);
 const TREE: OsmElement = { type: 'node', id: 3, tags: { natural: 'tree' }, position: [9.95, 47.26] };
 const OUTSIDE = squareWay(4, { building: 'yes' }, [9.7, 47.25]);
 
-const setup = (): { cache: FakeBlobCache; useCase: ImportOsmExtractUseCase; requested: OsmSelector[][] } => {
+const setup = (): { cache: FakeBlobCache; useCase: ImportOsmExtractUseCase; requested: OsmSelector[][]; log: FakeLogger } => {
     const requested: OsmSelector[][] = [];
     const source: OsmExtractSource = {
         open: async (input) => ({
@@ -60,7 +60,8 @@ const setup = (): { cache: FakeBlobCache; useCase: ImportOsmExtractUseCase; requ
         }),
     };
     const cache = new FakeBlobCache();
-    return { cache, requested, useCase: new ImportOsmExtractUseCase(LAYERS, source, new FakeElementSpool(), cache, new FakeLogger()) };
+    const log = new FakeLogger();
+    return { cache, requested, log, useCase: new ImportOsmExtractUseCase(LAYERS, source, new FakeElementSpool(), cache, log) };
 };
 
 const cached = async (cache: FakeBlobCache, selectors: readonly OsmSelector[], tile: typeof TILE_A): Promise<number[] | undefined> =>
@@ -85,6 +86,20 @@ describe('ImportOsmExtractUseCase', () => {
         await useCase.execute('austria');
 
         expect(requested).toEqual([[...IDS_LAYER.selectors, ...TREES_LAYER.selectors]]);
+    });
+
+    it('logs the progress of writing per layer', async () => {
+        const { log, useCase } = setup();
+
+        await useCase.execute('austria');
+
+        expect(log.messages('info')).toEqual([
+            'Importing austria: 2 z12 tiles inside the boundary, 2 selector sets',
+            'Read 4 elements of austria; writing 4 cache entries',
+            'Writing 2 tiles of ids (1/2)',
+            'Writing 2 tiles of trees (2/2)',
+            'Imported austria: 4 elements, 4 cache entries written',
+        ]);
     });
 
     it('writes nothing for tiles cut by the boundary', async () => {

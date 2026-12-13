@@ -240,6 +240,7 @@ run on a developer machine and copied to the server.
 | Licence | ODbL 1.0 (OpenStreetMap contributors), same attribution as Overpass |
 | Updates | Geofabrik daily; we download on demand (file kept in `OSM_EXTRACT_DIR`, delete to refresh), monthly is enough |
 | Processing | osmium-tool: `tags-filter` with the layer selectors (keeps referenced objects for geometry), `export -f geojsonseq` with ways as lines and multipolygon relations as areas; mapped to Overpass-like elements (relation rings → `outer`/`inner` members) |
+| Progress | Every log line carries the time since the start (`[m:ss]`); logged: download every 10 % (every 200 MB without a size), end of filtering, every 500 000 elements read, and the writing per layer (`n/total`) |
 | Coverage | Only z12 tiles completely inside the `.poly` boundary are written (also empty ones); boundary tiles stay with Overpass |
 | Not covered | Relations that are not multipolygons (e.g. `type=building`) are not exported by osmium and are missing compared to Overpass |
 

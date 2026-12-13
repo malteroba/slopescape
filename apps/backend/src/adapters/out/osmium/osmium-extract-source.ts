@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { Logger } from '@/application/ports/logger';
 import type { OsmExtract, OsmExtractSource } from '@/application/ports/osm-extract-source';
@@ -89,7 +89,13 @@ export class OsmiumExtractSource implements OsmExtractSource {
         if (!response.ok || !response.body) throw new Error(`Download of ${url} failed: HTTP ${response.status}`);
         const tempPath = `${path}.download`;
         try {
-            await pipeline(Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]), createWriteStream(tempPath));
+            const total = Number(response.headers.get('content-length')) || undefined;
+            this.options.log.info(`[${LOG_SOURCE}] downloading ${url}${total ? ` (${megabytes(total)} MB)` : ''}`, { url, total });
+            await pipeline(
+                Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
+                downloadProgress(basename(path), total, this.options.log),
+                createWriteStream(tempPath)
+            );
             await rename(tempPath, path);
         } catch (error) {
             await rm(tempPath, { force: true });
@@ -106,6 +112,7 @@ export class OsmiumExtractSource implements OsmExtractSource {
         try {
             this.options.log.info(`Filtering ${basename(pbfPath)} with osmium`, { pbfPath });
             await this.run(['tags-filter', pbfPath, ...tagsFilterExpressions(selectors), '--overwrite', '-o', filteredPath]);
+            this.options.log.info(`Filtered ${basename(pbfPath)}`, { pbfPath });
             this.options.log.info(`Exporting ${basename(filteredPath)} with osmium`, { filteredPath });
             const osmium = spawn(this.options.osmiumPath ?? 'osmium', [
                 'export',
@@ -160,6 +167,34 @@ export async function* geoJsonSeqRecords(input: AsyncIterable<Buffer | string> |
     }
     rest += decoder.decode();
     if (rest.trim().length > 0) yield rest;
+}
+
+const MEGABYTE = 1024 * 1024;
+const megabytes = (bytes: number): number => Math.round(bytes / MEGABYTE);
+/** Download progress is logged every 10 % of a known size, else every 200 MB. */
+const UNKNOWN_SIZE_STEP_BYTES = 200 * MEGABYTE;
+
+/** Passes the download through and logs its progress. */
+export function downloadProgress(
+    name: string,
+    totalBytes: number | undefined,
+    log: Logger,
+    unknownSizeStepBytes = UNKNOWN_SIZE_STEP_BYTES
+): Transform {
+    const step = totalBytes ? totalBytes / 10 : unknownSizeStepBytes;
+    let received = 0;
+    let nextLog = step;
+    return new Transform({
+        transform(chunk: Buffer, _encoding, callback): void {
+            received += chunk.length;
+            if (received >= nextLog) {
+                const percent = totalBytes ? ` (${Math.floor((received / totalBytes) * 100)} %)` : '';
+                log.info(`[${LOG_SOURCE}] ${name}: ${megabytes(received)} MB downloaded${percent}`, { received, totalBytes });
+                while (nextLog <= received) nextLog += step;
+            }
+            callback(null, chunk);
+        },
+    });
 }
 
 /** `osmium tags-filter` expressions for the selectors, e.g. `nw/aerialway=station`. */

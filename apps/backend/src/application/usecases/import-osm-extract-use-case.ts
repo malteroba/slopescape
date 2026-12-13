@@ -42,8 +42,11 @@ export class ImportOsmExtractUseCase {
     async execute(input: string): Promise<ImportOsmExtractResult> {
         const extract = await this.source.open(input);
         const selectorSets = new Map<string, OsmSelector[]>();
+        const layerIds = new Map<string, string[]>();
         for (const layer of Object.values(this.layers)) {
-            selectorSets.set(OsmTileCache.selectorsHash(layer.selectors), OsmTileCache.normalize(layer.selectors));
+            const hash = OsmTileCache.selectorsHash(layer.selectors);
+            selectorSets.set(hash, OsmTileCache.normalize(layer.selectors));
+            layerIds.set(hash, [...(layerIds.get(hash) ?? []), layer.id]);
         }
         const tiles = tilesIn(tileRangeTouching(extract.boundary.extent, OSM_QUERY_ZOOM)).filter((tile) =>
             extract.boundary.containsBox(tileBounds(tile))
@@ -69,8 +72,14 @@ export class ImportOsmExtractUseCase {
             }
         }
 
+        this.log.info(`Read ${elements} elements of ${extract.name}; writing ${tiles.length * selectorSets.size} cache entries`, {
+            elements,
+        });
         let written = 0;
+        let set = 0;
         for (const [hash, selectors] of selectorSets) {
+            const layers = (layerIds.get(hash) ?? []).join(', ');
+            this.log.info(`Writing ${tiles.length} tiles of ${layers} (${++set}/${selectorSets.size})`, { layers });
             for (const tile of tiles) {
                 await this.tiles.write(selectors, tile, await this.spool.read(bucket(hash, tile)));
                 written++;

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { geoJsonSeqRecords, parsePoly, tagsFilterExpressions, toOsmElement } from '@/adapters/out/osmium/osmium-extract-source';
+import { Readable, Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import {
+    downloadProgress,
+    geoJsonSeqRecords,
+    parsePoly,
+    tagsFilterExpressions,
+    toOsmElement,
+} from '@/adapters/out/osmium/osmium-extract-source';
+import { FakeLogger } from '~/fakes/fake-logger';
 
 const RS = String.fromCharCode(0x1e);
 
@@ -121,5 +130,46 @@ describe('geoJsonSeqRecords', () => {
         for await (const record of geoJsonSeqRecords(chunks)) records.push(record);
 
         expect(records.map((r) => JSON.parse(r) as unknown)).toEqual([{ a: 'x\u2028y' }, { b: 1 }]);
+    });
+});
+
+describe('downloadProgress', () => {
+    const MB = 1024 * 1024;
+    const run = async (
+        chunks: number[],
+        total: number | undefined,
+        unknownStep?: number
+    ): Promise<{ bytes: number; messages: string[] }> => {
+        const log = new FakeLogger();
+        let bytes = 0;
+        await pipeline(
+            Readable.from(chunks.map((size) => Buffer.alloc(size))),
+            downloadProgress('austria-latest.osm.pbf', total, log, unknownStep),
+            new Writable({
+                write(chunk: Buffer, _encoding, callback): void {
+                    bytes += chunk.length;
+                    callback();
+                },
+            })
+        );
+        return { bytes, messages: log.messages('info') };
+    };
+
+    it('logs every 10 % of a known size and passes all bytes through', async () => {
+        const { bytes, messages } = await run([MB, MB, 3 * MB, 5 * MB], 10 * MB);
+
+        expect(bytes).toBe(10 * MB);
+        expect(messages).toEqual([
+            '[geofabrik] austria-latest.osm.pbf: 1 MB downloaded (10 %)',
+            '[geofabrik] austria-latest.osm.pbf: 2 MB downloaded (20 %)',
+            '[geofabrik] austria-latest.osm.pbf: 5 MB downloaded (50 %)',
+            '[geofabrik] austria-latest.osm.pbf: 10 MB downloaded (100 %)',
+        ]);
+    });
+
+    it('logs in fixed steps without a known size', async () => {
+        const { messages } = await run([3 * MB, 2 * MB, MB], undefined, 4 * MB);
+
+        expect(messages).toEqual(['[geofabrik] austria-latest.osm.pbf: 5 MB downloaded']);
     });
 });

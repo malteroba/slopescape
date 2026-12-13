@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
 import { FileSystemElementSpool } from '@/adapters/out/filesystem/file-system-element-spool';
 import { ConsoleLogger } from '@/adapters/out/logging/console-logger';
+import { ElapsedTimeLogger } from '@/adapters/out/logging/elapsed-time-logger';
 import { OsmiumExtractSource } from '@/adapters/out/osmium/osmium-extract-source';
 import { ImportOsmExtractUseCase } from '@/application/usecases/import-osm-extract-use-case';
 import { loadConfig, loadEnvFileIfExists } from '@/config/config';
@@ -14,7 +15,7 @@ import { MAP_LAYERS } from '@/map-layers';
  */
 loadEnvFileIfExists(new URL('../.env', import.meta.url));
 const input = process.argv[2];
-const log = new ConsoleLogger();
+const log = new ElapsedTimeLogger(new ConsoleLogger());
 if (!input) {
     log.error('Usage: npm run import:osm -- <europe/austria | https://…-latest.osm.pbf | path/to/extract.osm.pbf>');
     process.exit(1);
