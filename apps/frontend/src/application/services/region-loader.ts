@@ -47,6 +47,13 @@ export type SelectionTicket = (() => boolean) & { readonly signal?: AbortSignal 
 
 type Settled = { value: LoadedLayer } | { error: unknown };
 
+/** A layer whose data is loading; `reloads` is the layer's reload count when it started. */
+interface PendingLayer {
+    layer: MapLayer;
+    settled: Promise<Settled>;
+    reloads: number;
+}
+
 /**
  * Loads the terrain of a region, shows it, paints its surface and adds the map layers. Shared by all ways to select
  * a region; only the latest selection (see `begin`) is shown, results of superseded ones are dropped.
@@ -83,32 +90,17 @@ export class RegionLoader {
         const layer = this.deps.layers?.find((candidate) => candidate.id === layerId);
         const selection = this.current;
         if (!terrain || !layer || !selection) return;
-        const isCurrent = this.layerTicket(layerId, selection, (this.reloads.get(layerId) ?? 0) + 1);
         this.reloads.set(layerId, (this.reloads.get(layerId) ?? 0) + 1);
-        const loading = layer.load(terrain.data);
-        if (!loading) return;
-        const settled: Promise<Settled> = loading.then(
-            (value) => ({ value }),
-            (error: unknown) => ({ error })
-        );
-        await this.showLayer(layer, settled, terrain.model, isCurrent);
+        const pending = this.startLayer(layer, terrain.data);
+        if (pending) await this.showLayer(pending, terrain.model, selection);
     }
 
     async load(request: RegionRequest, isCurrent: SelectionTicket = this.begin()): Promise<void> {
         const { terrain, renderer, status, attributions, state, painter } = this.deps;
         const { bbox } = request;
         const data = new RegionData(request, this.deps.sources);
-        // the layers load in parallel with the terrain; settled early so a failed terrain request leaves no
-        // unhandled rejection behind
-        const layers = (this.deps.layers ?? []).flatMap((layer) => {
-            const loading = layer.load(data);
-            if (!loading) return [];
-            const settled: Promise<Settled> = loading.then(
-                (value) => ({ value }),
-                (error: unknown) => ({ error })
-            );
-            return [{ layer, settled, reloads: this.reloads.get(layer.id) ?? 0 }];
-        });
+        // the layers load in parallel with the terrain
+        const layers = (this.deps.layers ?? []).flatMap((layer) => this.startLayer(layer, data) ?? []);
         status.showLoading('terrain');
         let model: TerrainModel;
         try {
@@ -130,24 +122,33 @@ export class RegionLoader {
             return;
         }
         // the terrain is already visible with elevation colours while the texture and layers load
-        await Promise.all([
-            painter.paint(),
-            ...layers.map(({ layer, settled, reloads }) =>
-                this.showLayer(layer, settled, model, this.layerTicket(layer.id, isCurrent, reloads))
-            ),
-        ]);
+        await Promise.all([painter.paint(), ...layers.map((pending) => this.showLayer(pending, model, isCurrent))]);
     }
 
-    /** Valid while the selection is current and the layer has not been reloaded since (`reloads` then). */
-    private layerTicket(layerId: string, selection: SelectionTicket, reloads: number): SelectionTicket {
-        return Object.assign(
-            () => selection() && (this.reloads.get(layerId) ?? 0) === reloads,
+    /**
+     * Starts loading a layer's data, settled at once so a failure leaves no unhandled rejection behind;
+     * `undefined` if the layer has nothing for the region.
+     */
+    private startLayer(layer: MapLayer, data: RegionData): PendingLayer | undefined {
+        const loading = layer.load(data);
+        if (!loading) return undefined;
+        const settled: Promise<Settled> = loading.then(
+            (value) => ({ value }),
+            (error: unknown) => ({ error })
+        );
+        return { layer, settled, reloads: this.reloads.get(layer.id) ?? 0 };
+    }
+
+    /**
+     * Builds and shows a started layer while its selection is current and the layer has not been reloaded since it
+     * started (a later reload supersedes it).
+     */
+    private async showLayer({ layer, settled, reloads }: PendingLayer, model: TerrainModel, selection: SelectionTicket): Promise<void> {
+        const { renderer, status, attributions, state, geometry } = this.deps;
+        const isCurrent: SelectionTicket = Object.assign(
+            () => selection() && (this.reloads.get(layer.id) ?? 0) === reloads,
             selection.signal ? { signal: selection.signal } : {}
         );
-    }
-
-    private async showLayer(layer: MapLayer, settled: Promise<Settled>, model: TerrainModel, isCurrent: SelectionTicket): Promise<void> {
-        const { renderer, status, attributions, state, geometry } = this.deps;
         const result = await settled;
         if (!isCurrent()) return;
         let built: LayerGeometry;
