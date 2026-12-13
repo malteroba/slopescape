@@ -40,6 +40,7 @@ export class HttpSkiFeatureRepository implements SkiFeatureRepository {
                     ...ref,
                     uses: [...properties.uses],
                     ...(properties.difficulty !== undefined && { difficulty: properties.difficulty }),
+                    ...(properties.tunnel === true && { tunnel: true as const }),
                     isArea: properties.isArea,
                     lines,
                 };

@@ -19,6 +19,8 @@ export interface RunPropertiesDto {
     uses: string[];
     /** OpenSkiData difficulty, e.g. `easy`, `intermediate`, `advanced`. */
     difficulty?: string;
+    /** Runs through a tunnel, below the surface (OpenSkiData `tunnel`); only present when true. */
+    tunnel?: true;
     /** Mapped as an area; the geometry holds its outlines. */
     isArea: boolean;
 }

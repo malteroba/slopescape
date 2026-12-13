@@ -32,10 +32,11 @@ describe('forestAisles', () => {
         expect(first.type === 'band' && first.line[1]!.x).toBeCloseTo(75.8, 0);
     });
 
-    it('skips ski tours and hikes', () => {
+    it('skips ski tours, hikes and runs through tunnels', () => {
         const features: SkiFeature[] = [
             { kind: 'run', uses: ['skitour'], isArea: false, lines: [line] },
             { kind: 'run', uses: ['hike', 'downhill'], isArea: false, lines: [line] },
+            { kind: 'run', uses: ['downhill'], tunnel: true, isArea: false, lines: [line] },
         ];
 
         expect(forestAisles({ skiFeatures: features, buildings: [] }, projection, style)).toHaveLength(1);

@@ -33,10 +33,10 @@ const liftLine = (skiAreaId: string): string =>
         },
     });
 
-const runLine = (geometry: object): string =>
+const runLine = (geometry: object, properties: object = {}): string =>
     JSON.stringify({
         type: 'Feature',
-        properties: { status: 'operating', uses: ['downhill'], difficulty: 'easy', ref: '3', skiAreas: [] },
+        properties: { status: 'operating', uses: ['downhill'], difficulty: 'easy', ref: '3', skiAreas: [], ...properties },
         geometry,
     });
 
@@ -145,6 +145,23 @@ describe('OpenSkiDataGeoJsonSource', () => {
         expect(polygons!.lines).toHaveLength(3);
         expect(polygons!.lines[0]).toHaveLength(4);
         expect(point!.lines).toEqual([]);
+    });
+    it('keeps the tunnel flag of runs only when true', async () => {
+        const line = {
+            type: 'LineString',
+            coordinates: [
+                [9.87, 47.27],
+                [9.88, 47.28],
+            ],
+        };
+        const { fetchFn } = fakeUpstream({
+            runs: featureCollection([runLine(line, { tunnel: true }), runLine(line, { tunnel: false }), runLine(line, { tunnel: null })]),
+        });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
+
+        const runs = await collect(source.runs(await source.latestBuild()));
+
+        expect(runs.map((run) => run.tunnel)).toEqual([true, undefined, undefined]);
     });
 
     it('downloads each file only once per build', async () => {

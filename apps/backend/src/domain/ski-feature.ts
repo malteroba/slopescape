@@ -21,6 +21,8 @@ export interface SkiRun {
     readonly ref?: string;
     readonly uses: readonly string[];
     readonly difficulty?: string;
+    /** Runs through a tunnel, below the surface; set only when true. */
+    readonly tunnel?: true;
     /** Mapped as an area; `lines` hold its outlines. */
     readonly isArea: boolean;
     readonly lines: readonly Polyline[];

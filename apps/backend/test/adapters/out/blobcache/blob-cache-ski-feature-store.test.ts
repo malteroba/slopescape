@@ -5,7 +5,7 @@ import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 
 const FEATURES: SkiAreaFeatures = {
     lifts: [{ name: 'Uga', liftType: 'chair_lift', lines: [Int32Array.of(9_870_000, 47_270_000, 9_890_000, 47_290_000)] }],
-    runs: [{ ref: '3', uses: ['downhill'], difficulty: 'easy', isArea: true, lines: [Int32Array.of(1, 2, 3, 4, 1, 2)] }],
+    runs: [{ ref: '3', uses: ['downhill'], difficulty: 'easy', tunnel: true, isArea: true, lines: [Int32Array.of(1, 2, 3, 4, 1, 2)] }],
 };
 
 describe('BlobCacheSkiFeatureStore', () => {

@@ -55,6 +55,7 @@ export function toSkiFeatureCollectionDto({ features, attribution }: SkiAreaFeat
                     ...(run.ref && { ref: run.ref }),
                     uses: [...run.uses],
                     ...(run.difficulty && { difficulty: run.difficulty }),
+                    ...(run.tunnel && { tunnel: run.tunnel }),
                     isArea: run.isArea,
                 },
             })),

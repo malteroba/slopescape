@@ -207,8 +207,8 @@ function toLift(feature: LiftFeature): UpstreamLift {
 }
 
 function toRun(feature: RunFeature): UpstreamRun {
-    const { uses, difficulty } = feature.properties;
-    return { ...toSkiFeature(feature), uses: uses ?? [], ...(difficulty && { difficulty }) };
+    const { uses, difficulty, tunnel } = feature.properties;
+    return { ...toSkiFeature(feature), uses: uses ?? [], ...(difficulty && { difficulty }), ...(tunnel === true && { tunnel }) };
 }
 
 function toSkiFeature({ properties: p, geometry }: LiftFeature | RunFeature): UpstreamSkiFeature {

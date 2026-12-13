@@ -19,6 +19,8 @@ export interface SkiRun {
     uses: string[];
     /** OSM `piste:difficulty`, e.g. `easy`, `intermediate`. */
     difficulty?: string;
+    /** The run passes through a tunnel, below the surface; only set when true. */
+    tunnel?: true;
     /** The run is mapped as an area; `lines` are its outline. */
     isArea: boolean;
     lines: SkiLine[];

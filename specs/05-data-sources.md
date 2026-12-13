@@ -371,6 +371,9 @@ which is how the import computes each area's extent.
   `GetSkiAreaFeaturesUseCase` drops such runs (domain `withoutRunsAlongLifts`): line runs without
   difficulty with ≥ 90 % of their length within 15 m of a lift. Runs with a difficulty and areas are
   always kept.
+- Runs keep OpenSkiData's `tunnel` flag (from OSM `tunnel=*` on the piste way), e.g. the
+  Wäldeletunnel and a section of run 23 "Giebler Eck" in Damüls. The frontend must not drape them on
+  the surface (import revision 4).
 
 Measured on the build of 2026-12-10: 3 108 catalog entries (named, operating, European);
 import ≈ 1 min incl. download; search 2–10 ms. 45 entries exceed 400 km² (e.g. Dolomiti

@@ -24,6 +24,7 @@ const storedFeaturesSchema = z.object({
             ref: z.string().optional(),
             uses: z.array(z.string()),
             difficulty: z.string().optional(),
+            tunnel: z.literal(true).optional(),
             isArea: z.boolean(),
             lines: z.array(storedLineSchema),
         })

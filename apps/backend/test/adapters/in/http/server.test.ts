@@ -64,6 +64,7 @@ featureStore.stored.set('osm-relation-1', {
         {
             uses: ['downhill'],
             difficulty: 'easy',
+            tunnel: true,
             isArea: false,
             lines: [Int32Array.of(1_000_000, 2_000_000, 3_000_000, 4_000_000), Int32Array.of(5_000_000, 6_000_000, 7_000_000, 8_000_000)],
         },
@@ -360,7 +361,7 @@ describe('GET /api/v1/ski-areas/{id}/features', () => {
                 },
                 {
                     type: 'Feature',
-                    properties: { kind: 'run', uses: ['downhill'], difficulty: 'easy', isArea: false },
+                    properties: { kind: 'run', uses: ['downhill'], difficulty: 'easy', tunnel: true, isArea: false },
                     geometry: {
                         type: 'MultiLineString',
                         coordinates: [

@@ -163,6 +163,8 @@ maintainer.
 - Data prepared (2026-12-13, backend only, FR-FEAT-015 to 018): map layers `peaks`, `places`, `pois`
   (gastronomy, ski services, transport, safety) and `paths` (minor roads, tracks, paths), so a single
   extract import fills their tile cache. Frontend after that import.
+- Done (2026-12-13): runs carry OpenSkiData's `tunnel` flag (e.g. ski tunnels in Damüls); the frontend
+  draws them as dashed lines on the surface instead of bands, and they cut no forest aisle.
 - Click/hover on lifts and huts shows feature info (lift capacity, duration, heating; hut
   opening hours, website).
 - Layer toggles: each map layer individually switchable.

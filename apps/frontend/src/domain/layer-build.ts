@@ -69,7 +69,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });
         case 'runs': {
             const pistes = buildPistes(build.features, model, build.style.runs);
-            return layerGeometry({ lines: [pistes.centerLines], surfaces: pistes.surfaces });
+            return layerGeometry({ lines: [pistes.centerLines, pistes.tunnels], surfaces: pistes.surfaces });
         }
         case 'buildings': {
             const { buildings, lifts, smallObjects } = build.style;

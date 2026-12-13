@@ -251,6 +251,10 @@ and one line layer (centre lines). Areas and bands show the runs well enough, al
 lines are optional and switched off with `centerLineOpacity` 0 (kept e.g. for debugging; decided by the
 maintainer 2026-12-13, ADR-0010 had them always on). Any part with opacity 0 is not built at all:
 
+- **Tunnels** (`tunnel`, e.g. the Wäldeletunnel in Damüls): no fill, no band, no centre line and no
+  forest aisle; instead a dashed line on the surface above (map convention), drawn like the
+  outlines (`outlineOpacity`, `outlineWidth`), dashes and gaps of `tunnelDashM` metres.
+
 - **Areas** (`isArea`): rings are regrouped into outers and holes by containment depth,
   triangulated with `earcut` and cut along the terrain triangles (in grid coordinates), so the
   fill lies exactly on the surface (+1 m); `areaOpacity`, draped outline.
@@ -399,7 +403,7 @@ triangles with sRGB colours by category):
 - Forest polygons (land cover kind `forest`) are rasterised to a mask grid (`forest.cellSize`,
   at most 1024 points per side, coarser for large regions) and blurred with a [1,2,1] kernel.
 - Clearings (`forestAisles`, shared with the land-cover texture) set the mask to 0: lifts
-  (`liftClearingWidth`), runs (`runs.estimatedWidth`, real areas filled; not ski tours/hikes)
+  (`liftClearingWidth`), runs (`runs.estimatedWidth`, real areas filled; not ski tours/hikes/tunnels)
   and buildings (footprint + `buildingClearing`). Bands (lifts, runs without area, building
   rings) are at least 1.2 cells wide in the mask; a band narrower than a cell can miss every grid
   point and vanish or break up (at 20 m cells a lift aisle is ≥ 24 m wide; the texture keeps the
@@ -503,7 +507,7 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
 true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `runs` (`areaOpacity` for areas and bands,
-`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px,
+`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,

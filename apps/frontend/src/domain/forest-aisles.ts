@@ -19,7 +19,7 @@ export type ForestAisleStyle = Pick<RenderingStyle, 'forest' | 'runs' | 'buildin
 export type ForestAisle = { type: 'area'; rings: Point2[][] } | { type: 'band'; line: Point2[]; halfWidthM: number; closed: boolean };
 
 /**
- * Aisles and clearings that lifts, runs (except ski tours and hikes) and buildings cut into forests. Shared by the
+ * Aisles and clearings that lifts, runs (except ski tours, hikes and tunnels) and buildings cut into forests. Shared by the
  * forest canopy and the land-cover texture, so the ground under the gaps in the canopy is not drawn as forest.
  */
 export function forestAisles(clearings: ForestClearings, projection: LocalProjection, style: ForestAisleStyle): ForestAisle[] {
@@ -33,7 +33,7 @@ export function forestAisles(clearings: ForestClearings, projection: LocalProjec
         const lines = feature.lines.map(toLocal);
         if (feature.kind === 'lift') {
             for (const line of lines) aisles.push({ type: 'band', line, halfWidthM: style.forest.liftClearingWidth / 2, closed: false });
-        } else if (feature.uses.length === 0 || feature.uses.some((use) => !NO_AISLE_USES.has(use))) {
+        } else if (!feature.tunnel && (feature.uses.length === 0 || feature.uses.some((use) => !NO_AISLE_USES.has(use)))) {
             if (feature.isArea) aisles.push({ type: 'area', rings: lines });
             else for (const line of lines) aisles.push({ type: 'band', line, halfWidthM: style.runs.estimatedWidth / 2, closed: false });
         }

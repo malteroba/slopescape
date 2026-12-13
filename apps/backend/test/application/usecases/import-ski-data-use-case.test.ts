@@ -90,10 +90,13 @@ describe('ImportSkiDataUseCase', () => {
             ]),
         ];
         source.runList = [
-            run('a', [
-                [9.86, 47.26],
-                [9.87, 47.27],
-            ]),
+            {
+                ...run('a', [
+                    [9.86, 47.26],
+                    [9.87, 47.27],
+                ]),
+                tunnel: true,
+            },
         ];
 
         await useCase.execute();
@@ -103,7 +106,7 @@ describe('ImportSkiDataUseCase', () => {
         expect(stored.lifts[0]).toMatchObject({ liftType: 'chair_lift' });
         expect([...stored.lifts[0]!.lines[0]!]).toEqual([9_870_000, 47_270_000, 9_890_000, 47_290_000]);
         expect(stored.runs).toHaveLength(1);
-        expect(stored.runs[0]).toMatchObject({ uses: ['downhill'], difficulty: 'easy', isArea: false });
+        expect(stored.runs[0]).toMatchObject({ uses: ['downhill'], difficulty: 'easy', tunnel: true, isArea: false });
     });
 
     it('also stores lifts and runs of other or no ski areas that touch the region', async () => {

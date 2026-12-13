@@ -58,6 +58,8 @@ export interface UpstreamRun extends UpstreamSkiFeature {
     readonly uses: readonly string[];
     /** E.g. `easy`, `intermediate`, `advanced`. */
     readonly difficulty?: string;
+    /** The run passes through a tunnel (OpenSkiData `tunnel`); set only when true. */
+    readonly tunnel?: true;
 }
 
 /** Source of ski areas, lifts and runs (OpenSkiData, ADR-0008). Iterables stream; each is read once per import. */

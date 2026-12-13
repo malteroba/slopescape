@@ -57,6 +57,7 @@ export const runFeatureSchema = z.object({
         ...skiFeatureProperties,
         uses: z.array(z.string()).nullish(),
         difficulty: z.string().nullish(),
+        tunnel: z.boolean().nullish(),
     }),
     geometry: geometrySchema,
 });

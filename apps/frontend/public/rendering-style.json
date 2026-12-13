@@ -21,6 +21,7 @@
     "valley": "#e2e1dc",
     "groundRock": "#9c9a94",
     "rockThresholds": [
+      { "fromM": 0, "rockAboveDegrees": 50, "ridgeRockDegrees": 90 },
       { "fromM": 1800, "rockAboveDegrees": 50, "ridgeRockDegrees": 50 },
       { "fromM": 2000, "rockAboveDegrees": 35, "ridgeRockDegrees": 35 },
       { "fromM": 2200, "rockAboveDegrees": 0, "ridgeRockDegrees": 0 }
@@ -145,6 +146,7 @@
     "outlineWidth": 2,
     "centerLineOpacity": 0.5,
     "centerLineWidth": 1,
+    "tunnelDashM": 8,
     "estimatedWidth": 20,
     "offset": 1,
     "coveredFraction": 1,

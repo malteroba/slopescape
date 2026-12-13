@@ -33,7 +33,7 @@ const collection: SkiFeatureCollectionDto = {
                     ],
                 ],
             },
-            properties: { kind: 'run', uses: ['downhill'], difficulty: 'easy', isArea: false },
+            properties: { kind: 'run', uses: ['downhill'], difficulty: 'easy', tunnel: true, isArea: false },
         },
     ],
 };
@@ -66,6 +66,7 @@ describe('HttpSkiFeatureRepository', () => {
                 kind: 'run',
                 uses: ['downhill'],
                 difficulty: 'easy',
+                tunnel: true,
                 isArea: false,
                 lines: [
                     [

@@ -125,7 +125,8 @@ Operating lifts and runs of one ski area from the OpenSkiData import
 ```ts
 type Properties =
   | { kind: 'lift'; name?: string; ref?: string; liftType?: string }
-  | { kind: 'run'; name?: string; ref?: string; uses: string[]; difficulty?: string; isArea: boolean };
+  | { kind: 'run'; name?: string; ref?: string; uses: string[]; difficulty?: string; tunnel?: true; isArea: boolean };
+                                   // tunnel: OpenSkiData `tunnel`, only present when true
 ```
 
 Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.

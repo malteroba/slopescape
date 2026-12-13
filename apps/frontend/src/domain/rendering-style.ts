@@ -26,6 +26,8 @@ export interface PisteStyle {
     centerLineOpacity: number;
     /** Centre lines of runs mapped as lines, in CSS pixels. */
     centerLineWidth: number;
+    /** Length of the dashes and gaps of runs through tunnels, in metres; drawn like the outlines. */
+    tunnelDashM: number;
     /** Width of the band around runs mapped as lines only, in metres; OSM has no reliable width for them. */
     estimatedWidth: number;
     /** Height of fills and lines above the terrain in metres. */
@@ -272,6 +274,7 @@ const PISTE_NUMBERS = {
     outlineWidth: positive,
     centerLineOpacity: fraction,
     centerLineWidth: positive,
+    tunnelDashM: positive,
     estimatedWidth: nonNegative,
     offset: nonNegative,
     coveredFraction: fraction,

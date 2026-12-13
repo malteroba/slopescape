@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { LocalProjection } from '@/domain/local-projection';
-import { type PisteSurface, buildPistes, groupRings, onWhite } from '@/domain/piste-surfaces';
+import { type PisteSurface, buildPistes, dashes, groupRings, onWhite } from '@/domain/piste-surfaces';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiRun } from '@/domain/ski-feature';
 import { buildTerrainMesh } from '@/domain/terrain-mesh';
@@ -352,6 +352,35 @@ describe('buildPistes', () => {
         expect(nearCentre([long, cross])).toBe(0);
     });
 
+    it('draws runs through tunnels only as dashed lines coloured like the outlines (map convention)', () => {
+        const tunnel: SkiRun = {
+            ...lineRun([
+                { lon: 9.84, lat: 47.33 },
+                { lon: 9.93, lat: 47.33 },
+            ]),
+            tunnel: true,
+        };
+        const { surfaces, centerLines, tunnels } = buildPistes([tunnel], model, {
+            ...DEFAULT_RENDERING_STYLE.runs,
+            centerLineOpacity: 0.5,
+            outlineOpacity: 0.4,
+            outlineWidth: 2,
+            tunnelDashM: 50,
+        });
+
+        expect(surfaces.map((surface) => surface.positions.length)).toEqual([0, 0]);
+        expect(centerLines.positions).toHaveLength(0);
+        expect(tunnels.positions.length).toBeGreaterThan(0);
+        expect(tunnels.width).toBe(2);
+        const { intermediate } = DEFAULT_RENDERING_STYLE.runs.colors.difficulty;
+        expect(Array.from(tunnels.colors.slice(0, 3))).toEqual(channelsOf(onWhite(intermediate!, 0.4)));
+        // every dash lies on the terrain, raised by the offset
+        for (let i = 0; i < tunnels.positions.length; i += 3) {
+            const [x, y, z] = [tunnels.positions[i]!, tunnels.positions[i + 1]!, tunnels.positions[i + 2]!];
+            expect(y).toBeCloseTo(terrainHeightAt(model, x, z) + DEFAULT_RENDERING_STYLE.runs.offset, 3);
+        }
+    });
+
     it('ignores runs outside the terrain', () => {
         const outside = lineRun([
             { lon: 11, lat: 48 },
@@ -364,5 +393,56 @@ describe('buildPistes', () => {
 
         expect(surfaces.every((surface) => surface.positions.length === 0)).toBe(true);
         expect(surfaces.every((surface) => surface.outline!.positions.length === 0)).toBe(true);
+    });
+});
+
+describe('dashes', () => {
+    it('splits a polyline into dashes and gaps of equal length, across its vertices', () => {
+        const result = dashes(
+            [
+                { x: 0, z: 0 },
+                { x: 15, z: 0 },
+                { x: 15, z: 20 },
+            ],
+            10
+        );
+
+        expect(result).toEqual([
+            [
+                { x: 0, z: 0 },
+                { x: 10, z: 0 },
+            ],
+            [
+                { x: 15, z: 5 },
+                { x: 15, z: 15 },
+            ],
+        ]);
+    });
+
+    it('keeps a dash cut short by the end, and a dash bending around a vertex', () => {
+        const result = dashes(
+            [
+                { x: 0, z: 0 },
+                { x: 25, z: 0 },
+                { x: 25, z: 3 },
+            ],
+            10
+        );
+
+        expect(result).toEqual([
+            [
+                { x: 0, z: 0 },
+                { x: 10, z: 0 },
+            ],
+            [
+                { x: 20, z: 0 },
+                { x: 25, z: 0 },
+                { x: 25, z: 3 },
+            ],
+        ]);
+    });
+
+    it('returns nothing for a single point', () => {
+        expect(dashes([{ x: 0, z: 0 }], 10)).toEqual([]);
     });
 });
