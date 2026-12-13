@@ -15,7 +15,7 @@ export const TEXTURE_MODE_LABELS: Record<TextureMode, string> = {
  * are the placeholder while the land cover loads; they stay reachable with `?texture=` (FR-TEX-007), the button
  * then shows that mode and no tile is checked.
  */
-export const SELECTABLE_TEXTURE_MODES: readonly TextureMode[] = ['landcover', 'slope'];
+export const SELECTABLE_TEXTURE_MODES: readonly TextureMode[] = ['landcover', 'aerial', 'topo', 'slope'];
 
 /**
  * Layer button with a panel of tiles, one per texture mode (map-app style). The button shows a preview of the

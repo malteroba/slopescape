@@ -7,7 +7,7 @@ import { logDuration } from '@/application/services/log-duration';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
 import { type ForestAisleStyle, forestAisles } from '@/domain/forest-aisles';
 import { type LandCoverStyle, landCoverDrawing, landCoverProjection } from '@/domain/land-cover';
-import { groundFacets, groundImage } from '@/domain/land-cover-ground';
+import { facetChannels, groundFacets, groundImage } from '@/domain/land-cover-ground';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { type SlopePalette, slopeColors } from '@/domain/slope';
 import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/texture-mode';
@@ -36,6 +36,8 @@ const DEFAULT_MAX_TEXTURE_SIZE = 4096;
 interface SurfaceImage {
     image: Blob | ImageBitmap;
     attributions: string[];
+    /** Ground below a transparent image, one colour per terrain triangle. */
+    facetColors?: Float32Array;
 }
 
 /**
@@ -81,12 +83,21 @@ export class SurfacePainter {
             // the elevation colours are the placeholder while the land cover is drawn (instead of e.g. the slope colours)
             if (mode === 'landcover' && !painted.elevation) await setSurface({ kind: 'vertex-colors', colors: terrain.model.colors });
             try {
-                const texture = mode === 'landcover' ? await this.landCoverImage(terrain) : await this.remoteImage(terrain, mode);
+                const texture =
+                    mode === 'landcover'
+                        ? await this.landCoverImage(terrain, async (colors) => {
+                              if (isCurrent()) await setSurface({ kind: 'facet-colors', colors });
+                          })
+                        : await this.remoteImage(terrain, mode);
                 if (!isCurrent()) {
                     if (!(texture.image instanceof Blob)) texture.image.close();
                     return;
                 }
-                await setSurface({ kind: 'image', image: texture.image });
+                await setSurface(
+                    texture.facetColors
+                        ? { kind: 'image', image: texture.image, facetColors: texture.facetColors }
+                        : { kind: 'image', image: texture.image }
+                );
                 if (!isCurrent()) return;
                 state.setTextureAttributions(texture.attributions);
                 attributions.showAttributions(state.attributions);
@@ -116,20 +127,29 @@ export class SurfacePainter {
      * Draws the OSM land cover of the region in the browser (FR-FEAT-009) over the ground derived from the terrain
      * (elevation tint, rock on steep slopes), with the same aisles in the forests as the forest canopy.
      */
-    private async landCoverImage({ bbox, data, model }: CurrentTerrain): Promise<SurfaceImage> {
-        const [landCover, clearings] = await Promise.all([data.landCover(), data.forestClearings()]);
+    private async landCoverImage(
+        { bbox, data, model }: CurrentTerrain,
+        showGround: (facetColors: Float32Array) => Promise<void>
+    ): Promise<SurfaceImage> {
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
+        // the low-poly surface gets its ground as facet colours of the mesh, shown before the land cover is loaded;
+        // the land cover is drawn transparent over it (ADR-0023)
+        const facetColors =
+            model.surface === 'simplified'
+                ? logDuration('Land cover ground computed', () => facetChannels(groundFacets(model, style)))
+                : undefined;
+        if (facetColors) await showGround(facetColors);
+        const [landCover, clearings] = await Promise.all([data.landCover(), data.forestClearings()]);
         const aisles = forestAisles(clearings, landCoverProjection(bbox), this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE);
-        const drawing = {
-            ...logDuration('Land cover drawing built', () =>
-                landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles)
-            ),
-            // the low-poly surface gets its ground facet by facet, so colour edges are mesh edges (ADR-0023)
-            ground: logDuration('Land cover ground computed', () =>
-                model.surface === 'simplified' ? groundFacets(model, style) : groundImage(model, style)
-            ),
-        };
+        const shapes = logDuration('Land cover drawing built', () =>
+            landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles)
+        );
+        const drawing = facetColors
+            ? { ...shapes, background: undefined }
+            : { ...shapes, ground: logDuration('Land cover ground computed', () => groundImage(model, style)) };
         const image = await logDuration('Land cover texture rasterized', () => this.deps.rasterizer.rasterize(drawing));
-        return { image, attributions: [landCover.attribution] };
+        return facetColors
+            ? { image, attributions: [landCover.attribution], facetColors }
+            : { image, attributions: [landCover.attribution] };
     }
 }

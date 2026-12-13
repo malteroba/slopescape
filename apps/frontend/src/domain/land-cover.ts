@@ -1,7 +1,7 @@
 import type { Point2 } from './feature-layers';
 import type { ForestAisle } from './forest-aisles';
 import type { BBox, GeoPoint } from './geo';
-import type { GroundFacets, RgbaImage } from './land-cover-ground';
+import type { RgbaImage } from './land-cover-ground';
 import { LocalProjection } from './local-projection';
 import type { HexColor } from './rendering-style';
 
@@ -36,8 +36,10 @@ export interface LandCoverStyle {
     background: HexColor;
     /** Snow at the lowest point of the region; blends linearly into `background` with the elevation. */
     valley: HexColor;
+    /** Rock of the unmapped ground (steep slopes, sharp crests); mapped rock areas use `colors.rock`. */
+    groundRock: HexColor;
     /**
-     * From which angles unmapped ground shows rock (`colors.rock`), by elevation: ascending by `fromM`, interpolated
+     * From which angles unmapped ground shows rock (`groundRock`), by elevation: ascending by `fromM`, interpolated
      * linearly in between, the first and last entry hold below and above (see `rockThresholdsAt`).
      */
     rockThresholds: readonly RockThreshold[];
@@ -67,12 +69,10 @@ export type LandCoverShape = LandCoverPaint | { type: 'clip'; rings: number[][];
 export interface LandCoverDrawing {
     width: number;
     height: number;
-    background: HexColor;
-    /**
-     * Unmapped ground below the shapes: an image stretched over the drawing (`groundImage`), or facets of the
-     * low-poly terrain (`groundFacets`, ADR-0023); else `background`.
-     */
-    ground?: RgbaImage | GroundFacets;
+    /** Undefined: transparent where no shape is drawn (the ground lies below, as facet colours of the terrain). */
+    background: HexColor | undefined;
+    /** Unmapped ground below the shapes, stretched over the drawing (`groundImage`); else `background`. */
+    ground?: RgbaImage;
     /** In drawing order. */
     shapes: LandCoverShape[];
 }

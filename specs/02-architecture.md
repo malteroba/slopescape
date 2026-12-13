@@ -174,7 +174,7 @@ Shared services:
 | `SkiAreaView` | Show the selected ski area (or none) | `DomSkiAreaView` (search field text, excerpt hint, tab title) |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
-| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring, report the resting camera view (`showTerrain`, `setView`, `setSurface`, `onViewChange`) | `ThreeSceneRenderer` |
+| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or a transparent image over facet colours, ADR-0024), report the resting camera view (`showTerrain`, `setView`, `setSurface`, `onViewChange`) | `ThreeSceneRenderer` |
 | `StatusView` | Show what is loading (ski area, terrain, texture, runs; several at once, each ended by `done`) or an error; hidden when nothing loads | `DomStatusView` |
 | `AttributionView` | Display data attributions | `DomAttributionView` |
 | `ViewStore` | Keep the last camera view per bbox | `LocalStorageViewStore` (`localStorage` key `slopescape.view`, one entry) |

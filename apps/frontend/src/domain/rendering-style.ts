@@ -258,12 +258,23 @@ const BUILDING_HEIGHTS = Object.fromEntries(BUILDING_CATEGORIES.map((category) =
 const BUILDING_KEYS = [...Object.keys(BUILDING_NUMBERS), 'liftStation', 'colors', 'defaultHeights'];
 const LAND_COVER_NUMBERS = {
     metresPerPixel: positive,
-} satisfies Record<Exclude<keyof LandCoverStyle, 'background' | 'valley' | 'rockThresholds' | 'colors' | 'waterwayWidths'>, Check>;
+} satisfies Record<
+    Exclude<keyof LandCoverStyle, 'background' | 'valley' | 'groundRock' | 'rockThresholds' | 'colors' | 'waterwayWidths'>,
+    Check
+>;
 const WATERWAY_WIDTHS = Object.fromEntries(WATERWAY_KINDS.map((kind) => [kind, positive])) as Record<
     keyof LandCoverStyle['waterwayWidths'],
     Check
 >;
-const LAND_COVER_KEYS = [...Object.keys(LAND_COVER_NUMBERS), 'background', 'valley', 'rockThresholds', 'colors', 'waterwayWidths'];
+const LAND_COVER_KEYS = [
+    ...Object.keys(LAND_COVER_NUMBERS),
+    'background',
+    'valley',
+    'groundRock',
+    'rockThresholds',
+    'colors',
+    'waterwayWidths',
+];
 const ROCK_THRESHOLD_NUMBERS = { rockAboveDegrees: angle, ridgeRockDegrees: halfTurn } satisfies Record<
     Exclude<keyof RockThreshold, 'fromM'>,
     Check
@@ -381,6 +392,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...numbers(landCover, 'landCover', LAND_COVER_NUMBERS),
             ...(landCover.background !== undefined && { background: color(landCover.background, 'landCover.background') }),
             ...(landCover.valley !== undefined && { valley: color(landCover.valley, 'landCover.valley') }),
+            ...(landCover.groundRock !== undefined && { groundRock: color(landCover.groundRock, 'landCover.groundRock') }),
             ...(landCover.rockThresholds !== undefined && {
                 rockThresholds: rockThresholds(landCover.rockThresholds, 'landCover.rockThresholds'),
             }),

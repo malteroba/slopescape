@@ -39,6 +39,7 @@ import { intersectTerrain } from '@/domain/terrain-raycast';
 import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-state';
 import { applyCreaseShading } from './crease-shading';
 import { GrabPanInput } from './grab-pan-input';
+import { withGroundUnderMap } from './ground-under-map';
 import { KeyboardFlyInput } from './keyboard-fly-input';
 import { RenderStatsOverlay } from './render-stats-overlay';
 
@@ -74,6 +75,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     /** Terrain edges whose faces meet at this angle or more are shaded sharp (ridges). */
     private readonly creaseAngleDegrees: number;
     private terrainModel: TerrainModel | undefined;
+    /** Triangle corners of the terrain surface when its vertices are not shared (low-poly: colours per facet). */
+    private terrainCorners: Uint32Array | undefined;
     private readonly layers = new Map<string, LayerObject[]>();
     /** Last stencil value handed out; every transparent surface and line gets its own (see `nextStencilRef`). */
     private stencilRef = 0;
@@ -158,11 +161,13 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
     showTerrain(model: TerrainModel, view: ViewState): void {
         this.disposeTerrain();
+        // the low-poly surface gets three vertices of its own per triangle, so it can be coloured facet by facet
+        this.terrainCorners = model.surface === 'simplified' ? model.indices : undefined;
         const surface = new BufferGeometry();
-        surface.setAttribute('position', new BufferAttribute(model.positions, 3));
-        surface.setAttribute('color', new BufferAttribute(model.colors, 3));
-        surface.setAttribute('uv', new BufferAttribute(model.uvs, 2));
-        surface.setIndex(new BufferAttribute(model.indices, 1));
+        surface.setAttribute('position', new BufferAttribute(this.byCorner(model.positions, 3), 3));
+        surface.setAttribute('color', new BufferAttribute(this.byCorner(model.colors, 3), 3));
+        surface.setAttribute('uv', new BufferAttribute(this.byCorner(model.uvs, 2), 2));
+        if (!this.terrainCorners) surface.setIndex(new BufferAttribute(model.indices, 1));
         surface.computeVertexNormals();
 
         const base = new BufferGeometry();
@@ -178,6 +183,11 @@ export class ThreeSceneRenderer implements SceneRenderer {
         });
         // the low-poly mesh shows its facets (ADR-0023); the full grid keeps smooth slopes with sharp crests
         applyCreaseShading(material, model.surface === 'simplified' ? 0 : this.creaseAngleDegrees);
+        const crease = material.onBeforeCompile.bind(material);
+        material.onBeforeCompile = (shader, renderer): void => {
+            crease(shader, renderer);
+            shader.fragmentShader = withGroundUnderMap(shader.fragmentShader);
+        };
         this.terrainMeshes = [
             new Mesh(surface, material),
             new Mesh(base, new MeshLambertMaterial({ color: BASE_COLOR, flatShading: true })),
@@ -195,12 +205,22 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const mesh = this.terrainMeshes[0];
         if (!mesh) return;
         if (appearance.kind === 'vertex-colors') {
-            mesh.geometry.setAttribute('color', new BufferAttribute(appearance.colors, 3));
+            mesh.geometry.setAttribute('color', new BufferAttribute(this.byCorner(appearance.colors, 3), 3));
             this.applySurfaceMaterial(mesh, undefined);
             return;
         }
-        // ImageBitmaps ignore WebGL's UNPACK_FLIP_Y, so flip while decoding (v = 1 is the northern edge)
-        const bitmap = await createImageBitmap(appearance.image, { imageOrientation: 'flipY' });
+        if (appearance.kind === 'facet-colors') {
+            if (!this.setFacetColors(mesh, appearance.colors)) return;
+            this.applySurfaceMaterial(mesh, undefined);
+            return;
+        }
+        const ground = appearance.facetColors !== undefined && this.setFacetColors(mesh, appearance.facetColors);
+        // ImageBitmaps ignore WebGL's UNPACK_FLIP_Y, so flip while decoding (v = 1 is the northern edge); a land cover
+        // over the ground is premultiplied, so filtering does not darken the edges of its shapes
+        const bitmap = await createImageBitmap(appearance.image, {
+            imageOrientation: 'flipY',
+            premultiplyAlpha: ground ? 'premultiply' : 'default',
+        });
         if (!(appearance.image instanceof Blob)) appearance.image.close();
         if (this.terrainMeshes[0] !== mesh) {
             bitmap.close();
@@ -211,7 +231,31 @@ export class ThreeSceneRenderer implements SceneRenderer {
         texture.colorSpace = SRGBColorSpace;
         texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
         texture.needsUpdate = true;
-        this.applySurfaceMaterial(mesh, texture);
+        this.applySurfaceMaterial(mesh, texture, ground);
+    }
+
+    /** `values` (`size` per vertex) per triangle corner when the surface does not share vertices, else unchanged. */
+    private byCorner(values: Float32Array, size: number): Float32Array {
+        const corners = this.terrainCorners;
+        if (!corners) return values;
+        const out = new Float32Array(corners.length * size);
+        for (let i = 0; i < corners.length; i++) out.set(values.subarray(corners[i]! * size, corners[i]! * size + size), i * size);
+        return out;
+    }
+
+    /** Colours each facet (sRGB, three per triangle); false if the surface shares its vertices. */
+    private setFacetColors(mesh: Mesh<BufferGeometry, MeshLambertMaterial>, srgb: Float32Array): boolean {
+        if (!this.terrainCorners) return false;
+        const linear = toLinear(srgb, new Color());
+        const colors = new Float32Array(linear.length * 3);
+        for (let t = 0; t < linear.length / 3; t++) {
+            const rgb = linear.subarray(3 * t, 3 * t + 3);
+            colors.set(rgb, 9 * t);
+            colors.set(rgb, 9 * t + 3);
+            colors.set(rgb, 9 * t + 6);
+        }
+        mesh.geometry.setAttribute('color', new BufferAttribute(colors, 3));
+        return true;
     }
 
     showLayer(id: string, { lines, surfaces, solids, smallObjects }: LayerGeometry): void {
@@ -353,11 +397,16 @@ export class ThreeSceneRenderer implements SceneRenderer {
         return true;
     }
 
-    private applySurfaceMaterial(mesh: Mesh<BufferGeometry, MeshLambertMaterial>, texture: Texture<ImageBitmap> | undefined): void {
+    private applySurfaceMaterial(
+        mesh: Mesh<BufferGeometry, MeshLambertMaterial>,
+        texture: Texture<ImageBitmap> | undefined,
+        groundUnderMap = false
+    ): void {
         this.disposeSurfaceTexture();
         this.surfaceTexture = texture;
         mesh.material.map = texture ?? null;
-        mesh.material.vertexColors = texture === undefined;
+        mesh.material.vertexColors = texture === undefined || groundUnderMap;
+        mesh.material.defines = groundUnderMap ? { GROUND_UNDER_MAP: '' } : {};
         mesh.material.needsUpdate = true;
         this.render();
     }
@@ -416,6 +465,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
         this.terrainMeshes = [];
         this.terrainModel = undefined;
+        this.terrainCorners = undefined;
     }
 
     /**

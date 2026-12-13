@@ -139,7 +139,7 @@ describe('SurfacePainter', () => {
         expect(deps.status.events).toEqual(['loading:texture', 'done:texture']);
     });
 
-    it('draws the ground of a low-poly terrain facet by facet (ADR-0023)', async () => {
+    it('colours a low-poly terrain facet by facet and draws the land cover transparent over it (ADR-0023)', async () => {
         const deps = setup('landcover');
         const terrain = deps.state.terrain!;
         const grid = rampGrid(bbox);
@@ -148,7 +148,14 @@ describe('SurfacePainter', () => {
 
         await deps.painter.paint();
 
-        expect(deps.rasterizer.drawings[0]!.ground).toMatchObject({ gridWidth: model.width, indices: model.indices });
+        const facetColors = new Float32Array(model.indices.length);
+        expect(deps.rasterizer.drawings[0]).toMatchObject({ background: undefined });
+        expect(deps.rasterizer.drawings[0]!.ground).toBeUndefined();
+        expect(deps.renderer.surfaces).toEqual([
+            { kind: 'facet-colors', colors: expect.any(Float32Array) },
+            { kind: 'image', image: deps.rasterizer.bitmaps[0], facetColors: expect.any(Float32Array) },
+        ]);
+        expect(deps.renderer.surfaces[0]).toMatchObject({ colors: { length: facetColors.length } });
     });
 
     describe('forest aisles (FR-FEAT-009)', () => {

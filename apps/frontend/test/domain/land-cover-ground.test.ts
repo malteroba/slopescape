@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { type GroundStyle, crestDegrees, groundFacets, groundImage, rockThresholdsAt } from '@/domain/land-cover-ground';
+import { type GroundStyle, crestDegrees, facetChannels, groundFacets, groundImage, rockThresholdsAt } from '@/domain/land-cover-ground';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -10,7 +10,7 @@ const style: GroundStyle = {
     valley: 0x808080,
     // the same angles at every elevation unless a test sets more entries
     rockThresholds: [{ fromM: 0, rockAboveDegrees: 40, ridgeRockDegrees: 55 }],
-    colors: { rock: 0x000000 },
+    groundRock: 0x000000,
 };
 
 /** Grid rising eastwards by `rise` metres per cell (≈ 1.9 km). */
@@ -93,16 +93,13 @@ describe('groundImage on crests', () => {
 });
 
 describe('groundFacets (low-poly ground, ADR-0023)', () => {
-    const colorsOf = (model: TerrainModel): number[] => Array.from(groundFacets(model, style).colors);
+    const colorsOf = (model: TerrainModel): number[] => Array.from(groundFacets(model, style));
     const corners = (model: TerrainModel, t: number): number[] => [0, 1, 2].map((k) => model.indices[3 * t + k]!);
 
-    it('colours every rendered triangle once, over the grid vertices', () => {
+    it('colours every rendered triangle once', () => {
         const model = buildTerrainModel(eastRamp(10, 4, 3), new HypsometricPalette());
-        const ground = groundFacets(model, style);
 
-        expect([ground.gridWidth, ground.gridHeight]).toEqual([4, 3]);
-        expect(ground.indices).toBe(model.indices);
-        expect(ground.colors).toHaveLength(model.indices.length / 3);
+        expect(groundFacets(model, style)).toHaveLength(model.indices.length / 3);
     });
 
     it('tints the snow by the mean elevation of each triangle, without rock below the rock angle', () => {
@@ -181,7 +178,7 @@ describe('rock angles by elevation (rockThresholds)', () => {
             return { ...ramp, values: ramp.values.map((v) => v - 1000 + base) };
         };
         const rock = (base: number, exaggeration = 1): boolean[] =>
-            Array.from(groundFacets(buildTerrainModel(slope(base), new HypsometricPalette(), exaggeration), high).colors, (c) => c === 0);
+            Array.from(groundFacets(buildTerrainModel(slope(base), new HypsometricPalette(), exaggeration), high), (c) => c === 0);
 
         // the ramp rises by 3.5 km: entirely below 1800 m from −2000 m, entirely above 2600 m from 3000 m
         expect(rock(-2000).some(Boolean)).toBe(false);
@@ -202,10 +199,18 @@ describe('rock angles by elevation (rockThresholds)', () => {
                 new HypsometricPalette()
             );
             const crestOnly = high.rockThresholds.map((entry) => ({ ...entry, rockAboveDegrees: 89 }));
-            return Array.from(groundFacets(model, { ...high, rockThresholds: crestOnly }).colors).some((c) => c === 0);
+            return Array.from(groundFacets(model, { ...high, rockThresholds: crestOnly })).some((c) => c === 0);
         };
 
         expect(crestAt(500)).toBe(false);
         expect(crestAt(3000)).toBe(true);
+    });
+});
+
+describe('facetChannels', () => {
+    it('splits each facet colour into sRGB channels from 0 to 1', () => {
+        const channels = facetChannels(Uint32Array.of(0xff8000, 0x000033));
+
+        expect(Array.from(channels)).toEqual([1, 128 / 255, 0, 0, 0, 0.2].map((v) => Math.fround(v)));
     });
 });

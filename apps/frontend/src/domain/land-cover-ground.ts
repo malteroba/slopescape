@@ -9,9 +9,7 @@ export interface RgbaImage {
     data: Uint8ClampedArray<ArrayBuffer>;
 }
 
-export type GroundStyle = Pick<LandCoverStyle, 'background' | 'valley' | 'rockThresholds'> & {
-    colors: Pick<LandCoverStyle['colors'], 'rock'>;
-};
+export type GroundStyle = Pick<LandCoverStyle, 'background' | 'valley' | 'groundRock' | 'rockThresholds'>;
 
 /** Width of the blend from snow to rock, centred on `rockAboveDegrees` and on `ridgeRockDegrees`. */
 const ROCK_BLEND_DEGREES = 4;
@@ -26,7 +24,7 @@ const PROFILES = [
 /**
  * The ground under the mapped land cover, one pixel per terrain sample (the samples are the pixel centres of an
  * image spanning the bbox): snow shaded from `valley` at the lowest point of the region to `background` at the
- * highest, and rock (`colors.rock`) from `rockAboveDegrees` slope on, where snow does not stay, and on sharp crests
+ * highest, and rock (`groundRock`) from `rockAboveDegrees` slope on, where snow does not stay, and on sharp crests
  * (`ridgeRockDegrees`, see `crestDegrees`), where wind blows it off. Gives relief to regions with little OSM land
  * cover.
  */
@@ -38,7 +36,7 @@ export function groundImage(model: TerrainModel, style: GroundStyle): RgbaImage 
     const reliefY = bounds.max.y - bounds.min.y;
     const valley = channels(style.valley);
     const snow = channels(style.background);
-    const rock = channels(style.colors.rock);
+    const rock = channels(style.groundRock);
     const data = new Uint8ClampedArray(width * height * 4);
     for (let i = 0; i < width * height; i++) {
         // y is scaled by the exaggeration, so is the relief: the ratio does not depend on it
@@ -59,25 +57,14 @@ export function groundImage(model: TerrainModel, style: GroundStyle): RgbaImage 
     return { width, height, data };
 }
 
-/** The ground as flat-coloured triangles of the terrain mesh, in grid coordinates (see `groundFacets`). */
-export interface GroundFacets {
-    /** Grid size: vertex `v` lies at column `v % gridWidth`, row `floor(v / gridWidth)`. */
-    gridWidth: number;
-    gridHeight: number;
-    /** Three grid vertex indices per triangle. */
-    indices: Uint32Array;
-    /** One colour per triangle. */
-    colors: Uint32Array;
-}
-
 /**
  * The ground of a low-poly terrain (ADR-0023) facet by facet, so that colour edges are the mesh edges: like
  * `groundImage`, but decided per rendered triangle without blending: snow tinted by the triangle's mean elevation,
  * rock where the triangle itself is at least `rockAboveDegrees` steep or where two of its corners lie on a crest
- * of at least `ridgeRockDegrees` (the facets along a crest edge).
+ * of at least `ridgeRockDegrees` (the facets along a crest edge). One colour per triangle of `model.indices`.
  */
-export function groundFacets(model: TerrainModel, style: GroundStyle): GroundFacets {
-    const { width, height, positions, indices, bounds, verticalExaggeration } = model;
+export function groundFacets(model: TerrainModel, style: GroundStyle): Uint32Array {
+    const { positions, indices, bounds, verticalExaggeration } = model;
     const crests = crestDegrees(model);
     const lowestY = bounds.min.y;
     const reliefY = bounds.max.y - bounds.min.y;
@@ -95,7 +82,7 @@ export function groundFacets(model: TerrainModel, style: GroundStyle): GroundFac
             middle(crests[a]!, crests[b]!, crests[c]!) >= ridgeRockDegrees ||
             faceCos(positions, a, b, c, verticalExaggeration) <= steepCos
         ) {
-            colors[t] = style.colors.rock;
+            colors[t] = style.groundRock;
             continue;
         }
         const high = reliefY > 0 ? (meanY - lowestY) / reliefY : 1;
@@ -103,7 +90,19 @@ export function groundFacets(model: TerrainModel, style: GroundStyle): GroundFac
         for (let k = 0; k < 3; k++) color = (color << 8) | Math.round(valley[k]! + (snow[k]! - valley[k]!) * high);
         colors[t] = color;
     }
-    return { gridWidth: width, gridHeight: height, indices, colors };
+    return colors;
+}
+
+/** Facet colours (`groundFacets`) as sRGB channels 0–1, three per triangle. */
+export function facetChannels(colors: Uint32Array): Float32Array {
+    const channels = new Float32Array(colors.length * 3);
+    for (let t = 0; t < colors.length; t++) {
+        const color = colors[t]!;
+        channels[3 * t] = ((color >> 16) & 0xff) / 255;
+        channels[3 * t + 1] = ((color >> 8) & 0xff) / 255;
+        channels[3 * t + 2] = (color & 0xff) / 255;
+    }
+    return channels;
 }
 
 /**

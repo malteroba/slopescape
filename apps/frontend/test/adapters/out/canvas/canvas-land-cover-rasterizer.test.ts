@@ -151,26 +151,12 @@ describe('CanvasLandCoverRasterizer', () => {
         expect(calls.slice(5, 7)).toEqual(['canvas 4x3', 'beginPath']);
     });
 
-    it('fills and strokes the ground facets in their colours, with vertices on the sample centres', async () => {
+    it('leaves the canvas transparent without a background', async () => {
         const calls: string[] = [];
         const canvas = recordingCanvas(calls);
 
-        await new CanvasLandCoverRasterizer(canvas.create).rasterize({
-            width: 4,
-            height: 4,
-            background: 0xf4f6f8,
-            ground: { gridWidth: 2, gridHeight: 2, indices: Uint32Array.from([0, 2, 1]), colors: Uint32Array.from([0x123456]) },
-            shapes: [],
-        });
+        await new CanvasLandCoverRasterizer(canvas.create).rasterize({ width: 4, height: 3, background: undefined, shapes: [] });
 
-        expect(calls.slice(2, 9)).toEqual([
-            'beginPath',
-            'moveTo 1,1',
-            'lineTo 1,3',
-            'lineTo 3,1',
-            'closePath',
-            'fill undefined #123456',
-            'stroke #123456 1 butt',
-        ]);
+        expect(calls.some((call) => call.startsWith('fillRect'))).toBe(false);
     });
 });

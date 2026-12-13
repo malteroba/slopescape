@@ -17,7 +17,8 @@
   insertion of the sample with the largest vertical error, edge flips, until every sample lies within
   `maxErrorM`), built in the geometry worker before the layers and shaded flat (crease angle 0°); if it cannot
   be built, the full grid is shown. Its vertices are grid samples, so uvs and per-sample colours are those of
-  the grid; the grid edges stay
+  the grid; the renderer gives every triangle three vertices of its own (non-indexed), so the ground can be
+  coloured per facet ([ADR-0024](adr/0024-ground-as-facet-colours.md)); the grid edges stay
   mesh edges for the base walls. `terrainHeightAt` interpolates in the mesh triangle (bucket index), the piste
   surfaces are cut along mesh triangles. With `maxErrorM = 0` the full grid below is rendered.
 - Full grid: one vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
@@ -56,7 +57,8 @@ The mode is kept in the URL as `?texture=<mode>` (FR-TEX-007, `UrlTextureModeSto
 at start (unknown values → default), written with `replaceState` on every switch, left out for
 the default `landcover`; the ski-area parameters are kept.
 While the land cover is drawn, the terrain shows its elevation colours (also when switching from
-another mode, e.g. slope angle).
+another mode, e.g. slope angle); on the low-poly surface it shows the ground facet colours instead, as soon as
+they are computed and before the OSM land cover is loaded (ADR-0024).
 
 ## Run Categories (M6)
 
@@ -126,14 +128,17 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   region in metres at `landCover.metresPerPixel`, coarser to stay ≤ 4096 px, 2048 px on phones).
   Below the areas lies the ground from the DEM (`groundImage`, one pixel per terrain sample, stretched
   over the texture with bilinear smoothing): snow from `valley` at the region's lowest point linearly
-  to `background` at its highest, and `colors.rock` from `rockAboveDegrees` slope on (true slope as in
+  to `background` at its highest, and `groundRock` from `rockAboveDegrees` slope on (true slope as in
   the slope mode, blended softly) and on sharp crests from `ridgeRockDegrees` (`crestDegrees`: in the
   sharpest of four profiles through a sample — east-west, north-south, both diagonals — that falls to
   both sides, the sum of both fall angles to the neighbouring samples, as the angle between the flank
   faces; blended softly), so regions with little OSM land cover (e.g. Obertauern) are not plain
-  white. On the low-poly surface (ADR-0023) the ground is drawn facet by facet instead (`groundFacets`):
-  every rendered triangle is filled (and stroked against seams) in one colour, so colour edges are mesh
-  edges: the snow tint from its mean elevation, rock where the triangle itself is steeper than
+  white. On the low-poly surface (ADR-0023, [ADR-0024](adr/0024-ground-as-facet-colours.md)) the ground is
+  not part of the texture: every rendered triangle gets one colour (`groundFacets`, `facetChannels`) as the
+  vertex colour of its own three vertices, so colour edges are exactly the mesh edges, and the texture holds
+  only the mapped shapes on a transparent canvas (no `background`, no `ground`), laid over the facet colours by
+  its alpha (shader patch `withGroundUnderMap`, premultiplied alpha). Each facet: the snow tint from its mean
+  elevation, rock where the triangle itself is steeper than
   `rockAboveDegrees` or where two of its corners lie on a crest sharper than `ridgeRockDegrees` (the
   facets along a crest edge); no blending. Both rock angles depend on the elevation, in both variants (`rockThresholds`: a list of
   `fromM`, `rockAboveDegrees`, `ridgeRockDegrees`, interpolated linearly between the entries by the true
@@ -143,7 +148,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   waterways are round strokes in the water colour (`waterwayWidths` m, at least 1.5 px).
   Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
   erased (paint colour `'ground'`, `destination-out`), clipped to each forest polygon they overlap, so the
-  ground (snow tint, rock facets) shows through them; the shapes are painted on a layer of their own that
+  ground (snow tint, rock; on the low-poly surface the facet colours below the transparent texture) shows
+  through them; the shapes are painted on a layer of their own that
   is then drawn over the ground. The painter
   loads ski features and buildings for them through the shared repositories and draws the
   forests uncut if those fail. The `OffscreenCanvas` result is passed to the renderer as `ImageBitmap`. `HttpLandCoverRepository`
@@ -472,7 +478,8 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `cableSpacing` m, `surfaceOffset` m) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
-`landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point,
+`landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock
+of the unmapped ground (mapped rock areas use `colors.rock`),
 `rockThresholds` = list of `{ fromM, rockAboveDegrees, ridgeRockDegrees }`: rock on steeper unmapped ground and sharper crests by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
 `scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`)
 and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,

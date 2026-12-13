@@ -169,8 +169,8 @@ maintainer.
   lifts show right after the terrain and the other layers no longer wait for the runs; the status shows
   "Loading runs…" while they build. Durations of frontend jobs are logged to the console (`logDuration`).
   Damüls-Mellau in the desktop browser: terrain model 333 ms, mesh 375 ms, land-cover texture ≈ 0.86 s
-  (rasterising 655 ms, main thread), lifts 34 ms, forest 304 ms, rocks 426 ms, runs 919 ms. Open: faster
-  rasterising (main thread) and run build.
+  (rasterising 655 ms, main thread), lifts 34 ms, forest 304 ms, rocks 426 ms, runs 919 ms. Open: faster run
+  build. Rasterising: see M8 (ADR-0024, ground no longer in the texture).
 
 ## M7 – Finer Elevation Data `done`
 
@@ -215,7 +215,8 @@ FR-TERRAIN-010):
 Done (2026-12-13): mesh, triangle index, base walls, piste cutting, worker job and style key; Obertauern
 1024 × 685: 75 k triangles at 4 m (0.5 s to build, Node), height lookup about 1.5× the grid's. Default `maxErrorM`
 chosen in the browser by the maintainer (2026-12-13). Ground per facet (`groundFacets`): the unmapped ground is
-drawn triangle by triangle into the land-cover texture, so snow/rock edges follow the facets; rock thresholds
+drawn triangle by triangle into the land-cover texture (replaced by facet colours in the mesh, ADR-0024), so
+snow/rock edges follow the facets; rock thresholds
 by elevation (`landCover.rockThresholds`); checked in the browser by the maintainer (2026-12-13).
 Damüls-Mellau in the desktop browser: mesh 0.36–0.38 s for 76 k triangles; with the mesh forest and rocks take
 ≈ 30–40 % longer than on the full grid (height lookup).
@@ -225,6 +226,10 @@ slow but acceptable for now. On an Android phone (Chromium, grid 512): mesh 324 
 texture rasterised in 1765 ms (main thread), forest 762 ms, rocks 1329 ms, runs 2128 ms. The phone grid has
 ≈ 60 % fewer samples than the desktop grid (GLO-30 native, about 790 × 690), but the mesh only ≈ 20 % fewer triangles:
 the error limit keeps the relief, not the grid.
+Afterwards (2026-12-13, [ADR-0024](adr/0024-ground-as-facet-colours.md)): the ground is coloured per facet in the
+mesh and the land cover is a transparent texture over it; Ski Arlberg rasterises the texture in 309 ms instead of
+909 ms (desktop); mapped rock is drawn darker than the ground's rock (`landCover.groundRock`). Checked in the
+browser by the maintainer.
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.

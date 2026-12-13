@@ -2,8 +2,15 @@ import type { LayerGeometry } from '@/domain/layer-geometry';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { ViewState } from '@/domain/view-state';
 
-/** How the terrain surface is coloured; an image is north up and spans the terrain's bounding box. */
-export type SurfaceAppearance = { kind: 'vertex-colors'; colors: Float32Array } | { kind: 'image'; image: Blob | ImageBitmap };
+/**
+ * How the terrain surface is coloured; an image is north up and spans the terrain's bounding box. Facet colours are
+ * one sRGB colour (0–1) per triangle of the terrain's `indices`; an image with facet colours is drawn over them by
+ * its alpha (land cover over the ground).
+ */
+export type SurfaceAppearance =
+    | { kind: 'vertex-colors'; colors: Float32Array }
+    | { kind: 'facet-colors'; colors: Float32Array }
+    | { kind: 'image'; image: Blob | ImageBitmap; facetColors?: Float32Array };
 
 export interface SceneRenderer {
     /** Replaces the displayed terrain (coloured with `model.colors`), removes all layers and moves the camera to `view`. */

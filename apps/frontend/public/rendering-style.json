@@ -85,10 +85,11 @@
   "landCover": {
     "background": "#f4f6f8",
     "valley": "#e2e1dc",
+    "groundRock": "#9c9a94",
     "rockThresholds": [
-      { "fromM": 1800, "rockAboveDegrees": 40, "ridgeRockDegrees": 45 },
+      { "fromM": 1800, "rockAboveDegrees": 50, "ridgeRockDegrees": 50 },
       { "fromM": 2000, "rockAboveDegrees": 35, "ridgeRockDegrees": 35 },
-      { "fromM": 2500, "rockAboveDegrees": 0, "ridgeRockDegrees": 0 }
+      { "fromM": 2200, "rockAboveDegrees": 0, "ridgeRockDegrees": 0 }
     ],
     "metresPerPixel": 2,
     "colors": {
@@ -96,7 +97,7 @@
       "scrub": "#c8d4bf",
       "forest": "#3f6b4a",
       "scree": "#c9c6bf",
-      "rock": "#9c9a94",
+      "rock": "#85837d",
       "glacier": "#dceaf3",
       "water": "#5f9fd6"
     },
