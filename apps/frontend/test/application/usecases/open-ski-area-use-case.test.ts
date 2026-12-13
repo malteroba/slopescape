@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
 import type { SkiArea } from '@/domain/ski-area';
 import { FakeRegionLoader, FakeSkiAreaView, FakeStatusView } from '~/fakes/fake-ports';
@@ -45,6 +45,28 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
 };
 
 describe('OpenSkiAreaUseCase', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('logs the start of loading a ski area to the console', async () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const h = setup(async () => area);
+
+        await h.useCase.execute('osm-relation-6940815');
+
+        expect(log).toHaveBeenCalledWith('Loading ski area Damüls (osm-relation-6940815)');
+    });
+
+    it('logs nothing for an unknown ski area', async () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const h = setup(() => Promise.reject(new Error('Ski area not found')));
+
+        await h.useCase.execute('osm-relation-1');
+
+        expect(log).not.toHaveBeenCalled();
+    });
+
     it('looks up the ski area, shows it and loads its region as that ski area', async () => {
         const h = setup(async () => area);
 

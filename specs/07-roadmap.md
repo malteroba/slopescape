@@ -172,7 +172,7 @@ maintainer.
   (rasterising 655 ms, main thread), lifts 34 ms, forest 304 ms, rocks 426 ms, runs 919 ms. Open: faster
   rasterising (main thread) and run build.
 
-## M7 – Finer Elevation Data `in progress`
+## M7 – Finer Elevation Data `done`
 
 Done before M6. Regions fully inside a finer open terrain model get it instead of GLO-30, without mixing
 sources ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)):
@@ -185,6 +185,17 @@ sources ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)):
 - Frontend grid size 1024 on desktop, 512 on phones.
 - ✅ Sharper ridges in the rendering: cell diagonals follow ridges and gullies, crease shading
   (`terrain.creaseAngleDegrees`); checked in the browser by the maintainer (2026-12-13).
+- ✅ Measured (2026-12-13, separate backend with an empty cache, `maxSize` default, desktop):
+
+  | Ski area | Source | Cold | Warm |
+  |---|---|---|---|
+  | Obertauern | `bev-als-dtm` | 4.8 s | 0.9 s |
+  | Ski Arlberg (`osm-way-539407909`) | `copernicus-glo30` | 7.9 s | 1.3 s |
+  | Silvretta Arena Ischgl/Samnaun (crosses into Switzerland) | `copernicus-glo30` | 9.4 s | 1.6 s |
+
+  Ski Arlberg falls back to GLO-30 because its bounding box reaches into Germany south of Oberstdorf (Biberkopf);
+  a box inside it (St. Anton) loads from BEV. Cold times include the BEV read before the fallback. Warm requests
+  hit the block cache; the remaining time is reprojection and resampling.
 
 Acceptance: Obertauern loads from BEV (header `source = bev-als-dtm`) with visibly sharper ridges and peaks; a
 region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small synthetic
@@ -208,6 +219,9 @@ drawn triangle by triangle into the land-cover texture, so snow/rock edges follo
 by elevation (`landCover.rockThresholds`); checked in the browser by the maintainer (2026-12-13).
 Damüls-Mellau in the desktop browser: mesh 0.36–0.38 s for 76 k triangles; with the mesh forest and rocks take
 ≈ 30–40 % longer than on the full grid (height lookup).
+Ski Arlberg (GLO-30, see M7) checked in the browser by the maintainer (2026-12-13): mesh 549 ms for 197 k
+triangles, land-cover texture rasterised in 909 ms (main thread), forest 652 ms, rocks 958 ms, runs 2378 ms;
+slow but acceptable for now. Open: mesh build time and triangle count on a phone.
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.

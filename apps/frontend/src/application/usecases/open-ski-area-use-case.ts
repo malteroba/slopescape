@@ -31,6 +31,8 @@ export class OpenSkiAreaUseCase {
             status.done('ski-area');
         }
         if (!isCurrent()) return false;
+        // marks the start of a load in the browser console, before the duration logs of its jobs
+        console.log(`Loading ski area ${area.name} (${id})`);
         skiAreaView.showSkiArea(area);
         await loader.load({ bbox: area.bbox, skiAreaId: id }, isCurrent);
         return true;
