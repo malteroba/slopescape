@@ -106,3 +106,16 @@ export function isClosedRing(points: readonly LonLat[]): boolean {
     const last = points[points.length - 1];
     return points.length >= 4 && first !== undefined && last !== undefined && first[0] === last[0] && first[1] === last[1];
 }
+
+/** A node's position, or the centre of a way's or relation's extent (e.g. a parking area mapped as a ring). */
+export function elementPosition(element: OsmElement): LonLat | undefined {
+    if (element.type === 'node') return element.position;
+    const extent = elementExtent(element);
+    return extent && [(extent.minLon + extent.maxLon) / 2, (extent.minLat + extent.maxLat) / 2];
+}
+
+/** OSM `name`, trimmed; undefined when missing or empty. */
+export function nameOf(tags: OsmTags): string | undefined {
+    const name = tags.name?.trim();
+    return name ? name : undefined;
+}

@@ -43,6 +43,6 @@ function roadClassOf(tags: OsmTags): RoadClass | undefined {
 }
 
 /** Tunnels (any `tunnel` but `no`) and avalanche galleries (`covered=yes`). */
-function isUnderground(tags: OsmTags): boolean {
+export function isUnderground(tags: OsmTags): boolean {
     return (tags.tunnel !== undefined && tags.tunnel !== 'no') || tags.covered === 'yes';
 }

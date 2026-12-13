@@ -133,7 +133,8 @@ Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.
 ## `GET /api/v1/layers/{layer}` (M4)
 
 Map layers from OSM via Overpass ([ADR-0011](adr/0011-map-layers.md)). `layer` is one of
-`MAP_LAYER_IDS` (contracts; currently `buildings`, `landcover`, `trees`, `avalanche-barriers`, `cliffs`, `roads`), query `bbox=minLon,minLat,maxLon,maxLat`
+`MAP_LAYER_IDS` (contracts; currently `buildings`, `landcover`, `trees`, `avalanche-barriers`, `cliffs`, `roads`,
+`peaks`, `places`, `pois`, `paths`), query `bbox=minLon,minLat,maxLon,maxLat`
 (same limits as `/terrain`). Response `application/json`, `Cache-Control: public, max-age=86400`:
 
 ```ts
@@ -167,6 +168,21 @@ type CliffDto =                    // top edge, lower side to the right; rounded
 
 type RoadDto =                     // main road on the surface (no tunnels/galleries); rounded and split like barriers
   { id: string; roadClass: 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary'; line: [lon, lat][] };
+
+type PeakDto =                     // node; name and elevation (OSM `ele`, metres) only if mapped
+  { id: string; kind: 'peak' | 'saddle'; position: [lon, lat]; name?: string; elevationM?: number };
+
+type PlaceDto =                    // named node
+  { id: string; kind: 'city' | 'town' | 'village' | 'hamlet' | 'isolated_dwelling' | 'locality'; name: string;
+    position: [lon, lat] };
+
+type PoiDto =                      // node, or the centre of a mapped area; kind is the OSM tag value
+  { id: string; category: 'gastronomy' | 'ski-services' | 'transport' | 'safety'; kind: string;
+    position: [lon, lat]; name?: string };
+
+type PathDto =                     // minor road, track or path on the surface; rounded and split like barriers
+  { id: string; pathClass: 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';
+    line: [lon, lat][] };
 ```
 
 Errors: unknown layer / invalid bbox → 400, bbox too large → 422, Overpass unreachable after

@@ -192,6 +192,34 @@ and `covered=yes` are dropped, since they do not run on the surface; bridges are
 terrain. Minor roads and tracks are not loaded: in ski areas they are mostly snowed over or runs in
 winter. Obertauern (2026): 39 pieces, all `primary` (the Radstädter Tauern pass road).
 
+### Peaks, places, points of interest, paths (backend implemented, M6)
+
+Prepared in the backend before the next extract import, so one import fills them all; the frontend
+follows.
+
+- `peaks` (FR-FEAT-015): nodes `natural=peak` / `saddle` with `name` and `ele` (metres; values in
+  feet or above 9000 m are dropped).
+- `places` (FR-FEAT-016): named nodes `place=city` … `locality`; unnamed places are dropped.
+  `locality` covers named alps, cirques and fields, useful for orientation in ski areas.
+- `pois` (FR-FEAT-017): nodes and ways in four categories; `kind` is the tag value, a way is given
+  by the centre of its extent, `access=private` / `no` is dropped.
+  - gastronomy: `amenity=restaurant`, `cafe`, `bar`, `pub`, `fast_food`, `biergarten`,
+    `tourism=alpine_hut`, `wilderness_hut`
+  - ski services: `shop=ski`, `amenity=ski_rental`, `ski_school`
+  - transport: `amenity=parking`, `fuel`, `highway=bus_stop`, `railway=station`
+  - safety: `emergency=mountain_rescue`, `defibrillator`, `amenity=first_aid`, `doctors`, `pharmacy`
+
+  Not loaded: accommodation (`tourism=hotel`, … ; Ski Arlberg ~700) and information
+  (`tourism=information` includes every guidepost; Ski Arlberg ~780). Huts and restaurants with an
+  outline also appear in `buildings`; the frontend has to drop a POI inside a matching building.
+- `paths` (FR-FEAT-018): ways `highway=residential`, `unclassified`, `service`, `track`, `path`,
+  `footway`, split at the bbox edges; tunnels and galleries (as for roads), `service=parking_aisle`
+  and `driveway` are dropped.
+
+Counts in the bbox (Austria extract, 2026-12): Obertauern 46 peaks/saddles, 24 places, ~130 POIs,
+673 path ways (~15 000 points); Ski Arlberg 563, 210, ~700, 4 650 (~94 000 points). Paths are the only
+large one of the four, about the size of the runs.
+
 ### Cliffs (implemented, M5)
 
 The `cliffs` layer selects `way[natural=cliff]` and splits them at the bbox edges. By OSM

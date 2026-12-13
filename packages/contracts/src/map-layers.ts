@@ -63,6 +63,49 @@ export interface RoadDto {
     line: LonLatDto[];
 }
 
+export type PeakKindDto = 'peak' | 'saddle';
+
+/** A summit or pass (OSM node); `name` and `elevationM` (OSM `ele`) only if mapped. */
+export interface PeakDto {
+    id: string;
+    kind: PeakKindDto;
+    position: LonLatDto;
+    name?: string;
+    elevationM?: number;
+}
+
+/** OSM `place` value; `locality` is a named spot without inhabitants. */
+export type PlaceKindDto = 'city' | 'town' | 'village' | 'hamlet' | 'isolated_dwelling' | 'locality';
+
+/** A named place (OSM node). */
+export interface PlaceDto {
+    id: string;
+    kind: PlaceKindDto;
+    name: string;
+    position: LonLatDto;
+}
+
+export type PoiCategoryDto = 'gastronomy' | 'ski-services' | 'transport' | 'safety';
+
+/** A point of interest: `kind` is the OSM tag value (e.g. `restaurant`, `parking`); areas are given by their centre. */
+export interface PoiDto {
+    id: string;
+    category: PoiCategoryDto;
+    kind: string;
+    position: LonLatDto;
+    name?: string;
+}
+
+/** Minor road, track or path class (OSM `highway`). */
+export type PathClassDto = 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';
+
+/** A minor road, track or path on the surface as a line clipped to the box. */
+export interface PathDto {
+    id: string;
+    pathClass: PathClassDto;
+    line: LonLatDto[];
+}
+
 /** A cliff as its top edge clipped to the box; the lower side lies to the right of the line direction. */
 export interface CliffDto {
     id: string;
@@ -77,6 +120,10 @@ export interface MapLayerFeatureDtos {
     'avalanche-barriers': AvalancheBarrierDto;
     'cliffs': CliffDto;
     'roads': RoadDto;
+    'peaks': PeakDto;
+    'places': PlaceDto;
+    'pois': PoiDto;
+    'paths': PathDto;
 }
 
 export type MapLayerId = keyof MapLayerFeatureDtos;
@@ -88,6 +135,10 @@ export const MAP_LAYER_IDS = [
     'avalanche-barriers',
     'cliffs',
     'roads',
+    'peaks',
+    'places',
+    'pois',
+    'paths',
 ] as const satisfies readonly MapLayerId[];
 
 /** Response of `GET /api/v1/layers/{layer}?bbox=…`: the layer's objects intersecting the bounding box. */

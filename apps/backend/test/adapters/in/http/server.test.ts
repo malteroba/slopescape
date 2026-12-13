@@ -28,6 +28,10 @@ import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { CLIFFS_LAYER } from '@/domain/cliffs';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
+import { PATHS_LAYER } from '@/domain/paths';
+import { PEAKS_LAYER } from '@/domain/peaks';
+import { PLACES_LAYER } from '@/domain/places';
+import { POIS_LAYER } from '@/domain/pois';
 import { RegionLimits } from '@/domain/region-limits';
 import { ROADS_LAYER } from '@/domain/roads';
 import { TREES_LAYER } from '@/domain/trees';
@@ -83,6 +87,18 @@ const osm = new FakeOsmElementSource([
     squareWay(7, { 'building': 'hut', 'name': 'Uga Alp', 'building:levels': '2' }, [9.88, 47.28]),
     squareWay(8, { natural: 'wood' }, [9.875, 47.275]),
     { type: 'node', id: 9, tags: { natural: 'tree', leaf_type: 'broadleaved' }, position: [9.881, 47.281] },
+    { type: 'node', id: 13, tags: { natural: 'peak', name: 'Hoher Fraßen', ele: '1979' }, position: [9.882, 47.282] },
+    { type: 'node', id: 14, tags: { place: 'village', name: 'Damüls' }, position: [9.883, 47.283] },
+    { type: 'node', id: 15, tags: { amenity: 'restaurant', name: 'Uga Alp' }, position: [9.884, 47.283] },
+    {
+        type: 'way',
+        id: 16,
+        tags: { highway: 'track' },
+        geometry: [
+            [9.885, 47.285],
+            [9.886, 47.285],
+        ],
+    },
     {
         type: 'way',
         id: 10,
@@ -140,6 +156,10 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
                     'avalanche-barriers': AVALANCHE_BARRIERS_LAYER,
                     'cliffs': CLIFFS_LAYER,
                     'roads': ROADS_LAYER,
+                    'peaks': PEAKS_LAYER,
+                    'places': PLACES_LAYER,
+                    'pois': POIS_LAYER,
+                    'paths': PATHS_LAYER,
                 },
                 osmSource,
                 new FakeBlobCache(),
@@ -496,6 +516,28 @@ describe('GET /api/v1/layers/:layer', () => {
                 },
             ],
         });
+    });
+
+    it.each([
+        ['peaks', { id: 'node/13', kind: 'peak', position: [9.882, 47.282], name: 'Hoher Fraßen', elevationM: 1979 }],
+        ['places', { id: 'node/14', kind: 'village', name: 'Damüls', position: [9.883, 47.283] }],
+        ['pois', { id: 'node/15', category: 'gastronomy', kind: 'restaurant', position: [9.884, 47.283], name: 'Uga Alp' }],
+        [
+            'paths',
+            {
+                id: 'way/16',
+                pathClass: 'track',
+                line: [
+                    [9.885, 47.285],
+                    [9.886, 47.285],
+                ],
+            },
+        ],
+    ])('returns the %s in the box (FR-FEAT-015 to 018)', async (layer, feature) => {
+        const response = await (await createApp()).inject({ url: `/api/v1/layers/${layer}?bbox=9.87,47.27,9.89,47.29` });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toMatchObject({ layer, features: [feature] });
     });
 
     it('returns the cliffs in the box', async () => {

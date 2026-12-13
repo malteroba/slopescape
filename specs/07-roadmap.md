@@ -159,7 +159,10 @@ maintainer.
 
 - Labels for lifts (name, type) and huts/buildings (name).
 - 3D markers with labels: lift stations, huts, peaks (`natural=peak`, `ele`), services (ski
-  rental, ski school, parking, first aid, viewpoints).
+  rental, ski school, parking, first aid).
+- Data prepared (2026-12-13, backend only, FR-FEAT-015 to 018): map layers `peaks`, `places`, `pois`
+  (gastronomy, ski services, transport, safety) and `paths` (minor roads, tracks, paths), so a single
+  extract import fills their tile cache. Frontend after that import.
 - Click/hover on lifts and huts shows feature info (lift capacity, duration, heating; hut
   opening hours, website).
 - Layer toggles: each map layer individually switchable.
@@ -247,7 +250,7 @@ triangle counts and mesh build times measured (desktop and phone); default `maxE
 
 ## Later Ideas
 
-- Further map layers (ADR-0011): minor roads and hiking paths, power lines, protected areas.
+- Further map layers (ADR-0011): power lines, protected areas.
 - Sun position by date/time (shadows), snow coverage styling.
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Further national elevation sources (swissALTI3D, DGM1 Bavaria, …) as `ElevationSource` adapters (ADR-0022).

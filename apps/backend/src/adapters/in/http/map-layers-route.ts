@@ -10,6 +10,10 @@ import {
     type MapLayerDto,
     type MapLayerFeatureDtos,
     type MapLayerId,
+    type PathDto,
+    type PeakDto,
+    type PlaceDto,
+    type PoiDto,
     type RoadDto,
     type TreeDto,
 } from '@slopescape/contracts';
@@ -20,6 +24,10 @@ import type { Cliff } from '@/domain/cliffs';
 import type { LandCover } from '@/domain/land-cover';
 import type { MapLayerDefinition } from '@/domain/map-layer';
 import type { LonLat } from '@/domain/osm-element';
+import type { Path } from '@/domain/paths';
+import type { Peak } from '@/domain/peaks';
+import type { Place } from '@/domain/places';
+import type { Poi } from '@/domain/pois';
 import type { Road } from '@/domain/roads';
 import type { Tree } from '@/domain/trees';
 import { RequestValidationError } from './problem-mapper';
@@ -33,6 +41,10 @@ export type MapLayers = {
     'avalanche-barriers': MapLayerDefinition<AvalancheBarrier>;
     'cliffs': MapLayerDefinition<Cliff>;
     'roads': MapLayerDefinition<Road>;
+    'peaks': MapLayerDefinition<Peak>;
+    'places': MapLayerDefinition<Place>;
+    'pois': MapLayerDefinition<Poi>;
+    'paths': MapLayerDefinition<Path>;
 };
 
 const paramsSchema = z.object({ layer: z.enum(MAP_LAYER_IDS) });
@@ -91,6 +103,34 @@ export function toRoadDto(road: Road): RoadDto {
     return { id: road.id, roadClass: road.roadClass, line: road.line.map(rounded) };
 }
 
+export function toPeakDto(peak: Peak): PeakDto {
+    return {
+        id: peak.id,
+        kind: peak.kind,
+        position: rounded(peak.position),
+        ...(peak.name !== undefined && { name: peak.name }),
+        ...(peak.elevationM !== undefined && { elevationM: peak.elevationM }),
+    };
+}
+
+export function toPlaceDto(place: Place): PlaceDto {
+    return { id: place.id, kind: place.kind, name: place.name, position: rounded(place.position) };
+}
+
+export function toPoiDto(poi: Poi): PoiDto {
+    return {
+        id: poi.id,
+        category: poi.category,
+        kind: poi.kind,
+        position: rounded(poi.position),
+        ...(poi.name !== undefined && { name: poi.name }),
+    };
+}
+
+export function toPathDto(path: Path): PathDto {
+    return { id: path.id, pathClass: path.pathClass, line: path.line.map(rounded) };
+}
+
 const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } = {
     'buildings': toBuildingDto,
     'landcover': toLandCoverDto,
@@ -98,6 +138,10 @@ const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } 
     'avalanche-barriers': toAvalancheBarrierDto,
     'cliffs': toCliffDto,
     'roads': toRoadDto,
+    'peaks': toPeakDto,
+    'places': toPlaceDto,
+    'pois': toPoiDto,
+    'paths': toPathDto,
 };
 
 export function registerMapLayersRoute(app: FastifyInstance, getMapLayer: GetMapLayerUseCase<MapLayers>): void {
