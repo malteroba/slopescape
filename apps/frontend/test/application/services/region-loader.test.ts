@@ -9,6 +9,7 @@ import {
     FakeMapLayer,
     FakeSceneRenderer,
     FakeStatusView,
+    FakeTerrainMeshBuilder,
     FakeTerrainRepository,
     FakeViewStore,
     fakeRegionSources,
@@ -93,6 +94,40 @@ describe('RegionLoader', () => {
             await new RegionLoader(deps).load({ bbox });
 
             expect(deps.renderer.shown[0]!.view).toEqual(initialViewFor(deps.renderer.shown[0]!.model));
+        });
+    });
+
+    describe('low-poly surface (ADR-0023)', () => {
+        it('renders the simplified mesh when an error is set', async () => {
+            const deps = setup();
+            const meshes = new FakeTerrainMeshBuilder();
+
+            await new RegionLoader({ ...deps, meshes }, { maxErrorM: 4 }).load({ bbox });
+
+            expect(meshes.inputs.map(({ maxErrorM }) => maxErrorM)).toEqual([4]);
+            expect(deps.renderer.shown[0]?.model.surface).toBe('simplified');
+            expect(deps.state.terrain?.model.surface).toBe('simplified');
+        });
+
+        it('renders the full grid for an error of 0', async () => {
+            const deps = setup();
+            const meshes = new FakeTerrainMeshBuilder();
+
+            await new RegionLoader({ ...deps, meshes }, { maxErrorM: 0 }).load({ bbox });
+
+            expect(meshes.inputs).toHaveLength(0);
+            expect(deps.renderer.shown[0]?.model.surface).toBe('grid');
+        });
+
+        it('falls back to the full grid when the mesh cannot be built', async () => {
+            const deps = setup();
+            const meshes = new FakeTerrainMeshBuilder();
+            meshes.failWith = new Error('worker gone');
+
+            await new RegionLoader({ ...deps, meshes }, { maxErrorM: 4 }).load({ bbox });
+
+            expect(deps.renderer.shown[0]?.model.surface).toBe('grid');
+            expect(deps.status.events).not.toContainEqual(expect.stringContaining('worker gone'));
         });
     });
 

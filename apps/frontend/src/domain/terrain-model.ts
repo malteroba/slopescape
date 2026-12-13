@@ -2,17 +2,24 @@ import { type ElevationGrid, type GeoPoint, type Vec3, bboxCenter } from './geo'
 import type { HypsometricPalette } from './hypsometric-palette';
 import { LocalProjection } from './local-projection';
 import { type TerrainBase, baseYFor, buildTerrainBase } from './terrain-base';
+import type { TerrainMesh, TerrainMeshInput } from './terrain-mesh';
+import { type TriangleIndex, buildTriangleIndex, interpolateInMesh } from './triangle-index';
 
 /**
  * Renderer-agnostic terrain mesh made of plain typed arrays.
  * Vertices form a regular `width × height` grid, row-major from north-west to south-east,
- * so x is linear in the column and z is linear in the row.
+ * so x is linear in the column and z is linear in the row. The per-vertex arrays always cover the whole grid (for
+ * analyses such as slope colours); `indices` are the rendered triangles over these vertices.
  */
 export interface TerrainModel {
     width: number;
     height: number;
     positions: Float32Array;
+    /** Rendered triangles: two per grid cell (`surface: 'grid'`) or a simplified mesh (ADR-0023). */
     indices: Uint32Array;
+    surface: 'grid' | 'simplified';
+    /** Triangles of the simplified mesh by grid bucket, for height lookups; only for `surface: 'simplified'`. */
+    triangleIndex?: TriangleIndex;
     colors: Float32Array;
     /** Texture coordinates of the cell centres: a texture exactly covering the bbox lines up with the samples. */
     uvs: Float32Array;
@@ -71,7 +78,39 @@ export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalet
     }
 
     const base = buildTerrainBase(width, height, positions, baseYFor(min.y, max.y));
-    return { width, height, positions, indices, colors, uvs, verticalExaggeration, origin, bounds: { min, max }, base };
+    return { width, height, positions, indices, surface: 'grid', colors, uvs, verticalExaggeration, origin, bounds: { min, max }, base };
+}
+
+/** Input of `buildTerrainMesh` for the grid of `model` (true elevations `elevations`) with the grid spacing in metres. */
+export function terrainMeshInput(elevations: Float32Array, model: TerrainModel, maxErrorM: number): TerrainMeshInput {
+    const { width, height, bounds } = model;
+    return {
+        elevations,
+        width,
+        height,
+        maxErrorM,
+        cellX: (bounds.max.x - bounds.min.x) / Math.max(width - 1, 1),
+        cellZ: (bounds.max.z - bounds.min.z) / Math.max(height - 1, 1),
+    };
+}
+
+/**
+ * The model rendered as the low-poly `mesh` (from `buildTerrainMesh` on its grid, ADR-0023): the mesh triangles
+ * over the grid vertices, the base walls along the mesh's boundary vertices and a triangle index for
+ * `terrainHeightAt`. Per-vertex arrays stay those of the grid.
+ */
+export function simplifyTerrainModel(model: TerrainModel, mesh: TerrainMesh): TerrainModel {
+    const indices = mesh.indices.map((v) => mesh.samples[v]!);
+    const used = new Uint8Array(model.width * model.height);
+    for (const sample of mesh.samples) used[sample] = 1;
+    const base = buildTerrainBase(model.width, model.height, model.positions, model.base.baseY, (i) => used[i] === 1);
+    return {
+        ...model,
+        indices,
+        surface: 'simplified',
+        triangleIndex: buildTriangleIndex(indices, model.width, model.height),
+        base,
+    };
 }
 
 /** Catmull-Rom weights at the middle between the two inner of four equally spaced samples. */
@@ -94,7 +133,10 @@ function splitsNorthWestToSouthEast(values: Float32Array, width: number, height:
     return Math.abs(nwSe - centre) < Math.abs(neSw - centre);
 }
 
-/** Whether the mesh splits the cell (`col`, `row`) along its NW–SE diagonal (else NE–SW), as built in `indices`. */
+/**
+ * Whether the full grid splits the cell (`col`, `row`) along its NW–SE diagonal (else NE–SW), as built in `indices`;
+ * only for `surface: 'grid'`.
+ */
 export function cellSplitsNorthWestToSouthEast(model: TerrainModel, col: number, row: number): boolean {
     // the second index of the cell is c, its third d (NW–SE) or b (NE–SW)
     return model.indices[(row * (model.width - 1) + col) * 6 + 2] === (row + 1) * model.width + col + 1;
@@ -115,6 +157,10 @@ export function terrainHeightAt(model: TerrainModel, x: number, z: number): numb
     const tx = colF - col0;
     const tz = rowF - row0;
     const y = (row: number, col: number): number => positions[(row * width + col) * 3 + 1]!;
+    if (model.triangleIndex) {
+        const meshY = interpolateInMesh(model.triangleIndex, model.indices, width, positions, 3, 1, colF, rowF);
+        if (!Number.isNaN(meshY)) return meshY;
+    }
     const nw = y(row0, col0);
     const ne = y(row0, col1);
     const sw = y(row1, col0);

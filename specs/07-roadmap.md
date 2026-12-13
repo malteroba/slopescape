@@ -182,6 +182,24 @@ Acceptance: Obertauern loads from BEV (header `source = bev-als-dtm`) with visib
 region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small synthetic
 EPSG:3035 GeoTIFF without network; cold and warm `/terrain` times measured for Obertauern and Ski Arlberg.
 
+## M8 – Low-Poly Terrain `in progress`
+
+The terrain gets the low-poly look of the other layers ([ADR-0023](adr/0023-low-poly-terrain-mesh.md),
+FR-TERRAIN-010):
+
+- `buildTerrainMesh`: Delaunay greedy insertion with a maximum vertical error (`terrain.maxErrorM`), grid edges
+  kept, own implementation in the frontend domain.
+- `TerrainModel` with the grid for analyses and the simplified `mesh` for rendering; `terrainHeightAt` via a
+  triangle bucket index; piste surfaces cut along mesh triangles; base walls from the mesh's edge vertices.
+- Built in the geometry worker before the layers; flat-shaded; `maxErrorM = 0` keeps the full grid.
+
+Done (2026-12-13): mesh, triangle index, base walls, piste cutting, worker job and style key; Obertauern
+1024 × 685: 75 k triangles at 4 m (0.5 s to build, Node), height lookup about 1.5× the grid's. Default `maxErrorM`
+chosen in the browser by the maintainer (2026-12-13).
+
+Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
+triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.
+
 ## Later Ideas
 
 - Further map layers (ADR-0011): roads and hiking paths, power lines, protected areas.

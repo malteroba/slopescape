@@ -1,6 +1,8 @@
 import type { LayerBuildOptions, LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
+import type { TerrainMeshBuildOptions, TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { LayerBuild } from '@/domain/layer-build';
 import type { LayerGeometry } from '@/domain/layer-geometry';
+import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { LayerWorkerRequest, LayerWorkerResponse } from './layer-geometry-protocol';
 
@@ -11,19 +13,19 @@ export interface LayerWorkerEndpoint {
     onerror: ((event: ErrorEvent) => void) | null;
 }
 
-interface Job {
-    build: LayerBuild;
-    model: TerrainModel;
+type Job = {
     signal: AbortSignal | undefined;
-    resolve(geometry: LayerGeometry): void;
     reject(error: unknown): void;
-}
+} & (
+    | { kind: 'layer'; build: LayerBuild; model: TerrainModel; resolve(geometry: LayerGeometry): void }
+    | { kind: 'mesh'; input: TerrainMeshInput; resolve(mesh: TerrainMesh): void }
+);
 
 /**
- * Builds layer geometry in a Web Worker (ADR-0021), one job at a time. The terrain is posted once per model; jobs
- * aborted while waiting are dropped without being sent.
+ * Builds layer geometry (ADR-0021) and terrain meshes (ADR-0023) in a Web Worker, one job at a time. The terrain is
+ * posted once per model; jobs aborted while waiting are dropped without being sent.
  */
-export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder {
+export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, TerrainMeshBuilder {
     private readonly queue: Job[] = [];
     private running: { jobId: number; job: Job } | undefined;
     private readonly terrainIds = new WeakMap<TerrainModel, number>();
@@ -39,9 +41,27 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder {
         };
     }
 
-    build(build: LayerBuild, model: TerrainModel, options: LayerBuildOptions = {}): Promise<LayerGeometry> {
+    build(build: LayerBuild, model: TerrainModel, options?: LayerBuildOptions): Promise<LayerGeometry>;
+    build(input: TerrainMeshInput, options?: TerrainMeshBuildOptions): Promise<TerrainMesh>;
+    build(
+        what: LayerBuild | TerrainMeshInput,
+        modelOrOptions?: TerrainModel | TerrainMeshBuildOptions,
+        options: LayerBuildOptions = {}
+    ): Promise<LayerGeometry | TerrainMesh> {
         return new Promise((resolve, reject) => {
-            this.queue.push({ build, model, signal: options.signal, resolve, reject });
+            if ('elevations' in what) {
+                const signal = (modelOrOptions as TerrainMeshBuildOptions | undefined)?.signal;
+                this.queue.push({ kind: 'mesh', input: what, signal, resolve, reject });
+            } else {
+                this.queue.push({
+                    kind: 'layer',
+                    build: what,
+                    model: modelOrOptions as TerrainModel,
+                    signal: options.signal,
+                    resolve,
+                    reject,
+                });
+            }
             this.next();
         });
     }
@@ -54,13 +74,17 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder {
             job = this.queue.shift();
         }
         if (!job) return;
+        const jobId = this.nextId++;
+        this.running = { jobId, job };
+        if (job.kind === 'mesh') {
+            this.worker.postMessage({ type: 'mesh', jobId, input: job.input });
+            return;
+        }
         const terrainId = this.terrainId(job.model);
         if (terrainId !== this.postedTerrainId) {
             this.worker.postMessage({ type: 'terrain', terrainId, model: job.model });
             this.postedTerrainId = terrainId;
         }
-        const jobId = this.nextId++;
-        this.running = { jobId, job };
         this.worker.postMessage({ type: 'build', jobId, terrainId, build: job.build });
     }
 
@@ -68,8 +92,9 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder {
         if (this.running?.jobId !== response.jobId) return;
         const { job } = this.running;
         this.running = undefined;
-        if (response.type === 'built') job.resolve(response.geometry);
-        else job.reject(new Error(response.message));
+        if (response.type === 'built' && job.kind === 'layer') job.resolve(response.geometry);
+        else if (response.type === 'meshed' && job.kind === 'mesh') job.resolve(response.mesh);
+        else job.reject(new Error(response.type === 'failed' ? response.message : `Unexpected worker response ${response.type}`));
         this.next();
     }
 

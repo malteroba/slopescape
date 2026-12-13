@@ -3,20 +3,24 @@ import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-bu
 import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { StatusView } from '@/application/ports/status-view';
+import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { ViewStore } from '@/application/ports/view-store';
+import { logDuration } from '@/application/services/log-duration';
 import { RegionData, type RegionDataSources } from '@/application/services/region-data';
 import type { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { LayerGeometry } from '@/domain/layer-geometry';
-import { type TerrainModel, buildTerrainModel } from '@/domain/terrain-model';
+import { type TerrainModel, buildTerrainModel, simplifyTerrainModel, terrainMeshInput } from '@/domain/terrain-model';
 import { initialViewFor, isViewWithin } from '@/domain/view-state';
 
 export interface RegionLoaderOptions {
     maxGridSize?: number;
     /** Elevation scale factor (1 = true proportions). */
     verticalExaggeration?: number;
+    /** Low-poly surface: largest vertical error of the simplified mesh in metres; 0 or unset = full grid (ADR-0023). */
+    maxErrorM?: number;
 }
 
 export interface RegionLoaderDependencies {
@@ -30,6 +34,8 @@ export interface RegionLoaderDependencies {
     sources: RegionDataSources;
     /** Places the layers on the terrain, e.g. in a worker. */
     geometry: LayerGeometryBuilder;
+    /** Simplifies the terrain to the low-poly mesh, e.g. in a worker; needed when `maxErrorM` > 0. */
+    meshes?: TerrainMeshBuilder;
     /** Shown on top of the terrain, in this order. */
     layers?: readonly MapLayer[];
     /** Restores the saved camera view when the same region is loaded again (FR-CAM-007). */
@@ -83,7 +89,12 @@ export class RegionLoader {
         try {
             const { grid, attribution } = await terrain.load(bbox, this.options.maxGridSize);
             if (!isCurrent()) return;
-            model = buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1);
+            model = logDuration('Terrain model built', () => buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1));
+            const { maxErrorM = 0 } = this.options;
+            if (maxErrorM > 0 && this.deps.meshes) {
+                model = await simplified(this.deps.meshes, model, grid.values, maxErrorM, isCurrent);
+                if (!isCurrent()) return;
+            }
             state.setTerrain({ bbox, data, model, attribution });
             const saved = this.deps.views?.load(bbox);
             renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialViewFor(model));
@@ -113,5 +124,24 @@ export class RegionLoader {
         renderer.showLayer(layer.id, built);
         state.setLayerAttributions(layer.id, [result.value.attribution]);
         attributions.showAttributions(state.attributions);
+    }
+}
+
+/** The low-poly model; the full grid if the mesh cannot be built (it is only a look, ADR-0023). */
+async function simplified(
+    meshes: TerrainMeshBuilder,
+    model: TerrainModel,
+    elevations: Float32Array,
+    maxErrorM: number,
+    isCurrent: SelectionTicket
+): Promise<TerrainModel> {
+    try {
+        const mesh = await meshes.build(
+            terrainMeshInput(elevations, model, maxErrorM),
+            isCurrent.signal ? { signal: isCurrent.signal } : {}
+        );
+        return logDuration('Low-poly terrain model built', () => simplifyTerrainModel(model, mesh));
+    } catch {
+        return model;
     }
 }

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { LocalProjection } from '@/domain/local-projection';
-import { type TerrainModel, buildTerrainModel, cellSplitsNorthWestToSouthEast, terrainHeightAt } from '@/domain/terrain-model';
+import { buildTerrainMesh } from '@/domain/terrain-mesh';
+import {
+    type TerrainModel,
+    buildTerrainModel,
+    cellSplitsNorthWestToSouthEast,
+    simplifyTerrainModel,
+    terrainHeightAt,
+} from '@/domain/terrain-model';
 import { initialViewFor, terrainDiagonal } from '@/domain/view-state';
 import { rampGrid } from '~/fakes/fake-ports';
 
@@ -186,5 +193,56 @@ describe('initialViewFor', () => {
 
     it('keeps a distance proportional to the region size', () => {
         expect(Math.hypot(dx, dy, dz)).toBeCloseTo(terrainDiagonal(model) * 0.9);
+    });
+});
+
+describe('simplifyTerrainModel (ADR-0023)', () => {
+    const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+    const width = 17;
+    const height = 13;
+    const values = Float32Array.from({ length: width * height }, (_, i) => {
+        const col = i % width;
+        const row = Math.floor(i / width);
+        return 1000 + 300 * Math.exp(-((col - 8) ** 2 + (row - 6) ** 2) / 20);
+    });
+    const grid = { bbox, width, height, values, minElevation: 1000, maxElevation: 1300 };
+    const full = buildTerrainModel(grid, new HypsometricPalette());
+    const mesh = buildTerrainMesh(values, width, height, 5);
+    const model = simplifyTerrainModel(full, mesh);
+
+    it('renders the mesh triangles over the grid vertices', () => {
+        expect(model.surface).toBe('simplified');
+        expect(model.indices.length).toBe(mesh.indices.length);
+        expect(model.indices.length).toBeLessThan(full.indices.length);
+        expect(Array.from(model.indices).every((v) => mesh.samples.includes(v))).toBe(true);
+        expect(model.positions).toBe(full.positions);
+    });
+
+    it('answers heights on the mesh: exact at its vertices, linear in its triangles', () => {
+        for (const sample of mesh.samples) {
+            const [x, y, z] = [0, 1, 2].map((k) => full.positions[sample * 3 + k]!);
+            expect(terrainHeightAt(model, x!, z!)).toBeCloseTo(y!, 3);
+        }
+        const [a, b, c] = [0, 1, 2].map((k) => model.indices[k]!);
+        const at = (v: number, k: number): number => full.positions[v * 3 + k]!;
+        const centre = (k: number): number => (at(a!, k) + at(b!, k) + at(c!, k)) / 3;
+        expect(terrainHeightAt(model, centre(0), centre(2))).toBeCloseTo(centre(1), 3);
+    });
+
+    it('stays within the error of the grid', () => {
+        for (let i = 0; i < width * height; i++) {
+            const [x, y, z] = [0, 1, 2].map((k) => full.positions[i * 3 + k]!);
+            expect(Math.abs(terrainHeightAt(model, x!, z!) - y!)).toBeLessThanOrEqual(5 + 1e-3);
+        }
+    });
+
+    it('closes the base along the mesh boundary', () => {
+        const boundary = Array.from(mesh.samples).filter((s) => {
+            const col = s % width;
+            const row = Math.floor(s / width);
+            return col === 0 || row === 0 || col === width - 1 || row === height - 1;
+        });
+        // corners lie on two walls; two wall vertices (top and bottom) per edge vertex, plus the 4 bottom corners
+        expect(model.base.positions.length / 3).toBe((boundary.length + 4) * 2 + 4);
     });
 });

@@ -176,7 +176,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
             polygonOffsetFactor: 1,
             polygonOffsetUnits: 1,
         });
-        applyCreaseShading(material, this.creaseAngleDegrees);
+        // the low-poly mesh shows its facets (ADR-0023); the full grid keeps smooth slopes with sharp crests
+        applyCreaseShading(material, model.surface === 'simplified' ? 0 : this.creaseAngleDegrees);
         this.terrainMeshes = [
             new Mesh(surface, material),
             new Mesh(base, new MeshLambertMaterial({ color: BASE_COLOR, flatShading: true })),

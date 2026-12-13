@@ -3,6 +3,7 @@ import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasteri
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { StatusView } from '@/application/ports/status-view';
 import type { TextureRepository } from '@/application/ports/texture-repository';
+import { logDuration } from '@/application/services/log-duration';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
 import { type ForestAisleStyle, forestAisles } from '@/domain/forest-aisles';
 import { type LandCoverStyle, landCoverDrawing, landCoverProjection } from '@/domain/land-cover';
@@ -66,7 +67,10 @@ export class SurfacePainter {
         };
 
         if (mode !== 'landcover' && !isRemoteTexture(mode)) {
-            const colors = mode === 'slope' ? slopeColors(terrain.model, this.options.slopePalette) : terrain.model.colors;
+            const colors =
+                mode === 'slope'
+                    ? logDuration('Slope colours computed', () => slopeColors(terrain.model, this.options.slopePalette))
+                    : terrain.model.colors;
             await setSurface({ kind: 'vertex-colors', colors });
             state.setTextureAttributions([]);
             attributions.showAttributions(state.attributions);
@@ -110,9 +114,12 @@ export class SurfacePainter {
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
         const aisles = forestAisles(clearings, landCoverProjection(bbox), this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE);
         const drawing = {
-            ...landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles),
-            ground: groundImage(model, style),
+            ...logDuration('Land cover drawing built', () =>
+                landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles)
+            ),
+            ground: logDuration('Land cover ground computed', () => groundImage(model, style)),
         };
-        return { image: await this.deps.rasterizer.rasterize(drawing), attributions: [landCover.attribution] };
+        const image = await logDuration('Land cover texture rasterized', () => this.deps.rasterizer.rasterize(drawing));
+        return { image, attributions: [landCover.attribution] };
     }
 }

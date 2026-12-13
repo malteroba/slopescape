@@ -63,6 +63,11 @@ export interface TerrainStyle {
     slopeGradient: boolean;
     /** Edges whose two faces meet at this angle or more are shaded sharp (ridges); 0 = flat, 180 = smooth everywhere. */
     creaseAngleDegrees: number;
+    /**
+     * Low-poly surface (ADR-0023): largest vertical error in metres of the simplified mesh against the elevation grid;
+     * 0 renders the full grid.
+     */
+    maxErrorM: number;
 }
 
 export interface SlopeClass {
@@ -219,7 +224,7 @@ const RANGE: ReadonlyMap<Check, string> = new Map([
     [nonNegative, 'a number ≥ 0'],
 ]);
 
-const TERRAIN_NUMBERS = { verticalExaggeration: positive, creaseAngleDegrees: halfTurn } satisfies Record<
+const TERRAIN_NUMBERS = { verticalExaggeration: positive, creaseAngleDegrees: halfTurn, maxErrorM: nonNegative } satisfies Record<
     Exclude<keyof TerrainStyle, 'slopeColors' | 'slopeGradient'>,
     Check
 >;

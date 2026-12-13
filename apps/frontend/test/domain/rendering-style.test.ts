@@ -28,6 +28,7 @@ describe('parseRenderingStyle', () => {
         [{ forest: { heightVariation: 2 } }, 'forest.heightVariation must be a number between 0 and 1'],
         [{ forest: { colors: { leaf: '#00ff00' } } }, 'Unknown key "forest.colors.leaf"'],
         [{ terrain: { creaseAngleDegrees: 200 } }, 'terrain.creaseAngleDegrees must be an angle between 0 and 180'],
+        [{ terrain: { maxErrorM: -1 } }, 'terrain.maxErrorM must be a number ≥ 0'],
         [{ landCover: { rockAboveDegrees: 95 } }, 'landCover.rockAboveDegrees must be an angle between 0 and 90'],
         [{ landCover: { ridgeRockDegrees: -1 } }, 'landCover.ridgeRockDegrees must be an angle between 0 and 180'],
         [{ landCover: { valley: 'grey' } }, 'landCover.valley must be a colour'],

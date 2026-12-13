@@ -12,7 +12,15 @@
 
 - Built in the frontend **domain** (`TerrainModel`) as plain typed arrays, converted
   to `THREE.BufferGeometry` in the adapter.
-- One vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
+- Low-poly surface (M8, FR-TERRAIN-010, [ADR-0023](adr/0023-low-poly-terrain-mesh.md)): for
+  `terrain.maxErrorM` > 0 the rendered surface is a simplified Delaunay mesh (`buildTerrainMesh`, greedy
+  insertion of the sample with the largest vertical error, edge flips, until every sample lies within
+  `maxErrorM`), built in the geometry worker before the layers and shaded flat (crease angle 0°); if it cannot
+  be built, the full grid is shown. Its vertices are grid samples, so uvs and per-sample colours are those of
+  the grid; the grid edges stay
+  mesh edges for the base walls. `terrainHeightAt` interpolates in the mesh triangle (bucket index), the piste
+  surfaces are cut along mesh triangles. With `maxErrorM = 0` the full grid below is rendered.
+- Full grid: one vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
   the diagonal whose midpoint height lies closer to a bicubic (Catmull-Rom) estimate of the cell centre
   from the 4 × 4 samples around it, so diagonal ridges and gullies follow triangle edges instead of
   zigzagging; ties (planar cells) split NE–SW. `cellSplitsNorthWestToSouthEast(model, col, row)` reads the
@@ -395,7 +403,7 @@ they shape the view from afar.
 Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
 `DEFAULT_RENDERING_STYLE`), sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
-true/false; `creaseAngleDegrees` 0–180), `pistes` (`areaOpacity`,
+true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `pistes` (`areaOpacity`,
 `bandOpacity`, `outlineOpacity`, `outlineWidth` px, `centerLineOpacity`, `centerLineWidth` px,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,

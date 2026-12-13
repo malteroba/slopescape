@@ -19,18 +19,28 @@ export function baseYFor(minY: number, maxY: number): number {
 
 /**
  * Builds walls and bottom for a row-major `width × height` grid of positions (row 0 = north, -z).
- * Wall top vertices are copies of the grid edge vertices, so the solid is watertight.
+ * Wall top vertices are copies of the grid edge vertices that the surface uses (`isUsed`, default all; a simplified
+ * mesh keeps only some), so the solid is watertight.
  */
-export function buildTerrainBase(width: number, height: number, positions: Float32Array, baseY: number): TerrainBase {
+export function buildTerrainBase(
+    width: number,
+    height: number,
+    positions: Float32Array,
+    baseY: number,
+    isUsed: (index: number) => boolean = () => true
+): TerrainBase {
     const vertexAt = (row: number, col: number): Vec3 => {
         const i = (row * width + col) * 3;
         return { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
     };
+    /** The used vertices of one grid edge, given as (row, col) pairs in order. */
+    const edge = (cells: [number, number][]): Vec3[] =>
+        cells.filter(([row, col]) => isUsed(row * width + col)).map(([row, col]) => vertexAt(row, col));
     const edges: { vertices: Vec3[]; outward: { x: number; z: number } }[] = [
-        { vertices: range(width).map((col) => vertexAt(0, col)), outward: { x: 0, z: -1 } },
-        { vertices: range(width).map((col) => vertexAt(height - 1, col)), outward: { x: 0, z: 1 } },
-        { vertices: range(height).map((row) => vertexAt(row, 0)), outward: { x: -1, z: 0 } },
-        { vertices: range(height).map((row) => vertexAt(row, width - 1)), outward: { x: 1, z: 0 } },
+        { vertices: edge(range(width).map((col) => [0, col])), outward: { x: 0, z: -1 } },
+        { vertices: edge(range(width).map((col) => [height - 1, col])), outward: { x: 0, z: 1 } },
+        { vertices: edge(range(height).map((row) => [row, 0])), outward: { x: -1, z: 0 } },
+        { vertices: edge(range(height).map((row) => [row, width - 1])), outward: { x: 1, z: 0 } },
     ];
 
     const wallVertexCount = edges.reduce((sum, edge) => sum + edge.vertices.length * 2, 0);

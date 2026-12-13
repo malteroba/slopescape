@@ -5,7 +5,8 @@ import { LocalProjection } from '@/domain/local-projection';
 import { type PisteSurface, buildPistes, groupRings } from '@/domain/piste-surfaces';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiRun } from '@/domain/ski-feature';
-import { buildTerrainModel, cellSplitsNorthWestToSouthEast, terrainHeightAt } from '@/domain/terrain-model';
+import { buildTerrainMesh } from '@/domain/terrain-mesh';
+import { buildTerrainModel, cellSplitsNorthWestToSouthEast, simplifyTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const size = 9;
@@ -100,6 +101,21 @@ describe('buildPistes', () => {
         }
         expect(areas!.colors.slice(0, 3)).toEqual(Float32Array.from([0x1f / 255, 0x6f / 255, 0xd1 / 255]));
         expect(bands!.positions).toHaveLength(0);
+    });
+
+    it('cuts areas along the triangles of a low-poly mesh (ADR-0023)', () => {
+        const lowPoly = simplifyTerrainModel(model, buildTerrainMesh(grid.values, size, size, 30));
+        expect(lowPoly.indices.length).toBeLessThan(model.indices.length);
+
+        const [areas] = buildPistes([area([outer, hole])], lowPoly, { ...DEFAULT_RENDERING_STYLE.pistes, offset: 1 }).surfaces;
+
+        expect(projectedArea(areas!)).toBeCloseTo(localArea(outer) - localArea(hole), -2);
+        // the centre of every piece lies on the surface too, so no piece spans a fold of the mesh
+        const { positions, indices } = areas!;
+        for (let t = 0; t < indices.length; t += 3) {
+            const centre = [0, 1, 2].map((axis) => [0, 1, 2].reduce((sum, k) => sum + positions[indices[t + k]! * 3 + axis]!, 0) / 3);
+            expect(centre[1]).toBeCloseTo(terrainHeightAt(lowPoly, centre[0]!, centre[2]!) + 1, 2);
+        }
     });
 
     it('stores every point once for all pieces around it', () => {

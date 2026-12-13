@@ -27,6 +27,7 @@ import { RockLayer } from '@/application/layers/rock-layer';
 import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
+import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
@@ -53,8 +54,8 @@ function browserStorage(): Storage | undefined {
     }
 }
 
-/** Builds layer geometry in a worker, so the page stays responsive (ADR-0021). */
-function layerGeometryBuilder(): LayerGeometryBuilder {
+/** Builds layer geometry and terrain meshes in a worker, so the page stays responsive (ADR-0021, ADR-0023). */
+function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder {
     if (typeof Worker === 'undefined') return new SameThreadLayerGeometryBuilder();
     const worker = new Worker(new URL('./adapters/out/worker/layer-geometry-worker.ts', import.meta.url), { type: 'module' });
     return new WorkerLayerGeometryBuilder(worker);
@@ -101,6 +102,7 @@ const painter = new SurfacePainter(
     }
 );
 
+const geometry = geometryBuilder();
 const loader = new RegionLoader(
     {
         terrain: new HttpTerrainRepository(apiBaseUrl),
@@ -119,7 +121,8 @@ const loader = new RegionLoader(
             trees: new HttpTreeRepository(apiBaseUrl),
             avalancheBarriers: new HttpAvalancheBarrierRepository(apiBaseUrl),
         },
-        geometry: layerGeometryBuilder(),
+        geometry,
+        meshes: geometry,
         // add further map layers here; they are drawn in this order
         layers: [
             new SkiFeatureLayer(style),
@@ -131,7 +134,11 @@ const loader = new RegionLoader(
         ],
     },
     // finer elevation sources (BEV 1 m) pay off up to this size; phones keep a quarter of the vertices (ADR-0022)
-    { maxGridSize: isPhone ? 512 : 1024, verticalExaggeration: style.terrain.verticalExaggeration }
+    {
+        maxGridSize: isPhone ? 512 : 1024,
+        verticalExaggeration: style.terrain.verticalExaggeration,
+        maxErrorM: style.terrain.maxErrorM,
+    }
 );
 const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
 

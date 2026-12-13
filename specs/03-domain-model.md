@@ -113,7 +113,13 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - Holds grid dimensions (`width`, `height`) and plain arrays (`positions: Float32Array`,
   `indices: Uint32Array`, `uvs: Float32Array`, `colors: Float32Array`) – **no Three.js
   types**. The Three.js adapter turns these into `BufferGeometry` and computes normals.
-- `terrainHeightAt(model, x, z): number` – lookup in the mesh triangle (cell split as in the indices) in local coordinates, clamped
+- M8 ([ADR-0023](adr/0023-low-poly-terrain-mesh.md)): the per-sample arrays stay for analyses (slope colours,
+  ground image, crests); `surface` tells what `indices` render: `'grid'` (two triangles per cell) or
+  `'simplified'` (`simplifyTerrainModel(model, mesh)`: the triangles of `buildTerrainMesh` over the grid
+  vertices, plus `triangleIndex`, a bucket index of these triangles). `buildTerrainMesh(elevations, width,
+  height, maxErrorM)` returns `{ samples, indices }` (Delaunay greedy insertion, every sample within
+  `maxErrorM` true metres, grid edges kept).
+- `terrainHeightAt(model, x, z): number` – lookup in the rendered mesh triangle in local coordinates, clamped
   to the grid edge (used for camera collision and draping features).
 - `base: TerrainBase` – side walls and bottom (`buildTerrainBase`, `baseYFor`) that
   close the surface into a solid block.

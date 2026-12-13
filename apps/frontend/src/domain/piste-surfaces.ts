@@ -5,6 +5,7 @@ import { DEFAULT_RENDERING_STYLE, type PisteStyle } from './rendering-style';
 import type { SkiFeature, SkiRun } from './ski-feature';
 import { type HexColor, hexToRgb, runColor } from './ski-feature-style';
 import { type TerrainModel, cellSplitsNorthWestToSouthEast, terrainHeightAt } from './terrain-model';
+import { trianglesInBox, vertexCoordinates } from './triangle-index';
 
 /** Semi-transparent triangles lying on the terrain; overlapping triangles of one surface must not darken each other. */
 export interface PisteSurface {
@@ -235,6 +236,21 @@ class GridFrame {
         const row0 = Math.max(Math.floor(Math.min(...zs)), 0);
         const row1 = Math.min(Math.ceil(Math.max(...zs)), this.rows);
         const pieces: Point2[][] = [];
+        const index = this.model.triangleIndex;
+        if (index) {
+            // simplified mesh (ADR-0023): one piece per mesh triangle the triangle overlaps
+            for (const t of trianglesInBox(index, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs))) {
+                const [ax, az, bx, bz, cx, cz] = vertexCoordinates(this.model.indices, this.model.width, t);
+                // inside of each counter-clockwise edge p→q: (qx - x)(pz - z) - (qz - z)(px - x) ≥ 0
+                const edge =
+                    (px: number, pz: number, qx: number, qz: number) =>
+                    (p: Point2): number =>
+                        (qx - p.x) * (pz - p.z) - (qz - p.z) * (px - p.x);
+                const piece = clip(triangle, [edge(ax, az, bx, bz), edge(bx, bz, cx, cz), edge(cx, cz, ax, az)]);
+                if (piece.length >= 3) pieces.push(piece);
+            }
+            return pieces;
+        }
         for (let row = row0; row < row1; row++) {
             for (let col = col0; col < col1; col++) {
                 // the two halves of the cell, split along the same diagonal as the terrain mesh

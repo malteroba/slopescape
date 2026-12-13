@@ -10,6 +10,7 @@ import { type LayerWorkerEndpoint, WorkerLayerGeometryBuilder } from '@/adapters
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
+import { buildTerrainMesh } from '@/domain/terrain-mesh';
 import { buildTerrainModel } from '@/domain/terrain-model';
 import { rampGrid } from '~/fakes/fake-ports';
 
@@ -63,6 +64,22 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
         expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'build', 'build']);
         worker.reply();
         await expect(second).resolves.toEqual(buildLayerGeometry(build, model));
+    });
+
+    it('builds terrain meshes in the same queue (ADR-0023)', async () => {
+        const worker = new FakeWorker();
+        const builder = new WorkerLayerGeometryBuilder(worker);
+        const values = Float32Array.from({ length: 25 }, (_, i) => ((i * 7) % 5) * 10);
+        const input = { elevations: values, width: 5, height: 5, maxErrorM: 1, cellX: 10, cellZ: 10 };
+
+        const layer = builder.build(build, model);
+        const mesh = builder.build(input);
+        worker.reply();
+        await layer;
+        expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'build', 'mesh']);
+        worker.reply();
+
+        await expect(mesh).resolves.toEqual(buildTerrainMesh(values, 5, 5, 1, { cellX: 10, cellZ: 10 }));
     });
 
     it('posts a new terrain when the model changes', async () => {

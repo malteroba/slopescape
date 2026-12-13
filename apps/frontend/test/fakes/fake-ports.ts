@@ -9,6 +9,7 @@ import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/m
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
+import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
 import type { TreeRepository } from '@/application/ports/tree-repository';
@@ -23,6 +24,7 @@ import type { LayerBuild } from '@/domain/layer-build';
 import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiAreaFeatures } from '@/domain/ski-feature';
+import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { RemoteTextureStyle } from '@/domain/texture-mode';
 import type { Trees } from '@/domain/tree';
@@ -300,5 +302,17 @@ export class FakeRegionLoader {
 
     async load(request: RegionRequest, isCurrent: () => boolean = this.begin()): Promise<void> {
         this.loads.push({ request, current: isCurrent() });
+    }
+}
+
+/** Builds the real mesh on the calling thread, or fails with `failWith`. */
+export class FakeTerrainMeshBuilder implements TerrainMeshBuilder {
+    readonly inputs: TerrainMeshInput[] = [];
+    failWith: Error | undefined;
+
+    async build(input: TerrainMeshInput): Promise<TerrainMesh> {
+        this.inputs.push(input);
+        if (this.failWith) throw this.failWith;
+        return buildTerrainMeshFrom(input);
     }
 }

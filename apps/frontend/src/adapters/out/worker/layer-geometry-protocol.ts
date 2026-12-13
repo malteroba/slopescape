@@ -1,13 +1,19 @@
+import { layerName, logDuration } from '@/application/services/log-duration';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import type { LayerGeometry } from '@/domain/layer-geometry';
+import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
 
-/** Messages to the layer geometry worker; a terrain is sent once before the builds on it. */
+/** Messages to the geometry worker; a terrain is sent once before the layer builds on it. */
 export type LayerWorkerRequest =
-    { type: 'terrain'; terrainId: number; model: TerrainModel } | { type: 'build'; jobId: number; terrainId: number; build: LayerBuild };
+    | { type: 'terrain'; terrainId: number; model: TerrainModel }
+    | { type: 'build'; jobId: number; terrainId: number; build: LayerBuild }
+    | { type: 'mesh'; jobId: number; input: TerrainMeshInput };
 
 export type LayerWorkerResponse =
-    { type: 'built'; jobId: number; geometry: LayerGeometry } | { type: 'failed'; jobId: number; message: string };
+    | { type: 'built'; jobId: number; geometry: LayerGeometry }
+    | { type: 'meshed'; jobId: number; mesh: TerrainMesh }
+    | { type: 'failed'; jobId: number; message: string };
 
 /** Worker side: keeps the latest terrain and builds on it. */
 export class LayerWorkerHandler {
@@ -19,13 +25,34 @@ export class LayerWorkerHandler {
             return undefined;
         }
         const { jobId } = request;
+        if (request.type === 'mesh') {
+            try {
+                const mesh = logDuration('Terrain mesh built', () => buildTerrainMeshFrom(request.input), meshDetail);
+                return { type: 'meshed', jobId, mesh };
+            } catch (error) {
+                return { type: 'failed', jobId, message: error instanceof Error ? error.message : String(error) };
+            }
+        }
         if (this.terrain?.id !== request.terrainId) return { type: 'failed', jobId, message: 'Terrain of the layer is not loaded' };
         try {
-            return { type: 'built', jobId, geometry: buildLayerGeometry(request.build, this.terrain.model) };
+            const { build } = request;
+            const { model } = this.terrain;
+            return {
+                type: 'built',
+                jobId,
+                geometry: logDuration(`${layerName(build.kind)} built`, () => buildLayerGeometry(build, model)),
+            };
         } catch (error) {
             return { type: 'failed', jobId, message: error instanceof Error ? error.message : String(error) };
         }
     }
+}
+
+/** The buffers of a response's typed arrays, to hand them over without copying. */
+export function responseTransferables(response: LayerWorkerResponse): ArrayBuffer[] {
+    if (response.type === 'built') return geometryTransferables(response.geometry);
+    if (response.type === 'meshed') return [response.mesh.samples.buffer, response.mesh.indices.buffer] as ArrayBuffer[];
+    return [];
 }
 
 /** The buffers of the geometry's typed arrays, to hand them over without copying. */
@@ -37,4 +64,9 @@ export function geometryTransferables({ lines, surfaces, solids, smallObjects }:
         }
     }
     return [...buffers];
+}
+
+/** Size of a terrain mesh for the duration log. */
+export function meshDetail(mesh: TerrainMesh): string {
+    return `${(mesh.indices.length / 3).toLocaleString('en-US')} triangles`;
 }
