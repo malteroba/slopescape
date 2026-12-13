@@ -37,11 +37,12 @@
       },
       "uses": {
         "nordic": "#8e44ad",
+        "hike": "#7a6f5d",
         "skitour": "#e0a100",
         "sled": "#8b5a2b",
         "snow_park": "#ff3fa4"
       },
-      "unknown": "#8a8a8a"
+      "unknown": "#1f6fd1"
     }
   },
   "lifts": {

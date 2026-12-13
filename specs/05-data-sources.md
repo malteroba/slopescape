@@ -328,6 +328,11 @@ which is how the import computes each area's extent.
 - A failed import keeps the previous catalog; an unreadable/outdated stored catalog is
   treated as missing.
 - ≈ 1 380 areas have a degenerate `viewportHint` (zero size); it is ignored.
+- OpenSkiData turns piste route relations into runs including their lift members (e.g. the
+  "Tauernrunde" in Obertauern: 16 runs without difficulty, each exactly along a lift).
+  `GetSkiAreaFeaturesUseCase` drops such runs (domain `withoutRunsAlongLifts`): line runs without
+  difficulty with ≥ 90 % of their length within 15 m of a lift. Runs with a difficulty and areas are
+  always kept.
 
 Measured on the build of 2026-12-10: 3 108 catalog entries (named, operating, European);
 import ≈ 1 min incl. download; search 2–10 ms. 45 entries exceed 400 km² (e.g. Dolomiti

@@ -218,7 +218,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 
 Runs are vector geometry, sharp at any zoom and visible in every texture mode
 ([ADR-0010](adr/0010-vector-pistes.md)). Domain `buildPistes(features, model)` returns two
-surfaces (non-indexed triangles, sRGB vertex colours by difficulty via `runColor`) with their outlines
+surfaces (non-indexed triangles, sRGB vertex colours via `runColor`: downhill runs by difficulty, other runs by
+their use – `nordic`, `skitour`, `sled`, `snow_park`, `hike` –, anything else `unknown`) with their outlines
 and one line layer (centre lines). Since 2026-12-13 the centre lines are off by default
 (`centerLineOpacity` 0): areas and bands show the runs well enough, also from afar; they can be switched on,
 e.g. for debugging (decided by the maintainer; changes the default of ADR-0010):
