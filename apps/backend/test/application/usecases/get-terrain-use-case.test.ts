@@ -1,63 +1,60 @@
 import { describe, expect, it } from 'vitest';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { BoundingBox } from '@/domain/bounding-box';
-import { DemTileId } from '@/domain/dem-tile-id';
-import { RegionTooLargeError } from '@/domain/errors';
-import { samplePosition } from '@/domain/grid-spec';
+import { ElevationDataUnavailableError, RegionTooLargeError } from '@/domain/errors';
 import { RegionLimits } from '@/domain/region-limits';
-import { FakeElevationTileSource, fakeElevationAt } from '~/fakes/fake-elevation-tile-source';
+import { FakeElevationSource } from '~/fakes/fake-elevation-source';
 
-const SLOPE_PER_PIXEL = 1000 * FakeElevationTileSource.PIXEL_DEG;
+const bbox = BoundingBox.create(9.835, 47.255, 9.935, 47.36);
 
 describe('GetTerrainUseCase', () => {
-    it('reads a single-tile region with the computed grid spec', async () => {
-        const source = new FakeElevationTileSource();
-        const useCase = new GetTerrainUseCase(source, new RegionLimits());
+    it('reads the region with the grid spec computed from the source resolution', async () => {
+        const source = new FakeElevationSource();
+        const useCase = new GetTerrainUseCase([source], new RegionLimits());
 
-        const result = await useCase.execute(BoundingBox.create(9.835, 47.255, 9.935, 47.36), 32);
+        const result = await useCase.execute(bbox, 32);
 
-        expect(source.requests).toEqual([{ tile: new DemTileId(47, 9), bbox: BoundingBox.create(9.835, 47.255, 9.935, 47.36) }]);
-        expect(result.grid.spec.height).toBe(32);
-        expect(result.source).toBe('fake');
-        expect(result.attribution).toBe('fake data');
+        expect(source.requests).toEqual([{ bbox, target: { bbox, width: expect.any(Number), height: 32 } }]);
+        expect(result).toMatchObject({ source: 'fake', verticalDatum: 'EGM2008', attribution: 'fake data' });
     });
 
-    it('mosaics regions spanning several tiles seamlessly', async () => {
-        const source = new FakeElevationTileSource();
-        const useCase = new GetTerrainUseCase(source, new RegionLimits());
-        const bbox = BoundingBox.create(9.95, 47.95, 10.05, 48.05);
+    it('takes the whole region from the first source that covers it (FR-TERRAIN-008)', async () => {
+        const fine = new FakeElevationSource('fine', { metres: 1 }, 5);
+        const coarse = new FakeElevationSource('coarse');
+        const useCase = new GetTerrainUseCase([fine, coarse], new RegionLimits());
 
-        const { grid } = await useCase.execute(bbox, 40);
+        const result = await useCase.execute(bbox, 64);
 
-        expect(source.requests.map((r) => r.tile)).toEqual([
-            new DemTileId(47, 9),
-            new DemTileId(47, 10),
-            new DemTileId(48, 9),
-            new DemTileId(48, 10),
-        ]);
-        for (let col = 0; col < grid.spec.width; col++) {
-            const expected = fakeElevationAt(samplePosition(grid.spec, col, 0).lon);
-            expect(Math.abs(grid.values[col]! - expected)).toBeLessThanOrEqual(SLOPE_PER_PIXEL / 2);
-        }
+        expect(result.source).toBe('fine');
+        expect(coarse.requests).toHaveLength(0);
+        expect(Math.max(fine.requests[0]!.target.width, fine.requests[0]!.target.height)).toBe(64);
     });
 
-    it('fills tiles without data with zero', async () => {
-        const source = new FakeElevationTileSource();
-        source.missingTiles.push(new DemTileId(47, 10));
-        const useCase = new GetTerrainUseCase(source, new RegionLimits());
+    it('falls back to the next source if the finer one does not cover the region, never mixing them', async () => {
+        const fine = new FakeElevationSource('fine', { metres: 1 }, 5);
+        fine.covers = false;
+        const coarse = new FakeElevationSource('coarse');
+        const useCase = new GetTerrainUseCase([fine, coarse], new RegionLimits());
 
-        const { grid } = await useCase.execute(BoundingBox.create(9.95, 47.5, 10.05, 47.6), 20);
+        const result = await useCase.execute(bbox, 64);
 
-        expect(grid.values[0]).toBeGreaterThan(1900);
-        expect(grid.values[grid.spec.width - 1]).toBe(0);
-        expect(grid.noDataFill).toBe('zero');
+        expect(result.source).toBe('coarse');
+        expect(result.attribution).toBe('coarse data');
+        expect(fine.requests).toHaveLength(1);
+    });
+
+    it('fails if no source covers the region', async () => {
+        const source = new FakeElevationSource();
+        source.covers = false;
+
+        await expect(new GetTerrainUseCase([source], new RegionLimits()).execute(bbox)).rejects.toThrow(ElevationDataUnavailableError);
     });
 
     it('enforces region limits before reading data', async () => {
-        const source = new FakeElevationTileSource();
-        const useCase = new GetTerrainUseCase(source, new RegionLimits(10));
+        const source = new FakeElevationSource();
+        const useCase = new GetTerrainUseCase([source], new RegionLimits(10));
 
-        await expect(useCase.execute(BoundingBox.create(9.835, 47.255, 9.935, 47.36))).rejects.toThrow(RegionTooLargeError);
+        await expect(useCase.execute(bbox)).rejects.toThrow(RegionTooLargeError);
         expect(source.requests).toHaveLength(0);
     });
 });

@@ -61,6 +61,8 @@ export interface TerrainStyle {
     slopeColors: readonly SlopeClass[];
     /** Blend linearly between the slope colours instead of hard class boundaries. */
     slopeGradient: boolean;
+    /** Edges whose two faces meet at this angle or more are shaded sharp (ridges); 0 = flat, 180 = smooth everywhere. */
+    creaseAngleDegrees: number;
 }
 
 export interface SlopeClass {
@@ -191,7 +193,7 @@ export interface RenderingStyleOverrides {
         colors?: Partial<BuildingStyle['colors']>;
         defaultHeights?: Partial<BuildingStyle['defaultHeights']>;
     };
-    landCover?: Partial<Pick<LandCoverStyle, 'background' | 'valley' | 'metresPerPixel' | 'rockAboveDegrees'>> & {
+    landCover?: Partial<Pick<LandCoverStyle, 'background' | 'valley' | 'metresPerPixel' | 'rockAboveDegrees' | 'ridgeRockDegrees'>> & {
         colors?: Partial<LandCoverStyle['colors']>;
         waterwayWidths?: Partial<LandCoverStyle['waterwayWidths']>;
     };
@@ -208,14 +210,16 @@ const fraction: Check = (v) => v >= 0 && v <= 1;
 const positive: Check = (v) => v > 0;
 const nonNegative: Check = (v) => v >= 0;
 const angle: Check = (v) => v >= 0 && v <= 90;
+const halfTurn: Check = (v) => v >= 0 && v <= 180;
 const RANGE: ReadonlyMap<Check, string> = new Map([
+    [halfTurn, 'an angle between 0 and 180'],
     [angle, 'an angle between 0 and 90'],
     [fraction, 'a number between 0 and 1'],
     [positive, 'a number greater than 0'],
     [nonNegative, 'a number ≥ 0'],
 ]);
 
-const TERRAIN_NUMBERS = { verticalExaggeration: positive } satisfies Record<
+const TERRAIN_NUMBERS = { verticalExaggeration: positive, creaseAngleDegrees: halfTurn } satisfies Record<
     Exclude<keyof TerrainStyle, 'slopeColors' | 'slopeGradient'>,
     Check
 >;
@@ -250,7 +254,7 @@ const LIFT_STATION_NUMBERS = { length: positive, width: positive, height: positi
 >;
 const BUILDING_HEIGHTS = Object.fromEntries(BUILDING_CATEGORIES.map((category) => [category, positive])) as Record<BuildingCategory, Check>;
 const BUILDING_KEYS = [...Object.keys(BUILDING_NUMBERS), 'liftStation', 'colors', 'defaultHeights'];
-const LAND_COVER_NUMBERS = { metresPerPixel: positive, rockAboveDegrees: angle } satisfies Record<
+const LAND_COVER_NUMBERS = { metresPerPixel: positive, rockAboveDegrees: angle, ridgeRockDegrees: halfTurn } satisfies Record<
     Exclude<keyof LandCoverStyle, 'background' | 'valley' | 'colors' | 'waterwayWidths'>,
     Check
 >;

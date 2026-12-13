@@ -19,6 +19,23 @@ describe('loadConfig', () => {
     });
 });
 
+describe('elevation sources (FR-TERRAIN-009)', () => {
+    it('default to BEV first and GLO-30 as the fallback', () => {
+        expect(loadConfig({})).toMatchObject({
+            ELEVATION_SOURCES: ['bev-als-dtm', 'copernicus-glo30'],
+            BEV_ALS_DTM_URL: 'https://data.bev.gv.at/download/ALS/DTM/20250915/',
+        });
+    });
+
+    it('accept GLO-30 alone', () => {
+        expect(loadConfig({ ELEVATION_SOURCES: 'copernicus-glo30' }).ELEVATION_SOURCES).toEqual(['copernicus-glo30']);
+    });
+
+    it.each(['bev-als-dtm', 'copernicus-glo30,bev-als-dtm', 'srtm,copernicus-glo30'])('reject %s', (value) => {
+        expect(() => loadConfig({ ELEVATION_SOURCES: value })).toThrow();
+    });
+});
+
 describe('cache lifetimes', () => {
     it('default to 365 days for OSM elements, 14 for layers and 30 for textures and tiles', () => {
         expect(loadConfig({})).toMatchObject({

@@ -2,6 +2,7 @@
   "terrain": {
     "verticalExaggeration": 1,
     "slopeGradient": true,
+    "creaseAngleDegrees": 10,
     "slopeColors": {
       "0": "#f4f4f4",
       "10": "#c7e9a0",
@@ -84,6 +85,7 @@
     "background": "#f4f6f8",
     "valley": "#e2e1dc",
     "rockAboveDegrees": 35,
+    "ridgeRockDegrees": 35,
     "metresPerPixel": 2,
     "colors": {
       "grassland": "#eaeee8",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { LocalProjection } from '@/domain/local-projection';
-import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
+import { type TerrainModel, buildTerrainModel, cellSplitsNorthWestToSouthEast, terrainHeightAt } from '@/domain/terrain-model';
 import { initialViewFor, terrainDiagonal } from '@/domain/view-state';
 import { rampGrid } from '~/fakes/fake-ports';
 
@@ -105,6 +105,64 @@ describe('terrainHeightAt', () => {
         expect(at(0.5, 0.5)).toBeCloseTo(0);
         expect(at(0.25, 0.25)).toBeCloseTo(0);
         expect(at(0.75, 0.75)).toBeCloseTo(50);
+    });
+});
+
+describe('cell diagonals', () => {
+    /** 4 × 4 grid, 100 m on the cells where `ridge(col, row)` holds, else 0 m. */
+    const model4 = (ridge: (col: number, row: number) => boolean): TerrainModel =>
+        buildTerrainModel(
+            {
+                bbox,
+                width: 4,
+                height: 4,
+                values: Float32Array.from({ length: 16 }, (_, i) => (ridge(i % 4, Math.floor(i / 4)) ? 100 : 0)),
+                minElevation: 0,
+                maxElevation: 100,
+            },
+            new HypsometricPalette()
+        );
+
+    it('splits cells along a ridge running north-west to south-east', () => {
+        expect(
+            cellSplitsNorthWestToSouthEast(
+                model4((col, row) => col === row),
+                1,
+                1
+            )
+        ).toBe(true);
+    });
+
+    it('splits cells along a ridge running north-east to south-west', () => {
+        expect(
+            cellSplitsNorthWestToSouthEast(
+                model4((col, row) => col + row === 3),
+                1,
+                1
+            )
+        ).toBe(false);
+    });
+
+    it('splits cells along a gully too', () => {
+        expect(
+            cellSplitsNorthWestToSouthEast(
+                model4((col, row) => col !== row),
+                1,
+                1
+            )
+        ).toBe(true);
+    });
+
+    it('interpolates heights within the triangles of a NW–SE split cell', () => {
+        const ridge = model4((col, row) => col === row);
+        const { min, max } = ridge.bounds;
+        const at = (col: number, row: number): number =>
+            terrainHeightAt(ridge, min.x + (col / 3) * (max.x - min.x), min.z + (row / 3) * (max.z - min.z));
+
+        // centre of cell (1, 1) lies on its NW–SE diagonal between two ridge vertices (100 m)
+        expect(at(1.5, 1.5)).toBeCloseTo(100);
+        // north-east triangle nw 100, ne 0, se 100: linear within it
+        expect(at(1.75, 1.25)).toBeCloseTo(50);
     });
 });
 

@@ -1,6 +1,6 @@
 # ADR-0022: Finer Regional Elevation Sources with GLO-30 Fallback
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-13
 
 ## Context
@@ -20,17 +20,18 @@ ground) lies below a DSM (with forests and buildings) in wooded areas.
 
 ## Decision
 - **Port `ElevationSource`** (backend, replaces `ElevationTileSource` as the dependency of
-  `GetTerrainUseCase`): `id`, `attribution`, `verticalDatum`, `nativeResolutionM`, and
+  `GetTerrainUseCase`): `id`, `attribution`, `verticalDatum`, `nativeResolution` (`{ arcSec }` for geographic rasters such as GLO-30,
+  `{ metres }` for projected ones such as BEV), and
   `readRegion(bbox, target: GridSpec): Promise<ElevationGrid | undefined>` – the elevations of the whole
   target grid, or `undefined` if the source does not cover **every** sample of the bbox with valid data.
 - **Sources in priority order**, finest first, configured by `ELEVATION_SOURCES` (default
-  `bev-als-dtm,copernicus-glo30`). `GetTerrainUseCase` computes the target grid per source (native resolution
+  `bev-als-dtm,copernicus-glo30`; `copernicus-glo30` must be last). `GetTerrainUseCase` computes the target grid per source (native resolution
   capped by `RegionLimits` / `maxSize`) and uses the **first source that covers the region completely**.
   GLO-30 is last and always answers (ocean and missing tiles filled with 0 m as before). **Sources are never
   mixed within one region**: one region, one model, no breaks in detail.
 - Coverage is decided per source in its adapter, cheaply first: a declared extent (bbox outside → `undefined`
   without a request), then the tiles (a missing tile → `undefined`), then the data (any NoData sample in the
-  bbox → `undefined`).
+  bbox → `undefined`). Read errors of a finer source are logged and also yield `undefined` (fallback).
 - **Reprojection in the domain:** EPSG:3035 (ETRS89 / LAEA Europe, ellipsoidal formulas) as a pure
   projection, and `resampleProjected(raster, projection, target)` sampling a projected raster bilinearly at the
   geographic cell centres of the target grid. Adapters only read rasters; further CRS are added as projections.
@@ -58,7 +59,9 @@ ground) lies below a DSM (with forests and buildings) in wooded areas.
 - − Larger terrain payloads and meshes on desktop; frame time and GPU memory to be measured (Q8).
 - − The BEV publishes a new mosaic yearly under a new path; `BEV_ALS_DTM_URL` must be updated by hand (the
   dataset version is part of the cache key, so old blocks are not mixed in).
-- Follow-ups: further national sources; per-source vertical datum check (see 05-data-sources §1a).
+- Measured 2026-12-13, Obertauern at 1024 samples: BEV 1024 × 685 (≈ 9 m) in 4.2 s cold / 0.8 s warm, 13 MB of
+  cached blocks; summits ≈ 10 m higher than in GLO-30 (2490 m vs. 2479 m).
+- Follow-ups: further national sources.
 
 ## Alternatives Considered
 - **Blend sources within a region** (finer where available, GLO-30 elsewhere, feathered seam): visible breaks

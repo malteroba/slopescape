@@ -76,14 +76,21 @@ describe('DemTileId.coveringBox', () => {
 
 describe('computeTargetGridSpec', () => {
     it('caps the longer axis and preserves aspect ratio', () => {
-        const spec = computeTargetGridSpec(damuels(), 1, new RegionLimits(400, 256));
+        const spec = computeTargetGridSpec(damuels(), { arcSec: 1 }, new RegionLimits(400, 256));
 
         expect(spec.height).toBe(256);
         expect(spec.width).toBe(Math.round(360 * (256 / 378)));
     });
 
     it('honours a smaller requested maxSize', () => {
-        expect(computeTargetGridSpec(damuels(), 1, new RegionLimits(), 64).height).toBe(64);
+        expect(computeTargetGridSpec(damuels(), { arcSec: 1 }, new RegionLimits(), 64).height).toBe(64);
+    });
+
+    it('converts a metric resolution at the mid latitude', () => {
+        // 0.1° × 0.1° at 60° N: ≈ 5.56 km × 11.12 km
+        const spec = computeTargetGridSpec(BoundingBox.create(10, 59.95, 10.1, 60.05), { metres: 100 }, new RegionLimits());
+
+        expect([spec.width, spec.height]).toEqual([56, 112]);
     });
 
     it('places samples at cell centres with row 0 at the north edge', () => {

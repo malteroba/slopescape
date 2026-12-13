@@ -1,7 +1,9 @@
 import { FastifyLogger } from '@/adapters/in/http/fastify-logger';
 import { buildServer } from '@/adapters/in/http/server';
 import { PeriodicImportScheduler } from '@/adapters/in/scheduler/periodic-import-scheduler';
-import { CopernicusCogTileSource } from '@/adapters/out/copernicus/copernicus-cog-tile-source';
+import { BevAlsDtmElevationSource } from '@/adapters/out/bev/bev-als-dtm-elevation-source';
+import { CogRangeSource } from '@/adapters/out/cog/cog-range-source';
+import { CopernicusElevationSource } from '@/adapters/out/copernicus/copernicus-elevation-source';
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
 import { ConsoleLogger } from '@/adapters/out/logging/console-logger';
 import { OverpassElementSource } from '@/adapters/out/overpass/overpass-element-source';
@@ -9,6 +11,7 @@ import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import { BASEMAP_ORTHO, OPENTOPOMAP, OSM_STANDARD, S2CLOUDLESS_2016 } from '@/adapters/out/xyz/map-tile-providers';
 import { XyzMapTileSource, type XyzProviderConfig } from '@/adapters/out/xyz/xyz-map-tile-source';
+import type { ElevationSource } from '@/application/ports/elevation-source';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
@@ -26,7 +29,16 @@ const config = loadConfig();
 const log = new ConsoleLogger();
 const limits = new RegionLimits(config.MAX_REGION_AREA_KM2, config.MAX_GRID_SIZE);
 const cache = new FileSystemBlobCache(config.CACHE_DIR);
-const elevation = new CopernicusCogTileSource(config.COPERNICUS_BASE_URL, cache, log);
+const elevationSources: Record<(typeof config.ELEVATION_SOURCES)[number], () => ElevationSource> = {
+    'bev-als-dtm': () =>
+        new BevAlsDtmElevationSource({
+            baseUrl: config.BEV_ALS_DTM_URL,
+            cog: new CogRangeSource(cache, { userAgent: config.TILE_USER_AGENT, log, logName: 'bev-als-dtm' }),
+            log,
+        }),
+    'copernicus-glo30': () => new CopernicusElevationSource(config.COPERNICUS_BASE_URL, cache, log),
+};
+const elevation = config.ELEVATION_SOURCES.map((id) => elevationSources[id]());
 
 const tileOptions = { userAgent: config.TILE_USER_AGENT, log };
 // providers whose tiles expire (tile usage policies) use the configured lifetime; imagery stays forever
@@ -44,7 +56,7 @@ const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
-        getAttributions: new GetAttributionsUseCase([elevation, ortho, sentinel, topo, osm, skiData.source, overpass]),
+        getAttributions: new GetAttributionsUseCase([...elevation, ortho, sentinel, topo, osm, skiData.source, overpass]),
         getTexture: new GetTextureUseCase(
             {
                 aerial: { base: aerial, overlays: [] },

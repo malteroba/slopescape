@@ -17,15 +17,35 @@ export function samplePosition(spec: GridSpec, col: number, row: number): GeoPoi
     };
 }
 
+/**
+ * Sample spacing of an elevation source: angular for geographic rasters (GLO-30: 1″ on both axes, so the
+ * east-west spacing in metres shrinks with the latitude), metric for projected ones (BEV: 1 m).
+ */
+export type NativeResolution = { arcSec: number } | { metres: number };
+
+/** Metres per degree of latitude on the mean earth sphere. */
+const METRES_PER_DEGREE = (6_371_008.8 * Math.PI) / 180;
+
 /** Native resolution capped to `maxSize` (or `limits.maxGridSize`) on the longer axis, preserving aspect. */
-export function computeTargetGridSpec(bbox: BoundingBox, nativeResolutionArcSec: number, limits: RegionLimits, maxSize?: number): GridSpec {
+export function computeTargetGridSpec(bbox: BoundingBox, resolution: NativeResolution, limits: RegionLimits, maxSize?: number): GridSpec {
     const cap = Math.min(maxSize ?? limits.maxGridSize, limits.maxGridSize);
-    const nativeWidth = Math.ceil((bbox.widthDeg * 3600) / nativeResolutionArcSec);
-    const nativeHeight = Math.ceil((bbox.heightDeg * 3600) / nativeResolutionArcSec);
+    const [nativeWidth, nativeHeight] = nativeSize(bbox, resolution);
     const scale = Math.min(1, cap / Math.max(nativeWidth, nativeHeight));
     return {
         bbox,
         width: Math.max(MIN_GRID_SIZE, Math.round(nativeWidth * scale)),
         height: Math.max(MIN_GRID_SIZE, Math.round(nativeHeight * scale)),
     };
+}
+
+/** Samples per axis at the native resolution; metric spacing is converted at the bbox's mid latitude. */
+function nativeSize(bbox: BoundingBox, resolution: NativeResolution): [number, number] {
+    if ('arcSec' in resolution) {
+        return [Math.ceil((bbox.widthDeg * 3600) / resolution.arcSec), Math.ceil((bbox.heightDeg * 3600) / resolution.arcSec)];
+    }
+    const cosLat = Math.cos((bbox.center().lat * Math.PI) / 180);
+    return [
+        Math.ceil((bbox.widthDeg * METRES_PER_DEGREE * cosLat) / resolution.metres),
+        Math.ceil((bbox.heightDeg * METRES_PER_DEGREE) / resolution.metres),
+    ];
 }

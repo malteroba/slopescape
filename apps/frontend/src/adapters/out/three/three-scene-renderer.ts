@@ -32,10 +32,12 @@ import type { Vec3 } from '@/domain/geo';
 import { type GroundShift, type PanSample, glide, grabPanShift, isGlideOver, releaseVelocity } from '@/domain/grab-pan';
 import type { LayerGeometry, SolidMesh, SolidTile } from '@/domain/layer-geometry';
 import type { PisteSurface } from '@/domain/piste-surfaces';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { isTileInRange } from '@/domain/small-objects';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
 import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-state';
+import { applyCreaseShading } from './crease-shading';
 import { GrabPanInput } from './grab-pan-input';
 import { KeyboardFlyInput } from './keyboard-fly-input';
 import { RenderStatsOverlay } from './render-stats-overlay';
@@ -69,6 +71,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly controls: OrbitControls;
     private readonly sun = new DirectionalLight(0xffffff, 2.5);
     private terrainMeshes: Mesh<BufferGeometry, MeshLambertMaterial>[] = [];
+    /** Terrain edges whose faces meet at this angle or more are shaded sharp (ridges). */
+    private readonly creaseAngleDegrees: number;
     private terrainModel: TerrainModel | undefined;
     private readonly layers = new Map<string, LayerObject[]>();
     /** Last stencil value handed out; every transparent surface and line gets its own (see `nextStencilRef`). */
@@ -92,8 +96,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
     /** `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device. */
     constructor(
         private readonly container: HTMLElement,
-        options: { statsContainer?: HTMLElement } = {}
+        options: { statsContainer?: HTMLElement; creaseAngleDegrees?: number } = {}
     ) {
+        this.creaseAngleDegrees = options.creaseAngleDegrees ?? DEFAULT_RENDERING_STYLE.terrain.creaseAngleDegrees;
         this.stats = options.statsContainer
             ? { overlay: new RenderStatsOverlay(options.statsContainer), since: 0, frames: 0, renderMs: 0 }
             : undefined;
@@ -164,17 +169,16 @@ export class ThreeSceneRenderer implements SceneRenderer {
         base.setAttribute('position', new BufferAttribute(model.base.positions, 3));
         base.setIndex(new BufferAttribute(model.base.indices, 1));
 
+        // pushed back in the depth buffer so that the pistes and lifts on the surface stay visible
+        const material = new MeshLambertMaterial({
+            vertexColors: true,
+            polygonOffset: true,
+            polygonOffsetFactor: 1,
+            polygonOffsetUnits: 1,
+        });
+        applyCreaseShading(material, this.creaseAngleDegrees);
         this.terrainMeshes = [
-            // pushed back in the depth buffer so that the pistes and lifts on the surface stay visible
-            new Mesh(
-                surface,
-                new MeshLambertMaterial({
-                    vertexColors: true,
-                    polygonOffset: true,
-                    polygonOffsetFactor: 1,
-                    polygonOffsetUnits: 1,
-                })
-            ),
+            new Mesh(surface, material),
             new Mesh(base, new MeshLambertMaterial({ color: BASE_COLOR, flatShading: true })),
         ];
         this.scene.add(...this.terrainMeshes);

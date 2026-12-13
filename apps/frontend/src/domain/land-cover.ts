@@ -28,6 +28,8 @@ export interface LandCoverStyle {
     valley: HexColor;
     /** Slope angle in degrees from which unmapped ground shows rock (`colors.rock`), since snow does not stay. */
     rockAboveDegrees: number;
+    /** Crest sharpness in degrees (sum of the fall angles to both sides) from which ridges show rock. */
+    ridgeRockDegrees: number;
     colors: Record<LandCoverAreaKind, HexColor>;
     /** Drawn width of waterways in metres; they use the water colour. */
     waterwayWidths: Record<WaterwayKind, number>;

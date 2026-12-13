@@ -54,13 +54,13 @@ when it covers the **whole** region with valid data, otherwise the whole region 
 |----------|-------|
 | Provider | BEV – Bundesamt für Eich- und Vermessungswesen (Austria) |
 | Product | ALS-DTM „Höhenraster 1 m“ (digital terrain model from airborne laser scanning, bare ground) |
-| Base URL | `BEV_ALS_DTM_URL`, default `https://data.bev.gv.at/download/ALS/DTM/20240915/` (yearly mosaic, path = reference date „Stichtag“) |
+| Base URL | `BEV_ALS_DTM_URL`, default `https://data.bev.gv.at/download/ALS/DTM/20250915/` (yearly mosaic, path = reference date „Stichtag“; available at the start of the following year; earlier: 20240915, 20230915, …) |
 | Tile naming | `ALS_DTM_CRS3035RES50000mN{north}E{east}.tif`, 50 km tiles named by their south-west corner in EPSG:3035 metres |
-| Example | `ALS_DTM_CRS3035RES50000mN2650000E4550000.tif` covers Obertauern (≈ 12.4 GB) |
+| Example | `ALS_DTM_CRS3035RES50000mN2650000E4550000.tif` covers Obertauern (≈ 7.8 GB in 2025) |
 | Coverage | Austria, 55 tiles; samples outside Austria are NoData; adapter extent check first (Austria bbox) |
-| Format | Cloud Optimized GeoTIFF, Float32, NoData `-9999`, internal 256² tiles, 50001² px (1 m, pixel centres on full metres), overviews 2, 4, 8, …, 256 m |
+| Format | Cloud Optimized GeoTIFF, Float32, NoData `-9999`, LZW, internal 512² tiles (256² until 2024), 50001² px (1 m, pixel centres on full metres, neighbouring tiles overlap by one pixel), overviews ≈ 2, 4, 8, …, 256 m without geo tags (pixel size = tile extent / overview width) |
 | Horizontal CRS | EPSG:3035 (ETRS89 / LAEA Europe) |
-| Vertical datum | Austrian orthometric heights (to verify in the product documentation before implementation); header value `verticalDatum` accordingly |
+| Vertical datum | EVRF2000 Austria, orthometric heights (EPSG:9274); exception: the 20210915 series uses Adria Triest (EPSG:5778). Header value `verticalDatum: "EVRF2000-AT"` |
 | Accuracy | ± 0.5 m in general, larger in high mountains, at vegetation and building edges (BEV metadata) |
 | Access | HTTPS, `Accept-Ranges: bytes`, CORS `*` (probed 2026-12-13) |
 | Metadata | `https://data.bev.gv.at/geonetwork/` (record „ALS DTM … Höhenraster 1m“), product page `https://www.bev.gv.at/Services/Produkte/Digitales-Gelaendehoehenmodell/ALS-Hoehenraster.html` |
@@ -75,9 +75,12 @@ when it covers the **whole** region with valid data, otherwise the whole region 
   the bbox means „not covered“ → GLO-30.
 - Reprojection to the geographic target grid in the domain (`LaeaEurope`, `resampleProjected`).
 
-**Licence / attribution** (FR-ATTR-001): CC BY 4.0 (standard licence of the product). Exact attribution text
-to be taken from the product page before implementation; working form: „Elevation: ALS-DTM © BEV –
-Bundesamt für Eich- und Vermessungswesen, CC BY 4.0“.
+- Read errors (network, HTTP 5xx, a server ignoring ranges) are logged as warnings; the region then falls
+  back to GLO-30.
+- Tile index: `ALS_Kacheluebersicht` (PDF/SHP) on the product page; the adapter does not need it (404 = no tile).
+
+**Licence / attribution** (FR-ATTR-001): CC BY 4.0 (standard licence of the product, metadata `useConstraints`).
+The BEV prescribes no wording; we show „ALS-DTM © BEV – Bundesamt für Eich- und Vermessungswesen, CC BY 4.0“.
 
 **Further candidates** (same port, later): swissALTI3D (Switzerland), DGM1 Bavaria, RGE ALTI (France),
 Tinitaly / regional DTMs (Italy, South Tyrol).

@@ -31,7 +31,7 @@ import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { RegionLimits } from '@/domain/region-limits';
 import { TREES_LAYER } from '@/domain/trees';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
-import { FakeElevationTileSource } from '~/fakes/fake-elevation-tile-source';
+import { FakeElevationSource } from '~/fakes/fake-elevation-source';
 import { FakeImageEncoder } from '~/fakes/fake-image-encoder';
 import { FakeMapTileSource } from '~/fakes/fake-map-tile-source';
 import { FakeOsmElementSource, squareWay } from '~/fakes/fake-osm-element-source';
@@ -103,10 +103,10 @@ const osm = new FakeOsmElementSource([
 ]);
 
 const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSource = osm): Promise<FastifyInstance> => {
-    const elevation = new FakeElevationTileSource();
+    const elevation = new FakeElevationSource();
     return buildServer(
         {
-            getTerrain: new GetTerrainUseCase(elevation, new RegionLimits()),
+            getTerrain: new GetTerrainUseCase([elevation], new RegionLimits()),
             getRegions: new GetRegionsUseCase(new StaticRegionCatalog([DAMUELS_MELLAU])),
             getAttributions: new GetAttributionsUseCase([elevation]),
             getTexture: new GetTextureUseCase(
@@ -150,6 +150,7 @@ describe('GET /api/v1/terrain', () => {
         expect(header.height).toBe(16);
         expect(values).toHaveLength(header.width * header.height);
         expect(header.minElevation).toBeGreaterThan(1800);
+        expect([header.source, header.verticalDatum, header.attribution]).toEqual(['fake', 'EGM2008', 'fake data']);
     });
 
     it.each([

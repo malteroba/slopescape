@@ -17,7 +17,7 @@ export function registerTerrainRoute(app: FastifyInstance, getTerrain: GetTerrai
             throw new RequestValidationError(z.prettifyError(parsed.error));
         }
         const bbox = toBoundingBox(parsed.data.bbox);
-        const { grid, source, attribution } = await getTerrain.execute(bbox, parsed.data.maxSize);
+        const { grid, source, verticalDatum, attribution } = await getTerrain.execute(bbox, parsed.data.maxSize);
 
         const header: TerrainHeaderDto = {
             bbox: { minLon: bbox.minLon, minLat: bbox.minLat, maxLon: bbox.maxLon, maxLat: bbox.maxLat },
@@ -26,7 +26,7 @@ export function registerTerrainRoute(app: FastifyInstance, getTerrain: GetTerrai
             sampleLocation: 'cell-center',
             minElevation: grid.minElevation,
             maxElevation: grid.maxElevation,
-            verticalDatum: 'EGM2008',
+            verticalDatum,
             noDataFill: grid.noDataFill,
             source,
             attribution,

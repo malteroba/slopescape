@@ -148,8 +148,9 @@ textures. Land cover from OSM replaces the textures as the default look:
 - ✅ Forest aisles of lifts, runs and buildings are also painted into the land cover texture
   (snow colour), so pistes crossing forests no longer lie on the forest colour.
 - ✅ Canopy patches below `forest.minPatchAreaM2` are left out (no single green pillars).
-- ✅ Unmapped ground from the DEM: snow tinted by elevation, rock on steep slopes (FR-FEAT-009,
-  `landCover.valley` / `rockAboveDegrees`); added 2026-12-13, to be checked in the browser.
+- ✅ Unmapped ground from the DEM: snow tinted by elevation, rock on steep slopes and sharp crests
+  (FR-FEAT-009, `landCover.valley` / `rockAboveDegrees` / `ridgeRockDegrees`); added 2026-12-13, checked in
+  the browser by the maintainer.
 
 Verified 2026-12-12: automated tests; forest aisles in the texture checked in the browser by the
 maintainer.
@@ -163,10 +164,10 @@ maintainer.
   opening hours, website).
 - Layer toggles: each map layer individually switchable.
 
-## M7 – Finer Elevation Data `planned`
+## M7 – Finer Elevation Data `in progress`
 
-Regions fully inside a finer open terrain model get it instead of GLO-30, without mixing sources
-([ADR-0022](adr/0022-finer-regional-elevation-sources.md)):
+Done before M6. Regions fully inside a finer open terrain model get it instead of GLO-30, without mixing
+sources ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)):
 
 - Port `ElevationSource`, priority order `ELEVATION_SOURCES`, first complete source wins
   (FR-TERRAIN-008/009); `CopernicusElevationSource` wraps the existing GLO-30 logic.
@@ -174,10 +175,12 @@ Regions fully inside a finer open terrain model get it instead of GLO-30, withou
 - `CogRangeSource` (range requests, block cache in `BlobCache`) and `BevAlsDtmElevationSource` (Austria, 1 m).
 - Terrain header names the source, datum and attribution; attribution shown in the UI (FR-ATTR-001).
 - Frontend grid size 1024 on desktop, 512 on phones.
+- ✅ Sharper ridges in the rendering: cell diagonals follow ridges and gullies, crease shading
+  (`terrain.creaseAngleDegrees`); checked in the browser by the maintainer (2026-12-13).
 
 Acceptance: Obertauern loads from BEV (header `source = bev-als-dtm`) with visibly sharper ridges and peaks; a
-region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small EPSG:3035
-fixture COG without network; cold and warm `/terrain` times measured for Obertauern and Ski Arlberg.
+region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small synthetic
+EPSG:3035 GeoTIFF without network; cold and warm `/terrain` times measured for Obertauern and Ski Arlberg.
 
 ## Later Ideas
 

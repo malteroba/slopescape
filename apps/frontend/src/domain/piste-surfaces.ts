@@ -4,7 +4,7 @@ import { LocalProjection } from './local-projection';
 import { DEFAULT_RENDERING_STYLE, type PisteStyle } from './rendering-style';
 import type { SkiFeature, SkiRun } from './ski-feature';
 import { type HexColor, hexToRgb, runColor } from './ski-feature-style';
-import { type TerrainModel, terrainHeightAt } from './terrain-model';
+import { type TerrainModel, cellSplitsNorthWestToSouthEast, terrainHeightAt } from './terrain-model';
 
 /** Semi-transparent triangles lying on the terrain; overlapping triangles of one surface must not darken each other. */
 export interface PisteSurface {
@@ -237,11 +237,17 @@ class GridFrame {
         const pieces: Point2[][] = [];
         for (let row = row0; row < row1; row++) {
             for (let col = col0; col < col1; col++) {
-                // north-west half (x + z ≤ 1 within the cell) and south-east half, matching the terrain indices
-                const nw = clip(triangle, [(p) => p.x - col, (p) => p.z - row, (p) => col + row + 1 - p.x - p.z]);
-                const se = clip(triangle, [(p) => col + 1 - p.x, (p) => row + 1 - p.z, (p) => p.x + p.z - col - row - 1]);
-                if (nw.length >= 3) pieces.push(nw);
-                if (se.length >= 3) pieces.push(se);
+                // the two halves of the cell, split along the same diagonal as the terrain mesh
+                const halves = cellSplitsNorthWestToSouthEast(this.model, col, row)
+                    ? [
+                          clip(triangle, [(p) => p.z - row, (p) => col + 1 - p.x, (p) => p.x - col - (p.z - row)]),
+                          clip(triangle, [(p) => p.x - col, (p) => row + 1 - p.z, (p) => p.z - row - (p.x - col)]),
+                      ]
+                    : [
+                          clip(triangle, [(p) => p.x - col, (p) => p.z - row, (p) => col + row + 1 - p.x - p.z]),
+                          clip(triangle, [(p) => col + 1 - p.x, (p) => row + 1 - p.z, (p) => p.x + p.z - col - row - 1]),
+                      ];
+                for (const half of halves) if (half.length >= 3) pieces.push(half);
             }
         }
         return pieces;

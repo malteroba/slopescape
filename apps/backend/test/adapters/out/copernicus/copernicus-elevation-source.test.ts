@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { writeArrayBuffer } from 'geotiff';
 import {
-    CopernicusCogTileSource,
+    CopernicusElevationSource,
     type FetchFn,
     copernicusTileName,
     copernicusTileUrl,
-} from '@/adapters/out/copernicus/copernicus-cog-tile-source';
+} from '@/adapters/out/copernicus/copernicus-elevation-source';
 import { BoundingBox } from '@/domain/bounding-box';
 import { DemTileId } from '@/domain/dem-tile-id';
 import { ElevationDataUnavailableError } from '@/domain/errors';
@@ -35,11 +35,11 @@ function syntheticTile(): Uint8Array {
 class FakeFetch {
     readonly urls: string[] = [];
 
-    constructor(private readonly respond: () => Response) {}
+    constructor(private readonly respond: (url: string) => Response) {}
 
     readonly fn: FetchFn = async (input) => {
         this.urls.push(input);
-        return this.respond();
+        return this.respond(input);
     };
 }
 
@@ -59,7 +59,7 @@ describe('Copernicus tile naming', () => {
     });
 });
 
-describe('CopernicusCogTileSource', () => {
+describe('CopernicusElevationSource', () => {
     const tileBytes = syntheticTile();
     const window = BoundingBox.create(9.5, 47.5, 9.6, 47.6); // pixels col 18..21.6, row 14.4..18
 
@@ -67,7 +67,10 @@ describe('CopernicusCogTileSource', () => {
         const cache = new FakeBlobCache();
         const fetch = new FakeFetch(() => new Response(tileBytes));
 
-        const grid = await new CopernicusCogTileSource('https://dem.test', cache, new FakeLogger(), fetch.fn).readTileWindow(TILE, window);
+        const grid = await new CopernicusElevationSource('https://dem.test', cache, new FakeLogger(), fetch.fn).readTileWindow(
+            TILE,
+            window
+        );
 
         expect(fetch.urls).toEqual([copernicusTileUrl('https://dem.test', TILE)]);
         expect(cache.puts).toEqual([`copernicus-glo30/${copernicusTileName(TILE)}.tif`]);
@@ -80,7 +83,7 @@ describe('CopernicusCogTileSource', () => {
 
     it('serves later reads from the cache without network access', async () => {
         const cache = new FakeBlobCache();
-        await new CopernicusCogTileSource(
+        await new CopernicusElevationSource(
             'https://dem.test',
             cache,
             new FakeLogger(),
@@ -90,7 +93,7 @@ describe('CopernicusCogTileSource', () => {
             throw new Error('offline');
         });
 
-        const grid = await new CopernicusCogTileSource('https://dem.test', cache, new FakeLogger(), offline.fn).readTileWindow(
+        const grid = await new CopernicusElevationSource('https://dem.test', cache, new FakeLogger(), offline.fn).readTileWindow(
             TILE,
             window
         );
@@ -101,7 +104,7 @@ describe('CopernicusCogTileSource', () => {
 
     it('downloads a tile only once for concurrent reads', async () => {
         const fetch = new FakeFetch(() => new Response(tileBytes));
-        const source = new CopernicusCogTileSource('https://dem.test', new FakeBlobCache(), new FakeLogger(), fetch.fn);
+        const source = new CopernicusElevationSource('https://dem.test', new FakeBlobCache(), new FakeLogger(), fetch.fn);
 
         await Promise.all([source.readTileWindow(TILE, window), source.readTileWindow(TILE, window)]);
 
@@ -113,20 +116,39 @@ describe('CopernicusCogTileSource', () => {
         const fetch = new FakeFetch(() => new Response(null, { status }));
 
         await expect(
-            new CopernicusCogTileSource('https://dem.test', cache, new FakeLogger(), fetch.fn).readTileWindow(TILE, window)
+            new CopernicusElevationSource('https://dem.test', cache, new FakeLogger(), fetch.fn).readTileWindow(TILE, window)
         ).resolves.toBeUndefined();
         await expect(
-            new CopernicusCogTileSource('https://dem.test', cache, new FakeLogger(), fetch.fn).readTileWindow(TILE, window)
+            new CopernicusElevationSource('https://dem.test', cache, new FakeLogger(), fetch.fn).readTileWindow(TILE, window)
         ).resolves.toBeUndefined();
         expect(fetch.urls).toHaveLength(1);
     });
 
     it('reports other failures as unavailable elevation data and retries later', async () => {
         const fetch = new FakeFetch(() => new Response(null, { status: 503 }));
-        const source = new CopernicusCogTileSource('https://dem.test', new FakeBlobCache(), new FakeLogger(), fetch.fn);
+        const source = new CopernicusElevationSource('https://dem.test', new FakeBlobCache(), new FakeLogger(), fetch.fn);
 
         await expect(source.readTileWindow(TILE, window)).rejects.toThrow(ElevationDataUnavailableError);
         await expect(source.readTileWindow(TILE, window)).rejects.toThrow(ElevationDataUnavailableError);
         expect(fetch.urls).toHaveLength(2);
+    });
+
+    it('mosaics a region over several tiles into the target grid, tiles without data as 0 m', async () => {
+        const fetch = new FakeFetch((url) => (url.includes('E009') ? new Response(tileBytes) : new Response(null, { status: 404 })));
+        const source = new CopernicusElevationSource('https://dem.test', new FakeBlobCache(), new FakeLogger(), fetch.fn);
+        const bbox = BoundingBox.create(9.95, 47.5, 10.05, 47.6);
+
+        const grid = await source.readRegion(bbox, { bbox, width: 4, height: 2 });
+
+        expect(fetch.urls).toHaveLength(2);
+        expect(grid.values[0]).toBeGreaterThan(1300);
+        expect(grid.values[3]).toBe(0);
+        expect(grid.noDataFill).toBe('zero');
+    });
+
+    it('describes itself as the GLO-30 source', () => {
+        const source = new CopernicusElevationSource('https://dem.test', new FakeBlobCache(), new FakeLogger());
+
+        expect([source.id, source.verticalDatum, source.nativeResolution]).toEqual(['copernicus-glo30', 'EGM2008', { arcSec: 1 }]);
     });
 });

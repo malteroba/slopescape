@@ -122,7 +122,7 @@ slopescape/
 
 | Port | Responsibility | Adapter |
 |------|----------------|---------|
-| `ElevationSource` | `id`, `attribution`, `verticalDatum`, `nativeResolutionM`; `readRegion(bbox, target)`: the whole target grid, or `undefined` unless the source covers every sample with valid data ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)) | `CopernicusElevationSource` (GLO-30 tiles, full tile cached via `BlobCache`; always answers, ocean = 0 m), `BevAlsDtmElevationSource` (EPSG:3035 COG tiles via `CogRangeSource`: range requests, 1 MiB blocks cached in `BlobCache`, overview by target spacing) |
+| `ElevationSource` | `id`, `attribution`, `verticalDatum`, `nativeResolution`; `readRegion(bbox, target)`: the whole target grid, or `undefined` unless the source covers every sample with valid data ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)) | `CopernicusElevationSource` (GLO-30 tiles mosaicked, full tile cached via `BlobCache`; always answers, ocean = 0 m), `BevAlsDtmElevationSource` (EPSG:3035 COG tiles via `CogRangeSource`: range requests, 1 MiB blocks cached in `BlobCache`, overview by target spacing) |
 | `SkiDataSource` | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
 | `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
 | `SkiFeatureStore` | Load the per-ski-area lifts and runs written by the import | M4: `BlobCacheSkiFeatureStore` |

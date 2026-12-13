@@ -12,7 +12,11 @@
 
 - Built in the frontend **domain** (`TerrainModel`) as plain typed arrays, converted
   to `THREE.BufferGeometry` in the adapter.
-- One vertex per grid sample; two triangles per cell; `Uint32Array` indices.
+- One vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
+  the diagonal whose midpoint height lies closer to a bicubic (Catmull-Rom) estimate of the cell centre
+  from the 4 × 4 samples around it, so diagonal ridges and gullies follow triangle edges instead of
+  zigzagging; ties (planar cells) split NE–SW. `cellSplitsNorthWestToSouthEast(model, col, row)` reads the
+  split from the indices; `terrainHeightAt` and the piste surfaces follow it.
 - Grid size requested from `/terrain` (`maxSize`): 1024 per axis on desktop, 512 on phones (≤ 768 px or
   touch), as for the texture size (M7, [ADR-0022](adr/0022-finer-regional-elevation-sources.md); before: 512
   everywhere). Finer sources (BEV 1 m) only pay off up to this limit.
@@ -23,6 +27,13 @@
 - Material: `MeshLambertMaterial` (diffuse only, cheaper than `MeshStandardMaterial` per pixel,
   NFR-PERF-006), either with `vertexColors` or with
   a `map` (see Texture Modes). Initially hypsometric vertex colours.
+- Crease shading (`crease-shading.ts`, `terrain.creaseAngleDegrees`): smooth vertex normals round sharp
+  ridges off in the light. A fragment-shader addition (`onBeforeCompile` after `normal_fragment_begin`)
+  compares the interpolated normal with the face normal (as in flat shading); shortly below half the
+  crease angle it blends to the face normal, fully at half the angle, so edges whose faces meet at ≥ the
+  crease angle stay sharp. A small crease angle is used, so that whole rock faces look faceted (low-poly)
+  rather than isolated spots, while gentle terrain stays smooth. No duplicated vertices (creased vertex
+  normals would need a non-indexed mesh, several times the vertex memory).
 - Closed base (`TerrainBase`, built in the domain): vertical walls along all four grid
   edges plus a flat bottom, rendered as a second mesh in dark grey (`#3a3a3a`,
   `flatShading`). Wall tops reuse the terrain edge vertices (watertight); the bottom
@@ -88,7 +99,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   Below the areas lies the ground from the DEM (`groundImage`, one pixel per terrain sample, stretched
   over the texture with bilinear smoothing): snow from `valley` at the region's lowest point linearly
   to `background` at its highest, and `colors.rock` from `rockAboveDegrees` slope on (true slope as in
-  the slope mode, blended over 4°), so regions with little OSM land cover (e.g. Obertauern) are not plain
+  the slope mode, blended softly) and on sharp crests from `ridgeRockDegrees` (`crestDegrees`: in the
+  sharpest of four profiles through a sample — east-west, north-south, both diagonals — that falls to
+  both sides, the sum of both fall angles to the neighbouring samples, as the angle between the flank
+  faces; blended softly), so regions with little OSM land cover (e.g. Obertauern) are not plain
   white. Areas are filled
   per feature even-odd in the order grassland, scrub, forest, scree, rock, glacier, water;
   waterways are round strokes in the water colour (`waterwayWidths` m, at least 1.5 px).
@@ -381,7 +395,7 @@ they shape the view from afar.
 Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
 `DEFAULT_RENDERING_STYLE`), sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
-true/false), `pistes` (`areaOpacity`,
+true/false; `creaseAngleDegrees` 0–180), `pistes` (`areaOpacity`,
 `bandOpacity`, `outlineOpacity`, `outlineWidth` px, `centerLineOpacity`, `centerLineWidth` px,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
@@ -390,7 +404,7 @@ true/false), `pistes` (`areaOpacity`,
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point,
-`rockAboveDegrees` = rock on steeper unmapped ground, `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
+`rockAboveDegrees` = rock on steeper unmapped ground, `ridgeRockDegrees` = rock on sharper crests, `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
 `scree`, `glacier`, `water`, `waterwayWidths.river` / `.stream` m, `metresPerPixel`)
 and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
 `buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,

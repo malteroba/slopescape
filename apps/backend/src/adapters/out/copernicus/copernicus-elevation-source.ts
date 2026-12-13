@@ -1,12 +1,13 @@
 import { GeoTIFF } from 'geotiff';
 import type { BlobCache } from '@/application/ports/blob-cache';
-import type { ElevationTileSource } from '@/application/ports/elevation-tile-source';
+import type { ElevationSource } from '@/application/ports/elevation-source';
 import type { Logger } from '@/application/ports/logger';
 import { BoundingBox } from '@/domain/bounding-box';
-import type { DemTileId } from '@/domain/dem-tile-id';
+import { DemTileId } from '@/domain/dem-tile-id';
 import { ElevationGrid } from '@/domain/elevation-grid';
 import { ElevationDataUnavailableError } from '@/domain/errors';
-import { fillNoData } from '@/domain/grid-operations';
+import { fillNoData, mosaic } from '@/domain/grid-operations';
+import type { GridSpec } from '@/domain/grid-spec';
 import { loggingFetch } from '../http/logging-fetch';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
@@ -26,15 +27,16 @@ export function copernicusTileUrl(baseUrl: string, tile: DemTileId): string {
 }
 
 /**
- * Copernicus GLO-30 tiles. Each tile is downloaded once in full into the `BlobCache` and then read
- * from there (offline-capable). Tiles that do not exist upstream (open sea) are remembered as an
- * empty cache entry and yield no data.
+ * Copernicus GLO-30, the global fallback (ADR-0003, ADR-0022). Each 1° tile is downloaded once in full into the
+ * `BlobCache` and then read from there (offline-capable). Tiles that do not exist upstream (open sea) are
+ * remembered as an empty cache entry and yield 0 m, so this source always covers a region.
  */
-export class CopernicusCogTileSource implements ElevationTileSource {
-    readonly sourceId = 'copernicus-glo30';
+export class CopernicusElevationSource implements ElevationSource {
+    readonly id = 'copernicus-glo30';
     readonly attribution =
         '© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA';
-    readonly nativeResolutionArcSec = 1;
+    readonly verticalDatum = 'EGM2008';
+    readonly nativeResolution = { arcSec: 1 };
 
     private readonly tiffs = new Map<string, Promise<GeoTIFF | undefined>>();
     private readonly fetchFn: FetchFn;
@@ -45,9 +47,28 @@ export class CopernicusCogTileSource implements ElevationTileSource {
         log: Logger,
         fetchFn: FetchFn = (input, init) => fetch(input, init)
     ) {
-        this.fetchFn = loggingFetch(fetchFn, log, this.sourceId);
+        this.fetchFn = loggingFetch(fetchFn, log, this.id);
     }
 
+    /** Mosaic of the windows of all 1° tiles touching `bbox`; samples without data are 0 m. */
+    async readRegion(bbox: BoundingBox, target: GridSpec): Promise<ElevationGrid> {
+        const windows = await Promise.all(
+            DemTileId.coveringBox(bbox).map((tile) => {
+                const part = bbox.intersection(tile.bounds());
+                return part && this.readTileWindow(tile, part);
+            })
+        );
+        return mosaic(
+            windows.filter((w): w is ElevationGrid => w !== undefined),
+            target,
+            'zero'
+        );
+    }
+
+    /**
+     * Native-resolution samples of `tile` covering `bbox` (within the tile); the grid's bbox is aligned to the
+     * source pixels and may be slightly larger. `undefined` if the tile has no data (open sea).
+     */
     async readTileWindow(tile: DemTileId, bbox: BoundingBox): Promise<ElevationGrid | undefined> {
         try {
             const tiff = await this.openTile(tile);
@@ -83,7 +104,7 @@ export class CopernicusCogTileSource implements ElevationTileSource {
     }
 
     private openTile(tile: DemTileId): Promise<GeoTIFF | undefined> {
-        const key = `${this.sourceId}/${copernicusTileName(tile)}.tif`;
+        const key = `${this.id}/${copernicusTileName(tile)}.tif`;
         let pending = this.tiffs.get(key);
         if (!pending) {
             pending = this.loadTile(tile, key);

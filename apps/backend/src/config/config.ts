@@ -5,10 +5,21 @@ import { z } from 'zod';
 const DEFAULT_SKI_CATALOG_COUNTRIES =
     'AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA VA XK';
 
+export const ELEVATION_SOURCE_IDS = ['bev-als-dtm', 'copernicus-glo30'] as const;
+
 const configSchema = z.object({
     PORT: z.coerce.number().int().positive().default(3000),
     HOST: z.string().default('127.0.0.1'),
     COPERNICUS_BASE_URL: z.url().default('https://copernicus-dem-30m.s3.amazonaws.com'),
+    /** Elevation sources in priority order, finest first; GLO-30 last as the global fallback (ADR-0022). */
+    ELEVATION_SOURCES: z
+        .string()
+        .default('bev-als-dtm,copernicus-glo30')
+        .transform((s) => s.split(/[\s,]+/).filter(Boolean))
+        .pipe(z.array(z.enum(ELEVATION_SOURCE_IDS)).min(1))
+        .refine((ids) => ids.at(-1) === 'copernicus-glo30', 'must end with copernicus-glo30, the global fallback'),
+    /** Folder of the BEV ALS-DTM mosaic; the path names its reference date (yearly). */
+    BEV_ALS_DTM_URL: z.url().default('https://data.bev.gv.at/download/ALS/DTM/20250915/'),
     MAX_REGION_AREA_KM2: z.coerce.number().positive().default(400),
     CACHE_DIR: z.string().min(1).default('.cache'),
     /** Downloaded OSM extracts and intermediate files of `npm run import:osm` (ADR-0020). */

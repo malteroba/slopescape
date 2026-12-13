@@ -64,13 +64,40 @@ export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalet
             const c = a + width;
             const d = c + 1;
             // counter-clockwise when viewed from above (+y)
-            indices.set([a, c, b, b, c, d], k);
+            if (splitsNorthWestToSouthEast(values, width, height, col, row)) indices.set([a, c, d, a, d, b], k);
+            else indices.set([a, c, b, b, c, d], k);
             k += 6;
         }
     }
 
     const base = buildTerrainBase(width, height, positions, baseYFor(min.y, max.y));
     return { width, height, positions, indices, colors, uvs, verticalExaggeration, origin, bounds: { min, max }, base };
+}
+
+/** Catmull-Rom weights at the middle between the two inner of four equally spaced samples. */
+const MIDDLE_WEIGHTS = [-1 / 16, 9 / 16, 9 / 16, -1 / 16] as const;
+
+/**
+ * Whether the cell (`col`, `row`) is split along its NW–SE diagonal instead of NE–SW: the diagonal whose midpoint
+ * height lies closer to a bicubic estimate of the cell centre from the 4 × 4 samples around it. Ridges and gullies
+ * running diagonally through the cell then follow a triangle edge instead of zigzagging across the cells.
+ */
+function splitsNorthWestToSouthEast(values: Float32Array, width: number, height: number, col: number, row: number): boolean {
+    const at = (r: number, c: number): number =>
+        values[Math.min(Math.max(r, 0), height - 1) * width + Math.min(Math.max(c, 0), width - 1)]!;
+    let centre = 0;
+    for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) centre += MIDDLE_WEIGHTS[i]! * MIDDLE_WEIGHTS[j]! * at(row - 1 + i, col - 1 + j);
+    }
+    const nwSe = (at(row, col) + at(row + 1, col + 1)) / 2;
+    const neSw = (at(row, col + 1) + at(row + 1, col)) / 2;
+    return Math.abs(nwSe - centre) < Math.abs(neSw - centre);
+}
+
+/** Whether the mesh splits the cell (`col`, `row`) along its NW–SE diagonal (else NE–SW), as built in `indices`. */
+export function cellSplitsNorthWestToSouthEast(model: TerrainModel, col: number, row: number): boolean {
+    // the second index of the cell is c, its third d (NW–SE) or b (NE–SW)
+    return model.indices[(row * (model.width - 1) + col) * 6 + 2] === (row + 1) * model.width + col + 1;
 }
 
 /**
@@ -88,11 +115,14 @@ export function terrainHeightAt(model: TerrainModel, x: number, z: number): numb
     const tx = colF - col0;
     const tz = rowF - row0;
     const y = (row: number, col: number): number => positions[(row * width + col) * 3 + 1]!;
-    // cells are split along the NE–SW diagonal, matching `indices`
     const nw = y(row0, col0);
     const ne = y(row0, col1);
     const sw = y(row1, col0);
     const se = y(row1, col1);
+    if (width >= 2 && height >= 2 && cellSplitsNorthWestToSouthEast(model, col0, row0)) {
+        if (tx >= tz) return nw + tx * (ne - nw) + tz * (se - ne);
+        return nw + tz * (sw - nw) + tx * (se - sw);
+    }
     if (tx + tz <= 1) return nw + tx * (ne - nw) + tz * (sw - nw);
     return se + (1 - tx) * (sw - se) + (1 - tz) * (ne - se);
 }

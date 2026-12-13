@@ -72,8 +72,13 @@ const views = new LocalStorageViewStore(storage);
 const textureModes = new UrlTextureModeStore(window);
 const state = new ViewerState(textureModes.load());
 // `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
+/** Touch devices get smaller textures and terrain grids (NFR-PERF-006). */
+const isPhone = window.matchMedia('(pointer: coarse)').matches;
 const showStats = new URLSearchParams(window.location.search).has('stats');
-const renderer = new ThreeSceneRenderer(byId('viewport'), showStats ? { statsContainer: byId('top-right') } : {});
+const renderer = new ThreeSceneRenderer(byId('viewport'), {
+    creaseAngleDegrees: style.terrain.creaseAngleDegrees,
+    ...(showStats && { statsContainer: byId('top-right') }),
+});
 const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));
 const status = new DomStatusView(byId('status'));
@@ -88,8 +93,8 @@ const painter = new SurfacePainter(
         state,
     },
     {
-        // phones: a quarter of the GPU memory (2048² RGBA = 16 MB instead of 64 MB), NFR-PERF-006
-        maxTextureSize: window.matchMedia('(pointer: coarse)').matches ? 2048 : 4096,
+        // phones: a quarter of the GPU memory (2048² RGBA = 16 MB instead of 64 MB)
+        maxTextureSize: isPhone ? 2048 : 4096,
         slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient },
         landCoverStyle: style.landCover,
         forestAisleStyle: style,
@@ -125,7 +130,8 @@ const loader = new RegionLoader(
             new AvalancheBarrierLayer(style),
         ],
     },
-    { maxGridSize: 512, verticalExaggeration: style.terrain.verticalExaggeration }
+    // finer elevation sources (BEV 1 m) pay off up to this size; phones keep a quarter of the vertices (ADR-0022)
+    { maxGridSize: isPhone ? 512 : 1024, verticalExaggeration: style.terrain.verticalExaggeration }
 );
 const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
 

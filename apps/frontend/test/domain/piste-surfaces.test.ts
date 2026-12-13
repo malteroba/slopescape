@@ -5,7 +5,7 @@ import { LocalProjection } from '@/domain/local-projection';
 import { type PisteSurface, buildPistes, groupRings } from '@/domain/piste-surfaces';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiRun } from '@/domain/ski-feature';
-import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
+import { buildTerrainModel, cellSplitsNorthWestToSouthEast, terrainHeightAt } from '@/domain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const size = 9;
@@ -14,7 +14,7 @@ const grid: ElevationGrid = {
     bbox,
     width: size,
     height: size,
-    values: Float32Array.from({ length: size * size }, (_, i) => 1000 + ((i * 37) % 11) * 40),
+    values: Float32Array.from({ length: size * size }, (_, i) => 1000 + ((i * i * 37) % 11) * 40),
     minElevation: 1000,
     maxElevation: 1400,
 };
@@ -88,6 +88,10 @@ describe('buildPistes', () => {
             colors: { ...style.colors, difficulty: { easy: 0x1f6fd1 } },
         });
         const [areas, bands] = surfaces;
+        const splits = Array.from({ length: (size - 1) ** 2 }, (_, i) =>
+            cellSplitsNorthWestToSouthEast(model, i % (size - 1), Math.floor(i / (size - 1)))
+        );
+        expect(new Set(splits)).toEqual(new Set([true, false]));
 
         expect(projectedArea(areas!)).toBeCloseTo(localArea(outer) - localArea(hole), -2);
         for (let i = 0; i < areas!.positions.length; i += 3) {

@@ -84,18 +84,20 @@ Longitude first (`lon, lat`), matching GeoJSON order.
     samples the tile windows into one target grid; uncovered samples are filled.
   - `resampleGrid(source: ElevationGrid, target: GridSpec): ElevationGrid` – bilinear.
   - `fillNoData(values, width, height, noDataValue, strategy)`.
-- `computeTargetGridSpec(bbox, nativeResolutionM, limits, maxSize?): GridSpec`
-  (`domain/grid-spec.ts`) – native resolution (metres, converted per axis at the bbox's mid
-  latitude) capped to `maxGridSize` (or the smaller requested `maxSize`) per axis, preserving
+- `computeTargetGridSpec(bbox, resolution: NativeResolution, limits, maxSize?): GridSpec`
+  (`domain/grid-spec.ts`) – native resolution (`{ arcSec }` per axis, or `{ metres }` converted at
+  the bbox's mid latitude) capped to `maxGridSize` (or the smaller requested `maxSize`) per axis, preserving
   aspect. Computed per elevation source (ADR-0022).
-- Projections (`domain/projections/`, M7): `LaeaEurope` (EPSG:3035, ETRS89 Lambert azimuthal
-  equal-area, ellipsoidal GRS80 formulas) with `forward(GeoPoint): {x, y}` and `inverse`.
-  Further CRS are added as further projections.
+- Projections (`domain/projections/`, M7): interface `Projection` (`epsg`, `forward(GeoPoint): {x, y}`);
+  `LAEA_EUROPE` (EPSG:3035, ETRS89 Lambert azimuthal equal-area, ellipsoidal GRS80 formulas of EPSG
+  Guidance Note 7-2). Further CRS are added as further projections.
+- `projectedExtent(bbox, projection)` (M7) – extent of the bbox in the CRS, edges sampled (they are curved).
 - `ProjectedRaster` (M7): `origin` (outer corner of the north-west pixel), `pixelSizeM`, `width`,
   `height`, `values: Float32Array`, `noData` – a window of a source in its own CRS.
-- `resampleProjected(raster, projection, target: GridSpec): ElevationGrid | undefined` (M7) –
-  bilinear sample at the geographic cell centres of `target`; `undefined` if any sample hits
-  NoData or lies outside the raster (the source does not cover the region).
+- `resampleProjected(rasters, projection, target: GridSpec): ElevationGrid | undefined` (M7) –
+  bilinear sample at the geographic cell centres of `target`, each from the first raster with data
+  there (several tiles); between the outermost pixel centres and the raster edge the edge pixels
+  are used; `undefined` if any sample hits NoData in every raster or lies outside all of them.
 
 ## Frontend Domain
 
@@ -111,7 +113,7 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - Holds grid dimensions (`width`, `height`) and plain arrays (`positions: Float32Array`,
   `indices: Uint32Array`, `uvs: Float32Array`, `colors: Float32Array`) – **no Three.js
   types**. The Three.js adapter turns these into `BufferGeometry` and computes normals.
-- `terrainHeightAt(model, x, z): number` – bilinear lookup in local coordinates, clamped
+- `terrainHeightAt(model, x, z): number` – lookup in the mesh triangle (cell split as in the indices) in local coordinates, clamped
   to the grid edge (used for camera collision and draping features).
 - `base: TerrainBase` – side walls and bottom (`buildTerrainBase`, `baseYFor`) that
   close the surface into a solid block.
