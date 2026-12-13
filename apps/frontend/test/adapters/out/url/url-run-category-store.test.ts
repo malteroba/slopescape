@@ -1,26 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { UrlRunCategoryStore } from '@/adapters/out/url/url-run-category-store';
-import type { UrlWindow } from '@/adapters/out/url/url-texture-mode-store';
+import { FakeUrlWindow } from '~/fakes/fake-url-window';
 
-class FakeWindow {
-    readonly location: { href: string };
-    readonly replaced: string[] = [];
-    readonly history = {
-        state: null,
-        replaceState: (_state: unknown, _title: string, url: URL | string): void => {
-            this.location.href = String(url);
-            this.replaced.push(String(url));
-        },
-    };
-
-    constructor(href: string) {
-        this.location = { href };
-    }
-}
-
-const store = (href: string): { store: UrlRunCategoryStore; window: FakeWindow } => {
-    const window = new FakeWindow(href);
-    return { store: new UrlRunCategoryStore(window as unknown as UrlWindow), window };
+const store = (href: string): { store: UrlRunCategoryStore; window: FakeUrlWindow } => {
+    const window = new FakeUrlWindow(href);
+    return { store: new UrlRunCategoryStore(window.asWindow), window };
 };
 
 describe('UrlRunCategoryStore (FR-FEAT-013)', () => {

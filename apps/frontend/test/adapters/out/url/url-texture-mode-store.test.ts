@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { UrlTextureModeStore, type UrlWindow } from '@/adapters/out/url/url-texture-mode-store';
+import { UrlTextureModeStore } from '@/adapters/out/url/url-texture-mode-store';
+import { FakeUrlWindow } from '~/fakes/fake-url-window';
 
-class FakeWindow {
-    readonly location: { href: string };
-    readonly replaced: string[] = [];
-    readonly history = {
-        state: null,
-        replaceState: (_state: unknown, _title: string, url: URL | string): void => {
-            this.location.href = String(url);
-            this.replaced.push(String(url));
-        },
-    };
-
-    constructor(href: string) {
-        this.location = { href };
-    }
-}
-
-const store = (href: string): { store: UrlTextureModeStore; window: FakeWindow } => {
-    const window = new FakeWindow(href);
-    return { store: new UrlTextureModeStore(window as unknown as UrlWindow), window };
+const store = (href: string): { store: UrlTextureModeStore; window: FakeUrlWindow } => {
+    const window = new FakeUrlWindow(href);
+    return { store: new UrlTextureModeStore(window.asWindow), window };
 };
 
 describe('UrlTextureModeStore (FR-TEX-007)', () => {
