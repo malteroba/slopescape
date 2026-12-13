@@ -1,7 +1,8 @@
 import type { Point2 } from './feature-layers';
 import type { Vec3 } from './geo';
 import type { SolidMesh } from './layer-geometry';
-import { IndexedSolidBuilder, type Rgb, signedArea } from './solid-builder';
+import { signedArea } from './polygon-2d';
+import { IndexedSolidBuilder, type Rgb } from './solid-builder';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Mask value of the edge of a draped solid. */

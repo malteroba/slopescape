@@ -1,22 +1,9 @@
 import earcut from 'earcut';
 import type { Point2 } from './feature-layers';
 import type { SolidMesh } from './layer-geometry';
+import { signedArea } from './polygon-2d';
 import type { HexColor } from './rendering-style';
 import { hexToRgb } from './ski-feature-style';
-
-/**
- * Twice the signed area in the x/z plane; negative when the ring runs counter-clockwise seen from above
- * (+y looking down, x east, z south).
- */
-export function signedArea(ring: readonly Point2[]): number {
-    let sum = 0;
-    for (let i = 0; i < ring.length; i++) {
-        const a = ring[i]!;
-        const b = ring[(i + 1) % ring.length]!;
-        sum += a.x * b.z - b.x * a.z;
-    }
-    return sum;
-}
 
 export type Rgb = readonly [number, number, number];
 

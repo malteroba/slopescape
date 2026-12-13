@@ -3,6 +3,7 @@ import { continueHash, finishHash, hashState, hashString } from './hash';
 import type { LandCoverFeature } from './land-cover';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
+import { pointInRing } from './polygon-2d';
 import { DEFAULT_RENDERING_STYLE, type RockStyle } from './rendering-style';
 import { hexToRgb } from './ski-feature-style';
 import { type Rgb, SolidBuilder } from './solid-builder';
@@ -155,15 +156,7 @@ export function insideEdges(p: Point2, edges: readonly Edge[]): boolean {
 
 /** Even-odd point-in-polygon test over all rings (open rings). */
 export function insideRings(p: Point2, rings: readonly (readonly Point2[])[]): boolean {
-    let inside = false;
-    for (const ring of rings) {
-        for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) {
-            const a = ring[i]!;
-            const b = ring[k]!;
-            if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
-        }
-    }
-    return inside;
+    return rings.reduce((inside, ring) => inside !== pointInRing(p, ring), false);
 }
 
 /** A waist ring of `SIDES` corners slightly above the ground, an off-centre top and a bottom below the ground. */

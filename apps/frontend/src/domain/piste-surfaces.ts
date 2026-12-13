@@ -1,7 +1,8 @@
 import earcut from 'earcut';
-import { type Region, bandShape, outsideRegions, region } from './band-polygon';
+import { bandShape } from './band-polygon';
 import { type FeatureLayer, type Point2, SegmentBuilder, clipToBounds, densify, project, sampleSpacing } from './feature-layers';
 import { LocalProjection } from './local-projection';
+import { type Region, outsideRegions, pointInRegion, pointInRing, region, ringArea } from './polygon-2d';
 import { DEFAULT_RENDERING_STYLE, type PisteStyle } from './rendering-style';
 import type { SkiFeature, SkiRun } from './ski-feature';
 import { type HexColor, difficultyRank, hexToRgb, runColor } from './ski-feature-style';
@@ -49,13 +50,6 @@ interface PendingOutline {
     builder: SegmentBuilder;
 }
 
-interface Polygon {
-    outer: Point2[];
-    holes: Point2[][];
-    min: Point2;
-    max: Point2;
-}
-
 /**
  * Turns runs into vector geometry on the terrain (FR-FEAT-003), sharp at any zoom:
  * - runs mapped as areas are filled with their real shape and outlined;
@@ -84,7 +78,7 @@ export function buildPistes(
     const areaOutlines = new SegmentBuilder(style.outlineWidth, 1);
     const bandOutlines = new SegmentBuilder(style.outlineWidth, 1);
     const centerLines = new SegmentBuilder(style.centerLineWidth, 1);
-    const areaPolygons: Polygon[] = [];
+    const areaPolygons: Region[] = [];
     // outlines are drawn once all runs are known: where a run meets another one of the same colour, the border between
     // them is left out, so they read as one run
     const pending: PendingOutline[] = [];
@@ -129,7 +123,7 @@ export function buildPistes(
                     owner++;
                     for (const outer of fills) {
                         const r = region(outer);
-                        addPolygon(bands, { ...r, holes: [] }, model, offset, bandColor);
+                        addPolygon(bands, r, model, offset, bandColor);
                         addRegion(color, owner, r);
                     }
                     // outlined like the areas, so a band stands out from the ground and from other runs
@@ -179,11 +173,9 @@ function openRing(points: Point2[]): Point2[] {
  * Rebuilds polygons from flat rings (the import loses the grouping): a ring inside an even number of other rings
  * is an outer ring, otherwise a hole of the smallest outer ring containing it.
  */
-export function groupRings(rings: readonly Point2[][]): Polygon[] {
+export function groupRings(rings: readonly Point2[][]): Region[] {
     const depth = rings.map((ring, i) => rings.filter((other, j) => j !== i && pointInRing(ring[0]!, other)).length);
-    const polygons = rings
-        .filter((_, i) => depth[i]! % 2 === 0)
-        .map((outer) => ({ outer, holes: [] as Point2[][], area: Math.abs(ringArea(outer)), ...extent(outer) }));
+    const polygons = rings.filter((_, i) => depth[i]! % 2 === 0).map((outer) => ({ ...region(outer), area: ringArea(outer) }));
     rings.forEach((ring, i) => {
         if (depth[i]! % 2 === 0) return;
         const owner = polygons
@@ -194,36 +186,9 @@ export function groupRings(rings: readonly Point2[][]): Polygon[] {
     return polygons.map(({ outer, holes, min, max }) => ({ outer, holes, min, max }));
 }
 
-function extent(points: readonly Point2[]): { min: Point2; max: Point2 } {
-    const xs = points.map((p) => p.x);
-    const zs = points.map((p) => p.z);
-    return { min: { x: Math.min(...xs), z: Math.min(...zs) }, max: { x: Math.max(...xs), z: Math.max(...zs) } };
-}
-
-function ringArea(ring: readonly Point2[]): number {
-    let sum = 0;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) sum += (ring[j]!.x - ring[i]!.x) * (ring[j]!.z + ring[i]!.z);
-    return sum / 2;
-}
-
-function pointInRing(p: Point2, ring: readonly Point2[]): boolean {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const a = ring[i]!;
-        const b = ring[j]!;
-        if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
-    }
-    return inside;
-}
-
-function pointInPolygon(p: Point2, polygon: Polygon): boolean {
-    if (p.x < polygon.min.x || p.x > polygon.max.x || p.z < polygon.min.z || p.z > polygon.max.z) return false;
-    return pointInRing(p, polygon.outer) && !polygon.holes.some((hole) => pointInRing(p, hole));
-}
-
-function insideFraction(points: readonly Point2[], polygons: readonly Polygon[]): number {
+function insideFraction(points: readonly Point2[], polygons: readonly Region[]): number {
     if (polygons.length === 0) return 0;
-    const inside = points.filter((p) => polygons.some((polygon) => pointInPolygon(p, polygon))).length;
+    const inside = points.filter((p) => polygons.some((polygon) => pointInRegion(p, polygon))).length;
     return inside / points.length;
 }
 
@@ -232,7 +197,7 @@ function insideFraction(points: readonly Point2[], polygons: readonly Polygon[])
  * terrain triangle and the fill follows the surface exactly. Works in grid coordinates (column/row as floats),
  * where the terrain triangles are half unit squares.
  */
-function addPolygon(builder: TriangleBuilder, polygon: Polygon, model: TerrainModel, offset: number, color: HexColor): void {
+function addPolygon(builder: TriangleBuilder, polygon: Region, model: TerrainModel, offset: number, color: HexColor): void {
     const grid = new GridFrame(model);
     const rings = [polygon.outer, ...polygon.holes].map((ring) => ring.map((p) => grid.toGrid(p)));
     const flat: number[] = [];

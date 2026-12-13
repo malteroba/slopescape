@@ -4,9 +4,10 @@ import type { Vec3 } from './geo';
 import type { LandCoverFeature } from './land-cover';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
+import { signedArea } from './polygon-2d';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from './rendering-style';
 import { hexToRgb } from './ski-feature-style';
-import { IndexedSolidBuilder, type Rgb, signedArea } from './solid-builder';
+import { IndexedSolidBuilder, type Rgb } from './solid-builder';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Mask value of the forest edge. */

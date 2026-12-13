@@ -1,4 +1,5 @@
 import type { Point2 } from './feature-layers';
+import { distanceToSegment, outsideRegions, region, ringArea, segmentCrossing } from './polygon-2d';
 
 /** Angle between the points of a round outer corner. */
 const ARC_STEP_RAD = Math.PI / 12;
@@ -63,8 +64,8 @@ function bandRing(line: readonly Point2[], width: number): Point2[] | undefined 
     let length = 0;
     for (let i = 1; i < line.length; i++) length += Math.hypot(line[i]!.x - line[i - 1]!.x, line[i]!.z - line[i - 1]!.z);
     // nor much smaller than its length times its width (a degenerate outline)
-    const ringArea = area(ring);
-    return ringArea <= length * width + Math.PI * half * half && ringArea >= length * width * 0.3 ? ring : undefined;
+    const area = ringArea(ring);
+    return area <= length * width + Math.PI * half * half && area >= length * width * 0.3 ? ring : undefined;
 }
 
 /** The band of one segment, a rectangle. */
@@ -85,125 +86,6 @@ function disc(centre: Point2, radius: number): Point2[] {
     return points;
 }
 
-function inRing(p: Point2, ring: readonly Point2[]): boolean {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const a = ring[i]!;
-        const b = ring[j]!;
-        if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
-    }
-    return inside;
-}
-
-/** A polygon with holes and its bounding box. */
-export interface Region {
-    outer: Point2[];
-    holes: Point2[][];
-    min: Point2;
-    max: Point2;
-}
-
-export function region(outer: Point2[], holes: Point2[][] = []): Region {
-    const xs = outer.map((p) => p.x);
-    const zs = outer.map((p) => p.z);
-    return { outer, holes, min: { x: Math.min(...xs), z: Math.min(...zs) }, max: { x: Math.max(...xs), z: Math.max(...zs) } };
-}
-
-/**
- * The parts of the polyline not covered by any of `regions`: split at every crossing with their borders and tested at
- * the middle of each piece; a piece within `borderTolerance` of a region's border counts as covered too (e.g. the
- * shared edge of two neighbouring areas).
- */
-export function outsideRegions(polyline: readonly Point2[], regions: readonly Region[], borderTolerance = 0): Point2[][] {
-    const box = region([...polyline]);
-    const near = regions.filter((r) => overlaps(r, box, borderTolerance));
-    if (near.length === 0) return polyline.length > 1 ? [[...polyline]] : [];
-    const parts: Point2[][] = [];
-    let current: Point2[] = [];
-    for (let i = 0; i + 1 < polyline.length; i++) {
-        const a = polyline[i]!;
-        const b = polyline[i + 1]!;
-        const minX = Math.min(a.x, b.x);
-        const maxX = Math.max(a.x, b.x);
-        const minZ = Math.min(a.z, b.z);
-        const maxZ = Math.max(a.z, b.z);
-        const candidates = near.filter(
-            (r) =>
-                r.min.x - borderTolerance <= maxX &&
-                r.max.x + borderTolerance >= minX &&
-                r.min.z - borderTolerance <= maxZ &&
-                r.max.z + borderTolerance >= minZ
-        );
-        const cuts = [0, 1];
-        for (const r of candidates) {
-            for (const ring of [r.outer, ...r.holes]) {
-                for (let k = 0; k < ring.length; k++) {
-                    const q1 = ring[k]!;
-                    const q2 = ring[(k + 1) % ring.length]!;
-                    // cheap rejection by the boxes of both segments
-                    if (
-                        Math.max(q1.x, q2.x) < minX ||
-                        Math.min(q1.x, q2.x) > maxX ||
-                        Math.max(q1.z, q2.z) < minZ ||
-                        Math.min(q1.z, q2.z) > maxZ
-                    )
-                        continue;
-                    const t = crossingParameter(a, b, q1, q2);
-                    if (t !== undefined) cuts.push(t);
-                }
-            }
-        }
-        cuts.sort((x, y) => x - y);
-        const at = (t: number): Point2 => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
-        for (let c = 0; c + 1 < cuts.length; c++) {
-            if (cuts[c + 1]! - cuts[c]! < 1e-9) continue;
-            const middle = at((cuts[c]! + cuts[c + 1]!) / 2);
-            const covered = candidates.some((r) => covers(r, middle, borderTolerance));
-            if (!covered) {
-                if (current.length === 0) current.push(at(cuts[c]!));
-                current.push(at(cuts[c + 1]!));
-            } else if (current.length > 0) {
-                parts.push(current);
-                current = [];
-            }
-        }
-    }
-    if (current.length > 1) parts.push(current);
-    return parts;
-}
-
-function overlaps(r: Region, box: Region, margin: number): boolean {
-    return r.min.x - margin <= box.max.x && r.max.x + margin >= box.min.x && r.min.z - margin <= box.max.z && r.max.z + margin >= box.min.z;
-}
-
-function covers(r: Region, p: Point2, borderTolerance: number): boolean {
-    const t = borderTolerance;
-    if (p.x < r.min.x - t || p.x > r.max.x + t || p.z < r.min.z - t || p.z > r.max.z + t) return false;
-    if (inRing(p, r.outer) && !r.holes.some((hole) => inRing(p, hole))) return true;
-    if (t <= 0) return false;
-    return [r.outer, ...r.holes].some((ring) =>
-        ring.some((q, k) => {
-            const q2 = ring[(k + 1) % ring.length]!;
-            if (
-                Math.min(q.x, q2.x) - t > p.x ||
-                Math.max(q.x, q2.x) + t < p.x ||
-                Math.min(q.z, q2.z) - t > p.z ||
-                Math.max(q.z, q2.z) + t < p.z
-            )
-                return false;
-            return distanceToSegment(p, q, q2) <= t;
-        })
-    );
-}
-
-function distanceToSegment(p: Point2, a: Point2, b: Point2): number {
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const length2 = dx * dx + dz * dz;
-    const t = length2 > 0 ? Math.min(Math.max(((p.x - a.x) * dx + (p.z - a.z) * dz) / length2, 0), 1) : 0;
-    return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz);
-}
-
 /** Around `b` on the left side of a→b→c, from the offset of a→b to the offset of b→c, both ends included. */
 function outerArc(a: Point2, b: Point2, c: Point2, half: number): Point2[] {
     const [nx, nz] = leftNormal(a, b);
@@ -222,23 +104,13 @@ function outerArc(a: Point2, b: Point2, c: Point2, half: number): Point2[] {
     return arc;
 }
 
-function area(ring: readonly Point2[]): number {
-    let sum = 0;
-    for (let i = 0; i < ring.length; i++) {
-        const p = ring[i]!;
-        const q = ring[(i + 1) % ring.length]!;
-        sum += p.x * q.z - q.x * p.z;
-    }
-    return Math.abs(sum) / 2;
-}
-
 function encloses(line: readonly Point2[]): boolean {
     const first = line[0]!;
     const last = line[line.length - 1]!;
     if (line.length > 2 && Math.hypot(first.x - last.x, first.z - last.z) < 1e-6) return true;
     for (let i = 0; i + 1 < line.length; i++) {
         for (let j = i + 2; j + 1 < line.length; j++) {
-            if (crossing(line[i]!, line[i + 1]!, line[j]!, line[j + 1]!)) return true;
+            if (segmentCrossing(line[i]!, line[i + 1]!, line[j]!, line[j + 1]!)) return true;
         }
     }
     return false;
@@ -276,33 +148,6 @@ function offsetSide(line: readonly Point2[], half: number): Point2[] {
     return side;
 }
 
-/** Where p1→p2 crosses q1→q2, as a fraction along p1→p2 (ends included). */
-function crossingParameter(p1: Point2, p2: Point2, q1: Point2, q2: Point2): number | undefined {
-    const rx = p2.x - p1.x;
-    const rz = p2.z - p1.z;
-    const sx = q2.x - q1.x;
-    const sz = q2.z - q1.z;
-    const denominator = rx * sz - rz * sx;
-    if (Math.abs(denominator) < 1e-12) return undefined;
-    const t = ((q1.x - p1.x) * sz - (q1.z - p1.z) * sx) / denominator;
-    const u = ((q1.x - p1.x) * rz - (q1.z - p1.z) * rx) / denominator;
-    return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : undefined;
-}
-
-/** Intersection point of the segments p1→p2 and q1→q2, if they cross. */
-function crossing(p1: Point2, p2: Point2, q1: Point2, q2: Point2): Point2 | undefined {
-    const rx = p2.x - p1.x;
-    const rz = p2.z - p1.z;
-    const sx = q2.x - q1.x;
-    const sz = q2.z - q1.z;
-    const denominator = rx * sz - rz * sx;
-    if (Math.abs(denominator) < 1e-12) return undefined;
-    const t = ((q1.x - p1.x) * sz - (q1.z - p1.z) * sx) / denominator;
-    const u = ((q1.x - p1.x) * rz - (q1.z - p1.z) * rx) / denominator;
-    if (t <= 1e-9 || t >= 1 - 1e-9 || u <= 1e-9 || u >= 1 - 1e-9) return undefined;
-    return { x: p1.x + rx * t, z: p1.z + rz * t };
-}
-
 /** Distance from `p` to the polyline `line`. */
 function distanceToLine(p: Point2, line: readonly Point2[]): number {
     let best = Infinity;
@@ -322,13 +167,13 @@ function removeInnerLoops(input: Point2[], line: readonly Point2[], half: number
     for (let i = 0; i < ring.length; i++) {
         for (let j = i + 2; j < ring.length; j++) {
             if (i === 0 && j === ring.length - 1) continue;
-            const hit = crossing(ring[i]!, ring[i + 1]!, ring[j]!, ring[(j + 1) % ring.length]!);
+            const hit = segmentCrossing(ring[i]!, ring[i + 1]!, ring[j]!, ring[(j + 1) % ring.length]!);
             if (!hit) continue;
             const loop = [hit, ...ring.slice(i + 1, j + 1)];
             const rest = [...ring.slice(0, i + 1), hit, ...ring.slice(j + 1)];
-            const loopIsSmaller = area(loop) <= area(rest);
+            const loopIsSmaller = ringArea(loop) <= ringArea(rest);
             const smaller = loopIsSmaller ? loop : rest;
-            if (area(smaller) >= sliver && !inside(smaller.filter((p) => p !== hit))) return undefined;
+            if (ringArea(smaller) >= sliver && !inside(smaller.filter((p) => p !== hit))) return undefined;
             ring = loopIsSmaller ? rest : loop;
             // after cutting the loop the ring before segment i is unchanged and free of crossings: go on with segment i
             i = loopIsSmaller ? i - 1 : -1;
@@ -355,7 +200,7 @@ function isSimple(ring: readonly Point2[]): boolean {
         for (let j = i + 2; j < ring.length; j++) {
             if (i === 0 && j === ring.length - 1) continue;
             const [p, q, r, t] = [ring[i]!, ring[i + 1]!, ring[j]!, ring[(j + 1) % ring.length]!];
-            if (crossing(p, q, r, t) || overlapping(p, q, r, t)) return false;
+            if (segmentCrossing(p, q, r, t) || overlapping(p, q, r, t)) return false;
         }
     }
     return true;
