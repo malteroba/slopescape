@@ -24,14 +24,28 @@ export class HypsometricPalette {
     }
 
     colorAt(elevation: number): Rgb {
-        const first = this.stops[0]!;
-        const last = this.stops[this.stops.length - 1]!;
-        if (elevation <= first.elevation) return first.color;
-        if (elevation >= last.elevation) return last.color;
-        const upperIndex = this.stops.findIndex((s) => s.elevation >= elevation);
-        const lower = this.stops[upperIndex - 1]!;
-        const upper = this.stops[upperIndex]!;
+        const rgb = new Float32Array(3);
+        this.writeColor(elevation, rgb, 0);
+        return [rgb[0]!, rgb[1]!, rgb[2]!];
+    }
+
+    /** Writes the colour at `elevation` into `out` from `offset` on, without allocating (for whole grids). */
+    writeColor(elevation: number, out: Float32Array, offset: number): void {
+        const stops = this.stops;
+        const first = stops[0]!;
+        const last = stops[stops.length - 1]!;
+        if (elevation <= first.elevation || elevation >= last.elevation) {
+            const { color } = elevation <= first.elevation ? first : last;
+            out[offset] = color[0];
+            out[offset + 1] = color[1];
+            out[offset + 2] = color[2];
+            return;
+        }
+        let upperIndex = 1;
+        while (stops[upperIndex]!.elevation < elevation) upperIndex++;
+        const lower = stops[upperIndex - 1]!;
+        const upper = stops[upperIndex]!;
         const t = (elevation - lower.elevation) / (upper.elevation - lower.elevation);
-        return [0, 1, 2].map((i) => lower.color[i]! + (upper.color[i]! - lower.color[i]!) * t) as unknown as Rgb;
+        for (let i = 0; i < 3; i++) out[offset + i] = lower.color[i]! + (upper.color[i]! - lower.color[i]!) * t;
     }
 }

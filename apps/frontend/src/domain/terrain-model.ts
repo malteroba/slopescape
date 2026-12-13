@@ -40,27 +40,40 @@ export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalet
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const uvs = new Float32Array(count * 2);
-    const min = { x: Infinity, y: Infinity, z: Infinity };
-    const max = { x: -Infinity, y: -Infinity, z: -Infinity };
-
+    // x depends only on the column, z only on the row (equirectangular grid in the local frame)
+    const xs = new Float64Array(width);
+    for (let col = 0; col < width; col++) {
+        const lon = bbox.minLon + ((col + 0.5) / width) * (bbox.maxLon - bbox.minLon);
+        xs[col] = projection.toLocal({ lon, lat: origin.lat }, 0).x;
+    }
+    const zs = new Float64Array(height);
     for (let row = 0; row < height; row++) {
         const lat = bbox.maxLat - ((row + 0.5) / height) * (bbox.maxLat - bbox.minLat);
+        zs[row] = projection.toLocal({ lon: origin.lon, lat }, 0).z;
+    }
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    // written straight into the typed arrays: no objects or arrays per sample (≈ 700 k samples per region)
+    for (let row = 0; row < height; row++) {
+        const z = zs[row]!;
+        const v = 1 - (row + 0.5) / height;
         for (let col = 0; col < width; col++) {
             const i = row * width + col;
-            const lon = bbox.minLon + ((col + 0.5) / width) * (bbox.maxLon - bbox.minLon);
             const elevation = values[i]!;
-            const p = projection.toLocal({ lon, lat }, elevation * verticalExaggeration);
-            positions.set([p.x, p.y, p.z], i * 3);
-            colors.set(palette.colorAt(elevation), i * 3);
-            uvs.set([(col + 0.5) / width, 1 - (row + 0.5) / height], i * 2);
-            min.x = Math.min(min.x, p.x);
-            min.y = Math.min(min.y, p.y);
-            min.z = Math.min(min.z, p.z);
-            max.x = Math.max(max.x, p.x);
-            max.y = Math.max(max.y, p.y);
-            max.z = Math.max(max.z, p.z);
+            const y = elevation * verticalExaggeration;
+            positions[i * 3] = xs[col]!;
+            positions[i * 3 + 1] = y;
+            positions[i * 3 + 2] = z;
+            palette.writeColor(elevation, colors, i * 3);
+            uvs[i * 2] = (col + 0.5) / width;
+            uvs[i * 2 + 1] = v;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
         }
     }
+    const min = { x: Math.min(xs[0]!, xs[width - 1]!), y: minY, z: Math.min(zs[0]!, zs[height - 1]!) };
+    const max = { x: Math.max(xs[0]!, xs[width - 1]!), y: maxY, z: Math.max(zs[0]!, zs[height - 1]!) };
 
     const indices = new Uint32Array((width - 1) * (height - 1) * 6);
     let k = 0;
@@ -125,8 +138,22 @@ function splitsNorthWestToSouthEast(values: Float32Array, width: number, height:
     const at = (r: number, c: number): number =>
         values[Math.min(Math.max(r, 0), height - 1) * width + Math.min(Math.max(c, 0), width - 1)]!;
     let centre = 0;
-    for (let i = 0; i < 4; i++) {
-        for (let j = 0; j < 4; j++) centre += MIDDLE_WEIGHTS[i]! * MIDDLE_WEIGHTS[j]! * at(row - 1 + i, col - 1 + j);
+    if (row >= 1 && col >= 1 && row + 2 < height && col + 2 < width) {
+        // inside the grid no neighbour needs clamping
+        let k = (row - 1) * width + col - 1;
+        for (let i = 0; i < 4; i++, k += width) {
+            const w = MIDDLE_WEIGHTS[i]!;
+            centre +=
+                w *
+                (MIDDLE_WEIGHTS[0] * values[k]! +
+                    MIDDLE_WEIGHTS[1] * values[k + 1]! +
+                    MIDDLE_WEIGHTS[2] * values[k + 2]! +
+                    MIDDLE_WEIGHTS[3] * values[k + 3]!);
+        }
+    } else {
+        for (let i = 0; i < 4; i++) {
+            for (let j = 0; j < 4; j++) centre += MIDDLE_WEIGHTS[i]! * MIDDLE_WEIGHTS[j]! * at(row - 1 + i, col - 1 + j);
+        }
     }
     const nwSe = (at(row, col) + at(row + 1, col + 1)) / 2;
     const neSw = (at(row, col + 1) + at(row + 1, col)) / 2;
