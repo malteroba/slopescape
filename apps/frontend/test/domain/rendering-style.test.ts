@@ -83,12 +83,12 @@ describe('resolveRenderingStyle', () => {
         const slopeColors = [{ minDegrees: 0, color: 0x000000 }];
         const style = resolveRenderingStyle({
             terrain: { verticalExaggeration: 1.5, slopeColors },
-            pistes: { centerLineOpacity: 0.6, colors: { uses: { sled: 0x123456 }, unknown: 0xffffff } },
+            pistes: { outlineOpacity: 0.6, colors: { uses: { sled: 0x123456 }, unknown: 0xffffff } },
         });
 
         expect(style.terrain.verticalExaggeration).toBe(1.5);
         expect(style.terrain.slopeColors).toEqual(slopeColors);
-        expect(style.pistes.centerLineOpacity).toBe(0.6);
+        expect(style.pistes.outlineOpacity).toBe(0.6);
         expect(style.pistes.areaOpacity).toBe(DEFAULT_RENDERING_STYLE.pistes.areaOpacity);
         expect(style.pistes.colors.uses).toEqual({ ...DEFAULT_RENDERING_STYLE.pistes.colors.uses, sled: 0x123456 });
         expect(style.pistes.colors.difficulty).toEqual(DEFAULT_RENDERING_STYLE.pistes.colors.difficulty);

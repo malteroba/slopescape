@@ -9,6 +9,7 @@ import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-threa
 import { type LayerWorkerEndpoint, WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
+import { layerGeometry } from '@/domain/layer-geometry';
 import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
 import { buildTerrainMesh } from '@/domain/terrain-mesh';
 import { buildTerrainModel } from '@/domain/terrain-model';
@@ -140,6 +141,22 @@ describe('LayerWorkerHandler', () => {
         expect(buffers).toContain(tile.mesh.positions.buffer);
         expect(buffers).toContain(tile.mesh.colors.buffer);
         expect(new Set(buffers).size).toBe(buffers.length);
+    });
+
+    it('transfers the outlines of the surfaces too', () => {
+        const line = { positions: new Float32Array(6), colors: new Float32Array(6), width: 1, opacity: 1 };
+        const surface = {
+            positions: new Float32Array(3),
+            colors: new Float32Array(3),
+            indices: new Uint32Array(3),
+            opacity: 1,
+            outline: line,
+        };
+
+        const buffers = geometryTransferables(layerGeometry({ surfaces: [surface] }));
+
+        expect(buffers).toContain(line.positions.buffer);
+        expect(buffers).toContain(surface.indices.buffer);
     });
 });
 

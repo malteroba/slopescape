@@ -17,12 +17,11 @@
     }
   },
   "pistes": {
-    "areaOpacity": 0.1,
-    "bandOpacity": 0.1,
-    "outlineOpacity": 0.5,
+    "areaOpacity": 0.2,
+    "outlineOpacity": 0.4,
     "outlineWidth": 2,
-    "centerLineOpacity": 0.1,
-    "centerLineWidth": 10,
+    "centerLineOpacity": 0,
+    "centerLineWidth": 1,
     "estimatedWidth": 20,
     "offset": 1,
     "coveredFraction": 0.5,

@@ -17,3 +17,15 @@ export function runColor(run: SkiRun, colors: RunColors = DEFAULT_RENDERING_STYL
     }
     return colors.unknown;
 }
+
+/** OSM `piste:difficulty` values from the easiest to the hardest. */
+const DIFFICULTY_ORDER = ['novice', 'easy', 'intermediate', 'advanced', 'expert', 'freeride', 'extreme'];
+
+/**
+ * Rank of a run by its difficulty, the easiest first (blue before red before black); runs without a known
+ * difficulty come last.
+ */
+export function difficultyRank(run: SkiRun): number {
+    const rank = run.difficulty !== undefined ? DIFFICULTY_ORDER.indexOf(run.difficulty) : -1;
+    return rank >= 0 ? rank : DIFFICULTY_ORDER.length;
+}

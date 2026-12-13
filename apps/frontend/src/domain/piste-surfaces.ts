@@ -3,11 +3,11 @@ import { type FeatureLayer, type Point2, SegmentBuilder, clipToBounds, densify, 
 import { LocalProjection } from './local-projection';
 import { DEFAULT_RENDERING_STYLE, type PisteStyle } from './rendering-style';
 import type { SkiFeature, SkiRun } from './ski-feature';
-import { type HexColor, hexToRgb, runColor } from './ski-feature-style';
+import { type HexColor, difficultyRank, hexToRgb, runColor } from './ski-feature-style';
 import { type TerrainModel, cellSplitsNorthWestToSouthEast, terrainHeightAt } from './terrain-model';
 import { trianglesInBox, vertexCoordinates } from './triangle-index';
 
-/** Semi-transparent triangles lying on the terrain; overlapping triangles of one surface must not darken each other. */
+/** Triangles lying on the terrain; overlapping triangles of one surface must not darken each other when `opacity` < 1. */
 export interface PisteSurface {
     /** xyz of every point, each stored once, in the local frame of the terrain. */
     positions: Float32Array;
@@ -16,15 +16,18 @@ export interface PisteSurface {
     /** Three point indices per triangle, counter-clockwise seen from above. */
     indices: Uint32Array;
     opacity: number;
+    /** Border of the surface, drawn right after it, so later surfaces cover it too. */
+    outline?: FeatureLayer;
 }
 
-/** Runs as vector geometry: filled surfaces plus outlines and centre lines. */
+/** Runs as vector geometry: filled, outlined surfaces plus centre lines. */
 export interface PisteScene {
-    /** Mapped areas first, then the bands of estimated width. */
+    /**
+     * In drawing order, later on top: the bands of estimated width, then the mapped areas, each with its outline;
+     * empty for opacity 0.
+     */
     surfaces: PisteSurface[];
-    /** Borders of the runs mapped as areas. */
-    outlines: FeatureLayer;
-    /** Runs mapped as lines. */
+    /** Runs mapped as lines; empty for opacity 0 (the default: areas and bands show the runs). */
     centerLines: FeatureLayer;
 }
 
@@ -38,8 +41,8 @@ interface Polygon {
 /**
  * Turns runs into vector geometry on the terrain (FR-FEAT-003), sharp at any zoom:
  * - runs mapped as areas are filled with their real shape and outlined;
- * - runs mapped as lines lying inside such an area only get their centre line;
- * - all other line runs get a band of estimated width around their centre line.
+ * - runs mapped as lines get their centre line (if its opacity is above 0); inside such an area nothing else;
+ * - all other line runs get an outlined band of estimated width around their line.
  * Everything outside the terrain is cut off.
  */
 export function buildPistes(
@@ -51,43 +54,72 @@ export function buildPistes(
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
     const drape = (p: Point2): { x: number; y: number; z: number } => ({ x: p.x, y: terrainHeightAt(model, p.x, p.z) + offset, z: p.z });
-    const runs = features.filter((feature): feature is SkiRun => feature.kind === 'run');
+    // where runs of one surface overlap, the first one drawn shows (one stencil value per surface): the easier run
+    const runs = features
+        .filter((feature): feature is SkiRun => feature.kind === 'run')
+        .sort((a, b) => difficultyRank(a) - difficultyRank(b));
     const areas = new TriangleBuilder();
     const bands = new TriangleBuilder();
-    const outlines = new SegmentBuilder(style.outlineWidth, style.outlineOpacity);
-    const centerLines = new SegmentBuilder(style.centerLineWidth, style.centerLineOpacity);
+    // the opacities are applied against white and the runs drawn opaque, so they look the same on snow, rock or
+    // forest: as if on white ground, without letting the ground below show through; a part with opacity 0 is left
+    // empty (on white it would be white)
+    const areaOutlines = new SegmentBuilder(style.outlineWidth, 1);
+    const bandOutlines = new SegmentBuilder(style.outlineWidth, 1);
+    const centerLines = new SegmentBuilder(style.centerLineWidth, 1);
     const areaPolygons: Polygon[] = [];
 
     for (const run of runs.filter((r) => r.isArea)) {
         const color = runColor(run, style.colors);
+        const areaColor = onWhite(color, style.areaOpacity);
+        const outlineColor = onWhite(color, style.outlineOpacity);
         const rings = run.lines.map((line) => openRing(project(line, projection))).filter((ring) => ring.length >= 3);
         for (const polygon of groupRings(rings)) {
             areaPolygons.push(polygon);
-            addPolygon(areas, polygon, model, offset, color);
+            if (style.areaOpacity > 0) addPolygon(areas, polygon, model, offset, areaColor);
         }
-        for (const ring of rings) {
+        for (const ring of style.outlineOpacity > 0 ? rings : []) {
             for (const piece of clipToBounds([...ring, ring[0]!], model.bounds))
-                outlines.addPolyline(densify(piece, spacing).map(drape), color);
+                areaOutlines.addPolyline(densify(piece, spacing).map(drape), outlineColor);
         }
     }
 
     for (const run of runs.filter((r) => !r.isArea)) {
         const color = runColor(run, style.colors);
+        const bandColor = onWhite(color, style.areaOpacity);
+        const outlineColor = onWhite(color, style.outlineOpacity);
+        const centerLineColor = onWhite(color, style.centerLineOpacity);
         for (const line of run.lines) {
             for (const piece of clipToBounds(project(line, projection), model.bounds)) {
                 const points = densify(piece, spacing);
                 if (points.length < 2) continue;
-                centerLines.addPolyline(points.map(drape), color);
-                if (insideFraction(points, areaPolygons) < coveredFraction) addBand(bands, points, estimatedWidth, drape, color);
+                if (style.centerLineOpacity > 0) centerLines.addPolyline(points.map(drape), centerLineColor);
+                if (style.areaOpacity > 0 && insideFraction(points, areaPolygons) < coveredFraction) {
+                    const border = addBand(bands, points, estimatedWidth, drape, bandColor);
+                    // outlined like the areas, so a band stands out from the ground and from other runs
+                    if (style.outlineOpacity > 0) bandOutlines.addPolyline(border, outlineColor);
+                }
             }
         }
     }
 
     return {
-        surfaces: [areas.build(style.areaOpacity), bands.build(style.bandOpacity)],
-        outlines: outlines.build(),
+        // areas are mapped, bands only estimated: where they overlap, the area lies on top
+        surfaces: [
+            { ...bands.build(1), outline: bandOutlines.build() },
+            { ...areas.build(1), outline: areaOutlines.build() },
+        ],
         centerLines: centerLines.build(),
     };
+}
+
+/** `color` at `opacity` over white, as an opaque colour (sRGB, blended per channel like the renderer blends). */
+export function onWhite(color: HexColor, opacity: number): HexColor {
+    let result = 0;
+    for (const shift of [16, 8, 0]) {
+        const channel = (color >> shift) & 0xff;
+        result = (result << 8) | Math.round(255 + (channel - 255) * opacity);
+    }
+    return result;
 }
 
 /** Drops the closing point of a ring. */
@@ -177,14 +209,14 @@ function addPolygon(builder: TriangleBuilder, polygon: Polygon, model: TerrainMo
     }
 }
 
-/** Band around a centre line, following the terrain at both edges. */
+/** Band around a centre line, following the terrain at both edges; returns its border as a closed polyline. */
 function addBand(
     builder: TriangleBuilder,
     points: readonly Point2[],
     width: number,
     drape: (p: Point2) => { x: number; y: number; z: number },
     color: HexColor
-): void {
+): { x: number; y: number; z: number }[] {
     const half = width / 2;
     const edges = points.map((p, i) => {
         const prev = points[Math.max(i - 1, 0)]!;
@@ -202,6 +234,9 @@ function addBand(
         builder.addTriangle(l0, r0, l1, color);
         builder.addTriangle(l1, r0, r1, color);
     }
+    const left = edges.map(([l]) => l);
+    const right = edges.map(([, r]) => r).reverse();
+    return [...left, ...right, left[0]!];
 }
 
 /** Maps local x/z to grid coordinates of the terrain (column, row as floats) and back. */

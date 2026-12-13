@@ -14,17 +14,15 @@ export interface RunColors {
 }
 
 export interface PisteStyle {
-    /** Fill of runs mapped as areas, 0–1. */
+    /** Fill of runs mapped as areas and of the bands around line runs, 0–1. */
     areaOpacity: number;
-    /** Fill of the bands around line runs, 0–1; lower than `areaOpacity`, so an estimated width is recognisable. */
-    bandOpacity: number;
     /** Borders of runs mapped as areas, 0–1. */
     outlineOpacity: number;
     /** Borders of runs mapped as areas, in CSS pixels. */
     outlineWidth: number;
-    /** Runs mapped as lines, 0–1. */
+    /** Centre lines of runs mapped as lines, 0–1; 0 = not drawn (e.g. only for debugging). */
     centerLineOpacity: number;
-    /** Runs mapped as lines, in CSS pixels. */
+    /** Centre lines of runs mapped as lines, in CSS pixels. */
     centerLineWidth: number;
     /** Width of the band around runs mapped as lines only, in metres; OSM has no reliable width for them. */
     estimatedWidth: number;
@@ -230,7 +228,6 @@ const TERRAIN_NUMBERS = { verticalExaggeration: positive, creaseAngleDegrees: ha
 >;
 const PISTE_NUMBERS = {
     areaOpacity: fraction,
-    bandOpacity: fraction,
     outlineOpacity: fraction,
     outlineWidth: positive,
     centerLineOpacity: fraction,

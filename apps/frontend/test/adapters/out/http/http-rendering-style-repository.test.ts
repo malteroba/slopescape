@@ -17,7 +17,7 @@ describe('HttpRenderingStyleRepository', () => {
         const style = await new HttpRenderingStyleRepository('/rendering-style.json', respond(body)).load();
 
         expect(style.pistes.areaOpacity).toBe(0.5);
-        expect(style.pistes.bandOpacity).toBe(DEFAULT_RENDERING_STYLE.pistes.bandOpacity);
+        expect(style.pistes.outlineOpacity).toBe(DEFAULT_RENDERING_STYLE.pistes.outlineOpacity);
         expect(style.pistes.colors.difficulty.easy).toBe(0x00ff00);
         expect(style.pistes.colors.difficulty.novice).toBe(DEFAULT_RENDERING_STYLE.pistes.colors.difficulty.novice);
         expect(style.lifts).toEqual({ ...DEFAULT_RENDERING_STYLE.lifts, color: 0xff0000 });

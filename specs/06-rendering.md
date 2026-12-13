@@ -209,26 +209,41 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 
 Runs are vector geometry, sharp at any zoom and visible in every texture mode
 ([ADR-0010](adr/0010-vector-pistes.md)). Domain `buildPistes(features, model)` returns two
-surfaces (non-indexed triangles, sRGB vertex colours by difficulty via `runColor`) and one line layer:
+surfaces (non-indexed triangles, sRGB vertex colours by difficulty via `runColor`) with their outlines
+and one line layer (centre lines). Since 2026-12-13 the centre lines are off by default
+(`centerLineOpacity` 0): areas and bands show the runs well enough, also from afar; they can be switched on,
+e.g. for debugging (decided by the maintainer; changes the default of ADR-0010):
 
 - **Areas** (`isArea`): rings are regrouped into outers and holes by containment depth,
   triangulated with `earcut` and cut along the terrain triangles (in grid coordinates), so the
-  fill lies exactly on the surface (+1 m); 35 % opacity, draped outline.
+  fill lies exactly on the surface (+1 m); `areaOpacity`, draped outline.
 - **Line runs** with ≥ 50 % of their samples inside an area: centre line only.
-- **Other line runs**: band of an estimated 20 m width (20 % opacity, marks the estimate) plus
-  centre line; band edges are draped on the terrain.
+- **Other line runs**: band of an estimated 20 m width (the same `areaOpacity` as the areas; its outline marks it) plus centre
+  line; band edges are draped on the terrain. Bands are outlined like the areas (both edges and both
+  ends, outline style), so a band stands out from the ground and from lifts or runs crossing it.
+- Drawing order: bands first, areas on top (areas are mapped, bands only estimated). Each surface carries
+  its outline (`PisteSurface.outline`), drawn right after it, so an area also covers the outlines of the
+  bands below it.
+- Overlapping runs of one surface: the easier run shows (blue > red > black; `difficultyRank` by OSM
+  `piste:difficulty`, unknown last), since runs are added easiest first and the stencil keeps the first
+  one drawn per pixel. Outlines are not ranked.
 - Everything is clipped to the terrain bounds.
+- Opacities are applied against white (`onWhite`): areas, bands, outlines and centre lines are drawn
+  opaque in their colour blended with white, so runs look the same on snow, rock or forest – as if on
+  white ground – and the ground below never shows through (e.g. rock under a run).
 - Surfaces are indexed meshes (`PisteSurface.indices`): points of the cut pieces at the same place
   (within 1 mm) and with the same colour are stored once. Mapped areas are narrow (≈ one terrain
   cell on average) and finely noded, so nearly every cell they touch is cut into many pieces;
   sharing keeps ≈ 20 % of the corners (bands ≈ 35 %): Damüls-Mellau-Faschina 0.11 M instead of
   0.59 M area points, Ski Arlberg 0.16 M instead of 0.80 M.
-- The renderer draws each surface as a transparent `MeshLambertMaterial` (no depth write,
+- The renderer draws each surface as a `MeshLambertMaterial` (transparent if its opacity is < 1) (no depth write,
   negative `polygonOffset`) with its own stencil value (`NotEqual` / `Replace`), so overlapping
   triangles of a surface are blended once. The surface material has a positive `polygonOffset`.
-  Lines are `LineSegments2`: outlines (borders of runs mapped as areas) and centre lines (runs
-  mapped as lines) are separate layers with their own width and opacity. A line layer with
+  Lines are `LineSegments2`: outlines (borders of runs mapped as areas and of the bands) and centre lines (runs mapped as
+  lines) are separate layers with their own width and opacity. A line layer with
   opacity < 1 gets a stencil value after the surfaces as well, so segment joints are not darkened.
+  All lines are drawn in the transparent pass after the surfaces, which lie at the same height, so
+  opaque lines (e.g. outlines blended against white) are not covered by them.
 
 All values named above (opacities, widths, offsets, colours) are the initial values of the
 rendering style; the current defaults are in `rendering-style.json`.
@@ -403,8 +418,8 @@ they shape the view from afar.
 Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaults
 `DEFAULT_RENDERING_STYLE`), sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
-true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `pistes` (`areaOpacity`,
-`bandOpacity`, `outlineOpacity`, `outlineWidth` px, `centerLineOpacity`, `centerLineWidth` px,
+true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `pistes` (`areaOpacity` for areas and bands,
+`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,

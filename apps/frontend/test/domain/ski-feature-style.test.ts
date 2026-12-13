@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RunColors } from '@/domain/rendering-style';
 import type { SkiRun } from '@/domain/ski-feature';
-import { runColor } from '@/domain/ski-feature-style';
+import { difficultyRank, runColor } from '@/domain/ski-feature-style';
 
 const UNKNOWN_RUN_COLOR = 0x8a8a8a;
 const colors: RunColors = {
@@ -37,5 +37,23 @@ describe('runColor', () => {
     it('falls back to grey for unknown uses and downhill runs without difficulty', () => {
         expect(runColor(run(['hike']), colors)).toBe(UNKNOWN_RUN_COLOR);
         expect(runColor(run(['downhill']), colors)).toBe(UNKNOWN_RUN_COLOR);
+    });
+});
+
+describe('difficultyRank', () => {
+    const run = (difficulty?: string): SkiRun => ({
+        kind: 'run',
+        uses: ['downhill'],
+        isArea: false,
+        lines: [],
+        ...(difficulty !== undefined && { difficulty }),
+    });
+
+    it('orders the easiest first and unknown difficulties last', () => {
+        const ranks = ['novice', 'easy', 'intermediate', 'advanced', 'expert', 'freeride', 'extreme', 'unknown-value', undefined].map(
+            (difficulty) => difficultyRank(run(difficulty))
+        );
+
+        expect(ranks).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 7]);
     });
 });

@@ -3,6 +3,7 @@ import { SkiFeatureLayer } from '@/application/layers/ski-feature-layer';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { buildLayerGeometry } from '@/domain/layer-build';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { buildTerrainModel } from '@/domain/terrain-model';
 import { FakeSkiFeatureRepository, fakeRegionData } from '~/fakes/fake-ports';
 
@@ -49,14 +50,20 @@ describe('SkiFeatureLayer', () => {
             ],
         };
 
-        const loaded = await new SkiFeatureLayer().load(
+        const style = {
+            ...DEFAULT_RENDERING_STYLE,
+            pistes: { ...DEFAULT_RENDERING_STYLE.pistes, outlineOpacity: 1, centerLineOpacity: 1 },
+        };
+        const loaded = await new SkiFeatureLayer(style).load(
             fakeRegionData({ bbox, skiAreaId: 'osm-relation-1' }, { skiFeatures: repository })
         )!;
         const { lines, surfaces, solids } = buildLayerGeometry(loaded.build, model);
 
         expect(repository.requests).toEqual(['osm-relation-1']);
         expect(loaded.attribution).toBe('ski data');
+        // the centre line of the run and the lift line; the band carries its outline
         expect(lines.filter((layer) => layer.positions.length > 0)).toHaveLength(2);
+        expect(surfaces.some((surface) => (surface.outline?.positions.length ?? 0) > 0)).toBe(true);
         expect(surfaces.some((surface) => surface.positions.length > 0)).toBe(true);
         expect(solids).toHaveLength(1);
         expect(solids[0]!.positions.length).toBeGreaterThan(0);

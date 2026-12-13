@@ -227,7 +227,11 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const objects: LayerObject[] = [
             ...solids.filter((solid) => solid.positions.length > 0).map((solid) => this.solidMesh(solid)),
             ...tiles,
-            ...surfaces.filter((surface) => surface.positions.length > 0).map((surface) => this.surfaceMesh(surface)),
+            // each surface with its outline right after it, so the next surface covers both
+            ...surfaces.flatMap((surface) => [
+                ...(surface.positions.length > 0 ? [this.surfaceMesh(surface)] : []),
+                ...(surface.outline && surface.outline.positions.length > 0 ? [this.lineSegments(surface.outline)] : []),
+            ]),
             ...lines.filter((line) => line.positions.length > 0).map((line) => this.lineSegments(line)),
         ];
         this.layers.set(id, objects);
@@ -275,16 +279,19 @@ export class ThreeSceneRenderer implements SceneRenderer {
         return mesh;
     }
 
-    /** Lines of constant screen width; transparent ones blend the joints of overlapping segments only once. */
+    /**
+     * Lines of constant screen width; transparent ones blend the joints of overlapping segments only once. All lines
+     * are drawn in the transparent pass, ordered with the piste surfaces (render order), which lie at the same height
+     * and would otherwise cover opaque lines.
+     */
     private lineSegments(layer: FeatureLayer): LineSegments2 {
         const ref = this.nextStencilRef();
         const geometry = new LineSegmentsGeometry();
         geometry.setPositions(layer.positions);
         geometry.setColors(toLinear(layer.colors, new Color()));
-        const material = new LineMaterial({ linewidth: layer.width, vertexColors: true });
+        const material = new LineMaterial({ linewidth: layer.width, vertexColors: true, transparent: true });
         if (layer.opacity < 1) {
             Object.assign(material, {
-                transparent: true,
                 opacity: layer.opacity,
                 depthWrite: false,
                 stencilWrite: true,

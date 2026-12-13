@@ -51,7 +51,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const pistes = buildPistes(build.features, model, build.style.pistes);
             const lifts = buildLifts(build.features, model, build.style.lifts);
             return layerGeometry({
-                lines: [pistes.outlines, pistes.centerLines, lifts.lines],
+                lines: [pistes.centerLines, lifts.lines],
                 surfaces: pistes.surfaces,
                 solids: [lifts.pylons],
             });
