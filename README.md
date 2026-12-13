@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="apps/frontend/public/logo.svg" alt="SlopeScape logo: low-poly ski area with lift and piste" width="420">
+</p>
+
 # SlopeScape
 
 Interactive 3D model of real ski areas in the browser – built from free and open
