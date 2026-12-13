@@ -96,7 +96,11 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
 - Bottom right: attribution (FR-ATTR-001); on phones (≤ 768 px or touch) along the whole bottom
   edge, with the layer button above it.
-- Top centre: status / error message (on phones below the search field, which spans the width).
+- Top centre: status / error message (on phones below the search field, which spans the width):
+  "Loading ski area / terrain / texture / runs…". Several can load at once (e.g. texture and
+  runs); the status shows the latest one still loading and hides when nothing loads. A map layer
+  shows its `loadingSubject` while it loads and builds; only `RunLayer` has one (`runs`), the
+  other layers are quick.
 
 | Mode | Source | Surface |
 |------|--------|---------|

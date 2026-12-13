@@ -55,7 +55,7 @@ describe('RegionLoader', () => {
         expect(deps.renderer.shown[0]!.view).toEqual(initialViewFor(deps.renderer.shown[0]!.model));
         expect(deps.attributions.shown).toEqual([['fake attribution']]);
         expect(deps.state.terrain).toMatchObject({ bbox, attribution: 'fake attribution' });
-        expect(deps.status.events).toEqual(['loading:terrain', 'hidden']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'done:terrain']);
         expect(deps.painter.paints).toBe(1);
     });
 
@@ -139,7 +139,7 @@ describe('RegionLoader', () => {
 
         expect(deps.renderer.shown).toHaveLength(0);
         expect(deps.state.terrain).toBeUndefined();
-        expect(deps.status.events).toEqual(['loading:terrain', 'error:Region too large']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'error:Region too large', 'done:terrain']);
         expect(deps.painter.paints).toBe(0);
     });
 
@@ -153,7 +153,7 @@ describe('RegionLoader', () => {
 
         expect(deps.renderer.shown).toHaveLength(0);
         expect(deps.state.terrain).toBeUndefined();
-        expect(deps.status.events).toEqual(['loading:terrain']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'done:terrain']);
         expect(deps.painter.paints).toBe(0);
     });
 
@@ -166,7 +166,7 @@ describe('RegionLoader', () => {
 
         await loader.load({ bbox }, stale);
 
-        expect(deps.status.events).toEqual(['loading:terrain']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'done:terrain']);
     });
 
     it('requests every layer for the region and shows them on the new terrain with their attributions', async () => {
@@ -246,13 +246,13 @@ describe('RegionLoader', () => {
     });
 
     it('reports layers whose geometry cannot be built', async () => {
-        const deps = { ...setup(), layers: [new FakeMapLayer('runs', 'Lifts and runs')] };
+        const deps = { ...setup(), layers: [new FakeMapLayer('runs', 'Runs')] };
         deps.geometry.failWith = new Error('worker crashed');
 
         await new RegionLoader(deps).load({ bbox });
 
         expect(deps.renderer.layers).toEqual([]);
-        expect(deps.status.events.at(-1)).toBe('error:Lifts and runs unavailable: worker crashed');
+        expect(deps.status.events.at(-1)).toBe('error:Runs unavailable: worker crashed');
     });
 
     it('aborts the geometry builds of a superseded selection', async () => {
@@ -275,7 +275,7 @@ describe('RegionLoader', () => {
         await new RegionLoader(deps).load({ bbox });
 
         expect(deps.renderer.layers).toEqual([]);
-        expect(deps.status.events).toEqual(['loading:terrain', 'hidden']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'done:terrain']);
     });
 
     it('keeps the terrain and the other layers when one layer fails to load', async () => {
@@ -291,6 +291,27 @@ describe('RegionLoader', () => {
         expect(deps.status.events.at(-1)).toBe('error:Runs unavailable: offline');
     });
 
+    it('shows the loading subject of a layer while it loads and builds, also when it fails', async () => {
+        const runs = new FakeMapLayer('runs', 'Runs');
+        runs.loadingSubject = 'runs';
+        const failing = new FakeMapLayer('runs-2', 'Runs');
+        failing.loadingSubject = 'runs';
+        failing.outcome = Promise.reject(new Error('offline'));
+        const deps = { ...setup(), layers: [runs, failing] };
+
+        await new RegionLoader(deps).load({ bbox });
+
+        expect(deps.status.events).toEqual([
+            'loading:terrain',
+            'done:terrain',
+            'loading:runs',
+            'loading:runs',
+            'error:Runs unavailable: offline',
+            'done:runs',
+            'done:runs',
+        ]);
+    });
+
     it('drops the layers when the terrain fails', async () => {
         const layer = new FakeMapLayer('runs');
         layer.outcome = Promise.reject(new Error('offline'));
@@ -300,7 +321,7 @@ describe('RegionLoader', () => {
         await new RegionLoader(deps).load({ bbox });
 
         expect(deps.renderer.layers).toEqual([]);
-        expect(deps.status.events).toEqual(['loading:terrain', 'error:Region too large']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'error:Region too large', 'done:terrain']);
     });
 
     it('drops the layers of a superseded selection', async () => {

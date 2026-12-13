@@ -13,6 +13,7 @@ describe('DomStatusView', () => {
         expect(element.textContent).toBe('Loading terrain…');
 
         view.showError('boom');
+        view.done('terrain');
         expect(element.textContent).toBe('boom');
         expect(element.classList.contains('error')).toBe(true);
 
@@ -20,7 +21,26 @@ describe('DomStatusView', () => {
         expect(element.textContent).toBe('Loading texture…');
         expect(element.classList.contains('error')).toBe(false);
 
-        view.hide();
+        view.done('texture');
+        expect(element.hidden).toBe(true);
+    });
+
+    it('keeps showing what still loads when several subjects load at once', () => {
+        const element = document.createElement('div');
+        const view = new DomStatusView(element);
+
+        view.showLoading('texture');
+        view.showLoading('runs');
+        expect(element.textContent).toBe('Loading runs…');
+
+        view.done('runs');
+        expect(element.textContent).toBe('Loading texture…');
+
+        view.showLoading('runs');
+        view.done('texture');
+        expect(element.textContent).toBe('Loading runs…');
+
+        view.done('runs');
         expect(element.hidden).toBe(true);
     });
 });

@@ -51,7 +51,7 @@ describe('OpenSkiAreaUseCase', () => {
         await expect(h.useCase.execute('osm-relation-6940815')).resolves.toBe(true);
 
         expect(h.requests).toEqual(['osm-relation-6940815']);
-        expect(h.status.events).toEqual(['loading:ski-area']);
+        expect(h.status.events).toEqual(['loading:ski-area', 'done:ski-area']);
         expect(h.view.shown).toEqual(['osm-relation-6940815']);
         expect(h.loader.loads).toEqual([{ request: { bbox: area.bbox, skiAreaId: 'osm-relation-6940815' }, current: true }]);
     });
@@ -63,7 +63,7 @@ describe('OpenSkiAreaUseCase', () => {
 
         await expect(h.useCase.execute('x')).resolves.toBe(false);
 
-        expect(h.status.events).toEqual(['loading:ski-area', 'error:Ski area "x" not found.']);
+        expect(h.status.events).toEqual(['loading:ski-area', 'error:Ski area "x" not found.', 'done:ski-area']);
         expect(h.view.shown).toEqual([]);
         expect(h.loader.loads).toEqual([]);
     });

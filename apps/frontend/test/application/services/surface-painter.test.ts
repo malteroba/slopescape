@@ -75,7 +75,7 @@ describe('SurfacePainter', () => {
         expect(deps.textures.requests).toEqual([{ bbox, style: 'aerial', maxSize: 2048 }]);
         expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: expect.any(Blob) }]);
         expect(deps.attributions.shown).toEqual([['terrain', 'aerial attribution']]);
-        expect(deps.status.events).toEqual(['loading:texture', 'hidden']);
+        expect(deps.status.events).toEqual(['loading:texture', 'done:texture']);
     });
 
     it.each(['topo', 'osm'] as const)('loads the %s map style from the backend', async (style) => {
@@ -136,7 +136,7 @@ describe('SurfacePainter', () => {
         expect(Math.max(deps.rasterizer.drawings[0]!.width, deps.rasterizer.drawings[0]!.height)).toBeLessThanOrEqual(2048);
         expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: deps.rasterizer.bitmaps[0] }]);
         expect(deps.attributions.shown).toEqual([['terrain', 'land cover data']]);
-        expect(deps.status.events).toEqual(['loading:texture', 'hidden']);
+        expect(deps.status.events).toEqual(['loading:texture', 'done:texture']);
     });
 
     it('draws the ground of a low-poly terrain facet by facet (ADR-0023)', async () => {
@@ -233,7 +233,7 @@ describe('SurfacePainter', () => {
         await deps.painter.paint();
 
         expect(deps.renderer.surfaces).toEqual([{ kind: 'vertex-colors', colors: deps.state.terrain!.model.colors }]);
-        expect(deps.status.events).toEqual(['loading:texture', 'error:Texture unavailable: overpass down']);
+        expect(deps.status.events).toEqual(['loading:texture', 'error:Texture unavailable: overpass down', 'done:texture']);
     });
 
     it('releases land-cover bitmaps of superseded requests', async () => {
@@ -256,7 +256,7 @@ describe('SurfacePainter', () => {
 
         expect(deps.renderer.surfaces).toEqual([{ kind: 'vertex-colors', colors: deps.state.terrain!.model.colors }]);
         expect(deps.attributions.shown).toEqual([['terrain']]);
-        expect(deps.status.events).toEqual(['loading:texture', 'error:Texture unavailable: upstream down']);
+        expect(deps.status.events).toEqual(['loading:texture', 'error:Texture unavailable: upstream down', 'done:texture']);
     });
 
     it('drops results of superseded requests', async () => {

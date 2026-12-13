@@ -203,6 +203,7 @@ export class FakeMapLayer implements MapLayer {
     readonly requests: RegionRequest[] = [];
     /** `undefined`: the layer has nothing for any region. */
     outcome: Promise<string> | undefined;
+    loadingSubject: LoadingSubject | undefined;
     readonly build: LayerBuild = { kind: 'trees', trees: [], style: DEFAULT_RENDERING_STYLE };
 
     constructor(
@@ -243,8 +244,8 @@ export class FakeStatusView implements StatusView {
         this.events.push(`error:${message}`);
     }
 
-    hide(): void {
-        this.events.push('hidden');
+    done(subject: LoadingSubject): void {
+        this.events.push(`done:${subject}`);
     }
 }
 

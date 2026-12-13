@@ -1,3 +1,4 @@
+import type { LoadingSubject } from '@/application/ports/status-view';
 import type { RegionData } from '@/application/services/region-data';
 import type { BBox } from '@/domain/geo';
 import type { LayerBuild } from '@/domain/layer-build';
@@ -24,6 +25,8 @@ export interface MapLayer {
     readonly id: string;
     /** Shown in error messages, e.g. "Buildings unavailable: …". */
     readonly title: string;
+    /** Shown in the status while the layer loads and builds; only for layers that take long (e.g. the runs). */
+    readonly loadingSubject?: LoadingSubject;
     /** Takes the layer's data from the region, or returns `undefined` if the layer has nothing for this kind of region. */
     load(data: RegionData): Promise<LoadedLayer> | undefined;
 }

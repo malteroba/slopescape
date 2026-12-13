@@ -27,6 +27,8 @@ export class OpenSkiAreaUseCase {
         } catch (error) {
             if (isCurrent()) status.showError(error instanceof Error ? error.message : String(error));
             return false;
+        } finally {
+            status.done('ski-area');
         }
         if (!isCurrent()) return false;
         skiAreaView.showSkiArea(area);

@@ -10,6 +10,7 @@ import { DEFAULT_RUN_CATEGORIES, type RunCategory, withRunCategories } from '@/d
 export class RunLayer implements MapLayer {
     readonly id = 'runs';
     readonly title = 'Runs';
+    readonly loadingSubject = 'runs';
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'pistes'> = DEFAULT_RENDERING_STYLE,

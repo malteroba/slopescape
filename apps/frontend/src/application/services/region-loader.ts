@@ -116,10 +116,11 @@ export class RegionLoader {
             const saved = this.deps.views?.load(bbox);
             renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialViewFor(model));
             attributions.showAttributions(state.attributions);
-            status.hide();
         } catch (error) {
             if (isCurrent()) status.showError(error instanceof Error ? error.message : String(error));
             return;
+        } finally {
+            status.done('terrain');
         }
         // the terrain is already visible with elevation colours while the texture and layers load
         await Promise.all([painter.paint(), ...layers.map((pending) => this.showLayer(pending, model, isCurrent))]);
@@ -141,9 +142,24 @@ export class RegionLoader {
 
     /**
      * Builds and shows a started layer while its selection is current and the layer has not been reloaded since it
-     * started (a later reload supersedes it).
+     * started (a later reload supersedes it); a layer with a loading subject shows it in the status meanwhile.
      */
-    private async showLayer({ layer, settled, reloads }: PendingLayer, model: TerrainModel, selection: SelectionTicket): Promise<void> {
+    private async showLayer(pending: PendingLayer, model: TerrainModel, selection: SelectionTicket): Promise<void> {
+        const { status } = this.deps;
+        const subject = pending.layer.loadingSubject;
+        if (subject) status.showLoading(subject);
+        try {
+            await this.buildAndShowLayer(pending, model, selection);
+        } finally {
+            if (subject) status.done(subject);
+        }
+    }
+
+    private async buildAndShowLayer(
+        { layer, settled, reloads }: PendingLayer,
+        model: TerrainModel,
+        selection: SelectionTicket
+    ): Promise<void> {
         const { renderer, status, attributions, state, geometry } = this.deps;
         const isCurrent: SelectionTicket = Object.assign(
             () => selection() && (this.reloads.get(layer.id) ?? 0) === reloads,
