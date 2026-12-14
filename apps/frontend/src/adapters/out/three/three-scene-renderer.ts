@@ -136,11 +136,19 @@ export class ThreeSceneRenderer implements SceneRenderer {
             this.pivotOnTerrain();
         });
         this.showPanCursor(this.renderer.domElement);
-        new GrabPanInput(this.renderer.domElement, {
-            start: (x, y, time) => this.startGrab(x, y, time),
-            move: (x, y, time) => this.moveGrab(x, y, time),
-            end: (time, released) => this.endGrab(time, released),
-        });
+        new GrabPanInput(
+            this.renderer.domElement,
+            {
+                start: (x, y, time) => this.startGrab(x, y, time),
+                move: (x, y, time) => this.moveGrab(x, y, time),
+                end: (time, released) => this.endGrab(time, released),
+            },
+            {
+                start: () => this.startTapRotate(),
+                move: (deltaX, deltaY) => this.tapRotate(deltaX, deltaY),
+                end: () => undefined,
+            }
+        );
 
         new ResizeObserver(() => this.resize()).observe(container);
         this.resize();
@@ -503,6 +511,20 @@ export class ThreeSceneRenderer implements SceneRenderer {
         if (hit && Math.hypot(hit.x - position.x, hit.y - position.y, hit.z - position.z) >= this.controls.minDistance) {
             target.set(hit.x, hit.y, hit.z);
         }
+    }
+
+    /** Double tap and drag (FR-CAM-001): rotating pivots around the terrain in the screen centre; a glide stops. */
+    private startTapRotate(): void {
+        this.glideVelocity = undefined;
+        this.pivotOnTerrain();
+    }
+
+    /** Same angles per pixel as the controls' own rotation (a drag over the canvas height turns a full circle). */
+    private tapRotate(deltaX: number, deltaY: number): void {
+        const height = Math.max(this.renderer.domElement.clientHeight, 1);
+        const radiansPerPx = ((2 * Math.PI) / height) * this.controls.rotateSpeed;
+        this.controls.rotateLeft(deltaX * radiansPerPx);
+        this.controls.rotateUp(deltaY * radiansPerPx);
     }
 
     /** Holds the terrain point under the pointer (FR-CAM-003); a running glide stops. */

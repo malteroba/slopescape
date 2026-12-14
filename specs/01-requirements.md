@@ -50,7 +50,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 
 | ID | Requirement | MS |
 |----|-------------|----|
-| FR-CAM-001 | The user MUST be able to rotate (orbit) the model with the mouse (right drag) or touch (two-finger drag). | M1 |
+| FR-CAM-001 | The user MUST be able to rotate (orbit) the model with the mouse (right drag) or touch (two-finger drag, or double tap and drag with one finger). | M1 |
 | FR-CAM-002 | The user MUST be able to zoom (mouse wheel / pinch). | M1 |
 | FR-CAM-003 | The user MUST be able to pan/move the camera target (left mouse / one-finger drag). | M1 |
 | FR-CAM-004 | The camera SHOULD be prevented from going below the terrain surface. | M1 |
