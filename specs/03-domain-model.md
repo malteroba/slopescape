@@ -139,7 +139,7 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 
 #### Feature info (FR-FEAT-008, [ADR-0028](adr/0028-feature-picking-in-screen-space.md))
 - `feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`) and
-  `FeatureInfo` (title, flag subtitle, panel category, colours, `facts` with a `FactIcon`). `buildLiftTargets`: one
+  `FeatureInfo` (title, flag subtitle, panel category, colours, `facts` as label and value). `buildLiftTargets`: one
   per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
 - `run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins
   up to 150 m, edges directed downhill, longest path in one pass from the highest node).

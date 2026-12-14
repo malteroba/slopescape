@@ -684,16 +684,7 @@ body.welcome #layers {
 }
 
 #feature-details dt {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
     color: var(--text-secondary);
-}
-
-#feature-details dt svg {
-    width: 1.15rem;
-    height: 1.15rem;
-    fill: currentColor;
 }
 
 #feature-details dd {

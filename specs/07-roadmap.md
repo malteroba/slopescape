@@ -180,7 +180,7 @@ maintainer.
   - Done (2026-12-14), step 1 for lifts and runs (FR-FEAT-008, ADR-0028): OpenSkiData lift and run details
     imported (import revision 5) and served; hover highlights the target (run groups, lift cables, pylons and
     stations) with a flag following the pointer; click/tap opens a details panel below the search (phones: centred
-    card) with facts and icons; run length and gradient along the longest descent. Tuned in the browser with the
+    card) with facts; run length and gradient along the longest descent. Tuned in the browser with the
     maintainer (Obertauern).
   - Next: step 2 huts and other points of interest (hover via their 3D building or an invisible marker); version 2
     of the panel as bottom sheet (phones) / side sheet (desktop); see Q10.

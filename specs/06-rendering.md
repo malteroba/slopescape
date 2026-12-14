@@ -433,7 +433,7 @@ follows the pointer along the line (`move`).
 
 **Details panel** (`DomFeatureDetailsView`): title, kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
 colour dots – one per colour, at most 3, ordered by height (the colour of the highest piece first), several
-overlapping diagonally – then the facts, each with an icon (`fact-icons.ts`, Material Icons, Apache 2.0) and label:
+overlapping diagonally – then the facts (label and value):
 
 | Lift | Run |
 |------|-----|
