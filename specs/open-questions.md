@@ -53,8 +53,6 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
   (e.g. also require the same name where both have one)?
 - Runs mapped only as an area (no centre line) cannot be selected.
 - Keep the selection in the URL?
-- Icons in front of the facts: the next PR introduces Font Awesome Free (`@fortawesome/free-solid-svg-icons`) for all
-  icons of the app, with an ADR (compared with Lucide, Tabler and Material Design Icons on 2026-12-14).
 
 ## Resolved
 

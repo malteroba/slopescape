@@ -1,5 +1,8 @@
+import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { FeatureDetailsView } from '@/application/ports/feature-details-view';
 import type { FeatureInfo } from '@/domain/feature-info';
+import { FACT_ICONS } from './fact-icons';
+import { createIcon } from './icons';
 
 /**
  * The details of the selected lift or run as a card: below the search field on wide screens, in the middle of the
@@ -42,14 +45,17 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         close.type = 'button';
         close.className = 'feature-close';
         close.setAttribute('aria-label', 'Close');
-        close.textContent = '×';
+        close.append(createIcon(doc, faXmark));
         close.addEventListener('click', () => this.onClose());
         header.append(swatch, heading, close);
 
         const facts = doc.createElement('dl');
         for (const fact of info.facts) {
+            // icon in front of the label
             const term = doc.createElement('dt');
-            term.textContent = fact.label;
+            const label = doc.createElement('span');
+            label.textContent = fact.label;
+            term.append(createIcon(doc, FACT_ICONS[fact.icon]), label);
             const value = doc.createElement('dd');
             value.textContent = fact.value;
             facts.append(term, value);

@@ -87,6 +87,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   search field stays top left but is larger, and the layer button is hidden. It hides once a ski area or `?bbox=`
   region shows.
 
+- Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
+  (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only
+  the icons used are bundled. Used for the search field (magnifier), the suggestions (pin, clock for recently viewed),
+  the close button and the facts of the details panel. Layer previews, logo and favicon are own SVG drawings.
 - Top left: search field (pill, magnifier; the suggestions are a separate rounded card below it),
   below it the excerpt hint. On phones the field spans the
   width. Focusing the field clears it for a new search; leaving it without choosing a ski area
@@ -433,7 +437,7 @@ follows the pointer along the line (`move`).
 
 **Details panel** (`DomFeatureDetailsView`): title, kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
 colour dots – one per colour, at most 3, ordered by height (the colour of the highest piece first), several
-overlapping diagonally – then the facts (label and value):
+overlapping diagonally – then the facts, each with an icon (`fact-icons.ts`) and label:
 
 | Lift | Run |
 |------|-----|

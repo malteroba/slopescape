@@ -1,3 +1,5 @@
+import { faClockRotateLeft, faLocationDot, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+import { createIcon } from '@/adapters/out/dom/icons';
 import type { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { type SkiArea, skiAreaLabel, skiAreaLocation } from '@/domain/ski-area';
@@ -57,7 +59,8 @@ export class DomSkiAreaSearchBox {
         this.message.className = 'search-message';
         this.message.setAttribute('role', 'status');
         this.message.hidden = true;
-        this.root.replaceChildren(this.input, this.list, this.message);
+        const doc = this.root.ownerDocument;
+        this.root.replaceChildren(createIcon(doc, faMagnifyingGlass, 'search-icon'), this.input, this.list, this.message);
 
         this.input.addEventListener('input', () => this.onInput());
         this.input.addEventListener('keydown', (event) => this.onKeyDown(event));
@@ -192,7 +195,8 @@ export class DomSkiAreaSearchBox {
                 const location = doc.createElement('span');
                 location.className = 'location';
                 location.textContent = skiAreaLocation(area);
-                option.append(name, location);
+                // recently viewed ski areas get a clock instead of the pin
+                option.append(createIcon(doc, heading !== undefined ? faClockRotateLeft : faLocationDot, 'option-icon'), name, location);
                 return option;
             })
         );

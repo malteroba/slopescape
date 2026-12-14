@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { faClockRotateLeft, faLocationDot } from '@fortawesome/free-solid-svg-icons';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import type { SkiArea } from '@/domain/ski-area';
 
@@ -65,6 +66,16 @@ const setup = (
     };
 };
 
+/** Names of the option icons, recognised by their path. */
+const iconsOf = (list: HTMLElement): string[] =>
+    Array.from(list.querySelectorAll('[role="option"] .option-icon path'), (path) =>
+        path.getAttribute('d') === faLocationDot.icon[4]
+            ? 'location-dot'
+            : path.getAttribute('d') === faClockRotateLeft.icon[4]
+              ? 'clock-rotate-left'
+              : '?'
+    );
+
 const optionTexts = (list: HTMLElement): string[] => Array.from(list.querySelectorAll('[role="option"]'), (o) => o.textContent ?? '');
 
 describe('DomSkiAreaSearchBox', () => {
@@ -78,6 +89,7 @@ describe('DomSkiAreaSearchBox', () => {
         expect(input.getAttribute('aria-controls')).toBe(list.id);
         expect(list.getAttribute('role')).toBe('listbox');
         expect(list.hidden).toBe(true);
+        expect(input.previousElementSibling!.getAttribute('class')).toBe('icon search-icon');
     });
 
     it('debounces the input and shows the suggestions', async () => {
@@ -91,6 +103,7 @@ describe('DomSkiAreaSearchBox', () => {
         expect(list.hidden).toBe(false);
         expect(input.getAttribute('aria-expanded')).toBe('true');
         expect(optionTexts(list)).toEqual(['DamülsVorarlberg, Austria', 'Damüls-MellauVorarlberg, Austria']);
+        expect(iconsOf(list)).toEqual(['location-dot', 'location-dot']);
     });
 
     it('does not search for less than two characters', async () => {
@@ -228,6 +241,7 @@ describe('DomSkiAreaSearchBox', () => {
             expect(list.classList.contains('recent')).toBe(true);
             expect(list.querySelector('.search-heading')!.textContent).toBe('Recently viewed');
             expect(optionTexts(list)).toEqual(['ObertauernVorarlberg, Austria', 'DamülsVorarlberg, Austria']);
+            expect(iconsOf(list)).toEqual(['clock-rotate-left', 'clock-rotate-left']);
         });
 
         it('lists them again while the search text is too short, and search results otherwise', async () => {

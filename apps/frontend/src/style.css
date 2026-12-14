@@ -183,11 +183,38 @@ body.welcome #layers {
     font: inherit;
     font-size: 0.95rem;
     color: var(--text);
-    /* magnifier */
-    background: var(--surface)
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2370757a'%3E%3Cpath d='M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E")
-        no-repeat 1rem center / 1.5rem;
+    background: var(--surface);
     box-shadow: var(--shadow);
+}
+
+/* icons (Font Awesome, ADR-0029): fixed width like `fa-fw`, coloured by the text colour */
+.icon {
+    width: 1.25em;
+    height: 1em;
+    flex: none;
+    fill: currentColor;
+}
+
+/* magnifier inside the field */
+#search .search-icon {
+    position: absolute;
+    top: 1.5rem;
+    left: 1rem;
+    z-index: 1;
+    font-size: 1.2rem;
+    color: var(--text-secondary);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+/* place pin, or a clock for recently viewed ski areas */
+#search .option-icon {
+    position: absolute;
+    top: 50%;
+    left: 1rem;
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    transform: translateY(-50%);
 }
 
 #search input::placeholder {
@@ -227,9 +254,7 @@ body.welcome #layers {
     min-height: 2.5rem;
     padding: 0.35rem 1rem 0.35rem 3rem;
     cursor: pointer;
-    /* place pin */
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2370757a'%3E%3Cpath d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E")
-        no-repeat 1rem center / 1.25rem;
+    position: relative;
 }
 
 #search li:hover,
@@ -237,15 +262,9 @@ body.welcome #layers {
     background-color: var(--hover);
 }
 
-/* recently viewed ski areas: a clock instead of the pin */
-#search ul.recent li[role='option'] {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2370757a'%3E%3Cpath d='M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z'/%3E%3C/svg%3E");
-}
-
 #search li.search-heading {
     min-height: 0;
     padding: 0.5rem 1rem 0.25rem;
-    background: none;
     font-size: 0.75rem;
     color: var(--text-secondary);
     cursor: default;
@@ -663,9 +682,10 @@ body.welcome #layers {
     border: none;
     border-radius: 50%;
     background: none;
+    display: grid;
+    place-items: center;
     font: inherit;
-    font-size: 1.4rem;
-    line-height: 1;
+    font-size: 1.1rem;
     color: var(--text-secondary);
     cursor: pointer;
 }
@@ -684,7 +704,14 @@ body.welcome #layers {
 }
 
 #feature-details dt {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     color: var(--text-secondary);
+}
+
+#feature-details dt .icon {
+    font-size: 1rem;
 }
 
 #feature-details dd {

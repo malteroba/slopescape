@@ -9,8 +9,26 @@ import { type SkiFeature, type SkiLift, type SkiRun, isAerialLift } from './ski-
 import { difficultyRank, runColor } from './ski-feature-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
+/** Symbol of a fact in the details panel; the renderer of the panel draws it. */
+export type FactIcon =
+    | 'number'
+    | 'length'
+    | 'vertical'
+    | 'elevation'
+    | 'time'
+    | 'speed'
+    | 'capacity'
+    | 'seats'
+    | 'heating'
+    | 'hood'
+    | 'detachable'
+    | 'gradient'
+    | 'grooming'
+    | 'floodlit';
+
 /** One line of the details panel, e.g. `Length` – `1.8 km`. */
 export interface FeatureFact {
+    icon: FactIcon;
     label: string;
     value: string;
 }
@@ -337,21 +355,25 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
     const duration = lift.durationS !== undefined ? formatDuration(lift.durationS) : undefined;
 
     const facts: FeatureFact[] = [];
-    const add = (label: string, value: string | undefined): void => {
-        if (value !== undefined) facts.push({ label, value });
+    const add = (icon: FactIcon, label: string, value: string | undefined): void => {
+        if (value !== undefined) facts.push({ icon, label, value });
     };
     // most asked first: what it is (number), how long the ride takes and how far it goes, then the comfort
-    add('Number', lift.ref !== undefined && lift.name !== undefined ? lift.ref : undefined);
-    add('Ride time', duration);
-    add('Length', lengthM > 0 ? formatLength(lengthM) : undefined);
-    add('Vertical rise', topM !== undefined && bottomM !== undefined ? `${Math.round(topM - bottomM)} m` : undefined);
-    add('Stations', topM !== undefined && bottomM !== undefined ? `${Math.round(bottomM)} m → ${Math.round(topM)} m` : undefined);
-    add('Capacity', lift.capacity !== undefined ? `${formatNumber(lift.capacity)} persons/h` : undefined);
-    add(CHAIR_TYPES.has(lift.liftType ?? '') ? 'Seats per chair' : 'Persons per cabin', seats);
-    add('Speed', lift.durationS && lengthM > 0 ? `${(lengthM / lift.durationS).toFixed(1)} m/s` : undefined);
-    add('Heated seats', onlyYes(lift.heating));
-    add('Weather hood', onlyYes(lift.bubble));
-    add('Detachable', onlyYes(lift.detachable));
+    add('number', 'Number', lift.ref !== undefined && lift.name !== undefined ? lift.ref : undefined);
+    add('time', 'Ride time', duration);
+    add('length', 'Length', lengthM > 0 ? formatLength(lengthM) : undefined);
+    add('vertical', 'Vertical rise', topM !== undefined && bottomM !== undefined ? `${Math.round(topM - bottomM)} m` : undefined);
+    add(
+        'elevation',
+        'Stations',
+        topM !== undefined && bottomM !== undefined ? `${Math.round(bottomM)} m → ${Math.round(topM)} m` : undefined
+    );
+    add('capacity', 'Capacity', lift.capacity !== undefined ? `${formatNumber(lift.capacity)} persons/h` : undefined);
+    add('seats', CHAIR_TYPES.has(lift.liftType ?? '') ? 'Seats per chair' : 'Persons per cabin', seats);
+    add('speed', 'Speed', lift.durationS && lengthM > 0 ? `${(lengthM / lift.durationS).toFixed(1)} m/s` : undefined);
+    add('heating', 'Heated seats', onlyYes(lift.heating));
+    add('hood', 'Weather hood', onlyYes(lift.bubble));
+    add('detachable', 'Detachable', onlyYes(lift.detachable));
 
     return {
         kind: 'lift',
@@ -418,19 +440,19 @@ function runInfo(
     const lit = runs.some((run) => run.lit === true) ? true : runs.some((run) => run.lit === false) ? false : undefined;
 
     const facts: FeatureFact[] = [];
-    const add = (label: string, value: string | undefined): void => {
-        if (value !== undefined) facts.push({ label, value });
+    const add = (icon: FactIcon, label: string, value: string | undefined): void => {
+        if (value !== undefined) facts.push({ icon, label, value });
     };
-    add('Number', ref !== undefined && name !== undefined ? ref : undefined);
+    add('number', 'Number', ref !== undefined && name !== undefined ? ref : undefined);
     if (profile) {
         // how long and how steep first, then where
-        add('Length', formatLength(profile.lengthM));
-        add('Gradient', `Ø ${Math.round(profile.meanGradient * 100)} % · max ${Math.round(profile.maxGradient * 100)} %`);
-        add('Vertical drop', `${Math.round(profile.topM - profile.bottomM)} m`);
-        add('Elevation', `${Math.round(profile.topM)} m → ${Math.round(profile.bottomM)} m`);
+        add('length', 'Length', formatLength(profile.lengthM));
+        add('gradient', 'Gradient', `Ø ${Math.round(profile.meanGradient * 100)} % · max ${Math.round(profile.maxGradient * 100)} %`);
+        add('vertical', 'Vertical drop', `${Math.round(profile.topM - profile.bottomM)} m`);
+        add('elevation', 'Elevation', `${Math.round(profile.topM)} m → ${Math.round(profile.bottomM)} m`);
     }
-    add('Grooming', grooming !== undefined ? (GROOMING_NAMES[grooming] ?? capitalise(grooming)) : undefined);
-    add('Floodlit', onlyYes(lit));
+    add('grooming', 'Grooming', grooming !== undefined ? (GROOMING_NAMES[grooming] ?? capitalise(grooming)) : undefined);
+    add('floodlit', 'Floodlit', onlyYes(lit));
 
     const lengthText = profile ? formatLength(profile.lengthM) : undefined;
     return {

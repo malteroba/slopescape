@@ -10,8 +10,8 @@ const run: FeatureInfo = {
     category: 'Run · Easy / Intermediate',
     colors: [0xd22d2d, 0x2d6ed2],
     facts: [
-        { label: 'Number', value: '10c' },
-        { label: 'Length', value: '1.8 km' },
+        { icon: 'number', label: 'Number', value: '10c' },
+        { icon: 'length', label: 'Length', value: '1.8 km' },
     ],
 };
 
@@ -27,7 +27,7 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect(setup().element.hidden).toBe(true);
     });
 
-    it('shows title, category, one dot per colour and the facts', () => {
+    it('shows title, category, one dot per colour and the facts with icons', () => {
         const { element, view } = setup();
 
         view.show(run);
@@ -41,6 +41,8 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
             '1',
         ]);
         expect([...element.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Number', 'Length']);
+        expect(element.querySelectorAll('dt svg.icon path')).toHaveLength(2);
+        expect(element.querySelector('.feature-close svg.icon')).not.toBeNull();
         expect([...element.querySelectorAll('dd')].map((value) => value.textContent)).toEqual(['10c', '1.8 km']);
     });
 
