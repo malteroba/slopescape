@@ -2,9 +2,12 @@ import { DomLabelCategoryToggles } from '@/adapters/in/ui/dom-label-category-tog
 import { DomRunCategoryToggles } from '@/adapters/in/ui/dom-run-category-toggles';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
+import { lockPagePanning } from '@/adapters/in/ui/page-panning-lock';
+import { trackVisualViewportHeight } from '@/adapters/in/ui/visual-viewport-height';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cover-rasterizer';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
+import { DomBottomSheet } from '@/adapters/out/dom/dom-bottom-sheet';
 import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
@@ -191,22 +194,35 @@ layerPanel.addSection(
     ).element
 );
 
-/** Phones and narrow windows: cards in the middle of the screen, the ski-area card opened by a button (same as `style.css`). */
+/** Phones and narrow windows: the cards go into a bottom sheet (same query as in `style.css`). */
+trackVisualViewportHeight(window, document.documentElement);
+lockPagePanning(document);
 const compactLayout = window.matchMedia('(max-width: 768px), (pointer: coarse)');
 const searchBox = new DomSkiAreaSearchBox(
     byId('search'),
     new SearchSkiAreasUseCase(catalog),
     (area) => void urlSelector.selectSkiArea(area),
-    { recent: new ListRecentSkiAreasUseCase(recentSkiAreas), nameInField: () => compactLayout.matches }
+    // the ski-area card (wide screens) or the peek of the bottom sheet (phones) names the shown ski area
+    { recent: new ListRecentSkiAreasUseCase(recentSkiAreas), nameInField: () => false }
 );
 const skiAreaView = new DomSkiAreaView({
     searchBox,
     card: byId('ski-area-info'),
-    infoButton: byId<HTMLButtonElement>('ski-area-info-button'),
     page: document,
     colors: style.runs.colors,
-    compact: () => compactLayout.matches,
 });
+const bottomSheet = new DomBottomSheet(
+    {
+        sheet: byId('sheet'),
+        home: byId('cards'),
+        skiAreaCard: byId('ski-area-info'),
+        detailsCard: byId('feature-details'),
+        root: document.documentElement,
+    },
+    () => selectFeature.execute(undefined)
+);
+bottomSheet.setActive(compactLayout.matches);
+compactLayout.addEventListener('change', (event) => bottomSheet.setActive(event.matches));
 const welcome = new DomWelcomeView(byId('welcome'), (area) => void urlSelector.selectSkiArea(area));
 const urlSelector = new UrlRegionSelector(
     {

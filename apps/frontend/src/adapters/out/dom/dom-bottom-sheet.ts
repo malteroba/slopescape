@@ -1,0 +1,214 @@
+/** Speed in px/ms above which releasing a drag follows its direction instead of snapping to the nearest state. */
+const FLICK_SPEED = 0.4;
+/** Pointer movement in px below which a press counts as a tap. */
+const TAP_SLOP = 6;
+/** Space in px below the card header in the peek state. */
+const PEEK_PADDING = 12;
+/** Pulling beyond the open state moves the sheet only by this share of the pointer. */
+const OVERPULL = 0.25;
+
+type SheetState = 'peek' | 'open';
+
+export interface DomBottomSheetElements {
+    /** The sheet: a grabber (`.sheet-grabber`) and a body (`.sheet-body`) taking the cards. */
+    sheet: HTMLElement;
+    /** Where the cards live on wide screens. */
+    home: HTMLElement;
+    /** The ski-area card (FR-SEARCH-013), shown in the sheet while no lift or run is selected. */
+    skiAreaCard: HTMLElement;
+    /** The details of the selected lift or run (FR-FEAT-008); takes the sheet while shown. */
+    detailsCard: HTMLElement;
+    /** Gets `--sheet-peek`, the height the sheet covers in the peek state, to keep layers and attribution above it. */
+    root: HTMLElement;
+}
+
+/**
+ * The bottom sheet of phones: shows one card at a time (the details of a selected lift or run, else the ski area),
+ * in two states: peek (only the card header) and open (the whole card, at most 70 % of the screen, scrolling inside).
+ * The grabber and the card header follow the finger; releasing snaps to the nearer state or, when flicked, in the
+ * flick's direction. A tap on them toggles the state; a tap outside folds the open ski-area card back to peek. Pulling the details down below the peek state closes them
+ * (`onDismiss`), as does their ×. Selecting a lift or run opens the sheet, closing it returns to the ski area in peek.
+ * The cards are moved into the sheet while it is active and back `home` otherwise.
+ */
+export class DomBottomSheet {
+    private readonly body: HTMLElement;
+    private state: SheetState = 'peek';
+    private active = false;
+    private shown: HTMLElement | undefined;
+    private drag:
+        | {
+              id: number;
+              fromPeek: boolean;
+              startY: number;
+              startOffset: number;
+              offset: number;
+              lastY: number;
+              lastT: number;
+              speed: number;
+          }
+        | undefined;
+    private readonly observer: MutationObserver;
+
+    constructor(
+        private readonly elements: DomBottomSheetElements,
+        private readonly onDismiss: () => void
+    ) {
+        const { sheet, detailsCard, skiAreaCard } = elements;
+        this.body = sheet.querySelector<HTMLElement>('.sheet-body')!;
+        sheet.hidden = true;
+        sheet.addEventListener('pointerdown', (event) => this.onPointerDown(event));
+        sheet.addEventListener('pointermove', (event) => this.onPointerMove(event));
+        sheet.addEventListener('pointerup', (event) => this.onPointerUp(event));
+        sheet.addEventListener('pointercancel', (event) => this.onPointerUp(event, true));
+        this.observer = new MutationObserver((records) => this.onCardsChanged(records));
+        for (const card of [skiAreaCard, detailsCard]) {
+            this.observer.observe(card, { attributes: true, attributeFilter: ['hidden'], childList: true });
+        }
+        sheet.ownerDocument.defaultView?.addEventListener('resize', () => this.layout(false));
+        // a tap outside the open ski-area card folds it back to peek (the details close via the map's selection)
+        let outside: { id: number; x: number; y: number } | undefined;
+        sheet.ownerDocument.addEventListener(
+            'pointerdown',
+            (event) => {
+                outside = sheet.contains(event.target as Node) ? undefined : { id: event.pointerId, x: event.clientX, y: event.clientY };
+            },
+            true
+        );
+        sheet.ownerDocument.addEventListener(
+            'pointerup',
+            (event) => {
+                const start = outside;
+                outside = undefined;
+                if (!start || start.id !== event.pointerId) return;
+                if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= TAP_SLOP) return;
+                if (this.state === 'open' && this.shown === this.elements.skiAreaCard) {
+                    this.state = 'peek';
+                    this.layout(true);
+                }
+            },
+            true
+        );
+    }
+
+    /** Moves the cards into the sheet (`true`, phones) or back home (wide screens). */
+    setActive(active: boolean): void {
+        if (active === this.active) return;
+        this.active = active;
+        const { sheet, home, skiAreaCard, detailsCard } = this.elements;
+        (active ? this.body : home).append(skiAreaCard, detailsCard);
+        this.state = detailsCard.hidden ? 'peek' : 'open';
+        this.shown = undefined;
+        if (!active) {
+            sheet.hidden = true;
+            this.elements.root.style.removeProperty('--sheet-peek');
+        }
+        this.update(false);
+    }
+
+    private onCardsChanged(records: MutationRecord[]): void {
+        if (!this.active) return;
+        const { detailsCard } = this.elements;
+        const detailsChanged = records.some((record) => record.target === detailsCard);
+        // a newly selected lift or run opens the sheet; closing it returns to the ski area in peek
+        if (detailsChanged) this.state = detailsCard.hidden ? 'peek' : 'open';
+        this.update(true);
+    }
+
+    /** Shows the card to show, or hides the sheet without one. */
+    private update(animate: boolean): void {
+        if (!this.active) return;
+        const { sheet, skiAreaCard, detailsCard } = this.elements;
+        const card = !detailsCard.hidden ? detailsCard : !skiAreaCard.hidden ? skiAreaCard : undefined;
+        if (card !== this.shown) {
+            if (card === skiAreaCard && this.shown === undefined) this.state = 'peek';
+            this.shown = card;
+            this.body.scrollTop = 0;
+        }
+        sheet.hidden = card === undefined;
+        if (!card) {
+            this.elements.root.style.setProperty('--sheet-peek', '0px');
+            return;
+        }
+        this.layout(animate && this.drag === undefined);
+    }
+
+    /** Height of the sheet that stays visible in the peek state: grabber and card header. */
+    private peekHeight(): number {
+        const header = this.shown?.querySelector('header');
+        if (!header) return 0;
+        return header.getBoundingClientRect().bottom - this.elements.sheet.getBoundingClientRect().top + PEEK_PADDING;
+    }
+
+    /** Offset of the sheet below its open position in the peek state. */
+    private peekOffset(): number {
+        return Math.max(0, this.elements.sheet.offsetHeight - this.peekHeight());
+    }
+
+    private layout(animate: boolean): void {
+        if (!this.active || this.elements.sheet.hidden) return;
+        this.elements.root.style.setProperty('--sheet-peek', `${Math.round(this.peekHeight())}px`);
+        this.elements.sheet.setAttribute('data-state', this.state);
+        this.moveTo(this.state === 'open' ? 0 : this.peekOffset(), animate);
+    }
+
+    private moveTo(offset: number, animate: boolean): void {
+        const { sheet } = this.elements;
+        sheet.classList.toggle('sheet-animate', animate);
+        sheet.style.transform = `translateY(${offset}px)`;
+    }
+
+    /** The grabber and the card header drag the sheet; the body scrolls natively, its buttons stay buttons. */
+    private onPointerDown(event: PointerEvent): void {
+        const target = event.target as Element;
+        if (this.drag || target.closest('button, a') || !target.closest('.sheet-grabber, header')) return;
+        const offset = this.state === 'open' ? 0 : this.peekOffset();
+        this.drag = {
+            id: event.pointerId,
+            fromPeek: this.state === 'peek',
+            startY: event.clientY,
+            startOffset: offset,
+            offset,
+            lastY: event.clientY,
+            lastT: event.timeStamp,
+            speed: 0,
+        };
+        this.elements.sheet.setPointerCapture?.(event.pointerId);
+        this.moveTo(offset, false);
+    }
+
+    private onPointerMove(event: PointerEvent): void {
+        const drag = this.drag;
+        if (!drag || event.pointerId !== drag.id) return;
+        const dt = event.timeStamp - drag.lastT;
+        // smoothed speed of the last moves, positive downwards
+        if (dt > 0) drag.speed = 0.6 * ((event.clientY - drag.lastY) / dt) + 0.4 * drag.speed;
+        drag.lastY = event.clientY;
+        drag.lastT = event.timeStamp;
+        const offset = drag.startOffset + event.clientY - drag.startY;
+        drag.offset = offset < 0 ? offset * OVERPULL : offset;
+        this.moveTo(drag.offset, false);
+    }
+
+    private onPointerUp(event: PointerEvent, cancelled = false): void {
+        const drag = this.drag;
+        if (!drag || event.pointerId !== drag.id) return;
+        this.drag = undefined;
+        const peek = this.peekOffset();
+        const moved = Math.abs(event.clientY - drag.startY);
+        const dismissible = this.shown === this.elements.detailsCard;
+        if (cancelled) {
+            // keep the state
+        } else if (moved < TAP_SLOP) {
+            this.state = this.state === 'open' ? 'peek' : 'open';
+        } else if (Math.abs(drag.speed) > FLICK_SPEED) {
+            if (drag.speed < 0) this.state = 'open';
+            else if (dismissible && drag.fromPeek) return this.onDismiss();
+            else this.state = 'peek';
+        } else if (dismissible && drag.offset > peek + this.peekHeight() / 2) {
+            return this.onDismiss();
+        } else {
+            this.state = drag.offset < peek / 2 ? 'open' : 'peek';
+        }
+        this.layout(true);
+    }
+}

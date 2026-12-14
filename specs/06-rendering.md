@@ -91,18 +91,41 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only
   the icons used are bundled. Used for the search field (magnifier), the suggestions (pin, clock for recently viewed),
   the close button and the facts of the details panel. Layer previews, logo and favicon are own SVG drawings.
-- Top left: search field (pill, magnifier; the suggestions are a separate rounded card below it),
-  below it the ski-area card. Wide screens leave the field empty while a ski area is shown (the card names it);
-  on phones the field shows the ski area and spans the width next to a round info button. Focusing the field clears it for a new search; leaving it without choosing a ski area
-  shows the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is
-  long enough to search, the suggestions list up to 5 recently viewed ski areas, without the shown one (FR-SEARCH-011), under a
+- Top left: search field (pill, magnifier; the suggestions are a separate rounded card below it), below it the
+  ski-area card. The field stays empty while a ski area is shown (the card or the bottom sheet names it); on phones
+  it spans the width. Focusing the field clears it for a new search; leaving it without choosing a ski area shows
+  the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is long enough to
+  search, the suggestions list up to 5 recently viewed ski areas, without the shown one (FR-SEARCH-011), under a
   "Recently viewed" caption, with a clock instead of the pin.
+- On-screen keyboard: the page never scrolls (`overflow: hidden`, `overscroll-behavior: none` on `html`/`body`); the
+  keyboard only shrinks the visual viewport (no `interactive-widget=resizes-content`: resizing the layout resized the
+  3D view, which jumped). `trackVisualViewportHeight` publishes `--visual-height`, which caps the suggestions above
+  the keyboard (they scroll inside, `overscroll-behavior: contain`). `lockPagePanning` cancels touch moves that no
+  element can scroll (and pinch zoom of the page), so the browser neither pans the visual viewport nor hides its
+  address bar (Firefox on Android). The bottom sheet uses `dvh` against the iOS browser bars. Both helpers live in
+  `adapters/in/ui/` and are called from `main.ts`.
+- While the search field has the focus, the cards (desktop) or the bottom sheet and the layers button (phones) fade
+  out, so the suggestions do not overlap them; the attribution stays (on phones back at the bottom edge).
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`): name, location,
   excerpt hint, run lengths by difficulty (dot in the run colour), their sum (runs without difficulty are left out, Q11),
-  elevation range and vertical; × closes it until the next ski area. On phones it starts closed, the info button
-  (`#ski-area-info-button`) opens it as a centred card; an open details panel takes its place.
+  elevation range and vertical; × closes it until the next ski area.
 - Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
-  `#feature-details`, FR-FEAT-008, see Feature Info); on phones a card in the middle of the screen.
+  `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which scrolls when they do not
+  fit the window. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
+  runs, huts; Q10).
+- Phones (FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
+  bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
+  card header (for the ski area with a summary `71.1 km runs · 669 m vertical`, `.card-summary`); open: the whole
+  card, at most 70 % of the screen, its body scrolling (`overscroll-behavior: contain`). Grabber and header are
+  the drag handles (`touch-action: none`, pointer capture): the sheet follows the finger without transition
+  (`transform` only), resists pulling above open (×0.25), and on release snaps to the nearer state, or follows a
+  flick (> 0.4 px/ms) in its direction (0.32 s ease-out, shortened with `prefers-reduced-motion`); a tap (< 6 px)
+  toggles; a tap outside the sheet (not a drag of the map) folds the open ski-area card back to peek. A selected
+  lift or run opens the sheet; its ×, Escape, a flick down from peek or pulling it below the peek closes it and
+  returns to the ski area in peek. The ski-area card has no × in the sheet. The sheet publishes its peek height as
+  `--sheet-peek`; `#bottom` (layers, attribution) sits above it, so the attribution is only covered while the sheet
+  is open. The attribution's background reaches down to the screen edge behind the sheet (`#attribution::after`),
+  so the rounded corners of the sheet show no gaps.
 - Top right: with `?stats`, the render stats (on phones below the search field).
 - Bottom left: layer button (square, preview of the current texture mode, label
   "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;

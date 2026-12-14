@@ -14,6 +14,9 @@ html,
 body {
     margin: 0;
     height: 100%;
+    /* the app never scrolls as a page; lists and sheets scroll inside */
+    overflow: hidden;
+    overscroll-behavior: none;
     font-family: Roboto, system-ui, sans-serif;
     font-size: 16px;
     color: var(--text);
@@ -236,7 +239,9 @@ body.welcome #layers {
 }
 
 #search ul {
-    max-height: 60vh;
+    /* above the on-screen keyboard (visual viewport), below the search field */
+    max-height: min(60vh, calc(var(--visual-height, 100dvh) - 5.5rem));
+    overscroll-behavior: contain;
     padding: 0.5rem 0;
     overflow-y: auto;
     list-style: none;
@@ -518,7 +523,19 @@ body.welcome #layers {
     }
 
     #attribution {
+        position: relative;
         max-width: none;
+    }
+
+    /* its background reaches down to the screen edge behind the sheet, so the rounded corners show no gaps */
+    #attribution::after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        height: var(--sheet-peek, 0px);
+        background: inherit;
     }
 
     /* the panel opens above the button, the tiles three per row */
@@ -730,49 +747,151 @@ body.welcome #layers {
     color: var(--text-secondary);
 }
 
-/* opens the ski-area card on phones */
-#ski-area-info-button {
+/* wide screens: the cards scroll below the search field when they do not fit the window */
+#cards {
+    max-height: calc(100vh - 3.5rem - 7rem);
+    margin: 0 -0.75rem;
+    padding: 0 0.75rem 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* the details of a lift or run take the place of the ski-area card in the bottom sheet */
+.sheet-body:has(#feature-details:not([hidden])) #ski-area-info {
     display: none;
 }
 
-/* phones: cards in the middle of the screen (a bottom sheet is planned for version 2) */
+/* phones: one card at a time in a bottom sheet (DomBottomSheet), peek = grabber and card header */
+#sheet {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    max-height: 70vh;
+    /* the visible height, not the one behind the browser bars (iOS) */
+    max-height: 70dvh;
+    border-radius: 1rem 1rem 0 0;
+    background: var(--surface);
+    box-shadow: 0 -2px 12px rgb(0 0 0 / 18%);
+    transform: translateY(100%);
+    will-change: transform;
+}
+
+#sheet[hidden] {
+    display: none;
+}
+
+/* fills the gap below the sheet while it is pulled above its open state */
+#sheet::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 100vh;
+    background: var(--surface);
+}
+
+#sheet.sheet-animate {
+    transition:
+        transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1),
+        opacity 0.15s ease,
+        visibility 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #sheet.sheet-animate {
+        transition-duration: 0.01s;
+    }
+}
+
+/* drag handles: the browser must not scroll or zoom while the finger moves the sheet */
+.sheet-grabber,
+#sheet header {
+    touch-action: none;
+    user-select: none;
+}
+
+.sheet-grabber {
+    flex: none;
+    height: 1.25rem;
+    cursor: grab;
+}
+
+.sheet-grabber::before {
+    content: '';
+    display: block;
+    width: 2.5rem;
+    height: 0.3rem;
+    margin: 0.5rem auto 0;
+    border-radius: 0.15rem;
+    background: #c4c8cc;
+}
+
+.sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+#sheet .card {
+    margin: 0;
+    padding-top: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* the ski-area card stays in the sheet; it shrinks to its peek instead of closing */
+#sheet #ski-area-info .card-close {
+    display: none;
+}
+
+.card-summary {
+    display: none;
+    margin-top: 0.15rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+#sheet .card-summary {
+    display: block;
+}
+
+/* while searching, the suggestions get the screen: no cards, no sheet (phones also no layers button, below) */
+body:has(#search:focus-within) #cards,
+body:has(#search:focus-within) #sheet {
+    visibility: hidden;
+    opacity: 0;
+}
+
+#cards,
+#sheet,
+#layers {
+    transition:
+        opacity 0.15s ease,
+        visibility 0.15s;
+}
+
 @media (max-width: 768px), (pointer: coarse) {
-    #top-left {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        column-gap: 0.5rem;
-        align-items: start;
+    body:has(#search:focus-within) #layers {
+        visibility: hidden;
+        opacity: 0;
     }
 
-    #ski-area-info-button:not([hidden]) {
-        display: grid;
-        place-items: center;
-        width: 3rem;
-        height: 3rem;
-        border: none;
-        border-radius: 50%;
-        font-size: 1.2rem;
-        color: var(--text-secondary);
-        background: var(--surface);
-        box-shadow: var(--shadow);
-        cursor: pointer;
+    /* without the sheet, the attribution goes back to the bottom edge */
+    body:has(#search:focus-within) #bottom {
+        bottom: 0;
     }
 
-    .card {
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        z-index: 2;
-        box-sizing: border-box;
-        width: min(22rem, calc(100vw - 2 * var(--gap)));
-        max-height: 70vh;
-        margin: 0;
-        overflow-y: auto;
-        transform: translate(-50%, -50%);
-    }
-
-    /* the details of a lift or run take the place of the ski-area card while open */
-    #top-left:has(#feature-details:not([hidden])) #ski-area-info {
-        display: none;
+    /* layers and attribution stay above the peek of the sheet */
+    #bottom {
+        bottom: var(--sheet-peek, 0px);
+        transition: bottom 0.2s ease;
     }
 }

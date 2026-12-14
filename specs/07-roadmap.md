@@ -186,9 +186,12 @@ maintainer.
     maintainer (Obertauern).
   - Done (2026-12-14), ski-area card (FR-SEARCH-013): name, excerpt hint, run lengths by difficulty, total and
     elevations from OpenSkiData's statistics (import revision 6), missing figures computed from the loaded lifts
-    and runs; on phones behind an info button beside the search field.
-  - Next: step 2 huts and other points of interest (hover via their 3D building or an invisible marker); version 2
-    of the panel as bottom sheet (phones) / side sheet (desktop); see Q10.
+    and runs.
+  - Done (2026-12-14), bottom sheet on phones (FR-SEARCH-014, ADR-0030): one sheet for the ski-area card and the details
+    panel, peek and open, dragged and flicked by touch; desktop keeps the floating cards (side sheet only with
+    longer content).
+  - Next: step 2 huts and other points of interest (hover via their 3D building or an invisible marker); a
+    side sheet on desktop once there is longer content; see Q10.
 - Layer toggles: each map layer individually switchable.
   - Done (2026-12-13): run categories (FR-FEAT-013) as checkboxes in the layer panel, kept in `?runs=`,
     freeride (difficulty `freeride`/`extreme`) as its own category, off by default.

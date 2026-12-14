@@ -22,27 +22,23 @@ const STATISTICS: SkiAreaStatistics = {
     maxElevationM: 2296.9,
 };
 
-function setup(compact = false): {
+function setup(): {
     view: DomSkiAreaView;
     card: HTMLElement;
-    button: HTMLButtonElement;
     shown: (string | undefined)[];
     page: { title: string };
 } {
     const card = document.createElement('section');
-    const button = document.createElement('button');
-    document.body.replaceChildren(button, card);
+    document.body.replaceChildren(card);
     const shown: (string | undefined)[] = [];
     const page = { title: APP_TITLE };
     const view = new DomSkiAreaView({
         searchBox: { showSkiArea: (shownArea) => void shown.push(shownArea?.id) },
         card,
-        infoButton: button,
         page,
         colors: DEFAULT_RENDERING_STYLE.runs.colors,
-        compact: () => compact,
     });
-    return { view, card, button, shown, page };
+    return { view, card, shown, page };
 }
 
 const rows = (card: HTMLElement): string[] =>
@@ -110,20 +106,16 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         expect(card.hidden).toBe(false);
     });
 
-    it('starts closed on phones and opens with the info button', () => {
-        const { view, card, button } = setup(true);
+    it('sums up the figures in one line for the peek of the bottom sheet', () => {
+        const { view, card } = setup();
 
         view.showSkiArea(area({ statistics: STATISTICS }));
-        expect(card.hidden).toBe(true);
-        expect(button.hidden).toBe(false);
 
-        button.click();
-        expect(card.hidden).toBe(false);
-        expect(button.getAttribute('aria-expanded')).toBe('true');
+        expect(card.querySelector('header .card-summary')!.textContent).toBe('67.0 km runs · 669 m vertical');
     });
 
-    it('hides card and button and resets the tab title without ski area (FR-SEARCH-010)', () => {
-        const { view, card, button, page } = setup();
+    it('hides the card and resets the tab title without ski area (FR-SEARCH-010)', () => {
+        const { view, card, page } = setup();
         view.showSkiArea(area({ statistics: STATISTICS }));
         expect(page.title).toBe('Obertauern – SlopeScape');
 
@@ -131,7 +123,6 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
 
         expect(card.hidden).toBe(true);
         expect(card.children).toHaveLength(0);
-        expect(button.hidden).toBe(true);
         expect(page.title).toBe(APP_TITLE);
     });
 });
