@@ -63,6 +63,25 @@ describe('HtmlLabelView', () => {
         expect(flags.get('Too far')!.style.visibility).toBe('hidden');
     });
 
+    it('keeps the full size for flags of hovered or selected features (FR-FEAT-008)', () => {
+        const { flags } = setup([{ ...label('Lift', -10_000), kind: 'feature' }]);
+
+        expect(flags.get('Lift')!.style.transform).toBe('translate(400px, 300px) scale(1.000)');
+    });
+
+    it('moves the foot of a shown flag', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        view.show('hover', [label('Lift', -1000)]);
+
+        view.move('hover', 'Lift', { x: 200, y: 0, z: -1000 });
+        view.update(camera(), 800, 600);
+
+        const flag = container.querySelector<HTMLElement>('.flag')!;
+        expect(flag.style.transform).not.toBe('translate(400px, 300px) scale(1.000)');
+        expect(flag.style.visibility).toBe('visible');
+    });
+
     it('replaces the flags of a layer when it is shown again', () => {
         const container = document.createElement('div');
         const view = new HtmlLabelView(container, style);

@@ -2,7 +2,7 @@ import type { AvalancheBarrier } from './avalanche-barrier';
 import { buildAvalancheBarrierWalls } from './avalanche-barrier-walls';
 import { buildBoulders } from './boulders';
 import type { Building } from './building';
-import { buildBuildingBlocks } from './building-blocks';
+import { buildBuildingBlocks, buildLiftStationOutlines } from './building-blocks';
 import type { Cliff } from './cliff';
 import { buildCliffFaces } from './cliff-faces';
 import { buildLiftTargets, buildRunTargets } from './feature-info';
@@ -90,6 +90,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const blocks = buildBuildingBlocks(build.buildings, model, buildings, lifts.cableHeight);
             return layerGeometry({
                 smallObjects: tileSolid(blocks, smallObjects.tileSize, { distancePerMetre: smallObjects.buildingDistancePerMetre }),
+                liftStations: buildLiftStationOutlines(build.buildings, model, buildings, lifts.cableHeight),
             });
         }
         case 'forest':

@@ -156,8 +156,8 @@
     "areaOpacity": 0.2,
     "outlineOpacity": 0.4,
     "outlineWidth": 2,
-    "centerLineOpacity": 0.5,
-    "centerLineWidth": 1,
+    "centerLineOpacity": 0.3,
+    "centerLineWidth": 5,
     "tunnelDashM": 8,
     "estimatedWidth": 20,
     "offset": 1,
@@ -179,7 +179,7 @@
         "sled": "#8b5a2b",
         "snow_park": "#ff3fa4"
       },
-      "unknown": "#1f6fd1"
+      "unknown": "#fafafa"
     }
   },
   "smallObjects": {

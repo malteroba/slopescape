@@ -25,10 +25,11 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
+import type { LiftStationOutline } from '@/domain/building-blocks';
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
 import { depthRange } from '@/domain/depth-range';
 import type { DrapedSurface } from '@/domain/draped-surface';
-import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info';
+import { type FeatureInfo, type FeatureTarget, stationEdgesOf } from '@/domain/feature-info';
 import type { FeatureLayer } from '@/domain/feature-layers';
 import { type Pick, type ScreenPoint, pickTarget } from '@/domain/feature-picking';
 import type { Vec3 } from '@/domain/geo';
@@ -76,6 +77,8 @@ const HIGHLIGHT_HALO_PX = 9;
 const HIGHLIGHT_CORE_PX = 4;
 /** Drawn after all layers. */
 const HIGHLIGHT_RENDER_ORDER = 10_000;
+/** Depth bias of the highlight towards the camera (stronger than the run surfaces' -1). */
+const HIGHLIGHT_POLYGON_OFFSET = -4;
 
 type LayerObject = Mesh<BufferGeometry, MeshLambertMaterial> | LineSegments2;
 
@@ -113,6 +116,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private viewMoved = false;
     /** Lifts and runs the pointer can hover and select, by layer (FR-FEAT-008). */
     private readonly targets = new Map<string, FeatureTarget[]>();
+    /** Lift station outlines by layer, highlighted with their lift. */
+    private readonly liftStations = new Map<string, LiftStationOutline[]>();
     private hover: { pick: Pick; highlight: LineSegments2[] } | undefined;
     private selection: { pick: Pick; highlight: LineSegments2[] } | undefined;
     /** Last pointer position over the canvas while no button is pressed; picked once per frame. */
@@ -322,6 +327,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.layers.set(id, objects);
         if (objects.length > 0) this.scene.add(...objects);
         this.targets.set(id, geometry.targets);
+        this.liftStations.set(id, geometry.liftStations);
         this.labelView.show(id, labels);
         this.render();
     }
@@ -484,28 +490,48 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
     private addHighlight(target: FeatureTarget, opacity: number): LineSegments2[] {
         const positions: number[] = [];
-        for (const line of target.lines) {
+        // the core shows every piece in its own colour (a run may change difficulty on its way)
+        const colors: number[] = [];
+        // a lift together with its station buildings
+        const stations = stationEdgesOf(target, [...this.targets.values()].flat(), [...this.liftStations.values()].flat());
+        const lines = [...target.lines, ...stations];
+        const lineColors = [...target.lineColors, ...stations.map(() => target.lineColors[0]!)];
+        lines.forEach((line, l) => {
+            const rgb = hexToRgb(lineColors[l]!);
             for (let i = 1; i < line.length; i++) {
                 const a = line[i - 1]!;
                 const b = line[i]!;
                 positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+                colors.push(...rgb, ...rgb);
             }
-        }
-        const [r, g, b] = hexToRgb(target.info.color);
-        const lines = [
-            { width: HIGHLIGHT_HALO_PX, color: new Color(1, 1, 1) },
-            { width: HIGHLIGHT_CORE_PX, color: new Color().setRGB(r, g, b, SRGBColorSpace) },
-        ].map(({ width, color }, i) => {
+        });
+        const coreColors = toLinear(Float32Array.from(colors), new Color());
+        const highlight = [
+            { width: HIGHLIGHT_HALO_PX, colors: undefined },
+            { width: HIGHLIGHT_CORE_PX, colors: coreColors },
+        ].map(({ width, colors: vertexColors }, i) => {
             const geometry = new LineSegmentsGeometry();
             geometry.setPositions(positions);
-            const material = new LineMaterial({ linewidth: width, color, transparent: true, opacity, depthWrite: false });
+            if (vertexColors) geometry.setColors(vertexColors);
+            const material = new LineMaterial({
+                linewidth: width,
+                color: 0xffffff,
+                vertexColors: vertexColors !== undefined,
+                transparent: true,
+                opacity,
+                depthWrite: false,
+                // pulled towards the camera like the run surfaces, so the terrain does not cut holes into it from afar
+                polygonOffset: true,
+                polygonOffsetFactor: HIGHLIGHT_POLYGON_OFFSET,
+                polygonOffsetUnits: HIGHLIGHT_POLYGON_OFFSET,
+            });
             material.resolution.set(this.container.clientWidth, this.container.clientHeight);
             const line = new LineSegments2(geometry, material);
             line.renderOrder = HIGHLIGHT_RENDER_ORDER + i;
             return line;
         });
-        this.scene.add(...lines);
-        return lines;
+        this.scene.add(...highlight);
+        return highlight;
     }
 
     private removeHighlight(lines: readonly LineSegments2[]): void {
@@ -522,13 +548,17 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const ground = intersectTerrain(this.terrainModel, ray.origin, ray.direction);
         const camera = this.camera.position;
         const projected = new Vector3();
+        // pixels per metre at distance 1 (perspective camera, vertical field of view)
+        const pxPerMAtOne = rect.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
         const toScreen = (p: Vec3): ScreenPoint | undefined => {
             projected.set(p.x, p.y, p.z).project(this.camera);
             if (projected.z > 1 || projected.z < -1) return undefined;
+            const depth = Math.hypot(p.x - camera.x, p.y - camera.y, p.z - camera.z);
             return {
                 x: rect.left + ((projected.x + 1) / 2) * rect.width,
                 y: rect.top + ((1 - projected.y) / 2) * rect.height,
-                depth: Math.hypot(p.x - camera.x, p.y - camera.y, p.z - camera.z),
+                depth,
+                pxPerM: pxPerMAtOne / Math.max(depth, 1),
             };
         };
         return pickTarget(
@@ -538,7 +568,6 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 x: clientX,
                 y: clientY,
                 ...(ground && {
-                    ground,
                     groundDepth: Math.hypot(ground.x - camera.x, ground.y - camera.y, ground.z - camera.z),
                 }),
             },
@@ -636,6 +665,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private disposeLayer(id: string): void {
         const old = this.targets.get(id) ?? [];
         this.targets.delete(id);
+        this.liftStations.delete(id);
         if (this.hover && old.includes(this.hover.pick.target)) this.setHover(undefined);
         if (this.selection && old.includes(this.selection.pick.target)) {
             this.setSelection(undefined);

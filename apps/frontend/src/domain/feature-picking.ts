@@ -1,5 +1,4 @@
 import type { FeatureTarget } from './feature-info';
-import type { Point2 } from './feature-layers';
 import type { Vec3 } from './geo';
 
 /** A point of the local frame on the screen (CSS pixels) with its distance from the camera. */
@@ -7,13 +6,14 @@ export interface ScreenPoint {
     x: number;
     y: number;
     depth: number;
+    /** Screen pixels per metre at this point (across the view direction). */
+    pxPerM: number;
 }
 
-/** The ray under the pointer: its screen position and, if it hits the terrain, the ground point and its distance. */
+/** The ray under the pointer: its screen position and, if it hits the terrain, the distance of the ground point. */
 export interface PickRay {
     x: number;
     y: number;
-    ground?: Vec3;
     groundDepth?: number;
 }
 
@@ -28,8 +28,8 @@ const DEPTH_TOLERANCE_FACTOR = 1.03;
 const DEPTH_TOLERANCE_M = 30;
 
 /**
- * The target under the pointer (FR-FEAT-008): the nearest line on the screen within `tolerancePx` that is not hidden
- * behind the terrain under the pointer, lifts before runs; else a run area containing the ground point.
+ * The target under the pointer (FR-FEAT-008): the nearest pick line on the screen within `tolerancePx` (plus the
+ * target's band) that is not hidden behind the terrain under the pointer, lifts before runs.
  * `toScreen` returns undefined for points behind the camera.
  */
 export function pickTarget(
@@ -43,7 +43,7 @@ export function pickTarget(
         let best: (Pick & { distance: number }) | undefined;
         for (const target of targets) {
             if (target.info.kind !== kind) continue;
-            for (const line of target.lines) {
+            for (const line of target.pickLines) {
                 let previous = toScreen(line[0]!);
                 for (let i = 1; i < line.length; i++) {
                     const current = toScreen(line[i]!);
@@ -53,7 +53,9 @@ export function pickTarget(
                         const sy = previous.y + t * (current.y - previous.y);
                         const distance = Math.hypot(ray.x - sx, ray.y - sy);
                         const depth = previous.depth + t * (current.depth - previous.depth);
-                        if (distance <= tolerancePx && depth <= maxDepth && (!best || distance < best.distance)) {
+                        // a band around the line: e.g. the space between the cables of an aerial lift
+                        const halfWidthPx = target.pickHalfWidthM * (previous.pxPerM + t * (current.pxPerM - previous.pxPerM));
+                        if (distance <= tolerancePx + halfWidthPx && depth <= maxDepth && (!best || distance < best.distance)) {
                             const a = line[i - 1]!;
                             const b = line[i]!;
                             const point = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) };
@@ -66,10 +68,7 @@ export function pickTarget(
         }
         if (best) return { target: best.target, point: best.point };
     }
-    const ground = ray.ground;
-    if (!ground) return undefined;
-    const area = targets.find((target) => target.areas.some((ring) => containsPoint(ring, ground)));
-    return area ? { target: area, point: ground } : undefined;
+    return undefined;
 }
 
 function segmentParameter(p: { x: number; y: number }, a: ScreenPoint, b: ScreenPoint): number {
@@ -77,15 +76,4 @@ function segmentParameter(p: { x: number; y: number }, a: ScreenPoint, b: Screen
     const dy = b.y - a.y;
     const lengthSq = dx * dx + dy * dy;
     return lengthSq > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq)) : 0;
-}
-
-/** Even-odd rule on the x/z plane. */
-export function containsPoint(ring: readonly Point2[], p: { x: number; z: number }): boolean {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const a = ring[i]!;
-        const b = ring[j]!;
-        if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
-    }
-    return inside;
 }

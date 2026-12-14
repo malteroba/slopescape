@@ -89,6 +89,7 @@ describe('ImportSkiDataUseCase', () => {
                 [11.91, 47.31],
             ]),
         ];
+        source.liftList[0] = { ...source.liftList[0]!, details: { capacity: 2400, durationS: 270 } };
         source.runList = [
             {
                 ...run('a', [
@@ -96,6 +97,7 @@ describe('ImportSkiDataUseCase', () => {
                     [9.87, 47.27],
                 ]),
                 tunnel: true,
+                details: { grooming: 'classic' },
             },
         ];
 
@@ -103,10 +105,16 @@ describe('ImportSkiDataUseCase', () => {
 
         const stored = features.stored.get('osm-relation-1')!;
         expect(stored.lifts).toHaveLength(1);
-        expect(stored.lifts[0]).toMatchObject({ liftType: 'chair_lift' });
+        expect(stored.lifts[0]).toMatchObject({ liftType: 'chair_lift', details: { capacity: 2400, durationS: 270 } });
         expect([...stored.lifts[0]!.lines[0]!]).toEqual([9_870_000, 47_270_000, 9_890_000, 47_290_000]);
         expect(stored.runs).toHaveLength(1);
-        expect(stored.runs[0]).toMatchObject({ uses: ['downhill'], difficulty: 'easy', tunnel: true, isArea: false });
+        expect(stored.runs[0]).toMatchObject({
+            uses: ['downhill'],
+            difficulty: 'easy',
+            tunnel: true,
+            details: { grooming: 'classic' },
+            isArea: false,
+        });
     });
 
     it('also stores lifts and runs of other or no ski areas that touch the region', async () => {

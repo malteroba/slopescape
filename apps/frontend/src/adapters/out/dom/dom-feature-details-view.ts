@@ -1,5 +1,6 @@
 import type { FeatureDetailsView } from '@/application/ports/feature-details-view';
-import type { FeatureInfo } from '@/domain/feature-info';
+import type { FactIcon, FeatureInfo } from '@/domain/feature-info';
+import { FACT_ICON_PATHS } from './fact-icons';
 
 /**
  * The details of the selected lift or run as a card: below the search field on wide screens, in the middle of the
@@ -19,9 +20,17 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
     show(info: FeatureInfo): void {
         const doc = this.element.ownerDocument;
         const header = doc.createElement('header');
+        // one dot per colour, e.g. a run that turns from blue to red
         const swatch = doc.createElement('span');
-        swatch.className = `feature-swatch feature-swatch-${info.kind}`;
-        swatch.style.background = `#${info.color.toString(16).padStart(6, '0')}`;
+        swatch.className = info.colors.length > 1 ? 'feature-swatches several' : 'feature-swatches';
+        swatch.style.setProperty('--n', String(info.colors.length));
+        info.colors.forEach((color, i) => {
+            const dot = doc.createElement('span');
+            dot.className = `feature-swatch feature-swatch-${info.kind}`;
+            dot.style.setProperty('--i', String(i));
+            dot.style.background = `#${color.toString(16).padStart(6, '0')}`;
+            swatch.appendChild(dot);
+        });
         const heading = doc.createElement('div');
         heading.className = 'feature-heading';
         const title = doc.createElement('h2');
@@ -40,8 +49,11 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
 
         const facts = doc.createElement('dl');
         for (const fact of info.facts) {
+            // icon in front of the label
             const term = doc.createElement('dt');
-            term.textContent = fact.label;
+            const label = doc.createElement('span');
+            label.textContent = fact.label;
+            term.append(factIcon(doc, fact.icon), label);
             const value = doc.createElement('dd');
             value.textContent = fact.value;
             facts.append(term, value);
@@ -54,4 +66,16 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         this.element.hidden = true;
         this.element.replaceChildren();
     }
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function factIcon(doc: Document, icon: FactIcon): SVGSVGElement {
+    const svg = doc.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = doc.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', FACT_ICON_PATHS[icon]);
+    svg.appendChild(path);
+    return svg;
 }

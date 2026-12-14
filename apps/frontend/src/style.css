@@ -606,12 +606,32 @@ body.welcome #layers {
     gap: 0.75rem;
 }
 
-.feature-swatch {
+/* one dot per colour; several overlap diagonally, each further down and to the right, in about the space of one */
+.feature-swatches {
+    --size: 0.875rem;
+    --step: 0rem;
+    display: grid;
     flex: none;
-    width: 0.875rem;
-    height: 0.875rem;
     margin-top: 0.35rem;
+    padding: 0 calc(var(--step) * (var(--n) - 1)) calc(var(--step) * (var(--n) - 1)) 0;
+}
+
+.feature-swatches.several {
+    --size: 0.7rem;
+    --step: 0.3rem;
+    margin-top: 0.2rem;
+}
+
+.feature-swatch {
+    grid-area: 1 / 1;
+    width: var(--size);
+    height: var(--size);
     border-radius: 50%;
+    transform: translate(calc(var(--step) * var(--i)), calc(var(--step) * var(--i)));
+}
+
+.feature-swatches.several .feature-swatch {
+    box-shadow: 0 0 0 0.1rem var(--surface);
 }
 
 .feature-swatch-lift {
@@ -657,13 +677,23 @@ body.welcome #layers {
 #feature-details dl {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0.3rem 1rem;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
     margin: 0.75rem 0 0;
     font-size: 0.9rem;
 }
 
 #feature-details dt {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     color: var(--text-secondary);
+}
+
+#feature-details dt svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: currentColor;
 }
 
 #feature-details dd {

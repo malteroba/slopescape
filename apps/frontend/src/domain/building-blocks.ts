@@ -1,5 +1,6 @@
 import type { Building } from './building';
 import type { Point2 } from './feature-layers';
+import type { Vec3 } from './geo';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
 import { type BuildingStyle, DEFAULT_RENDERING_STYLE } from './rendering-style';
@@ -25,11 +26,66 @@ export function buildBuildingBlocks(
     style: BuildingStyle = DEFAULT_RENDERING_STYLE.buildings,
     cableHeight: number = DEFAULT_RENDERING_STYLE.lifts.cableHeight
 ): SolidMesh {
-    const projection = new LocalProjection(model.origin);
     const builder = new SolidBuilder();
-    for (const building of buildings) {
+    for (const block of blocks(buildings, model, style, cableHeight)) {
+        builder.startObject();
+        builder.addPrism(block.footprint, block.low - FOUNDATION_M, block.top, style.colors[block.building.category]);
+    }
+    return builder.build();
+}
+
+/** Outline of a lift station block, to highlight it with its lift (FR-FEAT-008). */
+export interface LiftStationOutline {
+    /** Centre of the footprint. */
+    center: Point2;
+    /** Open ring of the walls (x/z). */
+    footprint: Point2[];
+    /** Edges of the block (roof ring and corners down to the ground), slightly outside its faces. */
+    edges: Vec3[][];
+}
+
+/** The outline sits this far outside the block, so it does not flicker on its faces. */
+const OUTLINE_MARGIN_M = 0.5;
+
+/** Outlines of the lift station blocks of `buildBuildingBlocks`. */
+export function buildLiftStationOutlines(
+    buildings: readonly Building[],
+    model: TerrainModel,
+    style: BuildingStyle = DEFAULT_RENDERING_STYLE.buildings,
+    cableHeight: number = DEFAULT_RENDERING_STYLE.lifts.cableHeight
+): LiftStationOutline[] {
+    const stations = buildings.filter((building) => building.category === 'lift-station');
+    return blocks(stations, model, style, cableHeight).map(({ footprint, top }) => {
+        const center = {
+            x: footprint.reduce((sum, p) => sum + p.x, 0) / footprint.length,
+            z: footprint.reduce((sum, p) => sum + p.z, 0) / footprint.length,
+        };
+        const outside = footprint.map((p) => {
+            const length = Math.hypot(p.x - center.x, p.z - center.z) || 1;
+            return { x: p.x + ((p.x - center.x) / length) * OUTLINE_MARGIN_M, z: p.z + ((p.z - center.z) / length) * OUTLINE_MARGIN_M };
+        });
+        const roof = [...outside, outside[0]!].map((p) => ({ x: p.x, y: top + OUTLINE_MARGIN_M, z: p.z }));
+        const corners = outside.map((p) => [
+            { x: p.x, y: terrainHeightAt(model, p.x, p.z), z: p.z },
+            { x: p.x, y: top + OUTLINE_MARGIN_M, z: p.z },
+        ]);
+        return { center, footprint, edges: [roof, ...corners] };
+    });
+}
+
+interface Block {
+    building: Building;
+    footprint: Point2[];
+    /** Lowest ground point under the footprint. */
+    low: number;
+    top: number;
+}
+
+function blocks(buildings: readonly Building[], model: TerrainModel, style: BuildingStyle, cableHeight: number): Block[] {
+    const projection = new LocalProjection(model.origin);
+    return buildings.flatMap((building) => {
         const footprint = buildingFootprint(building, projection, style);
-        if (footprint.length < 3 || !footprint.every((p) => inside(p, model))) continue;
+        if (footprint.length < 3 || !footprint.every((p) => inside(p, model))) return [];
         const ground = footprint.map((p) => terrainHeightAt(model, p.x, p.z));
         const low = Math.min(...ground);
         const high = Math.max(...ground);
@@ -37,10 +93,8 @@ export function buildBuildingBlocks(
         const clearance = isLiftStation ? Math.max(cableHeight, MIN_CLEARANCE_M) : MIN_CLEARANCE_M;
         const height = Math.max(heightOf(building, style), high + clearance - low);
         const top = low + (isLiftStation ? height * LIFT_STATION_HEIGHT_FACTOR : height);
-        builder.startObject();
-        builder.addPrism(footprint, low - FOUNDATION_M, top, style.colors[building.category]);
-    }
-    return builder.build();
+        return [{ building, footprint, low, top }];
+    });
 }
 
 function heightOf(building: Building, style: BuildingStyle): number {

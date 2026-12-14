@@ -41,6 +41,26 @@ describe('buildLayerGeometry', () => {
         expect(geometries[3]!.solids[0]!.positions).toHaveLength(0);
     });
 
+    it('adds the hover targets to the lift and run layers and the station outlines to the buildings (FR-FEAT-008)', () => {
+        const lifts = buildLayerGeometry({ kind: 'lifts', features: [{ kind: 'lift', liftType: 'gondola', lines: [line] }], style }, model);
+        const runs = buildLayerGeometry(
+            { kind: 'runs', features: [{ kind: 'run', uses: ['downhill'], isArea: false, lines: [line] }], style },
+            model
+        );
+        const buildings = buildLayerGeometry(
+            {
+                kind: 'buildings',
+                buildings: [{ id: 'node/1', category: 'lift-station', shape: { type: 'point', position: line[0]! } }],
+                style,
+            },
+            model
+        );
+
+        expect(lifts.targets.map((target) => target.info.kind)).toEqual(['lift']);
+        expect(runs.targets.map((target) => target.info.kind)).toEqual(['run']);
+        expect(buildings.liftStations).toHaveLength(1);
+    });
+
     it('survives structured cloning, like a message to a worker', () => {
         const build: LayerBuild = { kind: 'avalanche-barriers', barriers: [{ id: 'way/2', line }], style };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLifts, clipToBounds, densify } from '@/domain/feature-layers';
+import { buildLifts, cableLines, clipToBounds, densify, pylonLines } from '@/domain/feature-layers';
 import type { GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
@@ -172,5 +172,36 @@ describe('buildLifts', () => {
         const { lines, pylons } = buildLifts([far], model);
         expect(lines.positions).toHaveLength(0);
         expect(pylons.positions).toHaveLength(0);
+    });
+});
+
+describe('cableLines and pylonLines (FR-FEAT-008)', () => {
+    // west to east with a bend, inside the terrain
+    const path = [
+        { x: -1000, z: 0 },
+        { x: 0, z: 0 },
+        { x: 1000, z: 500 },
+    ];
+    const tops = [1500, 1600, 1700];
+
+    it('gives the two cables of the drawn lift, half the spacing to either side', () => {
+        const [left, right] = cableLines(path, tops, 4, model);
+
+        expect(left![0]).toEqual({ x: -1000, y: 1500, z: -2 });
+        expect(right![0]).toEqual({ x: -1000, y: 1500, z: 2 });
+        expect(left!.map((p) => p.y)).toEqual(tops);
+    });
+
+    it('outlines every pylon between the stations by its mast and crossbar', () => {
+        const [mast, crossbar, ...rest] = pylonLines(path, tops, 4, model);
+
+        expect(rest).toEqual([]);
+        expect(mast).toEqual([
+            { x: 0, y: terrainHeightAt(model, 0, 0), z: 0 },
+            { x: 0, y: 1600, z: 0 },
+        ]);
+        // across the bisector of both spans, a little wider than the cables
+        expect(crossbar!.every((p) => p.y === 1600)).toBe(true);
+        expect(Math.hypot(crossbar![1]!.x - crossbar![0]!.x, crossbar![1]!.z - crossbar![0]!.z)).toBeGreaterThan(4);
     });
 });

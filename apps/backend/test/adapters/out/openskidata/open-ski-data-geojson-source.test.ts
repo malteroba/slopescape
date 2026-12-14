@@ -20,10 +20,17 @@ const skiAreaLine = (id: string, extra: object = {}): string =>
         geometry: { type: 'Point', coordinates: [9.88, 47.28] },
     });
 
-const liftLine = (skiAreaId: string): string =>
+const liftLine = (skiAreaId: string, extra: object = {}): string =>
     JSON.stringify({
         type: 'Feature',
-        properties: { status: 'operating', name: 'Uga', ref: null, liftType: 'chair_lift', skiAreas: [{ properties: { id: skiAreaId } }] },
+        properties: {
+            status: 'operating',
+            name: 'Uga',
+            ref: null,
+            liftType: 'chair_lift',
+            skiAreas: [{ properties: { id: skiAreaId } }],
+            ...extra,
+        },
         geometry: {
             type: 'LineString',
             coordinates: [
@@ -146,6 +153,34 @@ describe('OpenSkiDataGeoJsonSource', () => {
         expect(polygons!.lines[0]).toHaveLength(4);
         expect(point!.lines).toEqual([]);
     });
+    it('keeps the mapped details of lifts and runs (FR-FEAT-008)', async () => {
+        const line = {
+            type: 'LineString',
+            coordinates: [
+                [9.87, 47.27],
+                [9.88, 47.28],
+            ],
+        };
+        const { fetchFn } = fakeUpstream({
+            lifts: featureCollection([
+                liftLine('a', { capacity: 2400, occupancy: 6, duration: 270, heating: false, bubble: null, detachable: true }),
+                liftLine('a', { capacity: null, occupancy: null, duration: null }),
+            ]),
+            runs: featureCollection([runLine(line, { grooming: 'classic', lit: true }), runLine(line, { grooming: null, lit: null })]),
+        });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
+        const build = await source.latestBuild();
+
+        const lifts = await collect(source.lifts(build));
+        const runs = await collect(source.runs(build));
+
+        expect(lifts.map((lift) => lift.details)).toEqual([
+            { capacity: 2400, occupancy: 6, durationS: 270, heating: false, detachable: true },
+            undefined,
+        ]);
+        expect(runs.map((run) => run.details)).toEqual([{ grooming: 'classic', lit: true }, undefined]);
+    });
+
     it('keeps the tunnel flag of runs only when true', async () => {
         const line = {
             type: 'LineString',

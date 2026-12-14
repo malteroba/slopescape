@@ -97,19 +97,8 @@ function addCable(
         spacing,
     });
     const last = points.length - 1;
-    const directions = points.map((p, i) =>
-        i === 0 ? bisector(p, p, points[1]!) : i === last ? bisector(points[i - 1]!, p, p) : bisector(points[i - 1]!, p, points[i + 1]!)
-    );
-    // one cable per direction of travel, half the spacing to either side of the line
-    for (const side of [-0.5, 0.5]) {
-        const offset = side * style.cableSpacing;
-        const cable = points.map((p, i) => ({
-            x: p.x - directions[i]!.z * offset,
-            y: tops[i]!,
-            z: p.z + directions[i]!.x * offset,
-        }));
-        for (const piece of clipPolyline(cable, model.bounds, lerp3)) lines.addPolyline(piece, style.color);
-    }
+    const directions = cableDirections(points);
+    for (const piece of cableLines(points, tops, style.cableSpacing, model)) lines.addPolyline(piece, style.color);
 
     const { min, max } = model.bounds;
     for (let i = 1; i < last; i++) {
@@ -121,6 +110,53 @@ function addCable(
         pylons.addBox(p, along, width, width, groundY(p) - PYLON_FOUNDATION_M, top, style.color);
         pylons.addBox(p, along, width, style.cableSpacing * CROSSBAR_OVERHANG, top - width, top, style.color);
     }
+}
+
+/**
+ * Outlines of the pylons of an aerial lift (as built by `buildLifts`): the mast from the ground to the cables and the
+ * crossbar under them, as lines in the local frame; pylons outside the terrain are left out.
+ */
+export function pylonLines(points: readonly Point2[], tops: readonly number[], spacing: number, model: TerrainModel): Vec3[][] {
+    const directions = cableDirections(points);
+    const { min, max } = model.bounds;
+    const lines: Vec3[][] = [];
+    for (let i = 1; i < points.length - 1; i++) {
+        const p = points[i]!;
+        if (p.x < min.x || p.x > max.x || p.z < min.z || p.z > max.z) continue;
+        const top = tops[i]!;
+        const half = (spacing * CROSSBAR_OVERHANG) / 2;
+        const across = { x: -directions[i]!.z, z: directions[i]!.x };
+        lines.push([
+            { x: p.x, y: terrainHeightAt(model, p.x, p.z), z: p.z },
+            { x: p.x, y: top, z: p.z },
+        ]);
+        lines.push([
+            { x: p.x - across.x * half, y: top, z: p.z - across.z * half },
+            { x: p.x + across.x * half, y: top, z: p.z + across.z * half },
+        ]);
+    }
+    return lines;
+}
+
+/** Direction of an aerial lift at every node: halfway between the spans before and after it. */
+function cableDirections(points: readonly Point2[]): Point2[] {
+    const last = points.length - 1;
+    return points.map((p, i) =>
+        i === 0 ? bisector(p, p, points[1]!) : i === last ? bisector(points[i - 1]!, p, p) : bisector(points[i - 1]!, p, points[i + 1]!)
+    );
+}
+
+/**
+ * The two cables of an aerial lift, one per direction of travel, half `spacing` to either side of the line at the
+ * heights `tops` (see `cableProfile`); clipped to the terrain.
+ */
+export function cableLines(points: readonly Point2[], tops: readonly number[], spacing: number, model: TerrainModel): Vec3[][] {
+    const directions = cableDirections(points);
+    return [-0.5, 0.5].flatMap((side) => {
+        const offset = side * spacing;
+        const cable = points.map((p, i) => ({ x: p.x - directions[i]!.z * offset, y: tops[i]!, z: p.z + directions[i]!.x * offset }));
+        return clipPolyline(cable, model.bounds, lerp3);
+    });
 }
 
 /** Unit vector halfway between the directions of the spans before and after `p`. */

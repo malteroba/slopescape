@@ -60,7 +60,8 @@ Longitude first (`lon, lat`), matching GeoJSON order.
   ignored); last resort: geometry point ± 2 km. The lift extent alone is the **core**.
 
 #### Map features (M4+)
-- `Lift`: `osmId`, `name?`, `aerialwayType` (`chair_lift`, `gondola`, `drag_lift`, `t-bar`, `cable_car`, `platter`, `magic_carpet`, …), `path: GeoPoint[]`, `capacity?`, `occupancy?`
+- `Lift`: `osmId`, `name?`, `aerialwayType` (`chair_lift`, `gondola`, `drag_lift`, `t-bar`, `cable_car`, `platter`, `magic_carpet`, …), `path: GeoPoint[]`, `details?: LiftDetails` (`capacity` persons/h, `occupancy` per chair or cabin, `durationS`, `heating`, `bubble`, `detachable`; each only when mapped, FR-FEAT-008)
+- `Run` details: `details?: RunDetails` (`grooming` = OSM `piste:grooming`, `lit`)
 - `Piste`: `osmId`, `name?`, `difficulty` (`novice|easy|intermediate|advanced|expert|freeride|unknown`), `pisteType` (`downhill|nordic|…`), `path: GeoPoint[]`
 - `PointOfInterest`: `osmId`, `name?`, `kind` (`hut|restaurant|alpine_hut|shelter|parking|…`), `location: GeoPoint`
 - `ForestArea`: `osmId`, `outer: GeoPoint[]`, `holes: GeoPoint[][]`, `leafType?`
@@ -135,6 +136,16 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
   (see 06-rendering, Pistes).
 - `run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
+
+#### Feature info (FR-FEAT-008, [ADR-0028](adr/0028-feature-picking-in-screen-space.md))
+- `feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`) and
+  `FeatureInfo` (title, flag subtitle, panel category, colours, `facts` with a `FactIcon`). `buildLiftTargets`: one
+  per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
+- `run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins
+  up to 150 m, edges directed downhill, longest path in one pass from the highest node).
+- `feature-picking.ts`: `pickTarget` – the target under the pointer in screen space.
+- `building-blocks.ts`: `buildLiftStationOutlines` – roof ring and corner edges of the station blocks.
+- `feature-layers.ts`: `cableLines`, `pylonLines` – the cables and pylons as drawn, shared by drawing and highlight.
 
 #### `HypsometricPalette`
 - Ordered colour stops by elevation (e.g. valley green → rock grey → snow white).
