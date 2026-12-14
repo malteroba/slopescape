@@ -1,6 +1,7 @@
 import type { GeoPoint } from '@/domain/bounding-box';
 import type { GeoExtent } from '@/domain/geo-extent';
 import type { SourceReference } from '@/domain/ski-area-id';
+import type { LiftDetails, RunDetails } from '@/domain/ski-feature';
 
 /** One upstream data build; `version` changes with every daily build. */
 export interface SkiDataBuild {
@@ -51,6 +52,7 @@ export interface UpstreamSkiFeature {
 export interface UpstreamLift extends UpstreamSkiFeature {
     /** E.g. `chair_lift`, `gondola`, `t-bar`. */
     readonly liftType?: string;
+    readonly details?: LiftDetails;
 }
 
 export interface UpstreamRun extends UpstreamSkiFeature {
@@ -60,6 +62,7 @@ export interface UpstreamRun extends UpstreamSkiFeature {
     readonly difficulty?: string;
     /** The run passes through a tunnel (OpenSkiData `tunnel`); set only when true. */
     readonly tunnel?: true;
+    readonly details?: RunDetails;
 }
 
 /** Source of ski areas, lifts and runs (OpenSkiData, ADR-0008). Iterables stream; each is read once per import. */

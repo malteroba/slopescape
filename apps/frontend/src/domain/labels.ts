@@ -7,7 +7,7 @@ import { type TerrainModel, terrainHeightAt } from './terrain-model';
 /** A flag standing on the terrain at `position`, with a panel showing `title` and `subtitle`. */
 export interface Label {
     id: string;
-    kind: 'peak' | 'place';
+    kind: 'peak' | 'place' | 'feature';
     /** Foot of the flag on the terrain, in the local frame. */
     position: Vec3;
     title: string;

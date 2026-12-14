@@ -28,11 +28,15 @@ import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
 import { depthRange } from '@/domain/depth-range';
 import type { DrapedSurface } from '@/domain/draped-surface';
+import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info';
 import type { FeatureLayer } from '@/domain/feature-layers';
+import { type Pick, type ScreenPoint, pickTarget } from '@/domain/feature-picking';
 import type { Vec3 } from '@/domain/geo';
 import { type GroundShift, type PanSample, glide, grabPanShift, isGlideOver, releaseVelocity } from '@/domain/grab-pan';
+import type { Label } from '@/domain/labels';
 import type { LayerGeometry, SolidMesh, SolidTile } from '@/domain/layer-geometry';
 import { DEFAULT_RENDERING_STYLE, type LabelStyle } from '@/domain/rendering-style';
+import { hexToRgb } from '@/domain/ski-feature-style';
 import { isTileInRange } from '@/domain/small-objects';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
@@ -63,6 +67,15 @@ const MAX_FRAME_SECONDS = 0.1;
 const STATS_INTERVAL_MS = 500;
 /** Stencil values are 8 bit; 0 is the cleared buffer. */
 const MAX_STENCIL_REF = 255;
+
+/** How close the pointer must come to a lift or run line, in CSS pixels; fingers are less precise. */
+const PICK_TOLERANCE_MOUSE_PX = 8;
+const PICK_TOLERANCE_TOUCH_PX = 20;
+/** Highlight of the hovered or selected lift or run: a white halo with the feature's colour on top. */
+const HIGHLIGHT_HALO_PX = 9;
+const HIGHLIGHT_CORE_PX = 4;
+/** Drawn after all layers. */
+const HIGHLIGHT_RENDER_ORDER = 10_000;
 
 type LayerObject = Mesh<BufferGeometry, MeshLambertMaterial> | LineSegments2;
 
@@ -98,6 +111,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private panned = false;
     /** The camera moved since the last view change was reported. */
     private viewMoved = false;
+    /** Lifts and runs the pointer can hover and select, by layer (FR-FEAT-008). */
+    private readonly targets = new Map<string, FeatureTarget[]>();
+    private hover: { pick: Pick; highlight: LineSegments2[] } | undefined;
+    private selection: { pick: Pick; highlight: LineSegments2[] } | undefined;
+    /** Last pointer position over the canvas while no button is pressed; picked once per frame. */
+    private hoverPointer: { x: number; y: number } | undefined;
+    private hoverDirty = false;
+    private readonly selectListeners: ((info: FeatureInfo | undefined) => void)[] = [];
     private readonly stats: { overlay: RenderStatsOverlay; since: number; frames: number; renderMs: number } | undefined;
 
     /** `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device. */
@@ -147,8 +168,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 start: () => this.startTapRotate(),
                 move: (deltaX, deltaY) => this.tapRotate(deltaX, deltaY),
                 end: () => undefined,
-            }
+            },
+            (x, y, touch) => this.select(x, y, touch)
         );
+        this.trackHover(this.renderer.domElement);
 
         new ResizeObserver(() => this.resize()).observe(container);
         this.resize();
@@ -156,6 +179,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
             this.showStats(time);
             const seconds = this.lastFrameTime === undefined ? 0 : Math.min((time - this.lastFrameTime) / 1000, MAX_FRAME_SECONDS);
             this.lastFrameTime = time;
+            if (this.hoverDirty) {
+                this.hoverDirty = false;
+                this.updateHover();
+            }
             const flew = this.fly(seconds);
             const panned = this.glideOn(seconds) || this.panned;
             this.panned = false;
@@ -271,7 +298,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
         return true;
     }
 
-    showLayer(id: string, { lines, surfaces, solids, smallObjects, labels }: LayerGeometry): void {
+    showLayer(id: string, geometry: LayerGeometry): void {
+        const { lines, surfaces, solids, smallObjects, labels } = geometry;
         this.disposeLayer(id);
         const tiles = smallObjects
             .filter((tile) => tile.mesh.positions.length > 0)
@@ -293,6 +321,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         ];
         this.layers.set(id, objects);
         if (objects.length > 0) this.scene.add(...objects);
+        this.targets.set(id, geometry.targets);
         this.labelView.show(id, labels);
         this.render();
     }
@@ -383,6 +412,140 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.viewListeners.push(listener);
     }
 
+    onFeatureSelect(listener: (info: FeatureInfo | undefined) => void): void {
+        this.selectListeners.push(listener);
+    }
+
+    clearFeatureSelection(): void {
+        this.setSelection(undefined);
+    }
+
+    /** Hover with the mouse (no button pressed): picked once per frame in the animation loop. */
+    private trackHover(element: HTMLElement): void {
+        element.addEventListener('pointermove', (event) => {
+            if (event.pointerType !== 'mouse') return;
+            this.hoverPointer = event.buttons === 0 ? { x: event.clientX, y: event.clientY } : undefined;
+            this.hoverDirty = true;
+        });
+        element.addEventListener('pointerleave', () => {
+            this.hoverPointer = undefined;
+            this.hoverDirty = true;
+        });
+    }
+
+    private updateHover(): void {
+        const pick = this.hoverPointer && this.pick(this.hoverPointer.x, this.hoverPointer.y, PICK_TOLERANCE_MOUSE_PX);
+        // the selected feature already shows its flag and highlight
+        const shown = pick && pick.target !== this.selection?.pick.target ? pick : undefined;
+        if (shown && this.hover?.pick.target === shown.target) {
+            // the flag follows the pointer along the line
+            this.hover.pick = shown;
+            this.labelView.move('feature-hover', shown.target.id, shown.point);
+            this.render();
+        } else {
+            this.setHover(shown);
+        }
+        if (this.renderer.domElement.style.cursor !== 'grabbing') this.renderer.domElement.style.cursor = pick ? 'pointer' : '';
+    }
+
+    /** A click or tap: selects the lift or run under it, or clears the selection (FR-FEAT-008). */
+    private select(clientX: number, clientY: number, touch: boolean): void {
+        const pick = this.pick(clientX, clientY, touch ? PICK_TOLERANCE_TOUCH_PX : PICK_TOLERANCE_MOUSE_PX);
+        if (!pick && !this.selection) return;
+        this.setSelection(pick);
+        if (pick) this.setHover(undefined);
+        this.selectListeners.forEach((listener) => listener(pick?.target.info));
+    }
+
+    private setHover(pick: Pick | undefined): void {
+        if (this.hover) this.removeHighlight(this.hover.highlight);
+        this.hover = pick && { pick, highlight: this.addHighlight(pick.target, 0.75) };
+        this.labelView.show('feature-hover', pick ? [this.featureLabel(pick)] : []);
+        this.render();
+    }
+
+    private setSelection(pick: Pick | undefined): void {
+        if (this.selection) this.removeHighlight(this.selection.highlight);
+        this.selection = pick && { pick, highlight: this.addHighlight(pick.target, 1) };
+        this.labelView.show('feature-selection', pick ? [this.featureLabel(pick)] : []);
+        this.render();
+    }
+
+    private featureLabel({ target, point }: Pick): Label {
+        return {
+            id: target.id,
+            kind: 'feature',
+            position: point,
+            title: target.info.title,
+            subtitle: target.info.subtitle,
+            priority: Infinity,
+        };
+    }
+
+    private addHighlight(target: FeatureTarget, opacity: number): LineSegments2[] {
+        const positions: number[] = [];
+        for (const line of target.lines) {
+            for (let i = 1; i < line.length; i++) {
+                const a = line[i - 1]!;
+                const b = line[i]!;
+                positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+            }
+        }
+        const [r, g, b] = hexToRgb(target.info.color);
+        const lines = [
+            { width: HIGHLIGHT_HALO_PX, color: new Color(1, 1, 1) },
+            { width: HIGHLIGHT_CORE_PX, color: new Color().setRGB(r, g, b, SRGBColorSpace) },
+        ].map(({ width, color }, i) => {
+            const geometry = new LineSegmentsGeometry();
+            geometry.setPositions(positions);
+            const material = new LineMaterial({ linewidth: width, color, transparent: true, opacity, depthWrite: false });
+            material.resolution.set(this.container.clientWidth, this.container.clientHeight);
+            const line = new LineSegments2(geometry, material);
+            line.renderOrder = HIGHLIGHT_RENDER_ORDER + i;
+            return line;
+        });
+        this.scene.add(...lines);
+        return lines;
+    }
+
+    private removeHighlight(lines: readonly LineSegments2[]): void {
+        for (const line of lines) disposeObject(this.scene, line);
+    }
+
+    /** The lift or run under a point of the canvas, if any. */
+    private pick(clientX: number, clientY: number, tolerancePx: number): Pick | undefined {
+        if (!this.terrainModel) return undefined;
+        const targets = [...this.targets.values()].flat();
+        if (targets.length === 0) return undefined;
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        const ray = this.pointerRay(clientX, clientY);
+        const ground = intersectTerrain(this.terrainModel, ray.origin, ray.direction);
+        const camera = this.camera.position;
+        const projected = new Vector3();
+        const toScreen = (p: Vec3): ScreenPoint | undefined => {
+            projected.set(p.x, p.y, p.z).project(this.camera);
+            if (projected.z > 1 || projected.z < -1) return undefined;
+            return {
+                x: rect.left + ((projected.x + 1) / 2) * rect.width,
+                y: rect.top + ((1 - projected.y) / 2) * rect.height,
+                depth: Math.hypot(p.x - camera.x, p.y - camera.y, p.z - camera.z),
+            };
+        };
+        return pickTarget(
+            targets,
+            toScreen,
+            {
+                x: clientX,
+                y: clientY,
+                ...(ground && {
+                    ground,
+                    groundDepth: Math.hypot(ground.x - camera.x, ground.y - camera.y, ground.z - camera.z),
+                }),
+            },
+            tolerancePx
+        );
+    }
+
     private reportView(): void {
         const { position } = this.camera;
         const { target } = this.controls;
@@ -471,6 +634,13 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     private disposeLayer(id: string): void {
+        const old = this.targets.get(id) ?? [];
+        this.targets.delete(id);
+        if (this.hover && old.includes(this.hover.pick.target)) this.setHover(undefined);
+        if (this.selection && old.includes(this.selection.pick.target)) {
+            this.setSelection(undefined);
+            this.selectListeners.forEach((listener) => listener(undefined));
+        }
         for (const object of this.layers.get(id) ?? []) disposeObject(this.scene, object);
         this.layers.delete(id);
         this.labelView.show(id, []);
@@ -622,6 +792,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
             for (const object of objects) {
                 if (object instanceof LineSegments2) object.material.resolution.set(clientWidth, clientHeight);
             }
+        }
+        for (const line of [...(this.hover?.highlight ?? []), ...(this.selection?.highlight ?? [])]) {
+            line.material.resolution.set(clientWidth, clientHeight);
         }
         this.render();
     }

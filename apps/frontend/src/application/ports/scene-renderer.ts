@@ -1,3 +1,4 @@
+import type { FeatureInfo } from '@/domain/feature-info';
 import type { LayerGeometry } from '@/domain/layer-geometry';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { ViewState } from '@/domain/view-state';
@@ -25,4 +26,8 @@ export interface SceneRenderer {
     showLayer(id: string, geometry: LayerGeometry): void;
     /** Registers a listener called with the camera view whenever the camera comes to rest after moving. */
     onViewChange(listener: (view: ViewState) => void): void;
+    /** Registers a listener called when the user selects a lift or run, or clicks beside one (undefined). */
+    onFeatureSelect(listener: (info: FeatureInfo | undefined) => void): void;
+    /** Removes the selection highlight and flag, without calling the listeners. */
+    clearFeatureSelection(): void;
 }

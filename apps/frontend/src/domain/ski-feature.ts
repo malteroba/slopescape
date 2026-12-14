@@ -8,6 +8,15 @@ export interface SkiLift {
     ref?: string;
     /** OSM `aerialway`/`railway` value, e.g. `chair_lift`, `gondola`, `t-bar`, `funicular`. */
     liftType?: string;
+    /** Persons per hour. */
+    capacity?: number;
+    /** Persons per chair or cabin. */
+    occupancy?: number;
+    /** Ride time in seconds. */
+    durationS?: number;
+    heating?: boolean;
+    bubble?: boolean;
+    detachable?: boolean;
     lines: SkiLine[];
 }
 
@@ -21,6 +30,9 @@ export interface SkiRun {
     difficulty?: string;
     /** The run passes through a tunnel, below the surface; only set when true. */
     tunnel?: true;
+    /** OSM `piste:grooming`, e.g. `classic`, `mogul`, `backcountry`. */
+    grooming?: string;
+    lit?: boolean;
     /** The run is mapped as an area; `lines` are its outline. */
     isArea: boolean;
     lines: SkiLine[];

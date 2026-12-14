@@ -85,6 +85,10 @@ export class FakeSceneRenderer implements SceneRenderer {
     onViewChange(listener: (view: ViewState) => void): void {
         this.viewListeners.push(listener);
     }
+
+    onFeatureSelect(): void {}
+
+    clearFeatureSelection(): void {}
 }
 
 export class FakeViewStore implements ViewStore {

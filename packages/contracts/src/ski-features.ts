@@ -9,6 +9,15 @@ export interface LiftPropertiesDto {
     ref?: string;
     /** OpenSkiData lift type, e.g. `chair_lift`, `gondola`, `t-bar`. */
     liftType?: string;
+    /** Persons per hour. */
+    capacity?: number;
+    /** Persons per chair or cabin. */
+    occupancy?: number;
+    /** Ride time in seconds. */
+    durationS?: number;
+    heating?: boolean;
+    bubble?: boolean;
+    detachable?: boolean;
 }
 
 export interface RunPropertiesDto {
@@ -21,6 +30,9 @@ export interface RunPropertiesDto {
     difficulty?: string;
     /** Runs through a tunnel, below the surface (OpenSkiData `tunnel`); only present when true. */
     tunnel?: true;
+    /** OSM `piste:grooming`, e.g. `classic`, `mogul`, `backcountry`. */
+    grooming?: string;
+    lit?: boolean;
     /** Mapped as an area; the geometry holds its outlines. */
     isArea: boolean;
 }

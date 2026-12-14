@@ -40,11 +40,17 @@ export class GrabPanInput {
     private touchDown: (Tap & { movedPx: number }) | undefined;
     private lastTap: Tap | undefined;
     private last: { x: number; y: number } = { x: 0, y: 0 };
+    /** Where the left mouse button went down and how far the mouse moved since, to tell a click from a drag. */
+    private mouseDown: (Tap & { movedPx: number }) | undefined;
+    /** A single tap waits this long for a second one (double tap and drag), so rotating selects nothing. */
+    private pendingTap: ReturnType<typeof setTimeout> | undefined;
 
     constructor(
         private readonly element: HTMLElement,
         private readonly handler: GrabPanHandler,
-        private readonly rotateHandler?: TapRotateHandler
+        private readonly rotateHandler?: TapRotateHandler,
+        /** A click or a single tap (no drag) at client pixels; `touch` for a finger. */
+        private readonly tapHandler?: (x: number, y: number, touch: boolean) => void
     ) {
         element.addEventListener('pointerdown', (event) => this.onDown(event));
         element.addEventListener('pointermove', (event) => this.onMove(event));
@@ -55,9 +61,14 @@ export class GrabPanInput {
     private onDown(event: PointerEvent): void {
         if (event.pointerType === 'mouse') {
             const modified = event.ctrlKey || event.metaKey || event.shiftKey;
-            if (event.button === 0 && !modified) this.start(event, 'pan');
+            if (event.button === 0 && !modified) {
+                this.mouseDown = { x: event.clientX, y: event.clientY, timeMs: event.timeStamp, movedPx: 0 };
+                this.start(event, 'pan');
+            }
             return;
         }
+        clearTimeout(this.pendingTap);
+        this.pendingTap = undefined;
         this.touches.add(event.pointerId);
         if (this.touches.size === 1) {
             const doubleTap = this.rotateHandler !== undefined && this.followsTap(event);
@@ -73,6 +84,10 @@ export class GrabPanInput {
 
     private onMove(event: PointerEvent): void {
         if (event.pointerId !== this.pointerId) return;
+        if (this.mouseDown && event.pointerType === 'mouse') {
+            const movedPx = Math.hypot(event.clientX - this.mouseDown.x, event.clientY - this.mouseDown.y);
+            this.mouseDown.movedPx = Math.max(this.mouseDown.movedPx, movedPx);
+        }
         if (this.touchDown) {
             const movedPx = Math.hypot(event.clientX - this.touchDown.x, event.clientY - this.touchDown.y);
             this.touchDown.movedPx = Math.max(this.touchDown.movedPx, movedPx);
@@ -88,6 +103,11 @@ export class GrabPanInput {
     private onUp(event: PointerEvent, released: boolean): void {
         this.touches.delete(event.pointerId);
         if (event.pointerId !== this.pointerId) return;
+        const click = this.mouseDown;
+        this.mouseDown = undefined;
+        if (event.pointerType === 'mouse' && released && click && click.movedPx < TAP_SLOP_PX) {
+            this.tapHandler?.(event.clientX, event.clientY, false);
+        }
         const down = this.touchDown;
         // only a plain tap can start a double tap, not the second tap of one
         const tapped =
@@ -97,6 +117,13 @@ export class GrabPanInput {
             event.timeStamp - down.timeMs <= DOUBLE_TAP_MS &&
             down.movedPx < TAP_SLOP_PX;
         this.lastTap = tapped ? { x: down.x, y: down.y, timeMs: event.timeStamp } : undefined;
+        if (tapped && this.tapHandler) {
+            const { x, y } = down;
+            this.pendingTap = setTimeout(() => {
+                this.pendingTap = undefined;
+                this.tapHandler?.(x, y, true);
+            }, DOUBLE_TAP_MS);
+        }
         this.touchDown = undefined;
         this.stop(event.timeStamp, released);
     }

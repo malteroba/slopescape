@@ -59,6 +59,12 @@ export class HtmlLabelView {
         this.entries = [...this.layers.values()].flat().sort((a, b) => b.label.priority - a.label.priority);
     }
 
+    /** Moves the foot of a shown flag, e.g. the hover flag following the pointer along a line. */
+    move(layerId: string, labelId: string, position: Label['position']): void {
+        const entry = this.layers.get(layerId)?.find((e) => e.label.id === labelId);
+        if (entry) entry.label = { ...entry.label, position };
+    }
+
     /** After every render: places the flags for the current camera. */
     update(camera: PerspectiveCamera, width: number, height: number): void {
         for (const entry of this.entries) {
@@ -84,7 +90,8 @@ export class HtmlLabelView {
         const distance = camera.position.distanceTo(this.projected.set(x, y, z));
         if (distance > this.style.maxDistance) return undefined;
         // farther flags are smaller, like objects in the scene, but stay readable
-        const scale = Math.max(this.style.minScale, Math.min(1, this.style.fullSizeDistance / distance));
+        // the flag of a hovered or selected feature is read up close, so it keeps its size
+        const scale = label.kind === 'feature' ? 1 : Math.max(this.style.minScale, Math.min(1, this.style.fullSizeDistance / distance));
         this.projected.project(camera);
         if (this.projected.z > 1 || Math.abs(this.projected.x) > 1.1 || Math.abs(this.projected.y) > 1.1) return undefined;
         const footX = ((this.projected.x + 1) / 2) * width;

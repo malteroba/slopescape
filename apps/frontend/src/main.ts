@@ -5,6 +5,7 @@ import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-select
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cover-rasterizer';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
+import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
@@ -48,6 +49,7 @@ import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-sk
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
 import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
+import { SelectFeatureUseCase } from '@/application/usecases/select-feature-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import { SetLabelCategoriesUseCase } from '@/application/usecases/set-label-categories-use-case';
 import { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
@@ -103,6 +105,9 @@ const renderer = new ThreeSceneRenderer(byId('viewport'), {
 });
 const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));
+const featureDetails = new DomFeatureDetailsView(byId('feature-details'), () => selectFeature.execute(undefined));
+const selectFeature = new SelectFeatureUseCase({ renderer, details: featureDetails });
+renderer.onFeatureSelect((info) => selectFeature.execute(info));
 const status = new DomStatusView(byId('status'));
 const attributions = new DomAttributionView(byId('attribution'));
 const painter = new SurfacePainter(

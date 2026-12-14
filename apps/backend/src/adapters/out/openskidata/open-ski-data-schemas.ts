@@ -48,7 +48,16 @@ const skiFeatureProperties = {
 };
 
 export const liftFeatureSchema = z.object({
-    properties: z.object({ ...skiFeatureProperties, liftType: z.string().nullish() }),
+    properties: z.object({
+        ...skiFeatureProperties,
+        liftType: z.string().nullish(),
+        capacity: z.number().nullish(),
+        occupancy: z.number().nullish(),
+        duration: z.number().nullish(),
+        heating: z.boolean().nullish(),
+        bubble: z.boolean().nullish(),
+        detachable: z.boolean().nullish(),
+    }),
     geometry: geometrySchema,
 });
 
@@ -58,6 +67,8 @@ export const runFeatureSchema = z.object({
         uses: z.array(z.string()).nullish(),
         difficulty: z.string().nullish(),
         tunnel: z.boolean().nullish(),
+        grooming: z.string().nullish(),
+        lit: z.boolean().nullish(),
     }),
     geometry: geometrySchema,
 });

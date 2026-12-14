@@ -15,6 +15,16 @@ const storedFeaturesSchema = z.object({
             name: z.string().optional(),
             ref: z.string().optional(),
             liftType: z.string().optional(),
+            details: z
+                .object({
+                    capacity: z.number().optional(),
+                    occupancy: z.number().optional(),
+                    durationS: z.number().optional(),
+                    heating: z.boolean().optional(),
+                    bubble: z.boolean().optional(),
+                    detachable: z.boolean().optional(),
+                })
+                .optional(),
             lines: z.array(storedLineSchema),
         })
     ),
@@ -25,6 +35,7 @@ const storedFeaturesSchema = z.object({
             uses: z.array(z.string()),
             difficulty: z.string().optional(),
             tunnel: z.literal(true).optional(),
+            details: z.object({ grooming: z.string().optional(), lit: z.boolean().optional() }).optional(),
             isArea: z.boolean(),
             lines: z.array(storedLineSchema),
         })

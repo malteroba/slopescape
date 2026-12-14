@@ -44,6 +44,7 @@ export function toSkiFeatureCollectionDto({ features, attribution }: SkiAreaFeat
                     ...(lift.name && { name: lift.name }),
                     ...(lift.ref && { ref: lift.ref }),
                     ...(lift.liftType && { liftType: lift.liftType }),
+                    ...lift.details,
                 },
             })),
             ...features.runs.map((run) => ({
@@ -56,6 +57,7 @@ export function toSkiFeatureCollectionDto({ features, attribution }: SkiAreaFeat
                     uses: [...run.uses],
                     ...(run.difficulty && { difficulty: run.difficulty }),
                     ...(run.tunnel && { tunnel: run.tunnel }),
+                    ...run.details,
                     isArea: run.isArea,
                 },
             })),

@@ -202,13 +202,27 @@ function toSkiArea({ properties: p, geometry }: SkiAreaFeature): UpstreamSkiArea
 }
 
 function toLift(feature: LiftFeature): UpstreamLift {
-    const liftType = feature.properties.liftType;
-    return { ...toSkiFeature(feature), ...(liftType && { liftType }) };
+    const { liftType, capacity, occupancy, duration, heating, bubble, detachable } = feature.properties;
+    const details = definedOnly({ capacity, occupancy, durationS: duration, heating, bubble, detachable });
+    return { ...toSkiFeature(feature), ...(liftType && { liftType }), ...(details && { details }) };
 }
 
 function toRun(feature: RunFeature): UpstreamRun {
-    const { uses, difficulty, tunnel } = feature.properties;
-    return { ...toSkiFeature(feature), uses: uses ?? [], ...(difficulty && { difficulty }), ...(tunnel === true && { tunnel }) };
+    const { uses, difficulty, tunnel, grooming, lit } = feature.properties;
+    const details = definedOnly({ grooming, lit });
+    return {
+        ...toSkiFeature(feature),
+        uses: uses ?? [],
+        ...(difficulty && { difficulty }),
+        ...(tunnel === true && { tunnel }),
+        ...(details && { details }),
+    };
+}
+
+/** The entries that are neither null nor undefined (nor empty strings); undefined if none is left. */
+function definedOnly<T extends object>(values: { [K in keyof T]: T[K] | null | undefined }): Partial<T> | undefined {
+    const entries = Object.entries(values).filter(([, value]) => value !== null && value !== undefined && value !== '');
+    return entries.length > 0 ? (Object.fromEntries(entries) as Partial<T>) : undefined;
 }
 
 function toSkiFeature({ properties: p, geometry }: LiftFeature | RunFeature): UpstreamSkiFeature {
