@@ -1,7 +1,7 @@
 # ADR-0013: Forests as Canopy Mesh
 
 - **Status:** accepted
-- **Date:** 2026-12-17
+- **Date:** 2026-12-12
 
 ## Context
 Forests cover large parts of a ski area. Single instanced trees everywhere (Poisson-disk

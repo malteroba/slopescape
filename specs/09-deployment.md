@@ -51,7 +51,7 @@ Target: own server, run with Docker Compose (example service in the root
 |-------|---------|
 | `build` | `npm ci` + `npm run build` of backend (tsdown) and frontend (Vite) |
 | `runtime-deps` | `npm ci --omit=dev --workspace apps/backend` – backend runtime dependencies only (`@slopescape/contracts` is bundled) |
-| final (`node:24-slim`) | `dist/main.mjs`, `node_modules/`, frontend in `public/`; runs as user `node`; ≈ 300 MB |
+| final (`node:26-slim`) | `dist/main.mjs`, `node_modules/`, frontend in `public/`; runs as user `node`; ≈ 300 MB |
 
 - `VOLUME /data` holds the cache (`CACHE_DIR`): DEM tiles, map tiles, textures, ski-area catalog, OSM tiles.
   Keep it across deployments, otherwise every region is a cold start again.

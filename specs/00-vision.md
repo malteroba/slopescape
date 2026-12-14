@@ -24,8 +24,8 @@ forests and huts.
 ## Non-Goals (for now)
 
 - Global/streaming terrain (no tiled LOD planet rendering like Cesium).
-- User accounts, persistence of user data (on the server; small UI preferences such as the last
-  ski area live only in the browser's `localStorage`).
+- User accounts, persistence of user data (on the server; small UI preferences such as the recently
+  viewed ski areas and the last camera view live only in the browser's `localStorage`).
 - Mobile-native apps (the web app should still work on modern mobile browsers).
 - Real-time data (lift status, snow conditions, weather).
 - Commercial/proprietary data sources (Google, Mapbox paid tiers, etc.).
@@ -43,5 +43,7 @@ See [07-roadmap.md](07-roadmap.md) for details.
 2. **M2** – 2D map texture draped on the terrain.
 3. **M3** – Ski-area search (Europe): pick a ski area by name; its extent defines the region.
 4. **M4** – OSM features in 3D: lifts (with pylons), pistes, buildings.
-5. **M5** – Low-poly land cover (forests, rock, water) and instanced trees.
+5. **M5** – Low-poly land cover (forests, rock, water) and 3D trees.
 6. **M6** – Interactivity: labels, markers, feature info, layer toggles.
+7. **M7** – Finer regional elevation data (BEV ALS-DTM, Austria).
+8. **M8** – Low-poly terrain mesh.

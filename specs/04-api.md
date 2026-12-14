@@ -17,11 +17,11 @@ RFC 9457 `application/problem+json`:
 |--------------|------|-------------|
 | `InvalidBoundingBoxError` / schema validation | 400 | `invalid-bbox` |
 | `RegionTooLargeError` | 422 | `region-too-large` |
-| `RegionNotFoundError` | 404 | `region-not-found` |
 | `SkiAreaNotFoundError` | 404 | `ski-area-not-found` |
 | `CatalogNotReadyError` (no import yet) | 503 | `catalog-not-ready` |
 | `ElevationDataUnavailableError` | 502 | `elevation-unavailable` |
 | `TextureUnavailableError` (no source covers the region, upstream failure, unknown style) | 502 | `texture-unavailable` |
+| `LayerUnavailableError` (OSM query failed after retries) | 502 | `layer-unavailable` |
 | unexpected | 500 | `internal` |
 
 ## `GET /api/v1/regions`
@@ -216,7 +216,7 @@ resolution of the chosen zoom level, scaled down to `maxSize`. Headers:
 
 | Header | Content |
 |--------|---------|
-| `X-SlopeScape-Texture-Sources` | Comma-separated source IDs actually used, e.g. `basemap-ortho,opensnowmap` |
+| `X-SlopeScape-Texture-Sources` | Comma-separated source IDs actually used, e.g. `basemap-ortho` |
 | `X-SlopeScape-Attributions` | URI-encoded JSON `string[]` (codec `encodeAttributionsHeader` / `decodeAttributionsHeader`) |
 | `Cache-Control` | `public, max-age=86400` |
 
@@ -243,5 +243,10 @@ frontend is planned as a next step.
 ## `GET /api/v1/attributions`
 
 Returns the attribution strings of all configured sources as a JSON `string[]`
-(contract: `AttributionsResponse`). The terrain attribution shown in the UI comes from the
+(contract: `AttributionsDto`). The terrain attribution shown in the UI comes from the
 SKTR header of `/terrain`.
+
+## `GET /api/v1/health`
+
+Liveness check for the Docker `HEALTHCHECK` ([09-deployment.md](09-deployment.md)): `200` with
+`{ "status": "ok" }` as soon as the server listens.

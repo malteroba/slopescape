@@ -67,7 +67,7 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 | R7 | Tests? | Vitest only. |
 | R8 | Documentation language? | English. |
 | R9 | 2D map library? | ~~Leaflet (ADR-0006)~~ – superseded by R11. |
-| R10 | Textures in M2? | Default `basemap-ortho` (inside Austria) else `s2cloudless-2016`, optional `opensnowmap` overlay; generated `slope` and `hypsometric`. |
+| R10 | Textures in M2? | Default `basemap-ortho` (inside Austria) else `s2cloudless-2016`, optional `opensnowmap` overlay (removed 2026-12-14, FR-TEX-005); generated `slope` and `hypsometric`. |
 | R11 | How does the user pick a region? | Ski-area search by name; no 2D map (ADR-0007). |
 | R12 | Search scope? | European ski areas only (configurable country list). |
 | R13 | Ski areas larger than the region limit? | Use the lift extent + margin; if still too large, clip to max area centred on the lift centroid; UI shows "excerpt" hint. |

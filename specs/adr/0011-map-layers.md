@@ -1,7 +1,7 @@
 # ADR-0011: Generic Map Layers
 
 - **Status:** accepted
-- **Date:** 2026-12-14
+- **Date:** 2026-12-12
 
 ## Context
 After lifts and runs, more things are to be drawn on the terrain: buildings now, later 3D markers,

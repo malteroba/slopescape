@@ -1,7 +1,7 @@
 # ADR-0012: Land Cover as a Client-Side Texture
 
 - **Status:** accepted
-- **Date:** 2026-12-16
+- **Date:** 2026-12-12
 
 ## Context
 With pistes, lifts and buildings in 3D, satellite and map textures look busy. M5 replaces them

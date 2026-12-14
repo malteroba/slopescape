@@ -48,7 +48,7 @@ slopescape/
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation, static frontend (STATIC_DIR)
 │   │       │   ├── in/scheduler/  # periodic OpenSkiData import trigger
-│   │       │   └── out/           # copernicus/, openskidata/, overpass/, xyz/, osmium/, http/, logging/, filesystem/, blobcache/, sharp/, static/
+│   │       │   └── out/           # copernicus/, bev/, cog/, openskidata/, overpass/, xyz/, osmium/, http/, logging/, filesystem/, blobcache/, sharp/, static/
 │   │       ├── config/            # env parsing
 │   │       └── main.ts            # composition root (wires adapters to ports)
 │   └── frontend/
@@ -58,13 +58,13 @@ slopescape/
 │           ├── application/
 │           │   ├── usecases/
 │           │   ├── ports/
-│           │   └── services/
+│           │   ├── services/
+│           │   └── layers/        # one MapLayer per map layer (lifts, runs, forest, …)
 │           ├── adapters/
 │           │   ├── in/
-│           │   │   ├── ui/        # DOM controls (search, toggles)
-│           │   │   ├── region/    # hard-coded region selector (M1), URL param reader
-│           │   │   └── search/    # ski-area search box (M3)
-│           │   └── out/           # http/ (data clients), three/ (renderer), dom/ (views), canvas/, storage/, worker/ (layer geometry)
+│           │   │   ├── ui/        # DOM controls (search box, texture selector, category toggles)
+│           │   │   └── url/       # URL region selector (?skiArea=, ?bbox=, start screen)
+│           │   └── out/           # http/ (data clients), three/ (renderer), dom/ (views), canvas/, storage/, url/ (URL state), worker/ (layer geometry)
 │           └── main.ts            # composition root
 ```
 
@@ -154,7 +154,7 @@ slopescape/
 Shared services:
 
 - `ViewerState` holds the currently shown terrain (bbox, `RegionData`, `TerrainModel`,
-  attribution), the selected texture mode and the shown run categories.
+  attribution), the selected texture mode and the shown run and label categories.
 - `SurfacePainter` applies the selected texture mode to the current terrain (loads remote
   textures, drops superseded results, falls back to elevation colours on errors); used by
   `RegionLoader` and `SetTextureModeUseCase`.
@@ -189,6 +189,11 @@ Shared services:
 | `RunCategoryStore` | Keep the shown run categories (FR-FEAT-013); a `CategoryStore<RunCategory>` | `UrlRunCategoryStore` (`?runs=<category,…>`, default left out, `replaceState`) |
 | `CategoryStore<LabelCategory>` | Keep the shown label categories (FR-FEAT-019) | `UrlLabelCategoryStore` (`?labels=<category,…>`) |
 | `LandmarkRepository` | Peaks and places of a region (FR-FEAT-015/016) | `HttpLandmarkRepository` (`peaks` and `places` layers) |
+| `SkiFeatureRepository`, `BuildingRepository`, `CliffRepository`, `TreeRepository`, `AvalancheBarrierRepository`, `RoadRepository`, `LandCoverRepository` | Fetch the ski features or one map layer of a region | `HttpSkiFeatureRepository`, `HttpBuildingRepository`, … (`adapters/out/http/`) |
+| `RenderingStyleRepository` | Load `rendering-style.json` | `HttpRenderingStyleRepository` |
+| `LandCoverRasterizer` | Draw a `LandCoverDrawing` into an image (ADR-0012) | `CanvasLandCoverRasterizer` (`OffscreenCanvas`) |
+| `MapLayer` | One layer drawn on the terrain (`load(RegionData)` → `LayerBuild`); implemented in `application/layers/`, not by adapters | `LiftLayer`, `RunLayer`, `ForestLayer`, … |
+| `TerrainMeshBuilder` | Simplify the terrain grid to the low-poly mesh (ADR-0023), possibly in another thread | `WorkerLayerGeometryBuilder`, `SameThreadLayerGeometryBuilder` |
 | `LayerGeometryBuilder` | Turn a `LayerBuild` into `LayerGeometry` on a terrain model, abortable | `WorkerLayerGeometryBuilder` (module Web Worker, `adapters/out/worker/`), `SameThreadLayerGeometryBuilder` (fallback) |
 
 ## Cross-Cutting
@@ -208,7 +213,7 @@ Shared services:
 
 | Concern | Choice |
 |---------|--------|
-| Runtime | Node.js 24 LTS |
+| Runtime | Node.js 26 |
 | Language | TypeScript (strict), ESM only |
 | Backend HTTP | Fastify |
 | GeoTIFF reading | `geotiff` (geotiff.js) – supports COG range requests |
@@ -216,6 +221,6 @@ Shared services:
 | Frontend build | Vite |
 | 3D | Three.js (`OrbitControls` / `MapControls`) |
 | Region selection (M3) | Ski-area search, plain DOM autocomplete; no 2D map library ([ADR-0007](adr/0007-ski-area-search-replaces-2d-map.md)) |
-| Large JSON import | Streaming JSON parser (e.g. `stream-json`), only inside `adapters/out/openskidata` |
+| Large JSON import | Line-by-line reading (`node:readline`, one feature per line), only inside `adapters/out/openskidata` |
 | Tests | Vitest |
 | Lint/format | ESLint (typescript-eslint) + Prettier |

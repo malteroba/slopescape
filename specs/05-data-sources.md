@@ -73,7 +73,7 @@ when it covers the **whole** region with valid data, otherwise the whole region 
 - Overview: the coarsest level whose pixel size is ≤ the target grid spacing.
 - Region over several tiles: windows of all tiles are read; a missing tile (HTTP 404) or any NoData sample in
   the bbox means „not covered“ → GLO-30.
-- Reprojection to the geographic target grid in the domain (`LaeaEurope`, `resampleProjected`).
+- Reprojection to the geographic target grid in the domain (`LAEA_EUROPE`, `resampleProjected`).
 
 - Read errors (network, HTTP 5xx, a server ignoring ranges) are logged as warnings; the region then falls
   back to GLO-30.
@@ -259,7 +259,7 @@ configs in `adapters/out/xyz/map-tile-providers.ts`) covers all of them.
 |----|-------------------------|---------|------------|------------------|----------|
 | `osm-standard` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | OSM standard map | z ≤ 19 | ODbL / CC BY-SA; [tile usage policy](https://operations.osmfoundation.org/policies/tiles/): no bulk download, cache, User-Agent | global |
 | `opentopomap` | `https://tile.opentopomap.org/{z}/{x}/{y}.png` | Topographic map, contours, **baked-in hillshade** | z ≤ 17 | CC BY-SA 3.0, low volume | global |
-| `opensnowmap` | `https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png` | **Transparent** piste + lift overlay | z ≤ 18 | CC BY-SA (OSM data) | global |
+| ~~`opensnowmap`~~ | `https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png` | Transparent piste + lift overlay | z ≤ 18 | CC BY-SA (OSM data) | **Removed** (FR-TEX-005 withdrawn): runs and lifts are 3D vector geometry |
 | ~~`opensnowmap` base~~ | `https://tiles.opensnowmap.org/base_snow_map/…` | White winter base map | – | **Not usable**: only served with an `opensnowmap.org` referer (otherwise redirect to an "access denied" tile) | – |
 | `s2cloudless-2016` | `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg` | Sentinel-2 satellite mosaic (summer) | ~10 m (z ≤ 15 useful) | **CC BY 4.0** (2016 vintage); 2018+ vintages CC BY-NC-SA | global |
 | `basemap-ortho` | `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg` | Orthophoto (aerial, summer) | **~0.3 m** (z ≤ 19) | CC BY 4.0, “Datenquelle: basemap.at” | **Austria only** |
@@ -273,7 +273,6 @@ Notes:
   is not readily available as tiles.
 - Maps with baked-in hillshade (OpenTopoMap) look doubly shaded under 3D lighting; reduce
   light intensity or prefer maps without hillshade.
-- OpenSnowMap is an overlay, composited on top of any base layer.
 - OSM and OpenTopoMap tiles are cached for 30 days (`MAP_TILE_CACHE_DAYS`), the other providers forever.
 
 ### B. Generated textures (no external tile provider)
@@ -293,7 +292,8 @@ Notes:
    cached under `map-tiles/{sourceId}/{z}/{x}/{y}`; 404/204 cached as empty).
 3. Stitch and **reproject** Web Mercator → equirectangular bbox grid (bilinear on
    premultiplied alpha, pixel centres at `(i + 0.5) / size`).
-4. Composite overlays (e.g. `opensnowmap`) "source over"; missing overlay tiles stay transparent.
+4. Composite overlays "source over" (supported by `GetTextureUseCase`, none configured since OpenSnowMap was removed);
+   missing overlay tiles stay transparent.
 5. Encode as WebP (sharp, quality 85), cache under `textures/…` (`TEXTURE_CACHE_DAYS`, default 30) and serve via
    `GET /api/v1/texture`.
 

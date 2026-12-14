@@ -160,7 +160,7 @@ textures. Land cover from OSM replaces the textures as the default look:
 Verified 2026-12-12: automated tests; forest aisles in the texture checked in the browser by the
 maintainer.
 
-## M6 – Interactivity `planned`
+## M6 – Interactivity `in-progress`
 
 - Labels for lifts (name, type) and huts/buildings (name).
 - 3D markers with labels: lift stations, huts, peaks (`natural=peak`, `ele`), services (ski
@@ -202,7 +202,7 @@ sources ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)):
 
 - Port `ElevationSource`, priority order `ELEVATION_SOURCES`, first complete source wins
   (FR-TERRAIN-008/009); `CopernicusElevationSource` wraps the existing GLO-30 logic.
-- `LaeaEurope` projection (EPSG:3035) and `resampleProjected` in the backend domain.
+- `LAEA_EUROPE` projection (EPSG:3035) and `resampleProjected` in the backend domain.
 - `CogRangeSource` (range requests, block cache in `BlobCache`) and `BevAlsDtmElevationSource` (Austria, 1 m).
 - Terrain header names the source, datum and attribution; attribution shown in the UI (FR-ATTR-001).
 - Frontend grid size 1024 on desktop, 512 on phones.

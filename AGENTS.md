@@ -80,8 +80,10 @@ Vitest hides `console.log` unless run with `--silent=false`.
 
 - Reply in German (the maintainer writes German); code, specs and comments stay
   English. Keep answers short.
-- **Never commit** (no `git commit`, no push); the maintainer reviews and
-  commits.
+- In sessions where the maintainer can use git (local IDE or CLI): **never
+  commit** (no `git commit`, no push); the maintainer reviews and commits.
+  Remote sessions without that access (e.g. cloud agents) commit to their own
+  branch and open a pull request for review.
 - When a JetBrains IDE is connected via MCP, edit files through its tools
   (`apply_patch`, `replace_text_in_file`, `create_new_file`) so the IDE sees the
   changes; use the shell only for reading and running checks.
@@ -90,7 +92,7 @@ Vitest hides `console.log` unless run with `--silent=false`.
 - Temporary probe tests/scripts are fine during debugging but must be deleted
   before finishing.
 - Current status and the next step: `specs/07-roadmap.md` (milestone marked
-  `in progress`).
+  `in-progress`).
 
 ## Hexagonal Architecture – Non-negotiable Rules
 
@@ -124,9 +126,9 @@ If a change seems to require breaking these rules, stop and ask.
 - TypeScript `strict`, ESM, no `any` (use `unknown` + narrowing). No default
   exports.
 - Naming: `PascalCase` types/classes, `camelCase` functions/variables, files in
-  `kebab-case.ts`. Ports are named after the capability (`ElevationTileSource`,
+  `kebab-case.ts`. Ports are named after the capability (`ElevationSource`,
   `TerrainRepository`), adapters after technology + capability
-  (`CopernicusCogTileSource`, `HttpTerrainRepository`).
+  (`CopernicusElevationSource`, `HttpTerrainRepository`).
 - Value objects are immutable and validated in a static `create` factory; throw
   typed domain errors.
 - Units in names when ambiguous: `areaKm2`, `distanceM`, `elevationM`,
@@ -151,9 +153,11 @@ If a change seems to require breaking these rules, stop and ask.
 
 ## Data Sources & Etiquette
 
-- Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/` (public COG,
-  range requests).
-- Overpass API (huts, forests, peaks only): respect usage policy (one query at a
+- Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/` (public COG;
+  each tile downloaded once and cached). BEV ALS-DTM (Austria): COG range
+  requests, blocks cached.
+- Overpass API (all OSM map layers: buildings, land cover, trees, roads, peaks,
+  …; prefer the extract import, ADR-0020): respect usage policy (one query at a
   time, cache, descriptive `User-Agent` `SlopeScape/<version> (+repo url)`);
   retry 502/504 with backoff, then mirrors; after 429 wait ≥ 30 s.
 - OpenSkiData (ski-area catalog, lifts, runs): download at most once per day,
@@ -169,9 +173,9 @@ If a change seems to require breaking these rules, stop and ask.
 
 ## Dependencies
 
-- Prefer the existing stack (Fastify, geotiff, zod, three, vite, vitest,
-  stream-json). Ask before adding new runtime dependencies; never add a
-  dependency to `domain/`.
+- Prefer the existing stack (Fastify, geotiff, zod, sharp, three, vite, vitest).
+  Ask before adding new runtime dependencies; never add a dependency to
+  `domain/`.
 - Use `npm install <pkg> -w <workspace>`; do not hand-edit lockfiles.
 
 ## Don'ts

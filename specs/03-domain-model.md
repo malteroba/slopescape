@@ -60,11 +60,17 @@ Longitude first (`lon, lat`), matching GeoJSON order.
   ignored); last resort: geometry point ± 2 km. The lift extent alone is the **core**.
 
 #### Map features (M4+)
-- `Lift`: `osmId`, `name?`, `aerialwayType` (`chair_lift`, `gondola`, `drag_lift`, `t-bar`, `cable_car`, `platter`, `magic_carpet`, …), `path: GeoPoint[]`, `details?: LiftDetails` (`capacity` persons/h, `occupancy` per chair or cabin, `durationS`, `heating`, `bubble`, `detachable`; each only when mapped, FR-FEAT-008)
-- `Run` details: `details?: RunDetails` (`grooming` = OSM `piste:grooming`, `lit`)
-- `Piste`: `osmId`, `name?`, `difficulty` (`novice|easy|intermediate|advanced|expert|freeride|unknown`), `pisteType` (`downhill|nordic|…`), `path: GeoPoint[]`
-- `PointOfInterest`: `osmId`, `name?`, `kind` (`hut|restaurant|alpine_hut|shelter|parking|…`), `location: GeoPoint`
-- `ForestArea`: `osmId`, `outer: GeoPoint[]`, `holes: GeoPoint[][]`, `leafType?`
+Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiData import, `SkiAreaFeatures` =
+`{ lifts, runs }`. Coordinates are stored compactly as `Polyline` (`Int32Array` of micro-degrees, `toPolyline`).
+- `SkiLift`: `name?`, `ref?`, `liftType?` (OSM `aerialway`/`railway` value: `chair_lift`, `gondola`, `t-bar`,
+  `funicular`, …), `lines: Polyline[]`, `details?: LiftDetails` (`capacity` persons/h, `occupancy` per chair or cabin,
+  `durationS`, `heating`, `bubble`, `detachable`; each only when mapped, FR-FEAT-008)
+- `SkiRun`: `name?`, `ref?`, `uses` (OSM `piste:type` values), `difficulty?` (`piste:difficulty`), `tunnel?`,
+  `isArea` (mapped as an area; `lines` are its outlines), `lines: Polyline[]`, `details?: RunDetails` (`grooming` =
+  OSM `piste:grooming`, `lit`)
+- OSM map layers (buildings, land cover, trees, peaks, places, POIs, …) are not entities: each layer is a
+  `MapLayerDefinition` (`domain/map-layer.ts`: `id`, OSM `selectors`, `toFeatures(elements, bbox)`) with its own
+  feature type (ADR-0011).
 
 ### Domain Services (pure functions)
 - `deriveRegionBox({ extent, core? }, anchor, limits, marginM = 1000): { bbox, isExcerpt }` –

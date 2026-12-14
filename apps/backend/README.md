@@ -1,7 +1,8 @@
 # @slopescape/backend
 
-Fastify API that serves Copernicus DEM terrain and map textures for a bounding
-box. Architecture and API contracts:
+Fastify API that serves terrain (BEV ALS-DTM in Austria, else Copernicus
+GLO-30), map textures and OSM map layers for a bounding box, plus the ski-area
+catalog with lifts and runs from OpenSkiData. Architecture and API contracts:
 [`specs/02-architecture.md`](../../specs/02-architecture.md),
 [`specs/04-api.md`](../../specs/04-api.md).
 
@@ -17,6 +18,7 @@ Run from the repository root:
 | `npm run start -w apps/backend`                        | Run the built bundle                                                            |
 | `docker build -t slopescape .`                         | Single image with API + frontend, see `specs/09-deployment.md`                  |
 | `npm run import:osm -w apps/backend -- europe/austria` | Fill the OSM tile cache from a Geofabrik extract (needs osmium-tool), see below |
+| `npm run import:skidata -w apps/backend`               | Run the OpenSkiData catalog import once (also runs on start and periodically)   |
 
 ## Configuration
 
@@ -42,7 +44,7 @@ start if present; variables set in the real environment take precedence.
 | `TILE_USER_AGENT`           | `SlopeScape/0.1 (self-hosted 3D ski area viewer)`   | User-Agent for map tile requests (required by tile usage policies)                                                                                                                   |
 | `OPENSKIDATA_BASE_URL`      | `https://tiles.openskimap.org`                      | Source of the OpenSkiData GeoJSON exports                                                                                                                                            |
 | `OVERPASS_URLS`             | `overpass-api.de`, then `overpass.private.coffee`   | Overpass endpoints (comma list, tried in order) for the map layers (`/api/v1/layers/*`); one request at a time, waits for a free slot (`/api/status`), 429 pauses an endpoint ≥ 30 s |
-| `SKI_CATALOG_COUNTRIES`     | Alpine countries (see `config.ts`)                  | ISO country codes (comma/space separated) included in the ski-area catalog                                                                                                           |
+| `SKI_CATALOG_COUNTRIES`     | European countries (see `config.ts`)                | ISO country codes (comma/space separated) included in the ski-area catalog                                                                                                           |
 | `SKI_IMPORT_ENABLED`        | `true`                                              | Run the catalog import on start and periodically                                                                                                                                     |
 | `SKI_IMPORT_INTERVAL_HOURS` | `6`                                                 | Interval of the periodic catalog import                                                                                                                                              |
 | `OSM_ELEMENTS_CACHE_DAYS`   | `365`                                               | Lifetime of cached raw Overpass responses (`osm/`)                                                                                                                                   |

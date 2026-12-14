@@ -5,9 +5,12 @@
 # SlopeScape
 
 Interactive 3D model of real ski areas in the browser – built from free and open
-data only. Search a ski area, and SlopeScape renders its terrain (Copernicus DEM
-GLO-30) with a map texture (OpenStreetMap, OpenTopoMap, orthophotos) in
-Three.js. Rotate, zoom and fly the camera with mouse or keyboard.
+data only. Search a ski area, and SlopeScape renders its terrain (BEV ALS-DTM in
+Austria, else Copernicus DEM GLO-30) as a low-poly model with land cover,
+forests, rocks, water, roads, buildings, lifts and runs from OpenStreetMap and
+OpenSkiData in Three.js; aerial images and OpenTopoMap are available as
+alternative textures. Hover or tap a lift or run for its details. Rotate, zoom
+and fly the camera with mouse, touch or keyboard.
 
 [![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
 [![Docker](https://github.com/malteroba/slopescape/actions/workflows/docker.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/docker.yml)
@@ -40,14 +43,14 @@ services:
 The container runs as user `node` (uid 1000), so create the folder for it first:
 `mkdir data && sudo chown 1000:1000 data`.
 
-Colours, opacities and line widths of pistes and lifts can be changed without a
-rebuild: copy
+Colours, sizes and other rendering parameters (terrain, land cover, runs, lifts,
+…) can be changed without a rebuild: copy
 [`apps/frontend/public/rendering-style.json`](apps/frontend/public/rendering-style.json),
 edit it and mount it with
 `- ./rendering-style.json:/app/public/rendering-style.json:ro`
 ([details](specs/06-rendering.md#rendering-style)).
 
-**Development** (Node 24, npm workspaces):
+**Development** (Node 26, npm workspaces):
 
 ```sh
 npm install
@@ -114,7 +117,8 @@ covered by the code licence:
 
 - **Terrain:** Copernicus DEM GLO-30 – © DLR e.V. 2010–2014 and © Airbus Defence
   and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and
-  ESA; all rights reserved.
+  ESA; all rights reserved. In Austria: ALS-DTM © BEV – Bundesamt für Eich- und
+  Vermessungswesen, CC BY 4.0.
 - **Map data:** © OpenStreetMap contributors, ODbL 1.0.
 - **Ski areas, lifts, runs:** OpenSkiMap.org / OpenSkiData (derived from
   OpenStreetMap and Skimap.org), ODbL 1.0.

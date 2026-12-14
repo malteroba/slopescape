@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Single image: the Fastify backend serves the API and the built frontend (see specs/09-deployment.md).
 
-ARG NODE_VERSION=24
+ARG NODE_VERSION=26
 
 FROM node:${NODE_VERSION}-slim AS build
 WORKDIR /app
