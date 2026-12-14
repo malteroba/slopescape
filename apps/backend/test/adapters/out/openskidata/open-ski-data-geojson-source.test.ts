@@ -105,6 +105,38 @@ describe('OpenSkiDataGeoJsonSource', () => {
         expect(area?.viewportHint).toEqual({ center: { lon: 9.88, lat: 47.28 }, bearingDeg: 10, widthM: 3000, heightM: 2000 });
     });
 
+    it('keeps the downhill run lengths by difficulty and the elevation range of the statistics (FR-SEARCH-013)', async () => {
+        const statistics = {
+            minElevation: 1627.6,
+            maxElevation: 2296.9,
+            lifts: { byType: {} },
+            runs: {
+                byActivity: {
+                    downhill: {
+                        byDifficulty: { easy: { count: 153, lengthInKm: 40.4 }, other: { lengthInKm: 16.6 }, expert: { lengthInKm: 0 } },
+                    },
+                    nordic: { byDifficulty: { easy: { lengthInKm: 5 } } },
+                },
+            },
+        };
+        const { fetchFn } = fakeUpstream({
+            ski_areas: featureCollection([
+                skiAreaLine('a', { statistics }),
+                skiAreaLine('b', { statistics: { runs: { byActivity: {} } } }),
+                skiAreaLine('c', { statistics: { minElevation: 900, maxElevation: null } }),
+            ]),
+        });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
+
+        const areas = await collect(source.skiAreas(await source.latestBuild()));
+
+        expect(areas.map((area) => area.statistics)).toEqual([
+            { runLengthKm: { easy: 40.4, other: 16.6 }, minElevationM: 1627.6, maxElevationM: 2296.9 },
+            undefined,
+            undefined,
+        ]);
+    });
+
     it('parses lifts with their line', async () => {
         const { fetchFn } = fakeUpstream({ lifts: featureCollection([liftLine('a')]) });
         const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });

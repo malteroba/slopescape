@@ -89,7 +89,8 @@ Split into two steps (decided 2026-12-10).
 - `UrlRegionSelector` replaces `HardcodedRegionSelector`: `?skiArea=<id>` deep link, `?bbox=` for
   development, otherwise the default region (Damüls); a search selection pushes a history entry, so
   back/forward switch between ski areas.
-- `DomSkiAreaView` shows the selected ski area in the search field and the excerpt hint below it.
+- `DomSkiAreaView` shows the selected ski area in the search field and the excerpt hint below it (since M6 in the
+  ski-area card, FR-SEARCH-013).
 - Later (2026-12-13, FR-SEARCH-011): the focused search field lists the recently viewed ski areas
   (`RecentSkiAreaStore` in `localStorage`; up to 5, without the shown one) until a search text is long enough (replaces the single `slopescape.lastSkiArea` entry).
 - Later (2026-12-13/14, FR-SEARCH-012): without a selection a start screen (logo, introduction, six popular ski areas as
@@ -183,6 +184,9 @@ maintainer.
     card) with facts;
     icons by Font Awesome Free for the facts and all other icons of the app (ADR-0029); run length and gradient along the longest descent. Tuned in the browser with the
     maintainer (Obertauern).
+  - Done (2026-12-14), ski-area card (FR-SEARCH-013): name, excerpt hint, run lengths by difficulty, total and
+    elevations from OpenSkiData's statistics (import revision 6), missing figures computed from the loaded lifts
+    and runs; on phones behind an info button beside the search field.
   - Next: step 2 huts and other points of interest (hover via their 3D building or an invisible marker); version 2
     of the panel as bottom sheet (phones) / side sheet (desktop); see Q10.
 - Layer toggles: each map layer individually switchable.

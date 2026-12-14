@@ -2,6 +2,14 @@ import type { BBox } from '@/domain/geo';
 
 export type SkiAreaActivity = 'downhill' | 'nordic';
 
+/** Key figures of a ski area (FR-SEARCH-013), from OpenSkiData or computed from its lifts and runs. */
+export interface SkiAreaStatistics {
+    /** Length of the downhill runs in km by difficulty (`piste:difficulty`; `other` for runs without one). */
+    runLengthKm: Readonly<Record<string, number>>;
+    minElevationM?: number;
+    maxElevationM?: number;
+}
+
 export interface SkiArea {
     id: string;
     name: string;
@@ -14,6 +22,7 @@ export interface SkiArea {
     bbox: BBox;
     /** True if `bbox` is only an excerpt of a larger ski area. */
     isExcerpt: boolean;
+    statistics?: SkiAreaStatistics;
 }
 
 /** Minimum query length of the ski-area search (FR-SEARCH-001). */

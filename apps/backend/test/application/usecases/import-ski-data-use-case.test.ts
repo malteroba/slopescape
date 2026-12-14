@@ -28,7 +28,8 @@ const setup = (): Setup => {
 describe('ImportSkiDataUseCase', () => {
     it('imports ski areas with regions derived from lifts and runs', async () => {
         const { source, catalog, index, useCase } = setup();
-        source.skiAreaList = [upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/6940815' }] })];
+        const statistics = { runLengthKm: { easy: 12.5 }, minElevationM: 1430, maxElevationM: 2050 };
+        source.skiAreaList = [upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/6940815' }], statistics })];
         source.liftList = [
             lift('a', [
                 [9.87, 47.27],
@@ -60,7 +61,14 @@ describe('ImportSkiDataUseCase', () => {
             duplicateIds: 0,
         });
         const area = index.current().byId.get('osm-relation-6940815')!;
-        expect(area).toMatchObject({ name: 'Damüls', countryCode: 'AT', regionName: 'Vorarlberg', liftCount: 1, isExcerpt: false });
+        expect(area).toMatchObject({
+            name: 'Damüls',
+            countryCode: 'AT',
+            regionName: 'Vorarlberg',
+            liftCount: 1,
+            isExcerpt: false,
+            statistics,
+        });
         expect(area.anchor.lon).toBeCloseTo(9.88, 9);
         expect(area.anchor.lat).toBeCloseTo(47.28, 9);
         expect(area.region.minLon).toBeLessThan(9.86);

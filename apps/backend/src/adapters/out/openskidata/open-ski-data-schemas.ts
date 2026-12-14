@@ -36,6 +36,25 @@ export const skiAreaFeatureSchema = z.object({
                 rotatedHeightMeters: z.number().nullish(),
             })
             .nullish(),
+        // only what the catalog keeps (FR-SEARCH-013); unknown keys are dropped
+        statistics: z
+            .object({
+                minElevation: z.number().nullish(),
+                maxElevation: z.number().nullish(),
+                runs: z
+                    .object({
+                        byActivity: z
+                            .record(
+                                z.string(),
+                                z.object({
+                                    byDifficulty: z.record(z.string(), z.object({ lengthInKm: z.number().nullish() })).nullish(),
+                                })
+                            )
+                            .nullish(),
+                    })
+                    .nullish(),
+            })
+            .nullish(),
     }),
     geometry: geometrySchema,
 });

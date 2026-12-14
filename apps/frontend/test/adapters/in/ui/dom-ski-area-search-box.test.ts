@@ -30,7 +30,8 @@ interface Harness {
 
 const setup = (
     execute: (query: string, signal?: AbortSignal) => Promise<SkiArea[]> = async () => AREAS,
-    recent: SkiArea[] = []
+    recent: SkiArea[] = [],
+    nameInField = true
 ): Harness => {
     const root = document.createElement('div');
     root.id = 'search';
@@ -46,7 +47,7 @@ const setup = (
             },
         },
         (chosen) => selected.push(chosen),
-        { debounceMs: 100, recent: { execute: () => recent } }
+        { debounceMs: 100, recent: { execute: () => recent }, nameInField: () => nameInField }
     );
     box.start();
     const input = root.querySelector('input')!;
@@ -227,6 +228,21 @@ describe('DomSkiAreaSearchBox', () => {
         input.dispatchEvent(new Event('blur'));
 
         expect(input.value).toBe('Damüls (Vorarlberg, Austria)');
+    });
+
+    it('leaves the field empty where the ski-area card names the shown ski area (FR-SEARCH-013)', async () => {
+        const { box, input, key, type, selected } = setup(undefined, [], false);
+        box.showSkiArea(AREAS[0]!);
+        expect(input.value).toBe('');
+
+        input.dispatchEvent(new Event('focus'));
+        await type('dam');
+        key('ArrowDown');
+        key('Enter');
+        input.dispatchEvent(new Event('blur'));
+
+        expect(selected).toHaveLength(1);
+        expect(input.value).toBe('');
     });
 
     describe('recently viewed ski areas (FR-SEARCH-011)', () => {

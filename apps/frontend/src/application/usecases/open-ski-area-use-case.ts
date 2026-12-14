@@ -4,12 +4,16 @@ import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { StatusView } from '@/application/ports/status-view';
 import type { WelcomeView } from '@/application/ports/welcome-view';
 import type { RegionLoader } from '@/application/services/region-loader';
+import type { ViewerState } from '@/application/services/viewer-state';
+import { computeSkiAreaStatistics, isCompleteStatistics } from '@/domain/ski-area-figures';
 
 export interface OpenSkiAreaDependencies {
     catalog: Pick<SkiAreaCatalog, 'get'>;
     loader: Pick<RegionLoader, 'begin' | 'load'>;
     skiAreaView: SkiAreaView;
     status: StatusView;
+    /** The loaded terrain and region data, to compute figures OpenSkiData lacks (FR-SEARCH-013). */
+    state?: Pick<ViewerState, 'terrain'>;
     /** Remembers the shown ski area and forgets one that no longer exists (FR-SEARCH-011). */
     recent?: Pick<RecentSkiAreaStore, 'add' | 'remove'>;
     /** Hidden once the ski area shows (FR-SEARCH-012). */
@@ -45,6 +49,20 @@ export class OpenSkiAreaUseCase {
         skiAreaView.showSkiArea(area);
         this.deps.recent?.add(area);
         await loader.load({ bbox: area.bbox, skiAreaId: id }, isCurrent);
+        if (!isCompleteStatistics(area.statistics)) await this.computeStatistics(isCurrent);
         return true;
+    }
+
+    /** Only for ski areas with incomplete statistics: run lengths and elevations from the loaded lifts and runs. */
+    private async computeStatistics(isCurrent: () => boolean): Promise<void> {
+        const terrain = this.deps.state?.terrain;
+        if (!terrain || !isCurrent()) return;
+        try {
+            const features = await terrain.data.skiFeatures();
+            if (!features || !isCurrent()) return;
+            this.deps.skiAreaView.showComputedStatistics(computeSkiAreaStatistics(features.features, terrain.model));
+        } catch {
+            // the runs layer reports a failed load already; the panel keeps what it has
+        }
     }
 }

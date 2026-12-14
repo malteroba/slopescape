@@ -2,6 +2,14 @@ import type { BBoxDto } from './terrain';
 
 export type SkiAreaActivityDto = 'downhill' | 'nordic';
 
+/** Key figures from OpenSkiData (FR-SEARCH-013); each only when known. */
+export interface SkiAreaStatisticsDto {
+    /** Downhill run length in km by difficulty (`novice` … `extreme`, `other` without difficulty). */
+    runLengthKm: Record<string, number>;
+    minElevationM?: number;
+    maxElevationM?: number;
+}
+
 /** Element of `GET /api/v1/ski-areas` and response of `GET /api/v1/ski-areas/{id}`. */
 export interface SkiAreaSummaryDto {
     /** Stable ID, e.g. `osm-relation-6940815`. */
@@ -16,6 +24,7 @@ export interface SkiAreaSummaryDto {
     bbox: BBoxDto;
     /** True if `bbox` was clipped to the region limits. */
     isExcerpt: boolean;
+    statistics?: SkiAreaStatisticsDto;
 }
 
 /** Response of `GET /api/v1/ski-areas?q=`. */

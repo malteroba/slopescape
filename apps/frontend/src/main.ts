@@ -191,17 +191,26 @@ layerPanel.addSection(
     ).element
 );
 
+/** Phones and narrow windows: cards in the middle of the screen, the ski-area card opened by a button (same as `style.css`). */
+const compactLayout = window.matchMedia('(max-width: 768px), (pointer: coarse)');
 const searchBox = new DomSkiAreaSearchBox(
     byId('search'),
     new SearchSkiAreasUseCase(catalog),
     (area) => void urlSelector.selectSkiArea(area),
-    { recent: new ListRecentSkiAreasUseCase(recentSkiAreas) }
+    { recent: new ListRecentSkiAreasUseCase(recentSkiAreas), nameInField: () => compactLayout.matches }
 );
-const skiAreaView = new DomSkiAreaView(searchBox, byId('excerpt-hint'), document);
+const skiAreaView = new DomSkiAreaView({
+    searchBox,
+    card: byId('ski-area-info'),
+    infoButton: byId<HTMLButtonElement>('ski-area-info-button'),
+    page: document,
+    colors: style.runs.colors,
+    compact: () => compactLayout.matches,
+});
 const welcome = new DomWelcomeView(byId('welcome'), (area) => void urlSelector.selectSkiArea(area));
 const urlSelector = new UrlRegionSelector(
     {
-        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status, recent: recentSkiAreas, welcome }),
+        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status, recent: recentSkiAreas, welcome, state }),
         selectRegion: new SelectRegionUseCase(loader, skiAreaView, welcome),
         showWelcome: new ShowWelcomeUseCase({ loader, skiAreaView, welcome, catalog }),
     },

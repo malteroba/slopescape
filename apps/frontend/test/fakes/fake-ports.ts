@@ -28,6 +28,7 @@ import type { LayerBuild } from '@/domain/layer-build';
 import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Roads } from '@/domain/road';
+import type { SkiAreaStatistics } from '@/domain/ski-area';
 import type { SkiAreaFeatures } from '@/domain/ski-feature';
 import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
@@ -331,9 +332,14 @@ export function fakeTexture(style: string): TextureImage {
 
 export class FakeSkiAreaView {
     readonly shown: (string | undefined)[] = [];
+    readonly computed: SkiAreaStatistics[] = [];
 
     showSkiArea(area: { id: string } | undefined): void {
         this.shown.push(area?.id);
+    }
+
+    showComputedStatistics(statistics: SkiAreaStatistics): void {
+        this.computed.push(statistics);
     }
 }
 

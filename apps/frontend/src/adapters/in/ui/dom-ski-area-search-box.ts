@@ -12,6 +12,11 @@ export interface SkiAreaSearchBoxOptions {
     debounceMs?: number;
     /** Ski areas offered while there is nothing to search for yet (FR-SEARCH-011). */
     recent?: Pick<ListRecentSkiAreasUseCase, 'execute'>;
+    /**
+     * Whether the field shows the name of the shown ski area (default yes). Wide screens leave it empty: the ski-area
+     * card below names it (FR-SEARCH-013).
+     */
+    nameInField?: () => boolean;
 }
 
 /**
@@ -82,7 +87,11 @@ export class DomSkiAreaSearchBox {
     /** Shows the label of the shown ski area (e.g. opened via deep link), empty without one. */
     showSkiArea(area: SkiArea | undefined): void {
         this.shownId = area?.id;
-        this.showText(area ? skiAreaLabel(area) : '');
+        this.showText(area ? this.fieldText(area) : '');
+    }
+
+    private fieldText(area: SkiArea): string {
+        return (this.options.nameInField?.() ?? true) ? skiAreaLabel(area) : '';
     }
 
     /** Shows a text in the field without searching. */
@@ -156,7 +165,7 @@ export class DomSkiAreaSearchBox {
         if (!area) return;
         clearTimeout(this.timer);
         this.pending?.abort();
-        this.input.value = skiAreaLabel(area);
+        this.input.value = this.fieldText(area);
         this.shownText = this.input.value;
         this.shownId = area.id;
         this.close();

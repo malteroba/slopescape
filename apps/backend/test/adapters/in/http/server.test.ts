@@ -50,7 +50,11 @@ const readyIndex = (): SkiAreaIndex => {
         importedAt: new Date(0),
         areas: [
             skiArea({ id: 'osm-relation-1', name: 'Damüls Mellau' }),
-            skiArea({ id: 'osm-relation-2', name: 'Lech Zürs' }),
+            skiArea({
+                id: 'osm-relation-2',
+                name: 'Lech Zürs',
+                statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
+            }),
             skiArea({ id: 'osm-relation-3', name: 'Big Area' }),
         ],
     });
@@ -329,7 +333,11 @@ describe('GET /api/v1/ski-areas/{id}', () => {
 
         expect(response.statusCode).toBe(200);
         expect(response.headers['cache-control']).toBe('public, max-age=3600');
-        expect(response.json<{ id: string; name: string }>()).toMatchObject({ id: 'osm-relation-2', name: 'Lech Zürs' });
+        expect(response.json<{ id: string; name: string }>()).toMatchObject({
+            id: 'osm-relation-2',
+            name: 'Lech Zürs',
+            statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
+        });
     });
 
     it('answers 404 for unknown IDs', async () => {

@@ -7,13 +7,18 @@ describe('BlobCacheSkiAreaCatalog', () => {
     it('round-trips a snapshot', async () => {
         const catalog = new BlobCacheSkiAreaCatalog(new FakeBlobCache());
         const area = skiArea({ name: 'Damüls', regionName: 'Vorarlberg', isExcerpt: true });
-        await catalog.save({ version: 'v1', importedAt: new Date('2026-01-01T00:00:00Z'), areas: [area] });
+        const withStatistics = skiArea({
+            id: 'osm-relation-2',
+            name: 'Obertauern',
+            statistics: { runLengthKm: { easy: 12.5 }, minElevationM: 1430, maxElevationM: 2050 },
+        });
+        await catalog.save({ version: 'v1', importedAt: new Date('2026-01-01T00:00:00Z'), areas: [area, withStatistics] });
 
         const loaded = await catalog.load();
 
         expect(loaded?.version).toBe('v1');
         expect(loaded?.importedAt.toISOString()).toBe('2026-01-01T00:00:00.000Z');
-        expect(loaded?.areas).toEqual([area]);
+        expect(loaded?.areas).toEqual([area, withStatistics]);
     });
 
     it('returns undefined when nothing is stored', async () => {

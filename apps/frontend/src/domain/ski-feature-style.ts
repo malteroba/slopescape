@@ -19,7 +19,22 @@ export function runColor(run: SkiRun, colors: RunColors = DEFAULT_RENDERING_STYL
 }
 
 /** OSM `piste:difficulty` values from the easiest to the hardest. */
-const DIFFICULTY_ORDER = ['novice', 'easy', 'intermediate', 'advanced', 'expert', 'freeride', 'extreme'];
+export const DIFFICULTY_ORDER = ['novice', 'easy', 'intermediate', 'advanced', 'expert', 'freeride', 'extreme'];
+
+const DIFFICULTY_NAMES: Readonly<Record<string, string>> = {
+    novice: 'Novice',
+    easy: 'Easy',
+    intermediate: 'Intermediate',
+    advanced: 'Advanced',
+    expert: 'Expert',
+    freeride: 'Freeride',
+    extreme: 'Extreme',
+};
+
+/** Display name of an OSM `piste:difficulty`, e.g. `Intermediate`; unknown values capitalised. */
+export function difficultyName(difficulty: string): string {
+    return DIFFICULTY_NAMES[difficulty] ?? difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+}
 
 /**
  * Rank of a run by its difficulty, the easiest first (blue before red before black); runs without a known

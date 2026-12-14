@@ -15,6 +15,7 @@ const result: SkiAreaSearchResultDto = {
             activities: ['downhill'],
             bbox: { minLon: 9.8, minLat: 47.2, maxLon: 9.9, maxLat: 47.3 },
             isExcerpt: false,
+            statistics: { runLengthKm: { easy: 12.5, other: 1 }, minElevationM: 1430, maxElevationM: 2050 },
         },
     ],
 };

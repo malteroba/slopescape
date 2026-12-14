@@ -30,6 +30,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-SEARCH-010 | The browser tab title MUST be `<ski area name> – SlopeScape` while a ski area is shown, otherwise `SlopeScape`. | M3 |
 | FR-SEARCH-011 | While the search field is focused and its text is too short to search, the suggestions SHOULD list the recently shown ski areas except the shown one (up to 5, most recent first, from the browser storage). | M3 |
 | FR-SEARCH-012 | Without a selection (no `?skiArea=`, no valid `?bbox=`) the app SHOULD show a start screen with logo, a short introduction (with the rounded catalog size), some popular ski areas to pick and the data sources instead of a region, and load no terrain; navigating back to a parameterless entry shows it again. | M3 |
+| FR-SEARCH-013 | While a ski area is shown, a card below the search field SHOULD show its name, location, the excerpt hint (FR-SEARCH-005), the length of the downhill runs by difficulty with their sum (runs without difficulty left out), and the elevation range with the vertical. Figures come from OpenSkiData's statistics; what they lack is computed from the loaded lifts and runs. The card closes with × until the next ski area; on phones it starts closed and a button beside the search field opens it. Wide screens leave the search field empty (the card names the ski area). The details panel (FR-FEAT-008) is shown below it. | M6 |
 
 ### Terrain
 

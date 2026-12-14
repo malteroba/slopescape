@@ -49,4 +49,11 @@ const toSkiArea = (dto: SkiAreaSummaryDto): SkiArea => ({
     activities: [...dto.activities],
     bbox: { ...dto.bbox },
     isExcerpt: dto.isExcerpt,
+    ...(dto.statistics && {
+        statistics: {
+            runLengthKm: { ...dto.statistics.runLengthKm },
+            ...(dto.statistics.minElevationM !== undefined && { minElevationM: dto.statistics.minElevationM }),
+            ...(dto.statistics.maxElevationM !== undefined && { maxElevationM: dto.statistics.maxElevationM }),
+        },
+    }),
 });

@@ -18,6 +18,7 @@ import type {
 } from '@/application/ports/ski-data-source';
 import type { GeoPoint } from '@/domain/bounding-box';
 import { ExtentBuilder } from '@/domain/geo-extent';
+import type { SkiAreaStatistics } from '@/domain/ski-area';
 import type { geometrySchema } from './open-ski-data-schemas';
 import {
     type LiftFeature,
@@ -198,6 +199,26 @@ function toSkiArea({ properties: p, geometry }: SkiAreaFeature): UpstreamSkiArea
             },
         }),
         ...(extent && { geometryExtent: extent }),
+        ...toStatistics(p.statistics),
+    };
+}
+
+/** Downhill run lengths by difficulty and the elevation range; nothing when OpenSkiData has none of them. */
+function toStatistics(statistics: SkiAreaFeature['properties']['statistics']): { statistics?: SkiAreaStatistics } {
+    if (!statistics) return {};
+    const byDifficulty = statistics.runs?.byActivity?.['downhill']?.byDifficulty ?? {};
+    const runLengthKm = Object.fromEntries(
+        Object.entries(byDifficulty).flatMap(([difficulty, figures]) =>
+            figures.lengthInKm !== null && figures.lengthInKm !== undefined && figures.lengthInKm > 0
+                ? [[difficulty, figures.lengthInKm]]
+                : []
+        )
+    );
+    const { minElevation, maxElevation } = statistics;
+    const hasElevation = typeof minElevation === 'number' && typeof maxElevation === 'number';
+    if (Object.keys(runLengthKm).length === 0 && !hasElevation) return {};
+    return {
+        statistics: { runLengthKm, ...(hasElevation && { minElevationM: minElevation, maxElevationM: maxElevation }) },
     };
 }
 

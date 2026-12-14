@@ -34,7 +34,7 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
 
         expect(element.hidden).toBe(false);
         expect(element.querySelector('h2')!.textContent).toBe('Panorama');
-        expect(element.querySelector('.feature-category')!.textContent).toBe('Run · Easy / Intermediate');
+        expect(element.querySelector('.card-subtitle')!.textContent).toBe('Run · Easy / Intermediate');
         expect(element.querySelector('.feature-swatches')!.classList.contains('several')).toBe(true);
         expect([...element.querySelectorAll<HTMLElement>('.feature-swatch')].map((dot) => dot.style.getPropertyValue('--i'))).toEqual([
             '0',
@@ -42,7 +42,7 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         ]);
         expect([...element.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Number', 'Length']);
         expect(element.querySelectorAll('dt svg.icon path')).toHaveLength(2);
-        expect(element.querySelector('.feature-close svg.icon')).not.toBeNull();
+        expect(element.querySelector('.card-close svg.icon')).not.toBeNull();
         expect([...element.querySelectorAll('dd')].map((value) => value.textContent)).toEqual(['10c', '1.8 km']);
     });
 
@@ -61,7 +61,7 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         const { element, view, closed } = setup();
         view.show(run);
 
-        element.querySelector<HTMLButtonElement>('.feature-close')!.click();
+        element.querySelector<HTMLButtonElement>('.card-close')!.click();
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         view.hide();
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));

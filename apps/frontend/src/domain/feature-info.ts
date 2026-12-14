@@ -6,7 +6,7 @@ import { LocalProjection } from './local-projection';
 import type { HexColor, LiftStyle, PisteStyle, RunColors } from './rendering-style';
 import { longestDescent } from './run-descent';
 import { type SkiFeature, type SkiLift, type SkiRun, isAerialLift } from './ski-feature';
-import { difficultyRank, runColor } from './ski-feature-style';
+import { difficultyName, difficultyRank, runColor } from './ski-feature-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Symbol of a fact in the details panel; the renderer of the panel draws it. */
@@ -387,16 +387,6 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
 
 // --- runs ----------------------------------------------------------------------------------------------------------
 
-const DIFFICULTY_NAMES: Readonly<Record<string, string>> = {
-    novice: 'Novice',
-    easy: 'Easy',
-    intermediate: 'Intermediate',
-    advanced: 'Advanced',
-    expert: 'Expert',
-    freeride: 'Freeride',
-    extreme: 'Extreme',
-};
-
 const USE_NAMES: Readonly<Record<string, string>> = {
     downhill: 'Run',
     nordic: 'Cross-country trail',
@@ -432,7 +422,7 @@ function runInfo(
     // every difficulty of the pieces, the easiest first
     const byDifficulty = [...runs].sort((a, b) => difficultyRank(a) - difficultyRank(b));
     const difficulties = [...new Set(byDifficulty.flatMap((run) => (run.difficulty !== undefined ? [run.difficulty] : [])))];
-    const difficulty = difficulties.length > 0 ? difficulties.map((d) => DIFFICULTY_NAMES[d] ?? capitalise(d)).join(' / ') : undefined;
+    const difficulty = difficulties.length > 0 ? difficulties.map(difficultyName).join(' / ') : undefined;
     const colors = [...new Set(byDifficulty.map((run) => runColor(run, runColors)))];
     const title = name ?? (ref !== undefined ? `${use} ${ref}` : difficulty !== undefined ? `${difficulty} ${use.toLowerCase()}` : use);
     const profile = measureProfiles(profiles, exaggeration, offset + HIGHLIGHT_LIFT_M);

@@ -29,6 +29,13 @@ export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
         activities: [...area.activities],
         bbox: { minLon: region.minLon, minLat: region.minLat, maxLon: region.maxLon, maxLat: region.maxLat },
         isExcerpt: area.isExcerpt,
+        ...(area.statistics && {
+            statistics: {
+                runLengthKm: { ...area.statistics.runLengthKm },
+                ...(area.statistics.minElevationM !== undefined && { minElevationM: area.statistics.minElevationM }),
+                ...(area.statistics.maxElevationM !== undefined && { maxElevationM: area.statistics.maxElevationM }),
+            },
+        }),
     };
 }
 

@@ -55,6 +55,8 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `region: BoundingBox` – result of `deriveRegionBox` (precomputed at import).
 - `isExcerpt: boolean` – true if `region` was clipped by `RegionLimits`.
 - `liftCount: number` – number of lifts assigned to the area (ranking tie-break).
+- `statistics?: SkiAreaStatistics` – from OpenSkiData (FR-SEARCH-013): `runLengthKm` (downhill runs by
+  difficulty, `other` without one; only lengths > 0), `minElevationM?`/`maxElevationM?` (only both).
 - The raw extent is only used during import and is not stored: extent of all lifts and runs
   assigned to the area; fallback: OpenSkiData `viewportHint` rectangle (degenerate hints are
   ignored); last resort: geometry point ± 2 km. The lift extent alone is the **core**.
@@ -142,6 +144,13 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
   (see 06-rendering, Pistes).
 - `run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
+
+#### Ski-area figures (FR-SEARCH-013)
+- `ski-area-figures.ts`: `skiAreaFigures` – rows for the ski-area card (run lengths from the easiest to the hardest,
+  without `other`, see Q11; colours of the run style; their sum; elevation range), taking from a computed
+  fallback only what the statistics lack; `isCompleteStatistics`; `computeSkiAreaStatistics` – slope length of the
+  downhill runs mapped as lines (no tunnels) by difficulty and the elevation range of lifts and runs, both only
+  inside the terrain.
 
 #### Feature info (FR-FEAT-008, [ADR-0028](adr/0028-feature-picking-in-screen-space.md))
 - `feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`) and

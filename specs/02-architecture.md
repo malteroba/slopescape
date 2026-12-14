@@ -142,7 +142,7 @@ slopescape/
 |----------|----------------|-----------|
 | `SelectRegionUseCase` | Show a raw bbox (`?bbox=`): clear the shown ski area, hide the start screen, load the terrain | `UrlRegionSelector` |
 | `ShowWelcomeUseCase` | Show the start screen without a selection (FR-SEARCH-012): stop loads, remove the terrain (`RegionLoader.clear`), clear the shown ski area, offer popular ski areas | `UrlRegionSelector` |
-| `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, excerpt hint) and load its region; resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, start screen tiles); remembers a shown ski area in `RecentSkiAreaStore` |
+| `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, ski-area card) and load its region; with incomplete statistics, compute the missing figures from the loaded lifts and runs (FR-SEARCH-013); resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, start screen tiles); remembers a shown ski area in `RecentSkiAreaStore` |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
 | `SelectFeatureUseCase` | Show the details of the selected lift or run, or hide them and clear the selection (FR-FEAT-008) | `ThreeSceneRenderer` (`onFeatureSelect`), `DomFeatureDetailsView` (close) |
 | `SetRunCategoriesUseCase` | Show the runs of the chosen categories (FR-FEAT-013): keep them in the URL and rebuild the runs layer | `DomRunCategoryToggles` |
@@ -175,7 +175,7 @@ Shared services:
 | Port | Responsibility | Adapter(s) |
 |------|----------------|------------|
 | `SkiAreaCatalog` | Search ski areas / get one by ID | `HttpSkiAreaCatalog` |
-| `SkiAreaView` | Show the selected ski area (or none) | `DomSkiAreaView` (search field text, excerpt hint, tab title) |
+| `SkiAreaView` | Show the selected ski area (or none) and computed figures (`showComputedStatistics`) | `DomSkiAreaView` (search field text, ski-area card `#ski-area-info` with excerpt hint and figures, info button on phones, tab title) |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
 | `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or a transparent image over facet colours, ADR-0024), report the resting camera view, show a map layer's geometry including label flags (ADR-0026), report the lift or run the user selects and clear that selection (FR-FEAT-008, ADR-0028) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`) | `ThreeSceneRenderer` (flags via `HtmlLabelView`) |

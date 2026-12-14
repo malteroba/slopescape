@@ -92,12 +92,16 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   the icons used are bundled. Used for the search field (magnifier), the suggestions (pin, clock for recently viewed),
   the close button and the facts of the details panel. Layer previews, logo and favicon are own SVG drawings.
 - Top left: search field (pill, magnifier; the suggestions are a separate rounded card below it),
-  below it the excerpt hint. On phones the field spans the
-  width. Focusing the field clears it for a new search; leaving it without choosing a ski area
+  below it the ski-area card. Wide screens leave the field empty while a ski area is shown (the card names it);
+  on phones the field shows the ski area and spans the width next to a round info button. Focusing the field clears it for a new search; leaving it without choosing a ski area
   shows the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is
   long enough to search, the suggestions list up to 5 recently viewed ski areas, without the shown one (FR-SEARCH-011), under a
   "Recently viewed" caption, with a clock instead of the pin.
-- Below the search field: the details panel of the selected lift or run (`DomFeatureDetailsView`,
+- Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`): name, location,
+  excerpt hint, run lengths by difficulty (dot in the run colour), their sum (runs without difficulty are left out, Q11),
+  elevation range and vertical; × closes it until the next ski area. On phones it starts closed, the info button
+  (`#ski-area-info-button`) opens it as a centred card; an open details panel takes its place.
+- Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
   `#feature-details`, FR-FEAT-008, see Feature Info); on phones a card in the middle of the screen.
 - Top right: with `?stats`, the render stats (on phones below the search field).
 - Bottom left: layer button (square, preview of the current texture mode, label

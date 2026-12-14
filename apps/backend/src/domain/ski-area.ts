@@ -5,6 +5,14 @@ export type SkiAreaActivity = (typeof SKI_AREA_ACTIVITIES)[number];
 
 export const isSkiAreaActivity = (value: string): value is SkiAreaActivity => (SKI_AREA_ACTIVITIES as readonly string[]).includes(value);
 
+/** Key figures of a ski area from OpenSkiData's statistics (FR-SEARCH-013); each only when known. */
+export interface SkiAreaStatistics {
+    /** Length of the downhill runs in km by difficulty (`piste:difficulty`; `other` for runs without one). */
+    readonly runLengthKm: Readonly<Record<string, number>>;
+    readonly minElevationM?: number;
+    readonly maxElevationM?: number;
+}
+
 /** A searchable ski area of the catalog (see specs/03-domain-model.md). */
 export interface SkiArea {
     /** Stable ID derived from upstream sources, e.g. `osm-relation-6940815`. */
@@ -24,4 +32,5 @@ export interface SkiArea {
     readonly anchor: GeoPoint;
     /** Number of operating lifts (ranking and display). */
     readonly liftCount: number;
+    readonly statistics?: SkiAreaStatistics;
 }

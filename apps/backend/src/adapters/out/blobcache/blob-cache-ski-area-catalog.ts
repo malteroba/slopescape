@@ -21,6 +21,13 @@ const storedAreaSchema = z.object({
     /** `[lon, lat]` */
     anchor: z.tuple([z.number(), z.number()]),
     liftCount: z.number().int().nonnegative(),
+    statistics: z
+        .object({
+            runLengthKm: z.record(z.string(), z.number()),
+            minElevationM: z.number().optional(),
+            maxElevationM: z.number().optional(),
+        })
+        .optional(),
 });
 
 const storedCatalogSchema = z.object({

@@ -55,6 +55,11 @@ interface SkiAreaSummaryDto {
   activities: ('downhill' | 'nordic')[];
   bbox: { minLon: number; minLat: number; maxLon: number; maxLat: number }; // render region
   isExcerpt: boolean;         // region clipped to RegionLimits
+  statistics?: {              // OpenSkiData statistics (FR-SEARCH-013)
+    runLengthKm: Record<string, number>; // downhill runs by difficulty, "other" without one
+    minElevationM?: number;
+    maxElevationM?: number;
+  };
 }
 interface SkiAreaSearchResultDto { items: SkiAreaSummaryDto[]; catalogVersion: string }
 ```

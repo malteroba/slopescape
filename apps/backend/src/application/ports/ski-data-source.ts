@@ -1,5 +1,6 @@
 import type { GeoPoint } from '@/domain/bounding-box';
 import type { GeoExtent } from '@/domain/geo-extent';
+import type { SkiAreaStatistics } from '@/domain/ski-area';
 import type { SourceReference } from '@/domain/ski-area-id';
 import type { LiftDetails, RunDetails } from '@/domain/ski-feature';
 
@@ -34,6 +35,8 @@ export interface UpstreamSkiArea {
     readonly viewportHint?: UpstreamViewportHint;
     /** Extent of the upstream geometry (mostly a single point). */
     readonly geometryExtent?: GeoExtent;
+    /** Upstream key figures, if any. */
+    readonly statistics?: SkiAreaStatistics;
 }
 
 /** A lift or run. */

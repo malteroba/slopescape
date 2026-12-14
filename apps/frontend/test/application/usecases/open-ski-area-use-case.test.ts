@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { RegionData } from '@/application/services/region-data';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { SkiArea } from '@/domain/ski-area';
-import { FakeRegionLoader, FakeSkiAreaView, FakeStatusView } from '~/fakes/fake-ports';
+import type { SkiAreaFeatures, SkiFeature } from '@/domain/ski-feature';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import { FakeRegionLoader, FakeSkiAreaView, FakeStatusView, rampGrid } from '~/fakes/fake-ports';
 
 const area: SkiArea = {
     id: 'osm-relation-6940815',
@@ -131,5 +135,61 @@ describe('OpenSkiAreaUseCase', () => {
 
         expect(h.view.shown).toEqual(['second']);
         expect(h.loader.loads).toHaveLength(1);
+    });
+});
+
+describe('OpenSkiAreaUseCase figures (FR-SEARCH-013)', () => {
+    const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+    const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
+    const run: SkiFeature = {
+        kind: 'run',
+        uses: ['downhill'],
+        difficulty: 'easy',
+        isArea: false,
+        lines: [
+            [
+                { lon: 9.86, lat: 47.3 },
+                { lon: 9.9, lat: 47.3 },
+            ],
+        ],
+    };
+
+    const open = async (shown: SkiArea): Promise<{ view: FakeSkiAreaView; loads: number }> => {
+        const view = new FakeSkiAreaView();
+        let loads = 0;
+        const data = {
+            skiFeatures: (): Promise<SkiAreaFeatures> => {
+                loads++;
+                return Promise.resolve({ features: [run], attribution: '' });
+            },
+        };
+        const state = { terrain: { bbox, data: data as unknown as RegionData, model, attribution: '' } };
+        const useCase = new OpenSkiAreaUseCase({
+            catalog: { get: () => Promise.resolve(shown) },
+            loader: new FakeRegionLoader(),
+            skiAreaView: view,
+            status: new FakeStatusView(),
+            state,
+        });
+        await useCase.execute(shown.id);
+        return { view, loads };
+    };
+
+    it('computes the figures from the loaded runs when the statistics are incomplete', async () => {
+        const { view } = await open({ ...area, statistics: { runLengthKm: { easy: 3 } } });
+
+        expect(view.computed).toHaveLength(1);
+        expect(Object.keys(view.computed[0]!.runLengthKm)).toEqual(['easy']);
+        expect(view.computed[0]!.minElevationM).toBeDefined();
+    });
+
+    it('computes nothing when the statistics are complete', async () => {
+        const { view, loads } = await open({
+            ...area,
+            statistics: { runLengthKm: { easy: 3 }, minElevationM: 1000, maxElevationM: 2000 },
+        });
+
+        expect(view.computed).toEqual([]);
+        expect(loads).toBe(0);
     });
 });

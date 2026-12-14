@@ -1,62 +1,137 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { APP_TITLE, DomSkiAreaView, EXCERPT_HINT } from '@/adapters/out/dom/dom-ski-area-view';
-import { type SkiArea, skiAreaLabel } from '@/domain/ski-area';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import type { SkiArea, SkiAreaStatistics } from '@/domain/ski-area';
 
-const area = (isExcerpt: boolean): SkiArea => ({
+const area = (extra: Partial<SkiArea> = {}): SkiArea => ({
     id: 'osm-relation-1',
-    name: 'Dolomiti Superski',
-    countryCode: 'IT',
-    country: 'Italy',
-    region: 'Trentino',
+    name: 'Obertauern',
+    countryCode: 'AT',
+    country: 'Austria',
+    region: 'Salzburg',
     activities: ['downhill'],
-    bbox: { minLon: 11, minLat: 46, maxLon: 11.2, maxLat: 46.2 },
-    isExcerpt,
+    bbox: { minLon: 13.5, minLat: 47.2, maxLon: 13.6, maxLat: 47.3 },
+    isExcerpt: false,
+    ...extra,
 });
 
-const setup = (): { view: DomSkiAreaView; texts: string[]; hint: HTMLElement; page: { title: string } } => {
-    const texts: string[] = [];
-    const hint = document.createElement('div');
-    hint.hidden = true;
-    const page = { title: APP_TITLE };
-    return {
-        view: new DomSkiAreaView({ showSkiArea: (area) => void texts.push(area ? skiAreaLabel(area) : '') }, hint, page),
-        texts,
-        hint,
-        page,
-    };
+const STATISTICS: SkiAreaStatistics = {
+    runLengthKm: { intermediate: 26.6, other: 16.6, easy: 40.4 },
+    minElevationM: 1627.6,
+    maxElevationM: 2296.9,
 };
 
-describe('DomSkiAreaView', () => {
-    it('shows the label and the excerpt hint for excerpts', () => {
-        const { view, texts, hint } = setup();
+function setup(compact = false): {
+    view: DomSkiAreaView;
+    card: HTMLElement;
+    button: HTMLButtonElement;
+    shown: (string | undefined)[];
+    page: { title: string };
+} {
+    const card = document.createElement('section');
+    const button = document.createElement('button');
+    document.body.replaceChildren(button, card);
+    const shown: (string | undefined)[] = [];
+    const page = { title: APP_TITLE };
+    const view = new DomSkiAreaView({
+        searchBox: { showSkiArea: (shownArea) => void shown.push(shownArea?.id) },
+        card,
+        infoButton: button,
+        page,
+        colors: DEFAULT_RENDERING_STYLE.runs.colors,
+        compact: () => compact,
+    });
+    return { view, card, button, shown, page };
+}
 
-        view.showSkiArea(area(true));
+const rows = (card: HTMLElement): string[] =>
+    [...card.querySelectorAll('dt')].map((term) => `${term.textContent} ${term.nextElementSibling!.textContent}`);
 
-        expect(texts).toEqual(['Dolomiti Superski (Trentino, Italy)']);
-        expect(hint.hidden).toBe(false);
-        expect(hint.textContent).toBe(EXCERPT_HINT);
+describe('DomSkiAreaView (FR-SEARCH-013)', () => {
+    it('shows name, location and the run lengths by difficulty, their sum and the elevations', () => {
+        const { view, card, shown } = setup();
+
+        view.showSkiArea(area({ statistics: STATISTICS }));
+
+        expect(shown).toEqual(['osm-relation-1']);
+        expect(card.hidden).toBe(false);
+        expect(card.querySelector('h2')!.textContent).toBe('Obertauern');
+        expect(card.querySelector('.card-subtitle')!.textContent).toBe('Salzburg, Austria');
+        expect(rows(card)).toEqual([
+            'Easy 40.4 km',
+            'Intermediate 26.6 km',
+            'Runs in total 67.0 km',
+            'Elevation 1,628 m – 2,297 m',
+            'Vertical 669 m',
+        ]);
+        expect(card.querySelectorAll('.run-length-dot')).toHaveLength(2);
+        expect(card.querySelector('.ski-area-excerpt')).toBeNull();
     });
 
-    it('hides the hint for complete ski areas and clears everything without ski area', () => {
-        const { view, texts, hint } = setup();
-        view.showSkiArea(area(true));
+    it('shows the excerpt hint for excerpts (FR-SEARCH-005)', () => {
+        const { view, card } = setup();
 
-        view.showSkiArea(area(false));
-        expect(hint.hidden).toBe(true);
+        view.showSkiArea(area({ isExcerpt: true, statistics: STATISTICS }));
 
-        view.showSkiArea(undefined);
-        expect(texts.at(-1)).toBe('');
-        expect(hint.hidden).toBe(true);
+        expect(card.querySelector('.ski-area-excerpt')!.textContent).toBe(EXCERPT_HINT);
     });
 
-    it('uses the ski area name as tab title and resets it without ski area (FR-SEARCH-010)', () => {
-        const { view, page } = setup();
+    it('fills in computed figures where the statistics lack them', () => {
+        const { view, card } = setup();
+        view.showSkiArea(area({ statistics: { runLengthKm: { easy: 2 } } }));
+        expect(rows(card)).toEqual(['Easy 2.0 km', 'Runs in total 2.0 km']);
 
-        view.showSkiArea(area(false));
-        expect(page.title).toBe('Dolomiti Superski – SlopeScape');
+        view.showComputedStatistics({ runLengthKm: { advanced: 9 }, minElevationM: 1000, maxElevationM: 1500 });
+
+        expect(rows(card)).toEqual(['Easy 2.0 km', 'Runs in total 2.0 km', 'Elevation 1,000 m – 1,500 m', 'Vertical 500 m']);
+    });
+
+    it('says when there are no figures at all, but not while they are being computed', () => {
+        const { view, card } = setup();
+        view.showSkiArea(area());
+        expect(card.querySelector('.ski-area-empty')).toBeNull();
+
+        view.showComputedStatistics({ runLengthKm: {} });
+
+        expect(card.querySelector('.ski-area-empty')!.textContent).toBe('No figures available.');
+    });
+
+    it('closes with × until the next ski area', () => {
+        const { view, card } = setup();
+        view.showSkiArea(area({ statistics: STATISTICS }));
+
+        card.querySelector<HTMLButtonElement>('.card-close')!.click();
+        expect(card.hidden).toBe(true);
+        view.showComputedStatistics(STATISTICS);
+        expect(card.hidden).toBe(true);
+
+        view.showSkiArea(area({ id: 'osm-relation-2' }));
+        expect(card.hidden).toBe(false);
+    });
+
+    it('starts closed on phones and opens with the info button', () => {
+        const { view, card, button } = setup(true);
+
+        view.showSkiArea(area({ statistics: STATISTICS }));
+        expect(card.hidden).toBe(true);
+        expect(button.hidden).toBe(false);
+
+        button.click();
+        expect(card.hidden).toBe(false);
+        expect(button.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('hides card and button and resets the tab title without ski area (FR-SEARCH-010)', () => {
+        const { view, card, button, page } = setup();
+        view.showSkiArea(area({ statistics: STATISTICS }));
+        expect(page.title).toBe('Obertauern – SlopeScape');
 
         view.showSkiArea(undefined);
+
+        expect(card.hidden).toBe(true);
+        expect(card.children).toHaveLength(0);
+        expect(button.hidden).toBe(true);
         expect(page.title).toBe(APP_TITLE);
     });
 });

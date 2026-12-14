@@ -377,6 +377,11 @@ which is how the import computes each area's extent.
 - Details for the feature info (FR-FEAT-008, import revision 5): lifts keep `capacity`, `occupancy`,
   `duration` (stored as `durationS`), `heating`, `bubble` and `detachable`; runs keep `grooming` and `lit`.
   `null` values are left out.
+- Ski-area statistics (FR-SEARCH-013, import revision 6): from `properties.statistics` the length of the
+  downhill runs by difficulty (`runs.byActivity.downhill.byDifficulty.*.lengthInKm`, only > 0) and
+  `minElevation`/`maxElevation` (only both). Counts are not used: OpenSkiData counts OSM pieces, not runs
+  (Obertauern: 153 "easy"). Of 5 730 named operating areas (2026-12-13) 1 627 have no downhill lengths and
+  459 no elevation; the frontend computes those figures from the loaded lifts and runs.
 
 Measured on the build of 2026-12-10: 3 108 catalog entries (named, operating, European);
 import ≈ 1 min incl. download; search 2–10 ms. 45 entries exceed 400 km² (e.g. Dolomiti
