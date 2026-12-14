@@ -26,7 +26,8 @@ many ski areas in advance through Overpass is not an option. Geofabrik offers da
 - Elements are grouped per tile in an on-disk spool (`ElementSpool`, NDJSON) because the export does
   not fit into memory.
 - `MAP_LAYERS` (`src/map-layers.ts`) is shared by the server and the import, so both use the same
-  selector hashes. The import must run with the deployed code version.
+  selector hashes (folders `<layer id>-<selectors hash>`, ADR-0027). The import must run with the
+  deployed code version.
 
 ## Consequences
 - Austria (2026-12-12): 1 772 tiles × 5 selector sets = 8 860 entries, 6.4 million elements, 4.5 min,

@@ -64,8 +64,8 @@ const setup = (): { cache: FakeBlobCache; useCase: ImportOsmExtractUseCase; requ
     return { cache, requested, log, useCase: new ImportOsmExtractUseCase(LAYERS, source, new FakeElementSpool(), cache, log) };
 };
 
-const cached = async (cache: FakeBlobCache, selectors: readonly OsmSelector[], tile: typeof TILE_A): Promise<number[] | undefined> =>
-    (await new OsmTileCache(cache).read(selectors, tile, Infinity))?.map((e) => e.id);
+const cached = async (cache: FakeBlobCache, layer: MapLayerDefinition<string>, tile: typeof TILE_A): Promise<number[] | undefined> =>
+    (await new OsmTileCache(cache).read({ layerId: layer.id, selectors: layer.selectors }, tile, Infinity))?.map((e) => e.id);
 
 describe('ImportOsmExtractUseCase', () => {
     it('writes every tile inside the boundary for every selector set, empty ones included', async () => {
@@ -74,10 +74,45 @@ describe('ImportOsmExtractUseCase', () => {
         const result = await useCase.execute('austria');
 
         expect(result).toEqual({ extract: 'austria', tiles: 2, selectorSets: 2, elements: 4, written: 4 });
-        expect(await cached(cache, IDS_LAYER.selectors, TILE_A)).toEqual([1, 2]);
-        expect(await cached(cache, IDS_LAYER.selectors, TILE_B)).toEqual([2]);
-        expect(await cached(cache, TREES_LAYER.selectors, TILE_A)).toEqual([]);
-        expect(await cached(cache, TREES_LAYER.selectors, TILE_B)).toEqual([3]);
+        expect(await cached(cache, IDS_LAYER, TILE_A)).toEqual([1, 2]);
+        expect(await cached(cache, IDS_LAYER, TILE_B)).toEqual([2]);
+        expect(await cached(cache, TREES_LAYER, TILE_A)).toEqual([]);
+        expect(await cached(cache, TREES_LAYER, TILE_B)).toEqual([3]);
+    });
+
+    it('writes every layer to a folder named after it and its selectors hash', async () => {
+        const { cache, useCase } = setup();
+
+        await useCase.execute('austria');
+
+        const folders = new Set(cache.puts.map((key) => key.split('/')[1]));
+        expect([...folders].sort()).toEqual([
+            `ids-${OsmTileCache.selectorsHash(IDS_LAYER.selectors)}`,
+            `trees-${OsmTileCache.selectorsHash(TREES_LAYER.selectors)}`,
+        ]);
+    });
+
+    it('writes layers with the same selectors to their own folders', async () => {
+        const requested: OsmSelector[][] = [];
+        const cache = new FakeBlobCache();
+        const source: OsmExtractSource = {
+            open: async (input) => ({
+                name: input,
+                boundary: BOUNDARY,
+                elements: async function* (selectors) {
+                    requested.push([...selectors]);
+                    for (const element of [HOUSE, BARN]) if (matchesAnySelector(element, selectors)) yield element;
+                },
+            }),
+        };
+        const copy = { ...IDS_LAYER, id: 'copy' };
+        const useCase = new ImportOsmExtractUseCase({ ids: IDS_LAYER, copy }, source, new FakeElementSpool(), cache, new FakeLogger());
+
+        const result = await useCase.execute('austria');
+
+        expect(result).toMatchObject({ selectorSets: 1, written: 4 });
+        expect(await cached(cache, copy, TILE_A)).toEqual([1, 2]);
+        expect(await cached(cache, IDS_LAYER, TILE_A)).toEqual([1, 2]);
     });
 
     it('reads the extract once with the selectors of all layers', async () => {

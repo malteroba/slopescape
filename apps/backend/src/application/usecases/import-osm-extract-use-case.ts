@@ -2,7 +2,7 @@ import type { BlobCache } from '@/application/ports/blob-cache';
 import type { ElementSpool } from '@/application/ports/element-spool';
 import type { Logger } from '@/application/ports/logger';
 import type { OsmExtractSource } from '@/application/ports/osm-extract-source';
-import { OSM_QUERY_ZOOM, OsmTileCache } from '@/application/services/osm-tile-cache';
+import { OSM_QUERY_ZOOM, OsmTileCache, type OsmTileQuery } from '@/application/services/osm-tile-cache';
 import type { MapLayerDefinition } from '@/domain/map-layer';
 import { type OsmSelector, elementExtent, matchesAnySelector } from '@/domain/osm-element';
 import { type MapTileId, mapTileKey, tileBounds, tileRangeTouching, tilesIn } from '@/domain/web-mercator';
@@ -15,7 +15,7 @@ export interface ImportOsmExtractResult {
     selectorSets: number;
     /** Elements read from the extract. */
     elements: number;
-    /** Cache entries written (tiles × selector sets). */
+    /** Cache entries written (tiles × layers). */
     written: number;
 }
 
@@ -23,8 +23,9 @@ const PROGRESS_EVERY_ELEMENTS = 500_000;
 
 /**
  * Fills the OSM tile cache from a regional extract instead of Overpass (ADR-0020): for every z12 tile
- * completely inside the extract boundary and every map layer's selector set it writes the same entry
- * an Overpass query would have produced, empty ones included. Tiles on the boundary are left to Overpass.
+ * completely inside the extract boundary and every map layer it writes the same entry an Overpass query
+ * would have produced, empty ones included. Tiles on the boundary are left to Overpass. Layers with the
+ * same selectors are spooled once.
  */
 export class ImportOsmExtractUseCase {
     private readonly tiles: OsmTileCache;
@@ -42,12 +43,14 @@ export class ImportOsmExtractUseCase {
     async execute(input: string): Promise<ImportOsmExtractResult> {
         const extract = await this.source.open(input);
         const selectorSets = new Map<string, OsmSelector[]>();
-        const layerIds = new Map<string, string[]>();
+        const queries = new Map<string, OsmTileQuery[]>();
         for (const layer of Object.values(this.layers)) {
             const hash = OsmTileCache.selectorsHash(layer.selectors);
-            selectorSets.set(hash, OsmTileCache.normalize(layer.selectors));
-            layerIds.set(hash, [...(layerIds.get(hash) ?? []), layer.id]);
+            const selectors = OsmTileCache.normalize(layer.selectors);
+            selectorSets.set(hash, selectors);
+            queries.set(hash, [...(queries.get(hash) ?? []), { layerId: layer.id, selectors }]);
         }
+        const layerCount = Object.keys(this.layers).length;
         const tiles = tilesIn(tileRangeTouching(extract.boundary.extent, OSM_QUERY_ZOOM)).filter((tile) =>
             extract.boundary.containsBox(tileBounds(tile))
         );
@@ -72,17 +75,20 @@ export class ImportOsmExtractUseCase {
             }
         }
 
-        this.log.info(`Read ${elements} elements of ${extract.name}; writing ${tiles.length * selectorSets.size} cache entries`, {
+        this.log.info(`Read ${elements} elements of ${extract.name}; writing ${tiles.length * layerCount} cache entries`, {
             elements,
         });
         let written = 0;
         let set = 0;
-        for (const [hash, selectors] of selectorSets) {
-            const layers = (layerIds.get(hash) ?? []).join(', ');
+        for (const [hash, layerQueries] of queries) {
+            const layers = layerQueries.map((q) => q.layerId).join(', ');
             this.log.info(`Writing ${tiles.length} tiles of ${layers} (${++set}/${selectorSets.size})`, { layers });
             for (const tile of tiles) {
-                await this.tiles.write(selectors, tile, await this.spool.read(bucket(hash, tile)));
-                written++;
+                const tileElements = await this.spool.read(bucket(hash, tile));
+                for (const query of layerQueries) {
+                    await this.tiles.write(query, tile, tileElements);
+                    written++;
+                }
             }
         }
         await this.spool.clear();
