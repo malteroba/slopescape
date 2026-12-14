@@ -197,7 +197,13 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     100 ms (`releaseVelocity`), slowing down exponentially (time constant 0.3 s, `glide`), at most
     4 × camera-target distance per second, and ends below 1 % of that distance per second
     (`isGlideOver`). Any new drag, rotation or zoom stops it.
-  - rotate: right drag (or Ctrl/Shift + left drag) / two-finger drag
+  - rotate: right drag (or Ctrl/Shift + left drag) / two-finger drag / double tap and drag with one finger.
+    The one-finger variant (as in map apps): a tap (lifted within 300 ms, moved < 10 px) followed within
+    300 ms by a second touch at most 40 px away rotates instead of panning while that finger is down;
+    `GrabPanInput` recognises it and the renderer passes the drag on to `OrbitControls.rotateLeft/rotateUp`
+    with the controls' own angle per pixel (canvas height = full turn), so it is damped like the two-finger
+    rotation and pivots on the terrain. A second finger hands over to pinch/rotate as when panning. No
+    glide afterwards; the next touch pans again.
   - zoom: wheel / pinch (`zoomToCursor = true`)
   - pivot: when an interaction starts, the orbit target moves along the view axis onto the terrain
     in the screen centre (`intersectTerrain`: ray marching on `terrainHeightAt` + bisection), unless
