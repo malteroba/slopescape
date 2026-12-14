@@ -66,7 +66,7 @@ describe('GetMapLayerUseCase', () => {
         expect(cache.puts.filter((key) => key.startsWith('osm/'))).toHaveLength(2);
     });
 
-    it('shares the query of layers with the same selectors', async () => {
+    it('caches every layer in its own folder, even with the same selectors', async () => {
         const source = new FakeOsmElementSource([]);
         const useCase = new GetMapLayerUseCase(
             { a: IDS_LAYER, b: { ...IDS_LAYER, id: 'b' } },
@@ -77,7 +77,7 @@ describe('GetMapLayerUseCase', () => {
 
         await Promise.all([useCase.execute('a', BBOX), useCase.execute('b', BBOX)]);
 
-        expect(source.calls).toHaveLength(1);
+        expect(source.calls).toHaveLength(2);
     });
 
     it('serves repeated requests from the cache', async () => {
@@ -89,7 +89,7 @@ describe('GetMapLayerUseCase', () => {
         expect(result.features).toEqual(['way/1']);
         expect(source.calls).toHaveLength(1);
         expect(cache.puts).toEqual([
-            expect.stringMatching(/^osm\/[0-9a-f]{8}\/12\/2160\/1436\.json$/),
+            expect.stringMatching(/^osm\/ids-[0-9a-f]{8}\/12\/2160\/1436\.json$/),
             'layers/ids/9.850000_47.250000_9.860000_47.260000.json',
         ]);
     });

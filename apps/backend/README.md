@@ -86,8 +86,9 @@ npm run import:osm -w apps/backend -- path/to/region.osm.pbf  # needs path/to/re
 - Only z12 tiles completely inside the extract boundary (`.poly`) are written,
   for every map layer and also when empty; tiles on the boundary stay with
   Overpass.
-- Run it with the code version that is deployed: the cache keys contain a hash
-  of the layer selectors.
+- Run it with the code version that is deployed: the cache folders are named
+  `<layer id>-<selectors hash>` (e.g. `osm/landcover-cf179235/`), and the hash
+  changes with the layer selectors (ADR-0027).
 - To use the result on the server, copy only `osm/` into the server's cache
   volume, e.g.
   `rsync -a apps/backend/.cache/osm/ user@server:/srv/slopescape/data/osm/` (see
