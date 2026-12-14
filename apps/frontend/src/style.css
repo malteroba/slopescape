@@ -582,3 +582,127 @@ body.welcome #layers {
 .flag-place .flag-title {
     font-size: 1.5rem;
 }
+
+/* Lifts and runs: hover/selection flag and details card (FR-FEAT-008) */
+.flag-feature .flag-title {
+    font-size: 1.05rem;
+}
+
+#feature-details {
+    margin-top: 0.5rem;
+    padding: 0.75rem 1rem 1rem;
+    border-radius: 1rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+#feature-details[hidden] {
+    display: none;
+}
+
+#feature-details header {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+/* one dot per colour; several overlap diagonally, each further down and to the right, in about the space of one */
+.feature-swatches {
+    --size: 0.875rem;
+    --step: 0rem;
+    display: grid;
+    flex: none;
+    margin-top: 0.35rem;
+    padding: 0 calc(var(--step) * (var(--n) - 1)) calc(var(--step) * (var(--n) - 1)) 0;
+}
+
+.feature-swatches.several {
+    --size: 0.7rem;
+    --step: 0.3rem;
+    margin-top: 0.2rem;
+}
+
+.feature-swatch {
+    grid-area: 1 / 1;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    transform: translate(calc(var(--step) * var(--i)), calc(var(--step) * var(--i)));
+}
+
+.feature-swatches.several .feature-swatch {
+    box-shadow: 0 0 0 0.1rem var(--surface);
+}
+
+.feature-swatch-lift {
+    border-radius: 0.2rem;
+}
+
+.feature-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+#feature-details h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.feature-category {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.feature-close {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    margin: -0.25rem -0.5rem 0 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    font: inherit;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.feature-close:hover {
+    background: var(--hover);
+}
+
+#feature-details dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    margin: 0.75rem 0 0;
+    font-size: 0.9rem;
+}
+
+#feature-details dt {
+    color: var(--text-secondary);
+}
+
+#feature-details dd {
+    margin: 0;
+}
+
+/* phones: a card in the middle of the screen (a bottom sheet is planned for version 2) */
+@media (max-width: 768px), (pointer: coarse) {
+    #feature-details {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        z-index: 2;
+        box-sizing: border-box;
+        width: min(22rem, calc(100vw - 2 * var(--gap)));
+        max-height: 70vh;
+        margin: 0;
+        overflow-y: auto;
+        transform: translate(-50%, -50%);
+    }
+}

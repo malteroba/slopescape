@@ -9,10 +9,31 @@ export const MICRO_DEGREES_PER_DEGREE = 1_000_000;
  */
 export type Polyline = Int32Array;
 
+/** Facts about a lift from OpenSkiData (FR-FEAT-008); each only when mapped. */
+export interface LiftDetails {
+    /** Persons per hour. */
+    readonly capacity?: number;
+    /** Persons per chair or cabin. */
+    readonly occupancy?: number;
+    /** Ride time in seconds. */
+    readonly durationS?: number;
+    readonly heating?: boolean;
+    readonly bubble?: boolean;
+    readonly detachable?: boolean;
+}
+
+/** Facts about a run from OpenSkiData (FR-FEAT-008); each only when mapped. */
+export interface RunDetails {
+    /** OSM `piste:grooming`, e.g. `classic`, `mogul`, `backcountry`. */
+    readonly grooming?: string;
+    readonly lit?: boolean;
+}
+
 export interface SkiLift {
     readonly name?: string;
     readonly ref?: string;
     readonly liftType?: string;
+    readonly details?: LiftDetails;
     readonly lines: readonly Polyline[];
 }
 
@@ -23,6 +44,7 @@ export interface SkiRun {
     readonly difficulty?: string;
     /** Runs through a tunnel, below the surface; set only when true. */
     readonly tunnel?: true;
+    readonly details?: RunDetails;
     /** Mapped as an area; `lines` hold its outlines. */
     readonly isArea: boolean;
     readonly lines: readonly Polyline[];

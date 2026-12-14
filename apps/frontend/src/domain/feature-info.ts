@@ -1,0 +1,514 @@
+import type { LiftStationOutline } from './building-blocks';
+import { cableProfile } from './cable-profile';
+import { type Point2, cableLines, clipToBounds, densify, project, pylonLines, sampleSpacing } from './feature-layers';
+import type { Vec3 } from './geo';
+import { LocalProjection } from './local-projection';
+import type { HexColor, LiftStyle, PisteStyle, RunColors } from './rendering-style';
+import { longestDescent } from './run-descent';
+import { type SkiFeature, type SkiLift, type SkiRun, isAerialLift } from './ski-feature';
+import { difficultyRank, runColor } from './ski-feature-style';
+import { type TerrainModel, terrainHeightAt } from './terrain-model';
+
+/** One line of the details panel, e.g. `Length` – `1.8 km`. */
+export interface FeatureFact {
+    label: string;
+    value: string;
+}
+
+/** What the hover flag and the details panel show about a lift or a run (FR-FEAT-008). */
+export interface FeatureInfo {
+    kind: 'lift' | 'run';
+    title: string;
+    /** Short line for the flag, e.g. `Chair lift · 8 seats · 4:30 min`. */
+    subtitle: string;
+    /** Kind line of the panel, e.g. `Chair lift` or `Run · Easy / Intermediate`. */
+    category: string;
+    /** Colours of the feature, each once; for a run by height (the colour of its highest piece first). */
+    colors: HexColor[];
+    facts: FeatureFact[];
+}
+
+/**
+ * Something the pointer can hover and select: one lift, or the pieces of one run (FR-FEAT-008). `lines` are in the
+ * local frame (cables at their height, runs on the surface) and serve for picking and highlighting. Runs mapped as
+ * areas are left out: their centre lines carry more data, and switching between area and line while hovering is
+ * irritating.
+ */
+export interface FeatureTarget {
+    id: string;
+    info: FeatureInfo;
+    lines: Vec3[][];
+    /** Colour of every line, as drawn (a run's pieces by their own difficulty). */
+    lineColors: HexColor[];
+    /**
+     * Lines the pointer is matched against, each a band of `pickHalfWidthM` to either side: an aerial lift is picked
+     * by the middle between its cables, so hovering between them hits it too; a run by its centre line with the width
+     * of its drawn band.
+     */
+    pickLines: Vec3[][];
+    pickHalfWidthM: number;
+}
+
+/** Lines are lifted this far above the drawn ones, so that the highlight is not hidden by them. */
+const HIGHLIGHT_LIFT_M = 1.5;
+/** Pieces of unnamed runs closer than this at an end belong together. */
+const CONNECT_DISTANCE_M = 25;
+/**
+ * Pieces sharing a name or number belong together up to this gap: OSM pieces of one run often end short of each
+ * other (e.g. run 10c in Obertauern, 63 m), while runs sharing a number in different parts of a ski area are far apart.
+ */
+const NAMED_CONNECT_DISTANCE_M = 150;
+/** Gradients are measured over this horizontal distance (shorter dips and bumps of the DEM are smoothed out). */
+const GRADIENT_WINDOW_M = 30;
+/** At most this many colour dots in the details panel. */
+const MAX_RUN_COLORS = 3;
+
+/** Targets of the lifts: every lift on its own. */
+export function buildLiftTargets(features: readonly SkiFeature[], model: TerrainModel, style: LiftStyle): FeatureTarget[] {
+    const projection = new LocalProjection(model.origin);
+    const spacing = sampleSpacing(model);
+    const groundY = (p: Point2): number => terrainHeightAt(model, p.x, p.z);
+    const lifts = features.filter((feature): feature is SkiLift => feature.kind === 'lift');
+    return lifts.flatMap((lift, index) => {
+        const aerial = isAerialLift(lift);
+        const lines: Vec3[][] = [];
+        const pickLines: Vec3[][] = [];
+        const ground: Vec3[][] = [];
+        for (const line of lift.lines) {
+            const points = project(line, projection);
+            if (points.length < 2) continue;
+            ground.push(points.map((p) => ({ x: p.x, y: groundY(p), z: p.z })));
+            if (aerial) {
+                const tops = cableProfile(points, groundY, {
+                    stationHeight: style.cableHeight,
+                    minPylonHeight: style.pylonMinHeight,
+                    maxPylonHeight: style.pylonMaxHeight,
+                    clearance: style.cableClearance,
+                    spacing,
+                });
+                // both cables, as drawn; picked by the line between them (spacing 0 gives it twice)
+                lines.push(...cableLines(points, tops, style.cableSpacing, model));
+                // the pylons too: highlighted, not picked
+                lines.push(...pylonLines(points, tops, style.cableSpacing, model));
+                const middle = cableLines(points, tops, 0, model);
+                pickLines.push(...middle.slice(0, middle.length / 2));
+            } else {
+                for (const piece of clipToBounds(points, model.bounds)) {
+                    const line = densify(piece, spacing * 2).map((p) => ({
+                        x: p.x,
+                        y: groundY(p) + style.surfaceOffset + HIGHLIGHT_LIFT_M,
+                        z: p.z,
+                    }));
+                    lines.push(line);
+                    pickLines.push(line);
+                }
+            }
+        }
+        if (lines.length === 0) return [];
+        const info = liftInfo(lift, ground, model.verticalExaggeration, style.color);
+        return [
+            {
+                id: `lift-${index}`,
+                info,
+                lines,
+                lineColors: lines.map(() => style.color),
+                pickLines,
+                pickHalfWidthM: aerial ? style.cableSpacing / 2 : 0,
+            },
+        ];
+    });
+}
+
+/** Targets of the runs: the pieces of one run together (`groupRuns`), by their centre lines only. */
+export function buildRunTargets(features: readonly SkiFeature[], model: TerrainModel, style: PisteStyle): FeatureTarget[] {
+    const projection = new LocalProjection(model.origin);
+    const spacing = sampleSpacing(model);
+    const runs = features.filter((feature): feature is SkiRun => feature.kind === 'run' && !feature.tunnel && !feature.isArea);
+    const projected = runs.map((run) => run.lines.map((line) => project(line, projection)));
+    return groupRuns(runs, projected).flatMap((members, index) => {
+        const lines: Vec3[][] = [];
+        const lineColors: HexColor[] = [];
+        for (const member of members) {
+            const color = runColor(runs[member]!, style.colors);
+            for (const points of projected[member]!) {
+                for (const piece of clipToBounds(points, model.bounds)) {
+                    lines.push(drape(densify(piece, spacing * 2), model, style.offset));
+                    lineColors.push(color);
+                }
+            }
+        }
+        if (lines.length === 0) return [];
+        const runsOfGroup = members.map((member) => runs[member]!);
+        const info = runInfo(runsOfGroup, lines, model.verticalExaggeration, style.offset, style.colors);
+        return [
+            {
+                id: `run-${index}`,
+                info: { ...info, colors: colorsByHeight(lines, lineColors) },
+                lines,
+                lineColors,
+                pickLines: lines,
+                // the band drawn around a run (its estimated width), so hovering anywhere on it hits the run
+                pickHalfWidthM: style.estimatedWidth / 2,
+            },
+        ];
+    });
+}
+
+/**
+ * Every colour once, ordered by the highest point of its pieces: the colour at the top of the run first; at most
+ * `MAX_RUN_COLORS` (more are very rare, e.g. cross-country trails, and would not fit the panel).
+ */
+function colorsByHeight(lines: readonly Vec3[][], lineColors: readonly HexColor[]): HexColor[] {
+    const top = new Map<HexColor, number>();
+    lines.forEach((line, i) => {
+        const color = lineColors[i]!;
+        const highest = Math.max(...line.map((p) => p.y));
+        top.set(color, Math.max(top.get(color) ?? -Infinity, highest));
+    });
+    return [...top]
+        .sort((a, b) => b[1] - a[1])
+        .map(([color]) => color)
+        .slice(0, MAX_RUN_COLORS);
+}
+
+/**
+ * Pieces of the same run, as indices into `runs` (OSM splits a run into many ways): pieces with the same key
+ * (`groupKey`: number, else name) that come within `NAMED_CONNECT_DISTANCE_M` of each other; two "Run 1" in different
+ * parts of a ski area stay apart. Pieces without name and number belong together where they touch
+ * (`CONNECT_DISTANCE_M`) and have the same difficulty.
+ */
+export function groupRuns(runs: readonly SkiRun[], lines: readonly (readonly Point2[])[][]): number[][] {
+    const parent = runs.map((_, i) => i);
+    const find = (i: number): number => {
+        while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
+        return i;
+    };
+    const byKey = new Map<string, number[]>();
+    runs.forEach((run, i) => {
+        const key = groupKey(run);
+        const list = byKey.get(key) ?? [];
+        list.push(i);
+        byKey.set(key, list);
+    });
+    for (const [key, members] of byKey) {
+        const distance = key.startsWith('unnamed:') ? CONNECT_DISTANCE_M : NAMED_CONNECT_DISTANCE_M;
+        for (let a = 0; a < members.length; a++) {
+            for (let b = a + 1; b < members.length; b++) {
+                const [i, j] = [members[a]!, members[b]!];
+                if (find(i) !== find(j) && touch(lines[i]!, lines[j]!, distance)) parent[find(i)] = find(j);
+            }
+        }
+    }
+    const groups = new Map<number, number[]>();
+    runs.forEach((_, i) => {
+        const root = find(i);
+        const list = groups.get(root) ?? [];
+        list.push(i);
+        groups.set(root, list);
+    });
+    return [...groups.values()];
+}
+
+/**
+ * A run joins others by its number, which is more specific than the name (Obertauern: "Panorama" is 10a to 10d, one
+ * piece of 10c is misspelt "Panorma"); without a number by its name, whatever the difficulty of the pieces (a run may
+ * change colour on its way). Without both, by use and difficulty.
+ */
+function groupKey(run: SkiRun): string {
+    const ref = run.ref?.trim().toLowerCase();
+    if (ref) return `ref:${ref}`;
+    const name = run.name?.trim().toLowerCase();
+    return name ? `name:${name}` : `unnamed:${run.uses.join(',')}:${run.difficulty ?? ''}`;
+}
+
+/** An end of one piece lies within `distance` of the other piece, or the other way round. */
+function touch(a: readonly (readonly Point2[])[], b: readonly (readonly Point2[])[], distance: number): boolean {
+    return endsNear(a, b, distance) || endsNear(b, a, distance);
+}
+
+function endsNear(from: readonly (readonly Point2[])[], to: readonly (readonly Point2[])[], distance: number): boolean {
+    for (const line of from) {
+        for (const end of [line[0], line.at(-1)]) {
+            if (!end) continue;
+            for (const other of to) {
+                for (let i = 0; i < other.length; i++) {
+                    const a = other[i]!;
+                    const b = other[Math.min(i + 1, other.length - 1)]!;
+                    if (distanceToSegment(end, a, b) <= distance) return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+function distanceToSegment(p: Point2, a: Point2, b: Point2): number {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const lengthSq = dx * dx + dz * dz;
+    const t = lengthSq > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / lengthSq)) : 0;
+    return Math.hypot(p.x - (a.x + t * dx), p.z - (a.z + t * dz));
+}
+
+function drape(points: readonly Point2[], model: TerrainModel, offset: number): Vec3[] {
+    return points.map((p) => ({ x: p.x, y: terrainHeightAt(model, p.x, p.z) + offset + HIGHLIGHT_LIFT_M, z: p.z }));
+}
+
+/** A station belongs to a lift only if an end of the lift lies this close to its footprint. */
+const STATION_DISTANCE_M = 40;
+/** Lifts whose ends are this close to equally near share a station (e.g. two lifts leaving one building). */
+const SHARED_STATION_M = 3;
+
+/**
+ * Outline edges of the stations of a lift target (FR-FEAT-008). A station belongs to the lift whose end is nearest to
+ * its footprint (0 inside it), within `STATION_DISTANCE_M`; lifts starting close to each other thus each get their own
+ * building. Lifts ending in the same building (all within `SHARED_STATION_M` of the nearest) share it.
+ */
+export function stationEdgesOf(
+    target: FeatureTarget,
+    allTargets: readonly FeatureTarget[],
+    stations: readonly LiftStationOutline[]
+): Vec3[][] {
+    if (target.info.kind !== 'lift') return [];
+    const lifts = allTargets.filter((t) => t.info.kind === 'lift');
+    const distanceOf = (lift: FeatureTarget, station: LiftStationOutline): number =>
+        Math.min(...lift.pickLines.flatMap((line) => [line[0]!, line.at(-1)!]).map((end) => distanceToFootprint(end, station.footprint)));
+    return stations
+        .filter((station) => {
+            const own = distanceOf(target, station);
+            if (own > STATION_DISTANCE_M) return false;
+            const nearest = Math.min(...lifts.map((lift) => distanceOf(lift, station)));
+            return own <= nearest + SHARED_STATION_M;
+        })
+        .flatMap((station) => station.edges);
+}
+
+/** Distance from a point to a footprint on the x/z plane, 0 inside it. */
+function distanceToFootprint(p: { x: number; z: number }, ring: readonly Point2[]): number {
+    let inside = false;
+    let distance = Infinity;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const a = ring[i]!;
+        const b = ring[j]!;
+        if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+        distance = Math.min(distance, distanceToSegment(p, a, b));
+    }
+    return inside ? 0 : distance;
+}
+
+// --- lifts ---------------------------------------------------------------------------------------------------------
+
+const LIFT_TYPE_NAMES: Readonly<Record<string, string>> = {
+    'cable_car': 'Cable car',
+    'gondola': 'Gondola',
+    'mixed_lift': 'Combined lift',
+    'chair_lift': 'Chair lift',
+    'drag_lift': 'Drag lift',
+    't-bar': 'T-bar',
+    'j-bar': 'J-bar',
+    'platter': 'Platter lift',
+    'rope_tow': 'Rope tow',
+    'magic_carpet': 'Magic carpet',
+    'zip_line': 'Zip line',
+    'funicular': 'Funicular',
+    'railway': 'Railway',
+};
+
+/** Seats on chairs, places in cabins. */
+const CHAIR_TYPES = new Set(['chair_lift', 'mixed_lift']);
+
+export function liftTypeName(liftType: string | undefined): string {
+    if (liftType === undefined) return 'Lift';
+    return LIFT_TYPE_NAMES[liftType] ?? capitalise(liftType.replace(/[_-]/g, ' '));
+}
+
+function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number, color: HexColor): FeatureInfo {
+    const type = liftTypeName(lift.liftType);
+    const title = lift.name ?? (lift.ref !== undefined ? `${type} ${lift.ref}` : type);
+    // the longest line is the lift itself; others are rare extra pieces
+    const line = [...ground].sort((a, b) => horizontalLength(b) - horizontalLength(a))[0] ?? [];
+    const first = line[0];
+    const last = line.at(-1);
+    const lengthM = slopeLength(line, exaggeration);
+    const bottomM = first && last ? Math.min(first.y, last.y) / exaggeration : undefined;
+    const topM = first && last ? Math.max(first.y, last.y) / exaggeration : undefined;
+    const seats =
+        lift.occupancy !== undefined ? `${lift.occupancy} ${CHAIR_TYPES.has(lift.liftType ?? '') ? 'seats' : 'persons'}` : undefined;
+    const duration = lift.durationS !== undefined ? formatDuration(lift.durationS) : undefined;
+
+    const facts: FeatureFact[] = [];
+    const add = (label: string, value: string | undefined): void => {
+        if (value !== undefined) facts.push({ label, value });
+    };
+    // most asked first: what it is (number), how long the ride takes and how far it goes, then the comfort
+    add('Number', lift.ref !== undefined && lift.name !== undefined ? lift.ref : undefined);
+    add('Ride time', duration);
+    add('Length', lengthM > 0 ? formatLength(lengthM) : undefined);
+    add('Vertical rise', topM !== undefined && bottomM !== undefined ? `${Math.round(topM - bottomM)} m` : undefined);
+    add('Stations', topM !== undefined && bottomM !== undefined ? `${Math.round(bottomM)} m → ${Math.round(topM)} m` : undefined);
+    add('Capacity', lift.capacity !== undefined ? `${formatNumber(lift.capacity)} persons/h` : undefined);
+    add(CHAIR_TYPES.has(lift.liftType ?? '') ? 'Seats per chair' : 'Persons per cabin', seats);
+    add('Speed', lift.durationS && lengthM > 0 ? `${(lengthM / lift.durationS).toFixed(1)} m/s` : undefined);
+    add('Heated seats', onlyYes(lift.heating));
+    add('Weather hood', onlyYes(lift.bubble));
+    add('Detachable', onlyYes(lift.detachable));
+
+    return {
+        kind: 'lift',
+        title,
+        subtitle: [type, seats, duration].filter((part) => part !== undefined).join(' · '),
+        category: type,
+        colors: [color],
+        facts,
+    };
+}
+
+// --- runs ----------------------------------------------------------------------------------------------------------
+
+const DIFFICULTY_NAMES: Readonly<Record<string, string>> = {
+    novice: 'Novice',
+    easy: 'Easy',
+    intermediate: 'Intermediate',
+    advanced: 'Advanced',
+    expert: 'Expert',
+    freeride: 'Freeride',
+    extreme: 'Extreme',
+};
+
+const USE_NAMES: Readonly<Record<string, string>> = {
+    downhill: 'Run',
+    nordic: 'Cross-country trail',
+    skitour: 'Ski touring route',
+    sled: 'Sledding run',
+    hike: 'Winter hiking trail',
+    snow_park: 'Snow park',
+    playground: 'Ski playground',
+    connection: 'Connection',
+    fatbike: 'Fat bike trail',
+};
+
+const GROOMING_NAMES: Readonly<Record<string, string>> = {
+    'classic': 'Groomed',
+    'skating': 'Groomed (skating)',
+    'classic+skating': 'Groomed (classic and skating)',
+    'mogul': 'Moguls',
+    'backcountry': 'Not groomed',
+    'scooter': 'Scooter track',
+};
+
+function runInfo(
+    runs: readonly SkiRun[],
+    profiles: readonly Vec3[][],
+    exaggeration: number,
+    offset: number,
+    runColors: RunColors
+): FeatureInfo {
+    const first = runs[0]!;
+    const name = runs.find((run) => run.name !== undefined)?.name;
+    const ref = runs.find((run) => run.ref !== undefined)?.ref;
+    const use = first.uses.map((u) => USE_NAMES[u]).find((u) => u !== undefined) ?? 'Run';
+    // every difficulty of the pieces, the easiest first
+    const byDifficulty = [...runs].sort((a, b) => difficultyRank(a) - difficultyRank(b));
+    const difficulties = [...new Set(byDifficulty.flatMap((run) => (run.difficulty !== undefined ? [run.difficulty] : [])))];
+    const difficulty = difficulties.length > 0 ? difficulties.map((d) => DIFFICULTY_NAMES[d] ?? capitalise(d)).join(' / ') : undefined;
+    const colors = [...new Set(byDifficulty.map((run) => runColor(run, runColors)))];
+    const title = name ?? (ref !== undefined ? `${use} ${ref}` : difficulty !== undefined ? `${difficulty} ${use.toLowerCase()}` : use);
+    const profile = measureProfiles(profiles, exaggeration, offset + HIGHLIGHT_LIFT_M);
+    const grooming = runs.map((run) => run.grooming).find((g) => g !== undefined);
+    const lit = runs.some((run) => run.lit === true) ? true : runs.some((run) => run.lit === false) ? false : undefined;
+
+    const facts: FeatureFact[] = [];
+    const add = (label: string, value: string | undefined): void => {
+        if (value !== undefined) facts.push({ label, value });
+    };
+    add('Number', ref !== undefined && name !== undefined ? ref : undefined);
+    if (profile) {
+        // how long and how steep first, then where
+        add('Length', formatLength(profile.lengthM));
+        add('Gradient', `Ø ${Math.round(profile.meanGradient * 100)} % · max ${Math.round(profile.maxGradient * 100)} %`);
+        add('Vertical drop', `${Math.round(profile.topM - profile.bottomM)} m`);
+        add('Elevation', `${Math.round(profile.topM)} m → ${Math.round(profile.bottomM)} m`);
+    }
+    add('Grooming', grooming !== undefined ? (GROOMING_NAMES[grooming] ?? capitalise(grooming)) : undefined);
+    add('Floodlit', onlyYes(lit));
+
+    const lengthText = profile ? formatLength(profile.lengthM) : undefined;
+    return {
+        kind: 'run',
+        title,
+        subtitle: [difficulty ?? (use !== 'Run' ? use : undefined), lengthText].filter((part) => part !== undefined).join(' · '),
+        category: difficulty !== undefined ? `${use} · ${difficulty}` : use,
+        colors,
+        facts,
+    };
+}
+
+interface Profile {
+    /** Of the longest descent (`longestDescent`), along the slope. */
+    lengthM: number;
+    topM: number;
+    bottomM: number;
+    /** Mean gradient (rise over run) along the longest descent. */
+    meanGradient: number;
+    /** Steepest part of any piece. */
+    maxGradient: number;
+}
+
+/** Length, elevations and gradients of draped lines (scene heights, exaggerated and raised by `offset`). */
+function measureProfiles(lines: readonly Vec3[][], exaggeration: number, offset: number): Profile | undefined {
+    const pieces = lines.map((line) => line.map((p) => ({ x: p.x, z: p.z, h: (p.y - offset) / exaggeration })));
+    const descent = longestDescent(pieces, NAMED_CONNECT_DISTANCE_M);
+    if (!descent || descent.horizontalLengthM <= 0) return undefined;
+    const meanGradient = descent.climbAndDropM / descent.horizontalLengthM;
+    let maxGradient = meanGradient;
+    for (const piece of pieces) {
+        const along = [0];
+        for (let i = 1; i < piece.length; i++) {
+            along.push(along[i - 1]! + Math.hypot(piece[i]!.x - piece[i - 1]!.x, piece[i]!.z - piece[i - 1]!.z));
+        }
+        // gradient over a window ahead of every point
+        let j = 0;
+        for (let i = 0; i < piece.length; i++) {
+            while (j < piece.length - 1 && along[j]! - along[i]! < GRADIENT_WINDOW_M) j++;
+            const run = along[j]! - along[i]!;
+            if (run < GRADIENT_WINDOW_M / 2) break;
+            maxGradient = Math.max(maxGradient, Math.abs(piece[j]!.h - piece[i]!.h) / run);
+        }
+    }
+    return { lengthM: descent.slopeLengthM, topM: descent.topM, bottomM: descent.bottomM, meanGradient, maxGradient };
+}
+
+// --- formatting ----------------------------------------------------------------------------------------------------
+
+function horizontalLength(line: readonly Vec3[]): number {
+    let length = 0;
+    for (let i = 1; i < line.length; i++) length += Math.hypot(line[i]!.x - line[i - 1]!.x, line[i]!.z - line[i - 1]!.z);
+    return length;
+}
+
+/** Length along the slope (heights unexaggerated). */
+function slopeLength(line: readonly Vec3[], exaggeration: number): number {
+    let length = 0;
+    for (let i = 1; i < line.length; i++) {
+        const a = line[i - 1]!;
+        const b = line[i]!;
+        length += Math.hypot(b.x - a.x, (b.y - a.y) / exaggeration, b.z - a.z);
+    }
+    return length;
+}
+
+export function formatLength(metres: number): string {
+    return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres / 10) * 10} m`;
+}
+
+export function formatDuration(seconds: number): string {
+    const s = Math.round(seconds);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`;
+}
+
+const formatNumber = (value: number): string => Math.round(value).toLocaleString('en-GB');
+
+/** Equipment that a lift or run lacks unless mapped (heating, hood, detachable grip, lights): shown only when present. */
+const onlyYes = (value: boolean | undefined): string | undefined => (value === true ? 'Yes' : undefined);
+
+const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

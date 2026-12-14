@@ -45,6 +45,17 @@ Largely answered by data where a finer source covers the region (ADR-0022, M7); 
 Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp crests and the low-poly mesh
 (ADR-0023) make ridges look sharper (Obertauern, checked by the maintainer).
 
+## Q10 Feature info, step 2 [M6]
+- Huts and other points of interest (FR-FEAT-017): hover via their 3D building where one is mapped, else an
+  invisible marker (a point with a pixel radius in screen space, ADR-0028)? Which facts (opening hours, website)?
+- Version 2 of the details panel: bottom sheet on phones, side sheet on desktop; own code or a library?
+- Run groups by number can join different runs sharing a short number nearby (e.g. "1" at the Sellaronda) – refine
+  (e.g. also require the same name where both have one)?
+- Runs mapped only as an area (no centre line) cannot be selected.
+- Keep the selection in the URL?
+- Icons in front of the facts: the next PR introduces Font Awesome Free (`@fortawesome/free-solid-svg-icons`) for all
+  icons of the app, with an ADR (compared with Lucide, Tabler and Material Design Icons on 2026-12-14).
+
 ## Resolved
 
 | ID | Question | Decision |

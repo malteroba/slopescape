@@ -31,6 +31,14 @@ export class HttpSkiFeatureRepository implements SkiFeatureRepository {
                         ...name,
                         ...ref,
                         ...(properties.liftType !== undefined && { liftType: properties.liftType }),
+                        ...defined({
+                            capacity: properties.capacity,
+                            occupancy: properties.occupancy,
+                            durationS: properties.durationS,
+                            heating: properties.heating,
+                            bubble: properties.bubble,
+                            detachable: properties.detachable,
+                        }),
                         lines,
                     };
                 }
@@ -41,12 +49,18 @@ export class HttpSkiFeatureRepository implements SkiFeatureRepository {
                     uses: [...properties.uses],
                     ...(properties.difficulty !== undefined && { difficulty: properties.difficulty }),
                     ...(properties.tunnel === true && { tunnel: true as const }),
+                    ...defined({ grooming: properties.grooming, lit: properties.lit }),
                     isArea: properties.isArea,
                     lines,
                 };
             }),
         };
     }
+}
+
+/** The entries that are not undefined (optional properties must be left out, not set to undefined). */
+function defined<T extends object>(values: { [K in keyof T]: T[K] | undefined }): Partial<T> {
+    return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as Partial<T>;
 }
 
 function toLines(geometry: SkiLineGeometryDto): SkiLine[] {

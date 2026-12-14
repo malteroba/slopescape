@@ -1,4 +1,6 @@
+import type { LiftStationOutline } from './building-blocks';
 import type { DrapedSurface } from './draped-surface';
+import type { FeatureTarget } from './feature-info';
 import type { FeatureLayer } from './feature-layers';
 import type { Vec3 } from './geo';
 import type { Label } from './labels';
@@ -37,6 +39,10 @@ export interface LayerGeometry {
     smallObjects: SolidTile[];
     /** Flags naming peaks and places, drawn by the renderer as screen-aligned overlays. */
     labels: Label[];
+    /** Lifts and runs the pointer can hover and select (FR-FEAT-008). */
+    targets: FeatureTarget[];
+    /** Lift stations, highlighted together with their lift. */
+    liftStations: LiftStationOutline[];
 }
 
 export const layerGeometry = (parts: Partial<LayerGeometry>): LayerGeometry => ({
@@ -45,5 +51,7 @@ export const layerGeometry = (parts: Partial<LayerGeometry>): LayerGeometry => (
     solids: [],
     smallObjects: [],
     labels: [],
+    targets: [],
+    liftStations: [],
     ...parts,
 });

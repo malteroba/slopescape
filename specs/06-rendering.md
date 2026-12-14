@@ -93,6 +93,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   shows the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is
   long enough to search, the suggestions list up to 5 recently viewed ski areas, without the shown one (FR-SEARCH-011), under a
   "Recently viewed" caption, with a clock instead of the pin.
+- Below the search field: the details panel of the selected lift or run (`DomFeatureDetailsView`,
+  `#feature-details`, FR-FEAT-008, see Feature Info); on phones a card in the middle of the screen.
 - Top right: with `?stats`, the render stats (on phones below the search field).
 - Bottom left: layer button (square, preview of the current texture mode, label
   "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
@@ -391,6 +393,56 @@ the camera moved; overlapping flags all show, nearer ones in front. Colours and 
 Peaks and places are switched separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds only the labels
 layer) and kept as `?labels=<category,…>` (`UrlLabelCategoryStore`, left out for the default both, `?labels=` for
 none).
+
+## Feature Info (M6)
+
+Lifts and runs can be hovered and selected (FR-FEAT-008,
+[ADR-0028](adr/0028-feature-picking-in-screen-space.md)). The lift and run layers carry `FeatureTarget`s, built in
+the worker with the geometry (`buildLiftTargets`, `buildRunTargets`); the buildings layer carries the lift station
+outlines (`buildLiftStationOutlines`).
+
+**Targets**
+- A lift is one target. Aerial lifts: highlight lines are the two cables and every pylon (mast and crossbar), exactly
+  as drawn (`cableLines`, `pylonLines`); picked by the line between the cables with a band of half the cable spacing
+  to either side, so the space between the cables hits too. Surface lifts: the draped line, no band.
+- Lift stations: a station building belongs to the lift whose end (centre line) is nearest to its footprint (0
+  inside), at most 40 m; lifts whose ends are within 3 m of that distance share it. Highlighted as roof ring and
+  corner edges, 0.5 m outside the block.
+- Runs are grouped (`groupRuns`): pieces with the same number (`ref`, case-insensitive) belong together within
+  150 m of each other, whatever their names and difficulties; without a number the same name, likewise; unnamed
+  pieces only where they touch (25 m) and have the same uses and difficulty. The number wins over the name
+  (Obertauern: "Panorama" is 10a to 10d). Only centre lines are targets: run areas and tunnels are left out (a large
+  area may hold several runs, and switching between area and line while hovering was irritating). Picked by the
+  centre lines with a band of half `runs.estimatedWidth`.
+
+**Picking** (`pickTarget`): in screen space against the pick lines of all targets, once per animation frame while
+the mouse moves without a button pressed. Tolerance 8 px for the mouse, 20 px for a finger, plus the band of the
+target converted to pixels at its distance. Lifts win over runs. A line point more than 3 % + 30 m behind the
+terrain point under the pointer is hidden. A click (mouse moved < 10 px) or a single tap selects; a tap waits
+300 ms for a second one, so a double tap and drag (rotate, FR-CAM-001) selects nothing. Clicking beside every
+feature or closing the panel (×, Escape) clears the selection.
+
+**Highlight**: the lines of the hovered and of the selected target as fat lines over everything (render order
+after all layers): a white halo (9 px) under a core (4 px) in the colour of every piece (lifts in the lift colour,
+run pieces by their own difficulty), depth-tested with a polygon offset towards the camera (−4) so that the terrain
+does not cut holes into them from afar. Highlight lines lie 1.5 m above the drawn ones.
+
+**Hover flag**: a flag like the peak flags (`HtmlLabelView`, kind `feature`, always full size) with the title and a
+short subtitle (lift: type · seats · ride time; run: difficulties · length), standing on the picked point; it
+follows the pointer along the line (`move`).
+
+**Details panel** (`DomFeatureDetailsView`): title, kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
+colour dots – one per colour, at most 3, ordered by height (the colour of the highest piece first), several
+overlapping diagonally – then the facts (label and value):
+
+| Lift | Run |
+|------|-----|
+| Number (when there is also a name), Ride time, Length (along the slope), Vertical rise, Stations (bottom → top), Capacity, Seats per chair / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
+
+Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
+the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are
+bridged), with the length along the slope and the mean gradient on that way; the max gradient is the steepest
+30 m window of any piece.
 
 ## Water
 

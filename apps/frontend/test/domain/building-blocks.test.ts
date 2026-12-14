@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Building } from '@/domain/building';
-import { LIFT_STATION_HEIGHT_FACTOR, buildBuildingBlocks } from '@/domain/building-blocks';
+import { LIFT_STATION_HEIGHT_FACTOR, buildBuildingBlocks, buildLiftStationOutlines } from '@/domain/building-blocks';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { SolidMesh } from '@/domain/layer-geometry';
@@ -155,5 +155,35 @@ describe('buildBuildingBlocks', () => {
         const mesh = buildBuildingBlocks([footprint(rectangle(bbox.maxLon - 0.0001))], model, style);
 
         expect(mesh.positions).toHaveLength(0);
+    });
+});
+
+describe('buildLiftStationOutlines (FR-FEAT-008)', () => {
+    it('outlines lift stations only: the roof ring and the corners, a little outside the block', () => {
+        const station = footprint(rectangle(), { category: 'lift-station' });
+        const hut = footprint(rectangle(9.89), { id: 'way/2' });
+
+        const [outline, ...others] = buildLiftStationOutlines([station, hut], model, style);
+
+        expect(others).toEqual([]);
+        const ring = rectangle()
+            .slice(0, 4)
+            .map((p) => projection.toLocal(p, 0));
+        expect(outline!.footprint).toHaveLength(4);
+        expect(outline!.center.x).toBeCloseTo(ring.reduce((sum, p) => sum + p.x, 0) / 4);
+        const [roof, ...corners] = outline!.edges;
+        expect(roof).toHaveLength(5);
+        expect(corners).toHaveLength(4);
+        // the block's roof lies below the outline's
+        const blockTop = Math.max(
+            ...triangles(buildBuildingBlocks([station], model, style))
+                .flat()
+                .map((v) => v[1])
+        );
+        expect(roof![0]!.y).toBeGreaterThan(blockTop);
+        for (const [foot, top] of corners as [{ x: number; y: number; z: number }, { y: number }][]) {
+            expect(foot.y).toBeCloseTo(terrainHeightAt(model, foot.x, foot.z));
+            expect(top.y).toBe(roof![0]!.y);
+        }
     });
 });

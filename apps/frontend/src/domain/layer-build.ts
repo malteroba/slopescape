@@ -2,9 +2,10 @@ import type { AvalancheBarrier } from './avalanche-barrier';
 import { buildAvalancheBarrierWalls } from './avalanche-barrier-walls';
 import { buildBoulders } from './boulders';
 import type { Building } from './building';
-import { buildBuildingBlocks } from './building-blocks';
+import { buildBuildingBlocks, buildLiftStationOutlines } from './building-blocks';
 import type { Cliff } from './cliff';
 import { buildCliffFaces } from './cliff-faces';
+import { buildLiftTargets, buildRunTargets } from './feature-info';
 import { buildLifts } from './feature-layers';
 import type { ForestClearings } from './forest-aisles';
 import { buildForest } from './forest-canopy';
@@ -59,7 +60,11 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
     switch (build.kind) {
         case 'lifts': {
             const lifts = buildLifts(build.features, model, build.style.lifts);
-            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons] });
+            return layerGeometry({
+                lines: [lifts.lines],
+                solids: [lifts.pylons],
+                targets: buildLiftTargets(build.features, model, build.style.lifts),
+            });
         }
         case 'water': {
             const { lakeColor, riverColor, riverWidth, offset } = build.style.water;
@@ -74,13 +79,18 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });
         case 'runs': {
             const pistes = buildPistes(build.features, model, build.style.runs);
-            return layerGeometry({ lines: [pistes.centerLines, pistes.tunnels], surfaces: pistes.surfaces });
+            return layerGeometry({
+                lines: [pistes.centerLines, pistes.tunnels],
+                surfaces: pistes.surfaces,
+                targets: buildRunTargets(build.features, model, build.style.runs),
+            });
         }
         case 'buildings': {
             const { buildings, lifts, smallObjects } = build.style;
             const blocks = buildBuildingBlocks(build.buildings, model, buildings, lifts.cableHeight);
             return layerGeometry({
                 smallObjects: tileSolid(blocks, smallObjects.tileSize, { distancePerMetre: smallObjects.buildingDistancePerMetre }),
+                liftStations: buildLiftStationOutlines(build.buildings, model, buildings, lifts.cableHeight),
             });
         }
         case 'forest':

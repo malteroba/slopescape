@@ -124,9 +124,13 @@ Operating lifts and runs of one ski area from the OpenSkiData import
 
 ```ts
 type Properties =
-  | { kind: 'lift'; name?: string; ref?: string; liftType?: string }
-  | { kind: 'run'; name?: string; ref?: string; uses: string[]; difficulty?: string; tunnel?: true; isArea: boolean };
+  | { kind: 'lift'; name?: string; ref?: string; liftType?: string;
+      capacity?: number; occupancy?: number; durationS?: number; // persons/h, per chair or cabin, ride time
+      heating?: boolean; bubble?: boolean; detachable?: boolean }
+  | { kind: 'run'; name?: string; ref?: string; uses: string[]; difficulty?: string; tunnel?: true;
+      grooming?: string; lit?: boolean; isArea: boolean };
                                    // tunnel: OpenSkiData `tunnel`, only present when true
+                                   // details (FR-FEAT-008): only present when mapped
 ```
 
 Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.

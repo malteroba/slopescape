@@ -1,0 +1,273 @@
+import { describe, expect, it } from 'vitest';
+import type { LiftStationOutline } from '@/domain/building-blocks';
+import {
+    type FeatureTarget,
+    buildLiftTargets,
+    buildRunTargets,
+    formatDuration,
+    formatLength,
+    groupRuns,
+    liftTypeName,
+    stationEdgesOf,
+} from '@/domain/feature-info';
+import type { Point2 } from '@/domain/feature-layers';
+import type { GeoPoint } from '@/domain/geo';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { LocalProjection } from '@/domain/local-projection';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import type { SkiLift, SkiRun } from '@/domain/ski-feature';
+import { runColor } from '@/domain/ski-feature-style';
+import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
+import { rampGrid } from '~/fakes/fake-ports';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
+const { lifts: liftStyle, runs: runStyle } = DEFAULT_RENDERING_STYLE;
+
+/** Geographic point of local x/z metres (inverse of `LocalProjection`). */
+function geo(x: number, z: number): GeoPoint {
+    const metresPerDegLat = (6_371_008.8 * Math.PI) / 180;
+    const metresPerDegLon = metresPerDegLat * Math.cos((model.origin.lat * Math.PI) / 180);
+    return { lon: model.origin.lon + x / metresPerDegLon, lat: model.origin.lat - z / metresPerDegLat };
+}
+
+const line = (...points: [number, number][]): Point2[] => points.map(([x, z]) => ({ x, z }));
+
+const run = (extra: Partial<SkiRun> = {}): SkiRun => ({ kind: 'run', uses: ['downhill'], isArea: false, lines: [], ...extra });
+
+describe('groupRuns (FR-FEAT-008)', () => {
+    it('joins pieces with the same number across a gap, whatever their names and difficulties', () => {
+        const runs = [
+            run({ ref: '10c', name: 'Panorama', difficulty: 'easy' }),
+            run({ ref: '10C', name: 'Panorma', difficulty: 'intermediate' }),
+        ];
+        const lines = [[line([0, 0], [500, 0])], [line([563, 0], [900, 0])]];
+
+        expect(groupRuns(runs, lines)).toEqual([[0, 1]]);
+    });
+
+    it('keeps pieces with the same number apart when they are far from each other', () => {
+        const runs = [run({ ref: '1' }), run({ ref: '1' })];
+        const lines = [[line([0, 0], [500, 0])], [line([700, 0], [900, 0])]];
+
+        expect(groupRuns(runs, lines)).toEqual([[0], [1]]);
+    });
+
+    it('prefers the number to the name, so runs sharing a name stay apart', () => {
+        const runs = [run({ ref: '10a', name: 'Panorama' }), run({ ref: '10b', name: 'Panorama' })];
+        const lines = [[line([0, 0], [500, 0])], [line([500, 0], [900, 0])]];
+
+        expect(groupRuns(runs, lines)).toEqual([[0], [1]]);
+    });
+
+    it('joins pieces by name when they have no number', () => {
+        const runs = [run({ name: 'Streif', difficulty: 'expert' }), run({ name: 'streif', difficulty: 'easy' })];
+        const lines = [[line([0, 0], [500, 0])], [line([600, 0], [900, 0])]];
+
+        expect(groupRuns(runs, lines)).toEqual([[0, 1]]);
+    });
+
+    it('joins unnamed pieces only where they touch and have the same difficulty', () => {
+        const runs = [
+            run({ difficulty: 'easy' }),
+            run({ difficulty: 'easy' }),
+            run({ difficulty: 'easy' }),
+            run({ difficulty: 'advanced' }),
+        ];
+        const lines = [[line([0, 0], [500, 0])], [line([520, 0], [900, 0])], [line([960, 0], [1200, 0])], [line([500, 10], [500, 400])]];
+
+        expect(groupRuns(runs, lines)).toEqual([[0, 1], [2], [3]]);
+    });
+});
+
+describe('buildRunTargets (FR-FEAT-008)', () => {
+    const north = [geo(-500, -2000), geo(0, -1500)];
+    const middle = [geo(0, -1500), geo(0, 0)];
+    const south = [geo(0, 0), geo(300, 1500)];
+
+    it('makes one target per run with its pieces in their own colours, the colour of the highest first', () => {
+        const pieces = [
+            run({ ref: '4', name: 'Kälberloch', difficulty: 'easy', lines: [north] }),
+            run({ ref: '4', difficulty: 'intermediate', lines: [middle] }),
+            run({ ref: '4', difficulty: 'advanced', lines: [south] }),
+        ];
+
+        const [target, ...others] = buildRunTargets(pieces, model, runStyle);
+
+        expect(others).toEqual([]);
+        expect(target!.info.title).toBe('Kälberloch');
+        expect(target!.info.category).toBe('Run · Easy / Intermediate / Advanced');
+        expect(target!.lineColors).toEqual(pieces.map((piece) => runColor(piece, runStyle.colors)));
+        const top = (piece: SkiRun): number => Math.max(...piece.lines[0]!.map((p) => terrainHeightAt(model, ...xz(p))));
+        const byHeight = [...pieces].sort((a, b) => top(b) - top(a)).map((piece) => runColor(piece, runStyle.colors));
+        expect(target!.info.colors).toEqual(byHeight);
+        expect(target!.pickHalfWidthM).toBe(runStyle.estimatedWidth / 2);
+    });
+
+    it('shows at most three colours', () => {
+        const difficulties = ['novice', 'easy', 'intermediate', 'advanced'];
+        const pieces = difficulties.map((difficulty, i) =>
+            run({ ref: '7', difficulty, lines: [[geo(i * 100, 0), geo(i * 100 + 100, 0)]] })
+        );
+
+        expect(buildRunTargets(pieces, model, runStyle)[0]!.info.colors).toHaveLength(3);
+    });
+
+    it('lists the facts by priority and equipment only when present', () => {
+        const pieces = [
+            run({ ref: '4', name: 'Kälberloch', difficulty: 'easy', grooming: 'classic', lit: false, lines: [north] }),
+            run({ ref: '4', difficulty: 'easy', lit: true, lines: [middle] }),
+        ];
+
+        const { facts } = buildRunTargets(pieces, model, runStyle)[0]!.info;
+
+        expect(facts.map((fact) => fact.label)).toEqual([
+            'Number',
+            'Length',
+            'Gradient',
+            'Vertical drop',
+            'Elevation',
+            'Grooming',
+            'Floodlit',
+        ]);
+        expect(facts.find((fact) => fact.label === 'Floodlit')!.value).toBe('Yes');
+        expect(facts.find((fact) => fact.label === 'Grooming')!.value).toBe('Groomed');
+        expect(buildRunTargets([run({ lit: false, lines: [north] })], model, runStyle)[0]!.info.facts.map((f) => f.label)).not.toContain(
+            'Floodlit'
+        );
+    });
+
+    it('measures the length along the slope', () => {
+        const [target] = buildRunTargets([run({ difficulty: 'easy', lines: [middle] })], model, runStyle);
+        const ground = middle.map((p) => terrainHeightAt(model, ...xz(p)));
+        const length = target!.info.facts.find((fact) => fact.label === 'Length')!.value;
+
+        expect(length).toBe(formatLength(Math.hypot(1500, ground[1]! - ground[0]!)));
+    });
+
+    it('leaves out areas and tunnels', () => {
+        const pieces = [run({ isArea: true, lines: [north] }), run({ tunnel: true, lines: [middle] })];
+
+        expect(buildRunTargets(pieces, model, runStyle)).toEqual([]);
+    });
+});
+
+describe('buildLiftTargets (FR-FEAT-008)', () => {
+    const chair: SkiLift = {
+        kind: 'lift',
+        name: 'Uga',
+        ref: 'U1',
+        liftType: 'chair_lift',
+        occupancy: 6,
+        durationS: 270,
+        capacity: 2400,
+        heating: false,
+        detachable: true,
+        lines: [[geo(0, 0), geo(400, -300), geo(800, -600)]],
+    };
+
+    it('highlights both cables and the pylons and picks the line between the cables', () => {
+        const [target] = buildLiftTargets([chair], model, liftStyle);
+
+        // two cables, then mast and crossbar of the one pylon
+        expect(target!.lines).toHaveLength(4);
+        expect(target!.pickLines).toHaveLength(1);
+        expect(target!.pickHalfWidthM).toBe(liftStyle.cableSpacing / 2);
+        const [left, right] = target!.lines;
+        const middle = target!.pickLines[0]![0]!;
+        expect(middle.x).toBeCloseTo((left![0]!.x + right![0]!.x) / 2);
+        expect(middle.z).toBeCloseTo((left![0]!.z + right![0]!.z) / 2);
+        expect(Math.hypot(left![0]!.x - right![0]!.x, left![0]!.z - right![0]!.z)).toBeCloseTo(liftStyle.cableSpacing);
+    });
+
+    it('picks surface lifts by their line on the ground', () => {
+        const [target] = buildLiftTargets([{ kind: 'lift', liftType: 't-bar', lines: chair.lines }], model, liftStyle);
+
+        expect(target!.lines).toEqual(target!.pickLines);
+        expect(target!.pickHalfWidthM).toBe(0);
+        expect(target!.info.title).toBe('T-bar');
+    });
+
+    it('describes the lift with its facts by priority, equipment only when present', () => {
+        const { info } = buildLiftTargets([chair], model, liftStyle)[0]!;
+
+        expect(info.title).toBe('Uga');
+        expect(info.subtitle).toBe('Chair lift · 6 seats · 4:30 min');
+        expect(info.facts.map((fact) => fact.label)).toEqual([
+            'Number',
+            'Ride time',
+            'Length',
+            'Vertical rise',
+            'Stations',
+            'Capacity',
+            'Seats per chair',
+            'Speed',
+            'Detachable',
+        ]);
+        expect(info.facts.find((fact) => fact.label === 'Capacity')!.value).toBe('2,400 persons/h');
+    });
+});
+
+describe('stationEdgesOf (FR-FEAT-008)', () => {
+    const lift = (id: string, from: [number, number], to: [number, number]): FeatureTarget => {
+        const pickLine = [
+            { x: from[0], y: 0, z: from[1] },
+            { x: to[0], y: 0, z: to[1] },
+        ];
+        return {
+            id,
+            info: { kind: 'lift', title: id, subtitle: '', category: '', colors: [], facts: [] },
+            lines: [pickLine],
+            lineColors: [0],
+            pickLines: [pickLine],
+            pickHalfWidthM: 0,
+        };
+    };
+    /** A 20 m × 10 m station around x/z, its single edge tagged with x for the test. */
+    const station = (x: number, z: number): LiftStationOutline => ({
+        center: { x, z },
+        footprint: line([x - 10, z - 5], [x + 10, z - 5], [x + 10, z + 5], [x - 10, z + 5]),
+        edges: [[{ x, y: 0, z }]],
+    });
+    const ids = (edges: { x: number }[][]): number[] => edges.map((edge) => edge[0]!.x);
+
+    it('gives neighbouring stations each to the lift starting in it', () => {
+        const a = lift('a', [0, 0], [0, -1000]);
+        const b = lift('b', [30, 0], [500, -1000]);
+        const stations = [station(0, 0), station(30, 0)];
+
+        expect(ids(stationEdgesOf(a, [a, b], stations))).toEqual([0]);
+        expect(ids(stationEdgesOf(b, [a, b], stations))).toEqual([30]);
+    });
+
+    it('shares a station between lifts that start in it', () => {
+        const a = lift('a', [-5, 0], [0, -1000]);
+        const b = lift('b', [5, 0], [500, -1000]);
+
+        expect(ids(stationEdgesOf(b, [a, b], [station(0, 0)]))).toEqual([0]);
+    });
+
+    it('leaves out stations far from the lift ends and has none for runs', () => {
+        const a = lift('a', [0, 0], [0, -1000]);
+        const runTarget = { ...a, info: { ...a.info, kind: 'run' as const } };
+
+        expect(stationEdgesOf(a, [a], [station(100, 0), station(0, -500)])).toEqual([]);
+        expect(stationEdgesOf(runTarget, [runTarget], [station(0, 0)])).toEqual([]);
+    });
+});
+
+describe('formatting', () => {
+    it('formats lengths, durations and lift types', () => {
+        expect(formatLength(1849)).toBe('1.8 km');
+        expect(formatLength(437)).toBe('440 m');
+        expect(formatDuration(270)).toBe('4:30 min');
+        expect(liftTypeName('gondola')).toBe('Gondola');
+        expect(liftTypeName('high_speed_thing')).toBe('High speed thing');
+        expect(liftTypeName(undefined)).toBe('Lift');
+    });
+});
+
+function xz(point: GeoPoint): [number, number] {
+    const { x, z } = new LocalProjection(model.origin).toLocal(point, 0);
+    return [x, z];
+}

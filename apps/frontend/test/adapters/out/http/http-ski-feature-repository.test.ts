@@ -16,7 +16,7 @@ const collection: SkiFeatureCollectionDto = {
                     [9.81, 47.21],
                 ],
             },
-            properties: { kind: 'lift', name: 'Uga', liftType: 'chair_lift' },
+            properties: { kind: 'lift', name: 'Uga', liftType: 'chair_lift', capacity: 2400, durationS: 270, heating: false },
         },
         {
             type: 'Feature',
@@ -33,7 +33,15 @@ const collection: SkiFeatureCollectionDto = {
                     ],
                 ],
             },
-            properties: { kind: 'run', uses: ['downhill'], difficulty: 'easy', tunnel: true, isArea: false },
+            properties: {
+                kind: 'run',
+                uses: ['downhill'],
+                difficulty: 'easy',
+                tunnel: true,
+                grooming: 'classic',
+                lit: true,
+                isArea: false,
+            },
         },
     ],
 };
@@ -55,6 +63,9 @@ describe('HttpSkiFeatureRepository', () => {
                 kind: 'lift',
                 name: 'Uga',
                 liftType: 'chair_lift',
+                capacity: 2400,
+                durationS: 270,
+                heating: false,
                 lines: [
                     [
                         { lon: 9.8, lat: 47.2 },
@@ -67,6 +78,8 @@ describe('HttpSkiFeatureRepository', () => {
                 uses: ['downhill'],
                 difficulty: 'easy',
                 tunnel: true,
+                grooming: 'classic',
+                lit: true,
                 isArea: false,
                 lines: [
                     [

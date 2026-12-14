@@ -59,12 +59,20 @@ const readyIndex = (): SkiAreaIndex => {
 
 const featureStore = new FakeSkiFeatureStore();
 featureStore.stored.set('osm-relation-1', {
-    lifts: [{ name: 'Uga', liftType: 'chair_lift', lines: [Int32Array.of(9_870_000, 47_270_000, 9_890_000, 47_290_000)] }],
+    lifts: [
+        {
+            name: 'Uga',
+            liftType: 'chair_lift',
+            details: { capacity: 2400, occupancy: 6, durationS: 270, heating: false },
+            lines: [Int32Array.of(9_870_000, 47_270_000, 9_890_000, 47_290_000)],
+        },
+    ],
     runs: [
         {
             uses: ['downhill'],
             difficulty: 'easy',
             tunnel: true,
+            details: { grooming: 'classic', lit: true },
             isArea: false,
             lines: [Int32Array.of(1_000_000, 2_000_000, 3_000_000, 4_000_000), Int32Array.of(5_000_000, 6_000_000, 7_000_000, 8_000_000)],
         },
@@ -350,7 +358,15 @@ describe('GET /api/v1/ski-areas/{id}/features', () => {
             features: [
                 {
                     type: 'Feature',
-                    properties: { kind: 'lift', name: 'Uga', liftType: 'chair_lift' },
+                    properties: {
+                        kind: 'lift',
+                        name: 'Uga',
+                        liftType: 'chair_lift',
+                        capacity: 2400,
+                        occupancy: 6,
+                        durationS: 270,
+                        heating: false,
+                    },
                     geometry: {
                         type: 'LineString',
                         coordinates: [
@@ -361,7 +377,15 @@ describe('GET /api/v1/ski-areas/{id}/features', () => {
                 },
                 {
                     type: 'Feature',
-                    properties: { kind: 'run', uses: ['downhill'], difficulty: 'easy', tunnel: true, isArea: false },
+                    properties: {
+                        kind: 'run',
+                        uses: ['downhill'],
+                        difficulty: 'easy',
+                        tunnel: true,
+                        grooming: 'classic',
+                        lit: true,
+                        isArea: false,
+                    },
                     geometry: {
                         type: 'MultiLineString',
                         coordinates: [

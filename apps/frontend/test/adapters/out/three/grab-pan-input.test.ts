@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type GrabPanHandler, GrabPanInput, type TapRotateHandler } from '@/adapters/out/three/grab-pan-input';
 
 class RecordingHandler implements GrabPanHandler {
@@ -31,7 +31,9 @@ class RecordingRotateHandler implements TapRotateHandler {
 function setup(): { element: HTMLElement; handler: RecordingHandler } {
     const element = document.createElement('div');
     const handler = new RecordingHandler();
-    new GrabPanInput(element, handler, new RecordingRotateHandler(handler.calls));
+    new GrabPanInput(element, handler, new RecordingRotateHandler(handler.calls), (x, y, finger) =>
+        handler.calls.push(`tap ${x},${y}${finger ? ' touch' : ''}`)
+    );
     return { element, handler };
 }
 
@@ -60,7 +62,7 @@ describe('GrabPanInput (FR-CAM-003)', () => {
         pointer(element, 'pointerup', { pointerType: 'mouse', pointerId: 1 });
         pointer(element, 'pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 30, clientY: 30 });
 
-        expect(handler.calls).toEqual(['start 10,20', 'move 15,25', 'end released']);
+        expect(handler.calls.filter((call) => !call.startsWith('tap'))).toEqual(['start 10,20', 'move 15,25', 'end released']);
     });
 
     it('leaves the right button and modified left drags to the orbit controls', () => {
@@ -141,5 +143,47 @@ describe('GrabPanInput (FR-CAM-003)', () => {
         touch(element, 'pointermove', 2, 1300, 10, 0);
 
         expect(handler.calls.slice(2)).toEqual(['rotate start', 'rotate end']);
+    });
+
+    describe('taps (FR-FEAT-008)', () => {
+        afterEach(() => vi.useRealTimers());
+
+        it('reports a mouse click that did not move', () => {
+            const { element, handler } = setup();
+            pointer(element, 'pointerdown', { pointerType: 'mouse', pointerId: 1, button: 0, clientX: 10, clientY: 20 });
+            pointer(element, 'pointerup', { pointerType: 'mouse', pointerId: 1, clientX: 10, clientY: 20 });
+
+            expect(handler.calls).toContain('tap 10,20');
+        });
+
+        it('reports no tap after a mouse drag', () => {
+            const { element, handler } = setup();
+            pointer(element, 'pointerdown', { pointerType: 'mouse', pointerId: 1, button: 0, clientX: 10, clientY: 20 });
+            pointer(element, 'pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 60, clientY: 20 });
+            pointer(element, 'pointerup', { pointerType: 'mouse', pointerId: 1, clientX: 10, clientY: 20 });
+
+            expect(handler.calls.filter((call) => call.startsWith('tap'))).toEqual([]);
+        });
+
+        it('reports a single finger tap after the double-tap time', () => {
+            vi.useFakeTimers();
+            const { element, handler } = setup();
+            tap(element, 1, 1000, 5, 6);
+            expect(handler.calls).not.toContain('tap 5,6 touch');
+
+            vi.advanceTimersByTime(300);
+
+            expect(handler.calls).toContain('tap 5,6 touch');
+        });
+
+        it('selects nothing when the tap starts a double tap and drag', () => {
+            vi.useFakeTimers();
+            const { element, handler } = setup();
+            tap(element, 1, 1000);
+            touch(element, 'pointerdown', 2, 1200);
+            vi.advanceTimersByTime(1000);
+
+            expect(handler.calls.filter((call) => call.startsWith('tap'))).toEqual([]);
+        });
     });
 });

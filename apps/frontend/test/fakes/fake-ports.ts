@@ -20,6 +20,7 @@ import { RegionData, type RegionDataSources } from '@/application/services/regio
 import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
 import type { Buildings } from '@/domain/building';
 import type { Cliffs } from '@/domain/cliff';
+import type { FeatureInfo } from '@/domain/feature-info';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
 import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
 import type { Landmarks } from '@/domain/landmark';
@@ -84,6 +85,17 @@ export class FakeSceneRenderer implements SceneRenderer {
 
     onViewChange(listener: (view: ViewState) => void): void {
         this.viewListeners.push(listener);
+    }
+
+    readonly selectListeners: ((info: FeatureInfo | undefined) => void)[] = [];
+    clearedSelections = 0;
+
+    onFeatureSelect(listener: (info: FeatureInfo | undefined) => void): void {
+        this.selectListeners.push(listener);
+    }
+
+    clearFeatureSelection(): void {
+        this.clearedSelections++;
     }
 }
 
