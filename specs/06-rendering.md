@@ -408,15 +408,17 @@ Peaks and places are named by flags ([ADR-0026](adr/0026-html-flag-labels.md), F
 `buildLabels` (domain, in the worker) turns them into `Label`s with a foot point on the terrain:
 
 - Places: `city`, `town` and `village` only; hamlets, single farms and field names (`locality`) are too many.
+  Subtitle: the terrain's elevation at the place node (OSM rarely maps one).
 - Peaks: named `natural=peak` only (no saddles), in the top part of the terrain's elevation range
   (`peakTopFraction`; lower ones are hills in the valley) and with no higher named peak within `peakDominance`
-  (foresummits and side peaks give way). Elevation is the mapped `ele`, else the terrain's; shown as subtitle.
+  (foresummits and side peaks give way). Elevation (for the selection) is the mapped `ele`, else the terrain's;
+  only a mapped `ele` is shown as subtitle.
 - Priority: larger places first, places before peaks, higher peaks before lower ones.
 
 `HtmlLabelView` (in `ThreeSceneRenderer`, updated after every render) draws each flag as one DOM element in an
 overlay over the canvas: a half-transparent white pole upright on the screen, standing on the projected foot point,
 `poleHeightFactor` times as high as the panel and at least `minPoleHeight` rem; the panel (translucent, blurred
-backdrop, name and small elevation) hangs at its top right. Up to `fullSizeDistance` from the camera a flag has its
+backdrop, name and small elevation, the same for peaks and places) hangs at its top right. Up to `fullSizeDistance` from the camera a flag has its
 full size, farther ones shrink with the distance down to `minScale`. Flags behind the camera, out of view or farther
 than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
 the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem).

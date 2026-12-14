@@ -600,10 +600,6 @@ body.welcome #layers {
     color: #57606a;
 }
 
-.flag-place .flag-title {
-    font-size: 1.5rem;
-}
-
 /* Lifts and runs: hover/selection flag and details card (FR-FEAT-008) */
 .flag-feature .flag-title {
     font-size: 1.05rem;

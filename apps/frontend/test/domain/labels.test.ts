@@ -94,6 +94,13 @@ describe('buildLabels (FR-FEAT-007)', () => {
 
         expect(labels.map((label) => label.id)).toEqual(['Bludenz', 'Lech', 'Valluga']);
         expect(labels[0]).toMatchObject({ kind: 'place', title: 'Bludenz' });
-        expect(labels[0]!.subtitle).toBeUndefined();
+    });
+
+    it('gives places the terrain elevation at their node as subtitle', () => {
+        const [label] = buildLabels(landmarks([], [place('Lech', 'village')]), model, style);
+
+        const elevationM = label!.position.y / model.verticalExaggeration;
+        expect(label!.subtitle).toBe(`${Math.round(elevationM)} m`);
+        expect(label!.subtitle).toMatch(/^\d+ m$/);
     });
 });
