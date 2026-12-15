@@ -14,7 +14,9 @@ import type { LandCoverFeature } from './land-cover';
 import type { Landmarks } from './landmark';
 import { type LayerGeometry, layerGeometry } from './layer-geometry';
 import { buildPistes } from './piste-surfaces';
+import type { Poi } from './poi';
 import type { RenderingStyle } from './rendering-style';
+import { buildRestaurantTargets } from './restaurants';
 import type { Road } from './road';
 import { buildRoads } from './road-surfaces';
 import { buildTrees } from './single-trees';
@@ -50,6 +52,13 @@ export type LayerBuild =
     | { kind: 'roads'; roads: readonly Road[]; style: Pick<RenderingStyle, 'roads'> }
     | { kind: 'labels'; landmarks: Landmarks; style: Pick<RenderingStyle, 'labels'> }
     | {
+          kind: 'restaurants';
+          pois: readonly Poi[];
+          /** Their houses are found among these. */
+          buildings: readonly Building[];
+          style: Pick<RenderingStyle, 'buildings' | 'lifts'>;
+      }
+    | {
           kind: 'avalanche-barriers';
           barriers: readonly AvalancheBarrier[];
           style: Pick<RenderingStyle, 'avalancheBarriers' | 'smallObjects'>;
@@ -73,6 +82,10 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         }
         case 'labels':
             return layerGeometry({ labels: buildLabels(build.landmarks, model, build.style.labels) });
+        case 'restaurants':
+            return layerGeometry({
+                targets: buildRestaurantTargets(build.pois, build.buildings, model, build.style.buildings, build.style.lifts.cableHeight),
+            });
         case 'roads':
             return layerGeometry({ surfaces: [buildRoads(build.roads, model, build.style.roads)] });
         case 'streams':

@@ -45,6 +45,8 @@ export interface Poi {
     /** The node, or the centre of a mapped area (e.g. a parking lot or a hut's outline). */
     position: LonLat;
     name?: string;
+    /** Gastronomy only: OSM `cuisine` values in their mapped order (the main one first), e.g. `['italian', 'pizza']`. */
+    cuisines?: string[];
 }
 
 /** Points of interest mapped as nodes or ways; private parking lots are left out. */
@@ -62,17 +64,36 @@ function poisFrom(elements: readonly OsmElement[], bbox: BoundingBox): Poi[] {
         const position = elementPosition(element);
         if (!match || !position || !bbox.contains({ lon: position[0], lat: position[1] })) continue;
         const name = nameOf(element.tags);
-        pois.push({ id: osmElementId(element), ...match, position, ...(name !== undefined && { name }) });
+        const cuisines = match.category === 'gastronomy' ? cuisinesOf(element.tags) : [];
+        pois.push({
+            id: osmElementId(element),
+            ...match,
+            position,
+            ...(name !== undefined && { name }),
+            ...(cuisines.length > 0 && { cuisines }),
+        });
     }
     return pois;
 }
 
+/** Kinds that win over the other tags of their category: a restaurant mapped as an alpine hut is a hut. */
+const PREFERRED_KINDS: ReadonlySet<string> = new Set(['alpine_hut', 'wilderness_hut']);
+
 function poiTag(tags: OsmTags): { category: PoiCategory; kind: string } | undefined {
     for (const category of POI_CATEGORIES) {
-        const tag = POI_TAGS[category].find(([key, value]) => tags[key] === value);
+        const matches = POI_TAGS[category].filter(([key, value]) => tags[key] === value);
+        const tag = matches.find(([, value]) => PREFERRED_KINDS.has(value)) ?? matches[0];
         if (tag) return { category, kind: tag[1] };
     }
     return undefined;
+}
+
+/** `cuisine=italian;pizza` → `['italian', 'pizza']` (lower case, blanks dropped). */
+function cuisinesOf(tags: OsmTags): string[] {
+    return (tags.cuisine ?? '')
+        .split(';')
+        .map((value) => value.trim().toLowerCase())
+        .filter((value) => value.length > 0);
 }
 
 const isPrivate = (tags: OsmTags): boolean => tags.access === 'private' || tags.access === 'no';

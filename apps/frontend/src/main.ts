@@ -17,6 +17,7 @@ import { HttpBuildingRepository } from '@/adapters/out/http/http-building-reposi
 import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
 import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
 import { HttpLandmarkRepository } from '@/adapters/out/http/http-landmark-repository';
+import { HttpPoiRepository } from '@/adapters/out/http/http-poi-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import { HttpRoadRepository } from '@/adapters/out/http/http-road-repository';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
@@ -37,6 +38,7 @@ import { BuildingLayer } from '@/application/layers/building-layer';
 import { ForestLayer } from '@/application/layers/forest-layer';
 import { LabelLayer } from '@/application/layers/label-layer';
 import { LiftLayer } from '@/application/layers/lift-layer';
+import { RestaurantLayer } from '@/application/layers/restaurant-layer';
 import { RoadLayer } from '@/application/layers/road-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
 import { RunLayer } from '@/application/layers/run-layer';
@@ -153,6 +155,7 @@ const loader = new RegionLoader(
             avalancheBarriers: new HttpAvalancheBarrierRepository(apiBaseUrl),
             roads: new HttpRoadRepository(apiBaseUrl),
             landmarks: new HttpLandmarkRepository(apiBaseUrl),
+            pois: new HttpPoiRepository(apiBaseUrl),
         },
         geometry,
         meshes: geometry,
@@ -164,6 +167,7 @@ const loader = new RegionLoader(
             new WaterLayer(style),
             new RoadLayer(style),
             new BuildingLayer(style),
+            new RestaurantLayer(style),
             new ForestLayer(style),
             new RockLayer(style),
             new TreeLayer(style),

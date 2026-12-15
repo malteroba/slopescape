@@ -33,9 +33,13 @@ export interface FeatureFact {
     value: string;
 }
 
-/** What the hover flag and the details panel show about a lift or a run (FR-FEAT-008). */
+/** Kinds of things to hover and select, in the order they win when several are under the pointer. */
+export const FEATURE_KINDS = ['restaurant', 'lift', 'run'] as const;
+export type FeatureKind = (typeof FEATURE_KINDS)[number];
+
+/** What the hover flag and the details panel show about a lift, a run or a restaurant (FR-FEAT-008). */
 export interface FeatureInfo {
-    kind: 'lift' | 'run';
+    kind: FeatureKind;
     title: string;
     /** Short line for the flag, e.g. `Chair lift · 8 seats · 4:30 min`. */
     subtitle: string;
@@ -47,7 +51,7 @@ export interface FeatureInfo {
 }
 
 /**
- * Something the pointer can hover and select: one lift, or the pieces of one run (FR-FEAT-008). `lines` are in the
+ * Something the pointer can hover and select: one lift, the pieces of one run or a restaurant (FR-FEAT-008). `lines` are in the
  * local frame (cables at their height, runs on the surface) and serve for picking and highlighting. Runs mapped as
  * areas are left out: their centre lines carry more data, and switching between area and line while hovering is
  * irritating.
@@ -65,6 +69,16 @@ export interface FeatureTarget {
      */
     pickLines: Vec3[][];
     pickHalfWidthM: number;
+    /** Solids the pointer hits anywhere inside (e.g. a restaurant's house); the flag stands on `anchor`. */
+    pickAreas?: PickArea[];
+    /** Fixed foot of the flag, wherever the target is hit (e.g. a restaurant's roof); else the picked point. */
+    flagAnchor?: Vec3;
+}
+
+/** A solid hit inside the screen hull of its `corners`. */
+export interface PickArea {
+    corners: Vec3[];
+    anchor: Vec3;
 }
 
 /** Lines are lifted this far above the drawn ones, so that the highlight is not hidden by them. */

@@ -188,7 +188,8 @@ type PlaceDto =                    // named node
 
 type PoiDto =                      // node, or the centre of a mapped area; kind is the OSM tag value
   { id: string; category: 'gastronomy' | 'ski-services' | 'transport' | 'safety'; kind: string;
-    position: [lon, lat]; name?: string };
+    position: [lon, lat]; name?: string;
+    cuisines?: string[] };         // gastronomy only: OSM cuisine values, main one first, lower case
 
 type PathDto =                     // minor road, track or path on the surface; rounded and split like barriers
   { id: string; pathClass: 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';

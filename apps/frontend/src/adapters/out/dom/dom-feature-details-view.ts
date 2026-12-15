@@ -5,7 +5,7 @@ import { FACT_ICONS } from './fact-icons';
 import { createIcon } from './icons';
 
 /**
- * The details of the selected lift or run as a card: below the search field on wide screens, in the bottom sheet on
+ * The details of the selected lift, run or restaurant as a card: below the search field on wide screens, in the bottom sheet on
  * phones (`DomBottomSheet`). The close button and Escape call `onClose`.
  */
 export class DomFeatureDetailsView implements FeatureDetailsView {
