@@ -916,10 +916,11 @@ body:has(#search:focus-within) #sheet {
 }
 
 .pin-raised {
-    translate: 0 calc(-1 * var(--raise, 0rem));
+    /* centred on the title line: panel padding top 0.1875rem + half the title line (1.05rem × 1.2 / 2) */
+    translate: 0 calc(0.8175rem - var(--raise, 0rem));
 }
 
-/* the raised pin sits at the top of the pole, over the panel's left edge */
+/* the raised pin sits on the pole beside the title, over the panel's left edge */
 .flag-pinned .flag-panel {
     padding-left: 1rem;
 }
