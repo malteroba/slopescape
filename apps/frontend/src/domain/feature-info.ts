@@ -222,7 +222,7 @@ export function buildLiftStationPins(
                 id: `${end.target.id}:${end.end}`,
                 targetId: end.target.id,
                 kind: 'pin',
-                icon: 'lift',
+                icon: end.target.info.icon,
                 color,
                 position,
                 title,
@@ -481,7 +481,8 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
 
     return {
         kind: 'lift',
-        icon: 'lift',
+        // chairs (also combined lifts with chairs and cabins) have their own symbol
+        icon: CHAIR_TYPES.has(lift.liftType ?? '') ? 'chair-lift' : 'lift',
         title,
         subtitle: [type, seats, duration].filter((part) => part !== undefined).join(' · '),
         category: type,

@@ -423,7 +423,7 @@ full size, farther ones shrink with the distance down to `minScale`. Flags behin
 than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
 the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem). Peak and place flags carry a pin on their pole, centred on the title line (`Label.icon`: mountain for peaks, house
 for villages, city for towns and cities; slate and blue). Hover and selection flags are hoisted instead: the pole grows up from the foot (`clip-path`, 0.25 s) carrying the
-feature's pin at its top (`FeatureInfo.icon`: cable car for lifts, skier for runs, in the lift colour or the colour of
+feature's pin at its top (`FeatureInfo.icon`: chair lift (own icon, `own-icons.ts`) for chair and combined lifts, cable car for other lifts, skier for runs, in the lift colour or the colour of
 the run's highest piece; a restaurant raises its own pin instead), then the panel
 unrolls to the right (0.15 s); they are lowered when they go, and a hovered flag becomes the selection flag in place
 (`instant`). Other flags and pins fade in when shown

@@ -13,11 +13,12 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { createIcon } from '@/adapters/out/dom/icons';
+import { OWN_ICONS } from '@/adapters/out/dom/own-icons';
 import type { Label, PinIcon } from '@/domain/labels';
 import type { LabelStyle } from '@/domain/rendering-style';
 
-/** Font Awesome icons of the restaurant pins (ADR-0029). */
-const PIN_ICONS: Readonly<Record<PinIcon, IconDefinition>> = {
+/** Icons of the pins: Font Awesome (ADR-0029), the chair lift our own. */
+const PIN_ICONS: Readonly<Record<PinIcon, Pick<IconDefinition, 'icon'>>> = {
     'restaurant': faUtensils,
     'hut': faHouseChimney,
     'cafe': faMugHot,
@@ -27,6 +28,7 @@ const PIN_ICONS: Readonly<Record<PinIcon, IconDefinition>> = {
     'village': faHouse,
     'town': faCity,
     'lift': faCableCar,
+    'chair-lift': OWN_ICONS.chairLift,
     'run': faPersonSkiing,
 };
 

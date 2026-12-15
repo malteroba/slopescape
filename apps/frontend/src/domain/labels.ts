@@ -5,7 +5,7 @@ import type { HexColor, LabelStyle } from './rendering-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Symbol of a pin; the label view draws it. */
-export type PinIcon = 'restaurant' | 'hut' | 'cafe' | 'bar' | 'fast-food' | 'peak' | 'village' | 'town' | 'lift' | 'run';
+export type PinIcon = 'restaurant' | 'hut' | 'cafe' | 'bar' | 'fast-food' | 'peak' | 'village' | 'town' | 'lift' | 'chair-lift' | 'run';
 
 /**
  * A flag standing on the terrain at `position`, with a panel showing `title` and `subtitle`; or, of kind `pin`, a

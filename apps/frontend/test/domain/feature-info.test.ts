@@ -180,6 +180,13 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
         expect(Math.hypot(left![0]!.x - right![0]!.x, left![0]!.z - right![0]!.z)).toBeCloseTo(liftStyle.cableSpacing);
     });
 
+    it('gives chair lifts their own pin icon, other lifts the cable car', () => {
+        const [chairTarget, gondola] = buildLiftTargets([chair, { ...chair, liftType: 'gondola' }], model, liftStyle);
+
+        expect(chairTarget!.info.icon).toBe('chair-lift');
+        expect(gondola!.info.icon).toBe('lift');
+    });
+
     it('picks surface lifts by their line on the ground', () => {
         const [target] = buildLiftTargets([{ kind: 'lift', liftType: 't-bar', lines: chair.lines }], model, liftStyle);
 

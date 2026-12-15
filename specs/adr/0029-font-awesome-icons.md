@@ -39,6 +39,8 @@ Compared on 2026-12-14 (npm downloads per week, GitHub stars, last release):
 - Icons are not square: each gets its own view box and is centred in the fixed-width box.
 - Icons moved from CSS backgrounds into the DOM (search magnifier, suggestion icons), positioned by CSS.
 - One runtime dependency (plus its type package); pure data, no install scripts.
+- Motifs only in Font Awesome Pro (e.g. `person-ski-lift`) are drawn by us in the same form (512 × 512 box, one
+  filled path) in `own-icons.ts`: so far the chair lift (2026-12-15).
 - Fewer releases than Lucide or Tabler; irrelevant for a data-only package.
 
 ## Alternatives Considered
