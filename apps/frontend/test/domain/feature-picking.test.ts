@@ -71,6 +71,14 @@ describe('pickTarget (FR-FEAT-008)', () => {
         expect(pickTarget([restaurant], toScreen, { x: 64, y: 50 }, 8)).toBeUndefined();
     });
 
+    it('puts the flag on a fixed anchor when the target has one', () => {
+        const point = { x: 40, y: 0, z: 50 };
+        const anchor = { x: 45, y: 10, z: 55 };
+        const restaurant = { ...target('restaurant', 'restaurant', [point, point], 15), flagAnchor: anchor };
+
+        expect(pickTarget([restaurant], toScreen, { x: 30, y: 50 }, 8)?.point).toEqual(anchor);
+    });
+
     it('picks an area anywhere inside the screen hull of its corners and puts the flag on its anchor', () => {
         const anchor = { x: 250, y: 10, z: 250 };
         const house: FeatureTarget = {

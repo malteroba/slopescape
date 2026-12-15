@@ -115,6 +115,8 @@ export function buildRestaurantTargets(
         if (!insideBounds({ x, z }, model)) return [];
         const ground = { x, y: terrainHeightAt(model, x, z), z };
         const house = byId.get(poi.id) ?? houseAround({ x, z }, outlines);
+        // the flag stands on the roof, also when the circle is hit
+        const roof = house && { x: house.center.x, y: house.top, z: house.center.z };
         // highlighted: the house if there is one, else the circle
         const lines = house ? house.edges : [groundCircle({ x, z }, RESTAURANT_RADIUS_M, model)];
         return [
@@ -126,7 +128,7 @@ export function buildRestaurantTargets(
                 // a point with a band: the circle around the location
                 pickLines: [[ground, ground]],
                 pickHalfWidthM: RESTAURANT_RADIUS_M,
-                ...(house && { pickAreas: [{ corners: house.corners, anchor: { x: house.center.x, y: house.top, z: house.center.z } }] }),
+                ...(roof && { pickAreas: [{ corners: house!.corners, anchor: roof }], flagAnchor: roof }),
             },
         ];
     });

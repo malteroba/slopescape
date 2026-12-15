@@ -154,7 +154,8 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 
 #### Feature info (FR-FEAT-008, [ADR-0028](adr/0028-feature-picking-in-screen-space.md))
 - `feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`,
-  optional `pickAreas`: solids hit inside the screen hull of their corners, the flag on their `anchor`) and
+  optional `pickAreas`: solids hit inside the screen hull of their corners, the flag on their `anchor`; optional `flagAnchor`, a
+  fixed foot of the flag wherever the target is hit) and
   `FeatureInfo` (title, flag subtitle, panel category, colours, `facts` with a `FactIcon`, the icon's meaning, mapped to a Font Awesome icon in the DOM adapter). `buildLiftTargets`: one
   per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
 - `run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins

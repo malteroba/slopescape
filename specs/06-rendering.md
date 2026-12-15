@@ -452,7 +452,7 @@ carries only the restaurant targets (`buildRestaurantTargets`).
 - Restaurants: gastronomy POIs (`restaurant`, `fast_food`, `cafe`, `bar`, `pub`, `biergarten`, `alpine_hut`; not
   `wilderness_hut`). Picked by a circle of 15 m around the location (a point with that band) and, where the
   restaurant has a house, anywhere on it (`pickAreas`: inside the screen hull of the block's corners on the ground
-  and the roof; the flag then stands on the roof centre). The house is the building with the POI's OSM id (mapped
+  and the roof; the flag stands on the roof centre, also when the circle is hit: `flagAnchor`). The house is the building with the POI's OSM id (mapped
   as a building) or the smallest building whose footprint is within 3 m of the point. Highlighted in the hut colour as
   the house outline (roof ring and corner edges, like lift stations), or as the circle on the ground without a house;
   the circle stays a hit zone either way.

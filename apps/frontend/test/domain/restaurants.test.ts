@@ -113,6 +113,8 @@ describe('buildRestaurantTargets (FR-FEAT-008)', () => {
         expect(target!.pickAreas).toHaveLength(1);
         expect(target!.pickAreas![0]!.corners).toHaveLength(8);
         expect(target!.pickAreas![0]!.anchor.y).toBeGreaterThan(1500);
+        // the flag stands on the roof, also when the circle is hit
+        expect(target!.flagAnchor).toEqual(target!.pickAreas![0]!.anchor);
     });
 
     it('takes the outline of a restaurant mapped as a building by its id, even if its centre lies outside', () => {

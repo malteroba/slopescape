@@ -65,7 +65,11 @@ export function pickTarget(
                         if (distance <= tolerancePx + halfWidthPx && depth <= maxDepth && (!best || distance < best.distance)) {
                             const a = line[i - 1]!;
                             const b = line[i]!;
-                            const point = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) };
+                            const point = target.flagAnchor ?? {
+                                x: a.x + t * (b.x - a.x),
+                                y: a.y + t * (b.y - a.y),
+                                z: a.z + t * (b.z - a.z),
+                            };
                             best = { target, point, distance };
                         }
                     }
