@@ -47,6 +47,12 @@ export interface Poi {
     name?: string;
     /** Gastronomy only: OSM `cuisine` values in their mapped order (the main one first), e.g. `['italian', 'pizza']`. */
     cuisines?: string[];
+    /** Parking only, when mapped: OSM `parking`, e.g. `surface`, `underground`, `multi-storey`, `street_side`. */
+    parkingType?: string;
+    /** Parking only, when mapped as a whole number: OSM `capacity` (spaces). */
+    capacity?: number;
+    /** Parking only, when mapped as `yes` or `no`: OSM `fee`. */
+    fee?: boolean;
 }
 
 /** Points of interest mapped as nodes or ways; private parking lots are left out. */
@@ -71,6 +77,7 @@ function poisFrom(elements: readonly OsmElement[], bbox: BoundingBox): Poi[] {
             position,
             ...(name !== undefined && { name }),
             ...(cuisines.length > 0 && { cuisines }),
+            ...(match.kind === 'parking' && parkingOf(element.tags)),
         });
     }
     return pois;
@@ -94,6 +101,18 @@ function cuisinesOf(tags: OsmTags): string[] {
         .split(';')
         .map((value) => value.trim().toLowerCase())
         .filter((value) => value.length > 0);
+}
+
+/** Type, capacity and fee of a parking lot, where mapped. */
+function parkingOf(tags: OsmTags): Pick<Poi, 'parkingType' | 'capacity' | 'fee'> {
+    const parkingType = tags.parking?.trim().toLowerCase();
+    const capacity = /^\d+$/.test(tags.capacity?.trim() ?? '') ? Number(tags.capacity!.trim()) : undefined;
+    const fee = tags.fee === 'yes' ? true : tags.fee === 'no' ? false : undefined;
+    return {
+        ...(parkingType && { parkingType }),
+        ...(capacity !== undefined && { capacity }),
+        ...(fee !== undefined && { fee }),
+    };
 }
 
 const isPrivate = (tags: OsmTags): boolean => tags.access === 'private' || tags.access === 'no';

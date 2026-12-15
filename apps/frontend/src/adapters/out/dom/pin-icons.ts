@@ -2,6 +2,7 @@ import {
     type IconDefinition,
     faBeerMugEmpty,
     faBurger,
+    faBus,
     faCableCar,
     faCity,
     faHouse,
@@ -9,6 +10,8 @@ import {
     faMountain,
     faMugHot,
     faPersonSkiing,
+    faSquareParking,
+    faTrain,
     faUtensils,
 } from '@fortawesome/free-solid-svg-icons';
 import type { PinIcon } from '@/domain/labels';
@@ -21,6 +24,9 @@ export const PIN_ICONS: Readonly<Record<PinIcon, Pick<IconDefinition, 'icon'>>> 
     'cafe': faMugHot,
     'bar': faBeerMugEmpty,
     'fast-food': faBurger,
+    'bus': faBus,
+    'train': faTrain,
+    'parking': faSquareParking,
     'peak': faMountain,
     'village': faHouse,
     'town': faCity,

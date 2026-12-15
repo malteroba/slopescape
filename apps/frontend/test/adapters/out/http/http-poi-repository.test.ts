@@ -10,7 +10,7 @@ const pois: MapLayerDto<'pois'> = {
     attribution: '© OpenStreetMap contributors',
     features: [
         { id: 'node/1', category: 'gastronomy', kind: 'restaurant', position: [9.85, 47.25], name: 'Uga Alp', cuisines: ['regional'] },
-        { id: 'way/2', category: 'transport', kind: 'parking', position: [9.86, 47.26] },
+        { id: 'way/2', category: 'transport', kind: 'parking', position: [9.86, 47.26], parkingType: 'surface', capacity: 80, fee: false },
     ],
 };
 
@@ -36,7 +36,15 @@ describe('HttpPoiRepository', () => {
                     name: 'Uga Alp',
                     cuisines: ['regional'],
                 },
-                { id: 'way/2', category: 'transport', kind: 'parking', position: { lon: 9.86, lat: 47.26 } },
+                {
+                    id: 'way/2',
+                    category: 'transport',
+                    kind: 'parking',
+                    position: { lon: 9.86, lat: 47.26 },
+                    parkingType: 'surface',
+                    capacity: 80,
+                    fee: false,
+                },
             ],
         });
     });

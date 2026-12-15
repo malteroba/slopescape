@@ -48,6 +48,28 @@ describe('POIS_LAYER (FR-FEAT-017)', () => {
         ]);
     });
 
+    it('keeps type, capacity and fee of parking lots (FR-FEAT-008)', () => {
+        expect(
+            build([
+                node(1, { amenity: 'parking', parking: 'Underground', capacity: '120', fee: 'yes' }),
+                node(2, { amenity: 'parking', capacity: 'approx. 50', fee: 'unknown' }),
+                node(3, { highway: 'bus_stop', capacity: '20', fee: 'no' }),
+            ])
+        ).toEqual([
+            {
+                id: 'node/1',
+                category: 'transport',
+                kind: 'parking',
+                position: [9.88, 47.28],
+                parkingType: 'underground',
+                capacity: 120,
+                fee: true,
+            },
+            { id: 'node/2', category: 'transport', kind: 'parking', position: [9.88, 47.28] },
+            { id: 'node/3', category: 'transport', kind: 'bus_stop', position: [9.88, 47.28] },
+        ]);
+    });
+
     it('takes an alpine hut serving food as a hut', () => {
         expect(build([node(1, { amenity: 'restaurant', tourism: 'alpine_hut' })])).toEqual([
             { id: 'node/1', category: 'gastronomy', kind: 'alpine_hut', position: [9.88, 47.28] },

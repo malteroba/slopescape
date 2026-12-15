@@ -23,6 +23,7 @@ import { buildTrees } from './single-trees';
 import type { SkiFeature } from './ski-feature';
 import { tileSolid } from './small-objects';
 import type { TerrainModel } from './terrain-model';
+import { buildTransport } from './transport';
 import type { Tree } from './tree';
 import { buildStreamLines, buildWater } from './water-surfaces';
 
@@ -70,6 +71,17 @@ export type LayerBuild =
           style: Pick<RenderingStyle, 'buildings' | 'lifts'>;
       }
     | {
+          kind: 'transport';
+          pois: readonly Poi[];
+          /** Their buildings (e.g. a station, a parking garage) are found among these. */
+          buildings: readonly Building[];
+          /** Whether to show a pin on every bus stop and train station. */
+          publicTransportPins: boolean;
+          /** Whether to show a pin on every parking lot. */
+          parkingPins: boolean;
+          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'transport'>;
+      }
+    | {
           kind: 'avalanche-barriers';
           barriers: readonly AvalancheBarrier[];
           style: Pick<RenderingStyle, 'avalancheBarriers' | 'smallObjects'>;
@@ -106,6 +118,17 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const { targets, pins } = buildRestaurants(build.pois, build.buildings, model, buildings, lifts.cableHeight, {
                 pins: build.pins,
             });
+            return layerGeometry({ targets, labels: pins });
+        }
+        case 'transport': {
+            const { buildings, lifts, transport } = build.style;
+            const { targets, pins } = buildTransport(
+                build.pois,
+                build.buildings,
+                model,
+                { buildings, transport, cableHeight: lifts.cableHeight },
+                { publicTransportPins: build.publicTransportPins, parkingPins: build.parkingPins }
+            );
             return layerGeometry({ targets, labels: pins });
         }
         case 'roads':

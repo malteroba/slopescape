@@ -190,7 +190,10 @@ type PlaceDto =                    // named node
 type PoiDto =                      // node, or the centre of a mapped area; kind is the OSM tag value
   { id: string; category: 'gastronomy' | 'ski-services' | 'transport' | 'safety'; kind: string;
     position: [lon, lat]; name?: string;
-    cuisines?: string[] };         // gastronomy only: OSM cuisine values, main one first, lower case
+    cuisines?: string[];           // gastronomy only: OSM cuisine values, main one first, lower case
+    parkingType?: string;          // parking only: OSM parking (surface, underground, multi-storey, street_side, …)
+    capacity?: number;             // parking only: spaces, when mapped as a whole number
+    fee?: boolean };               // parking only: OSM fee=yes|no
 
 type PathDto =                     // minor road, track or path on the surface; rounded and split like barriers
   { id: string; pathClass: 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';

@@ -1,8 +1,10 @@
 import {
     type IconDefinition,
     faArrowTrendDown,
+    faCar,
     faChair,
     faClock,
+    faCoins,
     faFire,
     faGaugeHigh,
     faHashtag,
@@ -33,4 +35,6 @@ export const FACT_ICONS: Readonly<Record<FactIcon, IconDefinition>> = {
     gradient: faArrowTrendDown,
     grooming: faSnowflake,
     floodlit: faLightbulb,
+    spaces: faCar,
+    fee: faCoins,
 };

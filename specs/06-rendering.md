@@ -379,7 +379,7 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; soli
 - The renderer knows only four primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
   flat shading; no vertex normals, the shader takes each triangle's normal) and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `LiftTargetLayer` (`lift-targets`, likewise),
+- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). The worker builds one layer at a time
   in this order: lifts take milliseconds and show right after the terrain; lakes, rivers and main roads have a
@@ -430,19 +430,20 @@ unrolls to the right (0.15 s); they are lowered when they go, and a hovered flag
 and out (0.2 s, `LABEL_FADE_MS`) before they are removed, e.g. the hover flag moving to another feature; nothing
 fades while a flag passes `maxDistance` or leaves the view. `prefers-reduced-motion` turns the fades off.
 
-Peaks, places, restaurant pins and lift station pins (see Feature Info) are switched separately in the layer panel
-(`SetLabelCategoriesUseCase` rebuilds the labels, restaurants and lift-targets layers) and kept as `?labels=<category,…>`
+Peaks, places, restaurant pins, lift station pins, public transport pins and parking pins (see Feature Info) are switched
+separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds the labels, restaurants, transport and lift-targets layers) and kept as `?labels=<category,…>`
 (`UrlLabelCategoryStore`, left out for the default all, `?labels=` for none).
 
 ## Feature Info (M6)
 
-Lifts, runs and restaurants can be hovered and selected (FR-FEAT-008,
+Lifts, runs, restaurants and transport (bus stops, train stations, parking) can be hovered and selected (FR-FEAT-008,
 [ADR-0028](adr/0028-feature-picking-in-screen-space.md)). The run layer carries its `FeatureTarget`s, built in
 the worker with the geometry (`buildRunTargets`); the lift targets come from the `LiftTargetLayer`, which draws
 nothing and loads the lifts and the buildings (`buildLiftTargets`, `buildLiftStationPins`), so the lifts themselves
 show without waiting for the buildings; the buildings layer carries the lift station
 outlines (`buildLiftStationOutlines`). The `RestaurantLayer` draws nothing; it loads the POIs and the buildings and
-carries only the restaurant targets (`buildRestaurantTargets`).
+carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLayer` likewise the transport targets
+(`buildTransport`). Both build on `buildPoiTargets`.
 
 **Targets**
 - A lift is one target. Aerial lifts: highlight lines are the two cables and every pylon (mast and crossbar), exactly
@@ -466,6 +467,13 @@ carries only the restaurant targets (`buildRestaurantTargets`).
   the house outline (roof ring and corner edges, like lift stations), or as the circle on the ground without a house;
   the circle stays a hit zone either way.
 
+- Transport, like restaurants (circle of 15 m, building, `flagAnchor`): bus stops (`highway=bus_stop`), train
+  stations (`railway=station`) and parking lots (`amenity=parking`) from the `pois` layer; fuel stations and parking
+  along the road (`parking=street_side`, `lane`, `on_kerb`, `half_on_kerb`, `shoulder`) are left out. Bus stops of
+  the same name (case-insensitive) within 80 m of another are one stop at their mean position (`mergeBusStops`; OSM
+  maps a stop once per direction). Highlighted in their pin colour (`transport.publicTransportColor` for bus and
+  train, `transport.parkingColor` for parking).
+
 - Lift stations (like restaurants and their houses): the station buildings (category `lift-station`, mapped or
   made from station nodes) of aerial lifts; surface lifts lie flat on the ground and get none. A building belongs to
   the lift end (bottom or top of its longest pick line) nearest to its footprint, within 40 m; each end takes its
@@ -484,6 +492,8 @@ carries only the restaurant targets (`buildRestaurantTargets`).
   The pin is hit too (`pickPins`, within the tolerance plus the pin radius, 12 px) and stays shown while its restaurant
   shows the hover or selection flag: it then rides up with the top of the hoisted pole (0.25 s, same easing), centred on the title line, drawn in front of the
   flag (`pin-raised`, CSS `translate` transition), and back down when the flag goes.
+- Transport pins: like the restaurant pins, while the label category `public-transport` (bus stops and train stations,
+  green: bus, train) or `parking` (blue: square P) is shown; up to `labels.pinMaxDistance`.
   Pins at the same point (within 2 m, e.g. a restaurant in a lift station, or two lifts sharing a station) are fanned
   out side by side on the screen, 1.75 rem apart at full size (scaled like the pins), centred on the point and ordered
   by id; picking hits each where it is drawn (`HtmlLabelView.pinShiftPx`), pins of any kind before areas and lines (so a
@@ -491,7 +501,7 @@ carries only the restaurant targets (`buildRestaurantTargets`).
 
 **Picking** (`pickTarget`): in screen space against the pick lines of all targets, once per animation frame while
 the mouse moves without a button pressed. Tolerance 8 px for the mouse, 20 px for a finger, plus the band of the
-target converted to pixels at its distance. Restaurants win over lifts, lifts over runs. A line point more than 3 % + 30 m behind the
+target converted to pixels at its distance. Restaurants win over transport, transport over lifts, lifts over runs. A line point more than 3 % + 30 m behind the
 terrain point under the pointer is hidden. A click (mouse moved < 10 px) or a single tap selects; a tap waits
 300 ms for a second one, so a double tap and drag (rotate, FR-CAM-001) selects nothing. Clicking beside every
 feature or closing the panel (×, Escape) clears the selection.
@@ -502,9 +512,12 @@ run pieces by their own difficulty), depth-tested with a polygon offset towards 
 does not cut holes into them from afar. Highlight lines lie 1.5 m above the drawn ones.
 
 **Hover flag**: a flag like the peak flags (`HtmlLabelView`, kind `feature`, always full size) with the title and a
-short subtitle (lift: type · seats · ride time; run: difficulties · length; restaurant: category), standing on the
-picked point; it follows the pointer along the line (`move`). An unnamed restaurant is titled by its category,
-without subtitle.
+short subtitle (lift: type · seats · ride time; run: difficulties · length; restaurant: category; transport: kind · spaces), standing on the
+picked point; it follows the pointer along the line (`move`). An unnamed restaurant or transport stop is titled by its
+category, without the category in the subtitle.
+
+**Transport category** (`transportCategory`): `Bus stop`, `Train station`, and for parking by `parking`:
+`Underground parking`, `Parking garage` (`multi-storey`), `Rooftop parking`, else `Parking`.
 
 **Restaurant category** (`restaurantCategory`, from the OSM tags only): `Mountain hut` (`tourism=alpine_hut`), else
 for restaurants and fast food the first `cuisine` value with a name (e.g. `Italian restaurant`, `Pizzeria`,
@@ -520,6 +533,7 @@ first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several over
 | Number (when there is also a name), Ride time, Length (along the slope), Vertical rise, Stations (bottom → top), Capacity, Seats per chair / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
 
 A restaurant's panel shows its category and the elevation of the terrain at its location (badge in the hut colour with its pin icon).
+A transport stop's panel likewise, a parking lot also its spaces and fee (yes/no) where mapped.
 
 Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are
@@ -693,7 +707,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `unclassified`, `service`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
-`maxDistance` m, `pinMaxDistance` m) and `buildings` (`levelHeight` m, `liftStation.length` /
+`maxDistance` m, `pinMaxDistance` m) and `transport` (`publicTransportColor`, `parkingColor`) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock

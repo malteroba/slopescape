@@ -207,6 +207,14 @@ export interface StreamStyle {
     offset: number;
 }
 
+/** Pins of bus stops, train stations and parking lots (the `transport` layer, FR-FEAT-008). */
+export interface TransportStyle {
+    /** Background of the pins of bus stops and train stations. */
+    publicTransportColor: HexColor;
+    /** Background of the pins of parking lots. */
+    parkingColor: HexColor;
+}
+
 /** Flags naming peaks and places (the `labels` layer, ADR-0026). */
 export interface LabelStyle {
     /** Peaks get a flag only in this top fraction (0–1) of the terrain's elevation range. */
@@ -223,7 +231,7 @@ export interface LabelStyle {
     minScale: number;
     /** Flags farther from the camera are not shown, in metres. */
     maxDistance: number;
-    /** Restaurant pins farther from the camera are not shown, in metres (FR-FEAT-008). */
+    /** Pins (restaurants, transport) farther from the camera are not shown, in metres (FR-FEAT-008). */
     pinMaxDistance: number;
 }
 
@@ -239,6 +247,7 @@ export interface RenderingStyle {
     roads: RoadStyle;
     streams: StreamStyle;
     labels: LabelStyle;
+    transport: TransportStyle;
     buildings: BuildingStyle;
     landCover: LandCoverStyle;
     forest: ForestStyle;
@@ -258,6 +267,7 @@ export interface RenderingStyleOverrides {
     roads?: Partial<Omit<RoadStyle, 'widths'>> & { widths?: Partial<RoadStyle['widths']> };
     streams?: Partial<StreamStyle>;
     labels?: Partial<LabelStyle>;
+    transport?: Partial<TransportStyle>;
     buildings?: Partial<Pick<BuildingStyle, 'levelHeight'>> & {
         liftStation?: Partial<BuildingStyle['liftStation']>;
         colors?: Partial<BuildingStyle['colors']>;
@@ -321,6 +331,7 @@ const STREAM_NUMBERS = { width: positive, opacity: fraction, maxViewDistance: po
     Check
 >;
 const STREAM_KEYS = [...Object.keys(STREAM_NUMBERS), 'color'];
+const TRANSPORT_KEYS = ['publicTransportColor', 'parkingColor'] satisfies (keyof TransportStyle)[];
 const LABEL_NUMBERS = {
     peakTopFraction: fraction,
     peakDominance: nonNegative,
@@ -407,6 +418,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         'roads',
         'streams',
         'labels',
+        'transport',
         'buildings',
         'landCover',
         'forest',
@@ -468,6 +480,15 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
     }
     if (root.labels !== undefined) {
         overrides.labels = numbers(section(root.labels, 'labels', Object.keys(LABEL_NUMBERS)), 'labels', LABEL_NUMBERS);
+    }
+    if (root.transport !== undefined) {
+        const transport = section(root.transport, 'transport', TRANSPORT_KEYS);
+        overrides.transport = {
+            ...(transport.publicTransportColor !== undefined && {
+                publicTransportColor: color(transport.publicTransportColor, 'transport.publicTransportColor'),
+            }),
+            ...(transport.parkingColor !== undefined && { parkingColor: color(transport.parkingColor, 'transport.parkingColor') }),
+        };
     }
     if (root.lifts !== undefined) {
         const lifts = section(root.lifts, 'lifts', [...Object.keys(LIFT_NUMBERS), 'color']);
@@ -564,6 +585,7 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('roads.widths', overrides.roads?.widths, ROAD_CLASSES),
         ...missingKeys('streams', overrides.streams, STREAM_KEYS),
         ...missingKeys('labels', overrides.labels, Object.keys(LABEL_NUMBERS)),
+        ...missingKeys('transport', overrides.transport, TRANSPORT_KEYS),
         ...missingKeys('buildings', overrides.buildings, BUILDING_KEYS),
         ...missingKeys('buildings.liftStation', overrides.buildings?.liftStation, Object.keys(LIFT_STATION_NUMBERS)),
         ...missingKeys('buildings.colors', overrides.buildings?.colors, BUILDING_CATEGORIES),
@@ -609,6 +631,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
         roads: { ...base.roads, ...roads, widths: { ...base.roads.widths, ...roadWidths } },
         streams: { ...base.streams, ...overrides.streams },
         labels: { ...base.labels, ...overrides.labels },
+        transport: { ...base.transport, ...overrides.transport },
         buildings: {
             ...base.buildings,
             ...buildings,

@@ -96,6 +96,12 @@ export interface PoiDto {
     name?: string;
     /** Gastronomy only, when mapped: OSM `cuisine` values, the main one first (e.g. `['italian', 'pizza']`). */
     cuisines?: string[];
+    /** Parking only, when mapped: OSM `parking` (e.g. `surface`, `underground`, `multi-storey`, `street_side`). */
+    parkingType?: string;
+    /** Parking only, when mapped as a whole number: spaces (OSM `capacity`). */
+    capacity?: number;
+    /** Parking only, when mapped as `yes` or `no`: whether parking costs (OSM `fee`). */
+    fee?: boolean;
 }
 
 /** Minor road, track or path class (OSM `highway`). */

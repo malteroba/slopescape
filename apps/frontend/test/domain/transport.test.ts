@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import type { Building } from '@/domain/building';
+import type { ElevationGrid, GeoPoint } from '@/domain/geo';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import type { Poi } from '@/domain/poi';
+import { POI_RADIUS_M } from '@/domain/poi-targets';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import { buildTransport, isTransport, mergeBusStops, transportCategory } from '@/domain/transport';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const grid: ElevationGrid = {
+    bbox,
+    width: 3,
+    height: 3,
+    values: new Float32Array(9).fill(1500),
+    minElevation: 1500,
+    maxElevation: 1500,
+};
+const model = buildTerrainModel(grid, new HypsometricPalette());
+const style = {
+    buildings: DEFAULT_RENDERING_STYLE.buildings,
+    transport: DEFAULT_RENDERING_STYLE.transport,
+    cableHeight: DEFAULT_RENDERING_STYLE.lifts.cableHeight,
+};
+const allPins = { publicTransportPins: true, parkingPins: true };
+
+const poi = (overrides: Partial<Poi> = {}): Poi => ({
+    id: 'node/1',
+    category: 'transport',
+    kind: 'bus_stop',
+    position: { lon: 9.885, lat: 47.3 },
+    ...overrides,
+});
+
+/** Closed ring of a roughly 20 m × 10 m footprint with its south-west corner at the point. */
+const rectangle = (lon: number, lat: number): GeoPoint[] => [
+    { lon, lat },
+    { lon: lon + 0.00026, lat },
+    { lon: lon + 0.00026, lat: lat + 0.00009 },
+    { lon, lat: lat + 0.00009 },
+    { lon, lat },
+];
+
+describe('isTransport (FR-FEAT-008)', () => {
+    it('takes bus stops, train stations and parking lots, but no fuel stations, street-side parking or other categories', () => {
+        expect(isTransport(poi())).toBe(true);
+        expect(isTransport(poi({ kind: 'station' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking', parkingType: 'surface' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking', parkingType: 'street_side' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', parkingType: 'lane' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'fuel' }))).toBe(false);
+        expect(isTransport(poi({ category: 'gastronomy', kind: 'restaurant' }))).toBe(false);
+    });
+});
+
+describe('transportCategory (FR-FEAT-008)', () => {
+    it.each([
+        [{ kind: 'bus_stop' }, 'Bus stop'],
+        [{ kind: 'station' }, 'Train station'],
+        [{ kind: 'parking' }, 'Parking'],
+        [{ kind: 'parking', parkingType: 'surface' }, 'Parking'],
+        [{ kind: 'parking', parkingType: 'underground' }, 'Underground parking'],
+        [{ kind: 'parking', parkingType: 'multi-storey' }, 'Parking garage'],
+    ])('names %o %s', (overrides, category) => {
+        expect(transportCategory(poi(overrides))).toBe(category);
+    });
+});
+
+describe('mergeBusStops (FR-FEAT-008)', () => {
+    it('merges stops of one name on both sides of the road into one at their middle', () => {
+        const merged = mergeBusStops(
+            [
+                poi({ id: 'node/1', name: 'Damüls Uga-Lift', position: { lon: 9.885, lat: 47.3 } }),
+                poi({ id: 'node/2', kind: 'parking', position: { lon: 9.886, lat: 47.3 } }),
+                // about 22 m north
+                poi({ id: 'node/3', name: 'damüls uga-lift ', position: { lon: 9.885, lat: 47.3002 } }),
+            ],
+            model.origin
+        );
+
+        expect(merged.map((p) => p.id)).toEqual(['node/1', 'node/2']);
+        expect(merged[0]!.position.lat).toBeCloseTo(47.3001, 6);
+    });
+
+    it('keeps stops apart that are far from each other, differently named or unnamed', () => {
+        const merged = mergeBusStops(
+            [
+                poi({ id: 'node/1', name: 'Kirche' }),
+                // about 1.1 km north
+                poi({ id: 'node/2', name: 'Kirche', position: { lon: 9.885, lat: 47.31 } }),
+                poi({ id: 'node/3', name: 'Post' }),
+                poi({ id: 'node/4' }),
+                poi({ id: 'node/5' }),
+            ],
+            model.origin
+        );
+
+        expect(merged.map((p) => p.id)).toEqual(['node/1', 'node/2', 'node/3', 'node/4', 'node/5']);
+    });
+});
+
+describe('buildTransport (FR-FEAT-008)', () => {
+    it('makes a target with a circle, name, category and elevation, and a pin by kind', () => {
+        const { targets, pins } = buildTransport([poi({ name: 'Damüls Kirche' })], [], model, style, allPins);
+
+        expect(targets).toHaveLength(1);
+        expect(targets[0]!.id).toBe('transport-node/1');
+        expect(targets[0]!.info).toEqual({
+            kind: 'transport',
+            icon: 'bus',
+            title: 'Damüls Kirche',
+            subtitle: 'Bus stop',
+            category: 'Bus stop',
+            colors: [style.transport.publicTransportColor],
+            facts: [{ icon: 'elevation', label: 'Elevation', value: '1500 m' }],
+        });
+        expect(targets[0]!.pickHalfWidthM).toBe(POI_RADIUS_M);
+        expect(pins).toEqual([
+            expect.objectContaining({ id: 'transport-node/1', kind: 'pin', icon: 'bus', color: style.transport.publicTransportColor }),
+        ]);
+    });
+
+    it('shows spaces and fee of a parking lot, named by its category if unnamed', () => {
+        const [target] = buildTransport(
+            [poi({ kind: 'parking', parkingType: 'underground', capacity: 120, fee: true })],
+            [],
+            model,
+            style,
+            allPins
+        ).targets;
+
+        expect(target!.info).toMatchObject({
+            icon: 'parking',
+            title: 'Underground parking',
+            subtitle: '120 spaces',
+            colors: [style.transport.parkingColor],
+            facts: [
+                { icon: 'spaces', label: 'Spaces', value: '120' },
+                { icon: 'fee', label: 'Fee', value: 'Yes' },
+                { icon: 'elevation', label: 'Elevation', value: '1500 m' },
+            ],
+        });
+    });
+
+    it('stands a station on its building', () => {
+        const building: Building = { id: 'way/7', category: 'other', shape: { type: 'footprint', ring: rectangle(9.88495, 47.29996) } };
+        const [target] = buildTransport([poi({ kind: 'station', name: 'Bezau' })], [building], model, style, allPins).targets;
+
+        expect(target!.info.icon).toBe('train');
+        expect(target!.pickAreas).toHaveLength(1);
+        expect(target!.flagAnchor).toEqual(target!.pickAreas![0]!.anchor);
+    });
+
+    it('shows the pins of public transport and parking separately, the targets always', () => {
+        const pois = [poi(), poi({ id: 'node/2', kind: 'parking', position: { lon: 9.886, lat: 47.3 } })];
+
+        const busOnly = buildTransport(pois, [], model, style, { publicTransportPins: true, parkingPins: false });
+        const parkingOnly = buildTransport(pois, [], model, style, { publicTransportPins: false, parkingPins: true });
+
+        expect(busOnly.pins.map((pin) => pin.icon)).toEqual(['bus']);
+        expect(parkingOnly.pins.map((pin) => pin.icon)).toEqual(['parking']);
+        expect(busOnly.targets.map((target) => target.pickPins !== undefined)).toEqual([true, false]);
+        expect(parkingOnly.targets).toHaveLength(2);
+    });
+
+    it('leaves out points outside the terrain and other kinds', () => {
+        expect(
+            buildTransport([poi({ position: { lon: 10.5, lat: 47.3 } }), poi({ id: 'node/2', kind: 'fuel' })], [], model, style, allPins)
+                .targets
+        ).toEqual([]);
+    });
+});

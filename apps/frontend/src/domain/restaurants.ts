@@ -1,23 +1,13 @@
 import type { Building } from './building';
-import { type BuildingOutline, buildBuildingOutlines } from './building-blocks';
 import type { FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
-import type { Point2 } from './feature-layers';
-import type { Vec3 } from './geo';
-import type { Label, PinIcon } from './labels';
-import { LocalProjection } from './local-projection';
+import type { PinIcon } from './labels';
 import type { Poi } from './poi';
-import { distanceToSegment, pointInRing, ringArea } from './polygon-2d';
+import { POI_RADIUS_M, type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets';
 import type { BuildingStyle, HexColor } from './rendering-style';
-import { type TerrainModel, terrainHeightAt } from './terrain-model';
+import type { TerrainModel } from './terrain-model';
 
 /** The pointer hits a restaurant within this distance of its location (plus the pixel tolerance of the picking). */
-export const RESTAURANT_RADIUS_M = 15;
-/** A restaurant mapped as a point belongs to a building whose footprint is at most this far away. */
-const BUILDING_DISTANCE_M = 3;
-/** Points of the highlighted circle on the ground. */
-const CIRCLE_SEGMENTS = 48;
-/** The circle lies this far above the terrain, so that the terrain does not hide it. */
-const CIRCLE_LIFT_M = 1.5;
+export const RESTAURANT_RADIUS_M = POI_RADIUS_M;
 
 /** Gastronomy kinds shown as restaurants; wilderness huts serve nothing. */
 const RESTAURANT_KINDS: Readonly<Record<string, string>> = {
@@ -100,15 +90,11 @@ const PIN_ICONS: Readonly<Record<string, PinIcon>> = {
 const restaurantIcon = (poi: Poi): PinIcon => PIN_ICONS[poi.kind] ?? 'restaurant';
 
 /** Restaurant targets and, if wanted, their pins. */
-export interface Restaurants {
-    targets: FeatureTarget[];
-    pins: Label[];
-}
+export type Restaurants = PoiTargets;
 
 /**
  * Targets of the restaurants (FR-FEAT-008): each is hit within `RESTAURANT_RADIUS_M` of its location and, if it lies
- * in a house (its own outline, or a building around the point), anywhere on that house. The highlight is the circle
- * on the ground, or only the outline of the house where there is one.
+ * in a house (its own outline, or a building around the point), anywhere on that house (`buildPoiTargets`).
  */
 export function buildRestaurantTargets(
     pois: readonly Poi[],
@@ -132,47 +118,17 @@ export function buildRestaurants(
     cableHeight: number,
     options: { pins: boolean }
 ): Restaurants {
-    const projection = new LocalProjection(model.origin);
     const color = style.colors.hut;
-    const restaurants = pois.filter(isRestaurant);
-    if (restaurants.length === 0) return { targets: [], pins: [] };
-    const outlines = buildBuildingOutlines(
-        buildings.filter((building) => building.shape.type === 'footprint'),
-        model,
-        style,
-        cableHeight
-    );
-    const byId = new Map(outlines.map((outline) => [outline.id, outline]));
-    const targets: FeatureTarget[] = [];
-    const pins: Label[] = [];
-    for (const poi of restaurants) {
-        const { x, z } = projection.toLocal(poi.position, 0);
-        if (!insideBounds({ x, z }, model)) continue;
-        const ground = { x, y: terrainHeightAt(model, x, z), z };
-        const house = byId.get(poi.id) ?? houseAround({ x, z }, outlines);
-        // the flag stands on the roof, also when the circle is hit
-        const roof = house && { x: house.center.x, y: house.top, z: house.center.z };
-        // highlighted: the house if there is one, else the circle
-        const lines = house ? house.edges : [groundCircle({ x, z }, RESTAURANT_RADIUS_M, model)];
-        const id = `restaurant-${poi.id}`;
-        const info = restaurantInfo(poi, ground.y / model.verticalExaggeration, color);
-        const pin = roof ?? ground;
-        targets.push({
-            id,
-            info,
-            lines,
-            lineColors: lines.map(() => color),
-            // a point with a band: the circle around the location; and the pin (on the roof)
-            pickLines: [[ground, ground]],
-            pickHalfWidthM: RESTAURANT_RADIUS_M,
-            ...(options.pins && { pickPins: [{ position: pin }] }),
-            ...(roof && { pickAreas: [{ corners: house!.corners, anchor: roof }], flagAnchor: roof }),
-        });
-        if (options.pins) {
-            pins.push({ id, kind: 'pin', icon: restaurantIcon(poi), color, position: pin, title: info.title, priority: 0 });
-        }
-    }
-    return { targets, pins };
+    const markers = pois.filter(isRestaurant).map((poi): PoiMarker => ({
+        id: `restaurant-${poi.id}`,
+        buildingId: poi.id,
+        position: poi.position,
+        color,
+        icon: restaurantIcon(poi),
+        pin: true,
+        describe: (elevationM) => restaurantInfo(poi, elevationM, color),
+    }));
+    return buildPoiTargets(markers, buildings, model, style, cableHeight, options);
 }
 
 function restaurantInfo(poi: Poi, elevationM: number, color: HexColor): FeatureInfo {
@@ -187,35 +143,4 @@ function restaurantInfo(poi: Poi, elevationM: number, color: HexColor): FeatureI
         colors: [color],
         facts,
     };
-}
-
-/** The smallest building whose footprint lies within `BUILDING_DISTANCE_M` of the point. */
-function houseAround(p: Point2, outlines: readonly BuildingOutline[]): BuildingOutline | undefined {
-    let best: { outline: BuildingOutline; area: number } | undefined;
-    for (const outline of outlines) {
-        if (distanceToFootprint(p, outline.footprint) > BUILDING_DISTANCE_M) continue;
-        const area = ringArea(outline.footprint);
-        if (!best || area < best.area) best = { outline, area };
-    }
-    return best?.outline;
-}
-
-function groundCircle(center: Point2, radius: number, model: TerrainModel): Vec3[] {
-    return Array.from({ length: CIRCLE_SEGMENTS + 1 }, (_, i) => {
-        const angle = (i / CIRCLE_SEGMENTS) * 2 * Math.PI;
-        const x = center.x + radius * Math.cos(angle);
-        const z = center.z + radius * Math.sin(angle);
-        return { x, y: terrainHeightAt(model, x, z) + CIRCLE_LIFT_M, z };
-    });
-}
-
-/** Distance from a point to a footprint on the x/z plane, 0 inside it. */
-function distanceToFootprint(p: Point2, ring: readonly Point2[]): number {
-    if (pointInRing(p, ring)) return 0;
-    return Math.min(...ring.map((a, i) => distanceToSegment(p, a, ring[(i + 1) % ring.length]!)));
-}
-
-function insideBounds(p: Point2, model: TerrainModel): boolean {
-    const { min, max } = model.bounds;
-    return p.x >= min.x && p.x <= max.x && p.z >= min.z && p.z <= max.z;
 }

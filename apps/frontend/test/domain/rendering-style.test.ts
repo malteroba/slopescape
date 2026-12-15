@@ -64,6 +64,8 @@ describe('parseRenderingStyle', () => {
         [{ labels: { peakTopFraction: 1.5 } }, 'labels.peakTopFraction must be a number between 0 and 1'],
         [{ labels: { maxDistance: 0 } }, 'labels.maxDistance must be a number greater than 0'],
         [{ labels: { size: 1 } }, 'labels.size'],
+        [{ transport: { parkingColor: 'blue' } }, 'transport.parkingColor must be a colour'],
+        [{ transport: { fuelColor: '#ff0000' } }, 'Unknown key "transport.fuelColor"'],
         [{ rocks: { sizeVariation: 1.5 } }, 'rocks.sizeVariation must be a number between 0 and 1'],
         [{ rocks: { maxBoulders: -1 } }, 'rocks.maxBoulders must be a number ≥ 0'],
         [{ rocks: { colors: { boulder: '#888888' } } }, 'Unknown key "rocks.colors"'],

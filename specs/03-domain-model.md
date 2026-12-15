@@ -163,9 +163,13 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `feature-picking.ts`: `pickTarget` – the target under the pointer in screen space.
 - `building-blocks.ts`: `buildLiftStationOutlines` – roof ring and corner edges of the station blocks;
   `buildBuildingOutlines` – the same for any building, with id, roof height and corners.
+- `poi-targets.ts`: `buildPoiTargets` – targets of points of interest (`PoiMarker`): a circle around the location
+  and the house it lies in, and a pin each where wanted; shared by restaurants and transport.
 - `restaurants.ts`: `isRestaurant` (gastronomy POIs except wilderness huts), `restaurantCategory` (name of the
-  category from the OSM tags), `buildRestaurantTargets` – a circle around the location and the house it lies in.
-- `poi.ts`: `Poi` (`category`, `kind`, `position`, `name?`, `cuisines?`).
+  category from the OSM tags), `buildRestaurantTargets` / `buildRestaurants`.
+- `transport.ts`: `isTransport` (bus stops, train stations, parking lots except along the road; no fuel stations),
+  `transportCategory`, `mergeBusStops` (stops of one name within 80 m are one), `buildTransport`.
+- `poi.ts`: `Poi` (`category`, `kind`, `position`, `name?`, `cuisines?`, `parkingType?`, `capacity?`, `fee?`).
 - `feature-layers.ts`: `cableLines`, `pylonLines` – the cables and pylons as drawn, shared by drawing and highlight.
 
 #### `HypsometricPalette`

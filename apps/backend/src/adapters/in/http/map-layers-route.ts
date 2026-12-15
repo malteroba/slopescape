@@ -125,6 +125,9 @@ export function toPoiDto(poi: Poi): PoiDto {
         position: rounded(poi.position),
         ...(poi.name !== undefined && { name: poi.name }),
         ...(poi.cuisines !== undefined && { cuisines: poi.cuisines }),
+        ...(poi.parkingType !== undefined && { parkingType: poi.parkingType }),
+        ...(poi.capacity !== undefined && { capacity: poi.capacity }),
+        ...(poi.fee !== undefined && { fee: poi.fee }),
     };
 }
 
