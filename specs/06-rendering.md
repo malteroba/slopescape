@@ -462,8 +462,8 @@ carries only the restaurant targets (`buildRestaurantTargets`).
   with a white Font Awesome icon by kind (utensils; house for mountain huts, mug for cafés, beer mug for bars, pubs
   and beer gardens, burger for fast food), centred on the roof centre or the location, no text. Scaled with the
   distance like the flags, shown up to `labels.pinMaxDistance` (3 km; Ski Arlberg has several hundred restaurants).
-  The pin is hit too (its point plus `pickExtraPx` = the pin radius, 12 px) and is hidden while its restaurant shows
-  the hover or selection flag.
+  The pin is hit too (its point plus `pickExtraPx` = the pin radius, 12 px) and stays shown while its restaurant
+  shows the hover or selection flag.
 
 **Picking** (`pickTarget`): in screen space against the pick lines of all targets, once per animation frame while
 the mouse moves without a button pressed. Tolerance 8 px for the mouse, 20 px for a finger, plus the band of the

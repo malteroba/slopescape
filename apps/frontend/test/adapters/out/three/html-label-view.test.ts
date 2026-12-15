@@ -99,7 +99,7 @@ describe('HtmlLabelView', () => {
         expect([...container.querySelectorAll('.flag')].map((flag) => flag.textContent)).toEqual(['C']);
     });
 
-    it('draws a pin as a round icon in its colour, only up to its own distance, and hides it on request (FR-FEAT-008)', () => {
+    it('draws a pin as a round icon in its colour, only up to its own distance (FR-FEAT-008)', () => {
         const container = document.createElement('div');
         const view = new HtmlLabelView(container, style);
         const pin = (id: string, z: number): Label => ({
@@ -121,9 +121,5 @@ describe('HtmlLabelView', () => {
         expect(near!.style.background).toContain('#a0522d');
         expect(near!.style.visibility).toBe('visible');
         expect(far!.style.visibility).toBe('hidden');
-
-        view.hide(new Set(['near']));
-        view.update(camera(), 800, 600);
-        expect(near!.style.visibility).toBe('hidden');
     });
 });

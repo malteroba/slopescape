@@ -25,15 +25,14 @@ interface Entry {
  * The pole is `poleHeightFactor` times as high as the panel, at least `minPoleHeight` rem. Flags behind the camera,
  * out of view or farther than `maxDistance` are hidden; overlapping flags all show, the nearer ones in front (a
  * declutter step made flags flicker while the camera moved).
- * Pins (restaurants) are round icons centred on their point, shown up to `pinMaxDistance`; the pin of the hovered or
- * selected restaurant is hidden behind its flag (`hide`).
+ * Pins (restaurants) are round icons centred on their point, shown up to `pinMaxDistance`, also while their restaurant shows its
+ * flag.
  */
 export class HtmlLabelView {
     private readonly overlay: HTMLElement;
     private readonly layers = new Map<string, Entry[]>();
     private entries: Entry[] = [];
     private readonly projected = new Vector3();
-    private hidden: ReadonlySet<string> = new Set();
 
     constructor(
         container: HTMLElement,
@@ -74,11 +73,6 @@ export class HtmlLabelView {
         this.entries = [...this.layers.values()].flat().sort((a, b) => b.label.priority - a.label.priority);
     }
 
-    /** Hides the pins with these ids, e.g. while their restaurant shows its flag; replaces the previous set. */
-    hide(labelIds: ReadonlySet<string>): void {
-        this.hidden = labelIds;
-    }
-
     private pinElement(label: Label): HTMLElement {
         const element = document.createElement('div');
         element.className = `pin pin-${label.icon ?? 'restaurant'}`;
@@ -97,8 +91,7 @@ export class HtmlLabelView {
     /** After every render: places the flags for the current camera. */
     update(camera: PerspectiveCamera, width: number, height: number): void {
         for (const entry of this.entries) {
-            const placement =
-                this.hidden.has(entry.label.id) && entry.label.kind === 'pin' ? undefined : this.place(entry, camera, width, height);
+            const placement = this.place(entry, camera, width, height);
             if (placement) {
                 const { footX, footY, scale, distance } = placement;
                 entry.element.style.transform = `translate(${Math.round(footX)}px, ${Math.round(footY)}px) scale(${scale.toFixed(3)})`;
