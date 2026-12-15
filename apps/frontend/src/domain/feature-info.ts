@@ -2,6 +2,7 @@ import type { LiftStationOutline } from './building-blocks';
 import { cableProfile } from './cable-profile';
 import { type Point2, cableLines, clipToBounds, densify, project, pylonLines, sampleSpacing } from './feature-layers';
 import type { Vec3 } from './geo';
+import type { PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
 import type { HexColor, LiftStyle, PisteStyle, RunColors } from './rendering-style';
 import { longestDescent } from './run-descent';
@@ -40,6 +41,8 @@ export type FeatureKind = (typeof FEATURE_KINDS)[number];
 /** What the hover flag and the details panel show about a lift, a run or a restaurant (FR-FEAT-008). */
 export interface FeatureInfo {
     kind: FeatureKind;
+    /** Symbol of the pin on its flag. */
+    icon: PinIcon;
     title: string;
     /** Short line for the flag, e.g. `Chair lift · 8 seats · 4:30 min`. */
     subtitle: string;
@@ -393,6 +396,7 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
 
     return {
         kind: 'lift',
+        icon: 'lift',
         title,
         subtitle: [type, seats, duration].filter((part) => part !== undefined).join(' · '),
         category: type,
@@ -463,6 +467,7 @@ function runInfo(
     const lengthText = profile ? formatLength(profile.lengthM) : undefined;
     return {
         kind: 'run',
+        icon: 'run',
         title,
         subtitle: [difficulty ?? (use !== 'Run' ? use : undefined), lengthText].filter((part) => part !== undefined).join(' · '),
         category: difficulty !== undefined ? `${use} · ${difficulty}` : use,

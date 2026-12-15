@@ -91,6 +91,7 @@ describe('buildRestaurantTargets (FR-FEAT-008)', () => {
         expect(others).toEqual([]);
         expect(target!.info).toEqual({
             kind: 'restaurant',
+            icon: 'restaurant',
             title: 'Uga Alp',
             subtitle: 'Regional cuisine',
             category: 'Regional cuisine',

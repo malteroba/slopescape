@@ -216,7 +216,7 @@ describe('stationEdgesOf (FR-FEAT-008)', () => {
         ];
         return {
             id,
-            info: { kind: 'lift', title: id, subtitle: '', category: '', colors: [], facts: [] },
+            info: { kind: 'lift', icon: 'lift', title: id, subtitle: '', category: '', colors: [], facts: [] },
             lines: [pickLine],
             lineColors: [0],
             pickLines: [pickLine],

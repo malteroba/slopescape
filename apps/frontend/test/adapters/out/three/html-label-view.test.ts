@@ -165,4 +165,21 @@ describe('HtmlLabelView', () => {
         expect(flag.classList.contains('flag-pinned')).toBe(true);
         expect(flag.querySelector('.pin.flag-pin.pin-peak svg')).not.toBeNull();
     });
+
+    it('puts the pin of a lift or run on its hover flag, in its colour; a restaurant with a pin of its own raises that one', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        const position = { x: 0, y: 0, z: -1000 };
+        view.show('restaurants', [{ id: 'r', kind: 'pin', icon: 'restaurant', position, title: 'Uga Alp', priority: 0 }]);
+
+        view.show('feature-hover', [
+            { id: 'l', kind: 'feature', icon: 'lift', color: 0x222222, position, title: 'Uga', priority: Infinity },
+            { id: 'r', kind: 'feature', icon: 'restaurant', position, title: 'Uga Alp', priority: Infinity },
+        ]);
+
+        const [lift, restaurant] = [...container.querySelectorAll<HTMLElement>('.flag')];
+        expect(lift!.querySelector<HTMLElement>('.flag-pin.pin-lift')!.style.background).toContain('#222222');
+        expect(restaurant!.querySelector('.flag-pin')).toBeNull();
+        expect(container.querySelector('.pin.pin-raised')).not.toBeNull();
+    });
 });

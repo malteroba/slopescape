@@ -100,6 +100,8 @@ const PIN_ICONS: Readonly<Record<string, PinIcon>> = {
     fast_food: 'fast-food',
 };
 
+const restaurantIcon = (poi: Poi): PinIcon => PIN_ICONS[poi.kind] ?? 'restaurant';
+
 /** Restaurant targets and, if wanted, their pins. */
 export interface Restaurants {
     targets: FeatureTarget[];
@@ -175,7 +177,7 @@ export function buildRestaurants(
             ...(roof && { pickAreas: [{ corners: house!.corners, anchor: roof }], flagAnchor: roof }),
         });
         if (options.pins) {
-            pins.push({ id, kind: 'pin', icon: PIN_ICONS[poi.kind] ?? 'restaurant', color, position: pin, title: info.title, priority: 0 });
+            pins.push({ id, kind: 'pin', icon: restaurantIcon(poi), color, position: pin, title: info.title, priority: 0 });
         }
     }
     return { targets, pins };
@@ -186,6 +188,7 @@ function restaurantInfo(poi: Poi, elevationM: number, color: HexColor): FeatureI
     const facts: FeatureFact[] = [{ icon: 'elevation', label: 'Elevation', value: `${Math.round(elevationM)} m` }];
     return {
         kind: 'restaurant',
+        icon: restaurantIcon(poi),
         title: poi.name ?? category,
         subtitle: poi.name !== undefined ? category : '',
         category,

@@ -2,11 +2,13 @@ import {
     type IconDefinition,
     faBeerMugEmpty,
     faBurger,
+    faCableCar,
     faCity,
     faHouse,
     faHouseChimney,
     faMountain,
     faMugHot,
+    faPersonSkiing,
     faUtensils,
 } from '@fortawesome/free-solid-svg-icons';
 import { type PerspectiveCamera, Vector3 } from 'three';
@@ -24,6 +26,8 @@ const PIN_ICONS: Readonly<Record<PinIcon, IconDefinition>> = {
     'peak': faMountain,
     'village': faHouse,
     'town': faCity,
+    'lift': faCableCar,
+    'run': faPersonSkiing,
 };
 
 /** How long a flag or pin takes to fade out (or a hover flag to be lowered) before it is removed; `.label-leaving` in `style.css`. */
@@ -89,10 +93,14 @@ export class HtmlLabelView {
                 panel.appendChild(subtitle);
             }
             element.appendChild(panel);
-            if (label.icon !== undefined) {
-                // a pin on the pole beside the title, like the raised pin of a restaurant
+            // a restaurant with its own pin raises that one instead (raisePins)
+            const ownPin = label.kind === 'feature' && this.entries.some((e) => e.label.kind === 'pin' && e.label.id === label.id);
+            if (label.icon !== undefined && !ownPin) {
+                // a pin on the pole beside the title, like the raised pin of a restaurant; a hover or selection flag
+                // brings it up as it is hoisted
                 const pin = document.createElement('div');
                 pin.className = `pin flag-pin pin-${label.icon}`;
+                if (label.color !== undefined) pin.style.background = `#${label.color.toString(16).padStart(6, '0')}`;
                 pin.append(createIcon(document, PIN_ICONS[label.icon]));
                 element.appendChild(pin);
                 element.classList.add('flag-pinned');

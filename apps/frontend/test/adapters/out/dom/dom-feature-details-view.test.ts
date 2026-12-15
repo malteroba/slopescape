@@ -5,6 +5,7 @@ import type { FeatureInfo } from '@/domain/feature-info';
 
 const run: FeatureInfo = {
     kind: 'run',
+    icon: 'run',
     title: 'Panorama',
     subtitle: 'Easy / Intermediate · 1.8 km',
     category: 'Run · Easy / Intermediate',

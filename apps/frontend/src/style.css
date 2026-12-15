@@ -611,22 +611,53 @@ body.welcome #layers {
     animation: none;
 }
 
+/* the pin of a lift or run flag rides up with the top of the pole and down again */
+.flag-feature .pin.flag-pin {
+    /* panel padding top 0.1875rem + half the title line (1.05rem × 1.2 / 2) */
+    top: calc(0.8175rem - 0.75rem);
+    animation: flag-pin-ride 0.25s ease-out;
+}
+
+.flag-feature.label-leaving .pin.flag-pin {
+    animation: flag-pin-lower 0.25s ease-in forwards;
+}
+
+.flag-feature.label-instant .pin.flag-pin {
+    animation: none;
+}
+
+/*
+ * The clip's top follows the top edge of the riding pin (centre 0.8175rem below the pole's top, radius 0.875rem with
+ * its ring), so no pole shows above the pin; 1rem below the foot, so the pin is not cut at the start.
+ */
 @keyframes flag-hoist {
     from {
-        /* wide to the right and left, so the panel and the pin are not cut */
-        clip-path: inset(100% -100rem 0 -2rem);
+        /* wide to the right and left, so the panel is not cut */
+        clip-path: inset(calc(100% - 0.875rem) -100rem -1rem -2rem);
     }
     to {
-        clip-path: inset(0 -100rem 0 -2rem);
+        clip-path: inset(-0.0575rem -100rem -1rem -2rem);
     }
 }
 
 @keyframes flag-lower {
     from {
-        clip-path: inset(0 -100rem 0 -2rem);
+        clip-path: inset(-0.0575rem -100rem -1rem -2rem);
     }
     to {
-        clip-path: inset(100% -100rem 0 -2rem);
+        clip-path: inset(calc(100% - 0.875rem) -100rem -1rem -2rem);
+    }
+}
+
+@keyframes flag-pin-ride {
+    from {
+        translate: 0 calc(var(--pole-height) - 0.8175rem);
+    }
+}
+
+@keyframes flag-pin-lower {
+    to {
+        translate: 0 calc(var(--pole-height) - 0.8175rem);
     }
 }
 

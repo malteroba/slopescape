@@ -8,7 +8,7 @@ const toScreen = (p: Vec3): ScreenPoint => ({ x: p.x, y: p.z, depth: 1000 - p.y,
 
 const target = (id: string, kind: FeatureKind, line: Vec3[], pickHalfWidthM = 0): FeatureTarget => ({
     id,
-    info: { kind, title: id, subtitle: '', category: '', colors: [], facts: [] },
+    info: { kind, icon: 'run', title: id, subtitle: '', category: '', colors: [], facts: [] },
     lines: [line],
     lineColors: [0],
     pickLines: [line],
