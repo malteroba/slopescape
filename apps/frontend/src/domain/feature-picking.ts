@@ -62,7 +62,11 @@ export function pickTarget(
                         const depth = previous.depth + t * (current.depth - previous.depth);
                         // a band around the line: e.g. the space between the cables of an aerial lift
                         const halfWidthPx = target.pickHalfWidthM * (previous.pxPerM + t * (current.pxPerM - previous.pxPerM));
-                        if (distance <= tolerancePx + halfWidthPx && depth <= maxDepth && (!best || distance < best.distance)) {
+                        if (
+                            distance <= tolerancePx + (target.pickExtraPx ?? 0) + halfWidthPx &&
+                            depth <= maxDepth &&
+                            (!best || distance < best.distance)
+                        ) {
                             const a = line[i - 1]!;
                             const b = line[i]!;
                             const point = target.flagAnchor ?? {

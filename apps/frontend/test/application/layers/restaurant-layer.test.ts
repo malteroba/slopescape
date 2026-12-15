@@ -51,4 +51,20 @@ describe('RestaurantLayer (FR-FEAT-008)', () => {
 
         expect(buildLayerGeometry(loaded.build, model).targets).toHaveLength(1);
     });
+
+    it('shows pins only while the restaurants label category is shown', async () => {
+        const pois = new FakePoiRepository();
+        pois.result = {
+            attribution: 'osm',
+            pois: [{ id: 'node/1', category: 'gastronomy', kind: 'bar', position: { lon: 9.885, lat: 47.3 } }],
+        };
+        const data = fakeRegionData({ bbox }, { pois });
+
+        const shown = await new RestaurantLayer(undefined, () => new Set(['restaurants'] as const)).load(data);
+        const hidden = await new RestaurantLayer(undefined, () => new Set(['peaks'] as const)).load(data);
+
+        expect(buildLayerGeometry(shown.build, model).labels).toHaveLength(1);
+        expect(buildLayerGeometry(hidden.build, model).labels).toEqual([]);
+        expect(buildLayerGeometry(hidden.build, model).targets).toHaveLength(1);
+    });
 });

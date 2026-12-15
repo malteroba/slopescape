@@ -423,9 +423,9 @@ full size, farther ones shrink with the distance down to `minScale`. Flags behin
 than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
 the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem).
 
-Peaks and places are switched separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds only the labels
-layer) and kept as `?labels=<category,…>` (`UrlLabelCategoryStore`, left out for the default both, `?labels=` for
-none).
+Peaks, places and restaurant pins (see Feature Info) are switched separately in the layer panel
+(`SetLabelCategoriesUseCase` rebuilds the labels and restaurants layers) and kept as `?labels=<category,…>`
+(`UrlLabelCategoryStore`, left out for the default all, `?labels=` for none).
 
 ## Feature Info (M6)
 
@@ -456,6 +456,14 @@ carries only the restaurant targets (`buildRestaurantTargets`).
   as a building) or the smallest building whose footprint is within 3 m of the point. Highlighted in the hut colour as
   the house outline (roof ring and corner edges, like lift stations), or as the circle on the ground without a house;
   the circle stays a hit zone either way.
+
+- Restaurant pins (discoverability without hovering): while the label category `restaurants` is shown, every
+  restaurant gets a pin (`Label` of kind `pin`, same id as its target): a round badge of 1.5 rem in the hut colour
+  with a white Font Awesome icon by kind (utensils; house for mountain huts, mug for cafés, beer mug for bars, pubs
+  and beer gardens, burger for fast food), centred on the roof centre or the location, no text. Scaled with the
+  distance like the flags, shown up to `labels.pinMaxDistance` (3 km; Ski Arlberg has several hundred restaurants).
+  The pin is hit too (its point plus `pickExtraPx` = the pin radius, 12 px) and is hidden while its restaurant shows
+  the hover or selection flag.
 
 **Picking** (`pickTarget`): in screen space against the pick lines of all targets, once per animation frame while
 the mouse moves without a button pressed. Tolerance 8 px for the mouse, 20 px for a finger, plus the band of the
@@ -661,7 +669,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `unclassified`, `service`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
-`maxDistance` m) and `buildings` (`levelHeight` m, `liftStation.length` /
+`maxDistance` m, `pinMaxDistance` m) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock

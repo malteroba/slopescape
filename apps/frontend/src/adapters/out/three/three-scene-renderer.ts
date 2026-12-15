@@ -467,6 +467,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         if (this.hover) this.removeHighlight(this.hover.highlight);
         this.hover = pick && { pick, highlight: this.addHighlight(pick.target, 0.75) };
         this.labelView.show('feature-hover', pick ? [this.featureLabel(pick)] : []);
+        this.hidePinsUnderFlags();
         this.render();
     }
 
@@ -474,7 +475,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
         if (this.selection) this.removeHighlight(this.selection.highlight);
         this.selection = pick && { pick, highlight: this.addHighlight(pick.target, 1) };
         this.labelView.show('feature-selection', pick ? [this.featureLabel(pick)] : []);
+        this.hidePinsUnderFlags();
         this.render();
+    }
+
+    /** A restaurant showing its flag hides its pin (same id as the target). */
+    private hidePinsUnderFlags(): void {
+        const ids = [this.hover?.pick.target.id, this.selection?.pick.target.id].filter((id) => id !== undefined);
+        this.labelView.hide(new Set(ids));
     }
 
     private featureLabel({ target, point }: Pick): Label {

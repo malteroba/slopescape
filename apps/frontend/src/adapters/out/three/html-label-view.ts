@@ -1,6 +1,17 @@
+import { type IconDefinition, faBeerMugEmpty, faBurger, faHouseChimney, faMugHot, faUtensils } from '@fortawesome/free-solid-svg-icons';
 import { type PerspectiveCamera, Vector3 } from 'three';
-import type { Label } from '@/domain/labels';
+import { createIcon } from '@/adapters/out/dom/icons';
+import type { Label, PinIcon } from '@/domain/labels';
 import type { LabelStyle } from '@/domain/rendering-style';
+
+/** Font Awesome icons of the restaurant pins (ADR-0029). */
+const PIN_ICONS: Readonly<Record<PinIcon, IconDefinition>> = {
+    'restaurant': faUtensils,
+    'hut': faHouseChimney,
+    'cafe': faMugHot,
+    'bar': faBeerMugEmpty,
+    'fast-food': faBurger,
+};
 
 interface Entry {
     label: Label;
@@ -14,12 +25,15 @@ interface Entry {
  * The pole is `poleHeightFactor` times as high as the panel, at least `minPoleHeight` rem. Flags behind the camera,
  * out of view or farther than `maxDistance` are hidden; overlapping flags all show, the nearer ones in front (a
  * declutter step made flags flicker while the camera moved).
+ * Pins (restaurants) are round icons centred on their point, shown up to `pinMaxDistance`; the pin of the hovered or
+ * selected restaurant is hidden behind its flag (`hide`).
  */
 export class HtmlLabelView {
     private readonly overlay: HTMLElement;
     private readonly layers = new Map<string, Entry[]>();
     private entries: Entry[] = [];
     private readonly projected = new Vector3();
+    private hidden: ReadonlySet<string> = new Set();
 
     constructor(
         container: HTMLElement,
@@ -33,6 +47,7 @@ export class HtmlLabelView {
     show(layerId: string, labels: readonly Label[]): void {
         for (const entry of this.layers.get(layerId) ?? []) entry.element.remove();
         const entries = labels.map((label) => {
+            if (label.kind === 'pin') return { label, element: this.pinElement(label) };
             const element = document.createElement('div');
             element.className = `flag flag-${label.kind}`;
             const panel = document.createElement('div');
@@ -59,6 +74,20 @@ export class HtmlLabelView {
         this.entries = [...this.layers.values()].flat().sort((a, b) => b.label.priority - a.label.priority);
     }
 
+    /** Hides the pins with these ids, e.g. while their restaurant shows its flag; replaces the previous set. */
+    hide(labelIds: ReadonlySet<string>): void {
+        this.hidden = labelIds;
+    }
+
+    private pinElement(label: Label): HTMLElement {
+        const element = document.createElement('div');
+        element.className = `pin pin-${label.icon ?? 'restaurant'}`;
+        if (label.color !== undefined) element.style.background = `#${label.color.toString(16).padStart(6, '0')}`;
+        element.append(createIcon(document, PIN_ICONS[label.icon ?? 'restaurant']));
+        this.overlay.appendChild(element);
+        return element;
+    }
+
     /** Moves the foot of a shown flag, e.g. the hover flag following the pointer along a line. */
     move(layerId: string, labelId: string, position: Label['position']): void {
         const entry = this.layers.get(layerId)?.find((e) => e.label.id === labelId);
@@ -68,7 +97,8 @@ export class HtmlLabelView {
     /** After every render: places the flags for the current camera. */
     update(camera: PerspectiveCamera, width: number, height: number): void {
         for (const entry of this.entries) {
-            const placement = this.place(entry, camera, width, height);
+            const placement =
+                this.hidden.has(entry.label.id) && entry.label.kind === 'pin' ? undefined : this.place(entry, camera, width, height);
             if (placement) {
                 const { footX, footY, scale, distance } = placement;
                 entry.element.style.transform = `translate(${Math.round(footX)}px, ${Math.round(footY)}px) scale(${scale.toFixed(3)})`;
@@ -88,7 +118,7 @@ export class HtmlLabelView {
     ): { footX: number; footY: number; scale: number; distance: number } | undefined {
         const { x, y, z } = label.position;
         const distance = camera.position.distanceTo(this.projected.set(x, y, z));
-        if (distance > this.style.maxDistance) return undefined;
+        if (distance > (label.kind === 'pin' ? this.style.pinMaxDistance : this.style.maxDistance)) return undefined;
         // farther flags are smaller, like objects in the scene, but stay readable
         // the flag of a hovered or selected feature is read up close, so it keeps its size
         const scale = label.kind === 'feature' ? 1 : Math.max(this.style.minScale, Math.min(1, this.style.fullSizeDistance / distance));

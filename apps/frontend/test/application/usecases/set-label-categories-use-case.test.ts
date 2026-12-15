@@ -15,18 +15,19 @@ class FakeLabelCategoryStore implements CategoryStore<LabelCategory> {
 }
 
 describe('SetLabelCategoriesUseCase', () => {
-    it('shows the chosen categories, keeps them and rebuilds the labels layer', async () => {
+    it('shows the chosen categories, keeps them and rebuilds the labels and restaurants layers', async () => {
         const state = new ViewerState();
         const store = new FakeLabelCategoryStore();
         const reloaded: string[] = [];
 
-        await new SetLabelCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, 'labels').execute([
-            'places',
-        ]);
+        await new SetLabelCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, [
+            'labels',
+            'restaurants',
+        ]).execute(['places']);
 
         expect([...state.labelCategories]).toEqual(['places']);
         expect(store.saved).toEqual([['places']]);
-        expect(reloaded).toEqual(['labels']);
+        expect(reloaded).toEqual(['labels', 'restaurants']);
     });
 
     it('does nothing when the categories are unchanged', async () => {
@@ -34,10 +35,10 @@ describe('SetLabelCategoriesUseCase', () => {
         const store = new FakeLabelCategoryStore();
         const reloaded: string[] = [];
 
-        await new SetLabelCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, 'labels').execute([
-            'places',
-            'peaks',
-        ]);
+        await new SetLabelCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, [
+            'labels',
+            'restaurants',
+        ]).execute(['places', 'restaurants', 'peaks']);
 
         expect(store.saved).toEqual([]);
         expect(reloaded).toEqual([]);

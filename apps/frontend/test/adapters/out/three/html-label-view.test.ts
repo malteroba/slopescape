@@ -4,7 +4,14 @@ import { PerspectiveCamera } from 'three';
 import { HtmlLabelView } from '@/adapters/out/three/html-label-view';
 import type { Label } from '@/domain/labels';
 
-const style = { poleHeightFactor: 2.5, minPoleHeight: 4, fullSizeDistance: 2500, minScale: 0.45, maxDistance: 25_000 };
+const style = {
+    poleHeightFactor: 2.5,
+    minPoleHeight: 4,
+    fullSizeDistance: 2500,
+    minScale: 0.45,
+    maxDistance: 25_000,
+    pinMaxDistance: 3000,
+};
 
 /** Camera at the origin looking north (−z), 800 × 600 px. */
 function camera(): PerspectiveCamera {
@@ -90,5 +97,33 @@ describe('HtmlLabelView', () => {
         view.show('labels', [label('C', -1000)]);
 
         expect([...container.querySelectorAll('.flag')].map((flag) => flag.textContent)).toEqual(['C']);
+    });
+
+    it('draws a pin as a round icon in its colour, only up to its own distance, and hides it on request (FR-FEAT-008)', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        const pin = (id: string, z: number): Label => ({
+            id,
+            kind: 'pin',
+            icon: 'hut',
+            color: 0xa0522d,
+            position: { x: 0, y: 0, z },
+            title: id,
+            priority: 0,
+        });
+        view.show('restaurants', [pin('near', -1000), pin('far', -5000)]);
+        view.update(camera(), 800, 600);
+
+        const [near, far] = [...container.querySelectorAll<HTMLElement>('.pin')];
+        expect(near!.className).toBe('pin pin-hut');
+        expect(near!.querySelector('svg')).not.toBeNull();
+        expect(near!.textContent).toBe('');
+        expect(near!.style.background).toContain('#a0522d');
+        expect(near!.style.visibility).toBe('visible');
+        expect(far!.style.visibility).toBe('hidden');
+
+        view.hide(new Set(['near']));
+        view.update(camera(), 800, 600);
+        expect(near!.style.visibility).toBe('hidden');
     });
 });

@@ -71,6 +71,8 @@ export interface FeatureTarget {
     pickHalfWidthM: number;
     /** Solids the pointer hits anywhere inside (e.g. a restaurant's house); the flag stands on `anchor`. */
     pickAreas?: PickArea[];
+    /** Added to the pixel tolerance of the picking, e.g. the radius of a restaurant's pin. */
+    pickExtraPx?: number;
     /** Fixed foot of the flag, wherever the target is hit (e.g. a restaurant's roof); else the picked point. */
     flagAnchor?: Vec3;
 }

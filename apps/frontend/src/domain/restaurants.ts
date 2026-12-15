@@ -3,6 +3,7 @@ import { type BuildingOutline, buildBuildingOutlines } from './building-blocks';
 import type { FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
 import type { Point2 } from './feature-layers';
 import type { Vec3 } from './geo';
+import type { Label, PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
 import type { Poi } from './poi';
 import { distanceToSegment, pointInRing, ringArea } from './polygon-2d';
@@ -87,6 +88,24 @@ export function restaurantCategory(poi: Poi): string {
     return RESTAURANT_KINDS[poi.kind] ?? 'Restaurant';
 }
 
+/** Radius of a pin on the screen at full size, in CSS pixels (`.pin` in `style.css`); the pointer hits it inside. */
+export const PIN_RADIUS_PX = 12;
+
+const PIN_ICONS: Readonly<Record<string, PinIcon>> = {
+    alpine_hut: 'hut',
+    cafe: 'cafe',
+    bar: 'bar',
+    pub: 'bar',
+    biergarten: 'bar',
+    fast_food: 'fast-food',
+};
+
+/** Restaurant targets and, if wanted, their pins. */
+export interface Restaurants {
+    targets: FeatureTarget[];
+    pins: Label[];
+}
+
 /**
  * Targets of the restaurants (FR-FEAT-008): each is hit within `RESTAURANT_RADIUS_M` of its location and, if it lies
  * in a house (its own outline, or a building around the point), anywhere on that house. The highlight is the circle
@@ -99,10 +118,25 @@ export function buildRestaurantTargets(
     style: BuildingStyle,
     cableHeight: number
 ): FeatureTarget[] {
+    return buildRestaurants(pois, buildings, model, style, cableHeight, { pins: false }).targets;
+}
+
+/**
+ * The targets of `buildRestaurantTargets` and, with `pins`, a pin per restaurant (an icon by its kind) on the roof
+ * centre of its house or at its location; the pin has the target's id and is hit too.
+ */
+export function buildRestaurants(
+    pois: readonly Poi[],
+    buildings: readonly Building[],
+    model: TerrainModel,
+    style: BuildingStyle,
+    cableHeight: number,
+    options: { pins: boolean }
+): Restaurants {
     const projection = new LocalProjection(model.origin);
     const color = style.colors.hut;
     const restaurants = pois.filter(isRestaurant);
-    if (restaurants.length === 0) return [];
+    if (restaurants.length === 0) return { targets: [], pins: [] };
     const outlines = buildBuildingOutlines(
         buildings.filter((building) => building.shape.type === 'footprint'),
         model,
@@ -110,28 +144,41 @@ export function buildRestaurantTargets(
         cableHeight
     );
     const byId = new Map(outlines.map((outline) => [outline.id, outline]));
-    return restaurants.flatMap((poi) => {
+    const targets: FeatureTarget[] = [];
+    const pins: Label[] = [];
+    for (const poi of restaurants) {
         const { x, z } = projection.toLocal(poi.position, 0);
-        if (!insideBounds({ x, z }, model)) return [];
+        if (!insideBounds({ x, z }, model)) continue;
         const ground = { x, y: terrainHeightAt(model, x, z), z };
         const house = byId.get(poi.id) ?? houseAround({ x, z }, outlines);
         // the flag stands on the roof, also when the circle is hit
         const roof = house && { x: house.center.x, y: house.top, z: house.center.z };
         // highlighted: the house if there is one, else the circle
         const lines = house ? house.edges : [groundCircle({ x, z }, RESTAURANT_RADIUS_M, model)];
-        return [
-            {
-                id: `restaurant-${poi.id}`,
-                info: restaurantInfo(poi, ground.y / model.verticalExaggeration, color),
-                lines,
-                lineColors: lines.map(() => color),
-                // a point with a band: the circle around the location
-                pickLines: [[ground, ground]],
-                pickHalfWidthM: RESTAURANT_RADIUS_M,
-                ...(roof && { pickAreas: [{ corners: house!.corners, anchor: roof }], flagAnchor: roof }),
-            },
-        ];
-    });
+        const id = `restaurant-${poi.id}`;
+        const info = restaurantInfo(poi, ground.y / model.verticalExaggeration, color);
+        const pin = roof ?? ground;
+        targets.push({
+            id,
+            info,
+            lines,
+            lineColors: lines.map(() => color),
+            // points with a band: the circle around the location, and the pin (on the roof) with its radius
+            pickLines: options.pins
+                ? [
+                      [ground, ground],
+                      [pin, pin],
+                  ]
+                : [[ground, ground]],
+            pickHalfWidthM: RESTAURANT_RADIUS_M,
+            ...(options.pins && { pickExtraPx: PIN_RADIUS_PX }),
+            ...(roof && { pickAreas: [{ corners: house!.corners, anchor: roof }], flagAnchor: roof }),
+        });
+        if (options.pins) {
+            pins.push({ id, kind: 'pin', icon: PIN_ICONS[poi.kind] ?? 'restaurant', color, position: pin, title: info.title, priority: 0 });
+        }
+    }
+    return { targets, pins };
 }
 
 function restaurantInfo(poi: Poi, elevationM: number, color: HexColor): FeatureInfo {

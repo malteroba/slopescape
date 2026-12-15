@@ -891,3 +891,29 @@ body:has(#search:focus-within) #sheet {
         transition: bottom 0.2s ease;
     }
 }
+
+/* restaurant pins (FR-FEAT-008): a round icon centred on the roof or the location; radius = PIN_RADIUS_PX */
+.pin {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: -0.75rem 0 0 -0.75rem;
+    border-radius: 50%;
+    /* background: the hut colour of the rendering style, set per pin */
+    background: #a0522d;
+    color: #fff;
+    box-shadow:
+        0 0 0 0.125rem rgba(255, 255, 255, 0.9),
+        0 0.0625rem 0.25rem rgba(0, 0, 0, 0.35);
+    /* scaled around the centre */
+    transform-origin: 0.75rem 0.75rem;
+}
+
+.pin .icon {
+    width: 0.8rem;
+    height: 0.8rem;
+}

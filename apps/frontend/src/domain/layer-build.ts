@@ -16,7 +16,7 @@ import { type LayerGeometry, layerGeometry } from './layer-geometry';
 import { buildPistes } from './piste-surfaces';
 import type { Poi } from './poi';
 import type { RenderingStyle } from './rendering-style';
-import { buildRestaurantTargets } from './restaurants';
+import { buildRestaurants } from './restaurants';
 import type { Road } from './road';
 import { buildRoads } from './road-surfaces';
 import { buildTrees } from './single-trees';
@@ -56,6 +56,8 @@ export type LayerBuild =
           pois: readonly Poi[];
           /** Their houses are found among these. */
           buildings: readonly Building[];
+          /** Whether to show a pin on every restaurant. */
+          pins: boolean;
           style: Pick<RenderingStyle, 'buildings' | 'lifts'>;
       }
     | {
@@ -82,10 +84,13 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         }
         case 'labels':
             return layerGeometry({ labels: buildLabels(build.landmarks, model, build.style.labels) });
-        case 'restaurants':
-            return layerGeometry({
-                targets: buildRestaurantTargets(build.pois, build.buildings, model, build.style.buildings, build.style.lifts.cableHeight),
+        case 'restaurants': {
+            const { buildings, lifts } = build.style;
+            const { targets, pins } = buildRestaurants(build.pois, build.buildings, model, buildings, lifts.cableHeight, {
+                pins: build.pins,
             });
+            return layerGeometry({ targets, labels: pins });
+        }
         case 'roads':
             return layerGeometry({ surfaces: [buildRoads(build.roads, model, build.style.roads)] });
         case 'streams':

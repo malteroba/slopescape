@@ -135,6 +135,7 @@ const painter = new SurfacePainter(
 
 const runLayer = new RunLayer(style, () => state.runCategories);
 const labelLayer = new LabelLayer(style, () => state.labelCategories);
+const restaurantLayer = new RestaurantLayer(style, () => state.labelCategories);
 const geometry = geometryBuilder();
 const loader = new RegionLoader(
     {
@@ -167,7 +168,7 @@ const loader = new RegionLoader(
             new WaterLayer(style),
             new RoadLayer(style),
             new BuildingLayer(style),
-            new RestaurantLayer(style),
+            restaurantLayer,
             new ForestLayer(style),
             new RockLayer(style),
             new TreeLayer(style),
@@ -193,7 +194,7 @@ layerPanel.addSection(
 layerPanel.addSection(
     new DomLabelCategoryToggles(
         document,
-        new SetLabelCategoriesUseCase(state, labelCategories, loader, labelLayer.id),
+        new SetLabelCategoriesUseCase(state, labelCategories, loader, [labelLayer.id, restaurantLayer.id]),
         state.labelCategories
     ).element
 );

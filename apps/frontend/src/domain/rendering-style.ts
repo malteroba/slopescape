@@ -223,6 +223,8 @@ export interface LabelStyle {
     minScale: number;
     /** Flags farther from the camera are not shown, in metres. */
     maxDistance: number;
+    /** Restaurant pins farther from the camera are not shown, in metres (FR-FEAT-008). */
+    pinMaxDistance: number;
 }
 
 /**
@@ -327,6 +329,7 @@ const LABEL_NUMBERS = {
     fullSizeDistance: positive,
     minScale: fraction,
     maxDistance: positive,
+    pinMaxDistance: positive,
 } satisfies Record<keyof LabelStyle, Check>;
 const ROAD_NUMBERS = { offset: nonNegative } satisfies Record<Exclude<keyof RoadStyle, 'color' | 'widths'>, Check>;
 const ROAD_KEYS = [...Object.keys(ROAD_NUMBERS), 'color', 'widths'];

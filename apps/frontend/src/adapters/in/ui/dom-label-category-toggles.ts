@@ -5,6 +5,7 @@ import { LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
 export const LABEL_CATEGORY_NAMES: Record<LabelCategory, string> = {
     peaks: 'Peaks',
     places: 'Places',
+    restaurants: 'Restaurants',
 };
 
 /** One checkbox per label category in the layer panel. */

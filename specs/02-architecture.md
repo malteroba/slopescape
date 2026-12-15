@@ -146,7 +146,7 @@ slopescape/
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
 | `SelectFeatureUseCase` | Show the details of the selected lift, run or restaurant, or hide them and clear the selection (FR-FEAT-008) | `ThreeSceneRenderer` (`onFeatureSelect`), `DomFeatureDetailsView` (close), `DomBottomSheet` (pulled down) |
 | `SetRunCategoriesUseCase` | Show the runs of the chosen categories (FR-FEAT-013): keep them in the URL and rebuild the runs layer | `DomRunCategoryToggles` |
-| `SetLabelCategoriesUseCase` | Show the flags of the chosen categories (peaks, places; FR-FEAT-019): keep them in the URL and rebuild the labels layer | `DomLabelCategoryToggles` |
+| `SetLabelCategoriesUseCase` | Show the flags and pins of the chosen categories (peaks, places, restaurants; FR-FEAT-019, FR-FEAT-008): keep them in the URL and rebuild the labels and restaurants layers | `DomLabelCategoryToggles` |
 | `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, OSM, slope angle, elevation) and keep it in the URL | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |
 | `ListRecentSkiAreasUseCase` | The recently shown ski areas, offered before anything is typed (FR-SEARCH-011) | `DomSkiAreaSearchBox` |

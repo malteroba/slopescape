@@ -4,7 +4,14 @@ import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { Poi } from '@/domain/poi';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
-import { RESTAURANT_RADIUS_M, buildRestaurantTargets, isRestaurant, restaurantCategory } from '@/domain/restaurants';
+import {
+    PIN_RADIUS_PX,
+    RESTAURANT_RADIUS_M,
+    buildRestaurantTargets,
+    buildRestaurants,
+    isRestaurant,
+    restaurantCategory,
+} from '@/domain/restaurants';
 import { buildTerrainModel } from '@/domain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -131,5 +138,33 @@ describe('buildRestaurantTargets (FR-FEAT-008)', () => {
 
     it('leaves out restaurants outside the terrain', () => {
         expect(buildRestaurantTargets([poi({ position: { lon: 10.5, lat: 47.3 } })], [], model, style, cableHeight)).toEqual([]);
+    });
+
+    it('adds a pin on the roof or at the location, with an icon by kind, hit as well', () => {
+        const { targets, pins } = buildRestaurants(
+            [poi({ name: 'Uga Alp' }), poi({ id: 'node/2', kind: 'alpine_hut', position: { lon: 9.9, lat: 47.3 } })],
+            [house('way/7')],
+            model,
+            style,
+            cableHeight,
+            { pins: true }
+        );
+
+        expect(pins.map(({ id, kind, icon, title, color }) => ({ id, kind, icon, title, color }))).toEqual([
+            { id: 'restaurant-node/1', kind: 'pin', icon: 'restaurant', title: 'Uga Alp', color: style.colors.hut },
+            { id: 'restaurant-node/2', kind: 'pin', icon: 'hut', title: 'Mountain hut', color: style.colors.hut },
+        ]);
+        // on the roof of the house, at the location without one
+        expect(pins[0]!.position).toEqual(targets[0]!.flagAnchor);
+        expect(pins[1]!.position).toEqual(targets[1]!.pickLines[0]![0]);
+        expect(targets[0]!.pickLines).toContainEqual([pins[0]!.position, pins[0]!.position]);
+        expect(targets[0]!.pickExtraPx).toBe(PIN_RADIUS_PX);
+    });
+
+    it('adds no pins when they are hidden', () => {
+        const { targets, pins } = buildRestaurants([poi()], [], model, style, cableHeight, { pins: false });
+
+        expect(pins).toEqual([]);
+        expect(targets[0]!.pickExtraPx).toBeUndefined();
     });
 });

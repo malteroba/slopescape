@@ -1,13 +1,22 @@
 import type { Vec3 } from './geo';
 import { type Landmarks, PLACE_KINDS, type Peak, type PlaceKind } from './landmark';
 import { LocalProjection } from './local-projection';
-import type { LabelStyle } from './rendering-style';
+import type { HexColor, LabelStyle } from './rendering-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
-/** A flag standing on the terrain at `position`, with a panel showing `title` and `subtitle`. */
+/** Symbol of a pin; the label view draws it. */
+export type PinIcon = 'restaurant' | 'hut' | 'cafe' | 'bar' | 'fast-food';
+
+/**
+ * A flag standing on the terrain at `position`, with a panel showing `title` and `subtitle`; or, of kind `pin`, a
+ * small round marker with an `icon` centred on `position` (restaurants, FR-FEAT-008), its title not shown.
+ */
 export interface Label {
     id: string;
-    kind: 'peak' | 'place' | 'feature';
+    kind: 'peak' | 'place' | 'feature' | 'pin';
+    icon?: PinIcon;
+    /** Background of a pin. */
+    color?: HexColor;
     /** Foot of the flag on the terrain, in the local frame. */
     position: Vec3;
     title: string;
