@@ -197,6 +197,18 @@ describe('GET /api/v1/terrain', () => {
         expect([header.source, header.verticalDatum, header.attribution]).toEqual(['fake', 'EGM2008', 'fake data']);
     });
 
+    it.each(['br', 'gzip'])('compresses the terrain with %s when the client accepts it', async (encoding) => {
+        const response = await (
+            await createApp()
+        ).inject({
+            url: '/api/v1/terrain?bbox=9.835,47.255,9.935,47.36&maxSize=64',
+            headers: { 'accept-encoding': encoding },
+        });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['content-encoding']).toBe(encoding);
+    });
+
     it.each([
         ['missing bbox', '/api/v1/terrain', 400, 'invalid-bbox'],
         ['malformed bbox', '/api/v1/terrain?bbox=1,2,3', 400, 'invalid-bbox'],
