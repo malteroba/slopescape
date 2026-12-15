@@ -421,7 +421,9 @@ overlay over the canvas: a half-transparent white pole upright on the screen, st
 backdrop, name and small elevation, the same for peaks and places) hangs at its top right. Up to `fullSizeDistance` from the camera a flag has its
 full size, farther ones shrink with the distance down to `minScale`. Flags behind the camera, out of view or farther
 than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
-the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem).
+the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem). Flags and pins fade in when shown
+and out (0.2 s, `LABEL_FADE_MS`) before they are removed, e.g. the hover flag moving to another feature; nothing
+fades while a flag passes `maxDistance` or leaves the view. `prefers-reduced-motion` turns the fades off.
 
 Peaks, places and restaurant pins (see Feature Info) are switched separately in the layer panel
 (`SetLabelCategoriesUseCase` rebuilds the labels and restaurants layers) and kept as `?labels=<category,…>`

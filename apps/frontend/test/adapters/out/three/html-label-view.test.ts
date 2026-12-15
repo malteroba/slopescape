@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PerspectiveCamera } from 'three';
-import { HtmlLabelView } from '@/adapters/out/three/html-label-view';
+import { HtmlLabelView, LABEL_FADE_MS } from '@/adapters/out/three/html-label-view';
 import type { Label } from '@/domain/labels';
 
 const style = {
@@ -89,14 +89,19 @@ describe('HtmlLabelView', () => {
         expect(flag.style.visibility).toBe('visible');
     });
 
-    it('replaces the flags of a layer when it is shown again', () => {
+    it('replaces the flags of a layer when it is shown again, fading the old ones out first', () => {
+        vi.useFakeTimers();
         const container = document.createElement('div');
         const view = new HtmlLabelView(container, style);
 
         view.show('labels', [label('A', -1000), label('B', -1000)]);
         view.show('labels', [label('C', -1000)]);
 
+        expect([...container.querySelectorAll('.flag:not(.label-leaving)')].map((flag) => flag.textContent)).toEqual(['C']);
+        expect(container.querySelectorAll('.flag.label-leaving')).toHaveLength(2);
+        vi.advanceTimersByTime(LABEL_FADE_MS);
         expect([...container.querySelectorAll('.flag')].map((flag) => flag.textContent)).toEqual(['C']);
+        vi.useRealTimers();
     });
 
     it('draws a pin as a round icon in its colour, only up to its own distance (FR-FEAT-008)', () => {

@@ -13,6 +13,9 @@ const PIN_ICONS: Readonly<Record<PinIcon, IconDefinition>> = {
     'fast-food': faBurger,
 };
 
+/** How long a flag or pin takes to fade out before it is removed; `.label-leaving` in `style.css`. */
+export const LABEL_FADE_MS = 200;
+
 interface Entry {
     label: Label;
     element: HTMLElement;
@@ -44,7 +47,11 @@ export class HtmlLabelView {
     }
 
     show(layerId: string, labels: readonly Label[]): void {
-        for (const entry of this.layers.get(layerId) ?? []) entry.element.remove();
+        // fade out, then remove; new ones fade in (`.flag`, `.pin` in `style.css`)
+        for (const entry of this.layers.get(layerId) ?? []) {
+            entry.element.classList.add('label-leaving');
+            setTimeout(() => entry.element.remove(), LABEL_FADE_MS);
+        }
         const entries = labels.map((label) => {
             if (label.kind === 'pin') return { label, element: this.pinElement(label) };
             const element = document.createElement('div');
