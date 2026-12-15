@@ -584,7 +584,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
                     groundDepth: Math.hypot(ground.x - camera.x, ground.y - camera.y, ground.z - camera.z),
                 }),
             },
-            tolerancePx
+            tolerancePx,
+            (targetId, position) => this.labelView.pinShiftPx(targetId, position)
         );
     }
 

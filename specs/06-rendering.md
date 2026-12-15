@@ -484,6 +484,9 @@ carries only the restaurant targets (`buildRestaurantTargets`).
   The pin is hit too (`pickPins`, within the tolerance plus the pin radius, 12 px) and stays shown while its restaurant
   shows the hover or selection flag: it then rides up with the top of the hoisted pole (0.25 s, same easing), centred on the title line, drawn in front of the
   flag (`pin-raised`, CSS `translate` transition), and back down when the flag goes.
+  Pins at the same point (within 2 m, e.g. a restaurant in a lift station, or two lifts sharing a station) are fanned
+  out side by side on the screen, 1.75 rem apart at full size (scaled like the pins), centred on the point and ordered
+  by id; picking hits each where it is drawn (`HtmlLabelView.pinShiftPx`), and a flag raising one stands under it.
 
 **Picking** (`pickTarget`): in screen space against the pick lines of all targets, once per animation frame while
 the mouse moves without a button pressed. Tolerance 8 px for the mouse, 20 px for a finger, plus the band of the

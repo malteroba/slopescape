@@ -15,6 +15,17 @@ function carries(pin: Label, flag: Label): boolean {
     return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 0.5;
 }
 
+/** Distance between the centres of pins fanned out side by side at full size, in rem (`.pin`: 1.5rem plus its ring and a gap). */
+const PIN_SPACING_REM = 1.75;
+
+/** Pins closer than this stand at the same point, e.g. a restaurant and a lift station on one building: they are fanned out. */
+const SAME_POINT_M = 2;
+
+const near = (a: Label['position'], b: Label['position']): boolean => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < SAME_POINT_M;
+
+/** Key of a pin for `pinShiftPx`: its target and its point. */
+const pinKey = (targetId: string, p: Label['position']): string => `${targetId}@${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`;
+
 interface Entry {
     label: Label;
     element: HTMLElement;
@@ -28,13 +39,18 @@ interface Entry {
  * out of view or farther than `maxDistance` are hidden; overlapping flags all show, the nearer ones in front (a
  * declutter step made flags flicker while the camera moved).
  * Pins (restaurants) are round icons centred on their point, shown up to `pinMaxDistance`; while their restaurant shows its flag,
- * the pin sits at the top of the pole.
+ * the pin sits at the top of the pole. Pins at the same point (`SAME_POINT_M`) are fanned out side by side, centred on it, ordered
+ * by id; a flag raising one of them stands under it.
  */
 export class HtmlLabelView {
     private readonly overlay: HTMLElement;
     private readonly layers = new Map<string, Entry[]>();
     private entries: Entry[] = [];
     private readonly projected = new Vector3();
+    /** Place of each fanned-out pin in its row, in pin spacings from the centre (e.g. -0.5 and 0.5 for two). */
+    private readonly fan = new Map<Entry, number>();
+    /** Horizontal shift of each fanned-out pin on the screen at the last update, in pixels, by `pinKey`. */
+    private readonly shifts = new Map<string, number>();
 
     constructor(
         container: HTMLElement,
@@ -97,6 +113,29 @@ export class HtmlLabelView {
         this.layers.set(layerId, entries);
         this.entries = [...this.layers.values()].flat().sort((a, b) => b.label.priority - a.label.priority);
         this.raisePins();
+        this.fanOut();
+    }
+
+    /** Groups the shown pins standing at the same point and gives each its place in a row. */
+    private fanOut(): void {
+        this.fan.clear();
+        const pins = this.entries
+            .filter((e) => e.label.kind === 'pin')
+            .sort((a, b) => (a.label.id < b.label.id ? -1 : a.label.id > b.label.id ? 1 : 0));
+        const groups: Entry[][] = [];
+        for (const pin of pins) {
+            const group = groups.find((g) => near(g[0]!.label.position, pin.label.position));
+            if (group) group.push(pin);
+            else groups.push([pin]);
+        }
+        for (const group of groups) {
+            if (group.length > 1) group.forEach((entry, i) => this.fan.set(entry, i - (group.length - 1) / 2));
+        }
+    }
+
+    /** How far a pin of `targetId` at `position` is shifted to the side on the screen, in pixels (0 if it stands alone): for picking. */
+    pinShiftPx(targetId: string, position: Label['position']): number {
+        return this.shifts.get(pinKey(targetId, position)) ?? 0;
     }
 
     /**
@@ -133,10 +172,30 @@ export class HtmlLabelView {
 
     /** After every render: places the flags for the current camera. */
     update(camera: PerspectiveCamera, width: number, height: number): void {
+        const spacingPx = PIN_SPACING_REM * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+        this.shifts.clear();
+        const pinShifts = new Map<Entry, number>();
+        for (const entry of this.entries) {
+            const place = this.fan.get(entry);
+            if (place === undefined) continue;
+            const placement = this.place(entry, camera, width, height);
+            if (!placement) continue;
+            const shift = place * spacingPx * placement.scale;
+            pinShifts.set(entry, shift);
+            this.shifts.set(pinKey(entry.label.targetId ?? entry.label.id, entry.label.position), shift);
+        }
         for (const entry of this.entries) {
             const placement = this.place(entry, camera, width, height);
             if (placement) {
-                const { footX, footY, scale, distance } = placement;
+                const { footY, scale, distance } = placement;
+                // a fanned-out pin to its side; a flag raising one stands under it
+                const shift =
+                    entry.label.kind === 'pin'
+                        ? (pinShifts.get(entry) ?? 0)
+                        : entry.label.kind === 'feature'
+                          ? ([...pinShifts].find(([pin]) => carries(pin.label, entry.label))?.[1] ?? 0)
+                          : 0;
+                const footX = placement.footX + shift;
                 entry.element.style.transform = `translate(${Math.round(footX)}px, ${Math.round(footY)}px) scale(${scale.toFixed(3)})`;
                 // nearer flags in front of farther ones; a raised pin in front of its flag
                 const raised = entry.label.kind === 'pin' && entry.element.classList.contains('pin-raised');

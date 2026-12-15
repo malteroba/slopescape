@@ -113,4 +113,14 @@ describe('pickTarget (FR-FEAT-008)', () => {
         expect(pick).toEqual({ target: lift, point: pinPoint, onPin: true, title: 'Uga – Top station' });
         expect(pickTarget([lift], toScreen, { x: 40, y: 91 }, 8)).toBeUndefined();
     });
+
+    it('picks a fanned-out pin where it is drawn, beside its point', () => {
+        const pinPoint = { x: 40, y: 0, z: 70 };
+        const a = { ...target('a', 'restaurant', horizontal(200)), pickPins: [{ position: pinPoint }] };
+        const b = { ...target('b', 'restaurant', horizontal(200)), pickPins: [{ position: pinPoint }] };
+        const shift = (id: string): number => (id === 'a' ? -14 : 14);
+
+        expect(pickTarget([a, b], toScreen, { x: 26, y: 70 }, 0, shift)?.target.id).toBe('a');
+        expect(pickTarget([a, b], toScreen, { x: 54, y: 70 }, 0, shift)?.target.id).toBe('b');
+    });
 });

@@ -201,4 +201,28 @@ describe('HtmlLabelView', () => {
         expect(pin.classList.contains('pin-raised')).toBe(false);
         expect(container.querySelector('.flag .flag-pin')).not.toBeNull();
     });
+
+    it('fans out pins at the same point side by side, and stands a flag raising one under it', () => {
+        const container = document.createElement('div');
+        document.body.replaceChildren(container);
+        const view = new HtmlLabelView(container, style);
+        const point = { x: 0, y: 0, z: -1000 };
+        view.show('restaurants', [{ id: 'r', kind: 'pin', icon: 'restaurant', position: point, title: 'Hut', priority: 0 }]);
+        view.show('lifts', [
+            { id: 'l:top', targetId: 'l', kind: 'pin', icon: 'lift', position: { ...point, x: 0.5 }, title: 'Uga', priority: 0 },
+        ]);
+        view.show('feature-hover', [{ id: 'r', kind: 'feature', icon: 'restaurant', position: point, title: 'Hut', priority: Infinity }]);
+        view.update(camera(), 800, 600);
+
+        const [lift, restaurant] = [...container.querySelectorAll<HTMLElement>('.pin:not(.flag-pin)')].sort((x, y) =>
+            x.classList.contains('pin-lift') ? -1 : y.classList.contains('pin-lift') ? 1 : 0
+        );
+        const x = (element: HTMLElement): number => Number(/translate\((-?[\d.]+)px/.exec(element.style.transform)![1]);
+        // ordered by id: "l:top" left of "r", 1.75rem (28 px) apart, centred on the point
+        expect(x(lift!)).toBe(386);
+        expect(x(restaurant!)).toBe(414);
+        expect(x(container.querySelector<HTMLElement>('.flag-feature')!)).toBe(414);
+        expect(view.pinShiftPx('r', point)).toBe(14);
+        expect(view.pinShiftPx('l', { ...point, x: 0.5 })).toBe(-14);
+    });
 });

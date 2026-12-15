@@ -38,13 +38,15 @@ const DEPTH_TOLERANCE_M = 30;
  * The target under the pointer (FR-FEAT-008): the nearest pick line on the screen within `tolerancePx` (plus the
  * target's band), or a pick area the pointer lies in, that is not hidden behind the terrain under the pointer;
  * restaurants before lifts before runs.
- * `toScreen` returns undefined for points behind the camera.
+ * `toScreen` returns undefined for points behind the camera; `pinShiftPx` is how far a pin is drawn to the side of its point
+ * (pins at the same point fanned out, `HtmlLabelView`).
  */
 export function pickTarget(
     targets: readonly FeatureTarget[],
     toScreen: (p: Vec3) => ScreenPoint | undefined,
     ray: PickRay,
-    tolerancePx: number
+    tolerancePx: number,
+    pinShiftPx: (targetId: string, position: Vec3) => number = () => 0
 ): Pick | undefined {
     const maxDepth = ray.groundDepth !== undefined ? ray.groundDepth * DEPTH_TOLERANCE_FACTOR + DEPTH_TOLERANCE_M : Infinity;
     for (const kind of FEATURE_KINDS) {
@@ -55,7 +57,8 @@ export function pickTarget(
             for (const pin of target.pickPins ?? []) {
                 const screen = toScreen(pin.position);
                 if (!screen || screen.depth > maxDepth) continue;
-                const distance = Math.hypot(ray.x - screen.x, ray.y - screen.y) - (tolerancePx + PIN_RADIUS_PX);
+                const x = screen.x + pinShiftPx(target.id, pin.position);
+                const distance = Math.hypot(ray.x - x, ray.y - screen.y) - (tolerancePx + PIN_RADIUS_PX);
                 if (distance <= 0 && (!best || distance < best.distance)) {
                     best = { target, point: pin.position, distance, onPin: true, ...(pin.title !== undefined && { title: pin.title }) };
                 }
