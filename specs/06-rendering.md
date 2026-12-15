@@ -421,7 +421,9 @@ overlay over the canvas: a half-transparent white pole upright on the screen, st
 backdrop, name and small elevation, the same for peaks and places) hangs at its top right. Up to `fullSizeDistance` from the camera a flag has its
 full size, farther ones shrink with the distance down to `minScale`. Flags behind the camera, out of view or farther
 than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
-the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem). Flags and pins fade in when shown
+the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem). Hover and selection flags are hoisted instead: the pole grows up from the foot (`clip-path`, 0.25 s), then the panel
+unrolls to the right (0.15 s); they are lowered when they go, and a hovered flag becomes the selection flag in place
+(`instant`). Other flags and pins fade in when shown
 and out (0.2 s, `LABEL_FADE_MS`) before they are removed, e.g. the hover flag moving to another feature; nothing
 fades while a flag passes `maxDistance` or leaves the view. `prefers-reduced-motion` turns the fades off.
 
@@ -465,7 +467,7 @@ carries only the restaurant targets (`buildRestaurantTargets`).
   and beer gardens, burger for fast food), centred on the roof centre or the location, no text. Scaled with the
   distance like the flags, shown up to `labels.pinMaxDistance` (3 km; Ski Arlberg has several hundred restaurants).
   The pin is hit too (its point plus `pickExtraPx` = the pin radius, 12 px) and stays shown while its restaurant
-  shows the hover or selection flag: it then glides (0.25 s) up the flag's pole, centred on the title line, drawn in front of the
+  shows the hover or selection flag: it then rides up with the top of the hoisted pole (0.25 s, same easing), centred on the title line, drawn in front of the
   flag (`pin-raised`, CSS `translate` transition), and back down when the flag goes.
 
 **Picking** (`pickTarget`): in screen space against the pick lines of all targets, once per animation frame while

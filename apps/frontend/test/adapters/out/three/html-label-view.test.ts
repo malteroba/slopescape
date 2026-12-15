@@ -144,4 +144,17 @@ describe('HtmlLabelView', () => {
         view.show('feature-hover', []);
         expect(pin.classList.contains('pin-raised')).toBe(false);
     });
+
+    it('replaces a hover flag at once when asked, without animation (hover handing over to the selection)', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        view.show('hover', [{ ...label('Lift', -1000), kind: 'feature' }]);
+
+        view.show('hover', [], { instant: true });
+        view.show('selection', [{ ...label('Lift', -1000), kind: 'feature' }], { instant: true });
+
+        const flags = [...container.querySelectorAll<HTMLElement>('.flag')];
+        expect(flags).toHaveLength(1);
+        expect(flags[0]!.classList.contains('label-instant')).toBe(true);
+    });
 });

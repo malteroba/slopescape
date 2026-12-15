@@ -13,8 +13,8 @@ const PIN_ICONS: Readonly<Record<PinIcon, IconDefinition>> = {
     'fast-food': faBurger,
 };
 
-/** How long a flag or pin takes to fade out before it is removed; `.label-leaving` in `style.css`. */
-export const LABEL_FADE_MS = 200;
+/** How long a flag or pin takes to fade out (or a hover flag to be lowered) before it is removed; `.label-leaving` in `style.css`. */
+export const LABEL_FADE_MS = 250;
 
 interface Entry {
     label: Label;
@@ -46,16 +46,23 @@ export class HtmlLabelView {
         container.appendChild(this.overlay);
     }
 
-    show(layerId: string, labels: readonly Label[]): void {
-        // fade out, then remove; new ones fade in (`.flag`, `.pin` in `style.css`)
+    /**
+     * Replaces the flags of a layer: the old ones fade out (hover flags are lowered) before they are removed, the new
+     * ones fade in (are hoisted). `instant`: no animation, e.g. a hover flag handing over to the selection flag.
+     */
+    show(layerId: string, labels: readonly Label[], options: { instant?: boolean } = {}): void {
         for (const entry of this.layers.get(layerId) ?? []) {
+            if (options.instant) {
+                entry.element.remove();
+                continue;
+            }
             entry.element.classList.add('label-leaving');
             setTimeout(() => entry.element.remove(), LABEL_FADE_MS);
         }
         const entries = labels.map((label) => {
             if (label.kind === 'pin') return { label, element: this.pinElement(label) };
             const element = document.createElement('div');
-            element.className = `flag flag-${label.kind}`;
+            element.className = options.instant ? `flag flag-${label.kind} label-instant` : `flag flag-${label.kind}`;
             const panel = document.createElement('div');
             panel.className = 'flag-panel';
             const title = document.createElement('div');

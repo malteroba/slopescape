@@ -458,22 +458,24 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private select(clientX: number, clientY: number, touch: boolean): void {
         const pick = this.pick(clientX, clientY, touch ? PICK_TOLERANCE_TOUCH_PX : PICK_TOLERANCE_MOUSE_PX);
         if (!pick && !this.selection) return;
-        this.setSelection(pick);
-        if (pick) this.setHover(undefined);
+        // the hovered flag becomes the selection flag in place, without being lowered and hoisted again
+        const handOver = pick !== undefined && pick.target === this.hover?.pick.target;
+        this.setSelection(pick, handOver);
+        if (pick) this.setHover(undefined, handOver);
         this.selectListeners.forEach((listener) => listener(pick?.target.info));
     }
 
-    private setHover(pick: Pick | undefined): void {
+    private setHover(pick: Pick | undefined, instant = false): void {
         if (this.hover) this.removeHighlight(this.hover.highlight);
         this.hover = pick && { pick, highlight: this.addHighlight(pick.target, 0.75) };
-        this.labelView.show('feature-hover', pick ? [this.featureLabel(pick)] : []);
+        this.labelView.show('feature-hover', pick ? [this.featureLabel(pick)] : [], { instant });
         this.render();
     }
 
-    private setSelection(pick: Pick | undefined): void {
+    private setSelection(pick: Pick | undefined, instant = false): void {
         if (this.selection) this.removeHighlight(this.selection.highlight);
         this.selection = pick && { pick, highlight: this.addHighlight(pick.target, 1) };
-        this.labelView.show('feature-selection', pick ? [this.featureLabel(pick)] : []);
+        this.labelView.show('feature-selection', pick ? [this.featureLabel(pick)] : [], { instant });
         this.render();
     }
 

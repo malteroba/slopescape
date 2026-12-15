@@ -588,6 +588,57 @@ body.welcome #layers {
     transition: opacity 0.2s ease-in;
 }
 
+/*
+ * Hover and selection flags are hoisted: the pole grows up from the foot (carrying a restaurant's pin at its top,
+ * same timing as .pin-raised), then the panel unrolls to the right; lowered the other way when they go.
+ */
+.flag-feature {
+    animation: flag-hoist 0.25s ease-out;
+}
+
+.flag-feature .flag-panel {
+    animation: flag-unroll 0.15s ease-out 0.2s backwards;
+}
+
+.flag-feature.label-leaving {
+    opacity: 1;
+    transition: none;
+    animation: flag-lower 0.25s ease-in forwards;
+}
+
+.flag-feature.label-instant,
+.flag-feature.label-instant .flag-panel {
+    animation: none;
+}
+
+@keyframes flag-hoist {
+    from {
+        /* wide to the right and left, so the panel and the pin are not cut */
+        clip-path: inset(100% -100rem 0 -2rem);
+    }
+    to {
+        clip-path: inset(0 -100rem 0 -2rem);
+    }
+}
+
+@keyframes flag-lower {
+    from {
+        clip-path: inset(0 -100rem 0 -2rem);
+    }
+    to {
+        clip-path: inset(100% -100rem 0 -2rem);
+    }
+}
+
+@keyframes flag-unroll {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+
 .flag-panel {
     position: absolute;
     top: 0;
@@ -925,12 +976,14 @@ body:has(#search:focus-within) #sheet {
         0 0.0625rem 0.25rem rgba(0, 0, 0, 0.35);
     /* scaled around the centre */
     transform-origin: 0.75rem 0.75rem;
-    /* glides up the pole of its restaurant's flag (hover, selection) and back */
-    transition: translate 0.25s ease-out;
+    /* rides up with the top of its restaurant's hoisted flag (hover, selection) and back down as it is lowered */
+    transition: translate 0.25s ease-in;
     animation: label-fade-in 0.2s ease-out;
 }
 
 .pin-raised {
+    /* the same easing as the pole being hoisted (flag-hoist) */
+    transition-timing-function: ease-out;
     /* centred on the title line: panel padding top 0.1875rem + half the title line (1.05rem × 1.2 / 2) */
     translate: 0 calc(0.8175rem - var(--raise, 0rem));
 }
@@ -948,8 +1001,13 @@ body:has(#search:focus-within) #sheet {
 /* after the label rules, so that it wins */
 @media (prefers-reduced-motion: reduce) {
     .flag,
+    .flag .flag-panel,
     .pin {
         animation: none;
         transition-duration: 0.01s;
+    }
+
+    .flag-feature.label-leaving {
+        opacity: 0;
     }
 }
