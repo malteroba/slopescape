@@ -723,11 +723,11 @@ body.welcome #layers {
 /* one badge per colour like the map's pins, the first with the pin icon; several overlap diagonally, each further down and
    to the right, the first on top */
 .feature-swatches {
-    --size: 1.75rem;
+    /* as wide as the facts' icon column below (`.card dt .icon`), so the icons share one axis */
+    --size: 1.5rem;
     --step: 0rem;
     display: grid;
     flex: none;
-    margin-top: 0.1rem;
     padding: 0 calc(var(--step) * (var(--n) - 1)) calc(var(--step) * (var(--n) - 1)) 0;
 }
 
@@ -748,8 +748,8 @@ body.welcome #layers {
 }
 
 .feature-swatch .icon {
-    width: 0.95rem;
-    height: 0.95rem;
+    width: 0.8rem;
+    height: 0.8rem;
 }
 
 .feature-swatches.several .feature-swatch {
@@ -805,11 +805,14 @@ body.welcome #layers {
 .card dt {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    /* as the gap after the title's badge, so labels and title start in one line */
+    gap: 0.75rem;
     color: var(--text-secondary);
 }
 
 .card dt .icon {
+    /* 1.25rem plus padding: as wide as the title's badge (`.feature-swatches`) */
+    margin: 0 0.125rem;
     font-size: 1rem;
 }
 
@@ -819,10 +822,10 @@ body.welcome #layers {
 
 /* run lengths of the ski area: a dot in the colour of the difficulty instead of an icon */
 .run-length-dot {
-    /* as wide as an icon (1.25rem), so the labels line up */
+    /* as wide as an icon with its padding (1.5rem), so the labels line up */
     width: 0.65rem;
     height: 0.65rem;
-    margin: 0 0.3rem;
+    margin: 0 0.425rem;
     flex: none;
     border-radius: 50%;
     opacity: 0.75;
