@@ -106,10 +106,10 @@ describe('buildRestaurantTargets (FR-FEAT-008)', () => {
         expect(target!.info).toMatchObject({ title: 'Café', subtitle: '', category: 'Café' });
     });
 
-    it('adds the house the restaurant point lies in: its outline is highlighted and hit anywhere', () => {
+    it('adds the house the restaurant point lies in: only its outline is highlighted, it is hit anywhere', () => {
         const [target] = buildRestaurantTargets([poi()], [house('way/7'), house('way/8', 9.886)], model, style, cableHeight);
 
-        expect(target!.lines).toHaveLength(1 + 5); // circle, roof ring and 4 corner edges
+        expect(target!.lines).toHaveLength(5); // roof ring and 4 corner edges, no circle
         expect(target!.pickAreas).toHaveLength(1);
         expect(target!.pickAreas![0]!.corners).toHaveLength(8);
         expect(target!.pickAreas![0]!.anchor.y).toBeGreaterThan(1500);

@@ -90,7 +90,7 @@ export function restaurantCategory(poi: Poi): string {
 /**
  * Targets of the restaurants (FR-FEAT-008): each is hit within `RESTAURANT_RADIUS_M` of its location and, if it lies
  * in a house (its own outline, or a building around the point), anywhere on that house. The highlight is the circle
- * on the ground and the outline of the house.
+ * on the ground, or only the outline of the house where there is one.
  */
 export function buildRestaurantTargets(
     pois: readonly Poi[],
@@ -115,8 +115,8 @@ export function buildRestaurantTargets(
         if (!insideBounds({ x, z }, model)) return [];
         const ground = { x, y: terrainHeightAt(model, x, z), z };
         const house = byId.get(poi.id) ?? houseAround({ x, z }, outlines);
-        const circle = groundCircle({ x, z }, RESTAURANT_RADIUS_M, model);
-        const lines = [circle, ...(house?.edges ?? [])];
+        // highlighted: the house if there is one, else the circle
+        const lines = house ? house.edges : [groundCircle({ x, z }, RESTAURANT_RADIUS_M, model)];
         return [
             {
                 id: `restaurant-${poi.id}`,

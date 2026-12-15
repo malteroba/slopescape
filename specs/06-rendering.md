@@ -453,8 +453,9 @@ carries only the restaurant targets (`buildRestaurantTargets`).
   `wilderness_hut`). Picked by a circle of 15 m around the location (a point with that band) and, where the
   restaurant has a house, anywhere on it (`pickAreas`: inside the screen hull of the block's corners on the ground
   and the roof; the flag then stands on the roof centre). The house is the building with the POI's OSM id (mapped
-  as a building) or the smallest building whose footprint is within 3 m of the point. Highlighted as the circle on
-  the ground and the house outline (roof ring and corner edges, like lift stations), in the hut colour.
+  as a building) or the smallest building whose footprint is within 3 m of the point. Highlighted in the hut colour as
+  the house outline (roof ring and corner edges, like lift stations), or as the circle on the ground without a house;
+  the circle stays a hit zone either way.
 
 **Picking** (`pickTarget`): in screen space against the pick lines of all targets, once per animation frame while
 the mouse moves without a button pressed. Tolerance 8 px for the mouse, 20 px for a finger, plus the band of the
