@@ -9,8 +9,8 @@ import {
     faHouseChimney,
     faMountain,
     faMugHot,
+    faP,
     faPersonSkiing,
-    faSquareParking,
     faTrain,
     faUtensils,
 } from '@fortawesome/free-solid-svg-icons';
@@ -26,7 +26,7 @@ export const PIN_ICONS: Readonly<Record<PinIcon, Pick<IconDefinition, 'icon'>>> 
     'fast-food': faBurger,
     'bus': faBus,
     'train': faTrain,
-    'parking': faSquareParking,
+    'parking': faP,
     'peak': faMountain,
     'village': faHouse,
     'town': faCity,

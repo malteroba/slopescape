@@ -493,7 +493,7 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   shows the hover or selection flag: it then rides up with the top of the hoisted pole (0.25 s, same easing), centred on the title line, drawn in front of the
   flag (`pin-raised`, CSS `translate` transition), and back down when the flag goes.
 - Transport pins: like the restaurant pins, while the label category `public-transport` (bus stops and train stations,
-  green: bus, train) or `parking` (blue: square P) is shown; up to `labels.pinMaxDistance`.
+  green: bus, train) or `parking` (blue: a white P) is shown; up to `labels.pinMaxDistance`.
   Pins at the same point (within 2 m, e.g. a restaurant in a lift station, or two lifts sharing a station) are fanned
   out side by side on the screen, 1.75 rem apart at full size (scaled like the pins), centred on the point and ordered
   by id; picking hits each where it is drawn (`HtmlLabelView.pinShiftPx`), pins of any kind before areas and lines (so a
