@@ -1,40 +1,8 @@
-import {
-    type IconDefinition,
-    faBeerMugEmpty,
-    faBurger,
-    faCableCar,
-    faCity,
-    faHouse,
-    faHouseChimney,
-    faMountain,
-    faMugHot,
-    faPersonSkiing,
-    faUtensils,
-} from '@fortawesome/free-solid-svg-icons';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { createIcon } from '@/adapters/out/dom/icons';
-import { TEMAKI_ICONS } from '@/adapters/out/dom/temaki-icons';
-import type { Label, PinIcon } from '@/domain/labels';
+import { PIN_ICONS } from '@/adapters/out/dom/pin-icons';
+import type { Label } from '@/domain/labels';
 import type { LabelStyle } from '@/domain/rendering-style';
-
-/** Icons of the pins: Font Awesome (ADR-0029), lift types it lacks from Temaki (CC0, `temaki-icons.ts`). */
-const PIN_ICONS: Readonly<Record<PinIcon, Pick<IconDefinition, 'icon'>>> = {
-    'restaurant': faUtensils,
-    'hut': faHouseChimney,
-    'cafe': faMugHot,
-    'bar': faBeerMugEmpty,
-    'fast-food': faBurger,
-    'peak': faMountain,
-    'village': faHouse,
-    'town': faCity,
-    'lift': faCableCar,
-    'chair-lift': TEMAKI_ICONS.chairLift,
-    'drag-lift': TEMAKI_ICONS.dragLift,
-    't-bar-lift': TEMAKI_ICONS.tBarLift,
-    'j-bar-lift': TEMAKI_ICONS.jBarLift,
-    'platter-lift': TEMAKI_ICONS.platterLift,
-    'run': faPersonSkiing,
-};
 
 /** How long a flag or pin takes to fade out (or a hover flag to be lowered) before it is removed; `.label-leaving` in `style.css`. */
 export const LABEL_FADE_MS = 250;

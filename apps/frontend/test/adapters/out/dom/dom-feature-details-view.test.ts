@@ -28,7 +28,7 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect(setup().element.hidden).toBe(true);
     });
 
-    it('shows title, category, one dot per colour and the facts with icons', () => {
+    it('shows title, category, one badge per colour (the first with the pin icon) and the facts with icons', () => {
         const { element, view } = setup();
 
         view.show(run);
@@ -41,6 +41,8 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
             '0',
             '1',
         ]);
+        expect(element.querySelectorAll('.feature-swatch svg.icon')).toHaveLength(1);
+        expect(element.querySelector('.feature-swatch')!.querySelector('svg.icon')).not.toBeNull();
         expect([...element.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Number', 'Length']);
         expect(element.querySelectorAll('dt svg.icon path')).toHaveLength(2);
         expect(element.querySelector('.card-close svg.icon')).not.toBeNull();

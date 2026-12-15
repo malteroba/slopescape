@@ -508,14 +508,14 @@ for restaurants and fast food the first `cuisine` value with a name (e.g. `Itali
 `Café`, `Bar`, `Pub`, `Beer garden`). Names such as "…alm" or "…hütte" are not interpreted.
 
 **Details panel** (`DomFeatureDetailsView`): title, kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
-colour dots – one per colour, at most 3, ordered by height (the colour of the highest piece first), several
-overlapping diagonally – then the facts, each with an icon (`fact-icons.ts`) and label:
+round colour badges like the map's pins – one per colour, at most 3, ordered by height (the colour of the highest piece
+first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several overlapping diagonally – then the facts, each with an icon (`fact-icons.ts`) and label:
 
 | Lift | Run |
 |------|-----|
 | Number (when there is also a name), Ride time, Length (along the slope), Vertical rise, Stations (bottom → top), Capacity, Seats per chair / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
 
-A restaurant's panel shows its category and the elevation of the terrain at its location (dot in the hut colour).
+A restaurant's panel shows its category and the elevation of the terrain at its location (badge in the hut colour with its pin icon).
 
 Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are

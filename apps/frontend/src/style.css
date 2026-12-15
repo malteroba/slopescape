@@ -720,36 +720,40 @@ body.welcome #layers {
     gap: 0.75rem;
 }
 
-/* one dot per colour; several overlap diagonally, each further down and to the right, in about the space of one */
+/* one badge per colour like the map's pins, the first with the pin icon; several overlap diagonally, each further down and
+   to the right, the first on top */
 .feature-swatches {
-    --size: 0.875rem;
+    --size: 1.75rem;
     --step: 0rem;
     display: grid;
     flex: none;
-    margin-top: 0.35rem;
+    margin-top: 0.1rem;
     padding: 0 calc(var(--step) * (var(--n) - 1)) calc(var(--step) * (var(--n) - 1)) 0;
 }
 
 .feature-swatches.several {
-    --size: 0.7rem;
-    --step: 0.3rem;
-    margin-top: 0.2rem;
+    --step: 0.25rem;
 }
 
 .feature-swatch {
+    z-index: calc(var(--n) - var(--i));
+    display: grid;
+    place-items: center;
     grid-area: 1 / 1;
     width: var(--size);
     height: var(--size);
     border-radius: 50%;
+    color: #fff;
     transform: translate(calc(var(--step) * var(--i)), calc(var(--step) * var(--i)));
+}
+
+.feature-swatch .icon {
+    width: 0.95rem;
+    height: 0.95rem;
 }
 
 .feature-swatches.several .feature-swatch {
     box-shadow: 0 0 0 0.1rem var(--surface);
-}
-
-.feature-swatch-lift {
-    border-radius: 0.2rem;
 }
 
 .card-heading {
