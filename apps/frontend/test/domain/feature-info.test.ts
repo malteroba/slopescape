@@ -180,11 +180,24 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
         expect(Math.hypot(left![0]!.x - right![0]!.x, left![0]!.z - right![0]!.z)).toBeCloseTo(liftStyle.cableSpacing);
     });
 
-    it('gives chair lifts their own pin icon, other lifts the cable car', () => {
-        const [chairTarget, gondola] = buildLiftTargets([chair, { ...chair, liftType: 'gondola' }], model, liftStyle);
+    it('gives chair and surface lifts their own pin icon, other lifts the cable car', () => {
+        const types = ['chair_lift', 'mixed_lift', 'drag_lift', 'magic_carpet', 't-bar', 'j-bar', 'platter', 'gondola'];
+        const targets = buildLiftTargets(
+            types.map((liftType, i) => ({ ...chair, id: `l${i}`, liftType })),
+            model,
+            liftStyle
+        );
 
-        expect(chairTarget!.info.icon).toBe('chair-lift');
-        expect(gondola!.info.icon).toBe('lift');
+        expect(targets.map((target) => target.info.icon)).toEqual([
+            'chair-lift',
+            'chair-lift',
+            'drag-lift',
+            'drag-lift',
+            't-bar-lift',
+            'j-bar-lift',
+            'platter-lift',
+            'lift',
+        ]);
     });
 
     it('picks surface lifts by their line on the ground', () => {

@@ -3,7 +3,7 @@ import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
- * An inline SVG of a Font Awesome icon (ADR-0029) or one of our own (`own-icons.ts`), coloured by `currentColor` and sized by the CSS class `icon`
+ * An inline SVG of a Font Awesome icon (ADR-0029) or one from Temaki (`temaki-icons.ts`), coloured by `currentColor` and sized by the CSS class `icon`
  * (`style.css`). Decorative: hidden from assistive technology.
  */
 export function createIcon(doc: Document, definition: Pick<IconDefinition, 'icon'>, className?: string): SVGSVGElement {

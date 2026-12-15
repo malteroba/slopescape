@@ -13,11 +13,11 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { createIcon } from '@/adapters/out/dom/icons';
-import { OWN_ICONS } from '@/adapters/out/dom/own-icons';
+import { TEMAKI_ICONS } from '@/adapters/out/dom/temaki-icons';
 import type { Label, PinIcon } from '@/domain/labels';
 import type { LabelStyle } from '@/domain/rendering-style';
 
-/** Icons of the pins: Font Awesome (ADR-0029), the chair lift our own. */
+/** Icons of the pins: Font Awesome (ADR-0029), lift types it lacks from Temaki (CC0, `temaki-icons.ts`). */
 const PIN_ICONS: Readonly<Record<PinIcon, Pick<IconDefinition, 'icon'>>> = {
     'restaurant': faUtensils,
     'hut': faHouseChimney,
@@ -28,7 +28,11 @@ const PIN_ICONS: Readonly<Record<PinIcon, Pick<IconDefinition, 'icon'>>> = {
     'village': faHouse,
     'town': faCity,
     'lift': faCableCar,
-    'chair-lift': OWN_ICONS.chairLift,
+    'chair-lift': TEMAKI_ICONS.chairLift,
+    'drag-lift': TEMAKI_ICONS.dragLift,
+    't-bar-lift': TEMAKI_ICONS.tBarLift,
+    'j-bar-lift': TEMAKI_ICONS.jBarLift,
+    'platter-lift': TEMAKI_ICONS.platterLift,
     'run': faPersonSkiing,
 };
 

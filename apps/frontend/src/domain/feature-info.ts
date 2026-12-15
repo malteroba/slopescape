@@ -439,6 +439,19 @@ const LIFT_TYPE_NAMES: Readonly<Record<string, string>> = {
 /** Seats on chairs, places in cabins. */
 const CHAIR_TYPES = new Set(['chair_lift', 'mixed_lift']);
 
+/** Lift types with their own symbol; other lifts (cable cars, gondolas, ...) show a cable car. */
+const LIFT_ICONS: Readonly<Record<string, PinIcon>> = {
+    'chair_lift': 'chair-lift',
+    // combined lifts with chairs and cabins
+    'mixed_lift': 'chair-lift',
+    'drag_lift': 'drag-lift',
+    'rope_tow': 'drag-lift',
+    'magic_carpet': 'drag-lift',
+    't-bar': 't-bar-lift',
+    'j-bar': 'j-bar-lift',
+    'platter': 'platter-lift',
+};
+
 export function liftTypeName(liftType: string | undefined): string {
     if (liftType === undefined) return 'Lift';
     return LIFT_TYPE_NAMES[liftType] ?? capitalise(liftType.replace(/[_-]/g, ' '));
@@ -481,8 +494,7 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
 
     return {
         kind: 'lift',
-        // chairs (also combined lifts with chairs and cabins) have their own symbol
-        icon: CHAIR_TYPES.has(lift.liftType ?? '') ? 'chair-lift' : 'lift',
+        icon: LIFT_ICONS[lift.liftType ?? ''] ?? 'lift',
         title,
         subtitle: [type, seats, duration].filter((part) => part !== undefined).join(' · '),
         category: type,
