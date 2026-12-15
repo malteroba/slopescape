@@ -122,4 +122,21 @@ describe('HtmlLabelView', () => {
         expect(near!.style.visibility).toBe('visible');
         expect(far!.style.visibility).toBe('hidden');
     });
+
+    it('raises the pin of a restaurant to the top of the pole while its flag shows (FR-FEAT-008)', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        const position = { x: 0, y: 0, z: -1000 };
+        view.show('restaurants', [{ id: 'r', kind: 'pin', icon: 'restaurant', position, title: 'Uga Alp', priority: 0 }]);
+        const pin = container.querySelector<HTMLElement>('.pin')!;
+
+        view.show('feature-hover', [{ id: 'r', kind: 'feature', position, title: 'Uga Alp', priority: Infinity }]);
+        const flag = container.querySelector<HTMLElement>('.flag')!;
+        expect(pin.classList.contains('pin-raised')).toBe(true);
+        expect(pin.style.getPropertyValue('--raise')).toBe(flag.style.getPropertyValue('--pole-height'));
+        expect(flag.classList.contains('flag-pinned')).toBe(true);
+
+        view.show('feature-hover', []);
+        expect(pin.classList.contains('pin-raised')).toBe(false);
+    });
 });

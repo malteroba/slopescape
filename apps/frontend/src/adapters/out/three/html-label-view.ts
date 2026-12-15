@@ -25,8 +25,8 @@ interface Entry {
  * The pole is `poleHeightFactor` times as high as the panel, at least `minPoleHeight` rem. Flags behind the camera,
  * out of view or farther than `maxDistance` are hidden; overlapping flags all show, the nearer ones in front (a
  * declutter step made flags flicker while the camera moved).
- * Pins (restaurants) are round icons centred on their point, shown up to `pinMaxDistance`, also while their restaurant shows its
- * flag.
+ * Pins (restaurants) are round icons centred on their point, shown up to `pinMaxDistance`; while their restaurant shows its flag,
+ * the pin sits at the top of the pole.
  */
 export class HtmlLabelView {
     private readonly overlay: HTMLElement;
@@ -71,6 +71,24 @@ export class HtmlLabelView {
         });
         this.layers.set(layerId, entries);
         this.entries = [...this.layers.values()].flat().sort((a, b) => b.label.priority - a.label.priority);
+        this.raisePins();
+    }
+
+    /**
+     * A pin whose restaurant shows its hover or selection flag (same id) glides to the top of the flag's pole (CSS
+     * transition of `translate`, apart from the `transform` set every frame) and back down when the flag goes.
+     */
+    private raisePins(): void {
+        const flags = new Map(this.entries.filter((e) => e.label.kind === 'feature').map((e) => [e.label.id, e.element]));
+        for (const { label, element } of this.entries) {
+            if (label.kind !== 'pin') continue;
+            const flag = flags.get(label.id);
+            element.classList.toggle('pin-raised', flag !== undefined);
+            if (flag) {
+                element.style.setProperty('--raise', flag.style.getPropertyValue('--pole-height'));
+                flag.classList.add('flag-pinned');
+            }
+        }
     }
 
     private pinElement(label: Label): HTMLElement {
@@ -95,8 +113,9 @@ export class HtmlLabelView {
             if (placement) {
                 const { footX, footY, scale, distance } = placement;
                 entry.element.style.transform = `translate(${Math.round(footX)}px, ${Math.round(footY)}px) scale(${scale.toFixed(3)})`;
-                // nearer flags in front of farther ones
-                entry.element.style.zIndex = String(Math.round(this.style.maxDistance - distance));
+                // nearer flags in front of farther ones; a raised pin in front of its flag
+                const raised = entry.label.kind === 'pin' && entry.element.classList.contains('pin-raised');
+                entry.element.style.zIndex = String(raised ? this.style.maxDistance + 1 : Math.round(this.style.maxDistance - distance));
             }
             entry.element.style.visibility = placement ? 'visible' : 'hidden';
         }
