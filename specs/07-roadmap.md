@@ -197,8 +197,9 @@ maintainer.
   - Done (2026-12-15), step 3 transport (FR-FEAT-008): bus stops, train stations and parking lots from the `pois`
     layer (now with parking type, capacity and fee), like the restaurants: hovered on a circle of 15 m and their
     building, flag with name and kind (parking: spaces), details with spaces, fee and elevation; icon pins (bus, train,
-    P) switchable as `Public transport` and `Parking`; bus stops of one name within 80 m merged; fuel stations and
-    parking along the road left out.
+    P) switchable as `Public transport` and `Parking`; bus stops of one name within 80 m merged; fuel stations,
+    parking along the road, parking reached by tracks only (> 60 m from a road) and parking > 1 km from every lift left
+    out (Damüls-Mellau: 63 → 53 parking pins).
   - Next: other points of interest (hover via their 3D building or an invisible marker); a
     side sheet on desktop once there is longer content; see Q10.
 - Layer toggles: each map layer individually switchable.

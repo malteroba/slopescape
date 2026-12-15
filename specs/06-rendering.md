@@ -469,7 +469,10 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
 
 - Transport, like restaurants (circle of 15 m, building, `flagAnchor`): bus stops (`highway=bus_stop`), train
   stations (`railway=station`) and parking lots (`amenity=parking`) from the `pois` layer; fuel stations and parking
-  along the road (`parking=street_side`, `lane`, `on_kerb`, `half_on_kerb`, `shoulder`) are left out. Bus stops of
+  along the road (`parking=street_side`, `lane`, `on_kerb`, `half_on_kerb`, `shoulder`) are left out, and so are
+  parking lots out of reach in winter (`withReachableParking`; OSM rarely tags winter closures): centre more than 60 m
+  from every road (reached by a track only) or more than 1 km from every lift end (summer and village parking). Without
+  roads or lifts that test is skipped. Bus stops of
   the same name (case-insensitive) within 80 m of another are one stop at their mean position (`mergeBusStops`; OSM
   maps a stop once per direction). Highlighted in their pin colour (`transport.publicTransportColor` for bus and
   train, `transport.parkingColor` for parking).

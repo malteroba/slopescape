@@ -5,8 +5,10 @@ import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { Poi } from '@/domain/poi';
 import { POI_RADIUS_M } from '@/domain/poi-targets';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import type { Road } from '@/domain/road';
+import type { SkiFeature } from '@/domain/ski-feature';
 import { buildTerrainModel } from '@/domain/terrain-model';
-import { buildTransport, isTransport, mergeBusStops, transportCategory } from '@/domain/transport';
+import { buildTransport, isTransport, mergeBusStops, transportCategory, withReachableParking } from '@/domain/transport';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const grid: ElevationGrid = {
@@ -170,5 +172,48 @@ describe('buildTransport (FR-FEAT-008)', () => {
             buildTransport([poi({ position: { lon: 10.5, lat: 47.3 } }), poi({ id: 'node/2', kind: 'fuel' })], [], model, style, allPins)
                 .targets
         ).toEqual([]);
+    });
+});
+
+describe('withReachableParking (FR-FEAT-008)', () => {
+    // a road along the parallel 47.3 and a lift starting on it at 9.885
+    const road: Road = {
+        id: 'way/1',
+        roadClass: 'service',
+        line: [
+            { lon: 9.85, lat: 47.3 },
+            { lon: 9.89, lat: 47.3 },
+        ],
+    };
+    const lift: SkiFeature = {
+        kind: 'lift',
+        lines: [
+            [
+                { lon: 9.885, lat: 47.3 },
+                { lon: 9.885, lat: 47.31 },
+            ],
+        ],
+    };
+    const parking = (id: string, lon: number, lat: number): Poi => poi({ id, kind: 'parking', position: { lon, lat } });
+
+    it('keeps parking lots by a road near a lift, other points of interest always', () => {
+        const pois = [
+            parking('near', 9.886, 47.3003), // about 33 m from the road
+            parking('track only', 9.886, 47.3009), // about 100 m from the road
+            parking('far from lifts', 9.86, 47.3002), // by the road, 1.9 km from the lift
+            parking('village', 9.889, 47.29), // 1.1 km from the road and the lift
+            poi({ id: 'bus', position: { lon: 9.95, lat: 47.4 } }),
+        ];
+
+        expect(withReachableParking(pois, [road], [lift]).map((p) => p.id)).toEqual(['near', 'bus']);
+    });
+
+    it('skips the road test without roads and the lift test without lifts', () => {
+        const pois = [parking('track only', 9.886, 47.3009), parking('far from lifts', 9.86, 47.3002)];
+
+        expect(withReachableParking(pois, undefined, [lift]).map((p) => p.id)).toEqual(['track only']);
+        expect(withReachableParking(pois, [], [lift]).map((p) => p.id)).toEqual(['track only']);
+        expect(withReachableParking(pois, [road], undefined).map((p) => p.id)).toEqual(['far from lifts']);
+        expect(withReachableParking(pois, [road], []).map((p) => p.id)).toEqual(['far from lifts']);
     });
 });

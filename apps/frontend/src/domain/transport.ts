@@ -5,7 +5,10 @@ import type { PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
 import type { Poi } from './poi';
 import { type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets';
+import { distanceToSegment } from './polygon-2d';
 import type { BuildingStyle, HexColor, TransportStyle } from './rendering-style';
+import type { Road } from './road';
+import type { SkiFeature } from './ski-feature';
 import type { TerrainModel } from './terrain-model';
 
 /** Transport kinds shown on the map (FR-FEAT-008); fuel stations are left out. */
@@ -86,6 +89,48 @@ export function mergeBusStops(pois: readonly Poi[], origin: GeoPoint): Poi[] {
         const lon = entry.pois.reduce((sum, poi) => sum + poi.position.lon, 0) / entry.pois.length;
         const lat = entry.pois.reduce((sum, poi) => sum + poi.position.lat, 0) / entry.pois.length;
         return { ...first!, position: { lon, lat } };
+    });
+}
+
+/**
+ * A parking lot whose centre lies farther than this from every road (tracks and paths are no roads) is reached by a
+ * track only, which is rarely cleared in winter. Generous, as a large lot's centre lies away from its road.
+ */
+export const PARKING_ROAD_DISTANCE_M = 60;
+/** Parking lots farther than this from every lift end are of no use to skiers (summer and village parking). */
+export const PARKING_LIFT_DISTANCE_M = 1000;
+
+/**
+ * Leaves out the parking lots skiers cannot use in winter (FR-FEAT-008), as OSM rarely tags winter closures: those
+ * farther than `PARKING_ROAD_DISTANCE_M` from every road and those farther than `PARKING_LIFT_DISTANCE_M` from every
+ * lift end (bottom or top station). Without roads (failed to load, none mapped) or lifts (no ski area), that test is skipped.
+ * Other points of interest pass.
+ */
+export function withReachableParking(
+    pois: readonly Poi[],
+    roads: readonly Road[] | undefined,
+    skiFeatures: readonly SkiFeature[] | undefined
+): Poi[] {
+    const parking = pois.filter((poi) => poi.kind === 'parking');
+    if (parking.length === 0) return [...pois];
+    const projection = new LocalProjection(parking[0]!.position);
+    const local = (p: GeoPoint): { x: number; z: number } => projection.toLocal(p, 0);
+    const roadLines = roads?.map((road) => road.line.map(local));
+    const liftEnds = skiFeatures
+        ?.flatMap((feature) => (feature.kind === 'lift' ? feature.lines : []))
+        .flatMap((line) => (line.length > 0 ? [local(line[0]!), local(line.at(-1)!)] : []));
+    const nearRoad = (p: { x: number; z: number }): boolean =>
+        roadLines === undefined ||
+        roadLines.length === 0 ||
+        roadLines.some((line) => line.some((a, i) => i > 0 && distanceToSegment(p, line[i - 1]!, a) <= PARKING_ROAD_DISTANCE_M));
+    const nearLift = (p: { x: number; z: number }): boolean =>
+        liftEnds === undefined ||
+        liftEnds.length === 0 ||
+        liftEnds.some((end) => Math.hypot(end.x - p.x, end.z - p.z) <= PARKING_LIFT_DISTANCE_M);
+    return pois.filter((poi) => {
+        if (poi.kind !== 'parking') return true;
+        const p = local(poi.position);
+        return nearLift(p) && nearRoad(p);
     });
 }
 

@@ -5,7 +5,13 @@ import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { buildLayerGeometry } from '@/domain/layer-build';
 import type { Pois } from '@/domain/poi';
 import { buildTerrainModel } from '@/domain/terrain-model';
-import { FakeBuildingRepository, FakePoiRepository, fakeRegionData } from '~/fakes/fake-ports';
+import {
+    FakeBuildingRepository,
+    FakePoiRepository,
+    FakeRoadRepository,
+    FakeSkiFeatureRepository,
+    fakeRegionData,
+} from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const grid: ElevationGrid = {
@@ -55,5 +61,44 @@ describe('TransportLayer (FR-FEAT-008)', () => {
         expect(buildLayerGeometry(parking.build, model).labels.map((label) => label.icon)).toEqual(['parking']);
         expect(buildLayerGeometry(none.build, model).labels).toEqual([]);
         expect(buildLayerGeometry(none.build, model).targets).toHaveLength(2);
+    });
+
+    it('leaves out parking lots away from roads or lifts', async () => {
+        const pois = new FakePoiRepository();
+        pois.result = poiResult;
+        const roads = new FakeRoadRepository();
+        // the road runs past the bus stop, about 75 m from the parking lot
+        roads.result = {
+            attribution: 'osm',
+            roads: [
+                {
+                    id: 'way/1',
+                    roadClass: 'service',
+                    line: [
+                        { lon: 9.88, lat: 47.3007 },
+                        { lon: 9.89, lat: 47.3007 },
+                    ],
+                },
+            ],
+        };
+        const skiFeatures = new FakeSkiFeatureRepository();
+        skiFeatures.result = {
+            attribution: 'osd',
+            features: [
+                {
+                    kind: 'lift',
+                    lines: [
+                        [
+                            { lon: 9.886, lat: 47.3 },
+                            { lon: 9.886, lat: 47.31 },
+                        ],
+                    ],
+                },
+            ],
+        };
+
+        const loaded = await new TransportLayer().load(fakeRegionData({ bbox, skiAreaId: 'a' }, { pois, roads, skiFeatures }));
+
+        expect(buildLayerGeometry(loaded.build, model).targets.map((target) => target.info.title)).toEqual(['Uga-Lift']);
     });
 });
