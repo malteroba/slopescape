@@ -50,6 +50,7 @@ start if present; variables set in the real environment take precedence.
 | `OSM_ELEMENTS_CACHE_DAYS`   | `365`                                                       | Lifetime of cached raw Overpass responses (`osm/`)                                                                                                                                   |
 | `MAP_LAYER_CACHE_DAYS`      | `14`                                                        | Lifetime of cached map-layer features (`layers/`); expired ones are rebuilt from the cached Overpass responses                                                                       |
 | `OSM_EXTRACT_DIR`           | `.osm-extracts`                                             | Downloads and intermediate files of `npm run import:osm`                                                                                                                             |
+| `TERRAIN_CACHE_DAYS`        | `30`                                                        | Lifetime of finished terrain grids (`terrain/`)                                                                                                                                      |
 | `TEXTURE_CACHE_DAYS`        | `30`                                                        | Lifetime of rendered textures (`textures/`)                                                                                                                                          |
 | `MAP_TILE_CACHE_DAYS`       | `30`                                                        | Lifetime of OSM and OpenTopoMap tiles (`map-tiles/`); imagery tiles never expire                                                                                                     |
 
@@ -62,11 +63,13 @@ start.
 
 Map tiles are cached under `$CACHE_DIR/map-tiles/{sourceId}/` (OSM and
 OpenTopoMap for `MAP_TILE_CACHE_DAYS`, imagery forever), rendered textures under
-`$CACHE_DIR/textures/` (`TEXTURE_CACHE_DAYS`). Overpass responses are cached
-under `$CACHE_DIR/osm/` (`OSM_ELEMENTS_CACHE_DAYS`), map-layer features under
-`$CACHE_DIR/layers/` (`MAP_LAYER_CACHE_DAYS`). Every entry has a `.meta.json`
-with its creation time; lifetimes are checked on read, so changing a variable
-also applies to entries already cached (ADR-0018).
+`$CACHE_DIR/textures/` (`TEXTURE_CACHE_DAYS`), finished terrain grids (per
+source, box and grid size) under `$CACHE_DIR/terrain/` (`TERRAIN_CACHE_DAYS`).
+Overpass responses are cached under `$CACHE_DIR/osm/`
+(`OSM_ELEMENTS_CACHE_DAYS`), map-layer features under `$CACHE_DIR/layers/`
+(`MAP_LAYER_CACHE_DAYS`). Every entry has a `.meta.json` with its creation time;
+lifetimes are checked on read, so changing a variable also applies to entries
+already cached (ADR-0018).
 
 ## OSM extract import
 
