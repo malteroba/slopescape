@@ -5,7 +5,7 @@ import type { Building } from './building';
 import { buildBuildingBlocks, buildLiftStationOutlines } from './building-blocks';
 import type { Cliff } from './cliff';
 import { buildCliffFaces } from './cliff-faces';
-import { buildLiftTargets, buildRunTargets } from './feature-info';
+import { buildLiftTargets, buildRunTargets, withLiftStationPins } from './feature-info';
 import { buildLifts } from './feature-layers';
 import type { ForestClearings } from './forest-aisles';
 import { buildForest } from './forest-canopy';
@@ -31,7 +31,13 @@ import { buildStreamLines, buildWater } from './water-surfaces';
  * (ADR-0021). The rendering style is part of it.
  */
 export type LayerBuild =
-    | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts'> }
+    | {
+          kind: 'lifts';
+          features: readonly SkiFeature[];
+          /** Whether to show a pin on the stations of every lift. */
+          stationPins: boolean;
+          style: Pick<RenderingStyle, 'lifts'>;
+      }
     | { kind: 'runs'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'runs'> }
     | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> }
     | {
@@ -71,11 +77,9 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
     switch (build.kind) {
         case 'lifts': {
             const lifts = buildLifts(build.features, model, build.style.lifts);
-            return layerGeometry({
-                lines: [lifts.lines],
-                solids: [lifts.pylons],
-                targets: buildLiftTargets(build.features, model, build.style.lifts),
-            });
+            const targets = buildLiftTargets(build.features, model, build.style.lifts);
+            const stations = build.stationPins ? withLiftStationPins(targets, build.style.lifts.color) : { targets, pins: [] };
+            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons], targets: stations.targets, labels: stations.pins });
         }
         case 'water': {
             const { lakeColor, riverColor, riverWidth, offset } = build.style.water;

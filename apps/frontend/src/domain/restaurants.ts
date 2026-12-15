@@ -88,9 +88,6 @@ export function restaurantCategory(poi: Poi): string {
     return RESTAURANT_KINDS[poi.kind] ?? 'Restaurant';
 }
 
-/** Radius of a pin on the screen at full size, in CSS pixels (`.pin` in `style.css`); the pointer hits it inside. */
-export const PIN_RADIUS_PX = 12;
-
 const PIN_ICONS: Readonly<Record<string, PinIcon>> = {
     alpine_hut: 'hut',
     cafe: 'cafe',
@@ -165,15 +162,10 @@ export function buildRestaurants(
             info,
             lines,
             lineColors: lines.map(() => color),
-            // points with a band: the circle around the location, and the pin (on the roof) with its radius
-            pickLines: options.pins
-                ? [
-                      [ground, ground],
-                      [pin, pin],
-                  ]
-                : [[ground, ground]],
+            // a point with a band: the circle around the location; and the pin (on the roof)
+            pickLines: [[ground, ground]],
             pickHalfWidthM: RESTAURANT_RADIUS_M,
-            ...(options.pins && { pickExtraPx: PIN_RADIUS_PX }),
+            ...(options.pins && { pickPins: [pin] }),
             ...(roof && { pickAreas: [{ corners: house!.corners, anchor: roof }], flagAnchor: roof }),
         });
         if (options.pins) {

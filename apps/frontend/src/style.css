@@ -988,7 +988,7 @@ body:has(#search:focus-within) #sheet {
     }
 }
 
-/* restaurant pins (FR-FEAT-008): a round icon centred on the roof or the location; radius = PIN_RADIUS_PX */
+/* restaurant pins (FR-FEAT-008): a round icon centred on the roof or the location; radius = PIN_RADIUS_PX (feature-picking.ts) */
 .pin {
     position: absolute;
     top: 0;

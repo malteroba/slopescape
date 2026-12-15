@@ -15,7 +15,7 @@ const line = [
 describe('buildLayerGeometry', () => {
     it('builds every kind of layer from plain data', () => {
         const builds: LayerBuild[] = [
-            { kind: 'lifts', features: [{ kind: 'lift', liftType: 't-bar', lines: [line] }], style },
+            { kind: 'lifts', features: [{ kind: 'lift', liftType: 't-bar', lines: [line] }], stationPins: true, style },
             {
                 kind: 'runs',
                 features: [{ kind: 'run', uses: ['downhill'], difficulty: 'easy', isArea: false, lines: [line] }],
@@ -42,7 +42,10 @@ describe('buildLayerGeometry', () => {
     });
 
     it('adds the hover targets to the lift and run layers and the station outlines to the buildings (FR-FEAT-008)', () => {
-        const lifts = buildLayerGeometry({ kind: 'lifts', features: [{ kind: 'lift', liftType: 'gondola', lines: [line] }], style }, model);
+        const lifts = buildLayerGeometry(
+            { kind: 'lifts', features: [{ kind: 'lift', liftType: 'gondola', lines: [line] }], stationPins: true, style },
+            model
+        );
         const runs = buildLayerGeometry(
             { kind: 'runs', features: [{ kind: 'run', uses: ['downhill'], isArea: false, lines: [line] }], style },
             model
@@ -57,6 +60,13 @@ describe('buildLayerGeometry', () => {
         );
 
         expect(lifts.targets.map((target) => target.info.kind)).toEqual(['lift']);
+        // pins on the bottom and top station, hit as part of the lift
+        expect(lifts.labels.map((label) => [label.kind, label.icon, label.targetId])).toEqual([
+            ['pin', 'lift', lifts.targets[0]!.id],
+            ['pin', 'lift', lifts.targets[0]!.id],
+        ]);
+        expect(lifts.targets[0]!.pickPins).toEqual(lifts.labels.map((label) => label.position));
+        expect(lifts.labels[0]!.position.y).toBeLessThanOrEqual(lifts.labels[1]!.position.y);
         expect(runs.targets.map((target) => target.info.kind)).toEqual(['run']);
         expect(buildings.liftStations).toHaveLength(1);
     });

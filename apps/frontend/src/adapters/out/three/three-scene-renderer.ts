@@ -443,7 +443,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const pick = this.hoverPointer && this.pick(this.hoverPointer.x, this.hoverPointer.y, PICK_TOLERANCE_MOUSE_PX);
         // the selected feature already shows its flag and highlight
         const shown = pick && pick.target !== this.selection?.pick.target ? pick : undefined;
-        if (shown && this.hover?.pick.target === shown.target) {
+        // onto or off a pin of the same target (unless the flag stands there anyway), the flag is shown anew: it raises
+        // that pin or brings its own
+        const previous = this.hover?.pick;
+        const samePlace =
+            previous !== undefined &&
+            shown !== undefined &&
+            (previous.onPin || shown.onPin ? samePoint(previous.point, shown.point) : true);
+        if (shown && this.hover && previous?.target === shown.target && samePlace) {
             // the flag follows the pointer along the line
             this.hover.pick = shown;
             this.labelView.move('feature-hover', shown.target.id, shown.point);
@@ -913,3 +920,5 @@ function toLinear(srgb: Float32Array, color: Color): Float32Array {
     }
     return linear;
 }
+
+const samePoint = (a: Vec3, b: Vec3): boolean => a.x === b.x && a.y === b.y && a.z === b.z;

@@ -15,6 +15,8 @@ export type PinIcon = 'restaurant' | 'hut' | 'cafe' | 'bar' | 'fast-food' | 'pea
 export interface Label {
     id: string;
     kind: 'peak' | 'place' | 'feature' | 'pin';
+    /** A pin's feature target, if its id differs (e.g. the two station pins of a lift). */
+    targetId?: string;
     icon?: PinIcon;
     /** Background of a pin. */
     color?: HexColor;

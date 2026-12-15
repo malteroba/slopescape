@@ -3,9 +3,10 @@ import type { SetLabelCategoriesUseCase } from '@/application/usecases/set-label
 import { LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
 
 export const LABEL_CATEGORY_NAMES: Record<LabelCategory, string> = {
-    peaks: 'Peaks',
-    places: 'Places',
-    restaurants: 'Restaurants',
+    'peaks': 'Peaks',
+    'places': 'Places',
+    'restaurants': 'Restaurants',
+    'lift-stations': 'Lift stations',
 };
 
 /** One checkbox per label category in the layer panel. */

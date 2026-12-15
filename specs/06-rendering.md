@@ -430,8 +430,8 @@ unrolls to the right (0.15 s); they are lowered when they go, and a hovered flag
 and out (0.2 s, `LABEL_FADE_MS`) before they are removed, e.g. the hover flag moving to another feature; nothing
 fades while a flag passes `maxDistance` or leaves the view. `prefers-reduced-motion` turns the fades off.
 
-Peaks, places and restaurant pins (see Feature Info) are switched separately in the layer panel
-(`SetLabelCategoriesUseCase` rebuilds the labels and restaurants layers) and kept as `?labels=<category,…>`
+Peaks, places, restaurant pins and lift station pins (see Feature Info) are switched separately in the layer panel
+(`SetLabelCategoriesUseCase` rebuilds the labels, restaurants and lifts layers) and kept as `?labels=<category,…>`
 (`UrlLabelCategoryStore`, left out for the default all, `?labels=` for none).
 
 ## Feature Info (M6)
@@ -464,12 +464,18 @@ carries only the restaurant targets (`buildRestaurantTargets`).
   the house outline (roof ring and corner edges, like lift stations), or as the circle on the ground without a house;
   the circle stays a hit zone either way.
 
+- Lift station pins: while the label category `lift-stations` is shown, every lift gets a pin (cable car, lift colour)
+  at the bottom and the top end of its longest pick line (the cables' middle at the stations of aerial lifts),
+  always shown up to `labels.pinMaxDistance` (`withLiftStationPins`; pin ids `<lift>:bottom|top`, `targetId` the
+  lift). Pins are hit before the lines of their kind (`pickPins`, within the tolerance plus `PIN_RADIUS_PX`); hovered
+  there, the lift's flag stands on that pin and raises it, hovered on the track the flag brings its own pin. Moving
+  between pin and track shows the flag anew.
 - Restaurant pins (discoverability without hovering): while the label category `restaurants` is shown, every
   restaurant gets a pin (`Label` of kind `pin`, same id as its target): a round badge of 1.5 rem in the hut colour
   with a white Font Awesome icon by kind (utensils; house for mountain huts, mug for cafés, beer mug for bars, pubs
   and beer gardens, burger for fast food), centred on the roof centre or the location, no text. Scaled with the
   distance like the flags, shown up to `labels.pinMaxDistance` (3 km; Ski Arlberg has several hundred restaurants).
-  The pin is hit too (its point plus `pickExtraPx` = the pin radius, 12 px) and stays shown while its restaurant
+  The pin is hit too (`pickPins`, within the tolerance plus the pin radius, 12 px) and stays shown while its restaurant
   shows the hover or selection flag: it then rides up with the top of the hoisted pole (0.25 s, same easing), centred on the title line, drawn in front of the
   flag (`pin-raised`, CSS `translate` transition), and back down when the flag goes.
 

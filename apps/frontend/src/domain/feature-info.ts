@@ -2,7 +2,7 @@ import type { LiftStationOutline } from './building-blocks';
 import { cableProfile } from './cable-profile';
 import { type Point2, cableLines, clipToBounds, densify, project, pylonLines, sampleSpacing } from './feature-layers';
 import type { Vec3 } from './geo';
-import type { PinIcon } from './labels';
+import type { Label, PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
 import type { HexColor, LiftStyle, PisteStyle, RunColors } from './rendering-style';
 import { longestDescent } from './run-descent';
@@ -74,8 +74,8 @@ export interface FeatureTarget {
     pickHalfWidthM: number;
     /** Solids the pointer hits anywhere inside (e.g. a restaurant's house); the flag stands on `anchor`. */
     pickAreas?: PickArea[];
-    /** Added to the pixel tolerance of the picking, e.g. the radius of a restaurant's pin. */
-    pickExtraPx?: number;
+    /** Pins of the target (a restaurant's, a lift's stations): hit within their radius, before its lines. */
+    pickPins?: Vec3[];
     /** Fixed foot of the flag, wherever the target is hit (e.g. a restaurant's roof); else the picked point. */
     flagAnchor?: Vec3;
 }
@@ -154,6 +154,40 @@ export function buildLiftTargets(features: readonly SkiFeature[], model: Terrain
             },
         ];
     });
+}
+
+/**
+ * Pins on the bottom and top station of every lift (always shown, unlike the pin on the flag of a hovered lift): at
+ * the ends of its longest pick line (the cables' middle at the stations of aerial lifts). The pins carry the lift's id
+ * as `targetId` and are hit as part of the lift (`pickPins`).
+ */
+export function withLiftStationPins(targets: readonly FeatureTarget[], color: HexColor): { targets: FeatureTarget[]; pins: Label[] } {
+    const pins: Label[] = [];
+    const withPins = targets.map((target) => {
+        if (target.info.kind !== 'lift') return target;
+        const line = [...target.pickLines].sort((a, b) => horizontalLength(b) - horizontalLength(a))[0];
+        const first = line?.[0];
+        const last = line?.at(-1);
+        if (!first || !last) return target;
+        const [bottom, top] = first.y <= last.y ? [first, last] : [last, first];
+        for (const [end, position] of [
+            ['bottom', bottom],
+            ['top', top],
+        ] as const) {
+            pins.push({
+                id: `${target.id}:${end}`,
+                targetId: target.id,
+                kind: 'pin',
+                icon: 'lift',
+                color,
+                position,
+                title: target.info.title,
+                priority: 0,
+            });
+        }
+        return { ...target, pickPins: [bottom, top] };
+    });
+    return { targets: withPins, pins };
 }
 
 /** Targets of the runs: the pieces of one run together (`groupRuns`), by their centre lines only. */

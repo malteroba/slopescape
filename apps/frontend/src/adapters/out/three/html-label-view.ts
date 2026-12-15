@@ -33,6 +33,14 @@ const PIN_ICONS: Readonly<Record<PinIcon, IconDefinition>> = {
 /** How long a flag or pin takes to fade out (or a hover flag to be lowered) before it is removed; `.label-leaving` in `style.css`. */
 export const LABEL_FADE_MS = 250;
 
+/** A pin standing where a hover or selection flag of its target stands: the flag raises it instead of its own pin. */
+function carries(pin: Label, flag: Label): boolean {
+    if (pin.kind !== 'pin' || (pin.targetId ?? pin.id) !== flag.id) return false;
+    const a = pin.position;
+    const b = flag.position;
+    return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 0.5;
+}
+
 interface Entry {
     label: Label;
     element: HTMLElement;
@@ -94,7 +102,7 @@ export class HtmlLabelView {
             }
             element.appendChild(panel);
             // a restaurant with its own pin raises that one instead (raisePins)
-            const ownPin = label.kind === 'feature' && this.entries.some((e) => e.label.kind === 'pin' && e.label.id === label.id);
+            const ownPin = label.kind === 'feature' && this.entries.some((e) => carries(e.label, label));
             if (label.icon !== undefined && !ownPin) {
                 // a pin on the pole beside the title, like the raised pin of a restaurant; a hover or selection flag
                 // brings it up as it is hoisted
@@ -118,14 +126,14 @@ export class HtmlLabelView {
     }
 
     /**
-     * A pin whose restaurant shows its hover or selection flag (same id) glides to the top of the flag's pole (CSS
+     * A pin under the hover or selection flag of its target (a restaurant's, a lift station's: `carries`) rides to the top of the flag's pole (CSS
      * transition of `translate`, apart from the `transform` set every frame) and back down when the flag goes.
      */
     private raisePins(): void {
-        const flags = new Map(this.entries.filter((e) => e.label.kind === 'feature').map((e) => [e.label.id, e.element]));
+        const flags = this.entries.filter((e) => e.label.kind === 'feature');
         for (const { label, element } of this.entries) {
             if (label.kind !== 'pin') continue;
-            const flag = flags.get(label.id);
+            const flag = flags.find((f) => carries(label, f.label))?.element;
             element.classList.toggle('pin-raised', flag !== undefined);
             if (flag) {
                 element.style.setProperty('--raise', flag.style.getPropertyValue('--pole-height'));

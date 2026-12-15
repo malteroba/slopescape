@@ -136,6 +136,7 @@ const painter = new SurfacePainter(
 const runLayer = new RunLayer(style, () => state.runCategories);
 const labelLayer = new LabelLayer(style, () => state.labelCategories);
 const restaurantLayer = new RestaurantLayer(style, () => state.labelCategories);
+const liftLayer = new LiftLayer(style, () => state.labelCategories);
 const geometry = geometryBuilder();
 const loader = new RegionLoader(
     {
@@ -163,7 +164,7 @@ const loader = new RegionLoader(
         // add further map layers here; they are built in this order, one at a time: the quick lifts first, the slow
         // runs last, so the other layers need not wait for them
         layers: [
-            new LiftLayer(style),
+            liftLayer,
             labelLayer,
             new WaterLayer(style),
             new RoadLayer(style),
@@ -194,7 +195,7 @@ layerPanel.addSection(
 layerPanel.addSection(
     new DomLabelCategoryToggles(
         document,
-        new SetLabelCategoriesUseCase(state, labelCategories, loader, [labelLayer.id, restaurantLayer.id]),
+        new SetLabelCategoriesUseCase(state, labelCategories, loader, [labelLayer.id, restaurantLayer.id, liftLayer.id]),
         state.labelCategories
     ).element
 );

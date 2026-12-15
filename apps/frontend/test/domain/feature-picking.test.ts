@@ -102,4 +102,15 @@ describe('pickTarget (FR-FEAT-008)', () => {
         // behind the terrain under the pointer
         expect(pickTarget([house], toScreen, { x: 210, y: 290, groundDepth: 500 }, 8)).toBeUndefined();
     });
+
+    it('picks a pin before the lines of its kind, and reports it', () => {
+        const pinPoint = { x: 40, y: 0, z: 70 };
+        const lift = { ...target('lift', 'lift', horizontal(50)), pickPins: [pinPoint] };
+        const other = target('other', 'lift', horizontal(64));
+
+        const pick = pickTarget([other, lift], toScreen, { x: 40, y: 64 }, 8);
+
+        expect(pick).toEqual({ target: lift, point: pinPoint, onPin: true });
+        expect(pickTarget([lift], toScreen, { x: 40, y: 91 }, 8)).toBeUndefined();
+    });
 });

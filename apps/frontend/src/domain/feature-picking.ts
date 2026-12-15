@@ -21,7 +21,12 @@ export interface Pick {
     target: FeatureTarget;
     /** Where the pointer meets the target, in the local frame (foot of the flag). */
     point: Vec3;
+    /** Hit on one of its pins (`point` is then the pin). */
+    onPin?: boolean;
 }
+
+/** Radius of a pin on the screen at full size, in CSS pixels (`.pin` in `style.css`). */
+export const PIN_RADIUS_PX = 12;
 
 /** A line point may lie this much farther than the terrain under the pointer and still count as visible. */
 const DEPTH_TOLERANCE_FACTOR = 1.03;
@@ -44,6 +49,13 @@ export function pickTarget(
         let best: (Pick & { distance: number }) | undefined;
         for (const target of targets) {
             if (target.info.kind !== kind) continue;
+            // a pin before anything else of its kind: the nearest pin under the pointer
+            for (const pin of target.pickPins ?? []) {
+                const screen = toScreen(pin);
+                if (!screen || screen.depth > maxDepth) continue;
+                const distance = Math.hypot(ray.x - screen.x, ray.y - screen.y) - (tolerancePx + PIN_RADIUS_PX);
+                if (distance <= 0 && (!best || distance < best.distance)) best = { target, point: pin, distance, onPin: true };
+            }
             for (const area of target.pickAreas ?? []) {
                 const anchor = toScreen(area.anchor);
                 if (anchor && anchor.depth <= maxDepth && (!best || best.distance > 0) && insideArea(ray, area, toScreen)) {
@@ -62,11 +74,7 @@ export function pickTarget(
                         const depth = previous.depth + t * (current.depth - previous.depth);
                         // a band around the line: e.g. the space between the cables of an aerial lift
                         const halfWidthPx = target.pickHalfWidthM * (previous.pxPerM + t * (current.pxPerM - previous.pxPerM));
-                        if (
-                            distance <= tolerancePx + (target.pickExtraPx ?? 0) + halfWidthPx &&
-                            depth <= maxDepth &&
-                            (!best || distance < best.distance)
-                        ) {
+                        if (distance <= tolerancePx + halfWidthPx && depth <= maxDepth && (!best || distance < best.distance)) {
                             const a = line[i - 1]!;
                             const b = line[i]!;
                             const point = target.flagAnchor ?? {
@@ -81,7 +89,7 @@ export function pickTarget(
                 }
             }
         }
-        if (best) return { target: best.target, point: best.point };
+        if (best) return { target: best.target, point: best.point, ...(best.onPin && { onPin: true }) };
     }
     return undefined;
 }

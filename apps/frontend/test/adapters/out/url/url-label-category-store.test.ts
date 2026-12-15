@@ -18,7 +18,7 @@ describe('UrlLabelCategoryStore', () => {
         store.save(['peaks']);
         expect(window.location.href).toBe('https://example.test/?skiArea=a&labels=peaks');
 
-        store.save(['places', 'restaurants', 'peaks']);
+        store.save(['places', 'restaurants', 'lift-stations', 'peaks']);
         expect(window.location.href).toBe('https://example.test/?skiArea=a');
     });
 });
