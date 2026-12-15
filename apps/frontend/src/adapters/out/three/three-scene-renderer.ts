@@ -443,7 +443,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const pick = this.hoverPointer && this.pick(this.hoverPointer.x, this.hoverPointer.y, PICK_TOLERANCE_MOUSE_PX);
         // the selected feature already shows its flag and highlight
         const shown = pick && pick.target !== this.selection?.pick.target ? pick : undefined;
-        if (shown && this.hover?.pick.target === shown.target) {
+        // onto or off a pin of the same target (unless the flag stands there anyway), the flag is shown anew: it raises
+        // that pin or brings its own
+        const previous = this.hover?.pick;
+        const samePlace =
+            previous !== undefined &&
+            shown !== undefined &&
+            (previous.onPin || shown.onPin ? samePoint(previous.point, shown.point) : true);
+        if (shown && this.hover && previous?.target === shown.target && samePlace) {
             // the flag follows the pointer along the line
             this.hover.pick = shown;
             this.labelView.move('feature-hover', shown.target.id, shown.point);
@@ -458,31 +465,36 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private select(clientX: number, clientY: number, touch: boolean): void {
         const pick = this.pick(clientX, clientY, touch ? PICK_TOLERANCE_TOUCH_PX : PICK_TOLERANCE_MOUSE_PX);
         if (!pick && !this.selection) return;
-        this.setSelection(pick);
-        if (pick) this.setHover(undefined);
+        // the hovered flag becomes the selection flag in place, without being lowered and hoisted again
+        const handOver = pick !== undefined && pick.target === this.hover?.pick.target;
+        this.setSelection(pick, handOver);
+        if (pick) this.setHover(undefined, handOver);
         this.selectListeners.forEach((listener) => listener(pick?.target.info));
     }
 
-    private setHover(pick: Pick | undefined): void {
+    private setHover(pick: Pick | undefined, instant = false): void {
         if (this.hover) this.removeHighlight(this.hover.highlight);
         this.hover = pick && { pick, highlight: this.addHighlight(pick.target, 0.75) };
-        this.labelView.show('feature-hover', pick ? [this.featureLabel(pick)] : []);
+        this.labelView.show('feature-hover', pick ? [this.featureLabel(pick)] : [], { instant });
         this.render();
     }
 
-    private setSelection(pick: Pick | undefined): void {
+    private setSelection(pick: Pick | undefined, instant = false): void {
         if (this.selection) this.removeHighlight(this.selection.highlight);
         this.selection = pick && { pick, highlight: this.addHighlight(pick.target, 1) };
-        this.labelView.show('feature-selection', pick ? [this.featureLabel(pick)] : []);
+        this.labelView.show('feature-selection', pick ? [this.featureLabel(pick)] : [], { instant });
         this.render();
     }
 
-    private featureLabel({ target, point }: Pick): Label {
+    private featureLabel({ target, point, title }: Pick): Label {
         return {
             id: target.id,
             kind: 'feature',
+            icon: target.info.icon,
+            ...(target.info.colors[0] !== undefined && { color: target.info.colors[0] }),
             position: point,
-            title: target.info.title,
+            // a lift hovered on its station pin names the station
+            title: title ?? target.info.title,
             // e.g. an unnamed restaurant: its category is the title
             ...(target.info.subtitle !== '' && { subtitle: target.info.subtitle }),
             priority: Infinity,
@@ -572,7 +584,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
                     groundDepth: Math.hypot(ground.x - camera.x, ground.y - camera.y, ground.z - camera.z),
                 }),
             },
-            tolerancePx
+            tolerancePx,
+            (targetId, position) => this.labelView.pinShiftPx(targetId, position)
         );
     }
 
@@ -909,3 +922,5 @@ function toLinear(srgb: Float32Array, color: Color): Float32Array {
     }
     return linear;
 }
+
+const samePoint = (a: Vec3, b: Vec3): boolean => a.x === b.x && a.y === b.y && a.z === b.z;

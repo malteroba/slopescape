@@ -150,7 +150,8 @@
     "minPoleHeight": 4,
     "fullSizeDistance": 2500,
     "minScale": 0.45,
-    "maxDistance": 25000
+    "maxDistance": 25000,
+    "pinMaxDistance": 3000
   },
   "runs": {
     "areaOpacity": 0.2,

@@ -192,7 +192,8 @@ maintainer.
     longer content).
   - Done (2026-12-15), step 2 restaurants (FR-FEAT-008): huts, restaurants, cafés and bars from the `pois` layer
     (now with `cuisines`), hovered in a circle of 15 m around the location and on their house; flag with name and
-    category (mountain hut, cuisine, else kind, else `Restaurant`); details panel with category and elevation.
+    category (mountain hut, cuisine, else kind, else `Restaurant`); details panel with category and elevation;
+    icon pins (by kind, up to 3 km, switchable under Labels) so restaurants are found without hovering.
   - Next: other points of interest (hover via their 3D building or an invisible marker); a
     side sheet on desktop once there is longer content; see Q10.
 - Layer toggles: each map layer individually switchable.

@@ -47,7 +47,7 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 
 ## Q10 Feature info, step 2 [M6]
 - Restaurants done (2026-12-15): a circle of 15 m around the location plus their house. Open: other points of
-  interest (ski services, transport, safety); a visible marker for restaurants without a house; more facts
+  interest (ski services, transport, safety); more facts
   (opening hours, website; OSM has them for about a third)?
 - Side sheet on desktop: only once content gets long (lists of runs and lifts, huts); until then floating cards.
 - Bottom sheet: keep the selected lift or run visible above the open sheet (move the camera)?

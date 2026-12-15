@@ -3,7 +3,15 @@ import type { FeatureDetailsView } from '@/application/ports/feature-details-vie
 import { SelectFeatureUseCase } from '@/application/usecases/select-feature-use-case';
 import type { FeatureInfo } from '@/domain/feature-info';
 
-const info: FeatureInfo = { kind: 'lift', title: 'Uga', subtitle: 'Chair lift', category: 'Chair lift', colors: [0x222222], facts: [] };
+const info: FeatureInfo = {
+    kind: 'lift',
+    icon: 'lift',
+    title: 'Uga',
+    subtitle: 'Chair lift',
+    category: 'Chair lift',
+    colors: [0x222222],
+    facts: [],
+};
 
 function setup(): { calls: string[]; useCase: SelectFeatureUseCase } {
     const calls: string[] = [];

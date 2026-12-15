@@ -379,7 +379,7 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; soli
 - The renderer knows only four primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
   flat shading; no vertex normals, the shader takes each triangle's normal) and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets only),
+- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). The worker builds one layer at a time
   in this order: lifts take milliseconds and show right after the terrain; lakes, rivers and main roads have a
@@ -421,17 +421,26 @@ overlay over the canvas: a half-transparent white pole upright on the screen, st
 backdrop, name and small elevation, the same for peaks and places) hangs at its top right. Up to `fullSizeDistance` from the camera a flag has its
 full size, farther ones shrink with the distance down to `minScale`. Flags behind the camera, out of view or farther
 than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
-the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem).
+the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem). Peak and place flags carry a pin on their pole, centred on the title line (`Label.icon`: mountain for peaks, house
+for villages, city for towns and cities; slate and blue). Hover and selection flags are hoisted instead: the pole grows up from the foot (`clip-path`, 0.25 s) carrying the
+feature's pin at its top (`FeatureInfo.icon`: Temaki icons (CC0, `temaki-icons.ts`) for chair and combined lifts (chair), drag lifts, rope tows and magic carpets (pole), T-bars, J-bars and platters, Font Awesome's cable car for other lifts, skier for runs, in the lift colour or the colour of
+the run's highest piece; a restaurant raises its own pin instead), then the panel
+unrolls to the right (0.15 s); they are lowered when they go, and a hovered flag becomes the selection flag in place
+(`instant`). Other flags and pins fade in when shown
+and out (0.2 s, `LABEL_FADE_MS`) before they are removed, e.g. the hover flag moving to another feature; nothing
+fades while a flag passes `maxDistance` or leaves the view. `prefers-reduced-motion` turns the fades off.
 
-Peaks and places are switched separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds only the labels
-layer) and kept as `?labels=<category,…>` (`UrlLabelCategoryStore`, left out for the default both, `?labels=` for
-none).
+Peaks, places, restaurant pins and lift station pins (see Feature Info) are switched separately in the layer panel
+(`SetLabelCategoriesUseCase` rebuilds the labels, restaurants and lift-targets layers) and kept as `?labels=<category,…>`
+(`UrlLabelCategoryStore`, left out for the default all, `?labels=` for none).
 
 ## Feature Info (M6)
 
 Lifts, runs and restaurants can be hovered and selected (FR-FEAT-008,
-[ADR-0028](adr/0028-feature-picking-in-screen-space.md)). The lift and run layers carry `FeatureTarget`s, built in
-the worker with the geometry (`buildLiftTargets`, `buildRunTargets`); the buildings layer carries the lift station
+[ADR-0028](adr/0028-feature-picking-in-screen-space.md)). The run layer carries its `FeatureTarget`s, built in
+the worker with the geometry (`buildRunTargets`); the lift targets come from the `LiftTargetLayer`, which draws
+nothing and loads the lifts and the buildings (`buildLiftTargets`, `buildLiftStationPins`), so the lifts themselves
+show without waiting for the buildings; the buildings layer carries the lift station
 outlines (`buildLiftStationOutlines`). The `RestaurantLayer` draws nothing; it loads the POIs and the buildings and
 carries only the restaurant targets (`buildRestaurantTargets`).
 
@@ -457,6 +466,29 @@ carries only the restaurant targets (`buildRestaurantTargets`).
   the house outline (roof ring and corner edges, like lift stations), or as the circle on the ground without a house;
   the circle stays a hit zone either way.
 
+- Lift stations (like restaurants and their houses): the station buildings (category `lift-station`, mapped or
+  made from station nodes) of aerial lifts; surface lifts lie flat on the ground and get none. A building belongs to
+  the lift end (bottom or top of its longest pick line) nearest to its footprint, within 40 m; each end takes its
+  nearest building (`buildLiftStationPins`). The building is hit as part of the lift (`pickAreas`), and while the
+  label category `lift-stations` is shown it carries a pin on its roof centre (cable car, lift colour, ids
+  `<lift>:bottom|top`, `targetId` the lift, always shown up to `labels.pinMaxDistance`; `pickPins`). Hovered on the
+  building or pin, the lift's flag stands on the pin, raises it and is titled `<lift> – Bottom station` /
+  `– Top station`; hovered on the track, the flag follows the pointer and brings its own pin. Moving between station
+  and track shows the flag anew. Pins are hit before areas and lines of their kind (within the tolerance plus
+  `PIN_RADIUS_PX`).
+- Restaurant pins (discoverability without hovering): while the label category `restaurants` is shown, every
+  restaurant gets a pin (`Label` of kind `pin`, same id as its target): a round badge of 1.5 rem in the hut colour
+  with a white Font Awesome icon by kind (utensils; house for mountain huts, mug for cafés, beer mug for bars, pubs
+  and beer gardens, burger for fast food), centred on the roof centre or the location, no text. Scaled with the
+  distance like the flags, shown up to `labels.pinMaxDistance` (3 km; Ski Arlberg has several hundred restaurants).
+  The pin is hit too (`pickPins`, within the tolerance plus the pin radius, 12 px) and stays shown while its restaurant
+  shows the hover or selection flag: it then rides up with the top of the hoisted pole (0.25 s, same easing), centred on the title line, drawn in front of the
+  flag (`pin-raised`, CSS `translate` transition), and back down when the flag goes.
+  Pins at the same point (within 2 m, e.g. a restaurant in a lift station, or two lifts sharing a station) are fanned
+  out side by side on the screen, 1.75 rem apart at full size (scaled like the pins), centred on the point and ordered
+  by id; picking hits each where it is drawn (`HtmlLabelView.pinShiftPx`), pins of any kind before areas and lines (so a
+  lift station's pin is hit although it lies in a restaurant's house), and a flag raising one stands under it.
+
 **Picking** (`pickTarget`): in screen space against the pick lines of all targets, once per animation frame while
 the mouse moves without a button pressed. Tolerance 8 px for the mouse, 20 px for a finger, plus the band of the
 target converted to pixels at its distance. Restaurants win over lifts, lifts over runs. A line point more than 3 % + 30 m behind the
@@ -480,14 +512,14 @@ for restaurants and fast food the first `cuisine` value with a name (e.g. `Itali
 `Café`, `Bar`, `Pub`, `Beer garden`). Names such as "…alm" or "…hütte" are not interpreted.
 
 **Details panel** (`DomFeatureDetailsView`): title, kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
-colour dots – one per colour, at most 3, ordered by height (the colour of the highest piece first), several
-overlapping diagonally – then the facts, each with an icon (`fact-icons.ts`) and label:
+round colour badges like the map's pins – one per colour, at most 3, ordered by height (the colour of the highest piece
+first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several overlapping diagonally – then the facts, each with an icon (`fact-icons.ts`) and label:
 
 | Lift | Run |
 |------|-----|
 | Number (when there is also a name), Ride time, Length (along the slope), Vertical rise, Stations (bottom → top), Capacity, Seats per chair / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
 
-A restaurant's panel shows its category and the elevation of the terrain at its location (dot in the hut colour).
+A restaurant's panel shows its category and the elevation of the terrain at its location (badge in the hut colour with its pin icon).
 
 Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are
@@ -661,7 +693,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `unclassified`, `service`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
-`maxDistance` m) and `buildings` (`levelHeight` m, `liftStation.length` /
+`maxDistance` m, `pinMaxDistance` m) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock

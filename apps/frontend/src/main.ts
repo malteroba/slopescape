@@ -38,6 +38,7 @@ import { BuildingLayer } from '@/application/layers/building-layer';
 import { ForestLayer } from '@/application/layers/forest-layer';
 import { LabelLayer } from '@/application/layers/label-layer';
 import { LiftLayer } from '@/application/layers/lift-layer';
+import { LiftTargetLayer } from '@/application/layers/lift-target-layer';
 import { RestaurantLayer } from '@/application/layers/restaurant-layer';
 import { RoadLayer } from '@/application/layers/road-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
@@ -135,6 +136,8 @@ const painter = new SurfacePainter(
 
 const runLayer = new RunLayer(style, () => state.runCategories);
 const labelLayer = new LabelLayer(style, () => state.labelCategories);
+const restaurantLayer = new RestaurantLayer(style, () => state.labelCategories);
+const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories);
 const geometry = geometryBuilder();
 const loader = new RegionLoader(
     {
@@ -167,7 +170,8 @@ const loader = new RegionLoader(
             new WaterLayer(style),
             new RoadLayer(style),
             new BuildingLayer(style),
-            new RestaurantLayer(style),
+            restaurantLayer,
+            liftTargetLayer,
             new ForestLayer(style),
             new RockLayer(style),
             new TreeLayer(style),
@@ -193,7 +197,7 @@ layerPanel.addSection(
 layerPanel.addSection(
     new DomLabelCategoryToggles(
         document,
-        new SetLabelCategoriesUseCase(state, labelCategories, loader, labelLayer.id),
+        new SetLabelCategoriesUseCase(state, labelCategories, loader, [labelLayer.id, restaurantLayer.id, liftTargetLayer.id]),
         state.labelCategories
     ).element
 );

@@ -2,10 +2,10 @@ import type { AvalancheBarrier } from './avalanche-barrier';
 import { buildAvalancheBarrierWalls } from './avalanche-barrier-walls';
 import { buildBoulders } from './boulders';
 import type { Building } from './building';
-import { buildBuildingBlocks, buildLiftStationOutlines } from './building-blocks';
+import { buildBuildingBlocks, buildBuildingOutlines, buildLiftStationOutlines } from './building-blocks';
 import type { Cliff } from './cliff';
 import { buildCliffFaces } from './cliff-faces';
-import { buildLiftTargets, buildRunTargets } from './feature-info';
+import { buildLiftStationPins, buildLiftTargets, buildRunTargets } from './feature-info';
 import { buildLifts } from './feature-layers';
 import type { ForestClearings } from './forest-aisles';
 import { buildForest } from './forest-canopy';
@@ -16,7 +16,7 @@ import { type LayerGeometry, layerGeometry } from './layer-geometry';
 import { buildPistes } from './piste-surfaces';
 import type { Poi } from './poi';
 import type { RenderingStyle } from './rendering-style';
-import { buildRestaurantTargets } from './restaurants';
+import { buildRestaurants } from './restaurants';
 import type { Road } from './road';
 import { buildRoads } from './road-surfaces';
 import { buildTrees } from './single-trees';
@@ -32,6 +32,15 @@ import { buildStreamLines, buildWater } from './water-surfaces';
  */
 export type LayerBuild =
     | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts'> }
+    | {
+          kind: 'lift-targets';
+          features: readonly SkiFeature[];
+          /** Their station buildings are found among these. */
+          buildings: readonly Building[];
+          /** Whether to show a pin on the station buildings. */
+          stationPins: boolean;
+          style: Pick<RenderingStyle, 'lifts' | 'buildings'>;
+      }
     | { kind: 'runs'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'runs'> }
     | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> }
     | {
@@ -56,6 +65,8 @@ export type LayerBuild =
           pois: readonly Poi[];
           /** Their houses are found among these. */
           buildings: readonly Building[];
+          /** Whether to show a pin on every restaurant. */
+          pins: boolean;
           style: Pick<RenderingStyle, 'buildings' | 'lifts'>;
       }
     | {
@@ -69,11 +80,19 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
     switch (build.kind) {
         case 'lifts': {
             const lifts = buildLifts(build.features, model, build.style.lifts);
-            return layerGeometry({
-                lines: [lifts.lines],
-                solids: [lifts.pylons],
-                targets: buildLiftTargets(build.features, model, build.style.lifts),
-            });
+            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons] });
+        }
+        case 'lift-targets': {
+            const { lifts, buildings } = build.style;
+            const stationBuildings = build.buildings.filter((building) => building.category === 'lift-station');
+            const outlines = buildBuildingOutlines(stationBuildings, model, buildings, lifts.cableHeight);
+            const { targets, pins } = buildLiftStationPins(
+                buildLiftTargets(build.features, model, lifts),
+                outlines,
+                lifts.color,
+                build.stationPins
+            );
+            return layerGeometry({ targets, labels: pins });
         }
         case 'water': {
             const { lakeColor, riverColor, riverWidth, offset } = build.style.water;
@@ -82,10 +101,13 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         }
         case 'labels':
             return layerGeometry({ labels: buildLabels(build.landmarks, model, build.style.labels) });
-        case 'restaurants':
-            return layerGeometry({
-                targets: buildRestaurantTargets(build.pois, build.buildings, model, build.style.buildings, build.style.lifts.cableHeight),
+        case 'restaurants': {
+            const { buildings, lifts } = build.style;
+            const { targets, pins } = buildRestaurants(build.pois, build.buildings, model, buildings, lifts.cableHeight, {
+                pins: build.pins,
             });
+            return layerGeometry({ targets, labels: pins });
+        }
         case 'roads':
             return layerGeometry({ surfaces: [buildRoads(build.roads, model, build.style.roads)] });
         case 'streams':
