@@ -85,6 +85,14 @@ The BEV prescribes no wording; we show „ALS-DTM © BEV – Bundesamt für Eich
 **Further candidates** (same port, later): swissALTI3D (Switzerland), DGM1 Bavaria, RGE ALTI (France),
 Tinitaly / regional DTMs (Italy, South Tyrol).
 
+### Finished terrain grids (all elevation sources)
+
+`GetTerrainUseCase` caches each finished grid (after reading, reprojecting and resampling) under
+`terrain/<source id>/<bbox>_<width>x<height>.f32` for `TERRAIN_CACHE_DAYS` (default 30, ADR-0018): one byte
+no-data fill, three bytes padding, then the Float32 samples. The cached grid of the first source in the priority
+order wins; a finer source is only cached when it covered the region. A new BEV mosaic (`BEV_ALS_DTM_URL`) is
+picked up once the cached grids expire, or after deleting `terrain/`.
+
 ## 2. OpenStreetMap via Overpass API (huts, forests, peaks) — M4
 
 Lifts and pistes come from the OpenSkiData import (§4, [ADR-0008](adr/0008-openskidata-import.md)).
@@ -211,7 +219,11 @@ follows.
 
   Not loaded: accommodation (`tourism=hotel`, … ; Ski Arlberg ~700) and information
   (`tourism=information` includes every guidepost; Ski Arlberg ~780). Huts and restaurants with an
-  outline also appear in `buildings`; the frontend has to drop a POI inside a matching building.
+  outline also appear in `buildings`; the frontend hovers the POI on that building (FR-FEAT-008).
+  An element tagged as restaurant and `tourism=alpine_hut` is a hut (`kind=alpine_hut`). Gastronomy keeps
+  `cuisine` as `cuisines` (split at `;`, lower case, main one first). In the four ski areas of the OSM
+  cache, 516 restaurants (huts, cafés, bars included): 210 of 211 mapped as a way are a building, 293 of 305
+  points lie in one; 193 tell nothing more than `Restaurant`, 116 have `cuisine=regional`.
 - `paths` (FR-FEAT-018): ways `highway=residential`, `unclassified`, `service`, `track`, `path`,
   `footway`, split at the bbox edges; tunnels and galleries (as for roads), `service=parking_aisle`
   and `driveway` are dropped.

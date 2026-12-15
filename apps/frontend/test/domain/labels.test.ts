@@ -94,6 +94,8 @@ describe('buildLabels (FR-FEAT-007)', () => {
 
         expect(labels.map((label) => label.id)).toEqual(['Bludenz', 'Lech', 'Valluga']);
         expect(labels[0]).toMatchObject({ kind: 'place', title: 'Bludenz' });
+        // a pin by kind on every flag
+        expect(labels.map((label) => label.icon)).toEqual(['town', 'village', 'peak']);
     });
 
     it('gives places the terrain elevation at their node as subtitle', () => {

@@ -54,7 +54,7 @@ const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAge
 
 const app = await buildServer(
     {
-        getTerrain: new GetTerrainUseCase(elevation, limits),
+        getTerrain: new GetTerrainUseCase(elevation, limits, { cache, cacheTtlMs: daysToMs(config.TERRAIN_CACHE_DAYS) }),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
         getAttributions: new GetAttributionsUseCase([...elevation, ortho, sentinel, topo, osm, skiData.source, overpass]),
         getTexture: new GetTextureUseCase(

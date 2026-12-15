@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Building } from '@/domain/building';
+import type { GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
@@ -42,7 +44,27 @@ describe('buildLayerGeometry', () => {
     });
 
     it('adds the hover targets to the lift and run layers and the station outlines to the buildings (FR-FEAT-008)', () => {
-        const lifts = buildLayerGeometry({ kind: 'lifts', features: [{ kind: 'lift', liftType: 'gondola', lines: [line] }], style }, model);
+        const gondola = { kind: 'lift' as const, liftType: 'gondola', lines: [line] };
+        const lifts = buildLayerGeometry({ kind: 'lifts', features: [gondola], style }, model);
+        // a station building at each end, and a drag lift (flat on the ground) starting at the same building
+        const station = (position: GeoPoint, id: string): Building => ({
+            id,
+            category: 'lift-station',
+            shape: { type: 'point', position },
+        });
+        const liftTargets = buildLayerGeometry(
+            {
+                kind: 'lift-targets',
+                features: [
+                    gondola,
+                    { kind: 'lift', liftType: 't-bar', lines: [[line[0]!, { lon: line[0]!.lon, lat: line[0]!.lat + 0.002 }]] },
+                ],
+                buildings: [station(line[0]!, 'node/1'), station(line.at(-1)!, 'node/2')],
+                stationPins: true,
+                style,
+            },
+            model
+        );
         const runs = buildLayerGeometry(
             { kind: 'runs', features: [{ kind: 'run', uses: ['downhill'], isArea: false, lines: [line] }], style },
             model
@@ -56,7 +78,20 @@ describe('buildLayerGeometry', () => {
             model
         );
 
-        expect(lifts.targets.map((target) => target.info.kind)).toEqual(['lift']);
+        expect(lifts.targets).toEqual([]);
+        expect(liftTargets.targets.map((target) => target.info.kind)).toEqual(['lift', 'lift']);
+        // pins on the station buildings of the gondola only, named by station, hit as part of it with the buildings
+        const [gondolaTarget, tBar] = liftTargets.targets;
+        expect(liftTargets.labels.map((label) => [label.kind, label.icon, label.targetId])).toEqual([
+            ['pin', 'lift', gondolaTarget!.id],
+            ['pin', 'lift', gondolaTarget!.id],
+        ]);
+        expect(liftTargets.labels.map((label) => label.title.split(' – ')[1])).toEqual(['Bottom station', 'Top station']);
+        expect(gondolaTarget!.pickPins!.map((pin) => pin.position)).toEqual(liftTargets.labels.map((label) => label.position));
+        expect(gondolaTarget!.pickAreas).toHaveLength(2);
+        expect(gondolaTarget!.pickAreas![0]!.anchor).toEqual(liftTargets.labels[0]!.position);
+        expect(tBar!.pickPins).toBeUndefined();
+        expect(tBar!.pickAreas).toBeUndefined();
         expect(runs.targets.map((target) => target.info.kind)).toEqual(['run']);
         expect(buildings.liftStations).toHaveLength(1);
     });

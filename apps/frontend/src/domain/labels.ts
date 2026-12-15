@@ -1,13 +1,40 @@
 import type { Vec3 } from './geo';
 import { type Landmarks, PLACE_KINDS, type Peak, type PlaceKind } from './landmark';
 import { LocalProjection } from './local-projection';
-import type { LabelStyle } from './rendering-style';
+import type { HexColor, LabelStyle } from './rendering-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
-/** A flag standing on the terrain at `position`, with a panel showing `title` and `subtitle`. */
+/** Symbol of a pin; the label view draws it. */
+export type PinIcon =
+    | 'restaurant'
+    | 'hut'
+    | 'cafe'
+    | 'bar'
+    | 'fast-food'
+    | 'peak'
+    | 'village'
+    | 'town'
+    | 'lift'
+    | 'chair-lift'
+    | 'drag-lift'
+    | 't-bar-lift'
+    | 'j-bar-lift'
+    | 'platter-lift'
+    | 'run';
+
+/**
+ * A flag standing on the terrain at `position`, with a panel showing `title` and `subtitle`; or, of kind `pin`, a
+ * small round marker with an `icon` centred on `position` (restaurants, FR-FEAT-008), its title not shown. A flag
+ * with an `icon` carries it as a pin beside its title (peaks, places).
+ */
 export interface Label {
     id: string;
-    kind: 'peak' | 'place' | 'feature';
+    kind: 'peak' | 'place' | 'feature' | 'pin';
+    /** A pin's feature target, if its id differs (e.g. the two station pins of a lift). */
+    targetId?: string;
+    icon?: PinIcon;
+    /** Background of a pin. */
+    color?: HexColor;
     /** Foot of the flag on the terrain, in the local frame. */
     position: Vec3;
     title: string;
@@ -45,6 +72,7 @@ export function buildLabels(
         labels.push({
             id: place.id,
             kind: 'place',
+            icon: place.kind === 'village' ? 'village' : 'town',
             title: place.name,
             // OSM rarely maps the elevation of a place; the terrain's at its node (scene heights are exaggerated)
             subtitle: elevationText(y / model.verticalExaggeration),
@@ -71,6 +99,7 @@ export function buildLabels(
         labels.push({
             id: peak.id,
             kind: 'peak',
+            icon: 'peak',
             title: peak.name,
             ...(peak.elevationM !== undefined && { subtitle: elevationText(peak.elevationM) }),
             priority: elevation,

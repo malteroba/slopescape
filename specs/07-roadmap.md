@@ -190,7 +190,11 @@ maintainer.
   - Done (2026-12-14), bottom sheet on phones (FR-SEARCH-014, ADR-0030): one sheet for the ski-area card and the details
     panel, peek and open, dragged and flicked by touch; desktop keeps the floating cards (side sheet only with
     longer content).
-  - Next: step 2 huts and other points of interest (hover via their 3D building or an invisible marker); a
+  - Done (2026-12-15), step 2 restaurants (FR-FEAT-008): huts, restaurants, cafés and bars from the `pois` layer
+    (now with `cuisines`), hovered in a circle of 15 m around the location and on their house; flag with name and
+    category (mountain hut, cuisine, else kind, else `Restaurant`); details panel with category and elevation;
+    icon pins (by kind, up to 3 km, switchable under Labels) so restaurants are found without hovering.
+  - Next: other points of interest (hover via their 3D building or an invisible marker); a
     side sheet on desktop once there is longer content; see Q10.
 - Layer toggles: each map layer individually switchable.
   - Done (2026-12-13): run categories (FR-FEAT-013) as checkboxes in the layer panel, kept in `?runs=`,
@@ -226,6 +230,9 @@ sources ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)):
   Ski Arlberg falls back to GLO-30 because its bounding box reaches into Germany south of Oberstdorf (Biberkopf);
   a box inside it (St. Anton) loads from BEV. Cold times include the BEV read before the fallback. Warm requests
   hit the block cache; the remaining time is reprojection and resampling.
+Since 2026-12-15 finished grids are cached too (`terrain/`, `TERRAIN_CACHE_DAYS`): a repeated request skips
+reading, reprojection and resampling (GLO-30, tiles cached, 1024: Damüls-Mellau 0.32 s → 7 ms, Ski Arlberg
+0.53 s → 12 ms).
 
 Acceptance: Obertauern loads from BEV (header `source = bev-als-dtm`) with visibly sharper ridges and peaks; a
 region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small synthetic

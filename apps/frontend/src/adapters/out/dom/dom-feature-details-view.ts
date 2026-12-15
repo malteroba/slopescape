@@ -3,9 +3,10 @@ import type { FeatureDetailsView } from '@/application/ports/feature-details-vie
 import type { FeatureInfo } from '@/domain/feature-info';
 import { FACT_ICONS } from './fact-icons';
 import { createIcon } from './icons';
+import { PIN_ICONS } from './pin-icons';
 
 /**
- * The details of the selected lift or run as a card: below the search field on wide screens, in the bottom sheet on
+ * The details of the selected lift, run or restaurant as a card: below the search field on wide screens, in the bottom sheet on
  * phones (`DomBottomSheet`). The close button and Escape call `onClose`.
  */
 export class DomFeatureDetailsView implements FeatureDetailsView {
@@ -22,7 +23,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
     show(info: FeatureInfo): void {
         const doc = this.element.ownerDocument;
         const header = doc.createElement('header');
-        // one dot per colour, e.g. a run that turns from blue to red
+        // one round badge per colour, e.g. a run that turns from blue to red; the first (on top) carries the feature's pin icon
         const swatch = doc.createElement('span');
         swatch.className = info.colors.length > 1 ? 'feature-swatches several' : 'feature-swatches';
         swatch.style.setProperty('--n', String(info.colors.length));
@@ -31,6 +32,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             dot.className = `feature-swatch feature-swatch-${info.kind}`;
             dot.style.setProperty('--i', String(i));
             dot.style.background = `#${color.toString(16).padStart(6, '0')}`;
+            if (i === 0) dot.append(createIcon(doc, PIN_ICONS[info.icon]));
             swatch.appendChild(dot);
         });
         const heading = doc.createElement('div');

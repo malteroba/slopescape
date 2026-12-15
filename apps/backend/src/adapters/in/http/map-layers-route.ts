@@ -124,6 +124,7 @@ export function toPoiDto(poi: Poi): PoiDto {
         kind: poi.kind,
         position: rounded(poi.position),
         ...(poi.name !== undefined && { name: poi.name }),
+        ...(poi.cuisines !== undefined && { cuisines: poi.cuisines }),
     };
 }
 

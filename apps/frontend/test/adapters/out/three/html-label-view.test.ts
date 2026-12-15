@@ -1,10 +1,17 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PerspectiveCamera } from 'three';
-import { HtmlLabelView } from '@/adapters/out/three/html-label-view';
+import { HtmlLabelView, LABEL_FADE_MS } from '@/adapters/out/three/html-label-view';
 import type { Label } from '@/domain/labels';
 
-const style = { poleHeightFactor: 2.5, minPoleHeight: 4, fullSizeDistance: 2500, minScale: 0.45, maxDistance: 25_000 };
+const style = {
+    poleHeightFactor: 2.5,
+    minPoleHeight: 4,
+    fullSizeDistance: 2500,
+    minScale: 0.45,
+    maxDistance: 25_000,
+    pinMaxDistance: 3000,
+};
 
 /** Camera at the origin looking north (−z), 800 × 600 px. */
 function camera(): PerspectiveCamera {
@@ -82,13 +89,140 @@ describe('HtmlLabelView', () => {
         expect(flag.style.visibility).toBe('visible');
     });
 
-    it('replaces the flags of a layer when it is shown again', () => {
+    it('replaces the flags of a layer when it is shown again, fading the old ones out first', () => {
+        vi.useFakeTimers();
         const container = document.createElement('div');
         const view = new HtmlLabelView(container, style);
 
         view.show('labels', [label('A', -1000), label('B', -1000)]);
         view.show('labels', [label('C', -1000)]);
 
+        expect([...container.querySelectorAll('.flag:not(.label-leaving)')].map((flag) => flag.textContent)).toEqual(['C']);
+        expect(container.querySelectorAll('.flag.label-leaving')).toHaveLength(2);
+        vi.advanceTimersByTime(LABEL_FADE_MS);
         expect([...container.querySelectorAll('.flag')].map((flag) => flag.textContent)).toEqual(['C']);
+        vi.useRealTimers();
+    });
+
+    it('draws a pin as a round icon in its colour, only up to its own distance (FR-FEAT-008)', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        const pin = (id: string, z: number): Label => ({
+            id,
+            kind: 'pin',
+            icon: 'hut',
+            color: 0xa0522d,
+            position: { x: 0, y: 0, z },
+            title: id,
+            priority: 0,
+        });
+        view.show('restaurants', [pin('near', -1000), pin('far', -5000)]);
+        view.update(camera(), 800, 600);
+
+        const [near, far] = [...container.querySelectorAll<HTMLElement>('.pin')];
+        expect(near!.className).toBe('pin pin-hut');
+        expect(near!.querySelector('svg')).not.toBeNull();
+        expect(near!.textContent).toBe('');
+        expect(near!.style.background).toContain('#a0522d');
+        expect(near!.style.visibility).toBe('visible');
+        expect(far!.style.visibility).toBe('hidden');
+    });
+
+    it('raises the pin of a restaurant to the top of the pole while its flag shows (FR-FEAT-008)', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        const position = { x: 0, y: 0, z: -1000 };
+        view.show('restaurants', [{ id: 'r', kind: 'pin', icon: 'restaurant', position, title: 'Uga Alp', priority: 0 }]);
+        const pin = container.querySelector<HTMLElement>('.pin')!;
+
+        view.show('feature-hover', [{ id: 'r', kind: 'feature', position, title: 'Uga Alp', priority: Infinity }]);
+        const flag = container.querySelector<HTMLElement>('.flag')!;
+        expect(pin.classList.contains('pin-raised')).toBe(true);
+        expect(pin.style.getPropertyValue('--raise')).toBe(flag.style.getPropertyValue('--pole-height'));
+        expect(flag.classList.contains('flag-pinned')).toBe(true);
+
+        view.show('feature-hover', []);
+        expect(pin.classList.contains('pin-raised')).toBe(false);
+    });
+
+    it('replaces a hover flag at once when asked, without animation (hover handing over to the selection)', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        view.show('hover', [{ ...label('Lift', -1000), kind: 'feature' }]);
+
+        view.show('hover', [], { instant: true });
+        view.show('selection', [{ ...label('Lift', -1000), kind: 'feature' }], { instant: true });
+
+        const flags = [...container.querySelectorAll<HTMLElement>('.flag')];
+        expect(flags).toHaveLength(1);
+        expect(flags[0]!.classList.contains('label-instant')).toBe(true);
+    });
+
+    it('puts the icon of a peak or place flag as a pin on its pole', () => {
+        const { flags } = setup([{ ...label('Valluga', -1000, '2809 m'), icon: 'peak' }]);
+
+        const flag = flags.get('Valluga2809 m')!;
+        expect(flag.classList.contains('flag-pinned')).toBe(true);
+        expect(flag.querySelector('.pin.flag-pin.pin-peak svg')).not.toBeNull();
+    });
+
+    it('puts the pin of a lift or run on its hover flag, in its colour; a restaurant with a pin of its own raises that one', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        const position = { x: 0, y: 0, z: -1000 };
+        view.show('restaurants', [{ id: 'r', kind: 'pin', icon: 'restaurant', position, title: 'Uga Alp', priority: 0 }]);
+
+        view.show('feature-hover', [
+            { id: 'l', kind: 'feature', icon: 'lift', color: 0x222222, position, title: 'Uga', priority: Infinity },
+            { id: 'r', kind: 'feature', icon: 'restaurant', position, title: 'Uga Alp', priority: Infinity },
+        ]);
+
+        const [lift, restaurant] = [...container.querySelectorAll<HTMLElement>('.flag')];
+        expect(lift!.querySelector<HTMLElement>('.flag-pin.pin-lift')!.style.background).toContain('#222222');
+        expect(restaurant!.querySelector('.flag-pin')).toBeNull();
+        expect(container.querySelector('.pin.pin-raised')).not.toBeNull();
+    });
+
+    it('raises the station pin a lift flag stands on, else the flag brings its own pin', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        const station = { x: 0, y: 0, z: -1000 };
+        view.show('lifts', [{ id: 'l:top', targetId: 'l', kind: 'pin', icon: 'lift', position: station, title: 'Uga', priority: 0 }]);
+        const pin = container.querySelector<HTMLElement>('.pin')!;
+
+        view.show('feature-hover', [{ id: 'l', kind: 'feature', icon: 'lift', position: station, title: 'Uga', priority: Infinity }]);
+        expect(pin.classList.contains('pin-raised')).toBe(true);
+        expect(container.querySelector('.flag .flag-pin')).toBeNull();
+
+        const beside = { x: 50, y: 0, z: -1000 };
+        view.show('feature-hover', [{ id: 'l', kind: 'feature', icon: 'lift', position: beside, title: 'Uga', priority: Infinity }], {
+            instant: true,
+        });
+        expect(pin.classList.contains('pin-raised')).toBe(false);
+        expect(container.querySelector('.flag .flag-pin')).not.toBeNull();
+    });
+
+    it('fans out pins at the same point side by side, and stands a flag raising one under it', () => {
+        const container = document.createElement('div');
+        document.body.replaceChildren(container);
+        const view = new HtmlLabelView(container, style);
+        const point = { x: 0, y: 0, z: -1000 };
+        view.show('restaurants', [{ id: 'r', kind: 'pin', icon: 'restaurant', position: point, title: 'Hut', priority: 0 }]);
+        view.show('lifts', [
+            { id: 'l:top', targetId: 'l', kind: 'pin', icon: 'lift', position: { ...point, x: 0.5 }, title: 'Uga', priority: 0 },
+        ]);
+        view.show('feature-hover', [{ id: 'r', kind: 'feature', icon: 'restaurant', position: point, title: 'Hut', priority: Infinity }]);
+        view.update(camera(), 800, 600);
+
+        const [lift, restaurant] = [...container.querySelectorAll<HTMLElement>('.pin:not(.flag-pin)')].sort((x, y) =>
+            x.classList.contains('pin-lift') ? -1 : y.classList.contains('pin-lift') ? 1 : 0
+        );
+        const x = (element: HTMLElement): number => Number(/translate\((-?[\d.]+)px/.exec(element.style.transform)![1]);
+        // ordered by id: "l:top" left of "r", 1.75rem (28 px) apart, centred on the point
+        expect(x(lift!)).toBe(386);
+        expect(x(restaurant!)).toBe(414);
+        expect(x(container.querySelector<HTMLElement>('.flag-feature')!)).toBe(414);
+        expect(view.pinShiftPx('r', point)).toBe(14);
+        expect(view.pinShiftPx('l', { ...point, x: 0.5 })).toBe(-14);
     });
 });

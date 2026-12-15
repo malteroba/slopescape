@@ -29,7 +29,8 @@ line while hovering, and large areas holding several runs, were irritating.
 - Picking is a pure function and unit-tested; the renderer only supplies the projection and the terrain ray.
 - Every target's lines are projected once per frame while the pointer moves (a few thousand points for a large ski
   area); fine so far.
-- Things to hover must be expressible as lines (or points with a pixel radius, planned for points of interest).
+- Things to hover must be expressible as lines, points with a band (restaurants: a circle of 15 m) or solids hit
+  inside the screen hull of their corners (`pickAreas`, a restaurant's house).
 - Run areas are not selectable by themselves (see Q10).
 
 ## Alternatives Considered

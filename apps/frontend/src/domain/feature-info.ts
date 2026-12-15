@@ -1,7 +1,8 @@
-import type { LiftStationOutline } from './building-blocks';
+import type { BuildingOutline, LiftStationOutline } from './building-blocks';
 import { cableProfile } from './cable-profile';
 import { type Point2, cableLines, clipToBounds, densify, project, pylonLines, sampleSpacing } from './feature-layers';
 import type { Vec3 } from './geo';
+import type { Label, PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
 import type { HexColor, LiftStyle, PisteStyle, RunColors } from './rendering-style';
 import { longestDescent } from './run-descent';
@@ -33,9 +34,15 @@ export interface FeatureFact {
     value: string;
 }
 
-/** What the hover flag and the details panel show about a lift or a run (FR-FEAT-008). */
+/** Kinds of things to hover and select, in the order they win when several are under the pointer. */
+export const FEATURE_KINDS = ['restaurant', 'lift', 'run'] as const;
+export type FeatureKind = (typeof FEATURE_KINDS)[number];
+
+/** What the hover flag and the details panel show about a lift, a run or a restaurant (FR-FEAT-008). */
 export interface FeatureInfo {
-    kind: 'lift' | 'run';
+    kind: FeatureKind;
+    /** Symbol of the pin on its flag. */
+    icon: PinIcon;
     title: string;
     /** Short line for the flag, e.g. `Chair lift · 8 seats · 4:30 min`. */
     subtitle: string;
@@ -47,7 +54,7 @@ export interface FeatureInfo {
 }
 
 /**
- * Something the pointer can hover and select: one lift, or the pieces of one run (FR-FEAT-008). `lines` are in the
+ * Something the pointer can hover and select: one lift, the pieces of one run or a restaurant (FR-FEAT-008). `lines` are in the
  * local frame (cables at their height, runs on the surface) and serve for picking and highlighting. Runs mapped as
  * areas are left out: their centre lines carry more data, and switching between area and line while hovering is
  * irritating.
@@ -65,6 +72,27 @@ export interface FeatureTarget {
      */
     pickLines: Vec3[][];
     pickHalfWidthM: number;
+    /** Solids the pointer hits anywhere inside (e.g. a restaurant's house); the flag stands on `anchor`. */
+    pickAreas?: PickArea[];
+    /** Pins of the target (a restaurant's, a lift's stations): hit within their radius, before its lines. */
+    pickPins?: PickPin[];
+    /** An aerial lift: its stations get pins. */
+    aerial?: boolean;
+    /** Fixed foot of the flag, wherever the target is hit (e.g. a restaurant's roof); else the picked point. */
+    flagAnchor?: Vec3;
+}
+
+/** A pin of a target; hovered there, the flag stands on it and shows `title` (e.g. a lift's station) if given. */
+export interface PickPin {
+    position: Vec3;
+    title?: string;
+}
+
+/** A solid hit inside the screen hull of its `corners`; the flag stands on `anchor` and shows `title` if given. */
+export interface PickArea {
+    corners: Vec3[];
+    anchor: Vec3;
+    title?: string;
 }
 
 /** Lines are lifted this far above the drawn ones, so that the highlight is not hidden by them. */
@@ -132,9 +160,85 @@ export function buildLiftTargets(features: readonly SkiFeature[], model: Terrain
                 lineColors: lines.map(() => style.color),
                 pickLines,
                 pickHalfWidthM: aerial ? style.cableSpacing / 2 : 0,
+                ...(aerial && { aerial: true }),
             },
         ];
     });
+}
+
+/** Names of the stations, put after the lift's name on their pins and flags. */
+const STATION_NAMES = { bottom: 'Bottom station', top: 'Top station' } as const;
+
+/**
+ * Pins on the recognised station buildings of the aerial lifts (FR-FEAT-008), always shown, unlike the pin on the
+ * flag of a hovered lift; surface lifts lie flat on the ground and get none. A station building belongs to the lift
+ * end nearest to its footprint, within `STATION_DISTANCE_M`; one pin per lift end, on the roof centre of its nearest
+ * building. Like a restaurant's house, the building and the pin are hit as part of the lift (`pickAreas`, `pickPins`),
+ * the flag then stands on the pin and names the station. The pins carry the lift's id as `targetId`. Without
+ * `withPins`, only the buildings are hit.
+ */
+export function buildLiftStationPins(
+    targets: readonly FeatureTarget[],
+    stations: readonly BuildingOutline[],
+    color: HexColor,
+    withPins = true
+): { targets: FeatureTarget[]; pins: Label[] } {
+    const ends = targets.flatMap((target) => {
+        if (target.info.kind !== 'lift' || !target.aerial) return [];
+        const line = [...target.pickLines].sort((a, b) => horizontalLength(b) - horizontalLength(a))[0];
+        const first = line?.[0];
+        const last = line?.at(-1);
+        if (!first || !last) return [];
+        const [bottom, top] = first.y <= last.y ? [first, last] : [last, first];
+        return [
+            { target, end: 'bottom' as const, point: bottom },
+            { target, end: 'top' as const, point: top },
+        ];
+    });
+    // the nearest building of every lift end
+    const chosen = new Map<(typeof ends)[number], { station: BuildingOutline; distance: number }>();
+    for (const station of stations) {
+        let nearest: { end: (typeof ends)[number]; distance: number } | undefined;
+        for (const end of ends) {
+            const distance = distanceToFootprint(end.point, station.footprint);
+            if (distance <= STATION_DISTANCE_M && (!nearest || distance < nearest.distance)) nearest = { end, distance };
+        }
+        if (!nearest) continue;
+        const current = chosen.get(nearest.end);
+        if (!current || nearest.distance < current.distance) chosen.set(nearest.end, { station, distance: nearest.distance });
+    }
+    const pins: Label[] = [];
+    const hits = new Map<FeatureTarget, { pickPins: PickPin[]; pickAreas: PickArea[] }>();
+    for (const end of ends) {
+        const station = chosen.get(end)?.station;
+        if (!station) continue;
+        const position = { x: station.center.x, y: station.top, z: station.center.z };
+        const title = `${end.target.info.title} – ${STATION_NAMES[end.end]}`;
+        const own = hits.get(end.target) ?? { pickPins: [], pickAreas: [] };
+        own.pickAreas.push({ corners: station.corners, anchor: position, title });
+        if (withPins) {
+            own.pickPins.push({ position, title });
+            pins.push({
+                id: `${end.target.id}:${end.end}`,
+                targetId: end.target.id,
+                kind: 'pin',
+                icon: end.target.info.icon,
+                color,
+                position,
+                title,
+                priority: 0,
+            });
+        }
+        hits.set(end.target, own);
+    }
+    return {
+        targets: targets.map((target) => {
+            const own = hits.get(target);
+            if (!own) return target;
+            return { ...target, pickAreas: own.pickAreas, ...(own.pickPins.length > 0 && { pickPins: own.pickPins }) };
+        }),
+        pins,
+    };
 }
 
 /** Targets of the runs: the pieces of one run together (`groupRuns`), by their centre lines only. */
@@ -335,6 +439,19 @@ const LIFT_TYPE_NAMES: Readonly<Record<string, string>> = {
 /** Seats on chairs, places in cabins. */
 const CHAIR_TYPES = new Set(['chair_lift', 'mixed_lift']);
 
+/** Lift types with their own symbol; other lifts (cable cars, gondolas, ...) show a cable car. */
+const LIFT_ICONS: Readonly<Record<string, PinIcon>> = {
+    'chair_lift': 'chair-lift',
+    // combined lifts with chairs and cabins
+    'mixed_lift': 'chair-lift',
+    'drag_lift': 'drag-lift',
+    'rope_tow': 'drag-lift',
+    'magic_carpet': 'drag-lift',
+    't-bar': 't-bar-lift',
+    'j-bar': 'j-bar-lift',
+    'platter': 'platter-lift',
+};
+
 export function liftTypeName(liftType: string | undefined): string {
     if (liftType === undefined) return 'Lift';
     return LIFT_TYPE_NAMES[liftType] ?? capitalise(liftType.replace(/[_-]/g, ' '));
@@ -377,6 +494,7 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
 
     return {
         kind: 'lift',
+        icon: LIFT_ICONS[lift.liftType ?? ''] ?? 'lift',
         title,
         subtitle: [type, seats, duration].filter((part) => part !== undefined).join(' · '),
         category: type,
@@ -447,6 +565,7 @@ function runInfo(
     const lengthText = profile ? formatLength(profile.lengthM) : undefined;
     return {
         kind: 'run',
+        icon: 'run',
         title,
         subtitle: [difficulty ?? (use !== 'Run' ? use : undefined), lengthText].filter((part) => part !== undefined).join(' · '),
         category: difficulty !== undefined ? `${use} · ${difficulty}` : use,

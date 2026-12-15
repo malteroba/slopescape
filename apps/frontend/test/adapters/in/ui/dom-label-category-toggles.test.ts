@@ -4,7 +4,7 @@ import { DomLabelCategoryToggles } from '@/adapters/in/ui/dom-label-category-tog
 import type { LabelCategory } from '@/domain/label-category';
 
 describe('DomLabelCategoryToggles', () => {
-    it('lists peaks and places under "Labels" and forwards the checked ones', () => {
+    it('lists peaks, places, restaurants and lift stations under "Labels" and forwards the checked ones', () => {
         const chosen: LabelCategory[][] = [];
         const toggles = new DomLabelCategoryToggles(
             document,
@@ -14,7 +14,12 @@ describe('DomLabelCategoryToggles', () => {
         document.body.replaceChildren(toggles.element);
 
         expect(toggles.element.querySelector('legend')!.textContent).toBe('Labels');
-        expect(Array.from(toggles.element.querySelectorAll('label')).map((label) => label.textContent)).toEqual(['Peaks', 'Places']);
+        expect(Array.from(toggles.element.querySelectorAll('label')).map((label) => label.textContent)).toEqual([
+            'Peaks',
+            'Places',
+            'Restaurants',
+            'Lift stations',
+        ]);
 
         toggles.element.querySelector<HTMLInputElement>('input[value="peaks"]')!.click();
 
