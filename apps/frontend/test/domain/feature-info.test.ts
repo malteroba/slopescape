@@ -180,6 +180,26 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
         expect(Math.hypot(left![0]!.x - right![0]!.x, left![0]!.z - right![0]!.z)).toBeCloseTo(liftStyle.cableSpacing);
     });
 
+    it('gives chair and surface lifts their own pin icon, other lifts the cable car', () => {
+        const types = ['chair_lift', 'mixed_lift', 'drag_lift', 'magic_carpet', 't-bar', 'j-bar', 'platter', 'gondola'];
+        const targets = buildLiftTargets(
+            types.map((liftType, i) => ({ ...chair, id: `l${i}`, liftType })),
+            model,
+            liftStyle
+        );
+
+        expect(targets.map((target) => target.info.icon)).toEqual([
+            'chair-lift',
+            'chair-lift',
+            'drag-lift',
+            'drag-lift',
+            't-bar-lift',
+            'j-bar-lift',
+            'platter-lift',
+            'lift',
+        ]);
+    });
+
     it('picks surface lifts by their line on the ground', () => {
         const [target] = buildLiftTargets([{ kind: 'lift', liftType: 't-bar', lines: chair.lines }], model, liftStyle);
 
@@ -216,7 +236,7 @@ describe('stationEdgesOf (FR-FEAT-008)', () => {
         ];
         return {
             id,
-            info: { kind: 'lift', title: id, subtitle: '', category: '', colors: [], facts: [] },
+            info: { kind: 'lift', icon: 'lift', title: id, subtitle: '', category: '', colors: [], facts: [] },
             lines: [pickLine],
             lineColors: [0],
             pickLines: [pickLine],

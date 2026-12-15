@@ -55,7 +55,27 @@ export function buildLiftStationOutlines(
     cableHeight: number = DEFAULT_RENDERING_STYLE.lifts.cableHeight
 ): LiftStationOutline[] {
     const stations = buildings.filter((building) => building.category === 'lift-station');
-    return blocks(stations, model, style, cableHeight).map(({ footprint, top }) => {
+    return buildBuildingOutlines(stations, model, style, cableHeight).map(({ center, footprint, edges }) => ({ center, footprint, edges }));
+}
+
+/** Outline of any building block, e.g. a restaurant's house (FR-FEAT-008). */
+export interface BuildingOutline extends LiftStationOutline {
+    /** OSM id of the building. */
+    id: string;
+    /** Height of the roof in the local frame. */
+    top: number;
+    /** Every corner of the block on the ground and on the roof: the pointer hits the building inside their hull. */
+    corners: Vec3[];
+}
+
+/** Outlines of the blocks of `buildBuildingBlocks`; buildings not entirely on the terrain are left out. */
+export function buildBuildingOutlines(
+    buildings: readonly Building[],
+    model: TerrainModel,
+    style: BuildingStyle = DEFAULT_RENDERING_STYLE.buildings,
+    cableHeight: number = DEFAULT_RENDERING_STYLE.lifts.cableHeight
+): BuildingOutline[] {
+    return blocks(buildings, model, style, cableHeight).map(({ building, footprint, top }) => {
         const center = {
             x: footprint.reduce((sum, p) => sum + p.x, 0) / footprint.length,
             z: footprint.reduce((sum, p) => sum + p.z, 0) / footprint.length,
@@ -69,7 +89,7 @@ export function buildLiftStationOutlines(
             { x: p.x, y: terrainHeightAt(model, p.x, p.z), z: p.z },
             { x: p.x, y: top + OUTLINE_MARGIN_M, z: p.z },
         ]);
-        return { center, footprint, edges: [roof, ...corners] };
+        return { id: building.id, center, footprint, edges: [roof, ...corners], top, corners: corners.flat() };
     });
 }
 

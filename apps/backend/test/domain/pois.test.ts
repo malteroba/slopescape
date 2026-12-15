@@ -39,6 +39,21 @@ describe('POIS_LAYER (FR-FEAT-017)', () => {
         ]);
     });
 
+    it('keeps the cuisines of gastronomy, main one first (FR-FEAT-008)', () => {
+        expect(
+            build([node(1, { amenity: 'restaurant', cuisine: 'Italian; pizza;' }), node(2, { amenity: 'parking', cuisine: 'regional' })])
+        ).toEqual([
+            { id: 'node/1', category: 'gastronomy', kind: 'restaurant', position: [9.88, 47.28], cuisines: ['italian', 'pizza'] },
+            { id: 'node/2', category: 'transport', kind: 'parking', position: [9.88, 47.28] },
+        ]);
+    });
+
+    it('takes an alpine hut serving food as a hut', () => {
+        expect(build([node(1, { amenity: 'restaurant', tourism: 'alpine_hut' })])).toEqual([
+            { id: 'node/1', category: 'gastronomy', kind: 'alpine_hut', position: [9.88, 47.28] },
+        ]);
+    });
+
     it('places an area at the centre of its extent', () => {
         const parking: OsmElement = {
             type: 'way',

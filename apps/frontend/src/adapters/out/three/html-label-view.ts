@@ -1,6 +1,30 @@
 import { type PerspectiveCamera, Vector3 } from 'three';
+import { createIcon } from '@/adapters/out/dom/icons';
+import { PIN_ICONS } from '@/adapters/out/dom/pin-icons';
 import type { Label } from '@/domain/labels';
 import type { LabelStyle } from '@/domain/rendering-style';
+
+/** How long a flag or pin takes to fade out (or a hover flag to be lowered) before it is removed; `.label-leaving` in `style.css`. */
+export const LABEL_FADE_MS = 250;
+
+/** A pin standing where a hover or selection flag of its target stands: the flag raises it instead of its own pin. */
+function carries(pin: Label, flag: Label): boolean {
+    if (pin.kind !== 'pin' || (pin.targetId ?? pin.id) !== flag.id) return false;
+    const a = pin.position;
+    const b = flag.position;
+    return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 0.5;
+}
+
+/** Distance between the centres of pins fanned out side by side at full size, in rem (`.pin`: 1.5rem plus its ring and a gap). */
+const PIN_SPACING_REM = 1.75;
+
+/** Pins closer than this stand at the same point, e.g. a restaurant and a lift station on one building: they are fanned out. */
+const SAME_POINT_M = 2;
+
+const near = (a: Label['position'], b: Label['position']): boolean => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < SAME_POINT_M;
+
+/** Key of a pin for `pinShiftPx`: its target and its point. */
+const pinKey = (targetId: string, p: Label['position']): string => `${targetId}@${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`;
 
 interface Entry {
     label: Label;
@@ -14,12 +38,19 @@ interface Entry {
  * The pole is `poleHeightFactor` times as high as the panel, at least `minPoleHeight` rem. Flags behind the camera,
  * out of view or farther than `maxDistance` are hidden; overlapping flags all show, the nearer ones in front (a
  * declutter step made flags flicker while the camera moved).
+ * Pins (restaurants) are round icons centred on their point, shown up to `pinMaxDistance`; while their restaurant shows its flag,
+ * the pin sits at the top of the pole. Pins at the same point (`SAME_POINT_M`) are fanned out side by side, centred on it, ordered
+ * by id; a flag raising one of them stands under it.
  */
 export class HtmlLabelView {
     private readonly overlay: HTMLElement;
     private readonly layers = new Map<string, Entry[]>();
     private entries: Entry[] = [];
     private readonly projected = new Vector3();
+    /** Place of each fanned-out pin in its row, in pin spacings from the centre (e.g. -0.5 and 0.5 for two). */
+    private readonly fan = new Map<Entry, number>();
+    /** Horizontal shift of each fanned-out pin on the screen at the last update, in pixels, by `pinKey`. */
+    private readonly shifts = new Map<string, number>();
 
     constructor(
         container: HTMLElement,
@@ -30,11 +61,23 @@ export class HtmlLabelView {
         container.appendChild(this.overlay);
     }
 
-    show(layerId: string, labels: readonly Label[]): void {
-        for (const entry of this.layers.get(layerId) ?? []) entry.element.remove();
+    /**
+     * Replaces the flags of a layer: the old ones fade out (hover flags are lowered) before they are removed, the new
+     * ones fade in (are hoisted). `instant`: no animation, e.g. a hover flag handing over to the selection flag.
+     */
+    show(layerId: string, labels: readonly Label[], options: { instant?: boolean } = {}): void {
+        for (const entry of this.layers.get(layerId) ?? []) {
+            if (options.instant) {
+                entry.element.remove();
+                continue;
+            }
+            entry.element.classList.add('label-leaving');
+            setTimeout(() => entry.element.remove(), LABEL_FADE_MS);
+        }
         const entries = labels.map((label) => {
+            if (label.kind === 'pin') return { label, element: this.pinElement(label) };
             const element = document.createElement('div');
-            element.className = `flag flag-${label.kind}`;
+            element.className = options.instant ? `flag flag-${label.kind} label-instant` : `flag flag-${label.kind}`;
             const panel = document.createElement('div');
             panel.className = 'flag-panel';
             const title = document.createElement('div');
@@ -48,6 +91,18 @@ export class HtmlLabelView {
                 panel.appendChild(subtitle);
             }
             element.appendChild(panel);
+            // a restaurant with its own pin raises that one instead (raisePins)
+            const ownPin = label.kind === 'feature' && this.entries.some((e) => carries(e.label, label));
+            if (label.icon !== undefined && !ownPin) {
+                // a pin on the pole beside the title, like the raised pin of a restaurant; a hover or selection flag
+                // brings it up as it is hoisted
+                const pin = document.createElement('div');
+                pin.className = `pin flag-pin pin-${label.icon}`;
+                if (label.color !== undefined) pin.style.background = `#${label.color.toString(16).padStart(6, '0')}`;
+                pin.append(createIcon(document, PIN_ICONS[label.icon]));
+                element.appendChild(pin);
+                element.classList.add('flag-pinned');
+            }
             this.overlay.appendChild(element);
             // the panel is measured in pixels; the pole is set in rem like the rest of the style
             const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -57,6 +112,56 @@ export class HtmlLabelView {
         });
         this.layers.set(layerId, entries);
         this.entries = [...this.layers.values()].flat().sort((a, b) => b.label.priority - a.label.priority);
+        this.raisePins();
+        this.fanOut();
+    }
+
+    /** Groups the shown pins standing at the same point and gives each its place in a row. */
+    private fanOut(): void {
+        this.fan.clear();
+        const pins = this.entries
+            .filter((e) => e.label.kind === 'pin')
+            .sort((a, b) => (a.label.id < b.label.id ? -1 : a.label.id > b.label.id ? 1 : 0));
+        const groups: Entry[][] = [];
+        for (const pin of pins) {
+            const group = groups.find((g) => near(g[0]!.label.position, pin.label.position));
+            if (group) group.push(pin);
+            else groups.push([pin]);
+        }
+        for (const group of groups) {
+            if (group.length > 1) group.forEach((entry, i) => this.fan.set(entry, i - (group.length - 1) / 2));
+        }
+    }
+
+    /** How far a pin of `targetId` at `position` is shifted to the side on the screen, in pixels (0 if it stands alone): for picking. */
+    pinShiftPx(targetId: string, position: Label['position']): number {
+        return this.shifts.get(pinKey(targetId, position)) ?? 0;
+    }
+
+    /**
+     * A pin under the hover or selection flag of its target (a restaurant's, a lift station's: `carries`) rides to the top of the flag's pole (CSS
+     * transition of `translate`, apart from the `transform` set every frame) and back down when the flag goes.
+     */
+    private raisePins(): void {
+        const flags = this.entries.filter((e) => e.label.kind === 'feature');
+        for (const { label, element } of this.entries) {
+            if (label.kind !== 'pin') continue;
+            const flag = flags.find((f) => carries(label, f.label))?.element;
+            element.classList.toggle('pin-raised', flag !== undefined);
+            if (flag) {
+                element.style.setProperty('--raise', flag.style.getPropertyValue('--pole-height'));
+                flag.classList.add('flag-pinned');
+            }
+        }
+    }
+
+    private pinElement(label: Label): HTMLElement {
+        const element = document.createElement('div');
+        element.className = `pin pin-${label.icon ?? 'restaurant'}`;
+        if (label.color !== undefined) element.style.background = `#${label.color.toString(16).padStart(6, '0')}`;
+        element.append(createIcon(document, PIN_ICONS[label.icon ?? 'restaurant']));
+        this.overlay.appendChild(element);
+        return element;
     }
 
     /** Moves the foot of a shown flag, e.g. the hover flag following the pointer along a line. */
@@ -67,13 +172,34 @@ export class HtmlLabelView {
 
     /** After every render: places the flags for the current camera. */
     update(camera: PerspectiveCamera, width: number, height: number): void {
+        const spacingPx = PIN_SPACING_REM * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+        this.shifts.clear();
+        const pinShifts = new Map<Entry, number>();
+        for (const entry of this.entries) {
+            const place = this.fan.get(entry);
+            if (place === undefined) continue;
+            const placement = this.place(entry, camera, width, height);
+            if (!placement) continue;
+            const shift = place * spacingPx * placement.scale;
+            pinShifts.set(entry, shift);
+            this.shifts.set(pinKey(entry.label.targetId ?? entry.label.id, entry.label.position), shift);
+        }
         for (const entry of this.entries) {
             const placement = this.place(entry, camera, width, height);
             if (placement) {
-                const { footX, footY, scale, distance } = placement;
+                const { footY, scale, distance } = placement;
+                // a fanned-out pin to its side; a flag raising one stands under it
+                const shift =
+                    entry.label.kind === 'pin'
+                        ? (pinShifts.get(entry) ?? 0)
+                        : entry.label.kind === 'feature'
+                          ? ([...pinShifts].find(([pin]) => carries(pin.label, entry.label))?.[1] ?? 0)
+                          : 0;
+                const footX = placement.footX + shift;
                 entry.element.style.transform = `translate(${Math.round(footX)}px, ${Math.round(footY)}px) scale(${scale.toFixed(3)})`;
-                // nearer flags in front of farther ones
-                entry.element.style.zIndex = String(Math.round(this.style.maxDistance - distance));
+                // nearer flags in front of farther ones; a raised pin in front of its flag
+                const raised = entry.label.kind === 'pin' && entry.element.classList.contains('pin-raised');
+                entry.element.style.zIndex = String(raised ? this.style.maxDistance + 1 : Math.round(this.style.maxDistance - distance));
             }
             entry.element.style.visibility = placement ? 'visible' : 'hidden';
         }
@@ -88,7 +214,7 @@ export class HtmlLabelView {
     ): { footX: number; footY: number; scale: number; distance: number } | undefined {
         const { x, y, z } = label.position;
         const distance = camera.position.distanceTo(this.projected.set(x, y, z));
-        if (distance > this.style.maxDistance) return undefined;
+        if (distance > (label.kind === 'pin' ? this.style.pinMaxDistance : this.style.maxDistance)) return undefined;
         // farther flags are smaller, like objects in the scene, but stay readable
         // the flag of a hovered or selected feature is read up close, so it keeps its size
         const scale = label.kind === 'feature' ? 1 : Math.max(this.style.minScale, Math.min(1, this.style.fullSizeDistance / distance));

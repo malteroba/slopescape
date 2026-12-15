@@ -1,7 +1,7 @@
 import type { Landmarks } from './landmark';
 
-/** Kinds of flags that can be shown or hidden one by one. */
-export const LABEL_CATEGORIES = ['peaks', 'places'] as const;
+/** Kinds of flags and pins that can be shown or hidden one by one; restaurants and lift stations are pins (FR-FEAT-008). */
+export const LABEL_CATEGORIES = ['peaks', 'places', 'restaurants', 'lift-stations'] as const;
 export type LabelCategory = (typeof LABEL_CATEGORIES)[number];
 
 /** Shown until the user chooses: all. */

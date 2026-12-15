@@ -17,6 +17,7 @@ import { HttpBuildingRepository } from '@/adapters/out/http/http-building-reposi
 import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
 import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
 import { HttpLandmarkRepository } from '@/adapters/out/http/http-landmark-repository';
+import { HttpPoiRepository } from '@/adapters/out/http/http-poi-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import { HttpRoadRepository } from '@/adapters/out/http/http-road-repository';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
@@ -37,6 +38,8 @@ import { BuildingLayer } from '@/application/layers/building-layer';
 import { ForestLayer } from '@/application/layers/forest-layer';
 import { LabelLayer } from '@/application/layers/label-layer';
 import { LiftLayer } from '@/application/layers/lift-layer';
+import { LiftTargetLayer } from '@/application/layers/lift-target-layer';
+import { RestaurantLayer } from '@/application/layers/restaurant-layer';
 import { RoadLayer } from '@/application/layers/road-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
 import { RunLayer } from '@/application/layers/run-layer';
@@ -133,6 +136,8 @@ const painter = new SurfacePainter(
 
 const runLayer = new RunLayer(style, () => state.runCategories);
 const labelLayer = new LabelLayer(style, () => state.labelCategories);
+const restaurantLayer = new RestaurantLayer(style, () => state.labelCategories);
+const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories);
 const geometry = geometryBuilder();
 const loader = new RegionLoader(
     {
@@ -153,6 +158,7 @@ const loader = new RegionLoader(
             avalancheBarriers: new HttpAvalancheBarrierRepository(apiBaseUrl),
             roads: new HttpRoadRepository(apiBaseUrl),
             landmarks: new HttpLandmarkRepository(apiBaseUrl),
+            pois: new HttpPoiRepository(apiBaseUrl),
         },
         geometry,
         meshes: geometry,
@@ -164,6 +170,8 @@ const loader = new RegionLoader(
             new WaterLayer(style),
             new RoadLayer(style),
             new BuildingLayer(style),
+            restaurantLayer,
+            liftTargetLayer,
             new ForestLayer(style),
             new RockLayer(style),
             new TreeLayer(style),
@@ -189,7 +197,7 @@ layerPanel.addSection(
 layerPanel.addSection(
     new DomLabelCategoryToggles(
         document,
-        new SetLabelCategoriesUseCase(state, labelCategories, loader, labelLayer.id),
+        new SetLabelCategoriesUseCase(state, labelCategories, loader, [labelLayer.id, restaurantLayer.id, liftTargetLayer.id]),
         state.labelCategories
     ).element
 );

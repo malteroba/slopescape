@@ -46,8 +46,9 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 (ADR-0023) make ridges look sharper (Obertauern, checked by the maintainer).
 
 ## Q10 Feature info, step 2 [M6]
-- Huts and other points of interest (FR-FEAT-017): hover via their 3D building where one is mapped, else an
-  invisible marker (a point with a pixel radius in screen space, ADR-0028)? Which facts (opening hours, website)?
+- Restaurants done (2026-12-15): a circle of 15 m around the location plus their house. Open: other points of
+  interest (ski services, transport, safety); more facts
+  (opening hours, website; OSM has them for about a third)?
 - Side sheet on desktop: only once content gets long (lists of runs and lifts, huts); until then floating cards.
 - Bottom sheet: keep the selected lift or run visible above the open sheet (move the camera)?
 - Run groups by number can join different runs sharing a short number nearby (e.g. "1" at the Sellaronda) – refine

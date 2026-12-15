@@ -39,6 +39,9 @@ Compared on 2026-12-14 (npm downloads per week, GitHub stars, last release):
 - Icons are not square: each gets its own view box and is centred in the fixed-width box.
 - Icons moved from CSS backgrounds into the DOM (search magnifier, suggestion icons), positioned by CSS.
 - One runtime dependency (plus its type package); pure data, no install scripts.
+- Motifs Font Awesome Free lacks (e.g. `person-ski-lift`, Pro only) come from Temaki (`@rapideditor/temaki`, the icon set
+  of the OSM editor iD; CC0, so copied without attribution; the chair lift's outline widened by 0.75 for legibility on pins), in the same form (view box, one filled path) in
+  `temaki-icons.ts`: chair lift, drag lift, T-bar, J-bar, platter (2026-12-15). Not a dependency: the paths are copied.
 - Fewer releases than Lucide or Tabler; irrelevant for a data-only package.
 
 ## Alternatives Considered

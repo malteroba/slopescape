@@ -14,20 +14,20 @@ export interface DomBottomSheetElements {
     sheet: HTMLElement;
     /** Where the cards live on wide screens. */
     home: HTMLElement;
-    /** The ski-area card (FR-SEARCH-013), shown in the sheet while no lift or run is selected. */
+    /** The ski-area card (FR-SEARCH-013), shown in the sheet while nothing is selected. */
     skiAreaCard: HTMLElement;
-    /** The details of the selected lift or run (FR-FEAT-008); takes the sheet while shown. */
+    /** The details of the selected lift, run or restaurant (FR-FEAT-008); takes the sheet while shown. */
     detailsCard: HTMLElement;
     /** Gets `--sheet-peek`, the height the sheet covers in the peek state, to keep layers and attribution above it. */
     root: HTMLElement;
 }
 
 /**
- * The bottom sheet of phones: shows one card at a time (the details of a selected lift or run, else the ski area),
+ * The bottom sheet of phones: shows one card at a time (the details of a selected lift, run or restaurant, else the ski area),
  * in two states: peek (only the card header) and open (the whole card, at most 70 % of the screen, scrolling inside).
  * The grabber and the card header follow the finger; releasing snaps to the nearer state or, when flicked, in the
  * flick's direction. A tap on them toggles the state; a tap outside folds the open ski-area card back to peek. Pulling the details down below the peek state closes them
- * (`onDismiss`), as does their ×. Selecting a lift or run opens the sheet, closing it returns to the ski area in peek.
+ * (`onDismiss`), as does their ×. Selecting a lift, run or restaurant opens the sheet, closing it returns to the ski area in peek.
  * The cards are moved into the sheet while it is active and back `home` otherwise.
  */
 export class DomBottomSheet {
@@ -109,7 +109,7 @@ export class DomBottomSheet {
         if (!this.active) return;
         const { detailsCard } = this.elements;
         const detailsChanged = records.some((record) => record.target === detailsCard);
-        // a newly selected lift or run opens the sheet; closing it returns to the ski area in peek
+        // a newly selected lift, run or restaurant opens the sheet; closing it returns to the ski area in peek
         if (detailsChanged) this.state = detailsCard.hidden ? 'peek' : 'open';
         this.update(true);
     }

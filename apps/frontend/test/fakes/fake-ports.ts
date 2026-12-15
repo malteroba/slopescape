@@ -7,6 +7,7 @@ import type { LandCoverRepository } from '@/application/ports/land-cover-reposit
 import type { LandmarkRepository } from '@/application/ports/landmark-repository';
 import type { LayerBuildOptions, LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
+import type { PoiRepository } from '@/application/ports/poi-repository';
 import type { RoadRepository } from '@/application/ports/road-repository';
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
@@ -26,6 +27,7 @@ import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
 import type { Landmarks } from '@/domain/landmark';
 import type { LayerBuild } from '@/domain/layer-build';
 import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
+import type { Pois } from '@/domain/poi';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Roads } from '@/domain/road';
 import type { SkiAreaStatistics } from '@/domain/ski-area';
@@ -171,6 +173,16 @@ export class FakeLandmarkRepository implements LandmarkRepository {
     }
 }
 
+export class FakePoiRepository implements PoiRepository {
+    readonly requests: BBox[] = [];
+    result: Pois = { pois: [], attribution: 'poi data' };
+
+    async load(bbox: BBox): Promise<Pois> {
+        this.requests.push(bbox);
+        return this.result;
+    }
+}
+
 export class FakeRoadRepository implements RoadRepository {
     readonly requests: BBox[] = [];
     failWith: Error | undefined;
@@ -238,6 +250,7 @@ export function fakeRegionSources(overrides: Partial<RegionDataSources> = {}): R
         avalancheBarriers: new FakeAvalancheBarrierRepository(),
         roads: new FakeRoadRepository(),
         landmarks: new FakeLandmarkRepository(),
+        pois: new FakePoiRepository(),
         ...overrides,
     };
 }

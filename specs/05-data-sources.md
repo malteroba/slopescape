@@ -219,7 +219,11 @@ follows.
 
   Not loaded: accommodation (`tourism=hotel`, … ; Ski Arlberg ~700) and information
   (`tourism=information` includes every guidepost; Ski Arlberg ~780). Huts and restaurants with an
-  outline also appear in `buildings`; the frontend has to drop a POI inside a matching building.
+  outline also appear in `buildings`; the frontend hovers the POI on that building (FR-FEAT-008).
+  An element tagged as restaurant and `tourism=alpine_hut` is a hut (`kind=alpine_hut`). Gastronomy keeps
+  `cuisine` as `cuisines` (split at `;`, lower case, main one first). In the four ski areas of the OSM
+  cache, 516 restaurants (huts, cafés, bars included): 210 of 211 mapped as a way are a building, 293 of 305
+  points lie in one; 193 tell nothing more than `Restaurant`, 116 have `cuisine=regional`.
 - `paths` (FR-FEAT-018): ways `highway=residential`, `unclassified`, `service`, `track`, `path`,
   `footway`, split at the bbox edges; tunnels and galleries (as for roads), `service=parking_aisle`
   and `driveway` are dropped.

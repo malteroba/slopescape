@@ -4,13 +4,13 @@ import type { ViewerState } from '@/application/services/viewer-state';
 import { inOrder } from '@/domain/category-order';
 import { LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
 
-/** Shows the flags of the chosen categories (peaks, places): keeps them and rebuilds the labels layer. */
+/** Shows the flags and pins of the chosen categories (peaks, places, restaurants): keeps them and rebuilds their layers. */
 export class SetLabelCategoriesUseCase {
     constructor(
         private readonly state: ViewerState,
         private readonly store: CategoryStore<LabelCategory>,
         private readonly loader: Pick<RegionLoader, 'reloadLayer'>,
-        private readonly layerId: string
+        private readonly layerIds: readonly string[]
     ) {}
 
     async execute(categories: Iterable<LabelCategory>): Promise<void> {
@@ -18,6 +18,6 @@ export class SetLabelCategoriesUseCase {
         if (next.join(',') === inOrder(LABEL_CATEGORIES, this.state.labelCategories).join(',')) return;
         this.state.labelCategories = new Set(next);
         this.store.save(next);
-        await this.loader.reloadLayer(this.layerId);
+        await Promise.all(this.layerIds.map((id) => this.loader.reloadLayer(id)));
     }
 }
