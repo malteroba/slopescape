@@ -123,4 +123,35 @@ describe('pickTarget (FR-FEAT-008)', () => {
         expect(pickTarget([a, b], toScreen, { x: 26, y: 70 }, 0, shift)?.target.id).toBe('a');
         expect(pickTarget([a, b], toScreen, { x: 54, y: 70 }, 0, shift)?.target.id).toBe('b');
     });
+
+    it("picks a lift station's pin standing in a restaurant's house, beside the restaurant's pin", () => {
+        const roof = { x: 250, y: 10, z: 250 };
+        const corners = [
+            { x: 200, y: 0, z: 200 },
+            { x: 300, y: 0, z: 200 },
+            { x: 300, y: 0, z: 300 },
+            { x: 200, y: 0, z: 300 },
+        ];
+        const house: FeatureTarget = {
+            ...target('restaurant', 'restaurant', [roof, roof], 0),
+            pickAreas: [{ corners, anchor: roof }],
+            pickPins: [{ position: roof }],
+        };
+        const lift: FeatureTarget = {
+            ...target('lift', 'lift', horizontal(900)),
+            pickAreas: [{ corners, anchor: roof, title: 'Uga – Top station' }],
+            pickPins: [{ position: roof, title: 'Uga – Top station' }],
+        };
+        const shift = (id: string): number => (id === 'lift' ? -14 : 14);
+
+        expect(pickTarget([house, lift], toScreen, { x: 236, y: 250 }, 0, shift)).toEqual({
+            target: lift,
+            point: roof,
+            onPin: true,
+            title: 'Uga – Top station',
+        });
+        expect(pickTarget([house, lift], toScreen, { x: 264, y: 250 }, 0, shift)?.target.id).toBe('restaurant');
+        // elsewhere in the house, the restaurant first
+        expect(pickTarget([house, lift], toScreen, { x: 210, y: 210 }, 0, shift)?.target.id).toBe('restaurant');
+    });
 });

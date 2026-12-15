@@ -37,7 +37,7 @@ const DEPTH_TOLERANCE_M = 30;
 /**
  * The target under the pointer (FR-FEAT-008): the nearest pick line on the screen within `tolerancePx` (plus the
  * target's band), or a pick area the pointer lies in, that is not hidden behind the terrain under the pointer;
- * restaurants before lifts before runs.
+ * a pin of any kind first, then restaurants before lifts before runs.
  * `toScreen` returns undefined for points behind the camera; `pinShiftPx` is how far a pin is drawn to the side of its point
  * (pins at the same point fanned out, `HtmlLabelView`).
  */
@@ -49,20 +49,28 @@ export function pickTarget(
     pinShiftPx: (targetId: string, position: Vec3) => number = () => 0
 ): Pick | undefined {
     const maxDepth = ray.groundDepth !== undefined ? ray.groundDepth * DEPTH_TOLERANCE_FACTOR + DEPTH_TOLERANCE_M : Infinity;
+    // a pin before anything else, of any kind: the nearest pin under the pointer (pins on one building are fanned out,
+    // so a lift station's pin beside a restaurant's is hit although it lies in the restaurant's house)
+    let pinned: (Pick & { distance: number }) | undefined;
+    for (const target of targets) {
+        for (const pin of target.pickPins ?? []) {
+            const screen = toScreen(pin.position);
+            if (!screen || screen.depth > maxDepth) continue;
+            const x = screen.x + pinShiftPx(target.id, pin.position);
+            const distance = Math.hypot(ray.x - x, ray.y - screen.y) - (tolerancePx + PIN_RADIUS_PX);
+            if (distance <= 0 && (!pinned || distance < pinned.distance)) {
+                pinned = { target, point: pin.position, distance, onPin: true, ...(pin.title !== undefined && { title: pin.title }) };
+            }
+        }
+    }
+    if (pinned) {
+        const { target, point, title } = pinned;
+        return { target, point, onPin: true, ...(title !== undefined && { title }) };
+    }
     for (const kind of FEATURE_KINDS) {
         let best: (Pick & { distance: number }) | undefined;
         for (const target of targets) {
             if (target.info.kind !== kind) continue;
-            // a pin before anything else of its kind: the nearest pin under the pointer
-            for (const pin of target.pickPins ?? []) {
-                const screen = toScreen(pin.position);
-                if (!screen || screen.depth > maxDepth) continue;
-                const x = screen.x + pinShiftPx(target.id, pin.position);
-                const distance = Math.hypot(ray.x - x, ray.y - screen.y) - (tolerancePx + PIN_RADIUS_PX);
-                if (distance <= 0 && (!best || distance < best.distance)) {
-                    best = { target, point: pin.position, distance, onPin: true, ...(pin.title !== undefined && { title: pin.title }) };
-                }
-            }
             for (const area of target.pickAreas ?? []) {
                 const anchor = toScreen(area.anchor);
                 if (anchor && anchor.depth <= maxDepth && (!best || best.distance > 0) && insideArea(ray, area, toScreen)) {
