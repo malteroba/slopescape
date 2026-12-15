@@ -230,6 +230,9 @@ sources ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)):
   Ski Arlberg falls back to GLO-30 because its bounding box reaches into Germany south of Oberstdorf (Biberkopf);
   a box inside it (St. Anton) loads from BEV. Cold times include the BEV read before the fallback. Warm requests
   hit the block cache; the remaining time is reprojection and resampling.
+Since 2026-12-15 finished grids are cached too (`terrain/`, `TERRAIN_CACHE_DAYS`): a repeated request skips
+reading, reprojection and resampling (GLO-30, tiles cached, 1024: Damüls-Mellau 0.32 s → 7 ms, Ski Arlberg
+0.53 s → 12 ms).
 
 Acceptance: Obertauern loads from BEV (header `source = bev-als-dtm`) with visibly sharper ridges and peaks; a
 region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small synthetic

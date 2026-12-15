@@ -49,6 +49,7 @@ const configSchema = z.object({
     /** Cache lifetimes, checked on read, so changes apply to cached entries too (ADR-0018). */
     OSM_ELEMENTS_CACHE_DAYS: z.coerce.number().positive().default(365),
     MAP_LAYER_CACHE_DAYS: z.coerce.number().positive().default(14),
+    TERRAIN_CACHE_DAYS: z.coerce.number().positive().default(30),
     TEXTURE_CACHE_DAYS: z.coerce.number().positive().default(30),
     MAP_TILE_CACHE_DAYS: z.coerce.number().positive().default(30),
 });

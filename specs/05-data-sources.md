@@ -85,6 +85,14 @@ The BEV prescribes no wording; we show „ALS-DTM © BEV – Bundesamt für Eich
 **Further candidates** (same port, later): swissALTI3D (Switzerland), DGM1 Bavaria, RGE ALTI (France),
 Tinitaly / regional DTMs (Italy, South Tyrol).
 
+### Finished terrain grids (all elevation sources)
+
+`GetTerrainUseCase` caches each finished grid (after reading, reprojecting and resampling) under
+`terrain/<source id>/<bbox>_<width>x<height>.f32` for `TERRAIN_CACHE_DAYS` (default 30, ADR-0018): one byte
+no-data fill, three bytes padding, then the Float32 samples. The cached grid of the first source in the priority
+order wins; a finer source is only cached when it covered the region. A new BEV mosaic (`BEV_ALS_DTM_URL`) is
+picked up once the cached grids expire, or after deleting `terrain/`.
+
 ## 2. OpenStreetMap via Overpass API (huts, forests, peaks) — M4
 
 Lifts and pistes come from the OpenSkiData import (§4, [ADR-0008](adr/0008-openskidata-import.md)).
