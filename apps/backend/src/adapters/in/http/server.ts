@@ -1,6 +1,6 @@
 import compress from '@fastify/compress';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
-import { PROBLEM_CONTENT_TYPE } from '@slopescape/contracts';
+import { PROBLEM_CONTENT_TYPE, TERRAIN_CONTENT_TYPE } from '@slopescape/contracts';
 import type { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import type { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import type { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
@@ -19,6 +19,12 @@ import { registerStaticFiles } from './static-files';
 import { registerStatusRoute } from './status-route';
 import { registerTerrainRoute } from './terrain-route';
 import { registerTextureRoute } from './texture-route';
+
+/**
+ * The binary terrain format is not in mime-db, so `@fastify/compress` would send it uncompressed; all other types keep
+ * the library's mime-db check.
+ */
+const isTerrain = (type: string): boolean => type.split(';', 1)[0]!.trim().toLowerCase() === TERRAIN_CONTENT_TYPE;
 
 export interface ServerDependencies {
     getTerrain: GetTerrainUseCase;
@@ -40,7 +46,7 @@ export interface ServerOptions {
 
 export async function buildServer(deps: ServerDependencies, options: ServerOptions = {}): Promise<FastifyInstance> {
     const app = Fastify(options.fastify);
-    await app.register(compress);
+    await app.register(compress, { customTypes: isTerrain });
 
     app.setErrorHandler((error, request, reply) => {
         const problem = toProblem(error);

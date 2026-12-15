@@ -83,7 +83,8 @@ Errors: `400` invalid id (1–100 chars), `404 ski-area-not-found`, `503` catalo
 | `maxSize` | int 16–1024 | no | Max samples per axis (default: native resolution capped by `RegionLimits.maxGridSize`) |
 
 Response: `200`, `Content-Type: application/vnd.slopescape.terrain`,
-`Cache-Control: public, max-age=86400`, optional `ETag`.
+`Cache-Control: public, max-age=86400`, optional `ETag`. Compressed (`br`, `gzip`) when the client
+accepts it; the content type is registered as compressible explicitly because mime-db does not know it.
 
 ### Binary terrain format v1 (little-endian)
 

@@ -14,7 +14,9 @@ binary payload (`SKTR` v1: small JSON header + Float32 grid, see [04-api.md](../
 The codec is shared through `packages/contracts`.
 
 ## Consequences
-- + Default region payload ≈ 360 × 378 × 4 B ≈ 545 kB (≈ 200 kB gzip/brotli).
+- + Default region payload ≈ 360 × 378 × 4 B ≈ 545 kB. Float32 elevations compress poorly: measured
+  2026-12-15 (GLO-30, Ski Arlberg 900 × 432) 1.56 MB raw, 1.33 MB br, 1.34 MB gzip (−14 %); compression is
+  enabled for the content type explicitly (mime-db does not know it).
 - + Browser does only `Float32Array` view creation → instant.
 - + Server-side caching benefits all clients.
 - − Needs a running backend (no pure static hosting).
