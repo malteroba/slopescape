@@ -151,7 +151,7 @@ describe('buildRestaurantTargets (FR-FEAT-008)', () => {
         // on the roof of the house, at the location without one
         expect(pins[0]!.position).toEqual(targets[0]!.flagAnchor);
         expect(pins[1]!.position).toEqual(targets[1]!.pickLines[0]![0]);
-        expect(targets[0]!.pickPins).toEqual([pins[0]!.position]);
+        expect(targets[0]!.pickPins).toEqual([{ position: pins[0]!.position }]);
     });
 
     it('adds no pins when they are hidden', () => {

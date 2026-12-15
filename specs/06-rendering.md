@@ -379,7 +379,7 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; soli
 - The renderer knows only four primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
   flat shading; no vertex normals, the shader takes each triangle's normal) and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets only),
+- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). The worker builds one layer at a time
   in this order: lifts take milliseconds and show right after the terrain; lakes, rivers and main roads have a
@@ -431,14 +431,16 @@ and out (0.2 s, `LABEL_FADE_MS`) before they are removed, e.g. the hover flag mo
 fades while a flag passes `maxDistance` or leaves the view. `prefers-reduced-motion` turns the fades off.
 
 Peaks, places, restaurant pins and lift station pins (see Feature Info) are switched separately in the layer panel
-(`SetLabelCategoriesUseCase` rebuilds the labels, restaurants and lifts layers) and kept as `?labels=<category,…>`
+(`SetLabelCategoriesUseCase` rebuilds the labels, restaurants and lift-targets layers) and kept as `?labels=<category,…>`
 (`UrlLabelCategoryStore`, left out for the default all, `?labels=` for none).
 
 ## Feature Info (M6)
 
 Lifts, runs and restaurants can be hovered and selected (FR-FEAT-008,
-[ADR-0028](adr/0028-feature-picking-in-screen-space.md)). The lift and run layers carry `FeatureTarget`s, built in
-the worker with the geometry (`buildLiftTargets`, `buildRunTargets`); the buildings layer carries the lift station
+[ADR-0028](adr/0028-feature-picking-in-screen-space.md)). The run layer carries its `FeatureTarget`s, built in
+the worker with the geometry (`buildRunTargets`); the lift targets come from the `LiftTargetLayer`, which draws
+nothing and loads the lifts and the buildings (`buildLiftTargets`, `buildLiftStationPins`), so the lifts themselves
+show without waiting for the buildings; the buildings layer carries the lift station
 outlines (`buildLiftStationOutlines`). The `RestaurantLayer` draws nothing; it loads the POIs and the buildings and
 carries only the restaurant targets (`buildRestaurantTargets`).
 
@@ -464,12 +466,16 @@ carries only the restaurant targets (`buildRestaurantTargets`).
   the house outline (roof ring and corner edges, like lift stations), or as the circle on the ground without a house;
   the circle stays a hit zone either way.
 
-- Lift station pins: while the label category `lift-stations` is shown, every lift gets a pin (cable car, lift colour)
-  at the bottom and the top end of its longest pick line (the cables' middle at the stations of aerial lifts),
-  always shown up to `labels.pinMaxDistance` (`withLiftStationPins`; pin ids `<lift>:bottom|top`, `targetId` the
-  lift). Pins are hit before the lines of their kind (`pickPins`, within the tolerance plus `PIN_RADIUS_PX`); hovered
-  there, the lift's flag stands on that pin and raises it, hovered on the track the flag brings its own pin. Moving
-  between pin and track shows the flag anew.
+- Lift stations (like restaurants and their houses): the station buildings (category `lift-station`, mapped or
+  made from station nodes) of aerial lifts; surface lifts lie flat on the ground and get none. A building belongs to
+  the lift end (bottom or top of its longest pick line) nearest to its footprint, within 40 m; each end takes its
+  nearest building (`buildLiftStationPins`). The building is hit as part of the lift (`pickAreas`), and while the
+  label category `lift-stations` is shown it carries a pin on its roof centre (cable car, lift colour, ids
+  `<lift>:bottom|top`, `targetId` the lift, always shown up to `labels.pinMaxDistance`; `pickPins`). Hovered on the
+  building or pin, the lift's flag stands on the pin, raises it and is titled `<lift> – Bottom station` /
+  `– Top station`; hovered on the track, the flag follows the pointer and brings its own pin. Moving between station
+  and track shows the flag anew. Pins are hit before areas and lines of their kind (within the tolerance plus
+  `PIN_RADIUS_PX`).
 - Restaurant pins (discoverability without hovering): while the label category `restaurants` is shown, every
   restaurant gets a pin (`Label` of kind `pin`, same id as its target): a round badge of 1.5 rem in the hut colour
   with a white Font Awesome icon by kind (utensils; house for mountain huts, mug for cafés, beer mug for bars, pubs

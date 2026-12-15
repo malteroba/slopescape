@@ -165,7 +165,7 @@ export function buildRestaurants(
             // a point with a band: the circle around the location; and the pin (on the roof)
             pickLines: [[ground, ground]],
             pickHalfWidthM: RESTAURANT_RADIUS_M,
-            ...(options.pins && { pickPins: [pin] }),
+            ...(options.pins && { pickPins: [{ position: pin }] }),
             ...(roof && { pickAreas: [{ corners: house!.corners, anchor: roof }], flagAnchor: roof }),
         });
         if (options.pins) {

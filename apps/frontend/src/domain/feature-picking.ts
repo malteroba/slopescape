@@ -21,8 +21,10 @@ export interface Pick {
     target: FeatureTarget;
     /** Where the pointer meets the target, in the local frame (foot of the flag). */
     point: Vec3;
-    /** Hit on one of its pins (`point` is then the pin). */
+    /** Hit on one of its pins or areas: the flag stands on a fixed spot (`point`), not where the pointer is. */
     onPin?: boolean;
+    /** The pin's title, if it has one (e.g. a lift's top station). */
+    title?: string;
 }
 
 /** Radius of a pin on the screen at full size, in CSS pixels (`.pin` in `style.css`). */
@@ -51,15 +53,17 @@ export function pickTarget(
             if (target.info.kind !== kind) continue;
             // a pin before anything else of its kind: the nearest pin under the pointer
             for (const pin of target.pickPins ?? []) {
-                const screen = toScreen(pin);
+                const screen = toScreen(pin.position);
                 if (!screen || screen.depth > maxDepth) continue;
                 const distance = Math.hypot(ray.x - screen.x, ray.y - screen.y) - (tolerancePx + PIN_RADIUS_PX);
-                if (distance <= 0 && (!best || distance < best.distance)) best = { target, point: pin, distance, onPin: true };
+                if (distance <= 0 && (!best || distance < best.distance)) {
+                    best = { target, point: pin.position, distance, onPin: true, ...(pin.title !== undefined && { title: pin.title }) };
+                }
             }
             for (const area of target.pickAreas ?? []) {
                 const anchor = toScreen(area.anchor);
                 if (anchor && anchor.depth <= maxDepth && (!best || best.distance > 0) && insideArea(ray, area, toScreen)) {
-                    best = { target, point: area.anchor, distance: 0 };
+                    best = { target, point: area.anchor, distance: 0, onPin: true, ...(area.title !== undefined && { title: area.title }) };
                 }
             }
             for (const line of target.pickLines) {
@@ -89,7 +93,10 @@ export function pickTarget(
                 }
             }
         }
-        if (best) return { target: best.target, point: best.point, ...(best.onPin && { onPin: true }) };
+        if (best) {
+            const { target, point, onPin, title } = best;
+            return { target, point, ...(onPin && { onPin }), ...(title !== undefined && { title }) };
+        }
     }
     return undefined;
 }

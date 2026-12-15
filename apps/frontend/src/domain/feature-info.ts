@@ -1,4 +1,4 @@
-import type { LiftStationOutline } from './building-blocks';
+import type { BuildingOutline, LiftStationOutline } from './building-blocks';
 import { cableProfile } from './cable-profile';
 import { type Point2, cableLines, clipToBounds, densify, project, pylonLines, sampleSpacing } from './feature-layers';
 import type { Vec3 } from './geo';
@@ -75,15 +75,24 @@ export interface FeatureTarget {
     /** Solids the pointer hits anywhere inside (e.g. a restaurant's house); the flag stands on `anchor`. */
     pickAreas?: PickArea[];
     /** Pins of the target (a restaurant's, a lift's stations): hit within their radius, before its lines. */
-    pickPins?: Vec3[];
+    pickPins?: PickPin[];
+    /** An aerial lift: its stations get pins. */
+    aerial?: boolean;
     /** Fixed foot of the flag, wherever the target is hit (e.g. a restaurant's roof); else the picked point. */
     flagAnchor?: Vec3;
 }
 
-/** A solid hit inside the screen hull of its `corners`. */
+/** A pin of a target; hovered there, the flag stands on it and shows `title` (e.g. a lift's station) if given. */
+export interface PickPin {
+    position: Vec3;
+    title?: string;
+}
+
+/** A solid hit inside the screen hull of its `corners`; the flag stands on `anchor` and shows `title` if given. */
 export interface PickArea {
     corners: Vec3[];
     anchor: Vec3;
+    title?: string;
 }
 
 /** Lines are lifted this far above the drawn ones, so that the highlight is not hidden by them. */
@@ -151,43 +160,85 @@ export function buildLiftTargets(features: readonly SkiFeature[], model: Terrain
                 lineColors: lines.map(() => style.color),
                 pickLines,
                 pickHalfWidthM: aerial ? style.cableSpacing / 2 : 0,
+                ...(aerial && { aerial: true }),
             },
         ];
     });
 }
 
+/** Names of the stations, put after the lift's name on their pins and flags. */
+const STATION_NAMES = { bottom: 'Bottom station', top: 'Top station' } as const;
+
 /**
- * Pins on the bottom and top station of every lift (always shown, unlike the pin on the flag of a hovered lift): at
- * the ends of its longest pick line (the cables' middle at the stations of aerial lifts). The pins carry the lift's id
- * as `targetId` and are hit as part of the lift (`pickPins`).
+ * Pins on the recognised station buildings of the aerial lifts (FR-FEAT-008), always shown, unlike the pin on the
+ * flag of a hovered lift; surface lifts lie flat on the ground and get none. A station building belongs to the lift
+ * end nearest to its footprint, within `STATION_DISTANCE_M`; one pin per lift end, on the roof centre of its nearest
+ * building. Like a restaurant's house, the building and the pin are hit as part of the lift (`pickAreas`, `pickPins`),
+ * the flag then stands on the pin and names the station. The pins carry the lift's id as `targetId`. Without
+ * `withPins`, only the buildings are hit.
  */
-export function withLiftStationPins(targets: readonly FeatureTarget[], color: HexColor): { targets: FeatureTarget[]; pins: Label[] } {
-    const pins: Label[] = [];
-    const withPins = targets.map((target) => {
-        if (target.info.kind !== 'lift') return target;
+export function buildLiftStationPins(
+    targets: readonly FeatureTarget[],
+    stations: readonly BuildingOutline[],
+    color: HexColor,
+    withPins = true
+): { targets: FeatureTarget[]; pins: Label[] } {
+    const ends = targets.flatMap((target) => {
+        if (target.info.kind !== 'lift' || !target.aerial) return [];
         const line = [...target.pickLines].sort((a, b) => horizontalLength(b) - horizontalLength(a))[0];
         const first = line?.[0];
         const last = line?.at(-1);
-        if (!first || !last) return target;
+        if (!first || !last) return [];
         const [bottom, top] = first.y <= last.y ? [first, last] : [last, first];
-        for (const [end, position] of [
-            ['bottom', bottom],
-            ['top', top],
-        ] as const) {
+        return [
+            { target, end: 'bottom' as const, point: bottom },
+            { target, end: 'top' as const, point: top },
+        ];
+    });
+    // the nearest building of every lift end
+    const chosen = new Map<(typeof ends)[number], { station: BuildingOutline; distance: number }>();
+    for (const station of stations) {
+        let nearest: { end: (typeof ends)[number]; distance: number } | undefined;
+        for (const end of ends) {
+            const distance = distanceToFootprint(end.point, station.footprint);
+            if (distance <= STATION_DISTANCE_M && (!nearest || distance < nearest.distance)) nearest = { end, distance };
+        }
+        if (!nearest) continue;
+        const current = chosen.get(nearest.end);
+        if (!current || nearest.distance < current.distance) chosen.set(nearest.end, { station, distance: nearest.distance });
+    }
+    const pins: Label[] = [];
+    const hits = new Map<FeatureTarget, { pickPins: PickPin[]; pickAreas: PickArea[] }>();
+    for (const end of ends) {
+        const station = chosen.get(end)?.station;
+        if (!station) continue;
+        const position = { x: station.center.x, y: station.top, z: station.center.z };
+        const title = `${end.target.info.title} – ${STATION_NAMES[end.end]}`;
+        const own = hits.get(end.target) ?? { pickPins: [], pickAreas: [] };
+        own.pickAreas.push({ corners: station.corners, anchor: position, title });
+        if (withPins) {
+            own.pickPins.push({ position, title });
             pins.push({
-                id: `${target.id}:${end}`,
-                targetId: target.id,
+                id: `${end.target.id}:${end.end}`,
+                targetId: end.target.id,
                 kind: 'pin',
                 icon: 'lift',
                 color,
                 position,
-                title: target.info.title,
+                title,
                 priority: 0,
             });
         }
-        return { ...target, pickPins: [bottom, top] };
-    });
-    return { targets: withPins, pins };
+        hits.set(end.target, own);
+    }
+    return {
+        targets: targets.map((target) => {
+            const own = hits.get(target);
+            if (!own) return target;
+            return { ...target, pickAreas: own.pickAreas, ...(own.pickPins.length > 0 && { pickPins: own.pickPins }) };
+        }),
+        pins,
+    };
 }
 
 /** Targets of the runs: the pieces of one run together (`groupRuns`), by their centre lines only. */

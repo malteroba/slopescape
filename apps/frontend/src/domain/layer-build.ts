@@ -2,10 +2,10 @@ import type { AvalancheBarrier } from './avalanche-barrier';
 import { buildAvalancheBarrierWalls } from './avalanche-barrier-walls';
 import { buildBoulders } from './boulders';
 import type { Building } from './building';
-import { buildBuildingBlocks, buildLiftStationOutlines } from './building-blocks';
+import { buildBuildingBlocks, buildBuildingOutlines, buildLiftStationOutlines } from './building-blocks';
 import type { Cliff } from './cliff';
 import { buildCliffFaces } from './cliff-faces';
-import { buildLiftTargets, buildRunTargets, withLiftStationPins } from './feature-info';
+import { buildLiftStationPins, buildLiftTargets, buildRunTargets } from './feature-info';
 import { buildLifts } from './feature-layers';
 import type { ForestClearings } from './forest-aisles';
 import { buildForest } from './forest-canopy';
@@ -31,12 +31,15 @@ import { buildStreamLines, buildWater } from './water-surfaces';
  * (ADR-0021). The rendering style is part of it.
  */
 export type LayerBuild =
+    | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts'> }
     | {
-          kind: 'lifts';
+          kind: 'lift-targets';
           features: readonly SkiFeature[];
-          /** Whether to show a pin on the stations of every lift. */
+          /** Their station buildings are found among these. */
+          buildings: readonly Building[];
+          /** Whether to show a pin on the station buildings. */
           stationPins: boolean;
-          style: Pick<RenderingStyle, 'lifts'>;
+          style: Pick<RenderingStyle, 'lifts' | 'buildings'>;
       }
     | { kind: 'runs'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'runs'> }
     | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> }
@@ -77,9 +80,19 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
     switch (build.kind) {
         case 'lifts': {
             const lifts = buildLifts(build.features, model, build.style.lifts);
-            const targets = buildLiftTargets(build.features, model, build.style.lifts);
-            const stations = build.stationPins ? withLiftStationPins(targets, build.style.lifts.color) : { targets, pins: [] };
-            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons], targets: stations.targets, labels: stations.pins });
+            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons] });
+        }
+        case 'lift-targets': {
+            const { lifts, buildings } = build.style;
+            const stationBuildings = build.buildings.filter((building) => building.category === 'lift-station');
+            const outlines = buildBuildingOutlines(stationBuildings, model, buildings, lifts.cableHeight);
+            const { targets, pins } = buildLiftStationPins(
+                buildLiftTargets(build.features, model, lifts),
+                outlines,
+                lifts.color,
+                build.stationPins
+            );
+            return layerGeometry({ targets, labels: pins });
         }
         case 'water': {
             const { lakeColor, riverColor, riverWidth, offset } = build.style.water;

@@ -486,14 +486,15 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.render();
     }
 
-    private featureLabel({ target, point }: Pick): Label {
+    private featureLabel({ target, point, title }: Pick): Label {
         return {
             id: target.id,
             kind: 'feature',
             icon: target.info.icon,
             ...(target.info.colors[0] !== undefined && { color: target.info.colors[0] }),
             position: point,
-            title: target.info.title,
+            // a lift hovered on its station pin names the station
+            title: title ?? target.info.title,
             // e.g. an unnamed restaurant: its category is the title
             ...(target.info.subtitle !== '' && { subtitle: target.info.subtitle }),
             priority: Infinity,
