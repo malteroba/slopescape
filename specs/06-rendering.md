@@ -421,7 +421,8 @@ overlay over the canvas: a half-transparent white pole upright on the screen, st
 backdrop, name and small elevation, the same for peaks and places) hangs at its top right. Up to `fullSizeDistance` from the camera a flag has its
 full size, farther ones shrink with the distance down to `minScale`. Flags behind the camera, out of view or farther
 than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
-the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem). Hover and selection flags are hoisted instead: the pole grows up from the foot (`clip-path`, 0.25 s), then the panel
+the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem). Peak and place flags carry a pin on their pole, centred on the title line (`Label.icon`: mountain for peaks, house
+for villages, city for towns and cities; slate and blue). Hover and selection flags are hoisted instead: the pole grows up from the foot (`clip-path`, 0.25 s), then the panel
 unrolls to the right (0.15 s); they are lowered when they go, and a hovered flag becomes the selection flag in place
 (`instant`). Other flags and pins fade in when shown
 and out (0.2 s, `LABEL_FADE_MS`) before they are removed, e.g. the hover flag moving to another feature; nothing

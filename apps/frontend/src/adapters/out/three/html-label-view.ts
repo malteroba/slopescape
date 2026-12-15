@@ -1,4 +1,14 @@
-import { type IconDefinition, faBeerMugEmpty, faBurger, faHouseChimney, faMugHot, faUtensils } from '@fortawesome/free-solid-svg-icons';
+import {
+    type IconDefinition,
+    faBeerMugEmpty,
+    faBurger,
+    faCity,
+    faHouse,
+    faHouseChimney,
+    faMountain,
+    faMugHot,
+    faUtensils,
+} from '@fortawesome/free-solid-svg-icons';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { Label, PinIcon } from '@/domain/labels';
@@ -11,6 +21,9 @@ const PIN_ICONS: Readonly<Record<PinIcon, IconDefinition>> = {
     'cafe': faMugHot,
     'bar': faBeerMugEmpty,
     'fast-food': faBurger,
+    'peak': faMountain,
+    'village': faHouse,
+    'town': faCity,
 };
 
 /** How long a flag or pin takes to fade out (or a hover flag to be lowered) before it is removed; `.label-leaving` in `style.css`. */
@@ -76,6 +89,14 @@ export class HtmlLabelView {
                 panel.appendChild(subtitle);
             }
             element.appendChild(panel);
+            if (label.icon !== undefined) {
+                // a pin on the pole beside the title, like the raised pin of a restaurant
+                const pin = document.createElement('div');
+                pin.className = `pin flag-pin pin-${label.icon}`;
+                pin.append(createIcon(document, PIN_ICONS[label.icon]));
+                element.appendChild(pin);
+                element.classList.add('flag-pinned');
+            }
             this.overlay.appendChild(element);
             // the panel is measured in pixels; the pole is set in rem like the rest of the style
             const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;

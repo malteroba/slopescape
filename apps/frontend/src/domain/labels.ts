@@ -5,11 +5,12 @@ import type { HexColor, LabelStyle } from './rendering-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Symbol of a pin; the label view draws it. */
-export type PinIcon = 'restaurant' | 'hut' | 'cafe' | 'bar' | 'fast-food';
+export type PinIcon = 'restaurant' | 'hut' | 'cafe' | 'bar' | 'fast-food' | 'peak' | 'village' | 'town';
 
 /**
  * A flag standing on the terrain at `position`, with a panel showing `title` and `subtitle`; or, of kind `pin`, a
- * small round marker with an `icon` centred on `position` (restaurants, FR-FEAT-008), its title not shown.
+ * small round marker with an `icon` centred on `position` (restaurants, FR-FEAT-008), its title not shown. A flag
+ * with an `icon` carries it as a pin beside its title (peaks, places).
  */
 export interface Label {
     id: string;
@@ -54,6 +55,7 @@ export function buildLabels(
         labels.push({
             id: place.id,
             kind: 'place',
+            icon: place.kind === 'village' ? 'village' : 'town',
             title: place.name,
             // OSM rarely maps the elevation of a place; the terrain's at its node (scene heights are exaggerated)
             subtitle: elevationText(y / model.verticalExaggeration),
@@ -80,6 +82,7 @@ export function buildLabels(
         labels.push({
             id: peak.id,
             kind: 'peak',
+            icon: 'peak',
             title: peak.name,
             ...(peak.elevationM !== undefined && { subtitle: elevationText(peak.elevationM) }),
             priority: elevation,

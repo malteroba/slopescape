@@ -157,4 +157,12 @@ describe('HtmlLabelView', () => {
         expect(flags).toHaveLength(1);
         expect(flags[0]!.classList.contains('label-instant')).toBe(true);
     });
+
+    it('puts the icon of a peak or place flag as a pin on its pole', () => {
+        const { flags } = setup([{ ...label('Valluga', -1000, '2809 m'), icon: 'peak' }]);
+
+        const flag = flags.get('Valluga2809 m')!;
+        expect(flag.classList.contains('flag-pinned')).toBe(true);
+        expect(flag.querySelector('.pin.flag-pin.pin-peak svg')).not.toBeNull();
+    });
 });

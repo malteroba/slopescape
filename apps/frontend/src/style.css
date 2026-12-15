@@ -993,6 +993,24 @@ body:has(#search:focus-within) #sheet {
     padding-left: 1rem;
 }
 
+/* the pin of a peak or place flag: part of the flag, on the pole and centred on the title line */
+.pin.flag-pin {
+    /* panel padding top 0.1875rem + half the title line (1.25rem × 1.2 / 2) */
+    top: calc(0.9375rem - 0.75rem);
+    left: calc(var(--pole-width) / 2 - 0.75rem);
+    margin: 0;
+    animation: none;
+}
+
+.pin-peak {
+    background: #5f6b75;
+}
+
+.pin-village,
+.pin-town {
+    background: #3d6a8a;
+}
+
 .pin .icon {
     width: 0.8rem;
     height: 0.8rem;
