@@ -1,4 +1,4 @@
-import type { FeatureTarget } from './feature-info';
+import { FEATURE_KINDS, type FeatureTarget, type PickArea } from './feature-info';
 import type { Vec3 } from './geo';
 
 /** A point of the local frame on the screen (CSS pixels) with its distance from the camera. */
@@ -29,7 +29,8 @@ const DEPTH_TOLERANCE_M = 30;
 
 /**
  * The target under the pointer (FR-FEAT-008): the nearest pick line on the screen within `tolerancePx` (plus the
- * target's band) that is not hidden behind the terrain under the pointer, lifts before runs.
+ * target's band), or a pick area the pointer lies in, that is not hidden behind the terrain under the pointer;
+ * restaurants before lifts before runs.
  * `toScreen` returns undefined for points behind the camera.
  */
 export function pickTarget(
@@ -39,10 +40,16 @@ export function pickTarget(
     tolerancePx: number
 ): Pick | undefined {
     const maxDepth = ray.groundDepth !== undefined ? ray.groundDepth * DEPTH_TOLERANCE_FACTOR + DEPTH_TOLERANCE_M : Infinity;
-    for (const kind of ['lift', 'run'] as const) {
+    for (const kind of FEATURE_KINDS) {
         let best: (Pick & { distance: number }) | undefined;
         for (const target of targets) {
             if (target.info.kind !== kind) continue;
+            for (const area of target.pickAreas ?? []) {
+                const anchor = toScreen(area.anchor);
+                if (anchor && anchor.depth <= maxDepth && (!best || best.distance > 0) && insideArea(ray, area, toScreen)) {
+                    best = { target, point: area.anchor, distance: 0 };
+                }
+            }
             for (const line of target.pickLines) {
                 let previous = toScreen(line[0]!);
                 for (let i = 1; i < line.length; i++) {
@@ -69,6 +76,44 @@ export function pickTarget(
         if (best) return { target: best.target, point: best.point };
     }
     return undefined;
+}
+
+/** The pointer lies inside the screen hull of the area's corners (all of them in front of the camera). */
+function insideArea(p: { x: number; y: number }, area: PickArea, toScreen: (p: Vec3) => ScreenPoint | undefined): boolean {
+    const points: ScreenPoint[] = [];
+    for (const corner of area.corners) {
+        const point = toScreen(corner);
+        if (!point) return false;
+        points.push(point);
+    }
+    const hull = convexHull(points);
+    if (hull.length < 3) return false;
+    // the hull turns one way: the pointer lies on the inner side of every edge
+    for (let i = 0; i < hull.length; i++) {
+        const a = hull[i]!;
+        const b = hull[(i + 1) % hull.length]!;
+        if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) < 0) return false;
+    }
+    return true;
+}
+
+/** Convex hull (monotone chain), turning with positive cross products. */
+function convexHull(points: readonly { x: number; y: number }[]): { x: number; y: number }[] {
+    const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+    if (sorted.length < 3) return sorted;
+    const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }): number =>
+        (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const lower: { x: number; y: number }[] = [];
+    for (const p of sorted) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2]!, lower[lower.length - 1]!, p) <= 0) lower.pop();
+        lower.push(p);
+    }
+    const upper: { x: number; y: number }[] = [];
+    for (const p of [...sorted].reverse()) {
+        while (upper.length >= 2 && cross(upper[upper.length - 2]!, upper[upper.length - 1]!, p) <= 0) upper.pop();
+        upper.push(p);
+    }
+    return [...lower.slice(0, -1), ...upper.slice(0, -1)];
 }
 
 function segmentParameter(p: { x: number; y: number }, a: ScreenPoint, b: ScreenPoint): number {

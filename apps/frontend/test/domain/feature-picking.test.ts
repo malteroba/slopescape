@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { FeatureTarget } from '@/domain/feature-info';
+import type { FeatureKind, FeatureTarget } from '@/domain/feature-info';
 import { type ScreenPoint, pickTarget } from '@/domain/feature-picking';
 import type { Vec3 } from '@/domain/geo';
 
 /** Top view for the tests: x/z are screen pixels, the depth is 1000 − y, one pixel per metre. */
 const toScreen = (p: Vec3): ScreenPoint => ({ x: p.x, y: p.z, depth: 1000 - p.y, pxPerM: 1 });
 
-const target = (id: string, kind: 'lift' | 'run', line: Vec3[], pickHalfWidthM = 0): FeatureTarget => ({
+const target = (id: string, kind: FeatureKind, line: Vec3[], pickHalfWidthM = 0): FeatureTarget => ({
     id,
     info: { kind, title: id, subtitle: '', category: '', colors: [], facts: [] },
     lines: [line],
@@ -59,5 +59,39 @@ describe('pickTarget (FR-FEAT-008)', () => {
         const behind = (p: Vec3): ScreenPoint | undefined => (p.x > 50 ? undefined : toScreen(p));
 
         expect(pickTarget([target('a', 'run', horizontal(50))], behind, { x: 40, y: 50 }, 8)).toBeUndefined();
+    });
+
+    it('picks a point by a circle of its band, restaurants before lifts', () => {
+        const point = { x: 40, y: 0, z: 50 };
+        const restaurant = target('restaurant', 'restaurant', [point, point], 15);
+        const lift = target('lift', 'lift', horizontal(50));
+
+        expect(pickTarget([lift, restaurant], toScreen, { x: 40, y: 72 }, 8)?.target.id).toBe('restaurant');
+        expect(pickTarget([restaurant], toScreen, { x: 60, y: 50 }, 8)?.point).toEqual(point);
+        expect(pickTarget([restaurant], toScreen, { x: 64, y: 50 }, 8)).toBeUndefined();
+    });
+
+    it('picks an area anywhere inside the screen hull of its corners and puts the flag on its anchor', () => {
+        const anchor = { x: 250, y: 10, z: 250 };
+        const house: FeatureTarget = {
+            ...target('restaurant', 'restaurant', [anchor, anchor], 0),
+            pickAreas: [
+                {
+                    corners: [
+                        { x: 200, y: 0, z: 200 },
+                        { x: 300, y: 0, z: 200 },
+                        { x: 300, y: 0, z: 300 },
+                        { x: 200, y: 0, z: 300 },
+                        { x: 250, y: 10, z: 250 },
+                    ],
+                    anchor,
+                },
+            ],
+        };
+
+        expect(pickTarget([house], toScreen, { x: 210, y: 290 }, 8)?.point).toEqual(anchor);
+        expect(pickTarget([house], toScreen, { x: 320, y: 290 }, 8)).toBeUndefined();
+        // behind the terrain under the pointer
+        expect(pickTarget([house], toScreen, { x: 210, y: 290, groundDepth: 500 }, 8)).toBeUndefined();
     });
 });

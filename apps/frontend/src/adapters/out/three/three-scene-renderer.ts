@@ -69,10 +69,10 @@ const STATS_INTERVAL_MS = 500;
 /** Stencil values are 8 bit; 0 is the cleared buffer. */
 const MAX_STENCIL_REF = 255;
 
-/** How close the pointer must come to a lift or run line, in CSS pixels; fingers are less precise. */
+/** How close the pointer must come to a lift, run or restaurant, in CSS pixels; fingers are less precise. */
 const PICK_TOLERANCE_MOUSE_PX = 8;
 const PICK_TOLERANCE_TOUCH_PX = 20;
-/** Highlight of the hovered or selected lift or run: a white halo with the feature's colour on top. */
+/** Highlight of the hovered or selected lift, run or restaurant: a white halo with the feature's colour on top. */
 const HIGHLIGHT_HALO_PX = 9;
 const HIGHLIGHT_CORE_PX = 4;
 /** Drawn after all layers. */
@@ -454,7 +454,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         if (this.renderer.domElement.style.cursor !== 'grabbing') this.renderer.domElement.style.cursor = pick ? 'pointer' : '';
     }
 
-    /** A click or tap: selects the lift or run under it, or clears the selection (FR-FEAT-008). */
+    /** A click or tap: selects the lift, run or restaurant under it, or clears the selection (FR-FEAT-008). */
     private select(clientX: number, clientY: number, touch: boolean): void {
         const pick = this.pick(clientX, clientY, touch ? PICK_TOLERANCE_TOUCH_PX : PICK_TOLERANCE_MOUSE_PX);
         if (!pick && !this.selection) return;
@@ -483,7 +483,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
             kind: 'feature',
             position: point,
             title: target.info.title,
-            subtitle: target.info.subtitle,
+            // e.g. an unnamed restaurant: its category is the title
+            ...(target.info.subtitle !== '' && { subtitle: target.info.subtitle }),
             priority: Infinity,
         };
     }
@@ -538,7 +539,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         for (const line of lines) disposeObject(this.scene, line);
     }
 
-    /** The lift or run under a point of the canvas, if any. */
+    /** The lift, run or restaurant under a point of the canvas, if any. */
     private pick(clientX: number, clientY: number, tolerancePx: number): Pick | undefined {
         if (!this.terrainModel) return undefined;
         const targets = [...this.targets.values()].flat();

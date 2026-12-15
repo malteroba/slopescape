@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import type { Building } from '@/domain/building';
+import type { ElevationGrid, GeoPoint } from '@/domain/geo';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import type { Poi } from '@/domain/poi';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import { RESTAURANT_RADIUS_M, buildRestaurantTargets, isRestaurant, restaurantCategory } from '@/domain/restaurants';
+import { buildTerrainModel } from '@/domain/terrain-model';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const grid: ElevationGrid = {
+    bbox,
+    width: 3,
+    height: 3,
+    values: new Float32Array(9).fill(1500),
+    minElevation: 1500,
+    maxElevation: 1500,
+};
+const model = buildTerrainModel(grid, new HypsometricPalette());
+const style = DEFAULT_RENDERING_STYLE.buildings;
+const cableHeight = DEFAULT_RENDERING_STYLE.lifts.cableHeight;
+
+const poi = (overrides: Partial<Poi> = {}): Poi => ({
+    id: 'node/1',
+    category: 'gastronomy',
+    kind: 'restaurant',
+    position: { lon: 9.885, lat: 47.3 },
+    ...overrides,
+});
+
+/** Closed ring of a roughly 20 m × 10 m footprint with its south-west corner at the point. */
+const rectangle = (lon: number, lat: number): GeoPoint[] => [
+    { lon, lat },
+    { lon: lon + 0.00026, lat },
+    { lon: lon + 0.00026, lat: lat + 0.00009 },
+    { lon, lat: lat + 0.00009 },
+    { lon, lat },
+];
+const house = (id: string, lon = 9.88495, lat = 47.29996): Building => ({
+    id,
+    category: 'hut',
+    shape: { type: 'footprint', ring: rectangle(lon, lat) },
+});
+
+describe('restaurantCategory (FR-FEAT-008)', () => {
+    it.each([
+        [{ kind: 'alpine_hut', cuisines: ['italian'] }, 'Mountain hut'],
+        [{ kind: 'restaurant', cuisines: ['italian', 'pizza'] }, 'Italian restaurant'],
+        [{ kind: 'restaurant', cuisines: ['regional'] }, 'Regional cuisine'],
+        [{ kind: 'restaurant', cuisines: ['pizza', 'regional'] }, 'Pizzeria'],
+        // unknown values are skipped
+        [{ kind: 'restaurant', cuisines: ['jause', 'burger'] }, 'Burger restaurant'],
+        [{ kind: 'restaurant', cuisines: ['jause'] }, 'Restaurant'],
+        [{ kind: 'restaurant' }, 'Restaurant'],
+        [{ kind: 'fast_food', cuisines: ['kebab'] }, 'Kebab shop'],
+        [{ kind: 'fast_food' }, 'Fast food'],
+        // a café stays a café
+        [{ kind: 'cafe', cuisines: ['coffee_shop', 'italian'] }, 'Café'],
+        [{ kind: 'bar' }, 'Bar'],
+        [{ kind: 'pub' }, 'Pub'],
+        [{ kind: 'biergarten' }, 'Beer garden'],
+    ])('names %o %s', (overrides, category) => {
+        expect(restaurantCategory(poi(overrides))).toBe(category);
+    });
+
+    it('takes gastronomy but wilderness huts and other categories', () => {
+        expect(isRestaurant(poi())).toBe(true);
+        expect(isRestaurant(poi({ kind: 'alpine_hut' }))).toBe(true);
+        expect(isRestaurant(poi({ kind: 'wilderness_hut' }))).toBe(false);
+        expect(isRestaurant(poi({ category: 'transport', kind: 'parking' }))).toBe(false);
+    });
+});
+
+describe('buildRestaurantTargets (FR-FEAT-008)', () => {
+    it('makes a circle around the location with name, category and elevation', () => {
+        const [target, ...others] = buildRestaurantTargets(
+            [poi({ name: 'Uga Alp', cuisines: ['regional'] }), poi({ id: 'node/2', category: 'transport', kind: 'parking' })],
+            [],
+            model,
+            style,
+            cableHeight
+        );
+
+        expect(others).toEqual([]);
+        expect(target!.info).toEqual({
+            kind: 'restaurant',
+            title: 'Uga Alp',
+            subtitle: 'Regional cuisine',
+            category: 'Regional cuisine',
+            colors: [style.colors.hut],
+            facts: [{ icon: 'elevation', label: 'Elevation', value: '1500 m' }],
+        });
+        expect(target!.pickHalfWidthM).toBe(RESTAURANT_RADIUS_M);
+        expect(target!.pickLines).toHaveLength(1);
+        expect(target!.pickLines[0]![0]).toEqual(target!.pickLines[0]![1]);
+        expect(target!.pickAreas).toBeUndefined();
+        // the highlighted circle on the ground
+        const [circle] = target!.lines;
+        const center = target!.pickLines[0]![0]!;
+        for (const p of circle!) expect(Math.hypot(p.x - center.x, p.z - center.z)).toBeCloseTo(RESTAURANT_RADIUS_M, 6);
+    });
+
+    it('names an unnamed restaurant by its category', () => {
+        const [target] = buildRestaurantTargets([poi({ kind: 'cafe' })], [], model, style, cableHeight);
+
+        expect(target!.info).toMatchObject({ title: 'Café', subtitle: '', category: 'Café' });
+    });
+
+    it('adds the house the restaurant point lies in: its outline is highlighted and hit anywhere', () => {
+        const [target] = buildRestaurantTargets([poi()], [house('way/7'), house('way/8', 9.886)], model, style, cableHeight);
+
+        expect(target!.lines).toHaveLength(1 + 5); // circle, roof ring and 4 corner edges
+        expect(target!.pickAreas).toHaveLength(1);
+        expect(target!.pickAreas![0]!.corners).toHaveLength(8);
+        expect(target!.pickAreas![0]!.anchor.y).toBeGreaterThan(1500);
+    });
+
+    it('takes the outline of a restaurant mapped as a building by its id, even if its centre lies outside', () => {
+        const [target] = buildRestaurantTargets(
+            [poi({ id: 'way/9', position: { lon: 9.8851, lat: 47.3 } })],
+            [house('way/9', 9.89)],
+            model,
+            style,
+            cableHeight
+        );
+
+        expect(target!.pickAreas).toHaveLength(1);
+    });
+
+    it('leaves out restaurants outside the terrain', () => {
+        expect(buildRestaurantTargets([poi({ position: { lon: 10.5, lat: 47.3 } })], [], model, style, cableHeight)).toEqual([]);
+    });
+});

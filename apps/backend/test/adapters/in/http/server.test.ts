@@ -102,7 +102,7 @@ const osm = new FakeOsmElementSource([
     { type: 'node', id: 9, tags: { natural: 'tree', leaf_type: 'broadleaved' }, position: [9.881, 47.281] },
     { type: 'node', id: 13, tags: { natural: 'peak', name: 'Hoher Fraßen', ele: '1979' }, position: [9.882, 47.282] },
     { type: 'node', id: 14, tags: { place: 'village', name: 'Damüls' }, position: [9.883, 47.283] },
-    { type: 'node', id: 15, tags: { amenity: 'restaurant', name: 'Uga Alp' }, position: [9.884, 47.283] },
+    { type: 'node', id: 15, tags: { amenity: 'restaurant', name: 'Uga Alp', cuisine: 'regional' }, position: [9.884, 47.283] },
     {
         type: 'way',
         id: 16,
@@ -554,7 +554,17 @@ describe('GET /api/v1/layers/:layer', () => {
     it.each([
         ['peaks', { id: 'node/13', kind: 'peak', position: [9.882, 47.282], name: 'Hoher Fraßen', elevationM: 1979 }],
         ['places', { id: 'node/14', kind: 'village', name: 'Damüls', position: [9.883, 47.283] }],
-        ['pois', { id: 'node/15', category: 'gastronomy', kind: 'restaurant', position: [9.884, 47.283], name: 'Uga Alp' }],
+        [
+            'pois',
+            {
+                id: 'node/15',
+                category: 'gastronomy',
+                kind: 'restaurant',
+                position: [9.884, 47.283],
+                name: 'Uga Alp',
+                cuisines: ['regional'],
+            },
+        ],
         [
             'paths',
             {

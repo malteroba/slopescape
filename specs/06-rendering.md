@@ -379,7 +379,7 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; soli
 - The renderer knows only four primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
   flat shading; no vertex normals, the shader takes each triangle's normal) and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`),
+- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets only),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). The worker builds one layer at a time
   in this order: lifts take milliseconds and show right after the terrain; lakes, rivers and main roads have a
@@ -429,10 +429,11 @@ none).
 
 ## Feature Info (M6)
 
-Lifts and runs can be hovered and selected (FR-FEAT-008,
+Lifts, runs and restaurants can be hovered and selected (FR-FEAT-008,
 [ADR-0028](adr/0028-feature-picking-in-screen-space.md)). The lift and run layers carry `FeatureTarget`s, built in
 the worker with the geometry (`buildLiftTargets`, `buildRunTargets`); the buildings layer carries the lift station
-outlines (`buildLiftStationOutlines`).
+outlines (`buildLiftStationOutlines`). The `RestaurantLayer` draws nothing; it loads the POIs and the buildings and
+carries only the restaurant targets (`buildRestaurantTargets`).
 
 **Targets**
 - A lift is one target. Aerial lifts: highlight lines are the two cables and every pylon (mast and crossbar), exactly
@@ -448,9 +449,16 @@ outlines (`buildLiftStationOutlines`).
   area may hold several runs, and switching between area and line while hovering was irritating). Picked by the
   centre lines with a band of half `runs.estimatedWidth`.
 
+- Restaurants: gastronomy POIs (`restaurant`, `fast_food`, `cafe`, `bar`, `pub`, `biergarten`, `alpine_hut`; not
+  `wilderness_hut`). Picked by a circle of 15 m around the location (a point with that band) and, where the
+  restaurant has a house, anywhere on it (`pickAreas`: inside the screen hull of the block's corners on the ground
+  and the roof; the flag then stands on the roof centre). The house is the building with the POI's OSM id (mapped
+  as a building) or the smallest building whose footprint is within 3 m of the point. Highlighted as the circle on
+  the ground and the house outline (roof ring and corner edges, like lift stations), in the hut colour.
+
 **Picking** (`pickTarget`): in screen space against the pick lines of all targets, once per animation frame while
 the mouse moves without a button pressed. Tolerance 8 px for the mouse, 20 px for a finger, plus the band of the
-target converted to pixels at its distance. Lifts win over runs. A line point more than 3 % + 30 m behind the
+target converted to pixels at its distance. Restaurants win over lifts, lifts over runs. A line point more than 3 % + 30 m behind the
 terrain point under the pointer is hidden. A click (mouse moved < 10 px) or a single tap selects; a tap waits
 300 ms for a second one, so a double tap and drag (rotate, FR-CAM-001) selects nothing. Clicking beside every
 feature or closing the panel (×, Escape) clears the selection.
@@ -461,8 +469,14 @@ run pieces by their own difficulty), depth-tested with a polygon offset towards 
 does not cut holes into them from afar. Highlight lines lie 1.5 m above the drawn ones.
 
 **Hover flag**: a flag like the peak flags (`HtmlLabelView`, kind `feature`, always full size) with the title and a
-short subtitle (lift: type · seats · ride time; run: difficulties · length), standing on the picked point; it
-follows the pointer along the line (`move`).
+short subtitle (lift: type · seats · ride time; run: difficulties · length; restaurant: category), standing on the
+picked point; it follows the pointer along the line (`move`). An unnamed restaurant is titled by its category,
+without subtitle.
+
+**Restaurant category** (`restaurantCategory`, from the OSM tags only): `Mountain hut` (`tourism=alpine_hut`), else
+for restaurants and fast food the first `cuisine` value with a name (e.g. `Italian restaurant`, `Pizzeria`,
+`Regional cuisine`, `Burger restaurant`; unknown values are skipped), else the kind (`Restaurant`, `Fast food`,
+`Café`, `Bar`, `Pub`, `Beer garden`). Names such as "…alm" or "…hütte" are not interpreted.
 
 **Details panel** (`DomFeatureDetailsView`): title, kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
 colour dots – one per colour, at most 3, ordered by height (the colour of the highest piece first), several
@@ -471,6 +485,8 @@ overlapping diagonally – then the facts, each with an icon (`fact-icons.ts`) a
 | Lift | Run |
 |------|-----|
 | Number (when there is also a name), Ride time, Length (along the slope), Vertical rise, Stations (bottom → top), Capacity, Seats per chair / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
+
+A restaurant's panel shows its category and the elevation of the terrain at its location (dot in the hut colour).
 
 Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are

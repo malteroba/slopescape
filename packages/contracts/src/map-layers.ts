@@ -94,6 +94,8 @@ export interface PoiDto {
     kind: string;
     position: LonLatDto;
     name?: string;
+    /** Gastronomy only, when mapped: OSM `cuisine` values, the main one first (e.g. `['italian', 'pizza']`). */
+    cuisines?: string[];
 }
 
 /** Minor road, track or path class (OSM `highway`). */
