@@ -49,7 +49,10 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             // icon in front of the label
             const term = doc.createElement('dt');
             const label = doc.createElement('span');
+            label.className = 'fact-label';
             label.textContent = fact.label;
+            // labels and values are cut with an ellipsis when too long: the full text on hover
+            label.title = fact.label;
             const line = fact.busLineId !== undefined ? info.busLines?.find((candidate) => candidate.id === fact.busLineId) : undefined;
             if (line) {
                 const link = doc.createElement('button');
@@ -66,6 +69,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             }
             const value = doc.createElement('dd');
             value.textContent = fact.value;
+            value.title = fact.value;
             facts.append(term, value);
         }
         this.element.replaceChildren(header, ...(info.facts.length > 0 ? [facts] : []));

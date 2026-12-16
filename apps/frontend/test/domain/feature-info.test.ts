@@ -219,7 +219,7 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
             'Length',
             'Stations',
             'Capacity',
-            'Seats per chair',
+            'Seats',
             'Speed',
             'Detachable',
         ]);

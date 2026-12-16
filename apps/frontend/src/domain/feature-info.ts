@@ -535,7 +535,7 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
         topM !== undefined && bottomM !== undefined ? `${Math.round(bottomM)} m → ${Math.round(topM)} m` : undefined
     );
     add('capacity', 'Capacity', lift.capacity !== undefined ? `${formatNumber(lift.capacity)} persons/h` : undefined);
-    add('seats', CHAIR_TYPES.has(lift.liftType ?? '') ? 'Seats per chair' : 'Persons per cabin', seats);
+    add('seats', CHAIR_TYPES.has(lift.liftType ?? '') ? 'Seats' : 'Persons per cabin', seats);
     add('speed', 'Speed', lift.durationS && lengthM > 0 ? `${(lengthM / lift.durationS).toFixed(1)} m/s` : undefined);
     add('heating', 'Heated seats', onlyYes(lift.heating));
     add('hood', 'Weather hood', onlyYes(lift.bubble));
