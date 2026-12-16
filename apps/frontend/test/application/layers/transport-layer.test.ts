@@ -49,7 +49,7 @@ describe('TransportLayer (FR-FEAT-008)', () => {
         expect(geometry.labels.map((label) => label.icon)).toEqual(['bus', 'parking']);
     });
 
-    it('shows the pins of the shown label categories only, and still loads when the buildings fail', async () => {
+    it('shows and hovers the shown label categories only, and still loads when the buildings fail', async () => {
         const buildings = new FakeBuildingRepository();
         buildings.failWith = new Error('down');
         const pois = new FakePoiRepository();
@@ -61,7 +61,8 @@ describe('TransportLayer (FR-FEAT-008)', () => {
 
         expect(buildLayerGeometry(parking.build, model).labels.map((label) => label.icon)).toEqual(['parking']);
         expect(buildLayerGeometry(none.build, model).labels).toEqual([]);
-        expect(buildLayerGeometry(none.build, model).targets).toHaveLength(2);
+        expect(buildLayerGeometry(parking.build, model).targets.map((target) => target.info.title)).toEqual(['Parking']);
+        expect(buildLayerGeometry(none.build, model).targets).toEqual([]);
         // off by default
         expect(buildLayerGeometry((await new TransportLayer().load(data)).build, model).labels).toEqual([]);
     });
@@ -100,7 +101,9 @@ describe('TransportLayer (FR-FEAT-008)', () => {
             ],
         };
 
-        const loaded = await new TransportLayer().load(fakeRegionData({ bbox, skiAreaId: 'a' }, { pois, roads, skiFeatures }));
+        const loaded = await new TransportLayer(undefined, () => new Set(['public-transport', 'parking'] as const)).load(
+            fakeRegionData({ bbox, skiAreaId: 'a' }, { pois, roads, skiFeatures })
+        );
 
         expect(buildLayerGeometry(loaded.build, model).targets.map((target) => target.info.title)).toEqual(['Uga-Lift']);
     });

@@ -52,7 +52,7 @@ describe('RestaurantLayer (FR-FEAT-008)', () => {
         expect(buildLayerGeometry(loaded.build, model).targets).toHaveLength(1);
     });
 
-    it('shows pins only while the restaurants label category is shown', async () => {
+    it('shows pins and hovers only while the restaurants label category is shown', async () => {
         const pois = new FakePoiRepository();
         pois.result = {
             attribution: 'osm',
@@ -65,6 +65,6 @@ describe('RestaurantLayer (FR-FEAT-008)', () => {
 
         expect(buildLayerGeometry(shown.build, model).labels).toHaveLength(1);
         expect(buildLayerGeometry(hidden.build, model).labels).toEqual([]);
-        expect(buildLayerGeometry(hidden.build, model).targets).toHaveLength(1);
+        expect(buildLayerGeometry(hidden.build, model).targets).toEqual([]);
     });
 });

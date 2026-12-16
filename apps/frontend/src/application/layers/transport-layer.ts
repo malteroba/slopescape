@@ -2,11 +2,11 @@ import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
 import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
-import { isTransport, withReachableParking } from '@/domain/transport';
+import { isPublicTransport, isTransport, withReachableParking } from '@/domain/transport';
 
 /**
  * Bus stops, train stations and parking lots to hover and select (FR-FEAT-008), like the restaurants: targets around
- * their location and on their building, and pins while the label categories `public-transport` and `parking` are shown.
+ * their location and on their building, and pins; only those whose label category (`public-transport`, `parking`) is shown.
  * Parking lots out of reach in winter are left out (`withReachableParking`). Without buildings (failed to load) they are
  * hit by the circle and the pin alone.
  */
@@ -40,7 +40,12 @@ export class TransportLayer implements MapLayer {
             attribution,
             build: {
                 kind: 'transport',
-                pois: withReachableParking(pois.filter(isTransport), roads, skiFeatures),
+                // hidden categories are not hovered either
+                pois: withReachableParking(
+                    pois.filter((poi) => isTransport(poi) && shown.has(isPublicTransport(poi) ? 'public-transport' : 'parking')),
+                    roads,
+                    skiFeatures
+                ),
                 buildings,
                 publicTransportPins: shown.has('public-transport'),
                 parkingPins: shown.has('parking'),

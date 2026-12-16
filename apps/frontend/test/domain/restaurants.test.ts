@@ -99,6 +99,8 @@ describe('buildRestaurantTargets (FR-FEAT-008)', () => {
         const [circle] = target!.lines;
         const center = target!.pickLines[0]![0]!;
         for (const p of circle!) expect(Math.hypot(p.x - center.x, p.z - center.z)).toBeCloseTo(RESTAURANT_RADIUS_M, 6);
+        // the ring grows from its centre, at the ring's height
+        expect(target!.growFrom).toEqual({ ...center, y: circle![0]!.y });
     });
 
     it('names an unnamed restaurant by its category', () => {
@@ -116,6 +118,8 @@ describe('buildRestaurantTargets (FR-FEAT-008)', () => {
         expect(target!.pickAreas![0]!.anchor.y).toBeGreaterThan(1500);
         // the flag stands on the roof, also when the circle is hit
         expect(target!.flagAnchor).toEqual(target!.pickAreas![0]!.anchor);
+        // a house outline does not grow
+        expect(target!.growFrom).toBeUndefined();
     });
 
     it('takes the outline of a restaurant mapped as a building by its id, even if its centre lies outside', () => {

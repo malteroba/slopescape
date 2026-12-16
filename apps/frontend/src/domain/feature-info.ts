@@ -80,6 +80,11 @@ export interface FeatureTarget {
     pickPins?: PickPin[];
     /** An aerial lift: its stations get pins. */
     aerial?: boolean;
+    /**
+     * The highlight grows from this point to its full size when shown (the ring around a restaurant or bus stop without a
+     * house), scaled about it in all three axes: on an even slope the shrunken ring still lies on the terrain.
+     */
+    growFrom?: Vec3;
     /** Fixed foot of the flag, wherever the target is hit (e.g. a restaurant's roof); else the picked point. */
     flagAnchor?: Vec3;
 }

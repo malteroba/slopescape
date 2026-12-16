@@ -498,6 +498,8 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   flag (`pin-raised`, CSS `translate` transition), and back down when the flag goes.
 - Transport pins: like the restaurant pins, while the label category `public-transport` (bus stops and train stations,
   green: bus, train) or `parking` (blue: a white P) is shown; up to `labels.pinMaxDistance`.
+- A hidden label category (`restaurants`, `public-transport`, `parking`) is not hovered or selected either: its layer
+  carries no targets (lifts stay hoverable without their station pins).
   Pins at the same point (within 2 m, e.g. a restaurant in a lift station, or two lifts sharing a station) are fanned
   out side by side on the screen, 1.75 rem apart at full size (scaled like the pins), centred on the point and ordered
   by id; picking hits each where it is drawn (`HtmlLabelView.pinShiftPx`), pins of any kind before areas and lines (so a
@@ -513,7 +515,10 @@ feature or closing the panel (×, Escape) clears the selection.
 **Highlight**: the lines of the hovered and of the selected target as fat lines over everything (render order
 after all layers): a white halo (9 px) under a core (4 px) in the colour of every piece (lifts in the lift colour,
 run pieces by their own difficulty), depth-tested with a polygon offset towards the camera (−4) so that the terrain
-does not cut holes into them from afar. Highlight lines lie 1.5 m above the drawn ones.
+does not cut holes into them from afar. Highlight lines lie 1.5 m above the drawn ones. The ring of a restaurant or
+transport stop without a house grows from its centre to its full size when shown (`FeatureTarget.growFrom`, 0.25 s,
+ease-out like the flag's pole; scaled about the centre in all three axes, so on an even slope it stays on the terrain);
+not when a hover becomes the selection, nor with `prefers-reduced-motion`.
 
 **Hover flag**: a flag like the peak flags (`HtmlLabelView`, kind `feature`, always full size) with the title and a
 short subtitle (lift: type · seats · ride time; run: difficulties · length; restaurant: category; transport: kind · spaces), standing on the

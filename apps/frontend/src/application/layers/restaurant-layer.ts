@@ -6,7 +6,7 @@ import { isRestaurant } from '@/domain/restaurants';
 
 /**
  * Restaurants, huts, cafés and bars to hover and select (FR-FEAT-008): targets around their location and on their
- * house, and a pin each while the label category `restaurants` is shown. Without buildings (failed to load) they are
+ * house, and a pin each, only while the label category `restaurants` is shown. Without buildings (failed to load) they are
  * hit by the circle and the pin alone.
  */
 export class RestaurantLayer implements MapLayer {
@@ -26,13 +26,15 @@ export class RestaurantLayer implements MapLayer {
                 () => []
             ),
         ]);
+        const shown = this.shownLabels().has('restaurants');
         return {
             attribution,
             build: {
                 kind: 'restaurants',
-                pois: pois.filter(isRestaurant),
+                // hidden restaurants are not hovered either
+                pois: shown ? pois.filter(isRestaurant) : [],
                 buildings,
-                pins: this.shownLabels().has('restaurants'),
+                pins: shown,
                 style: { buildings: this.style.buildings, lifts: this.style.lifts },
             },
         };

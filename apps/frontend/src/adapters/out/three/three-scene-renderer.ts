@@ -77,6 +77,8 @@ const HIGHLIGHT_HALO_PX = 9;
 const HIGHLIGHT_CORE_PX = 4;
 /** Drawn after all layers. */
 const HIGHLIGHT_RENDER_ORDER = 10_000;
+/** A highlight with a `growFrom` point grows from it to its full size in this time (as fast as a flag is hoisted). */
+const HIGHLIGHT_GROW_MS = 250;
 /** Depth bias of the highlight towards the camera (stronger than the run surfaces' -1). */
 const HIGHLIGHT_POLYGON_OFFSET = -4;
 
@@ -120,6 +122,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly liftStations = new Map<string, LiftStationOutline[]>();
     private hover: { pick: Pick; highlight: LineSegments2[] } | undefined;
     private selection: { pick: Pick; highlight: LineSegments2[] } | undefined;
+    /** Highlights growing from a point (`FeatureTarget.growFrom`), with the time they started. */
+    private growing: { lines: LineSegments2[]; from: Vec3; start: number }[] = [];
+    private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     /** Last pointer position over the canvas while no button is pressed; picked once per frame. */
     private hoverPointer: { x: number; y: number } | undefined;
     private hoverDirty = false;
@@ -188,6 +193,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 this.hoverDirty = false;
                 this.updateHover();
             }
+            this.grow(time);
             const flew = this.fly(seconds);
             const panned = this.glideOn(seconds) || this.panned;
             this.panned = false;
@@ -474,14 +480,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
     private setHover(pick: Pick | undefined, instant = false): void {
         if (this.hover) this.removeHighlight(this.hover.highlight);
-        this.hover = pick && { pick, highlight: this.addHighlight(pick.target, 0.75) };
+        this.hover = pick && { pick, highlight: this.addHighlight(pick.target, 0.75, !instant) };
         this.labelView.show('feature-hover', pick ? [this.featureLabel(pick)] : [], { instant });
         this.render();
     }
 
     private setSelection(pick: Pick | undefined, instant = false): void {
         if (this.selection) this.removeHighlight(this.selection.highlight);
-        this.selection = pick && { pick, highlight: this.addHighlight(pick.target, 1) };
+        this.selection = pick && { pick, highlight: this.addHighlight(pick.target, 1, !instant) };
         this.labelView.show('feature-selection', pick ? [this.featureLabel(pick)] : [], { instant });
         this.render();
     }
@@ -501,7 +507,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         };
     }
 
-    private addHighlight(target: FeatureTarget, opacity: number): LineSegments2[] {
+    private addHighlight(target: FeatureTarget, opacity: number, animate: boolean): LineSegments2[] {
         const positions: number[] = [];
         // the core shows every piece in its own colour (a run may change difficulty on its way)
         const colors: number[] = [];
@@ -544,11 +550,27 @@ export class ThreeSceneRenderer implements SceneRenderer {
             return line;
         });
         this.scene.add(...highlight);
+        if (target.growFrom && animate && !this.reducedMotion.matches) {
+            this.growing.push({ lines: highlight, from: target.growFrom, start: performance.now() });
+            scaleAbout(highlight, target.growFrom, 0);
+        }
         return highlight;
     }
 
     private removeHighlight(lines: readonly LineSegments2[]): void {
+        this.growing = this.growing.filter((growth) => growth.lines !== lines);
         for (const line of lines) disposeObject(this.scene, line);
+    }
+
+    /** Grows the highlights started by `addHighlight` (ease-out, like the flag's pole), one step per frame. */
+    private grow(time: number): void {
+        if (this.growing.length === 0) return;
+        for (const growth of this.growing) {
+            const t = Math.min(Math.max((time - growth.start) / HIGHLIGHT_GROW_MS, 0), 1);
+            scaleAbout(growth.lines, growth.from, 1 - (1 - t) ** 3);
+        }
+        this.growing = this.growing.filter((growth) => time - growth.start < HIGHLIGHT_GROW_MS);
+        this.render();
     }
 
     /** The lift, run or restaurant under a point of the canvas, if any. */
@@ -924,3 +946,11 @@ function toLinear(srgb: Float32Array, color: Color): Float32Array {
 }
 
 const samePoint = (a: Vec3, b: Vec3): boolean => a.x === b.x && a.y === b.y && a.z === b.z;
+
+/** Scales lines by `scale` about the point `from` (0: all at the point, 1: as built). */
+function scaleAbout(lines: readonly Object3D[], from: Vec3, scale: number): void {
+    for (const line of lines) {
+        line.scale.setScalar(scale);
+        line.position.set(from.x * (1 - scale), from.y * (1 - scale), from.z * (1 - scale));
+    }
+}
