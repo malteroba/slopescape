@@ -495,7 +495,6 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
     add('number', 'Number', lift.ref !== undefined && lift.name !== undefined ? lift.ref : undefined);
     add('time', 'Ride time', duration);
     add('length', 'Length', lengthM > 0 ? formatLength(lengthM) : undefined);
-    add('vertical', 'Vertical rise', topM !== undefined && bottomM !== undefined ? `${Math.round(topM - bottomM)} m` : undefined);
     add(
         'elevation',
         'Stations',
