@@ -714,10 +714,36 @@ body.welcome #layers {
     display: none;
 }
 
+/* the header stays in place, the body below it scrolls when the card is longer than its room (#cards, #sheet) */
+.card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    /* the scrolled body ends at the rounded corners, not over them */
+    overflow: hidden;
+}
+
 .card header {
     display: flex;
+    flex: none;
     align-items: flex-start;
     gap: 0.75rem;
+}
+
+.card-body {
+    flex: 0 1 auto;
+    min-height: 0;
+    /* the card's side and bottom padding, so the scrollbar sits at the card's edge and no content is cut at the bottom */
+    margin: 0 -1rem -1rem;
+    padding: 0 1rem 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* a soft shadow below the header once the body is scrolled: the cover scrolls with the content and hides the shadow
+       while the body is at its top */
+    background:
+        linear-gradient(var(--surface) 40%, transparent) top / 100% 1rem no-repeat local,
+        linear-gradient(rgb(0 0 0 / 12%), transparent) top / 100% 0.4rem no-repeat scroll,
+        var(--surface);
 }
 
 /* one badge per colour like the map's pins, the first with the pin icon; several overlap diagonally, each further down and
@@ -994,13 +1020,23 @@ body.welcome #layers {
     color: var(--text-secondary);
 }
 
-/* wide screens: the cards scroll below the search field when they do not fit the window */
+/* wide screens: the cards below the search field share the height of the window; a card too long scrolls its body */
 #cards {
+    display: flex;
+    flex-direction: column;
     max-height: calc(100vh - 3.5rem - 7rem);
-    margin: 0 -0.75rem;
-    padding: 0 0.75rem 0.75rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    max-height: calc(100dvh - 3.5rem - 7rem);
+}
+
+#cards .card {
+    flex: 0 1 auto;
+}
+
+/* the short ski-area card keeps its height (at most 40 % of the window), the details below take the rest */
+#cards #ski-area-info {
+    flex-shrink: 0;
+    max-height: 40vh;
+    max-height: 40dvh;
 }
 
 /* the details of a lift, run or restaurant take the place of the ski-area card in the bottom sheet */
@@ -1078,15 +1114,16 @@ body.welcome #layers {
     background: #c4c8cc;
 }
 
+/* the card fills the sheet: its header stays as the handle, its body scrolls */
 .sheet-body {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-bottom: env(safe-area-inset-bottom);
 }
 
 #sheet .card {
+    flex: 0 1 auto;
     margin: 0;
     padding-top: 0;
     border-radius: 0;

@@ -24,7 +24,8 @@ export interface DomBottomSheetElements {
 
 /**
  * The bottom sheet of phones: shows one card at a time (the details of a selected lift, run or restaurant, else the ski area),
- * in two states: peek (only the card header) and open (the whole card, at most 70 % of the screen, scrolling inside).
+ * in two states: peek (only the card header) and open (the whole card, at most 70 % of the screen, its body scrolling
+ * below the header).
  * The grabber and the card header follow the finger; releasing snaps to the nearer state or, when flicked, in the
  * flick's direction. A tap on them toggles the state; a tap outside folds the open ski-area card back to peek. Pulling the details down below the peek state closes them
  * (`onDismiss`), as does their ×. Selecting a lift, run or restaurant opens the sheet, closing it returns to the ski area in peek.
@@ -122,7 +123,9 @@ export class DomBottomSheet {
         if (card !== this.shown) {
             if (card === skiAreaCard && this.shown === undefined) this.state = 'peek';
             this.shown = card;
-            this.body.scrollTop = 0;
+            // the card's body scrolls, its header stays as the handle
+            const scroller = card?.querySelector<HTMLElement>('.card-body');
+            if (scroller) scroller.scrollTop = 0;
         }
         sheet.hidden = card === undefined;
         if (!card) {

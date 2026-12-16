@@ -3,6 +3,7 @@ import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { RunColors } from '@/domain/rendering-style';
 import { type SkiArea, type SkiAreaStatistics, skiAreaLocation } from '@/domain/ski-area';
 import { type SkiAreaFigures, formatKm, isCompleteStatistics, skiAreaFigures } from '@/domain/ski-area-figures';
+import { cardBody } from './card-body';
 import { createIcon } from './icons';
 
 export const EXCERPT_HINT = 'Large ski area – only an excerpt around the lifts is shown.';
@@ -71,7 +72,7 @@ export class DomSkiAreaView implements SkiAreaView {
         });
         const header = doc.createElement('header');
         header.append(heading, close);
-        const parts: HTMLElement[] = [header];
+        const parts: HTMLElement[] = [];
 
         if (area.isExcerpt) {
             const hint = doc.createElement('p');
@@ -123,7 +124,7 @@ export class DomSkiAreaView implements SkiAreaView {
             empty.textContent = 'No figures available.';
             parts.push(empty);
         }
-        card.replaceChildren(...parts);
+        card.replaceChildren(header, cardBody(doc, ...parts));
     }
 }
 

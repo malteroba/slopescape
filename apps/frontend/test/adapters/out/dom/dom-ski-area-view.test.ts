@@ -60,6 +60,17 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         expect(card.querySelector('.ski-area-excerpt')).toBeNull();
     });
 
+    it('keeps the header apart from the body, which scrolls on its own', () => {
+        const { view, card } = setup();
+
+        view.showSkiArea(area({ statistics: STATISTICS, isExcerpt: true }));
+
+        expect([...card.children].map((child) => child.tagName.toLowerCase())).toEqual(['header', 'div']);
+        expect(card.lastElementChild!.className).toBe('card-body');
+        expect(card.querySelector('.card-body > .ski-area-excerpt')).not.toBeNull();
+        expect(card.querySelector('.card-body > dl')).not.toBeNull();
+    });
+
     it('shows the excerpt hint for excerpts (FR-SEARCH-005)', () => {
         const { view, card } = setup();
 

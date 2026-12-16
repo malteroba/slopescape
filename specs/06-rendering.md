@@ -110,13 +110,15 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   excerpt hint, run lengths by difficulty (route icon with a small dot in the run colour), their sum (route icon; runs without
   difficulty are left out, Q11) and the elevation range; × closes it until the next ski area.
 - Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
-  `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which scrolls when they do not
-  fit the window. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
+  `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
+  height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,
+  `overscroll-behavior: contain`, a soft shadow below the header once scrolled); the ski-area card keeps its height
+  (at most 40 % of the window), the details panel takes the rest. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
   runs, huts; Q10).
 - Phones (FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
   card header (for the ski area with a summary `71.1 km runs · 669 m vertical`, `.card-summary`); open: the whole
-  card, at most 70 % of the screen, its body scrolling (`overscroll-behavior: contain`). Grabber and header are
+  card, at most 70 % of the screen, its body scrolling below the fixed header (`.card-body`). Grabber and header are
   the drag handles (`touch-action: none`, pointer capture): the sheet follows the finger without transition
   (`transform` only), resists pulling above open (×0.25), and on release snaps to the nearer state, or follows a
   flick (> 0.4 px/ms) in its direction (0.32 s ease-out, shortened with `prefers-reduced-motion`); a tap (< 6 px)
