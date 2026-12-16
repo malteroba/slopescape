@@ -537,3 +537,23 @@ function commonValue(values: readonly (string | undefined)[]): string | undefine
     const distinct = new Set(values.filter((value) => value !== undefined));
     return distinct.size === 1 ? [...distinct][0] : undefined;
 }
+
+/**
+ * Whether two names name the same stop, as OSM spells them differently in a route's `from` / `to` and at the stop: case,
+ * accents and punctuation aside, every word of one appears in the other (`St. Anton Terminal West` and
+ * `St.Anton am Arlberg, Terminal West`).
+ */
+export function sameStopName(a: string, b: string): boolean {
+    const words = (name: string): Set<string> =>
+        new Set(
+            name
+                .normalize('NFKD')
+                .replace(/\p{M}/gu, '')
+                .toLowerCase()
+                .split(/[^\p{L}\p{N}]+/u)
+                .filter((word) => word.length > 0)
+        );
+    const [x, y] = [words(a), words(b)];
+    const [shorter, longer] = x.size <= y.size ? [x, y] : [y, x];
+    return shorter.size > 0 && [...shorter].every((word) => longer.has(word));
+}

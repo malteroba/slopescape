@@ -102,8 +102,12 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
                     label: 'Line 40',
                     stopTargetId: 't2',
                     directions: [
-                        { from: 'Bezau', to: 'Faschina', stops: [stop('t1', 'Uga'), stop('t2', 'Damüls Kirche'), stop('t3', 'Faschina')] },
-                        { from: 'Faschina', to: 'Bezau', stops: [stop('t3', 'Faschina'), stop('t2', 'Damüls Kirche')] },
+                        {
+                            from: 'Bezau',
+                            to: 'Faschina',
+                            stops: [stop('t1', 'Uga'), stop('t2', 'Damüls Kirche'), stop('t3', 'Faschina, Passhöhe')],
+                        },
+                        { from: 'Faschina', to: 'Bezau', stops: [stop('t3', 'Faschina, Passhöhe'), stop('t2', 'Damüls Kirche')] },
                     ],
                 },
             ],
@@ -116,7 +120,8 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect(element.querySelector('h2')!.textContent).toBe('Line 40');
         expect(element.querySelector('.card-subtitle')!.textContent).toBe('Bus line · Damüls Kirche');
         const items = (): string[] => [...element.querySelectorAll('.line-stops li')].map((li) => `${li.className}:${li.textContent}`);
-        expect(items()).toEqual(['beyond:Bezau …', ':Uga', 'current:Damüls Kirche', ':Faschina']);
+        // the route ends at the last stop shown, named a little differently: no `… Faschina`
+        expect(items()).toEqual(['beyond:Bezau …', ':Uga', 'current:Damüls Kirche', ':Faschina, Passhöhe']);
         const directions = [...element.querySelectorAll<HTMLButtonElement>('.line-directions button')];
         expect(directions.map((d) => [d.textContent, d.getAttribute('aria-pressed')])).toEqual([
             ['→ Faschina', 'true'],
@@ -131,7 +136,7 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         element.querySelector<HTMLElement>('.line-stops li.current')!.dispatchEvent(new MouseEvent('click'));
         expect(selected).toEqual(['t1 line:40']);
         directions[1]!.click();
-        expect(items()).toEqual([':Faschina', 'current:Damüls Kirche', 'beyond:… Bezau']);
+        expect(items()).toEqual([':Faschina, Passhöhe', 'current:Damüls Kirche', 'beyond:… Bezau']);
 
         element.querySelector<HTMLButtonElement>('.card-back')!.click();
         expect(element.querySelector('h2')!.textContent).toBe('Damüls Kirche');

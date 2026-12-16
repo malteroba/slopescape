@@ -1,6 +1,7 @@
 import { faArrowLeft, faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { FeatureDetailsView } from '@/application/ports/feature-details-view';
 import type { BusLineInfo, FeatureInfo } from '@/domain/feature-info';
+import { sameStopName } from '@/domain/transport';
 import { FACT_ICONS } from './fact-icons';
 import { createIcon } from './icons';
 import { PIN_ICONS } from './pin-icons';
@@ -129,7 +130,8 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         list.className = 'line-stops';
         const titles = shown?.stops.map((stop) => stop.title) ?? [];
         // where the route begins and ends beyond the region
-        if (shown?.from !== undefined && titles[0] !== shown.from) list.append(this.stopItem(`${shown.from} …`, 'beyond'));
+        if (shown?.from !== undefined && !(titles[0] !== undefined && sameStopName(titles[0], shown.from)))
+            list.append(this.stopItem(`${shown.from} …`, 'beyond'));
         for (const stop of shown?.stops ?? []) {
             const item = this.stopItem(stop.title, stop.targetId === line.stopTargetId ? 'current' : undefined);
             if (stop.targetId === line.stopTargetId) item.setAttribute('aria-current', 'location');
@@ -140,7 +142,8 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             if (stop.targetId !== line.stopTargetId) item.addEventListener('click', () => this.lines.onStopSelect(stop.targetId, line.id));
             list.append(item);
         }
-        if (shown?.to !== undefined && titles.at(-1) !== shown.to) list.append(this.stopItem(`… ${shown.to}`, 'beyond'));
+        if (shown?.to !== undefined && !(titles.at(-1) !== undefined && sameStopName(titles.at(-1)!, shown.to)))
+            list.append(this.stopItem(`… ${shown.to}`, 'beyond'));
         content.push(list);
         this.element.replaceChildren(...content);
         this.element.hidden = false;

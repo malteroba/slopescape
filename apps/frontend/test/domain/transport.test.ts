@@ -16,6 +16,7 @@ import {
     mergeBusStops,
     namesAccommodation,
     routesServing,
+    sameStopName,
     stopLines,
     transportCategory,
     withReachableParking,
@@ -547,5 +548,14 @@ describe('buildTransport with bus routes (FR-FEAT-020)', () => {
 
         expect(target!.busLines).toBeUndefined();
         expect(target!.info.facts.some((fact) => fact.icon === 'lines')).toBe(false);
+    });
+});
+
+describe('sameStopName (FR-FEAT-020)', () => {
+    it('ignores case, accents and punctuation and accepts the words of one inside the other', () => {
+        expect(sameStopName('St. Anton Terminal West', 'St.Anton am Arlberg, Terminal West')).toBe(true);
+        expect(sameStopName('Damüls Kirche', 'damuls kirche')).toBe(true);
+        expect(sameStopName('Bezau', 'Damüls')).toBe(false);
+        expect(sameStopName('Terminal West', 'Terminal Ost')).toBe(false);
     });
 });
