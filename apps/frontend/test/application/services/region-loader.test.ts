@@ -71,7 +71,7 @@ describe('RegionLoader', () => {
         expect(deps.renderer.shown[0]!.view).toEqual(initialViewFor(deps.renderer.shown[0]!.model));
         expect(deps.attributions.shown).toEqual([{ onMap: [], about: ['fake attribution'] }]);
         expect(deps.state.terrain).toMatchObject({ bbox, attribution: 'fake attribution' });
-        expect(deps.status.events).toEqual(['loading:terrain', 'done:terrain']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'loading:model', 'done:terrain', 'done:model']);
         expect(deps.painter.paints).toBe(1);
     });
 
@@ -159,7 +159,7 @@ describe('RegionLoader', () => {
         expect(deps.painter.paints).toBe(0);
     });
 
-    it('ends the terrain status only once a renderer that is still loading shows the terrain (FR-SEARCH-015)', async () => {
+    it('builds the 3D model as a step of its own, ended only once a renderer that is still loading shows the terrain (FR-SEARCH-015)', async () => {
         const deps = setup();
         let show: () => void = () => undefined;
         deps.renderer.showTerrain = (model, view): Promise<void> =>
@@ -172,10 +172,10 @@ describe('RegionLoader', () => {
         const loading = new RegionLoader(deps).load({ bbox });
         await vi.waitFor(() => expect(deps.state.terrain).toBeDefined());
 
-        expect(deps.status.events).toEqual(['loading:terrain']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'loading:model', 'done:terrain']);
         show();
         await loading;
-        expect(deps.status.events).toEqual(['loading:terrain', 'done:terrain']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'loading:model', 'done:terrain', 'done:model']);
         expect(deps.attributions.shown.at(-1)).toEqual({ onMap: [], about: ['fake attribution'] });
     });
 
@@ -185,7 +185,7 @@ describe('RegionLoader', () => {
 
         await new RegionLoader(deps).load({ bbox });
 
-        expect(deps.status.events).toEqual(['loading:terrain', 'error:No WebGL', 'done:terrain']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'loading:model', 'done:terrain', 'error:No WebGL', 'done:model']);
         expect(deps.painter.paints).toBe(0);
     });
 
@@ -451,7 +451,7 @@ describe('RegionLoader', () => {
         await new RegionLoader(deps).load({ bbox });
 
         expect(deps.renderer.layers).toEqual([]);
-        expect(deps.status.events).toEqual(['loading:terrain', 'done:terrain']);
+        expect(deps.status.events).toEqual(['loading:terrain', 'loading:model', 'done:terrain', 'done:model']);
     });
 
     it('keeps the terrain and the other layers when one layer fails to load', async () => {
@@ -479,7 +479,9 @@ describe('RegionLoader', () => {
 
         expect(deps.status.events).toEqual([
             'loading:terrain',
+            'loading:model',
             'done:terrain',
+            'done:model',
             'loading:runs',
             'loading:runs',
             'error:Runs unavailable: offline',

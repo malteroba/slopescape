@@ -336,7 +336,23 @@ compactLayout.addEventListener('change', (event) => bottomSheet.setActive(event.
 const welcome = new DomWelcomeView(byId('welcome'), (area) => void urlSelector.selectSkiArea(area));
 const urlSelector = new UrlRegionSelector(
     {
-        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status, recent: recentSkiAreas, welcome, state }),
+        openSkiArea: new OpenSkiAreaUseCase({
+            catalog,
+            loader,
+            // the loading screen names the ski area being opened (FR-SEARCH-015)
+            skiAreaView: {
+                showSkiArea: (area) => {
+                    skiAreaView.showSkiArea(area);
+                    loadingScreen.showSkiArea(area);
+                },
+                showComputedStatistics: (statistics) => skiAreaView.showComputedStatistics(statistics),
+                setUnits: (units) => skiAreaView.setUnits(units),
+            },
+            status,
+            recent: recentSkiAreas,
+            welcome,
+            state,
+        }),
         selectRegion: new SelectRegionUseCase(loader, skiAreaView, welcome),
         showWelcome: new ShowWelcomeUseCase({ loader, skiAreaView, welcome, catalog }),
     },

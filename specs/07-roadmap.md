@@ -227,8 +227,9 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
     layer has a `version` in its cache folder, `layers/<id>-v<version>/` (NFR-CACHE-002).
   - Done (2026-12-20), visibility distance per label category (`labels.categoryMaxDistances` in `rendering-style.json`,
     replaces `pinMaxDistance`): peaks, places and medical 25 km, lift stations 10 km, all others 3 km.
-  - Done (2026-12-16), loading screen (FR-SEARCH-015): a card with the app icon and a spinner over the 3D view while
-    the app starts and until a ski area's terrain shows; the 3D renderer is a chunk of its own (NFR-PERF-007,
+  - Done (2026-12-16), loading screen (FR-SEARCH-015, design F2 chosen by the maintainer): a card with the ski area,
+    a progress bar and the steps ski area, terrain and 3D model over the 3D view while the app starts and until a
+    ski area's terrain shows; the 3D renderer is a chunk of its own (NFR-PERF-007,
     ADR-0038), so the start screen and the search no longer wait for Three.js.
   - Next: other points of interest (hover via their 3D building or an invisible marker); a
     side sheet on desktop once there is longer content; see Q10.
