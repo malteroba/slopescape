@@ -70,6 +70,8 @@ export interface TerrainStyle {
      * 0 renders the full grid.
      */
     maxErrorM: number;
+    /** Brightness of each low-poly facet varies by up to ± this fraction (deterministic); 0 = off. */
+    facetJitter: number;
 }
 
 export interface SlopeClass {
@@ -298,10 +300,12 @@ const RANGE: ReadonlyMap<Check, string> = new Map([
     [nonNegative, 'a number ≥ 0'],
 ]);
 
-const TERRAIN_NUMBERS = { verticalExaggeration: positive, creaseAngleDegrees: halfTurn, maxErrorM: nonNegative } satisfies Record<
-    Exclude<keyof TerrainStyle, 'slopeColors' | 'slopeGradient'>,
-    Check
->;
+const TERRAIN_NUMBERS = {
+    verticalExaggeration: positive,
+    creaseAngleDegrees: halfTurn,
+    maxErrorM: nonNegative,
+    facetJitter: fraction,
+} satisfies Record<Exclude<keyof TerrainStyle, 'slopeColors' | 'slopeGradient'>, Check>;
 const PISTE_NUMBERS = {
     areaOpacity: fraction,
     outlineOpacity: fraction,

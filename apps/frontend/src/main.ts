@@ -115,6 +115,7 @@ const isPhone = window.matchMedia('(pointer: coarse)').matches;
 const showStats = new URLSearchParams(window.location.search).has('stats');
 const renderer = new ThreeSceneRenderer(byId('viewport'), {
     creaseAngleDegrees: style.terrain.creaseAngleDegrees,
+    facetJitter: style.terrain.facetJitter,
     labels: style.labels,
     ...(showStats && { statsContainer: byId('top-right') }),
 });

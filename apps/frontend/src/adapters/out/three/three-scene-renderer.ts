@@ -29,6 +29,7 @@ import type { LiftStationOutline } from '@/domain/building-blocks';
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
 import { depthRange } from '@/domain/depth-range';
 import type { DrapedSurface } from '@/domain/draped-surface';
+import { facetShades } from '@/domain/facet-shades';
 import { type FeatureInfo, type FeatureTarget, stationEdgesOf } from '@/domain/feature-info';
 import type { FeatureLayer } from '@/domain/feature-layers';
 import { type Pick, type ScreenPoint, pickTarget } from '@/domain/feature-picking';
@@ -43,6 +44,7 @@ import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
 import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-state';
 import { applyCreaseShading } from './crease-shading';
+import { withFacetShade } from './facet-shade';
 import { GrabPanInput } from './grab-pan-input';
 import { withGroundUnderMap } from './ground-under-map';
 import { HOVER_LAYER, HtmlLabelView } from './html-label-view';
@@ -110,6 +112,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private terrainMeshes: Mesh<BufferGeometry, MeshLambertMaterial>[] = [];
     /** Terrain edges whose faces meet at this angle or more are shaded sharp (ridges). */
     private readonly creaseAngleDegrees: number;
+    /** Brightness jitter of the low-poly facets (± fraction). */
+    private readonly facetJitter: number;
     private terrainModel: TerrainModel | undefined;
     /** Triangle corners of the terrain surface when its vertices are not shared (low-poly: colours per facet). */
     private terrainCorners: Uint32Array | undefined;
@@ -153,9 +157,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
     /** `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device. */
     constructor(
         private readonly container: HTMLElement,
-        options: { statsContainer?: HTMLElement; creaseAngleDegrees?: number; labels?: LabelStyle } = {}
+        options: { statsContainer?: HTMLElement; creaseAngleDegrees?: number; facetJitter?: number; labels?: LabelStyle } = {}
     ) {
         this.creaseAngleDegrees = options.creaseAngleDegrees ?? DEFAULT_RENDERING_STYLE.terrain.creaseAngleDegrees;
+        this.facetJitter = options.facetJitter ?? DEFAULT_RENDERING_STYLE.terrain.facetJitter;
         this.stats = options.statsContainer
             ? { overlay: new RenderStatsOverlay(options.statsContainer), since: 0, frames: 0, renderMs: 0 }
             : undefined;
@@ -239,6 +244,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
         surface.setAttribute('uv', new BufferAttribute(this.byCorner(model.uvs, 2), 2));
         if (!this.terrainCorners) surface.setIndex(new BufferAttribute(model.indices, 1));
         surface.computeVertexNormals();
+        // one brightness per facet of the low-poly surface, applied over the colours and the map (`withFacetShade`)
+        const shaded = this.terrainCorners !== undefined && this.facetJitter > 0;
+        if (shaded) {
+            const shades = facetShades(model.indices, this.facetJitter);
+            const perCorner = new Float32Array(shades.length * 3);
+            for (let t = 0; t < shades.length; t++) perCorner.fill(shades[t]!, 3 * t, 3 * t + 3);
+            surface.setAttribute('facetShade', new BufferAttribute(perCorner, 1));
+        }
 
         const base = new BufferGeometry();
         base.setAttribute('position', new BufferAttribute(model.base.positions, 3));
@@ -253,10 +266,12 @@ export class ThreeSceneRenderer implements SceneRenderer {
         });
         // the low-poly mesh shows its facets (ADR-0023); the full grid keeps smooth slopes with sharp crests
         applyCreaseShading(material, model.surface === 'simplified' ? 0 : this.creaseAngleDegrees);
+        if (shaded) material.customProgramCacheKey = (): string => 'crease-0-facet-shade';
         const crease = material.onBeforeCompile.bind(material);
         material.onBeforeCompile = (shader, renderer): void => {
             crease(shader, renderer);
             shader.fragmentShader = withGroundUnderMap(shader.fragmentShader);
+            if (shaded) withFacetShade(shader);
         };
         this.terrainMeshes = [
             new Mesh(surface, material),

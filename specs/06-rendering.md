@@ -21,6 +21,11 @@
   coloured per facet ([ADR-0024](adr/0024-ground-as-facet-colours.md)); the grid edges stay
   mesh edges for the base walls. `terrainHeightAt` interpolates in the mesh triangle (bucket index), the piste
   surfaces are cut along mesh triangles. With `maxErrorM = 0` the full grid below is rendered.
+- Facet jitter (`terrain.facetJitter`, default 0.04, 0 = off): on the low-poly surface every facet's brightness is
+  multiplied by 1 ± `facetJitter` (`facetShades`, domain: hashed from the triangle's vertex indices, so deterministic),
+  as a `facetShade` attribute per corner applied in the fragment shader after the vertex colours and the map
+  (`facet-shade.ts`), so neighbouring facets differ slightly also under the land cover. One float per corner, no
+  extra pass.
 - Full grid: one vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
   the diagonal whose midpoint height lies closer to a bicubic (Catmull-Rom) estimate of the cell centre
   from the 4 × 4 samples around it, so diagonal ridges and gullies follow triangle edges instead of
@@ -750,7 +755,7 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 `DEFAULT_RENDERING_STYLE`, shipped as `public/rendering-style.json`). There is one section per map layer, in layer
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
-true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `runs` (`areaOpacity` for areas and bands,
+true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `facetJitter` 0–1, 0 = off), `runs` (`areaOpacity` for areas and bands,
 `outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,

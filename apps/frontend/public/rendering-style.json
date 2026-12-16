@@ -4,6 +4,7 @@
     "slopeGradient": true,
     "creaseAngleDegrees": 10,
     "maxErrorM": 4,
+    "facetJitter": 0.04,
     "slopeColors": {
       "0": "#f4f4f4",
       "10": "#c7e9a0",
