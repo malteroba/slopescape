@@ -1,0 +1,92 @@
+import type { FeatureSelectListener, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
+import type { FeatureInfo } from '@/domain/feature-info';
+import type { LayerGeometry } from '@/domain/layer-geometry';
+import type { TerrainModel } from '@/domain/terrain-model';
+import type { ViewState } from '@/domain/view-state';
+
+/**
+ * A scene renderer whose code is loaded on its own (`import()`, NFR-PERF-007), so the page, the search and the start
+ * screen do not wait for Three.js. Loading starts at once; calls made before the renderer is there are passed on in
+ * their order when it is. Nothing is shown before, so there is no bus stop to select yet.
+ */
+export class LazySceneRenderer<R extends SceneRenderer = SceneRenderer> implements SceneRenderer {
+    private loaded: R | undefined;
+    private readonly ready: Promise<R>;
+
+    constructor(load: () => Promise<R>) {
+        this.ready = load().then((renderer) => {
+            this.loaded = renderer;
+            return renderer;
+        });
+        // a failure is reported by the next `showTerrain` or `setSurface`
+        this.ready.catch(() => undefined);
+    }
+
+    /** The renderer once it is loaded, for what it offers beyond the port (e.g. the GPU's limits). */
+    get current(): R | undefined {
+        return this.loaded;
+    }
+
+    /** Resolves once the terrain is shown; rejects if the renderer could not be loaded. */
+    async showTerrain(model: TerrainModel, view: ViewState): Promise<void> {
+        (this.loaded ?? (await this.ready)).showTerrain(model, view);
+    }
+
+    clear(): void {
+        this.call((renderer) => renderer.clear());
+    }
+
+    setView(view: ViewState): void {
+        this.call((renderer) => renderer.setView(view));
+    }
+
+    async setSurface(appearance: SurfaceAppearance): Promise<void> {
+        return (this.loaded ?? (await this.ready)).setSurface(appearance);
+    }
+
+    showLayer(id: string, geometry: LayerGeometry): void {
+        this.call((renderer) => renderer.showLayer(id, geometry));
+    }
+
+    onViewChange(listener: (view: ViewState) => void): void {
+        this.call((renderer) => renderer.onViewChange(listener));
+    }
+
+    removeLayer(id: string): void {
+        this.call((renderer) => renderer.removeLayer(id));
+    }
+
+    onFeatureSelect(listener: FeatureSelectListener): void {
+        this.call((renderer) => renderer.onFeatureSelect(listener));
+    }
+
+    moveSelectionFlag(distanceM: number): void {
+        this.call((renderer) => renderer.moveSelectionFlag(distanceM));
+    }
+
+    setMaxPixelRatio(ratio: number): void {
+        this.call((renderer) => renderer.setMaxPixelRatio(ratio));
+    }
+
+    clearFeatureSelection(): void {
+        this.call((renderer) => renderer.clearFeatureSelection());
+    }
+
+    highlightBusLine(id: string | undefined): void {
+        this.call((renderer) => renderer.highlightBusLine(id));
+    }
+
+    previewBusStop(targetId: string | undefined): void {
+        this.call((renderer) => renderer.previewBusStop(targetId));
+    }
+
+    selectBusStop(targetId: string, lineId: string): FeatureInfo | undefined {
+        return this.loaded?.selectBusStop(targetId, lineId);
+    }
+
+    /** Now if the renderer is there, else once it is, after the calls made before. */
+    private call(action: (renderer: R) => void): void {
+        if (this.loaded) action(this.loaded);
+        else void this.ready.then(action, () => undefined);
+    }
+}

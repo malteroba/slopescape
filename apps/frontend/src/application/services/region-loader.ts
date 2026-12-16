@@ -183,7 +183,8 @@ export class RegionLoader {
             data.setTerrain(model);
             const view = this.savedView(bbox, model) ?? initialViewFor(model);
             state.setTerrain({ bbox, data, model, attribution });
-            renderer.showTerrain(model, view);
+            await renderer.showTerrain(model, view);
+            if (!isCurrent()) return;
             attributions.showAttributions(state.attributions);
         } catch (error) {
             data.failTerrain(error);
