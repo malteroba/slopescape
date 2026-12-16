@@ -531,6 +531,10 @@ transport stop without a house grows from its centre to its full size when shown
 ease-out like the flag's pole; scaled about the centre in all three axes, so on an even slope it stays on the terrain);
 not when a hover becomes the selection, nor with `prefers-reduced-motion`.
 
+**Stacking** (`HtmlLabelView`): nearer labels in front of farther ones within a tier; the tiers from the back are
+other flags and pins, focused pins (a shown bus line's stops), flags of features (the selection) and the hover flag on
+top of everything; a raised pin stands just in front of the flag that raises it.
+
 **Hover flag**: a flag like the peak flags (`HtmlLabelView`, kind `feature`, always full size) with the title and a
 short subtitle (lift: type · seats · ride time; run: difficulties · length; restaurant: category; transport: kind · spaces), standing on the
 picked point; it follows the pointer along the line (`move`). An unnamed restaurant or transport stop is titled by its

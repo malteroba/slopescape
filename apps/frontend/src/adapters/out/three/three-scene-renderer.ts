@@ -45,7 +45,7 @@ import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-st
 import { applyCreaseShading } from './crease-shading';
 import { GrabPanInput } from './grab-pan-input';
 import { withGroundUnderMap } from './ground-under-map';
-import { HtmlLabelView } from './html-label-view';
+import { HOVER_LAYER, HtmlLabelView } from './html-label-view';
 import { KeyboardFlyInput } from './keyboard-fly-input';
 import { RenderStatsOverlay } from './render-stats-overlay';
 
@@ -525,7 +525,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         if (shown && this.hover && previous?.target === shown.target && samePlace) {
             // the flag follows the pointer along the line
             this.hover.pick = shown;
-            this.labelView.move('feature-hover', shown.target.id, shown.point);
+            this.labelView.move(HOVER_LAYER, shown.target.id, shown.point);
             this.render();
         } else {
             this.setHover(shown);
@@ -547,7 +547,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private setHover(pick: Pick | undefined, instant = false): void {
         if (this.hover) this.removeHighlight(this.hover.highlight);
         this.hover = pick && { pick, highlight: this.addHighlight(pick.target, 0.75, !instant) };
-        this.labelView.show('feature-hover', pick ? [this.featureLabel(pick)] : [], { instant });
+        this.labelView.show(HOVER_LAYER, pick ? [this.featureLabel(pick)] : [], { instant });
         this.render();
     }
 
