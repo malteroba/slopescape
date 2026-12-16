@@ -107,8 +107,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - While the search field has the focus, the cards (desktop) or the bottom sheet and the layers button (phones) fade
   out, so the suggestions do not overlap them; the attribution stays (on phones back at the bottom edge).
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`): name, location,
-  excerpt hint, run lengths by difficulty (dot in the run colour), their sum (runs without difficulty are left out, Q11),
-  elevation range and vertical; × closes it until the next ski area.
+  excerpt hint, run lengths by difficulty (route icon with a small dot in the run colour), their sum (route icon; runs without
+  difficulty are left out, Q11) and the elevation range; × closes it until the next ski area.
 - Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
   `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which scrolls when they do not
   fit the window. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
@@ -550,7 +550,7 @@ first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several over
 
 | Lift | Run |
 |------|-----|
-| Number (when there is also a name), Ride time, Length (along the slope), Vertical rise, Stations (bottom → top), Capacity, Seats per chair / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
+| Number (when there is also a name), Ride time, Length (along the slope), Stations (bottom → top), Capacity, Seats per chair / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
 
 A restaurant's panel shows its category and the elevation of the terrain at its location (badge in the hut colour with its pin icon).
 A transport stop's panel likewise. A parking lot adds, where mapped: spaces, disabled spaces, fee (yes/no), price
