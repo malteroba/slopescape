@@ -466,6 +466,34 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.render();
     }
 
+    previewBusStop(targetId: string | undefined): void {
+        const selected = this.selection?.pick.target;
+        // the selected stop shows its flag already
+        const target =
+            targetId !== undefined && targetId !== selected?.id
+                ? [...this.targets.values()].flat().find((candidate) => candidate.id === targetId)
+                : undefined;
+        const stop = selected?.busLines?.flatMap((line) => line.stops).find((candidate) => candidate.targetId === targetId);
+        // on its roof, else on its line pin, which the flag then raises
+        const point = target?.flagAnchor ?? stop?.position;
+        this.setHover(target && point ? { target, point, onPin: true } : undefined);
+    }
+
+    selectBusStop(targetId: string, lineId: string): FeatureInfo | undefined {
+        const target = [...this.targets.values()].flat().find((candidate) => candidate.id === targetId);
+        const stop = this.selection?.pick.target.busLines
+            ?.find((line) => line.id === lineId)
+            ?.stops.find((candidate) => candidate.targetId === targetId);
+        const point = target?.flagAnchor ?? stop?.position;
+        if (!target || !point) return undefined;
+        // the flag of the hovered stop (previewBusStop) becomes the selection flag in place
+        const handOver = target === this.hover?.pick.target;
+        this.setSelection({ target, point, onPin: true }, handOver);
+        this.setHover(undefined, handOver);
+        this.highlightBusLine(lineId);
+        return target.info;
+    }
+
     clearFeatureSelection(): void {
         this.setSelection(undefined);
     }

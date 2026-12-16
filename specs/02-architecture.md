@@ -144,6 +144,8 @@ slopescape/
 | `ShowWelcomeUseCase` | Show the start screen without a selection (FR-SEARCH-012): stop loads, remove the terrain (`RegionLoader.clear`), clear the shown ski area, offer popular ski areas | `UrlRegionSelector` |
 | `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, ski-area card) and load its region; with incomplete statistics, compute the missing figures from the loaded lifts and runs (FR-SEARCH-013); resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, start screen tiles); remembers a shown ski area in `RecentSkiAreaStore` |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
+| `PreviewBusStopUseCase` | Show the flag of a stop hovered in a bus line's stop list (FR-FEAT-020) | `DomFeatureDetailsView` (stop list) |
+| `SelectBusStopUseCase` | Select a stop clicked in a bus line's stop list, keeping the line, and show the line at it (FR-FEAT-020) | `DomFeatureDetailsView` (stop list) |
 | `HighlightBusLineUseCase` | Highlight the way of the bus line chosen in a stop's details panel, alone, or remove it (FR-FEAT-020) | `DomFeatureDetailsView` (line link) |
 | `SelectFeatureUseCase` | Show the details of the selected lift, run, restaurant or transport stop, or hide them and clear the selection (FR-FEAT-008) | `ThreeSceneRenderer` (`onFeatureSelect`), `DomFeatureDetailsView` (close), `DomBottomSheet` (pulled down) |
 | `SetRunCategoriesUseCase` | Show the runs of the chosen categories (FR-FEAT-013): keep them in the URL and rebuild the runs layer | `DomRunCategoryToggles` |

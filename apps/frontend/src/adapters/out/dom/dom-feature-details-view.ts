@@ -5,17 +5,30 @@ import { FACT_ICONS } from './fact-icons';
 import { createIcon } from './icons';
 import { PIN_ICONS } from './pin-icons';
 
+/** What the panel of a bus line asks for (FR-FEAT-020). */
+export interface BusLineHandlers {
+    /** A line was opened (its id) or left (`undefined`). */
+    onBusLine: (id: string | undefined) => void;
+    /** A stop of the list is hovered (its target id) or left (`undefined`). */
+    onStopHover: (targetId: string | undefined) => void;
+    /** A stop of the list was clicked: select it, keeping the line. */
+    onStopSelect: (targetId: string, lineId: string) => void;
+}
+
+const NO_LINE_HANDLERS: BusLineHandlers = { onBusLine: () => undefined, onStopHover: () => undefined, onStopSelect: () => undefined };
+
 /**
  * The details of the selected lift, run or restaurant as a card: below the search field on wide screens, in the bottom sheet on
  * phones (`DomBottomSheet`). The close button and Escape call `onClose`. The bus lines of a stop are links (FR-FEAT-020):
  * choosing one shows the line's panel instead, with its stops in the region and the stop's own marked, and calls
- * `onBusLine` with its id; its back button returns to the stop and calls `onBusLine(undefined)`.
+ * `onBusLine` with its id; its back button returns to the stop and calls `onBusLine(undefined)`. Hovering a stop of the
+ * list calls `onStopHover` with its target id (leaving it: `undefined`), clicking another stop `onStopSelect`.
  */
 export class DomFeatureDetailsView implements FeatureDetailsView {
     constructor(
         private readonly element: HTMLElement,
         private readonly onClose: () => void,
-        private readonly onBusLine: (id: string | undefined) => void = () => undefined
+        private readonly lines: BusLineHandlers = NO_LINE_HANDLERS
     ) {
         element.hidden = true;
         element.ownerDocument.addEventListener('keydown', (event) => {
@@ -23,7 +36,11 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         });
     }
 
+    /** The bus line shown, with the destination of its shown direction. */
+    private shownLine: { id: string; to: string | undefined } | undefined;
+
     show(info: FeatureInfo): void {
+        this.shownLine = undefined;
         const doc = this.element.ownerDocument;
         const header = this.header(info, info.title, info.category);
         const facts = doc.createElement('dl');
@@ -38,7 +55,10 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
                 link.type = 'button';
                 link.className = 'fact-link';
                 link.append(label);
-                link.addEventListener('click', () => this.showBusLine(info, line));
+                link.addEventListener('click', () => {
+                    this.renderBusLine(info, line, 0);
+                    this.lines.onBusLine(line.id);
+                });
                 term.append(createIcon(doc, FACT_ICONS[fact.icon]), link);
             } else {
                 term.append(createIcon(doc, FACT_ICONS[fact.icon]), label);
@@ -51,8 +71,27 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         this.element.hidden = false;
     }
 
-    /** The panel of a bus line of the stop `info`: its directions, each with its stops; the first direction shown. */
-    private showBusLine(info: FeatureInfo, line: BusLineInfo, direction = 0): void {
+    /**
+     * The panel of a bus line of the stop `info` (e.g. after another stop of the line was selected from its list), in the
+     * direction shown last for that line.
+     */
+    showBusLine(info: FeatureInfo, lineId: string): void {
+        const line = info.busLines?.find((candidate) => candidate.id === lineId);
+        if (!line) {
+            this.show(info);
+            return;
+        }
+        const last = this.shownLine?.id === lineId ? this.shownLine.to : undefined;
+        const direction = Math.max(
+            0,
+            line.directions.findIndex((candidate) => candidate.to === last)
+        );
+        this.renderBusLine(info, line, direction);
+    }
+
+    /** The panel of a bus line of the stop `info`: its directions, each with its stops; `direction` shown. */
+    private renderBusLine(info: FeatureInfo, line: BusLineInfo, direction: number): void {
+        this.shownLine = { id: line.id, to: line.directions[direction]?.to };
         const doc = this.element.ownerDocument;
         const header = this.header(info, line.label, `Bus line · ${info.title}`);
         const back = doc.createElement('button');
@@ -62,7 +101,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         back.append(createIcon(doc, faArrowLeft));
         back.addEventListener('click', () => {
             this.show(info);
-            this.onBusLine(undefined);
+            this.lines.onBusLine(undefined);
         });
         header.prepend(back);
         const content: HTMLElement[] = [header];
@@ -75,7 +114,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
                 button.type = 'button';
                 button.textContent = `→ ${candidate.to ?? `Direction ${i + 1}`}`;
                 button.setAttribute('aria-pressed', String(i === direction));
-                button.addEventListener('click', () => this.showBusLine(info, line, i));
+                button.addEventListener('click', () => this.renderBusLine(info, line, i));
                 switcher.append(button);
             });
             content.push(switcher);
@@ -94,13 +133,17 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         for (const stop of shown?.stops ?? []) {
             const item = this.stopItem(stop.title, stop.targetId === line.stopTargetId ? 'current' : undefined);
             if (stop.targetId === line.stopTargetId) item.setAttribute('aria-current', 'location');
+            // its flag on the map while hovered
+            item.addEventListener('mouseenter', () => this.lines.onStopHover(stop.targetId));
+            item.addEventListener('mouseleave', () => this.lines.onStopHover(undefined));
+            // another stop: selected, the line stays
+            if (stop.targetId !== line.stopTargetId) item.addEventListener('click', () => this.lines.onStopSelect(stop.targetId, line.id));
             list.append(item);
         }
         if (shown?.to !== undefined && titles.at(-1) !== shown.to) list.append(this.stopItem(`… ${shown.to}`, 'beyond'));
         content.push(list);
         this.element.replaceChildren(...content);
         this.element.hidden = false;
-        this.onBusLine(line.id);
     }
 
     private stopItem(text: string, kind?: 'current' | 'beyond'): HTMLElement {

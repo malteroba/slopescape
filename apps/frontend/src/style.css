@@ -919,6 +919,15 @@ body.welcome #layers {
     bottom: 50%;
 }
 
+.line-stops li:not(.beyond):hover {
+    color: var(--accent);
+}
+
+/* another stop of the line: selected on click */
+.line-stops li:not(.beyond, .current) {
+    cursor: pointer;
+}
+
 .line-stops li.current {
     font-weight: 600;
 }

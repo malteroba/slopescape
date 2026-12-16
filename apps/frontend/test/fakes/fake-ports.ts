@@ -108,6 +108,21 @@ export class FakeSceneRenderer implements SceneRenderer {
     highlightBusLine(id: string | undefined): void {
         this.busLines.push(id);
     }
+
+    readonly selectedStops: string[] = [];
+    /** Answer of `selectBusStop`. */
+    stopInfo: FeatureInfo | undefined;
+
+    selectBusStop(targetId: string, lineId: string): FeatureInfo | undefined {
+        this.selectedStops.push(`${targetId} ${lineId}`);
+        return this.stopInfo;
+    }
+
+    readonly previewedStops: (string | undefined)[] = [];
+
+    previewBusStop(targetId: string | undefined): void {
+        this.previewedStops.push(targetId);
+    }
 }
 
 export class FakeViewStore implements ViewStore {

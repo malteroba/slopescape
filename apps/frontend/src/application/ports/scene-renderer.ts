@@ -35,4 +35,14 @@ export interface SceneRenderer {
      * shown before; `undefined` removes it. A new selection removes it too.
      */
     highlightBusLine(id: string | undefined): void;
+    /**
+     * Shows the hover flag of a stop of the shown bus line (by its target id), as if the pointer were on it, e.g. while
+     * its entry in the line's stop list is hovered; `undefined` removes it.
+     */
+    previewBusStop(targetId: string | undefined): void;
+    /**
+     * Selects a stop of the shown bus line (highlight, flag) and keeps the line shown, without calling the select listeners;
+     * the stop's details, undefined if it is not shown.
+     */
+    selectBusStop(targetId: string, lineId: string): FeatureInfo | undefined;
 }

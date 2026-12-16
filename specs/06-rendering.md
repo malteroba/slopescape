@@ -572,7 +572,10 @@ ways (both directions) like a selection, in the stop's colour, alone (`Highlight
 `SceneRenderer.highlightBusLine`), and pins on its stops (label layer `bus-line`, also when the transport pins are off):
 larger with a thicker ring, up to `labels.maxDistance` and in front; all other pins are muted (35 % opacity, grey) and
 a stop's own transport pin is hidden under its line pin (`HtmlLabelView.focusPins`). Back, another selection or closing
-the panel removes line and pins.
+the panel removes line and pins. Hovering a stop of the list shows its hover flag on the map (`PreviewBusStopUseCase` →
+`SceneRenderer.previewBusStop`, on its roof or line pin); clicking another stop selects it, the flag handing over in
+place, keeps the line and shows the line's panel at that stop in the same direction (`SelectBusStopUseCase` →
+`SceneRenderer.selectBusStop`, `FeatureDetailsView.showBusLine`).
 
 Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are

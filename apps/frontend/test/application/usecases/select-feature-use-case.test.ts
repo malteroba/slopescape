@@ -18,6 +18,7 @@ function setup(): { calls: string[]; useCase: SelectFeatureUseCase } {
     const details: FeatureDetailsView = {
         show: (shown) => calls.push(`show ${shown.title}`),
         hide: () => calls.push('hide'),
+        showBusLine: (shown, lineId) => calls.push(`line ${lineId} ${shown.title}`),
     };
     const renderer = { clearFeatureSelection: (): void => void calls.push('clear selection') };
     return { calls, useCase: new SelectFeatureUseCase({ renderer, details }) };
