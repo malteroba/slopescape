@@ -4,7 +4,16 @@ import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { Poi } from '@/domain/poi';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
-import { RESTAURANT_RADIUS_M, buildRestaurantTargets, buildRestaurants, isRestaurant, restaurantCategory } from '@/domain/restaurants';
+import {
+    RESTAURANT_RADIUS_M,
+    buildRestaurantTargets,
+    buildRestaurants,
+    isRestaurant,
+    phoneLink,
+    restaurantCategory,
+    restaurantFacts,
+    websiteName,
+} from '@/domain/restaurants';
 import { buildTerrainModel } from '@/domain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -68,6 +77,51 @@ describe('restaurantCategory (FR-FEAT-008)', () => {
         expect(isRestaurant(poi({ kind: 'alpine_hut' }))).toBe(true);
         expect(isRestaurant(poi({ kind: 'wilderness_hut' }))).toBe(false);
         expect(isRestaurant(poi({ category: 'transport', kind: 'parking' }))).toBe(false);
+    });
+});
+
+describe('restaurantFacts (FR-FEAT-008)', () => {
+    it('lists opening hours, website, phone, terrace, diets and wheelchair access before the elevation', () => {
+        expect(
+            restaurantFacts(
+                poi({
+                    openingHours: 'Mo-Su 09:00-17:00',
+                    website: 'https://www.uga-alp.at/',
+                    phone: '+43 (0)5510 123',
+                    outdoorSeating: true,
+                    vegetarian: 'yes',
+                    vegan: 'limited',
+                    wheelchair: 'no',
+                }),
+                1500.4
+            )
+        ).toEqual([
+            { icon: 'time', label: 'Opening hours', value: 'Mo-Su 09:00-17:00' },
+            { icon: 'website', label: 'Website', value: 'uga-alp.at', href: 'https://www.uga-alp.at/' },
+            { icon: 'phone', label: 'Phone', value: '+43 (0)5510 123', href: 'tel:+4305510123' },
+            { icon: 'terrace', label: 'Terrace', value: 'Yes' },
+            { icon: 'vegetarian', label: 'Vegetarian', value: 'Yes' },
+            { icon: 'vegan', label: 'Vegan', value: 'Some dishes' },
+            { icon: 'wheelchair', label: 'Wheelchair', value: 'No' },
+            { icon: 'elevation', label: 'Elevation', value: '1500 m' },
+        ]);
+    });
+
+    it('shows only the elevation when nothing more is mapped', () => {
+        expect(restaurantFacts(poi(), 1500)).toEqual([{ icon: 'elevation', label: 'Elevation', value: '1500 m' }]);
+    });
+
+    it.each([
+        ['https://www.uga-alp.at/', 'uga-alp.at'],
+        ['http://hut.example/winter/', 'hut.example/winter'],
+        ['https://example.at/?lang=de', 'example.at'],
+    ])('names the website %s as %s', (url, name) => {
+        expect(websiteName(url)).toBe(name);
+    });
+
+    it('links a phone number by its digits, not one without digits', () => {
+        expect(phoneLink('+43 5510 123-4')).toBe('tel:+4355101234');
+        expect(phoneLink('ask at the bar')).toBeUndefined();
     });
 });
 

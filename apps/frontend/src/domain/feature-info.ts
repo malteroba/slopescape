@@ -36,13 +36,20 @@ export type FactIcon =
     | 'wheelchair'
     | 'operator'
     | 'network'
-    | 'park-ride';
+    | 'park-ride'
+    | 'website'
+    | 'phone'
+    | 'terrace'
+    | 'vegetarian'
+    | 'vegan';
 
 /** One line of the details panel, e.g. `Length` – `1.8 km`. */
 export interface FeatureFact {
     icon: FactIcon;
     label: string;
     value: string;
+    /** The value links there (a website, opened in a new tab, or a `tel:` link). */
+    href?: string;
     /** A bus line at a stop: the id of its entry in `FeatureTarget.busLines`, highlighted on demand (FR-FEAT-020). */
     busLineId?: string;
 }

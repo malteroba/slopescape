@@ -69,7 +69,20 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
                 term.append(createIcon(doc, FACT_ICONS[fact.icon]), label);
             }
             const value = doc.createElement('dd');
-            value.textContent = fact.value;
+            if (fact.href !== undefined) {
+                const link = doc.createElement('a');
+                link.className = 'fact-value-link';
+                link.href = fact.href;
+                link.textContent = fact.value;
+                // websites open in a new tab, so the map stays as it is
+                if (/^https?:/.test(fact.href)) {
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                }
+                value.append(link);
+            } else {
+                value.textContent = fact.value;
+            }
             value.title = fact.value;
             facts.append(term, value);
         }
