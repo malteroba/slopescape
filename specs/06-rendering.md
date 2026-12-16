@@ -779,6 +779,8 @@ and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClea
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port
   `RenderingStyleRepository` / adapter `HttpRenderingStyleRepository` (`cache: 'no-cache'`).
+  `index.html` starts the request in an inline script, so it runs while the app's code downloads;
+  the adapter uses that response and requests the file again only if that request failed.
   Changes apply after a browser reload, no rebuild needed.
 - Every key is optional; missing keys and colour-table entries come from the defaults. Colours are
   `"#rrggbb"`. Colour tables may contain additional keys (e.g. other `piste:difficulty` values).
