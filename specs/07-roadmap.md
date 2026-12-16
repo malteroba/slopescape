@@ -216,7 +216,8 @@ maintainer.
   - Done (2026-12-13): run categories (FR-FEAT-013) as checkboxes in the layer panel, kept in `?runs=`,
     freeride (difficulty `freeride`/`extreme`) as its own category, off by default.
 - Done (2026-12-16), estimated difficulty for downhill runs without one (Q11, ADR-0032): from areas and centre lines,
-  the run's other pieces, adjoining runs, else the gradient; coloured as usual, marked "(estimated)" in the details panel.
+  the run's other pieces, adjoining runs, else the gradient; coloured as usual, marked "(estimated)" in the details panel,
+  counted on the ski-area card.
 - Done (2026-12-13), load time: lifts and runs are separate layers (`LiftLayer` first, `RunLayer` last), so
   lifts show right after the terrain and the other layers no longer wait for the runs; the status shows
   "Loading runs…" while they build. Durations of frontend jobs are logged to the console (`logDuration`).

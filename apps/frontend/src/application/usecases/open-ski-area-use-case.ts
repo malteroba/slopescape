@@ -5,6 +5,7 @@ import type { StatusView } from '@/application/ports/status-view';
 import type { WelcomeView } from '@/application/ports/welcome-view';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
+import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
 import { computeSkiAreaStatistics, isCompleteStatistics } from '@/domain/ski-area-figures';
 
 export interface OpenSkiAreaDependencies {
@@ -49,18 +50,26 @@ export class OpenSkiAreaUseCase {
         skiAreaView.showSkiArea(area);
         this.deps.recent?.add(area);
         await loader.load({ bbox: area.bbox, skiAreaId: id }, isCurrent);
-        if (!isCompleteStatistics(area.statistics)) await this.computeStatistics(isCurrent);
+        await this.computeStatistics(isCompleteStatistics(area.statistics), isCurrent);
         return true;
     }
 
-    /** Only for ski areas with incomplete statistics: run lengths and elevations from the loaded lifts and runs. */
-    private async computeStatistics(isCurrent: () => boolean): Promise<void> {
+    /**
+     * Run lengths and elevations from the loaded lifts and runs, for what the statistics lack, and the lengths of the
+     * runs with an estimated difficulty (Q11), which OpenSkiData counts as `other`. With complete statistics and every
+     * difficulty mapped, nothing is computed.
+     */
+    private async computeStatistics(complete: boolean, isCurrent: () => boolean): Promise<void> {
         const terrain = this.deps.state?.terrain;
         if (!terrain || !isCurrent()) return;
         try {
+            // already loaded for the runs layer
             const features = await terrain.data.skiFeatures();
             if (!features || !isCurrent()) return;
-            this.deps.skiAreaView.showComputedStatistics(computeSkiAreaStatistics(features.features, terrain.model));
+            const estimated = withEstimatedDifficulties(features.features, terrain.model);
+            const measured = complete ? estimated.filter((feature) => feature.kind === 'run' && feature.difficultyEstimate) : estimated;
+            if (complete && measured.length === 0) return;
+            this.deps.skiAreaView.showComputedStatistics(computeSkiAreaStatistics(measured, terrain.model));
         } catch {
             // the runs layer reports a failed load already; the panel keeps what it has
         }

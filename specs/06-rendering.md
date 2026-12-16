@@ -326,9 +326,15 @@ Zermatt; 2026-12-16): areas from centre lines 95 % right, same run 89 %, adjoini
 (a third class would be 33 %; blue and black are rarely swapped).
 
 An estimated difficulty is coloured like a mapped one; the details panel marks it: "Intermediate (estimated)" and
-a fact "Difficulty – Estimated from the gradient" (icon `estimate`). The ski-area card's run lengths (FR-SEARCH-013)
-keep counting mapped difficulties only. The estimate runs in the layer build (worker), on all runs of the ski area,
-before the shown categories are picked, so hiding runs does not change it.
+a fact "Difficulty – Estimated from the gradient" (icon `estimate`); the map does not draw them differently (decided
+by the maintainer 2026-12-16). The ski-area card counts them with their estimated difficulty (FR-SEARCH-013): their
+computed lengths are added to OpenSkiData's (which has them as `other`). The estimate runs in the layer build
+(worker), on all runs of the ski area, before the shown categories are picked, so hiding runs does not change it; the
+card estimates once more on the main thread after the load (`OpenSkiAreaUseCase`).
+
+Cost (Node, 2026-12-16, terrain 1024²): the estimate takes 0–66 ms per ski area (Damüls-Mellau 25 ms, Les Trois
+Vallées 66 ms with 1 637 runs), against 0.8–4.1 s for the whole runs build; so about 1–3 % more in the worker, and as
+much again on the main thread for the card, only where a run lacks a difficulty.
 
 
 Runs are vector geometry, sharp at any zoom and visible in every texture mode

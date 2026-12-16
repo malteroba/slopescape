@@ -151,9 +151,10 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 #### Ski-area figures (FR-SEARCH-013)
 - `ski-area-figures.ts`: `skiAreaFigures` – rows for the ski-area card (run lengths from the easiest to the hardest,
   without `other`, see Q11; colours of the run style; their sum; elevation range), taking from a computed
-  fallback only what the statistics lack; `isCompleteStatistics`; `computeSkiAreaStatistics` – slope length of the
-  downhill runs mapped as lines (no tunnels) by difficulty and the elevation range of lifts and runs, both only
-  inside the terrain.
+  fallback only what the statistics lack, adding the lengths of runs with an estimated difficulty (Q11);
+  `isCompleteStatistics`; `computeSkiAreaStatistics` – slope length of the downhill runs mapped as lines (no tunnels)
+  by difficulty, the part of estimated difficulties also on its own (`estimatedRunLengthKm`), and the elevation range
+  of lifts and runs, both only inside the terrain.
 
 #### Feature info (FR-FEAT-008, [ADR-0028](adr/0028-feature-picking-in-screen-space.md))
 - `feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`,

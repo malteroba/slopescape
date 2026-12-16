@@ -20,13 +20,15 @@ unchanged; the panel says "(estimated)". The API and the stored OpenSkiData impo
   available, ADR-0022).
 - The estimate is recomputed with every build of the runs layer (also when categories are switched); it takes
   milliseconds for a large ski area.
-- Ski-area statistics (FR-SEARCH-013) keep the mapped difficulties only; other consumers of `RegionData.skiFeatures`
-  (forest aisles, transport) do not need a difficulty.
+- The ski-area card (FR-SEARCH-013) counts estimated runs with their difficulty: `OpenSkiAreaUseCase` estimates
+  again on the main thread and adds their computed lengths to OpenSkiData's. Other consumers of
+  `RegionData.skiFeatures` (forest aisles, transport) do not need a difficulty.
+- Estimated runs look like mapped ones on the map (maintainer, 2026-12-16).
 
 ## Alternatives Considered
 - Backend, in `GetSkiAreaFeaturesUseCase` or the import: would need the DEM for every ski area on the features
   request (or all of Europe at import) and duplicate the terrain sampling of the frontend.
 - In `RunLayer` (application) before the build: the terrain model is not available there yet, since layers load in
   parallel with the terrain.
-- Drawing estimated runs differently (e.g. hatched or paler): left out for now; the estimate is visible in the
-  details panel only. Revisit if it misleads.
+- Drawing estimated runs differently (e.g. hatched or paler): rejected by the maintainer; the estimate is visible in
+  the details panel only.
