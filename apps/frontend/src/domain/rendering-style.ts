@@ -209,8 +209,10 @@ export interface StreamStyle {
 
 /** Pins of bus stops, train stations and parking lots (the `transport` layer, FR-FEAT-008). */
 export interface TransportStyle {
-    /** Background of the pins of bus stops and train stations. */
+    /** Background of the pins of bus stops, and the colour of the bus lines highlighted from them. */
     publicTransportColor: HexColor;
+    /** Background of the pins of train stations, a shade apart from the bus stops'. */
+    stationColor: HexColor;
     /** Background of the pins of parking lots. */
     parkingColor: HexColor;
 }
@@ -331,7 +333,7 @@ const STREAM_NUMBERS = { width: positive, opacity: fraction, maxViewDistance: po
     Check
 >;
 const STREAM_KEYS = [...Object.keys(STREAM_NUMBERS), 'color'];
-const TRANSPORT_KEYS = ['publicTransportColor', 'parkingColor'] satisfies (keyof TransportStyle)[];
+const TRANSPORT_KEYS = ['publicTransportColor', 'stationColor', 'parkingColor'] satisfies (keyof TransportStyle)[];
 const LABEL_NUMBERS = {
     peakTopFraction: fraction,
     peakDominance: nonNegative,
@@ -487,6 +489,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...(transport.publicTransportColor !== undefined && {
                 publicTransportColor: color(transport.publicTransportColor, 'transport.publicTransportColor'),
             }),
+            ...(transport.stationColor !== undefined && { stationColor: color(transport.stationColor, 'transport.stationColor') }),
             ...(transport.parkingColor !== undefined && { parkingColor: color(transport.parkingColor, 'transport.parkingColor') }),
         };
     }

@@ -486,8 +486,8 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   from every road (reached by a track only) or more than 1 km from every lift end (summer and village parking). Without
   roads or lifts that test is skipped. Bus stops of
   the same name (case-insensitive) within 80 m of another are one stop at their mean position (`mergeBusStops`; OSM
-  maps a stop once per direction). Highlighted in their pin colour (`transport.publicTransportColor` for bus and
-  train, `transport.parkingColor` for parking). A stop served by bus routes (FR-FEAT-020) carries the ways of each of
+  maps a stop once per direction). Highlighted in their pin colour (`transport.publicTransportColor` for bus stops and
+  their bus lines, `transport.stationColor`, a shade apart, for train stations, `transport.parkingColor` for parking). A stop served by bus routes (FR-FEAT-020) carries the ways of each of
   its lines in the region (`FeatureTarget.busLines`, draped 2 m above the terrain), which are not part of its highlight
   and not picked: several lines at once would be confusing. One of them is shown from the details panel.
 
@@ -755,7 +755,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `unclassified`, `service`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
-`maxDistance` m, `pinMaxDistance` m) and `transport` (`publicTransportColor`, `parkingColor`) and `buildings` (`levelHeight` m, `liftStation.length` /
+`maxDistance` m, `pinMaxDistance` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock

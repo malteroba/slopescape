@@ -286,6 +286,9 @@ describe('buildTransport (FR-FEAT-008)', () => {
         const [target] = buildTransport([poi({ kind: 'station', name: 'Bezau' })], [building], model, style, allPins).targets;
 
         expect(target!.info.icon).toBe('train');
+        // a shade apart from the bus stops
+        expect(new Set(target!.lineColors)).toEqual(new Set([style.transport.stationColor]));
+        expect(style.transport.stationColor).not.toBe(style.transport.publicTransportColor);
         expect(target!.pickAreas).toHaveLength(1);
         expect(target!.flagAnchor).toEqual(target!.pickAreas![0]!.anchor);
     });

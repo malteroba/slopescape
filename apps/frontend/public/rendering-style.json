@@ -155,6 +155,7 @@
   },
   "transport": {
     "publicTransportColor": "#2e7d4f",
+    "stationColor": "#2b7a78",
     "parkingColor": "#2a62b8"
   },
   "runs": {

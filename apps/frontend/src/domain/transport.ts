@@ -322,7 +322,12 @@ export function buildTransport(
     const served = new Map<string, StopLine[]>();
     const markers = groups.map(({ poi, platforms }): PoiMarker => {
         const publicTransport = isPublicTransport(poi);
-        const color = publicTransport ? style.transport.publicTransportColor : style.transport.parkingColor;
+        const color =
+            poi.kind === 'station'
+                ? style.transport.stationColor
+                : publicTransport
+                  ? style.transport.publicTransportColor
+                  : style.transport.parkingColor;
         const id = stopTargetId(poi);
         const stopRoutes = publicTransport ? routesServing(platforms, routes, projection) : [];
         const lines = stopLines(stopRoutes);
