@@ -87,12 +87,15 @@ export class DomSkiAreaView implements SkiAreaView {
             const dd = doc.createElement('dd');
             dt.append(term);
             dd.textContent = value;
+            dd.title = value;
             list.append(dt, dd);
         };
         const labelled = (icon: Element, label: string): DocumentFragment => {
             const fragment = doc.createDocumentFragment();
             const text = doc.createElement('span');
+            text.className = 'fact-label';
             text.textContent = label;
+            text.title = label;
             fragment.append(icon, text);
             return fragment;
         };

@@ -794,8 +794,11 @@ body.welcome #layers {
 }
 
 .card dl {
+    /* one fixed label column in every panel, so the tables line up: the longest label ("Persons per cabin") with its
+       icon plus some room; longer labels and values end in an ellipsis (full text in their tooltip) */
+    --label-column: 10.5rem;
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: var(--label-column) minmax(0, 1fr);
     align-items: center;
     gap: 0.35rem 0.75rem;
     margin: 0.75rem 0 0;
@@ -804,6 +807,7 @@ body.welcome #layers {
 
 .card dt {
     display: flex;
+    min-width: 0;
     align-items: center;
     /* as the gap after the title's badge, so labels and title start in one line */
     gap: 0.75rem;
@@ -811,17 +815,28 @@ body.welcome #layers {
 }
 
 .card dt .icon {
+    flex: none;
     /* 1.25rem plus padding: as wide as the title's badge (`.feature-swatches`) */
     margin: 0 0.125rem;
     font-size: 1rem;
 }
 
+.card dd,
+.card .fact-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .card dd {
+    min-width: 0;
     margin: 0;
 }
 
 /* a bus line of a stop: opens the line's panel and shows its way on the map (FR-FEAT-020) */
 .fact-link {
+    display: flex;
+    min-width: 0;
     padding: 0;
     border: 0;
     font: inherit;

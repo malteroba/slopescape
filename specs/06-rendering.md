@@ -556,7 +556,10 @@ first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several over
 
 | Lift | Run |
 |------|-----|
-| Number (when there is also a name), Ride time, Length (along the slope), Stations (bottom → top), Capacity, Seats per chair / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
+| Number (when there is also a name), Ride time, Length (along the slope), Stations (bottom → top), Capacity, Seats (per chair) / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
+
+In this panel and in the ski area card, the labels (with their icons) sit in one fixed column, a little wider than the longest
+label, so the tables line up; a longer label or value ends in an ellipsis and shows its full text as a tooltip.
 
 A restaurant's panel shows its category and the elevation of the terrain at its location (badge in the hut colour with its pin icon).
 A transport stop's panel likewise. A parking lot adds, where mapped: spaces, disabled spaces, fee (yes/no), price
