@@ -103,7 +103,7 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
                     stopTargetId: 't2',
                     directions: [
                         {
-                            from: 'Bezau',
+                            from: 'Damüls',
                             to: 'Faschina',
                             stops: [stop('t1', 'Uga'), stop('t2', 'Damüls Kirche'), stop('t3', 'Faschina, Passhöhe')],
                         },
@@ -120,14 +120,14 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect(element.querySelector('h2')!.textContent).toBe('Line 40');
         expect(element.querySelector('.card-subtitle')!.textContent).toBe('Bus line · Damüls Kirche');
         const items = (): string[] => [...element.querySelectorAll('.line-stops li')].map((li) => `${li.className}:${li.textContent}`);
-        // the route ends at the last stop shown, named a little differently: no `… Faschina`
-        expect(items()).toEqual(['beyond:Bezau …', ':Uga', 'current:Damüls Kirche', ':Faschina, Passhöhe']);
+        // the route begins and ends at stops shown, named a little differently: no `Damüls …`, no `… Faschina`
+        expect(items()).toEqual([':Uga', 'current:Damüls Kirche', ':Faschina, Passhöhe']);
         const directions = [...element.querySelectorAll<HTMLButtonElement>('.line-directions button')];
         expect(directions.map((d) => [d.textContent, d.getAttribute('aria-pressed')])).toEqual([
             ['→ Faschina', 'true'],
             ['→ Bezau', 'false'],
         ]);
-        const uga = element.querySelectorAll('.line-stops li')[1]!;
+        const uga = element.querySelectorAll('.line-stops li')[0]!;
         uga.dispatchEvent(new MouseEvent('mouseenter'));
         uga.dispatchEvent(new MouseEvent('mouseleave'));
         expect(hovered).toEqual(['t1', undefined]);

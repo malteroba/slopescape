@@ -129,9 +129,9 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         const list = doc.createElement('ol');
         list.className = 'line-stops';
         const titles = shown?.stops.map((stop) => stop.title) ?? [];
-        // where the route begins and ends beyond the region
-        if (shown?.from !== undefined && !(titles[0] !== undefined && sameStopName(titles[0], shown.from)))
-            list.append(this.stopItem(`${shown.from} …`, 'beyond'));
+        // where the route begins and ends beyond the region, unless that end is one of the stops listed
+        const listed = (name: string): boolean => titles.some((title) => sameStopName(title, name));
+        if (shown?.from !== undefined && !listed(shown.from)) list.append(this.stopItem(`${shown.from} …`, 'beyond'));
         for (const stop of shown?.stops ?? []) {
             const item = this.stopItem(stop.title, stop.targetId === line.stopTargetId ? 'current' : undefined);
             if (stop.targetId === line.stopTargetId) item.setAttribute('aria-current', 'location');
@@ -142,8 +142,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             if (stop.targetId !== line.stopTargetId) item.addEventListener('click', () => this.lines.onStopSelect(stop.targetId, line.id));
             list.append(item);
         }
-        if (shown?.to !== undefined && !(titles.at(-1) !== undefined && sameStopName(titles.at(-1)!, shown.to)))
-            list.append(this.stopItem(`… ${shown.to}`, 'beyond'));
+        if (shown?.to !== undefined && !listed(shown.to)) list.append(this.stopItem(`… ${shown.to}`, 'beyond'));
         content.push(list);
         this.element.replaceChildren(...content);
         this.element.hidden = false;

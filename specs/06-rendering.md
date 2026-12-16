@@ -572,7 +572,7 @@ routes share. The label of a line with a route is a link: choosing it shows the 
 (back arrow returns to the stop): title `Line 40`, subtitle `Bus line · <stop>`, one button per direction (`→ Bezau`;
 just the text with one direction) and the stops of the chosen direction in the region in route order as a list with a
 dot per stop, the stop of the panel in bold with a filled dot, and the route's `from` / `to` in italics before and after
-when they lie beyond the region (`Bezau …`, `… Damüls`). An end is left out when it names the first or last stop listed (case, accents and punctuation aside, every word of the shorter name is in the longer one). A route stop belongs to the bus stop listing it as a platform,
+when they lie beyond the region (`Bezau …`, `… Damüls`). An end is left out when it names one of the stops listed (case, accents and punctuation aside, every word of the shorter name is in the longer one). A route stop belongs to the bus stop listing it as a platform,
 else to the nearest within 30 m; consecutive duplicates (stop position and platform) are one. The map shows that line's
 ways (both directions) like a selection, in the stop's colour, alone (`HighlightBusLineUseCase` →
 `SceneRenderer.highlightBusLine`), and pins on its stops (label layer `bus-line`, also when the transport pins are off):
