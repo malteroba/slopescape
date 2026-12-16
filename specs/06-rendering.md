@@ -485,9 +485,9 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   roads or lifts that test is skipped. Bus stops of
   the same name (case-insensitive) within 80 m of another are one stop at their mean position (`mergeBusStops`; OSM
   maps a stop once per direction). Highlighted in their pin colour (`transport.publicTransportColor` for bus and
-  train, `transport.parkingColor` for parking). A stop served by bus routes (FR-FEAT-020) highlights the ways of its
-  routes in the region with it, draped 2 m above the terrain in the public transport colour (they grow from the stop
-  with its ring); they are not picked.
+  train, `transport.parkingColor` for parking). A stop served by bus routes (FR-FEAT-020) carries the ways of each of
+  its lines in the region (`FeatureTarget.busLines`, draped 2 m above the terrain), which are not part of its highlight
+  and not picked: several lines at once would be confusing. One of them is shown from the details panel.
 
 - Lift stations (like restaurants and their houses): the station buildings (category `lift-station`, mapped or
   made from station nodes) of aerial lifts; surface lifts lie flat on the ground and get none. A building belongs to
@@ -562,7 +562,10 @@ alone): a route serves a stop that lists one of its platforms or stops within 30
 list only the stop position on the road). One fact per line number, `Line 40` – `Bezau / Faschina` (the `to` of its
 directions, each once; routes without a number by their name), ordered by number (`2` before `10`); lines in
 `route_ref` without a route follow as `Other lines`. Without a network of its own the stop takes the one all its
-routes share.
+routes share. The label of a line with a route is a link (button; its value is clickable too): choosing it highlights
+that line's ways (both directions) like a selection, in the stop's colour, alone (`HighlightBusLineUseCase` →
+`SceneRenderer.highlightBusLine`); the other lines of the panel are muted (40 % opacity) and the chosen one is shown in
+bold. Choosing it again, another selection or closing the panel removes the line.
 
 Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are

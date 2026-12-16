@@ -122,6 +122,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly liftStations = new Map<string, LiftStationOutline[]>();
     private hover: { pick: Pick; highlight: LineSegments2[] } | undefined;
     private selection: { pick: Pick; highlight: LineSegments2[] } | undefined;
+    /** The bus line of the selected stop chosen in its details panel (FR-FEAT-020). */
+    private busLine: LineSegments2[] | undefined;
     /** Highlights growing from a point (`FeatureTarget.growFrom`), with the time they started. */
     private growing: { lines: LineSegments2[]; from: Vec3; start: number }[] = [];
     private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -428,6 +430,22 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.selectListeners.push(listener);
     }
 
+    highlightBusLine(id: string | undefined): void {
+        if (this.busLine) this.removeHighlight(this.busLine);
+        const target = this.selection?.pick.target;
+        const line = id !== undefined ? target?.busLines?.find((candidate) => candidate.id === id) : undefined;
+        // drawn like a highlight, in the stop's colour; the stop's other lines stay hidden
+        this.busLine =
+            target && line
+                ? this.addHighlight(
+                      { ...target, lines: line.lines, lineColors: line.lines.map(() => target.lineColors[0]!), growFrom: undefined },
+                      1,
+                      false
+                  )
+                : undefined;
+        this.render();
+    }
+
     clearFeatureSelection(): void {
         this.setSelection(undefined);
     }
@@ -487,6 +505,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
     private setSelection(pick: Pick | undefined, instant = false): void {
         if (this.selection) this.removeHighlight(this.selection.highlight);
+        if (this.busLine) this.removeHighlight(this.busLine);
+        this.busLine = undefined;
         this.selection = pick && { pick, highlight: this.addHighlight(pick.target, 1, !instant) };
         this.labelView.show('feature-selection', pick ? [this.featureLabel(pick)] : [], { instant });
         this.render();

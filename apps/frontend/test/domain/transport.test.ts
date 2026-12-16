@@ -402,10 +402,16 @@ describe('stopLines (FR-FEAT-020)', () => {
         ];
 
         expect(stopLines(routes)).toEqual([
-            { label: 'Line 9', ref: '9', destinations: ['Au'] },
-            { label: 'Line 40', ref: '40', destinations: ['Bezau', 'Faschina'] },
-            { label: 'Line 100', ref: '100', destinations: [] },
-            { label: 'Skibus Damüls', destinations: ['Uga'] },
+            { id: 'line:9', label: 'Line 9', ref: '9', destinations: ['Au'], routeIds: ['relation/5'] },
+            {
+                id: 'line:40',
+                label: 'Line 40',
+                ref: '40',
+                destinations: ['Bezau', 'Faschina'],
+                routeIds: ['relation/1', 'relation/2', 'relation/3'],
+            },
+            { id: 'line:100', label: 'Line 100', ref: '100', destinations: [], routeIds: ['relation/4'] },
+            { id: 'line:Skibus Damüls', label: 'Skibus Damüls', destinations: ['Uga'], routeIds: ['relation/6'] },
         ]);
     });
 });
@@ -453,30 +459,33 @@ describe('buildTransport with bus routes (FR-FEAT-020)', () => {
 
         expect(target!.info.subtitle).toBe('Bus stop · Lines 40, 41, 42');
         expect(target!.info.facts.filter((fact) => fact.icon === 'lines' || fact.icon === 'network')).toEqual([
-            { icon: 'lines', label: 'Line 40', value: 'Bezau' },
-            { icon: 'lines', label: 'Line 41', value: 'Faschina' },
+            { icon: 'lines', label: 'Line 40', value: 'Bezau', busLineId: 'line:40' },
+            { icon: 'lines', label: 'Line 41', value: 'Faschina', busLineId: 'line:41' },
             { icon: 'lines', label: 'Other lines', value: '42' },
             { icon: 'network', label: 'Network', value: 'VVV' },
         ]);
     });
 
-    it('highlights the way of its routes with the stop, once per route, not picked by it', () => {
+    it('carries the ways of each line apart from its highlight, on the terrain (FR-FEAT-020)', () => {
         const [plain] = buildTransport([poi()], [], model, style, allPins).targets;
         const [served] = buildTransport([poi()], [], model, style, allPins, routes).targets;
 
-        expect(served!.lines.slice(0, plain!.lines.length)).toEqual(plain!.lines);
-        expect(served!.lines).toHaveLength(plain!.lines.length + 2);
-        expect(served!.lineColors.at(-1)).toBe(style.transport.publicTransportColor);
-        // on the terrain, lifted above the roads
-        const [start] = served!.lines.at(-1)!;
-        expect(start!.y).toBeCloseTo(terrainHeightAt(model, start!.x, start!.z) + 2);
+        expect(served!.lines).toEqual(plain!.lines);
         expect(served!.pickLines).toEqual(plain!.pickLines);
+        expect(served!.busLines?.map((line) => [line.id, line.lines.length])).toEqual([
+            ['line:40', 1],
+            ['line:41', 1],
+        ]);
+        // lifted above the roads
+        const [start] = served!.busLines![0]!.lines[0]!;
+        expect(start!.y).toBeCloseTo(terrainHeightAt(model, start!.x, start!.z) + 2);
+        expect(plain!.busLines).toBeUndefined();
     });
 
     it('gives parking lots no lines', () => {
         const [target] = buildTransport([poi({ kind: 'parking' })], [], model, style, allPins, routes).targets;
 
-        expect(target!.lines).toHaveLength(1);
+        expect(target!.busLines).toBeUndefined();
         expect(target!.info.facts.some((fact) => fact.icon === 'lines')).toBe(false);
     });
 });

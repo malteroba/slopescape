@@ -73,4 +73,34 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect(element.hidden).toBe(true);
         expect(element.children).toHaveLength(0);
     });
+
+    it('makes bus lines buttons that choose one line, mute the others and choose none again (FR-FEAT-020)', () => {
+        const element = document.createElement('section');
+        document.body.replaceChildren(element);
+        const chosen: (string | undefined)[] = [];
+        const view = new DomFeatureDetailsView(
+            element,
+            () => undefined,
+            (id) => chosen.push(id)
+        );
+        view.show({
+            ...run,
+            facts: [
+                { icon: 'lines', label: 'Line 40', value: 'Bezau', busLineId: 'line:40' },
+                { icon: 'lines', label: 'Line 41', value: 'Faschina', busLineId: 'line:41' },
+                { icon: 'elevation', label: 'Elevation', value: '1500 m' },
+            ],
+        });
+        const links = [...element.querySelectorAll<HTMLButtonElement>('button.fact-link')];
+
+        expect(links.map((link) => link.textContent)).toEqual(['Line 40', 'Line 41']);
+        links[1]!.click();
+        expect(links.map((link) => link.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+        expect([...element.querySelectorAll('.muted')].map((e) => e.textContent)).toEqual(['Line 40', 'Bezau']);
+        // the value chooses its line too
+        (element.querySelectorAll('dd')[0] as HTMLElement).click();
+        links[0]!.click();
+        expect(chosen).toEqual(['line:41', 'line:40', undefined]);
+        expect(element.querySelectorAll('.muted')).toHaveLength(0);
+    });
 });

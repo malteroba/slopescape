@@ -43,6 +43,8 @@ export interface FeatureFact {
     icon: FactIcon;
     label: string;
     value: string;
+    /** A bus line at a stop: the id of its entry in `FeatureTarget.busLines`, highlighted on demand (FR-FEAT-020). */
+    busLineId?: string;
 }
 
 /** Kinds of things to hover and select, in the order they win when several are under the pointer. */
@@ -87,6 +89,11 @@ export interface FeatureTarget {
     pickAreas?: PickArea[];
     /** Pins of the target (a restaurant's, a lift's stations): hit within their radius, before its lines. */
     pickPins?: PickPin[];
+    /**
+     * A stop's bus lines (FR-FEAT-020): the ways of each line in the region, on the terrain; not part of the highlight,
+     * shown one at a time when its fact is chosen in the details panel.
+     */
+    busLines?: BusLineWays[];
     /** An aerial lift: its stations get pins. */
     aerial?: boolean;
     /**
@@ -96,6 +103,12 @@ export interface FeatureTarget {
     growFrom?: Vec3;
     /** Fixed foot of the flag, wherever the target is hit (e.g. a restaurant's roof); else the picked point. */
     flagAnchor?: Vec3;
+}
+
+/** The ways of one bus line (both directions) in the region. */
+export interface BusLineWays {
+    id: string;
+    lines: Vec3[][];
 }
 
 /** A pin of a target; hovered there, the flag stands on it and shows `title` (e.g. a lift's station) if given. */

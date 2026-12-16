@@ -188,10 +188,14 @@ export function routesServing(platforms: readonly Poi[], routes: readonly BusRou
 
 /** One line at a stop: its number (or name) and where its buses go from there, e.g. `40` to `Bezau` and `Faschina`. */
 export interface StopLine {
+    /** `line:40`, else `line:` and the route's name. */
+    id: string;
     /** `Line 40`, else the route's name. */
     label: string;
     ref?: string;
     destinations: string[];
+    /** Its routes (one per direction). */
+    routeIds: string[];
 }
 
 /**
@@ -203,11 +207,14 @@ export function stopLines(routes: readonly BusRoute[]): StopLine[] {
     for (const route of routes) {
         const key = route.ref ?? route.name ?? route.id;
         const line = lines.get(key) ?? {
+            id: `line:${key}`,
             label: route.ref !== undefined ? `Line ${route.ref}` : (route.name ?? 'Bus'),
             ...(route.ref !== undefined && { ref: route.ref }),
             destinations: [],
+            routeIds: [],
         };
         if (route.to !== undefined && !line.destinations.includes(route.to)) line.destinations.push(route.to);
+        line.routeIds.push(route.id);
         lines.set(key, line);
     }
     return [...lines.entries()].sort(([a], [b]) => naturalOrder(a, b)).map(([, line]) => line);
@@ -298,7 +305,8 @@ const ROUTE_LIFT_M = 2;
  * Targets of the bus stops, train stations and parking lots (FR-FEAT-008), like the restaurants' (`buildPoiTargets`):
  * hit around their location and on their building; bus stops of one name merged (`groupBusStops`). Pins of public
  * transport and of parking are shown separately (`publicTransportPins`, `parkingPins`). A stop served by bus routes
- * (FR-FEAT-020) lists their lines and highlights their way through the region with it.
+ * (FR-FEAT-020) lists their lines and carries the ways of each line in the region (`busLines`), highlighted one at a time
+ * from the details panel.
  */
 export function buildTransport(
     pois: readonly Poi[],
@@ -331,21 +339,23 @@ export function buildTransport(
     });
     const result = buildPoiTargets(markers, buildings, model, style.buildings, style.cableHeight, { pins: true });
     if (served.size === 0) return result;
+    const byId = new Map(routes.map((route) => [route.id, route]));
     const draped = new Map<string, Vec3[][]>();
-    const routeLines = (route: BusRoute): Vec3[][] => {
-        let lines = draped.get(route.id);
+    const routeLines = (id: string): Vec3[][] => {
+        let lines = draped.get(id);
         if (!lines) {
-            lines = drapeRoute(route, model, projection);
-            draped.set(route.id, lines);
+            lines = drapeRoute(byId.get(id)!, model, projection);
+            draped.set(id, lines);
         }
         return lines;
     };
     const targets = result.targets.map((target): FeatureTarget => {
         const stopRoutes = served.get(target.id);
         if (!stopRoutes) return target;
-        const lines = stopRoutes.flatMap(routeLines);
-        const color = style.transport.publicTransportColor;
-        return { ...target, lines: [...target.lines, ...lines], lineColors: [...target.lineColors, ...lines.map(() => color)] };
+        const busLines = stopLines(stopRoutes)
+            .map((line) => ({ id: line.id, lines: line.routeIds.flatMap(routeLines) }))
+            .filter((line) => line.lines.length > 0);
+        return busLines.length > 0 ? { ...target, busLines } : target;
     });
     return { ...result, targets };
 }
@@ -395,7 +405,14 @@ function transportInfo(poi: Poi, elevationM: number, color: HexColor, routes: re
     );
     add('time', 'Opening hours', poi.openingHours);
     add('park-ride', 'Park & Ride', poi.parkRide ? 'Yes' : undefined);
-    for (const line of routeLines) add('lines', line.label, line.destinations.length > 0 ? line.destinations.join(' / ') : '–');
+    for (const line of routeLines) {
+        facts.push({
+            icon: 'lines',
+            label: line.label,
+            value: line.destinations.length > 0 ? line.destinations.join(' / ') : '–',
+            busLineId: line.id,
+        });
+    }
     add('lines', routeLines.length > 0 ? 'Other lines' : 'Lines', otherRefs.length > 0 ? otherRefs.join(', ') : undefined);
     add('departures', 'Departures', poi.departuresBoard !== undefined ? DEPARTURE_BOARDS[poi.departuresBoard] : undefined);
     add('shelter', 'Shelter', yesNo(poi.shelter));

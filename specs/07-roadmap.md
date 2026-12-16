@@ -203,7 +203,8 @@ maintainer.
     out (Damüls-Mellau: 63 → 53 parking pins).
   - Done (2026-12-16), step 4 bus lines (FR-FEAT-020, ADR-0031): new `bus-routes` layer from OSM route relations
     (`route=bus`, Overpass and extract import), cut to each tile; a bus stop's panel lists its lines with their
-    destinations, hovering it highlights the routes' ways in the region. No timetables.
+    destinations as links; choosing one highlights that line's way in the region alone and mutes the others in the
+    panel (the stop's hover no longer highlights all its lines). No timetables.
   - Next: other points of interest (hover via their 3D building or an invisible marker); a
     side sheet on desktop once there is longer content; see Q10.
 - Layer toggles: each map layer individually switchable.

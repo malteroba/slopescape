@@ -820,6 +820,31 @@ body.welcome #layers {
     margin: 0;
 }
 
+/* a bus line of a stop: chosen, its way is highlighted on the map (FR-FEAT-020) */
+.fact-link {
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: var(--accent);
+    background: none;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.fact-link[aria-pressed='true'] {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.fact-link-value {
+    cursor: pointer;
+}
+
+.card .muted {
+    opacity: 0.4;
+}
+
 /* run lengths of the ski area: a dot in the colour of the difficulty instead of an icon */
 .run-length-dot {
     /* as wide as an icon with its padding (1.5rem), so the labels line up */

@@ -53,6 +53,7 @@ import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builde
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
+import { HighlightBusLineUseCase } from '@/application/usecases/highlight-bus-line-use-case';
 import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
 import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
@@ -113,8 +114,13 @@ const renderer = new ThreeSceneRenderer(byId('viewport'), {
 });
 const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));
-const featureDetails = new DomFeatureDetailsView(byId('feature-details'), () => selectFeature.execute(undefined));
+const featureDetails = new DomFeatureDetailsView(
+    byId('feature-details'),
+    () => selectFeature.execute(undefined),
+    (id) => highlightBusLine.execute(id)
+);
 const selectFeature = new SelectFeatureUseCase({ renderer, details: featureDetails });
+const highlightBusLine = new HighlightBusLineUseCase(renderer);
 renderer.onFeatureSelect((info) => selectFeature.execute(info));
 const status = new DomStatusView(byId('status'));
 const attributions = new DomAttributionView(byId('attribution'));

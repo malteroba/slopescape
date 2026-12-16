@@ -102,6 +102,12 @@ export class FakeSceneRenderer implements SceneRenderer {
     clearFeatureSelection(): void {
         this.clearedSelections++;
     }
+
+    readonly busLines: (string | undefined)[] = [];
+
+    highlightBusLine(id: string | undefined): void {
+        this.busLines.push(id);
+    }
 }
 
 export class FakeViewStore implements ViewStore {
