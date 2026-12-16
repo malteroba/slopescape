@@ -335,9 +335,11 @@ as soon as the terrain is built, `RegionData.skiFeaturesOnTerrain()` sends all l
 the estimates. The runs layer (also when categories are switched) and the ski-area card (`OpenSkiAreaUseCase`) both
 use that result; hiding runs does not change it. The runs layer's data therefore waits for the terrain.
 
-Cost (Node, 2026-12-16, terrain 1024²): the estimate takes 0–66 ms per ski area (Damüls-Mellau 25 ms, Les Trois
-Vallées 66 ms with 1 637 runs), against 0.8–4.1 s for the whole runs build, so about 1–3 % more in the worker; the
-main thread only measures the lengths of the estimated runs for the card.
+Cost (Node, 2026-12-16, terrain 1024²): the estimate takes 1–7 ms per ski area (Damüls-Mellau 7 ms, Les Trois
+Vallées 7 ms with 1 637 runs; with a fifth of the difficulties removed at most 49 ms), against 0.8–4.1 s for the
+whole runs build; the main thread only measures the lengths of the estimated runs for the card. Only runs whose
+bounding boxes overlap (or come within the join distance) are compared, and only pieces sharing the number or name
+of a piece without difficulty are grouped.
 
 
 Runs are vector geometry, sharp at any zoom and visible in every texture mode

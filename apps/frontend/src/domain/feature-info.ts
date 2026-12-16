@@ -406,7 +406,7 @@ export function groupRuns(runs: readonly SkiRun[], lines: readonly (readonly Poi
  * piece of 10c is misspelt "Panorma"); without a number by its name, whatever the difficulty of the pieces (a run may
  * change colour on its way). Without both, by use and difficulty.
  */
-function groupKey(run: SkiRun): string {
+export function groupKey(run: SkiRun): string {
     const ref = run.ref?.trim().toLowerCase();
     if (ref) return `ref:${ref}`;
     const name = run.name?.trim().toLowerCase();

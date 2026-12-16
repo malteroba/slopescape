@@ -20,7 +20,7 @@ unchanged; the panel says "(estimated)". The API and the stored OpenSkiData impo
 ## Consequences
 - No extra terrain work in the backend; the estimate follows the terrain that is shown (finer sources where
   available, ADR-0022).
-- The estimate runs once per selection, also when categories are switched (0–66 ms, 1–3 % of the runs build), off
+- The estimate runs once per selection, also when categories are switched (1–7 ms, well under 1 % of the runs build), off
   the main thread. The runs layer's data now waits for the terrain (its build did anyway).
 - The ski-area card (FR-SEARCH-013) counts estimated runs with their difficulty: `OpenSkiAreaUseCase` measures the
   estimated runs and adds their lengths to OpenSkiData's. Other consumers of

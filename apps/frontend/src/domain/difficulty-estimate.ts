@@ -1,5 +1,5 @@
 import { groupRings } from './draped-surface';
-import { groupRuns } from './feature-info';
+import { groupKey, groupRuns } from './feature-info';
 import { type Point2, densify, project } from './feature-layers';
 import { LocalProjection } from './local-projection';
 import { type Region, distanceToSegment, pointInRegion } from './polygon-2d';
@@ -69,22 +69,28 @@ export function withEstimatedDifficulties(features: readonly SkiFeature[], model
     // 1. areas and centre lines
     const knownLines = runs.filter((run) => !run.isArea && run.difficulty !== undefined);
     const knownAreas = runs.filter((run) => run.isArea && run.difficulty !== undefined);
+    // only runs whose bounding boxes overlap can lie inside each other
+    const boxes = new Map<SkiRun, Box>(runs.map((run) => [run, boxOf(shapes.get(run)!)]));
+    const near = (run: SkiRun, others: readonly SkiRun[]): SkiRun[] =>
+        others.filter((other) => overlap(boxes.get(run)!, boxes.get(other)!));
     for (const run of runs) {
         if (run.difficulty !== undefined) continue;
         const difficulty = run.isArea
-            ? longestInside(regions.get(run)!, knownLines, shapes, MIN_INSIDE_M)
-            : insideAreas(shapes.get(run)!, knownAreas, regions);
+            ? longestInside(regions.get(run)!, near(run, knownLines), shapes, MIN_INSIDE_M)
+            : insideAreas(shapes.get(run)!, near(run, knownAreas), regions);
         if (difficulty !== undefined) estimates.set(run, { difficulty, source: 'area' });
     }
 
-    // 2. other pieces of the same run
+    // 2. other pieces of the same run: only runs sharing the number or name of a piece without difficulty can join it
     const lineRuns = runs.filter((run) => !run.isArea);
+    const openKeys = new Set(lineRuns.filter((run) => run.difficulty === undefined && !estimates.has(run)).map(groupKey));
+    const candidates = lineRuns.filter((run) => openKeys.has(groupKey(run)) && !groupKey(run).startsWith('unnamed:'));
     const groups = groupRuns(
-        lineRuns,
-        lineRuns.map((run) => shapes.get(run)!)
+        candidates,
+        candidates.map((run) => shapes.get(run)!)
     );
     for (const members of groups) {
-        const pieces = members.map((member) => lineRuns[member]!);
+        const pieces = members.map((member) => candidates[member]!);
         const lengths = new Map<string, number>();
         for (const piece of pieces) {
             if (piece.difficulty === undefined) continue;
@@ -100,7 +106,9 @@ export function withEstimatedDifficulties(features: readonly SkiFeature[], model
     // 3. neighbours: a piece between runs of one difficulty, e.g. a short link
     for (const run of lineRuns) {
         if (run.difficulty !== undefined || estimates.has(run)) continue;
-        const difficulty = between(shapes.get(run)!, knownLines, shapes);
+        const joinBox = grow(boxes.get(run)!, JOIN_M);
+        const nearby = knownLines.filter((other) => overlap(joinBox, boxes.get(other)!));
+        const difficulty = between(shapes.get(run)!, nearby, shapes);
         if (difficulty !== undefined) estimates.set(run, { difficulty, source: 'neighbours' });
     }
 
@@ -294,3 +302,27 @@ function longest(lengths: ReadonlyMap<string, number>): string | undefined {
     for (const entry of lengths) if (!best || entry[1] > best[1]) best = entry;
     return best?.[0];
 }
+
+interface Box {
+    minX: number;
+    minZ: number;
+    maxX: number;
+    maxZ: number;
+}
+
+function boxOf(lines: readonly (readonly Point2[])[]): Box {
+    const box = { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
+    for (const line of lines) {
+        for (const p of line) {
+            box.minX = Math.min(box.minX, p.x);
+            box.minZ = Math.min(box.minZ, p.z);
+            box.maxX = Math.max(box.maxX, p.x);
+            box.maxZ = Math.max(box.maxZ, p.z);
+        }
+    }
+    return box;
+}
+
+const overlap = (a: Box, b: Box): boolean => a.minX <= b.maxX && b.minX <= a.maxX && a.minZ <= b.maxZ && b.minZ <= a.maxZ;
+
+const grow = (box: Box, m: number): Box => ({ minX: box.minX - m, minZ: box.minZ - m, maxX: box.maxX + m, maxZ: box.maxZ + m });
