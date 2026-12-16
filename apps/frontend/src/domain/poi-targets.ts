@@ -34,6 +34,8 @@ export interface PoiMarker {
      * category; shown if not given. E.g. a parking lot in a hotel belongs to the hotel's guests.
      */
     inBuilding?: (category: BuildingCategory) => boolean;
+    /** Whether it is never joined with a building (its own or one it lies in): shown at its location only. */
+    standalone?: boolean;
     /** Flag and panel content, given the elevation of the location in metres. */
     describe: (elevationM: number) => FeatureInfo;
 }
@@ -74,7 +76,7 @@ export function buildPoiTargets(
         if (!insideBounds({ x, z }, model)) continue;
         const ground = { x, y: terrainHeightAt(model, x, z), z };
         const own = marker.buildingId !== undefined ? byId.get(marker.buildingId) : undefined;
-        const house = own ?? houseAround({ x, z }, outlines);
+        const house = marker.standalone ? undefined : (own ?? houseAround({ x, z }, outlines));
         if (!own && house && marker.inBuilding && !marker.inBuilding(house.category)) continue;
         // the flag stands on the roof, also when the circle is hit
         const roof = house && { x: house.center.x, y: house.top, z: house.center.z };

@@ -469,7 +469,9 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   the circle stays a hit zone either way.
 
 - Transport, like restaurants (circle of 15 m, building, `flagAnchor`): bus stops (`highway=bus_stop`), train
-  stations (`railway=station`) and parking lots (`amenity=parking`) from the `pois` layer; fuel stations and parking
+  stations (`railway=station`) and parking lots (`amenity=parking`) from the `pois` layer. A bus stop is never joined
+  with a building (not its own outline, e.g. a shelter, nor a house it lies in or next to): it is the circle on the
+  ground, its pin and flag at the stop (`PoiMarker.standalone`); fuel stations and parking
   along the road (`parking=street_side`, `lane`, `on_kerb`, `half_on_kerb`, `shoulder`) are left out, as is parking
   that is not public (`access` other than none, `yes`, `public`, `permissive`; 107 of 406 in the OSM cache, mostly
   `customers`), except customer parking of a lift or railway (operator or name containing `bahn`, `lift`, `ÖBB`, …:

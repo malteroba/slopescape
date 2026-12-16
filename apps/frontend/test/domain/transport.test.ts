@@ -290,6 +290,18 @@ describe('buildTransport (FR-FEAT-008)', () => {
         expect(target!.flagAnchor).toEqual(target!.pickAreas![0]!.anchor);
     });
 
+    it('never stands a bus stop on a building, neither one it lies in nor its own outline', () => {
+        const shelter: Building = { id: 'way/7', category: 'other', shape: { type: 'footprint', ring: rectangle(9.88495, 47.29996) } };
+        const [inHouse] = buildTransport([poi()], [shelter], model, style, allPins).targets;
+        const [own] = buildTransport([poi({ id: 'way/7' })], [shelter], model, style, allPins).targets;
+
+        for (const target of [inHouse!, own!]) {
+            expect(target.pickAreas).toBeUndefined();
+            expect(target.flagAnchor).toBeUndefined();
+            expect(target.growFrom).toBeDefined();
+        }
+    });
+
     it('leaves out parking lots in a building that is not their own, except in a lift station', () => {
         const building = (id: string, category: Building['category']): Building => ({
             id,

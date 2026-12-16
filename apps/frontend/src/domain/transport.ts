@@ -337,6 +337,8 @@ export function buildTransport(
             pin: publicTransport ? options.publicTransportPins : options.parkingPins,
             // a parking lot in a building that is not its own belongs to that building (hotel, apartments, house), unless
             // it is a lift station's garage
+            // a bus stop stands at the road, never on a building (shelter, house, station) it lies in or next to
+            ...(poi.kind === 'bus_stop' && { standalone: true }),
             ...(poi.kind === 'parking' && { inBuilding: (category: BuildingCategory) => category === 'lift-station' }),
             describe: (elevationM) => ({
                 ...transportInfo(poi, elevationM, color, stopRoutes, lines),
