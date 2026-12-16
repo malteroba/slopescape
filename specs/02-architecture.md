@@ -190,6 +190,7 @@ Shared services:
 | `CategoryStore<LabelCategory>` | Keep the shown label categories (FR-FEAT-019) | `UrlLabelCategoryStore` (`?labels=<category,…>`) |
 | `LandmarkRepository` | Peaks and places of a region (FR-FEAT-015/016) | `HttpLandmarkRepository` (`peaks` and `places` layers) |
 | `PoiRepository` | Points of interest of a region (FR-FEAT-017); the restaurants and transport (bus stops, stations, parking) are hovered (FR-FEAT-008) | `HttpPoiRepository` (`pois` layer) |
+| `BusRouteRepository` | Bus routes of a region, cut to it; the lines at the bus stops (FR-FEAT-020) | `HttpBusRouteRepository` (`bus-routes` layer) |
 | `SkiFeatureRepository`, `BuildingRepository`, `CliffRepository`, `TreeRepository`, `AvalancheBarrierRepository`, `RoadRepository`, `LandCoverRepository` | Fetch the ski features or one map layer of a region | `HttpSkiFeatureRepository`, `HttpBuildingRepository`, … (`adapters/out/http/`) |
 | `RenderingStyleRepository` | Load `rendering-style.json` | `HttpRenderingStyleRepository` |
 | `LandCoverRasterizer` | Draw a `LandCoverDrawing` into an image (ADR-0012) | `CanvasLandCoverRasterizer` (`OffscreenCanvas`) |

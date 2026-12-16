@@ -5,6 +5,7 @@ import type { BoundingBox } from '@/domain/bounding-box';
 import { LayerUnavailableError } from '@/domain/errors';
 import type { MapLayerDefinition } from '@/domain/map-layer';
 import { type OsmElement, mergeElements, overlapsBox } from '@/domain/osm-element';
+import { clipRouteToBox } from '@/domain/osm-geometry';
 import type { RegionLimits } from '@/domain/region-limits';
 import { type MapTileId, tileBounds, tileRangeCovering, tilesIn } from '@/domain/web-mercator';
 
@@ -82,7 +83,9 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
         return shared(this.inFlightElements, OsmTileCache.key(query, tile), async () => {
             const cached = await this.tiles.read(query, tile, this.options.elementsCacheTtlMs ?? DEFAULT_ELEMENTS_CACHE_TTL_MS);
             if (cached) return cached;
-            const elements = await this.source.fetch(tileBounds(tile), query.selectors);
+            const bounds = tileBounds(tile);
+            // routes are kept only as far as they run through the tile, like the extract import writes them
+            const elements = (await this.source.fetch(bounds, query.selectors)).flatMap((element) => clipRouteToBox(element, bounds) ?? []);
             await this.tiles.write(query, tile, elements);
             return elements;
         });

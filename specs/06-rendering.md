@@ -485,7 +485,9 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   roads or lifts that test is skipped. Bus stops of
   the same name (case-insensitive) within 80 m of another are one stop at their mean position (`mergeBusStops`; OSM
   maps a stop once per direction). Highlighted in their pin colour (`transport.publicTransportColor` for bus and
-  train, `transport.parkingColor` for parking).
+  train, `transport.parkingColor` for parking). A stop served by bus routes (FR-FEAT-020) highlights the ways of its
+  routes in the region with it, draped 2 m above the terrain in the public transport colour (they grow from the stop
+  with its ring); they are not picked.
 
 - Lift stations (like restaurants and their houses): the station buildings (category `lift-station`, mapped or
   made from station nodes) of aerial lifts; surface lifts lie flat on the ground and get none. A building belongs to
@@ -552,10 +554,15 @@ first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several over
 
 A restaurant's panel shows its category and the elevation of the terrain at its location (badge in the hut colour with its pin icon).
 A transport stop's panel likewise. A parking lot adds, where mapped: spaces, disabled spaces, fee (yes/no), price
-(`charge`), opening hours, Park & Ride and operator. A bus stop or station adds: lines (`route_ref`, rarely mapped;
-route relations follow in a later step), departures (live display, timetable, none), shelter, bench, lit, wheelchair
+(`charge`), opening hours, Park & Ride and operator. A bus stop or station adds: its lines (FR-FEAT-020), departures (live display, timetable, none), shelter, bench, lit, wheelchair
 (yes, limited, no), operator and network (`network:short`, else `network`); the subtitle names the lines. A merged
 bus stop has every line once, equipment found at any of its platforms, the best departures board and wheelchair access.
+Lines come from the `bus-routes` layer (loaded only while public transport is shown; without it, from `route_ref`
+alone): a route serves a stop that lists one of its platforms or stops within 30 m of one (`routesServing`; older routes
+list only the stop position on the road). One fact per line number, `Line 40` – `Bezau / Faschina` (the `to` of its
+directions, each once; routes without a number by their name), ordered by number (`2` before `10`); lines in
+`route_ref` without a route follow as `Other lines`. Without a network of its own the stop takes the one all its
+routes share.
 
 Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are

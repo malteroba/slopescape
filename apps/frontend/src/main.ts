@@ -14,6 +14,7 @@ import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
 import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanche-barrier-repository';
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
+import { HttpBusRouteRepository } from '@/adapters/out/http/http-bus-route-repository';
 import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
 import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
 import { HttpLandmarkRepository } from '@/adapters/out/http/http-landmark-repository';
@@ -161,6 +162,7 @@ const loader = new RegionLoader(
             roads: new HttpRoadRepository(apiBaseUrl),
             landmarks: new HttpLandmarkRepository(apiBaseUrl),
             pois: new HttpPoiRepository(apiBaseUrl),
+            busRoutes: new HttpBusRouteRepository(apiBaseUrl),
         },
         geometry,
         meshes: geometry,

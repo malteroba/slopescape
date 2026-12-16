@@ -71,6 +71,20 @@ describe('overlapsBox', () => {
 });
 
 describe('mergeElements', () => {
+    it('joins the members of a route cut into tiles, every member once', () => {
+        const platform = { type: 'node' as const, ref: 1, role: 'platform', geometry: [[0, 0] as const] };
+        const west = { type: 'way' as const, ref: 2, role: '', geometry: [[0, 0] as const, [1, 0] as const] };
+        const east = { type: 'way' as const, ref: 2, role: '', geometry: [[1, 0] as const, [2, 0] as const] };
+        const tags = { type: 'route', route: 'bus' };
+
+        const merged = mergeElements([
+            [{ type: 'relation', id: 7, tags, members: [platform, west] }],
+            [{ type: 'relation', id: 7, tags, members: [platform, east] }],
+        ]);
+
+        expect(merged).toEqual([{ type: 'relation', id: 7, tags, members: [platform, west, east] }]);
+    });
+
     it('keeps the first occurrence of each type and id', () => {
         const a = node({ name: 'a' });
         const b = node({ name: 'b' });

@@ -1,5 +1,5 @@
 import type { BoundingBox } from './bounding-box';
-import { type LonLat, isClosedRing } from './osm-element';
+import { type LonLat, type OsmElement, type OsmRelationMember, isClosedRing, isRoute } from './osm-element';
 
 const samePoint = (a: LonLat | undefined, b: LonLat | undefined): boolean =>
     a !== undefined && b !== undefined && a[0] === b[0] && a[1] === b[1];
@@ -131,4 +131,23 @@ function clipSegment(a: LonLat, b: LonLat, bbox: BoundingBox): [number, number] 
         if (t0 > t1) return undefined;
     }
     return [t0, t1];
+}
+
+/**
+ * A route relation (`isRoute`) cut to the box, as cached per tile: node members inside it, the pieces of way members
+ * inside it (one member per piece, `clipLine`); members without geometry are kept. Undefined if nothing of the route is
+ * left. Long routes (a bus line through a whole valley) would otherwise be stored with all their ways in every tile they
+ * pass; `mergeElements` joins the pieces of adjacent tiles again. Other elements are returned as they are.
+ */
+export function clipRouteToBox(element: OsmElement, bbox: BoundingBox): OsmElement | undefined {
+    if (element.type !== 'relation' || !isRoute(element)) return element;
+    const members = element.members.flatMap((member): OsmRelationMember[] => {
+        if (member.geometry.length === 0) return [member];
+        if (member.geometry.length === 1) {
+            const [lon, lat] = member.geometry[0]!;
+            return bbox.contains({ lon, lat }) ? [member] : [];
+        }
+        return clipLine(member.geometry, bbox).map((geometry) => ({ ...member, geometry }));
+    });
+    return members.some((member) => member.geometry.length > 0) ? { ...element, members } : undefined;
 }

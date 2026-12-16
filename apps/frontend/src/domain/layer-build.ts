@@ -3,6 +3,7 @@ import { buildAvalancheBarrierWalls } from './avalanche-barrier-walls';
 import { buildBoulders } from './boulders';
 import type { Building } from './building';
 import { buildBuildingBlocks, buildBuildingOutlines, buildLiftStationOutlines } from './building-blocks';
+import type { BusRoute } from './bus-route';
 import type { Cliff } from './cliff';
 import { buildCliffFaces } from './cliff-faces';
 import { buildLiftStationPins, buildLiftTargets, buildRunTargets } from './feature-info';
@@ -79,6 +80,8 @@ export type LayerBuild =
           publicTransportPins: boolean;
           /** Whether to show a pin on every parking lot. */
           parkingPins: boolean;
+          /** Lines at the stops, highlighted with them (FR-FEAT-020). */
+          busRoutes: readonly BusRoute[];
           style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'transport'>;
       }
     | {
@@ -127,7 +130,8 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 build.buildings,
                 model,
                 { buildings, transport, cableHeight: lifts.cableHeight },
-                { publicTransportPins: build.publicTransportPins, parkingPins: build.parkingPins }
+                { publicTransportPins: build.publicTransportPins, parkingPins: build.parkingPins },
+                build.busRoutes
             );
             return layerGeometry({ targets, labels: pins });
         }

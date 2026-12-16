@@ -22,8 +22,11 @@ export interface OsmWay {
 }
 
 export interface OsmRelationMember {
+    /** Type and id of the member; missing in elements cached before they were kept. */
+    type?: OsmElementType;
+    ref?: number;
     role: string;
-    /** Geometry of way members; empty for nodes and relations. */
+    /** Line of a way member, the position of a node member; empty for relations (and nodes cached before). */
     geometry: readonly LonLat[];
 }
 
@@ -83,15 +86,29 @@ export function overlapsBox(element: OsmElement, box: GeoExtent): boolean {
     return e === undefined || (e.minLon <= box.maxLon && e.maxLon >= box.minLon && e.minLat <= box.maxLat && e.maxLat >= box.minLat);
 }
 
-/** Elements of several queries (e.g. adjacent tiles) without duplicates; the first occurrence wins. */
+/**
+ * Elements of several queries (e.g. adjacent tiles) without duplicates; the first occurrence wins. Routes are clipped
+ * to each tile (`clipRouteToBox`), so their members are joined instead, every member once.
+ */
 export function mergeElements(batches: readonly (readonly OsmElement[])[]): OsmElement[] {
     const byId = new Map<string, OsmElement>();
+    const routeMembers = new Map<string, Map<string, OsmRelationMember>>();
     for (const element of batches.flat()) {
         const id = osmElementId(element);
         if (!byId.has(id)) byId.set(id, element);
+        if (element.type !== 'relation' || !isRoute(element)) continue;
+        const members = routeMembers.get(id) ?? new Map<string, OsmRelationMember>();
+        for (const member of element.members) members.set(JSON.stringify(member), member);
+        routeMembers.set(id, members);
     }
-    return [...byId.values()];
+    return [...byId.values()].map((element) => {
+        const members = routeMembers.get(osmElementId(element));
+        return element.type === 'relation' && members ? { ...element, members: [...members.values()] } : element;
+    });
 }
+
+/** A route relation (OSM `type=route`, e.g. a bus line): members are its stops and the ways it runs along. */
+export const isRoute = (element: OsmElement): boolean => element.type === 'relation' && element.tags.type === 'route';
 
 /** Whether the element is one the selector asks for. */
 export const matchesSelector = (element: OsmElement, { types, key, value }: OsmSelector): boolean =>

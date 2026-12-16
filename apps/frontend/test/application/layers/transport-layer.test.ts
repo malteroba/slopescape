@@ -8,6 +8,7 @@ import type { Pois } from '@/domain/poi';
 import { buildTerrainModel } from '@/domain/terrain-model';
 import {
     FakeBuildingRepository,
+    FakeBusRouteRepository,
     FakePoiRepository,
     FakeRoadRepository,
     FakeSkiFeatureRepository,
@@ -104,6 +105,42 @@ describe('TransportLayer (FR-FEAT-008)', () => {
 
         const loaded = await new TransportLayer(undefined, () => new Set(['public-transport', 'parking'] as const)).load(
             fakeRegionData({ bbox, skiAreaId: 'a' }, { pois, roads, skiFeatures })
+        );
+
+        expect(buildLayerGeometry(loaded.build, model).targets.map((target) => target.info.title)).toEqual(['Uga-Lift']);
+    });
+
+    it('lists the lines of the bus routes at the stops, loading them only when the stops are shown (FR-FEAT-020)', async () => {
+        const pois = new FakePoiRepository();
+        pois.result = poiResult;
+        const busRoutes = new FakeBusRouteRepository();
+        busRoutes.result = {
+            attribution: 'osm',
+            routes: [
+                { id: 'relation/1', ref: '40', to: 'Bezau', stops: [{ id: 'node/2', position: { lon: 9.886, lat: 47.3 } }], lines: [] },
+            ],
+        };
+
+        const parking = await new TransportLayer(undefined, () => new Set(['parking'] as const)).load(
+            fakeRegionData({ bbox }, { pois, busRoutes })
+        );
+        const loaded = await new TransportLayer(undefined, () => new Set(['public-transport'] as const)).load(
+            fakeRegionData({ bbox }, { pois, busRoutes })
+        );
+
+        expect(buildLayerGeometry(parking.build, model).targets).toHaveLength(1);
+        expect(busRoutes.requests).toEqual([bbox]);
+        expect(buildLayerGeometry(loaded.build, model).targets[0]!.info.subtitle).toBe('Bus stop · Lines 40');
+    });
+
+    it('shows the stops without their routes when these fail to load', async () => {
+        const pois = new FakePoiRepository();
+        pois.result = poiResult;
+        const busRoutes = new FakeBusRouteRepository();
+        busRoutes.failWith = new Error('down');
+
+        const loaded = await new TransportLayer(undefined, () => new Set(['public-transport'] as const)).load(
+            fakeRegionData({ bbox }, { pois, busRoutes })
         );
 
         expect(buildLayerGeometry(loaded.build, model).targets.map((target) => target.info.title)).toEqual(['Uga-Lift']);

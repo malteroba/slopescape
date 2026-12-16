@@ -235,6 +235,12 @@ follows.
 - `paths` (FR-FEAT-018): ways `highway=residential`, `unclassified`, `service`, `track`, `path`,
   `footway`, split at the bbox edges; tunnels and galleries (as for roads), `service=parking_aisle`
   and `driveway` are dropped.
+- `bus-routes` (FR-FEAT-020): relations `route=bus` (one per direction; `disused=yes` dropped) with `ref`, `name`,
+  `from`, `to` (else the name after `=>`), `operator`, `network:short` / `network`, `colour`; stops are member nodes
+  with a role `stop…` or `platform…` (PTv2) inside the bbox, lines the member ways with an empty role (or `forward`,
+  `backward` of older routes) clipped to it. Routes are cached per tile only as far as they run through it
+  ([ADR-0031](adr/0031-route-relations-cut-to-tiles.md)). Bus stops of the `pois` layer rarely carry `route_ref`
+  (1 of 585 in the OSM cache), so the lines come from these relations.
 
 Counts in the bbox (Austria extract, 2026-12): Obertauern 46 peaks/saddles, 24 places, ~130 POIs,
 673 path ways (~15 000 points); Ski Arlberg 563, 210, ~700, 4 650 (~94 000 points). Paths are the only
@@ -259,10 +265,10 @@ run on a developer machine and copied to the server.
 | Source | Geofabrik `https://download.geofabrik.de/<region>-latest.osm.pbf` with boundary `<region>.poly`; any local `.osm.pbf` with a `.poly` next to it |
 | Licence | ODbL 1.0 (OpenStreetMap contributors), same attribution as Overpass |
 | Updates | Geofabrik daily; we download on demand (file kept in `OSM_EXTRACT_DIR`, delete to refresh), monthly is enough |
-| Processing | osmium-tool: `tags-filter` with the layer selectors (keeps referenced objects for geometry), `export -f geojsonseq` with ways as lines and multipolygon relations as areas; mapped to Overpass-like elements (relation rings → `outer`/`inner` members) |
+| Processing | osmium-tool: `tags-filter` with the layer selectors (keeps referenced objects for geometry), `export -f geojsonseq` with ways as lines and multipolygon relations as areas; mapped to Overpass-like elements (relation rings → `outer`/`inner` members). Selectors of relations alone (routes, e.g. `route=bus`) go through `tags-filter` and `add-locations-to-ways --keep-member-nodes -f opl` instead, read as relations with node and way members like Overpass `out geom` ([ADR-0031](adr/0031-route-relations-cut-to-tiles.md)) |
 | Progress | Every log line carries the time since the start (`[m:ss]`); logged: download every 10 % (every 200 MB without a size), end of filtering, every 500 000 elements read, and the writing per layer (`n/total`) |
 | Coverage | Only z12 tiles completely inside the `.poly` boundary are written (also empty ones); boundary tiles stay with Overpass |
-| Not covered | Relations that are not multipolygons (e.g. `type=building`) are not exported by osmium and are missing compared to Overpass |
+| Not covered | Relations that are neither multipolygons nor routes (e.g. `type=building`) are not exported by osmium and are missing compared to Overpass |
 
 ## 3. Map Texture — M2
 

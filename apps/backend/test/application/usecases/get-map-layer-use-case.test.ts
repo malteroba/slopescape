@@ -162,6 +162,54 @@ describe('GetMapLayerUseCase', () => {
         expect(result.features).toEqual(['way/3']);
     });
 
+    it('caches routes cut to each tile and joins their pieces again (FR-FEAT-020)', async () => {
+        const { source, cache } = setup();
+        const route: OsmElement = {
+            type: 'relation',
+            id: 5,
+            tags: { type: 'route', route: 'bus' },
+            members: [
+                {
+                    type: 'way',
+                    ref: 6,
+                    role: '',
+                    geometry: [
+                        [9.9, 47.255],
+                        [9.95, 47.255],
+                        [10.5, 47.255],
+                    ],
+                },
+            ],
+        };
+        source.elements = [route];
+        const lines = new GetMapLayerUseCase(
+            {
+                lines: {
+                    id: 'lines',
+                    selectors: [{ types: ['relation'], key: 'route' }],
+                    toFeatures: (elements) => elements.flatMap((e) => (e.type === 'relation' ? e.members.map((m) => m.geometry) : [])),
+                },
+            },
+            source,
+            cache,
+            new RegionLimits(400)
+        );
+
+        const result = await lines.execute('lines', BoundingBox.create(9.9, 47.25, 9.95, 47.26));
+
+        expect(result.features).toEqual([
+            [
+                [9.9, 47.255],
+                [9.931640625, 47.255],
+            ],
+            [
+                [9.931640625, 47.255],
+                [9.95, 47.255],
+                [10.01953125, 47.255],
+            ],
+        ]);
+    });
+
     it('shares the cached tile queries between overlapping regions', async () => {
         const { source, cache, useCase } = setup();
 

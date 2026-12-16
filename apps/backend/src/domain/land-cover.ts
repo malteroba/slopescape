@@ -87,5 +87,5 @@ function landCoverFrom(elements: readonly OsmElement[], bbox: BoundingBox): Land
 function areaRings(element: Exclude<OsmElement, { type: 'node' }>): (readonly LonLat[])[] {
     if (element.type === 'way') return isClosedRing(element.geometry) ? [element.geometry] : [];
     if (element.tags.type !== 'multipolygon') return [];
-    return assembleRings(element.members.map((member) => member.geometry));
+    return assembleRings(element.members.filter((member) => member.type !== 'node').map((member) => member.geometry));
 }

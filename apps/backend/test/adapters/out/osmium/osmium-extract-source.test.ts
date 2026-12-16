@@ -4,6 +4,8 @@ import { pipeline } from 'node:stream/promises';
 import {
     downloadProgress,
     geoJsonSeqRecords,
+    isRouteSelector,
+    parseOplLine,
     parsePoly,
     tagsFilterExpressions,
     toOsmElement,
@@ -171,5 +173,54 @@ describe('downloadProgress', () => {
         const { messages } = await run([3 * MB, 2 * MB, MB], undefined, 4 * MB);
 
         expect(messages).toEqual(['[geofabrik] austria-latest.osm.pbf: 5 MB downloaded']);
+    });
+});
+
+describe('isRouteSelector', () => {
+    it('is true for selectors of relations alone', () => {
+        expect(isRouteSelector({ types: ['relation'], key: 'route', value: 'bus' })).toBe(true);
+        expect(isRouteSelector({ types: ['way', 'relation'], key: 'building' })).toBe(false);
+    });
+});
+
+describe('parseOplLine', () => {
+    it('reads nodes with their location and unescapes tags', () => {
+        expect(parseOplLine('n3 Thighway=bus_stop,name=A%2c%%20%Dorf x9.02 y47.02')).toEqual({
+            type: 'node',
+            id: 3,
+            tags: { highway: 'bus_stop', name: 'A, Dorf' },
+            position: [9.02, 47.02],
+        });
+    });
+
+    it('reads ways with the node locations written on them, skipping nodes without one', () => {
+        expect(parseOplLine('w10 Thighway=primary Nn1x9y47,n2x9.01y47.01,n5')).toEqual({
+            type: 'way',
+            id: 10,
+            tags: { highway: 'primary' },
+            geometry: [
+                [9, 47],
+                [9.01, 47.01],
+            ],
+        });
+    });
+
+    it('reads relations with typed members and their roles', () => {
+        expect(parseOplLine('r100 Ttype=route,route=bus,name=Bus%20%40:%20%X%20%%3d%>%20%Y Mn3@platform,w10@,r7@stop%20%x')).toEqual({
+            type: 'relation',
+            id: 100,
+            tags: { type: 'route', route: 'bus', name: 'Bus 40: X => Y' },
+            members: [
+                { type: 'node', ref: 3, role: 'platform' },
+                { type: 'way', ref: 10, role: '' },
+                { type: 'relation', ref: 7, role: 'stop x' },
+            ],
+        });
+    });
+
+    it('reads objects without tags and skips nodes without location and other lines', () => {
+        expect(parseOplLine('w1 T N')).toEqual({ type: 'way', id: 1, tags: {}, geometry: [] });
+        expect(parseOplLine('n4 T x y')).toBeUndefined();
+        expect(parseOplLine('')).toBeUndefined();
     });
 });

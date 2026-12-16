@@ -5,6 +5,7 @@ import type { OsmExtractSource } from '@/application/ports/osm-extract-source';
 import { OSM_QUERY_ZOOM, OsmTileCache, type OsmTileQuery } from '@/application/services/osm-tile-cache';
 import type { MapLayerDefinition } from '@/domain/map-layer';
 import { type OsmSelector, elementExtent, matchesAnySelector } from '@/domain/osm-element';
+import { clipRouteToBox } from '@/domain/osm-geometry';
 import { type MapTileId, mapTileKey, tileBounds, tileRangeTouching, tilesIn } from '@/domain/web-mercator';
 
 export interface ImportOsmExtractResult {
@@ -71,7 +72,11 @@ export class ImportOsmExtractUseCase {
             if (elementTiles.length === 0) continue;
             for (const [hash, selectors] of selectorSets) {
                 if (!matchesAnySelector(element, selectors)) continue;
-                for (const tile of elementTiles) await this.spool.append(bucket(hash, tile), element);
+                for (const tile of elementTiles) {
+                    // a route only as far as it runs through the tile, as Overpass tiles are cached
+                    const clipped = clipRouteToBox(element, tileBounds(tile));
+                    if (clipped) await this.spool.append(bucket(hash, tile), clipped);
+                }
             }
         }
 

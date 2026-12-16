@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BoundingBox } from '@/domain/bounding-box';
-import type { LonLat } from '@/domain/osm-element';
-import { assembleRings, clipLine, clipRing } from '@/domain/osm-geometry';
+import type { LonLat, OsmElement } from '@/domain/osm-element';
+import { assembleRings, clipLine, clipRing, clipRouteToBox } from '@/domain/osm-geometry';
 
 const BOX = BoundingBox.create(0, 0, 1, 1);
 
@@ -152,5 +152,76 @@ describe('clipLine', () => {
                 BOX
             )
         ).toEqual([]);
+    });
+});
+
+describe('clipRouteToBox', () => {
+    const route: OsmElement = {
+        type: 'relation',
+        id: 1,
+        tags: { type: 'route', route: 'bus' },
+        members: [
+            { type: 'node', ref: 1, role: 'platform', geometry: [[0.5, 0.5]] },
+            { type: 'node', ref: 2, role: 'platform', geometry: [[2, 0.5]] },
+            { type: 'node', ref: 3, role: 'stop', geometry: [] },
+            {
+                type: 'way',
+                ref: 4,
+                role: '',
+                geometry: [
+                    [0.5, 0.5],
+                    [2, 0.5],
+                    [2, 0.8],
+                    [0.5, 0.8],
+                ],
+            },
+            {
+                type: 'way',
+                ref: 5,
+                role: '',
+                geometry: [
+                    [3, 3],
+                    [4, 4],
+                ],
+            },
+        ],
+    };
+
+    it('keeps the members of a route inside the box, a way leaving and re-entering it in pieces', () => {
+        expect(clipRouteToBox(route, BOX)).toEqual({
+            ...route,
+            members: [
+                route.type === 'relation' && route.members[0],
+                route.type === 'relation' && route.members[2],
+                {
+                    type: 'way',
+                    ref: 4,
+                    role: '',
+                    geometry: [
+                        [0.5, 0.5],
+                        [1, 0.5],
+                    ],
+                },
+                {
+                    type: 'way',
+                    ref: 4,
+                    role: '',
+                    geometry: [
+                        [1, 0.8],
+                        [0.5, 0.8],
+                    ],
+                },
+            ],
+        });
+    });
+
+    it('drops a route with nothing in the box', () => {
+        expect(clipRouteToBox(route, BoundingBox.create(5, 5, 6, 6))).toBeUndefined();
+    });
+
+    it('returns other elements as they are', () => {
+        const multipolygon: OsmElement = { ...route, tags: { type: 'multipolygon' } };
+
+        expect(clipRouteToBox(multipolygon, BoundingBox.create(5, 5, 6, 6))).toBe(multipolygon);
     });
 });

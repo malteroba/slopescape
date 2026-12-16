@@ -45,6 +45,16 @@ const pointSchema = z.object({ lat: z.number(), lon: z.number() });
 // `null` marks nodes of a way outside the query box when only part of it is returned
 const geometrySchema = z.array(pointSchema.nullable()).default([]);
 
+// `out geom` gives node members their position and way members their line
+const memberSchema = z.object({
+    type: z.enum(['node', 'way', 'relation']).optional(),
+    ref: z.number().optional(),
+    role: z.string(),
+    lat: z.number().optional(),
+    lon: z.number().optional(),
+    geometry: geometrySchema,
+});
+
 const elementSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('node'), id: z.number(), lat: z.number(), lon: z.number(), tags: tagsSchema }),
     z.object({ type: z.literal('way'), id: z.number(), geometry: geometrySchema, tags: tagsSchema }),
@@ -52,7 +62,7 @@ const elementSchema = z.discriminatedUnion('type', [
         type: z.literal('relation'),
         id: z.number(),
         tags: tagsSchema,
-        members: z.array(z.object({ role: z.string(), geometry: geometrySchema })).default([]),
+        members: z.array(memberSchema).default([]),
     }),
 ]);
 
@@ -333,7 +343,13 @@ function toElement(raw: unknown): OsmElement[] {
                     type: 'relation',
                     id: element.id,
                     tags: element.tags,
-                    members: element.members.map((member) => ({ role: member.role, geometry: toLine(member.geometry) })),
+                    members: element.members.map((member) => ({
+                        ...(member.type !== undefined && { type: member.type }),
+                        ...(member.ref !== undefined && { ref: member.ref }),
+                        role: member.role,
+                        geometry:
+                            member.lat !== undefined && member.lon !== undefined ? [[member.lon, member.lat]] : toLine(member.geometry),
+                    })),
                 },
             ];
     }

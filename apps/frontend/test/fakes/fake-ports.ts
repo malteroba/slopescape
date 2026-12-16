@@ -1,6 +1,7 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
 import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-barrier-repository';
 import type { BuildingRepository } from '@/application/ports/building-repository';
+import type { BusRouteRepository } from '@/application/ports/bus-route-repository';
 import type { CliffRepository } from '@/application/ports/cliff-repository';
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
@@ -20,6 +21,7 @@ import type { ViewStore } from '@/application/ports/view-store';
 import { RegionData, type RegionDataSources } from '@/application/services/region-data';
 import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
 import type { Buildings } from '@/domain/building';
+import type { BusRoutes } from '@/domain/bus-route';
 import type { Cliffs } from '@/domain/cliff';
 import type { FeatureInfo } from '@/domain/feature-info';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
@@ -183,6 +185,18 @@ export class FakePoiRepository implements PoiRepository {
     }
 }
 
+export class FakeBusRouteRepository implements BusRouteRepository {
+    readonly requests: BBox[] = [];
+    failWith: Error | undefined;
+    result: BusRoutes = { routes: [], attribution: 'bus route data' };
+
+    async load(bbox: BBox): Promise<BusRoutes> {
+        this.requests.push(bbox);
+        if (this.failWith) throw this.failWith;
+        return this.result;
+    }
+}
+
 export class FakeRoadRepository implements RoadRepository {
     readonly requests: BBox[] = [];
     failWith: Error | undefined;
@@ -251,6 +265,7 @@ export function fakeRegionSources(overrides: Partial<RegionDataSources> = {}): R
         roads: new FakeRoadRepository(),
         landmarks: new FakeLandmarkRepository(),
         pois: new FakePoiRepository(),
+        busRoutes: new FakeBusRouteRepository(),
         ...overrides,
     };
 }

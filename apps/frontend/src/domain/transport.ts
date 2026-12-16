@@ -1,6 +1,8 @@
 import type { Building, BuildingCategory } from './building';
-import type { FactIcon, FeatureFact, FeatureInfo } from './feature-info';
-import type { GeoPoint } from './geo';
+import type { BusRoute } from './bus-route';
+import type { FactIcon, FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
+import { clipToBounds, densify, project, sampleSpacing } from './feature-layers';
+import type { GeoPoint, Vec3 } from './geo';
 import type { PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
 import type { Poi } from './poi';
@@ -9,7 +11,7 @@ import { distanceToSegment } from './polygon-2d';
 import type { BuildingStyle, HexColor, TransportStyle } from './rendering-style';
 import type { Road } from './road';
 import type { SkiFeature } from './ski-feature';
-import type { TerrainModel } from './terrain-model';
+import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Transport kinds shown on the map (FR-FEAT-008); fuel stations are left out. */
 const TRANSPORT_KINDS = ['bus_stop', 'station', 'parking'] as const;
@@ -114,11 +116,23 @@ export function transportCategory(poi: Poi): string {
     }
 }
 
+/** A stop as shown: merged from the platforms of one name (`groupBusStops`), or a single point of interest. */
+export interface StopGroup {
+    poi: Poi;
+    /** The points of interest it was merged from (the stop itself if it was not merged). */
+    platforms: Poi[];
+}
+
 /**
  * Bus stops of the same name within `BUS_STOP_MERGE_DISTANCE_M` of each other as one stop at their mean position (the
  * id of the first); unnamed stops and other kinds stay as they are. The order of the first of each group is kept.
  */
 export function mergeBusStops(pois: readonly Poi[], origin: GeoPoint): Poi[] {
+    return groupBusStops(pois, origin).map((group) => group.poi);
+}
+
+/** Like `mergeBusStops`, together with the platforms of each stop. */
+export function groupBusStops(pois: readonly Poi[], origin: GeoPoint): StopGroup[] {
     const projection = new LocalProjection(origin);
     const groups: { pois: Poi[]; points: { x: number; z: number }[] }[] = [];
     const result: (Poi | (typeof groups)[number])[] = [];
@@ -144,14 +158,62 @@ export function mergeBusStops(pois: readonly Poi[], origin: GeoPoint): Poi[] {
         }
     }
     return result.map((entry) => {
-        if (!('points' in entry)) return entry;
+        if (!('points' in entry)) return { poi: entry, platforms: [entry] };
         const [first] = entry.pois;
-        if (entry.pois.length === 1) return first!;
+        if (entry.pois.length === 1) return { poi: first!, platforms: entry.pois };
         const lon = entry.pois.reduce((sum, poi) => sum + poi.position.lon, 0) / entry.pois.length;
         const lat = entry.pois.reduce((sum, poi) => sum + poi.position.lat, 0) / entry.pois.length;
-        return { ...first!, ...mergedStopFacts(entry.pois), position: { lon, lat } };
+        return { poi: { ...first!, ...mergedStopFacts(entry.pois), position: { lon, lat } }, platforms: entry.pois };
     });
 }
+
+/**
+ * A route serves a stop whose platform it lists, or whose own stop lies at most this far from a platform: older routes
+ * list the stop positions on the road only, a few metres from the bus stop beside it.
+ */
+export const ROUTE_STOP_DISTANCE_M = 30;
+
+/** The bus routes serving a stop, by its platforms (`ROUTE_STOP_DISTANCE_M`). */
+export function routesServing(platforms: readonly Poi[], routes: readonly BusRoute[], projection: LocalProjection): BusRoute[] {
+    const ids = new Set(platforms.map((poi) => poi.id));
+    const points = platforms.map((poi) => projection.toLocal(poi.position, 0));
+    return routes.filter((route) =>
+        route.stops.some((stop) => {
+            if (ids.has(stop.id)) return true;
+            const p = projection.toLocal(stop.position, 0);
+            return points.some((q) => Math.hypot(p.x - q.x, p.z - q.z) <= ROUTE_STOP_DISTANCE_M);
+        })
+    );
+}
+
+/** One line at a stop: its number (or name) and where its buses go from there, e.g. `40` to `Bezau` and `Faschina`. */
+export interface StopLine {
+    /** `Line 40`, else the route's name. */
+    label: string;
+    ref?: string;
+    destinations: string[];
+}
+
+/**
+ * The lines of the routes serving a stop, one per number (both directions of a line are two routes): the destinations of
+ * its routes, each once, by number (`2` before `10`). Routes without a number are lines by their name.
+ */
+export function stopLines(routes: readonly BusRoute[]): StopLine[] {
+    const lines = new Map<string, StopLine>();
+    for (const route of routes) {
+        const key = route.ref ?? route.name ?? route.id;
+        const line = lines.get(key) ?? {
+            label: route.ref !== undefined ? `Line ${route.ref}` : (route.name ?? 'Bus'),
+            ...(route.ref !== undefined && { ref: route.ref }),
+            destinations: [],
+        };
+        if (route.to !== undefined && !line.destinations.includes(route.to)) line.destinations.push(route.to);
+        lines.set(key, line);
+    }
+    return [...lines.entries()].sort(([a], [b]) => naturalOrder(a, b)).map(([, line]) => line);
+}
+
+const naturalOrder = (a: string, b: string): number => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 
 const DEPARTURE_BOARD_RANK = { none: 0, timetable: 1, realtime: 2 } as const;
 const WHEELCHAIR_RANK = { no: 0, limited: 1, yes: 2 } as const;
@@ -229,23 +291,33 @@ export function withReachableParking(
 
 const normalisedName = (name: string): string => name.trim().toLowerCase();
 
+/** Route lines lie this far above the terrain, above the drawn roads. */
+const ROUTE_LIFT_M = 2;
+
 /**
  * Targets of the bus stops, train stations and parking lots (FR-FEAT-008), like the restaurants' (`buildPoiTargets`):
- * hit around their location and on their building; bus stops of one name merged (`mergeBusStops`). Pins of public
- * transport and of parking are shown separately (`publicTransportPins`, `parkingPins`).
+ * hit around their location and on their building; bus stops of one name merged (`groupBusStops`). Pins of public
+ * transport and of parking are shown separately (`publicTransportPins`, `parkingPins`). A stop served by bus routes
+ * (FR-FEAT-020) lists their lines and highlights their way through the region with it.
  */
 export function buildTransport(
     pois: readonly Poi[],
     buildings: readonly Building[],
     model: TerrainModel,
     style: { buildings: BuildingStyle; transport: TransportStyle; cableHeight: number },
-    options: { publicTransportPins: boolean; parkingPins: boolean }
+    options: { publicTransportPins: boolean; parkingPins: boolean },
+    routes: readonly BusRoute[] = []
 ): PoiTargets {
-    const markers = mergeBusStops(pois.filter(isTransport), model.origin).map((poi): PoiMarker => {
+    const projection = new LocalProjection(model.origin);
+    const served = new Map<string, BusRoute[]>();
+    const markers = groupBusStops(pois.filter(isTransport), model.origin).map(({ poi, platforms }): PoiMarker => {
         const publicTransport = isPublicTransport(poi);
         const color = publicTransport ? style.transport.publicTransportColor : style.transport.parkingColor;
+        const id = `transport-${poi.id}`;
+        const stopRoutes = publicTransport ? routesServing(platforms, routes, projection) : [];
+        if (stopRoutes.length > 0) served.set(id, stopRoutes);
         return {
-            id: `transport-${poi.id}`,
+            id,
             buildingId: poi.id,
             position: poi.position,
             color,
@@ -254,10 +326,38 @@ export function buildTransport(
             // a parking lot in a building that is not its own belongs to that building (hotel, apartments, house), unless
             // it is a lift station's garage
             ...(poi.kind === 'parking' && { inBuilding: (category: BuildingCategory) => category === 'lift-station' }),
-            describe: (elevationM) => transportInfo(poi, elevationM, color),
+            describe: (elevationM) => transportInfo(poi, elevationM, color, stopRoutes),
         };
     });
-    return buildPoiTargets(markers, buildings, model, style.buildings, style.cableHeight, { pins: true });
+    const result = buildPoiTargets(markers, buildings, model, style.buildings, style.cableHeight, { pins: true });
+    if (served.size === 0) return result;
+    const draped = new Map<string, Vec3[][]>();
+    const routeLines = (route: BusRoute): Vec3[][] => {
+        let lines = draped.get(route.id);
+        if (!lines) {
+            lines = drapeRoute(route, model, projection);
+            draped.set(route.id, lines);
+        }
+        return lines;
+    };
+    const targets = result.targets.map((target): FeatureTarget => {
+        const stopRoutes = served.get(target.id);
+        if (!stopRoutes) return target;
+        const lines = stopRoutes.flatMap(routeLines);
+        const color = style.transport.publicTransportColor;
+        return { ...target, lines: [...target.lines, ...lines], lineColors: [...target.lineColors, ...lines.map(() => color)] };
+    });
+    return { ...result, targets };
+}
+
+/** The ways of a route inside the model, on the terrain. */
+function drapeRoute(route: BusRoute, model: TerrainModel, projection: LocalProjection): Vec3[][] {
+    const spacing = sampleSpacing(model) * 2;
+    return route.lines.flatMap((line) =>
+        clipToBounds(project(line, projection), model.bounds).map((piece) =>
+            densify(piece, spacing).map((p) => ({ x: p.x, y: terrainHeightAt(model, p.x, p.z) + ROUTE_LIFT_M, z: p.z }))
+        )
+    );
 }
 
 const DEPARTURE_BOARDS: Readonly<Record<NonNullable<Poi['departuresBoard']>, string>> = {
@@ -267,10 +367,16 @@ const DEPARTURE_BOARDS: Readonly<Record<NonNullable<Poi['departuresBoard']>, str
 };
 const WHEELCHAIR: Readonly<Record<NonNullable<Poi['wheelchair']>, string>> = { yes: 'Yes', limited: 'Limited', no: 'No' };
 
-function transportInfo(poi: Poi, elevationM: number, color: HexColor): FeatureInfo {
+function transportInfo(poi: Poi, elevationM: number, color: HexColor, routes: readonly BusRoute[]): FeatureInfo {
     const category = transportCategory(poi);
     const spaces = poi.capacity !== undefined ? `${poi.capacity} ${poi.capacity === 1 ? 'space' : 'spaces'}` : undefined;
-    const lines = poi.routeRefs !== undefined ? poi.routeRefs.join(', ') : undefined;
+    const routeLines = stopLines(routes);
+    const routeRefs = new Set(routeLines.flatMap((line) => (line.ref !== undefined ? [line.ref] : [])));
+    // lines mapped at the stop without a route relation
+    const otherRefs = (poi.routeRefs ?? []).filter((ref) => !routeRefs.has(ref));
+    const allRefs = [...routeRefs, ...otherRefs].sort(naturalOrder);
+    const lines = allRefs.length > 0 ? allRefs.join(', ') : undefined;
+    const network = poi.network ?? commonValue(routes.map((route) => route.network));
     const facts: FeatureFact[] = [];
     const add = (icon: FactIcon, label: string, value: string | undefined): void => {
         if (value !== undefined) facts.push({ icon, label, value });
@@ -289,14 +395,15 @@ function transportInfo(poi: Poi, elevationM: number, color: HexColor): FeatureIn
     );
     add('time', 'Opening hours', poi.openingHours);
     add('park-ride', 'Park & Ride', poi.parkRide ? 'Yes' : undefined);
-    add('lines', 'Lines', lines);
+    for (const line of routeLines) add('lines', line.label, line.destinations.length > 0 ? line.destinations.join(' / ') : '–');
+    add('lines', routeLines.length > 0 ? 'Other lines' : 'Lines', otherRefs.length > 0 ? otherRefs.join(', ') : undefined);
     add('departures', 'Departures', poi.departuresBoard !== undefined ? DEPARTURE_BOARDS[poi.departuresBoard] : undefined);
     add('shelter', 'Shelter', yesNo(poi.shelter));
     add('bench', 'Bench', yesNo(poi.bench));
     add('lit', 'Lit', yesNo(poi.lit));
     add('wheelchair', 'Wheelchair', poi.wheelchair !== undefined ? WHEELCHAIR[poi.wheelchair] : undefined);
     add('operator', 'Operator', poi.operator);
-    add('network', 'Network', poi.network);
+    add('network', 'Network', network);
     add('elevation', 'Elevation', `${Math.round(elevationM)} m`);
     return {
         kind: 'transport',
@@ -309,4 +416,10 @@ function transportInfo(poi: Poi, elevationM: number, color: HexColor): FeatureIn
         colors: [color],
         facts,
     };
+}
+
+/** The value all given values share, if there is one. */
+function commonValue(values: readonly (string | undefined)[]): string | undefined {
+    const distinct = new Set(values.filter((value) => value !== undefined));
+    return distinct.size === 1 ? [...distinct][0] : undefined;
 }

@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import type { Building } from '@/domain/building';
+import type { BusRoute } from '@/domain/bus-route';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { LocalProjection } from '@/domain/local-projection';
 import type { Poi } from '@/domain/poi';
 import { POI_RADIUS_M } from '@/domain/poi-targets';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Road } from '@/domain/road';
 import type { SkiFeature } from '@/domain/ski-feature';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import {
     buildTransport,
     isTransport,
     mergeBusStops,
     namesAccommodation,
+    routesServing,
+    stopLines,
     transportCategory,
     withReachableParking,
 } from '@/domain/transport';
@@ -367,5 +371,112 @@ describe('withReachableParking (FR-FEAT-008)', () => {
         expect(withReachableParking(pois, [], [lift]).map((p) => p.id)).toEqual(['track only']);
         expect(withReachableParking(pois, [road], undefined).map((p) => p.id)).toEqual(['far from lifts']);
         expect(withReachableParking(pois, [road], []).map((p) => p.id)).toEqual(['far from lifts']);
+    });
+});
+
+const busRoute = (overrides: Partial<BusRoute> = {}): BusRoute => ({ id: 'relation/1', stops: [], lines: [], ...overrides });
+
+describe('routesServing (FR-FEAT-020)', () => {
+    const projection = new LocalProjection({ lon: 9.885, lat: 47.3 });
+
+    it('finds the routes listing a platform or stopping within 30 m of one', () => {
+        const listing = busRoute({ id: 'relation/1', stops: [{ id: 'node/1', position: { lon: 9.9, lat: 47.3 } }] });
+        // about 15 m east of the platform, on the road
+        const near = busRoute({ id: 'relation/2', stops: [{ id: 'node/9', position: { lon: 9.8852, lat: 47.3 } }] });
+        // about 75 m away
+        const far = busRoute({ id: 'relation/3', stops: [{ id: 'node/8', position: { lon: 9.886, lat: 47.3 } }] });
+
+        expect(routesServing([poi()], [listing, near, far], projection).map((route) => route.id)).toEqual(['relation/1', 'relation/2']);
+    });
+});
+
+describe('stopLines (FR-FEAT-020)', () => {
+    it('joins the directions of a line and orders lines by number', () => {
+        const routes = [
+            busRoute({ id: 'relation/1', ref: '40', to: 'Bezau' }),
+            busRoute({ id: 'relation/2', ref: '40', to: 'Faschina' }),
+            busRoute({ id: 'relation/3', ref: '40', to: 'Bezau' }),
+            busRoute({ id: 'relation/4', ref: '100' }),
+            busRoute({ id: 'relation/5', ref: '9', to: 'Au' }),
+            busRoute({ id: 'relation/6', name: 'Skibus Damüls', to: 'Uga' }),
+        ];
+
+        expect(stopLines(routes)).toEqual([
+            { label: 'Line 9', ref: '9', destinations: ['Au'] },
+            { label: 'Line 40', ref: '40', destinations: ['Bezau', 'Faschina'] },
+            { label: 'Line 100', ref: '100', destinations: [] },
+            { label: 'Skibus Damüls', destinations: ['Uga'] },
+        ]);
+    });
+});
+
+describe('buildTransport with bus routes (FR-FEAT-020)', () => {
+    const line = [
+        { lon: 9.88, lat: 47.3 },
+        { lon: 9.89, lat: 47.3 },
+    ];
+    const routes = [
+        busRoute({
+            id: 'relation/1',
+            ref: '41',
+            to: 'Faschina',
+            network: 'VVV',
+            stops: [{ id: 'node/1', position: { lon: 9.885, lat: 47.3 } }],
+            lines: [line],
+        }),
+        busRoute({
+            id: 'relation/2',
+            ref: '40',
+            to: 'Bezau',
+            network: 'VVV',
+            stops: [{ id: 'node/2', position: { lon: 9.8851, lat: 47.3 } }],
+            lines: [line],
+        }),
+        busRoute({
+            id: 'relation/3',
+            ref: '50',
+            to: 'Elsewhere',
+            stops: [{ id: 'node/7', position: { lon: 9.9, lat: 47.3 } }],
+            lines: [line],
+        }),
+    ];
+
+    it('lists the lines of the routes serving the stop and lines mapped at it only', () => {
+        const [target] = buildTransport(
+            [poi({ name: 'Damüls Kirche', routeRefs: ['41', '42'] })],
+            [],
+            model,
+            style,
+            allPins,
+            routes
+        ).targets;
+
+        expect(target!.info.subtitle).toBe('Bus stop · Lines 40, 41, 42');
+        expect(target!.info.facts.filter((fact) => fact.icon === 'lines' || fact.icon === 'network')).toEqual([
+            { icon: 'lines', label: 'Line 40', value: 'Bezau' },
+            { icon: 'lines', label: 'Line 41', value: 'Faschina' },
+            { icon: 'lines', label: 'Other lines', value: '42' },
+            { icon: 'network', label: 'Network', value: 'VVV' },
+        ]);
+    });
+
+    it('highlights the way of its routes with the stop, once per route, not picked by it', () => {
+        const [plain] = buildTransport([poi()], [], model, style, allPins).targets;
+        const [served] = buildTransport([poi()], [], model, style, allPins, routes).targets;
+
+        expect(served!.lines.slice(0, plain!.lines.length)).toEqual(plain!.lines);
+        expect(served!.lines).toHaveLength(plain!.lines.length + 2);
+        expect(served!.lineColors.at(-1)).toBe(style.transport.publicTransportColor);
+        // on the terrain, lifted above the roads
+        const [start] = served!.lines.at(-1)!;
+        expect(start!.y).toBeCloseTo(terrainHeightAt(model, start!.x, start!.z) + 2);
+        expect(served!.pickLines).toEqual(plain!.pickLines);
+    });
+
+    it('gives parking lots no lines', () => {
+        const [target] = buildTransport([poi({ kind: 'parking' })], [], model, style, allPins, routes).targets;
+
+        expect(target!.lines).toHaveLength(1);
+        expect(target!.info.facts.some((fact) => fact.icon === 'lines')).toBe(false);
     });
 });
