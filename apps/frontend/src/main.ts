@@ -92,7 +92,11 @@ function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder {
 }
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '';
-const style: RenderingStyle = await new HttpRenderingStyleRepository(`${import.meta.env.BASE_URL}rendering-style.json`)
+const style: RenderingStyle = await new HttpRenderingStyleRepository(
+    `${import.meta.env.BASE_URL}rendering-style.json`,
+    undefined,
+    window.renderingStyleResponse
+)
     .load()
     .catch((error: unknown) => {
         console.warn('Invalid rendering-style.json, using the default style:', error);

@@ -5,6 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <title>SlopeScape</title>
+        <script>
+            // starts loading the rendering style while the app's code downloads; main.ts awaits it (null: fetch again)
+            window.renderingStyleResponse = fetch('%BASE_URL%rendering-style.json', { cache: 'no-cache' }).catch(() => null);
+        </script>
     </head>
     <body>
         <div id="viewport"></div>

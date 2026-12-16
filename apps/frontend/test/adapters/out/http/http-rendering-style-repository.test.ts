@@ -42,4 +42,23 @@ describe('HttpRenderingStyleRepository', () => {
         await expect(new HttpRenderingStyleRepository('/s.json', respond('{ nope')).load()).rejects.toThrow('/s.json is not valid JSON');
         await expect(new HttpRenderingStyleRepository('/s.json', respond('', 500)).load()).rejects.toThrow('HTTP 500');
     });
+
+    it('uses the response requested by the page instead of a new request', async () => {
+        let requests = 0;
+        const fetchFn: FetchFn = () => {
+            requests++;
+            return Promise.resolve(new Response('{}'));
+        };
+        const prefetched = Promise.resolve(new Response(JSON.stringify({ lifts: { color: '#ff0000' } })));
+        const style = await new HttpRenderingStyleRepository('/rendering-style.json', fetchFn, prefetched).load();
+
+        expect(style.lifts.color).toBe(0xff0000);
+        expect(requests).toBe(0);
+    });
+
+    it('requests the file again when the request of the page failed', async () => {
+        const body = JSON.stringify({ lifts: { color: '#ff0000' } });
+        const style = await new HttpRenderingStyleRepository('/rendering-style.json', respond(body), Promise.resolve(null)).load();
+        expect(style.lifts.color).toBe(0xff0000);
+    });
 });
