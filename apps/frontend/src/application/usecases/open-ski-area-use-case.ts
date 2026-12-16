@@ -5,7 +5,6 @@ import type { StatusView } from '@/application/ports/status-view';
 import type { WelcomeView } from '@/application/ports/welcome-view';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
-import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
 import { computeSkiAreaStatistics, isCompleteStatistics } from '@/domain/ski-area-figures';
 
 export interface OpenSkiAreaDependencies {
@@ -63,10 +62,10 @@ export class OpenSkiAreaUseCase {
         const terrain = this.deps.state?.terrain;
         if (!terrain || !isCurrent()) return;
         try {
-            // already loaded for the runs layer
-            const features = await terrain.data.skiFeatures();
+            // estimated once in the geometry worker, shared with the runs layer (ADR-0032)
+            const features = await terrain.data.skiFeaturesOnTerrain();
             if (!features || !isCurrent()) return;
-            const estimated = withEstimatedDifficulties(features.features, terrain.model);
+            const estimated = features.features;
             const measured = complete ? estimated.filter((feature) => feature.kind === 'run' && feature.difficultyEstimate) : estimated;
             if (complete && measured.length === 0) return;
             this.deps.skiAreaView.showComputedStatistics(computeSkiAreaStatistics(measured, terrain.model));

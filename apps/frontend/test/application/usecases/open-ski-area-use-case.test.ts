@@ -5,7 +5,7 @@ import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { SkiArea } from '@/domain/ski-area';
 import type { SkiAreaFeatures, SkiFeature } from '@/domain/ski-feature';
 import { buildTerrainModel } from '@/domain/terrain-model';
-import { FakeRegionLoader, FakeSkiAreaView, FakeStatusView, rampGrid } from '~/fakes/fake-ports';
+import { FakeRegionLoader, FakeRunDifficultyEstimator, FakeSkiAreaView, FakeStatusView, rampGrid } from '~/fakes/fake-ports';
 
 const area: SkiArea = {
     id: 'osm-relation-6940815',
@@ -154,13 +154,11 @@ describe('OpenSkiAreaUseCase figures (FR-SEARCH-013)', () => {
         ],
     };
 
-    const open = async (shown: SkiArea, features: SkiFeature[] = [run]): Promise<{ view: FakeSkiAreaView; loads: number }> => {
+    const open = async (shown: SkiArea, features: SkiFeature[] = [run]): Promise<{ view: FakeSkiAreaView }> => {
         const view = new FakeSkiAreaView();
-        let loads = 0;
         const data = {
-            skiFeatures: (): Promise<SkiAreaFeatures> => {
-                loads++;
-                return Promise.resolve({ features, attribution: '' });
+            skiFeaturesOnTerrain: async (): Promise<SkiAreaFeatures> => {
+                return { features: await new FakeRunDifficultyEstimator().estimate(features, model), attribution: '' };
             },
         };
         const state = { terrain: { bbox, data: data as unknown as RegionData, model, attribution: '' } };
@@ -172,7 +170,7 @@ describe('OpenSkiAreaUseCase figures (FR-SEARCH-013)', () => {
             state,
         });
         await useCase.execute(shown.id);
-        return { view, loads };
+        return { view };
     };
 
     it('computes the figures from the loaded runs when the statistics are incomplete', async () => {
@@ -198,5 +196,6 @@ describe('OpenSkiAreaUseCase figures (FR-SEARCH-013)', () => {
         expect(view.computed).toHaveLength(1);
         expect(Object.keys(view.computed[0]!.runLengthKm)).toEqual(Object.keys(view.computed[0]!.estimatedRunLengthKm));
         expect(view.computed[0]!.estimatedRunLengthKm).toEqual(view.computed[0]!.runLengthKm);
+        expect(Object.keys(view.computed[0]!.runLengthKm)).toEqual(['easy']);
     });
 });

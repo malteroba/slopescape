@@ -110,7 +110,7 @@ export class RegionLoader {
     async load(request: RegionRequest, isCurrent: SelectionTicket = this.begin()): Promise<void> {
         const { terrain, renderer, status, attributions, state, painter } = this.deps;
         const { bbox } = request;
-        const data = new RegionData(request, this.deps.sources);
+        const data = new RegionData(request, this.deps.sources, isCurrent.signal);
         // the layers load in parallel with the terrain
         const layers = (this.deps.layers ?? []).flatMap((layer) => this.startLayer(layer, data) ?? []);
         status.showLoading('terrain');
@@ -124,15 +124,19 @@ export class RegionLoader {
                 model = await simplified(this.deps.meshes, model, grid.values, maxErrorM, isCurrent);
                 if (!isCurrent()) return;
             }
+            data.setTerrain(model);
             state.setTerrain({ bbox, data, model, attribution });
             const saved = this.deps.views?.load(bbox);
             renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialViewFor(model));
             attributions.showAttributions(state.attributions);
         } catch (error) {
+            data.failTerrain(error);
             if (isCurrent()) status.showError(error instanceof Error ? error.message : String(error));
             return;
         } finally {
             status.done('terrain');
+            // a superseded selection never gets its terrain (no effect once it is set)
+            if (!isCurrent()) data.failTerrain(new Error('Region selection superseded'));
         }
         // the terrain is already visible with elevation colours while the texture and layers load
         await Promise.all([painter.paint(), ...layers.map((pending) => this.showLayer(pending, model, isCurrent))]);

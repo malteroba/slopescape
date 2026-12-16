@@ -66,8 +66,8 @@ Runs are shown or hidden by category (FR-FEAT-013, domain `run-category.ts`): ev
 `piste:type` of a run maps to one category (`downhill`, `connection`, `playground` → pistes, but
 `downhill` with `piste:difficulty` `freeride` or `extreme` → freeride, off by default;
 `snow_park`, `nordic`, `skitour`, `sled`, `hike` → their own; anything else → other), and a run is
-shown if any of its categories is. `RunLayer` passes all runs and the shown categories; the build picks the
-shown runs after estimating missing difficulties (see "Estimated difficulty"); lifts are a layer
+shown if any of its categories is. `RunLayer` filters the runs (with their difficulties estimated, see "Estimated
+difficulty") before building; lifts are a layer
 of their own and always shown. Switching (checkboxes in the layer panel → `SetRunCategoriesUseCase`) rebuilds only the
 runs layer from the region's data (`RegionLoader.reloadLayer`, nothing is fetched again); a
 build started before a later switch is not shown. Hidden runs neither replace bands (a line run in a
@@ -328,13 +328,16 @@ Zermatt; 2026-12-16): areas from centre lines 95 % right, same run 89 %, adjoini
 An estimated difficulty is coloured like a mapped one; the details panel marks it: "Intermediate (estimated)" and
 a fact "Difficulty – Estimated from the gradient" (icon `estimate`); the map does not draw them differently (decided
 by the maintainer 2026-12-16). The ski-area card counts them with their estimated difficulty (FR-SEARCH-013): their
-computed lengths are added to OpenSkiData's (which has them as `other`). The estimate runs in the layer build
-(worker), on all runs of the ski area, before the shown categories are picked, so hiding runs does not change it; the
-card estimates once more on the main thread after the load (`OpenSkiAreaUseCase`).
+computed lengths are added to OpenSkiData's (which has them as `other`).
+
+The estimate is a job of the geometry worker (`RunDifficultyEstimator`, same queue as the layers): once per selection,
+as soon as the terrain is built, `RegionData.skiFeaturesOnTerrain()` sends all lifts and runs and gets them back with
+the estimates. The runs layer (also when categories are switched) and the ski-area card (`OpenSkiAreaUseCase`) both
+use that result; hiding runs does not change it. The runs layer's data therefore waits for the terrain.
 
 Cost (Node, 2026-12-16, terrain 1024²): the estimate takes 0–66 ms per ski area (Damüls-Mellau 25 ms, Les Trois
-Vallées 66 ms with 1 637 runs), against 0.8–4.1 s for the whole runs build; so about 1–3 % more in the worker, and as
-much again on the main thread for the card, only where a run lacks a difficulty.
+Vallées 66 ms with 1 637 runs), against 0.8–4.1 s for the whole runs build, so about 1–3 % more in the worker; the
+main thread only measures the lengths of the estimated runs for the card.
 
 
 Runs are vector geometry, sharp at any zoom and visible in every texture mode

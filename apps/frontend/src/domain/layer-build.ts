@@ -6,7 +6,6 @@ import { buildBuildingBlocks, buildBuildingOutlines, buildLiftStationOutlines } 
 import type { BusRoute } from './bus-route';
 import type { Cliff } from './cliff';
 import { buildCliffFaces } from './cliff-faces';
-import { withEstimatedDifficulties } from './difficulty-estimate';
 import { buildLiftStationPins, buildLiftTargets, buildRunTargets } from './feature-info';
 import { buildLifts } from './feature-layers';
 import type { ForestClearings } from './forest-aisles';
@@ -21,7 +20,6 @@ import type { RenderingStyle } from './rendering-style';
 import { buildRestaurants } from './restaurants';
 import type { Road } from './road';
 import { buildRoads } from './road-surfaces';
-import { type RunCategory, withRunCategories } from './run-category';
 import { buildTrees } from './single-trees';
 import type { SkiFeature } from './ski-feature';
 import { tileSolid } from './small-objects';
@@ -45,14 +43,7 @@ export type LayerBuild =
           stationPins: boolean;
           style: Pick<RenderingStyle, 'lifts' | 'buildings'>;
       }
-    | {
-          kind: 'runs';
-          /** All runs of the ski area: missing difficulties are estimated from all of them (`withEstimatedDifficulties`). */
-          features: readonly SkiFeature[];
-          /** The categories to draw (FR-FEAT-013); all when left out. */
-          shownRuns?: readonly RunCategory[];
-          style: Pick<RenderingStyle, 'runs'>;
-      }
+    | { kind: 'runs'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'runs'> }
     | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> }
     | {
           kind: 'forest';
@@ -149,13 +140,11 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'streams':
             return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });
         case 'runs': {
-            const estimated = withEstimatedDifficulties(build.features, model);
-            const runs = build.shownRuns ? withRunCategories(estimated, new Set(build.shownRuns)) : estimated;
-            const pistes = buildPistes(runs, model, build.style.runs);
+            const pistes = buildPistes(build.features, model, build.style.runs);
             return layerGeometry({
                 lines: [pistes.centerLines, pistes.tunnels],
                 surfaces: pistes.surfaces,
-                targets: buildRunTargets(runs, model, build.style.runs),
+                targets: buildRunTargets(build.features, model, build.style.runs),
             });
         }
         case 'buildings': {

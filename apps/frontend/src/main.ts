@@ -49,6 +49,7 @@ import { TransportLayer } from '@/application/layers/transport-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
 import { WaterLayer } from '@/application/layers/water-layer';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
+import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
@@ -85,7 +86,7 @@ function browserStorage(): Storage | undefined {
 }
 
 /** Builds layer geometry and terrain meshes in a worker, so the page stays responsive (ADR-0021, ADR-0023). */
-function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder {
+function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder & RunDifficultyEstimator {
     if (typeof Worker === 'undefined') return new SameThreadLayerGeometryBuilder();
     const worker = new Worker(new URL('./adapters/out/worker/layer-geometry-worker.ts', import.meta.url), { type: 'module' });
     return new WorkerLayerGeometryBuilder(worker);
@@ -177,6 +178,8 @@ const loader = new RegionLoader(
             landmarks: new HttpLandmarkRepository(apiBaseUrl),
             pois: new HttpPoiRepository(apiBaseUrl),
             busRoutes: new HttpBusRouteRepository(apiBaseUrl),
+            // estimated in the worker, once per selection, for the runs layer and the ski-area card (ADR-0032)
+            difficulties: geometry,
         },
         geometry,
         meshes: geometry,
