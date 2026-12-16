@@ -474,7 +474,9 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   parking lots whose name or operator names accommodation (`namesAccommodation`: `hotel` anywhere in a word, or a word
   starting with `apt`, `apart`, `appart`, `pension`, `garni`, `gästehaus`, `ferienwohnung`, `ferienhaus`, `chalet`,
   `residenz`, `residence`, `résidence`, `residenza`, `hostel`, `lodge`, `albergo`, `auberge`, `gîte`, `guesthouse`,
-  `b&b`; 18 of 406 in the OSM cache), and so are
+  `b&b`; 18 of 406 in the OSM cache), parking lots in or within 3 m of a building that is not their own outline
+  (`PoiMarker.inBuilding`: hotel garages, often unnamed; a parking garage mapped as the building itself stays, as does
+  parking in a lift station; about 26 more of the 406), and so are
   parking lots out of reach in winter (`withReachableParking`; OSM rarely tags winter closures): centre more than 60 m
   from every road (reached by a track only) or more than 1 km from every lift end (summer and village parking). Without
   roads or lifts that test is skipped. Bus stops of

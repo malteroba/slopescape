@@ -197,6 +197,28 @@ describe('buildTransport (FR-FEAT-008)', () => {
         expect(target!.flagAnchor).toEqual(target!.pickAreas![0]!.anchor);
     });
 
+    it('leaves out parking lots in a building that is not their own, except in a lift station', () => {
+        const building = (id: string, category: Building['category']): Building => ({
+            id,
+            category,
+            shape: { type: 'footprint', ring: rectangle(9.88495, 47.29996) },
+        });
+        const parking = poi({ id: 'node/5', kind: 'parking', parkingType: 'underground' });
+        const titles = (buildings: Building[], pois: Poi[] = [parking]): string[] =>
+            buildTransport(pois, buildings, model, style, allPins).targets.map((target) => target.info.title);
+
+        expect(titles([building('way/7', 'accommodation')])).toEqual([]);
+        expect(titles([building('way/7', 'other')])).toEqual([]);
+        expect(titles([building('way/7', 'lift-station')])).toEqual(['Underground parking']);
+        expect(titles([])).toEqual(['Underground parking']);
+        // a parking garage mapped as a building is its own outline
+        expect(titles([building('way/8', 'other')], [poi({ id: 'way/8', kind: 'parking', parkingType: 'multi-storey' })])).toEqual([
+            'Parking garage',
+        ]);
+        // a bus stop or station in a building stays
+        expect(titles([building('way/7', 'other')], [poi({ kind: 'station', name: 'Bezau' })])).toEqual(['Bezau']);
+    });
+
     it('shows the pins of public transport and parking separately, the targets always', () => {
         const pois = [poi(), poi({ id: 'node/2', kind: 'parking', position: { lon: 9.886, lat: 47.3 } })];
 

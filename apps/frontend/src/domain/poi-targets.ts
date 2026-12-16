@@ -1,4 +1,4 @@
-import type { Building } from './building';
+import type { Building, BuildingCategory } from './building';
 import { type BuildingOutline, buildBuildingOutlines } from './building-blocks';
 import type { FeatureInfo, FeatureTarget } from './feature-info';
 import type { Point2 } from './feature-layers';
@@ -29,6 +29,11 @@ export interface PoiMarker {
     icon: PinIcon;
     /** Whether it gets a pin (with `pins` on). */
     pin: boolean;
+    /**
+     * Whether it is shown when it lies in (or within 3 m of) a building other than its own outline, by that building's
+     * category; shown if not given. E.g. a parking lot in a hotel belongs to the hotel's guests.
+     */
+    inBuilding?: (category: BuildingCategory) => boolean;
     /** Flag and panel content, given the elevation of the location in metres. */
     describe: (elevationM: number) => FeatureInfo;
 }
@@ -68,7 +73,9 @@ export function buildPoiTargets(
         const { x, z } = projection.toLocal(marker.position, 0);
         if (!insideBounds({ x, z }, model)) continue;
         const ground = { x, y: terrainHeightAt(model, x, z), z };
-        const house = (marker.buildingId !== undefined ? byId.get(marker.buildingId) : undefined) ?? houseAround({ x, z }, outlines);
+        const own = marker.buildingId !== undefined ? byId.get(marker.buildingId) : undefined;
+        const house = own ?? houseAround({ x, z }, outlines);
+        if (!own && house && marker.inBuilding && !marker.inBuilding(house.category)) continue;
         // the flag stands on the roof, also when the circle is hit
         const roof = house && { x: house.center.x, y: house.top, z: house.center.z };
         // highlighted: the house if there is one, else the circle

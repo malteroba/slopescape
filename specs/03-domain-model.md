@@ -168,7 +168,8 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `restaurants.ts`: `isRestaurant` (gastronomy POIs except wilderness huts), `restaurantCategory` (name of the
   category from the OSM tags), `buildRestaurantTargets` / `buildRestaurants`.
 - `transport.ts`: `isTransport` (bus stops, train stations, parking lots except along the road and guest parking of
-  hotels by name or operator, `namesAccommodation`; no fuel stations),
+  hotels by name or operator, `namesAccommodation`; no fuel stations; parking in a building other than its own
+  or a lift station is dropped in `buildTransport`),
   `transportCategory`, `mergeBusStops` (stops of one name within 80 m are one), `withReachableParking` (parking by a
   road and within 1 km of a lift), `buildTransport`.
 - `poi.ts`: `Poi` (`category`, `kind`, `position`, `name?`, `cuisines?`, `parkingType?`, `capacity?`, `fee?`,

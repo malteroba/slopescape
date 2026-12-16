@@ -1,4 +1,4 @@
-import type { Building } from './building';
+import type { Building, BuildingCategory } from './building';
 import type { FeatureFact, FeatureInfo } from './feature-info';
 import type { GeoPoint } from './geo';
 import type { PinIcon } from './labels';
@@ -204,6 +204,9 @@ export function buildTransport(
             color,
             icon: ICONS[poi.kind as TransportKind],
             pin: publicTransport ? options.publicTransportPins : options.parkingPins,
+            // a parking lot in a building that is not its own belongs to that building (hotel, apartments, house), unless
+            // it is a lift station's garage
+            ...(poi.kind === 'parking' && { inBuilding: (category: BuildingCategory) => category === 'lift-station' }),
             describe: (elevationM) => transportInfo(poi, elevationM, color),
         };
     });
