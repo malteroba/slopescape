@@ -719,6 +719,8 @@ body.welcome #layers {
     display: flex;
     flex-direction: column;
     min-height: 0;
+    /* the scrolled body ends at the rounded corners, not over them */
+    overflow: hidden;
 }
 
 .card header {
