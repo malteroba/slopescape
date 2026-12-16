@@ -32,10 +32,56 @@ const PARKING_TYPES: Readonly<Record<string, string>> = {
 
 const ICONS: Readonly<Record<TransportKind, PinIcon>> = { bus_stop: 'bus', station: 'train', parking: 'parking' };
 
-/** Whether a point of interest is shown as transport: bus stops, train stations and parking lots off the road. */
+/**
+ * Words naming accommodation, in the languages of the Alps and English: a parking lot named or run by such a place belongs
+ * to its guests (`Apt. Alpenrose`, `Parkplatz Hotel Alpenleben Gäste`, operator `Hotel Post`). Matched at the start of a
+ * word; `hotel` anywhere in a word (`Boutiquehotel`, `Sporthotel`).
+ */
+const ACCOMMODATION_WORDS = [
+    'apt',
+    'apart', // apartment, apartments, aparthotel
+    'appart', // appartement, appartamento
+    'pension',
+    'garni',
+    'gästehaus',
+    'gaestehaus',
+    'ferienwohnung',
+    'ferienhaus',
+    'chalet',
+    'residenz',
+    'residence',
+    'résidence',
+    'residenza',
+    'hostel',
+    'lodge',
+    'albergo',
+    'auberge',
+    'gîte',
+    'guesthouse',
+    'b&b',
+];
+const ACCOMMODATION_ANYWHERE = ['hotel', 'hôtel'];
+
+/** Whether a name (of a parking lot or its operator) names accommodation (`ACCOMMODATION_WORDS`). */
+export function namesAccommodation(name: string): boolean {
+    const words = name.toLowerCase().split(/[^\p{L}&]+/u);
+    return words.some(
+        (word) => ACCOMMODATION_ANYWHERE.some((part) => word.includes(part)) || ACCOMMODATION_WORDS.some((start) => word.startsWith(start))
+    );
+}
+
+/** A parking lot for the guests of a hotel or apartment, by its name or operator. */
+const isGuestParking = (poi: Poi): boolean =>
+    (poi.name !== undefined && namesAccommodation(poi.name)) || (poi.operator !== undefined && namesAccommodation(poi.operator));
+
+/**
+ * Whether a point of interest is shown as transport: bus stops, train stations and parking lots off the road that do
+ * not belong to a hotel or apartment.
+ */
 export function isTransport(poi: Poi): boolean {
     if (poi.category !== 'transport' || !(TRANSPORT_KINDS as readonly string[]).includes(poi.kind)) return false;
-    return poi.kind !== 'parking' || poi.parkingType === undefined || !STREET_PARKING.has(poi.parkingType);
+    if (poi.kind !== 'parking') return true;
+    return (poi.parkingType === undefined || !STREET_PARKING.has(poi.parkingType)) && !isGuestParking(poi);
 }
 
 /** Whether a transport kind is public transport (bus, train) or parking; they are shown and hidden separately. */

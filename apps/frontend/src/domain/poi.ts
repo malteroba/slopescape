@@ -18,6 +18,8 @@ export interface Poi {
     capacity?: number;
     /** Parking only, when mapped: whether parking costs. */
     fee?: boolean;
+    /** Parking only, when mapped: who runs it (OSM `operator`), e.g. a hotel. */
+    operator?: string;
 }
 
 export interface Pois {

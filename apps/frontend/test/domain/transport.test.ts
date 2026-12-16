@@ -8,7 +8,14 @@ import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Road } from '@/domain/road';
 import type { SkiFeature } from '@/domain/ski-feature';
 import { buildTerrainModel } from '@/domain/terrain-model';
-import { buildTransport, isTransport, mergeBusStops, transportCategory, withReachableParking } from '@/domain/transport';
+import {
+    buildTransport,
+    isTransport,
+    mergeBusStops,
+    namesAccommodation,
+    transportCategory,
+    withReachableParking,
+} from '@/domain/transport';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const grid: ElevationGrid = {
@@ -54,6 +61,41 @@ describe('isTransport (FR-FEAT-008)', () => {
         expect(isTransport(poi({ kind: 'parking', parkingType: 'lane' }))).toBe(false);
         expect(isTransport(poi({ kind: 'fuel' }))).toBe(false);
         expect(isTransport(poi({ category: 'gastronomy', kind: 'restaurant' }))).toBe(false);
+    });
+});
+
+describe('guest parking (FR-FEAT-008)', () => {
+    it.each([
+        ['Apt. Alpenrose', true],
+        ['Hotel Obertauern', true],
+        ['Boutiquehotel Berghaus', true],
+        ['Parkplatz Hotel Alpenleben Gäste', true],
+        ['AlpenParks Hotel & Apartment Arlberg', true],
+        ['Appartements Bergblick', true],
+        ['Gästehaus Maria', true],
+        ['Pension Edelweiss', true],
+        ['Garni Alpina', true],
+        ['Chalet Sonnenhang', true],
+        ['Residenz Lech', true],
+        ['Albergo Stella', true],
+        ['Résidence Les Arcs', true],
+        ['B&B Wiesenhof', true],
+        ['Parkplatz Nasserein', false],
+        ['Silvrettaparkplatz West P1', false],
+        ['Wanderparkplatz', false],
+        ['Gemeinde Warth', false],
+        ['Schwarzer Adler', false],
+        ['Kapelle', false],
+    ])('%s names accommodation: %s', (name, expected) => {
+        expect(namesAccommodation(name)).toBe(expected);
+    });
+
+    it('leaves out parking lots named or run by a hotel', () => {
+        expect(isTransport(poi({ kind: 'parking', name: 'Apt. Binggl' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', name: 'Schwarzer Adler', operator: 'Hotel Schwarzer Adler' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', name: 'P2', operator: 'Silvrettaseilbahn AG' }))).toBe(true);
+        // a bus stop named after a hotel stays
+        expect(isTransport(poi({ name: 'Hotel Post' }))).toBe(true);
     });
 });
 

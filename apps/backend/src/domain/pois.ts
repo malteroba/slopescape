@@ -53,6 +53,8 @@ export interface Poi {
     capacity?: number;
     /** Parking only, when mapped as `yes` or `no`: OSM `fee`. */
     fee?: boolean;
+    /** Parking only, when mapped: OSM `operator`, e.g. a hotel running it. */
+    operator?: string;
 }
 
 /** Points of interest mapped as nodes or ways; private parking lots are left out. */
@@ -103,15 +105,17 @@ function cuisinesOf(tags: OsmTags): string[] {
         .filter((value) => value.length > 0);
 }
 
-/** Type, capacity and fee of a parking lot, where mapped. */
-function parkingOf(tags: OsmTags): Pick<Poi, 'parkingType' | 'capacity' | 'fee'> {
+/** Type, capacity, fee and operator of a parking lot, where mapped. */
+function parkingOf(tags: OsmTags): Pick<Poi, 'parkingType' | 'capacity' | 'fee' | 'operator'> {
     const parkingType = tags.parking?.trim().toLowerCase();
     const capacity = /^\d+$/.test(tags.capacity?.trim() ?? '') ? Number(tags.capacity!.trim()) : undefined;
     const fee = tags.fee === 'yes' ? true : tags.fee === 'no' ? false : undefined;
+    const operator = tags.operator?.trim();
     return {
         ...(parkingType && { parkingType }),
         ...(capacity !== undefined && { capacity }),
         ...(fee !== undefined && { fee }),
+        ...(operator && { operator }),
     };
 }
 

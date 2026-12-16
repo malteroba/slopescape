@@ -470,7 +470,11 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
 
 - Transport, like restaurants (circle of 15 m, building, `flagAnchor`): bus stops (`highway=bus_stop`), train
   stations (`railway=station`) and parking lots (`amenity=parking`) from the `pois` layer; fuel stations and parking
-  along the road (`parking=street_side`, `lane`, `on_kerb`, `half_on_kerb`, `shoulder`) are left out, and so are
+  along the road (`parking=street_side`, `lane`, `on_kerb`, `half_on_kerb`, `shoulder`) are left out, as are guest
+  parking lots whose name or operator names accommodation (`namesAccommodation`: `hotel` anywhere in a word, or a word
+  starting with `apt`, `apart`, `appart`, `pension`, `garni`, `gästehaus`, `ferienwohnung`, `ferienhaus`, `chalet`,
+  `residenz`, `residence`, `résidence`, `residenza`, `hostel`, `lodge`, `albergo`, `auberge`, `gîte`, `guesthouse`,
+  `b&b`; 18 of 406 in the OSM cache), and so are
   parking lots out of reach in winter (`withReachableParking`; OSM rarely tags winter closures): centre more than 60 m
   from every road (reached by a track only) or more than 1 km from every lift end (summer and village parking). Without
   roads or lifts that test is skipped. Bus stops of

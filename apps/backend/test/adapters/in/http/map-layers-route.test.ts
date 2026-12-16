@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { toPoiDto } from '@/adapters/in/http/map-layers-route';
 
 describe('toPoiDto (FR-FEAT-017)', () => {
-    it('passes type, capacity and fee of a parking lot, also a free one', () => {
+    it('passes type, capacity, fee and operator of a parking lot, also a free one', () => {
         expect(
             toPoiDto({
                 id: 'way/1',
@@ -12,6 +12,7 @@ describe('toPoiDto (FR-FEAT-017)', () => {
                 parkingType: 'surface',
                 capacity: 200,
                 fee: false,
+                operator: 'Gemeinde Warth',
             })
         ).toEqual({
             id: 'way/1',
@@ -21,6 +22,7 @@ describe('toPoiDto (FR-FEAT-017)', () => {
             parkingType: 'surface',
             capacity: 200,
             fee: false,
+            operator: 'Gemeinde Warth',
         });
     });
 });

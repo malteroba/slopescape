@@ -193,7 +193,8 @@ type PoiDto =                      // node, or the centre of a mapped area; kind
     cuisines?: string[];           // gastronomy only: OSM cuisine values, main one first, lower case
     parkingType?: string;          // parking only: OSM parking (surface, underground, multi-storey, street_side, …)
     capacity?: number;             // parking only: spaces, when mapped as a whole number
-    fee?: boolean };               // parking only: OSM fee=yes|no
+    fee?: boolean;                 // parking only: OSM fee=yes|no
+    operator?: string };           // parking only: OSM operator (e.g. a hotel)
 
 type PathDto =                     // minor road, track or path on the surface; rounded and split like barriers
   { id: string; pathClass: 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';

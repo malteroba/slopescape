@@ -102,6 +102,8 @@ export interface PoiDto {
     capacity?: number;
     /** Parking only, when mapped as `yes` or `no`: whether parking costs (OSM `fee`). */
     fee?: boolean;
+    /** Parking only, when mapped: OSM `operator` (e.g. a hotel). */
+    operator?: string;
 }
 
 /** Minor road, track or path class (OSM `highway`). */

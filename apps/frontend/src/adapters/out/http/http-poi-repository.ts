@@ -19,17 +19,20 @@ export class HttpPoiRepository implements PoiRepository {
         const layer = (await response.json()) as MapLayerDto<'pois'>;
         return {
             attribution: layer.attribution,
-            pois: layer.features.map(({ id, category, kind, position: [lon, lat], name, cuisines, parkingType, capacity, fee }): Poi => ({
-                id,
-                category,
-                kind,
-                position: { lon, lat },
-                ...(name !== undefined && { name }),
-                ...(cuisines !== undefined && { cuisines }),
-                ...(parkingType !== undefined && { parkingType }),
-                ...(capacity !== undefined && { capacity }),
-                ...(fee !== undefined && { fee }),
-            })),
+            pois: layer.features.map(
+                ({ id, category, kind, position: [lon, lat], name, cuisines, parkingType, capacity, fee, operator }): Poi => ({
+                    id,
+                    category,
+                    kind,
+                    position: { lon, lat },
+                    ...(name !== undefined && { name }),
+                    ...(cuisines !== undefined && { cuisines }),
+                    ...(parkingType !== undefined && { parkingType }),
+                    ...(capacity !== undefined && { capacity }),
+                    ...(fee !== undefined && { fee }),
+                    ...(operator !== undefined && { operator }),
+                })
+            ),
         };
     }
 }

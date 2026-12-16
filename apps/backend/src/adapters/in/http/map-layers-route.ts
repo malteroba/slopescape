@@ -128,6 +128,7 @@ export function toPoiDto(poi: Poi): PoiDto {
         ...(poi.parkingType !== undefined && { parkingType: poi.parkingType }),
         ...(poi.capacity !== undefined && { capacity: poi.capacity }),
         ...(poi.fee !== undefined && { fee: poi.fee }),
+        ...(poi.operator !== undefined && { operator: poi.operator }),
     };
 }
 
