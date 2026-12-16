@@ -144,6 +144,9 @@ slopescape/
 | `ShowWelcomeUseCase` | Show the start screen without a selection (FR-SEARCH-012): stop loads, remove the terrain (`RegionLoader.clear`), clear the shown ski area, offer popular ski areas | `UrlRegionSelector` |
 | `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, ski-area card) and load its region; with incomplete statistics, compute the missing figures from the loaded lifts and runs (FR-SEARCH-013); resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, start screen tiles); remembers a shown ski area in `RecentSkiAreaStore` |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
+| `PreviewBusStopUseCase` | Show the flag of a stop hovered in a bus line's stop list (FR-FEAT-020) | `DomFeatureDetailsView` (stop list) |
+| `SelectBusStopUseCase` | Select a stop clicked in a bus line's stop list, keeping the line, and show the line at it (FR-FEAT-020) | `DomFeatureDetailsView` (stop list) |
+| `HighlightBusLineUseCase` | Highlight the way of the bus line chosen in a stop's details panel, alone, or remove it (FR-FEAT-020) | `DomFeatureDetailsView` (line link) |
 | `SelectFeatureUseCase` | Show the details of the selected lift, run, restaurant or transport stop, or hide them and clear the selection (FR-FEAT-008) | `ThreeSceneRenderer` (`onFeatureSelect`), `DomFeatureDetailsView` (close), `DomBottomSheet` (pulled down) |
 | `SetRunCategoriesUseCase` | Show the runs of the chosen categories (FR-FEAT-013): keep them in the URL and rebuild the runs layer | `DomRunCategoryToggles` |
 | `SetLabelCategoriesUseCase` | Show the flags and pins of the chosen categories (peaks, places, restaurants, lift stations, public transport, parking; FR-FEAT-019, FR-FEAT-008): keep them in the URL and rebuild the labels, restaurants, transport and lift-targets layers | `DomLabelCategoryToggles` |
@@ -190,6 +193,7 @@ Shared services:
 | `CategoryStore<LabelCategory>` | Keep the shown label categories (FR-FEAT-019) | `UrlLabelCategoryStore` (`?labels=<category,…>`) |
 | `LandmarkRepository` | Peaks and places of a region (FR-FEAT-015/016) | `HttpLandmarkRepository` (`peaks` and `places` layers) |
 | `PoiRepository` | Points of interest of a region (FR-FEAT-017); the restaurants and transport (bus stops, stations, parking) are hovered (FR-FEAT-008) | `HttpPoiRepository` (`pois` layer) |
+| `BusRouteRepository` | Bus routes of a region, cut to it; the lines at the bus stops (FR-FEAT-020) | `HttpBusRouteRepository` (`bus-routes` layer) |
 | `SkiFeatureRepository`, `BuildingRepository`, `CliffRepository`, `TreeRepository`, `AvalancheBarrierRepository`, `RoadRepository`, `LandCoverRepository` | Fetch the ski features or one map layer of a region | `HttpSkiFeatureRepository`, `HttpBuildingRepository`, … (`adapters/out/http/`) |
 | `RenderingStyleRepository` | Load `rendering-style.json` | `HttpRenderingStyleRepository` |
 | `LandCoverRasterizer` | Draw a `LandCoverDrawing` into an image (ADR-0012) | `CanvasLandCoverRasterizer` (`OffscreenCanvas`) |

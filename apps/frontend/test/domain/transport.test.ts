@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { Building } from '@/domain/building';
+import type { BusRoute } from '@/domain/bus-route';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { LocalProjection } from '@/domain/local-projection';
 import type { Poi } from '@/domain/poi';
 import { POI_RADIUS_M } from '@/domain/poi-targets';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Road } from '@/domain/road';
 import type { SkiFeature } from '@/domain/ski-feature';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import {
     buildTransport,
     isTransport,
     mergeBusStops,
     namesAccommodation,
+    routesServing,
+    sameStopName,
+    stopLines,
     transportCategory,
     withReachableParking,
 } from '@/domain/transport';
@@ -281,8 +286,23 @@ describe('buildTransport (FR-FEAT-008)', () => {
         const [target] = buildTransport([poi({ kind: 'station', name: 'Bezau' })], [building], model, style, allPins).targets;
 
         expect(target!.info.icon).toBe('train');
+        // a shade apart from the bus stops
+        expect(new Set(target!.lineColors)).toEqual(new Set([style.transport.stationColor]));
+        expect(style.transport.stationColor).not.toBe(style.transport.publicTransportColor);
         expect(target!.pickAreas).toHaveLength(1);
         expect(target!.flagAnchor).toEqual(target!.pickAreas![0]!.anchor);
+    });
+
+    it('never stands a bus stop on a building, neither one it lies in nor its own outline', () => {
+        const shelter: Building = { id: 'way/7', category: 'other', shape: { type: 'footprint', ring: rectangle(9.88495, 47.29996) } };
+        const [inHouse] = buildTransport([poi()], [shelter], model, style, allPins).targets;
+        const [own] = buildTransport([poi({ id: 'way/7' })], [shelter], model, style, allPins).targets;
+
+        for (const target of [inHouse!, own!]) {
+            expect(target.pickAreas).toBeUndefined();
+            expect(target.flagAnchor).toBeUndefined();
+            expect(target.growFrom).toBeDefined();
+        }
     });
 
     it('leaves out parking lots in a building that is not their own, except in a lift station', () => {
@@ -367,5 +387,190 @@ describe('withReachableParking (FR-FEAT-008)', () => {
         expect(withReachableParking(pois, [], [lift]).map((p) => p.id)).toEqual(['track only']);
         expect(withReachableParking(pois, [road], undefined).map((p) => p.id)).toEqual(['far from lifts']);
         expect(withReachableParking(pois, [road], []).map((p) => p.id)).toEqual(['far from lifts']);
+    });
+});
+
+const busRoute = (overrides: Partial<BusRoute> = {}): BusRoute => ({ id: 'relation/1', stops: [], lines: [], ...overrides });
+
+describe('routesServing (FR-FEAT-020)', () => {
+    const projection = new LocalProjection({ lon: 9.885, lat: 47.3 });
+
+    it('finds the routes listing a platform or stopping within 30 m of one', () => {
+        const listing = busRoute({ id: 'relation/1', stops: [{ id: 'node/1', position: { lon: 9.9, lat: 47.3 } }] });
+        // about 15 m east of the platform, on the road
+        const near = busRoute({ id: 'relation/2', stops: [{ id: 'node/9', position: { lon: 9.8852, lat: 47.3 } }] });
+        // about 75 m away
+        const far = busRoute({ id: 'relation/3', stops: [{ id: 'node/8', position: { lon: 9.886, lat: 47.3 } }] });
+
+        expect(routesServing([poi()], [listing, near, far], projection).map((route) => route.id)).toEqual(['relation/1', 'relation/2']);
+    });
+});
+
+describe('stopLines (FR-FEAT-020)', () => {
+    it('joins the directions of a line and orders lines by number', () => {
+        const routes = [
+            busRoute({ id: 'relation/1', ref: '40', to: 'Bezau' }),
+            busRoute({ id: 'relation/2', ref: '40', to: 'Faschina' }),
+            busRoute({ id: 'relation/3', ref: '40', to: 'Bezau' }),
+            busRoute({ id: 'relation/4', ref: '100' }),
+            busRoute({ id: 'relation/5', ref: '9', to: 'Au' }),
+            busRoute({ id: 'relation/6', name: 'Skibus Damüls', to: 'Uga' }),
+        ];
+
+        expect(stopLines(routes)).toEqual([
+            { id: 'line:9', label: 'Line 9', ref: '9', destinations: ['Au'], routeIds: ['relation/5'] },
+            {
+                id: 'line:40',
+                label: 'Line 40',
+                ref: '40',
+                destinations: ['Bezau', 'Faschina'],
+                routeIds: ['relation/1', 'relation/2', 'relation/3'],
+            },
+            { id: 'line:100', label: 'Line 100', ref: '100', destinations: [], routeIds: ['relation/4'] },
+            { id: 'line:Skibus Damüls', label: 'Skibus Damüls', destinations: ['Uga'], routeIds: ['relation/6'] },
+        ]);
+    });
+});
+
+describe('buildTransport with bus routes (FR-FEAT-020)', () => {
+    const line = [
+        { lon: 9.88, lat: 47.3 },
+        { lon: 9.89, lat: 47.3 },
+    ];
+    const routes = [
+        busRoute({
+            id: 'relation/1',
+            ref: '41',
+            to: 'Faschina',
+            network: 'VVV',
+            stops: [{ id: 'node/1', position: { lon: 9.885, lat: 47.3 } }],
+            lines: [line],
+        }),
+        busRoute({
+            id: 'relation/2',
+            ref: '40',
+            to: 'Bezau',
+            network: 'VVV',
+            stops: [{ id: 'node/2', position: { lon: 9.8851, lat: 47.3 } }],
+            lines: [line],
+        }),
+        busRoute({
+            id: 'relation/3',
+            ref: '50',
+            to: 'Elsewhere',
+            stops: [{ id: 'node/7', position: { lon: 9.9, lat: 47.3 } }],
+            lines: [line],
+        }),
+    ];
+
+    it('lists the lines of the routes serving the stop and lines mapped at it only', () => {
+        const [target] = buildTransport(
+            [poi({ name: 'Damüls Kirche', routeRefs: ['41', '42'] })],
+            [],
+            model,
+            style,
+            allPins,
+            routes
+        ).targets;
+
+        expect(target!.info.subtitle).toBe('Bus stop · Lines 40, 41, 42');
+        expect(target!.info.facts.filter((fact) => fact.icon === 'lines' || fact.icon === 'network')).toEqual([
+            { icon: 'lines', label: 'Line 40', value: 'Bezau', busLineId: 'line:40' },
+            { icon: 'lines', label: 'Line 41', value: 'Faschina', busLineId: 'line:41' },
+            { icon: 'lines', label: 'Other lines', value: '42' },
+            { icon: 'network', label: 'Network', value: 'VVV' },
+        ]);
+    });
+
+    it('carries the ways of each line apart from its highlight, on the terrain (FR-FEAT-020)', () => {
+        const [plain] = buildTransport([poi()], [], model, style, allPins).targets;
+        const [served] = buildTransport([poi()], [], model, style, allPins, routes).targets;
+
+        expect(served!.lines).toEqual(plain!.lines);
+        expect(served!.pickLines).toEqual(plain!.pickLines);
+        expect(served!.busLines?.map((line) => [line.id, line.lines.length])).toEqual([
+            ['line:40', 1],
+            ['line:41', 1],
+        ]);
+        // lifted above the roads
+        const [start] = served!.busLines![0]!.lines[0]!;
+        expect(start!.y).toBeCloseTo(terrainHeightAt(model, start!.x, start!.z) + 2);
+        expect(plain!.busLines).toBeUndefined();
+        expect(served!.busLines![0]!.stops.map((stop) => stop.targetId)).toEqual(['transport-node/1']);
+    });
+
+    it('lists the stops of each direction of a line in the route order, each once in a row', () => {
+        const stopAt = (id: string, lon: number): BusRoute['stops'][number] => ({ id, position: { lon, lat: 47.3 } });
+        const pois = [
+            poi({ id: 'node/1', name: 'Uga', position: { lon: 9.88, lat: 47.3 } }),
+            poi({ id: 'node/2', name: 'Kirche', position: { lon: 9.885, lat: 47.3 } }),
+            poi({ id: 'node/3', name: 'Post', position: { lon: 9.89, lat: 47.3 } }),
+        ];
+        const line40 = [
+            // the platform and, 15 m away, the stop position of Kirche: one stop
+            busRoute({
+                id: 'relation/1',
+                ref: '40',
+                from: 'Bezau',
+                to: 'Damüls',
+                stops: [stopAt('node/3', 9.89), stopAt('node/2', 9.885), stopAt('node/9', 9.8852), stopAt('node/1', 9.88)],
+            }),
+            busRoute({
+                id: 'relation/2',
+                ref: '40',
+                to: 'Bezau',
+                stops: [stopAt('node/1', 9.88), stopAt('node/2', 9.885), stopAt('node/3', 9.89)],
+            }),
+        ];
+
+        const kirche = buildTransport(pois, [], model, style, allPins, line40).targets.find((t) => t.info.title === 'Kirche')!;
+
+        expect(kirche.info.busLines).toEqual([
+            {
+                id: 'line:40',
+                label: 'Line 40',
+                stopTargetId: 'transport-node/2',
+                directions: [
+                    {
+                        from: 'Bezau',
+                        to: 'Damüls',
+                        stops: [
+                            { targetId: 'transport-node/3', title: 'Post' },
+                            { targetId: 'transport-node/2', title: 'Kirche' },
+                            { targetId: 'transport-node/1', title: 'Uga' },
+                        ],
+                    },
+                    {
+                        to: 'Bezau',
+                        stops: [
+                            { targetId: 'transport-node/1', title: 'Uga' },
+                            { targetId: 'transport-node/2', title: 'Kirche' },
+                            { targetId: 'transport-node/3', title: 'Post' },
+                        ],
+                    },
+                ],
+            },
+        ]);
+        expect(kirche.busLines![0]!.stops.map((stop) => stop.targetId)).toEqual([
+            'transport-node/3',
+            'transport-node/2',
+            'transport-node/1',
+        ]);
+    });
+
+    it('gives parking lots no lines', () => {
+        const [target] = buildTransport([poi({ kind: 'parking' })], [], model, style, allPins, routes).targets;
+
+        expect(target!.busLines).toBeUndefined();
+        expect(target!.info.facts.some((fact) => fact.icon === 'lines')).toBe(false);
+    });
+});
+
+describe('sameStopName (FR-FEAT-020)', () => {
+    it('ignores case, accents and punctuation and accepts the words of one inside the other', () => {
+        expect(sameStopName('St. Anton Terminal West', 'St.Anton am Arlberg, Terminal West')).toBe(true);
+        expect(sameStopName('Damüls Kirche', 'damuls kirche')).toBe(true);
+        expect(sameStopName('Bezau', 'Damüls')).toBe(false);
+        expect(sameStopName('Terminal West', 'Terminal Ost')).toBe(false);
     });
 });

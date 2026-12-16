@@ -820,6 +820,132 @@ body.welcome #layers {
     margin: 0;
 }
 
+/* a bus line of a stop: opens the line's panel and shows its way on the map (FR-FEAT-020) */
+.fact-link {
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: var(--accent);
+    background: none;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.card-back {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    margin-left: -0.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--text-secondary);
+    background: none;
+    cursor: pointer;
+}
+
+.card-back:hover {
+    background: var(--hover);
+}
+
+.line-directions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.75rem 0 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.line-directions button {
+    padding: 0.2rem 0.7rem;
+    border: 0.0625rem solid var(--text-secondary);
+    border-radius: 1rem;
+    font: inherit;
+    color: var(--text-secondary);
+    background: none;
+    cursor: pointer;
+}
+
+.line-directions button[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: #fff;
+    background: var(--accent);
+}
+
+/* the stops as a line with a dot per stop, the stop of the panel in bold */
+.line-stops {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+}
+
+.line-stops li {
+    position: relative;
+    padding: 0.2rem 0 0.2rem 1.5rem;
+}
+
+.line-stops li::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0.5rem;
+    width: 0.125rem;
+    background: var(--text-secondary);
+    content: '';
+}
+
+.line-stops li::after {
+    position: absolute;
+    top: calc(50% - 0.3125rem);
+    left: 0.25rem;
+    width: 0.375rem;
+    height: 0.375rem;
+    border: 0.125rem solid var(--text-secondary);
+    border-radius: 50%;
+    background: var(--surface);
+    content: '';
+}
+
+.line-stops li:first-child::before {
+    top: 50%;
+}
+
+.line-stops li:last-child::before {
+    bottom: 50%;
+}
+
+.line-stops li:not(.beyond):hover {
+    color: var(--accent);
+}
+
+/* another stop of the line: selected on click */
+.line-stops li:not(.beyond, .current) {
+    cursor: pointer;
+}
+
+.line-stops li.current {
+    font-weight: 600;
+}
+
+.line-stops li.current::after {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+.line-stops li.beyond {
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.line-stops li.beyond::after {
+    display: none;
+}
+
 /* run lengths of the ski area: the route icon with a small dot in the colour of the difficulty */
 .run-length-icon {
     position: relative;
@@ -1024,6 +1150,26 @@ body:has(#search:focus-within) #sheet {
     /* rides up with the top of its restaurant's hoisted flag (hover, selection) and back down as it is lowered */
     transition: translate 0.25s ease-in;
     animation: label-fade-in 0.2s ease-out;
+}
+
+/* while a bus line is shown (FR-FEAT-020): its stops stand out, the other pins step back */
+.pin.pin-focus {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: -0.875rem 0 0 -0.875rem;
+    transform-origin: 0.875rem 0.875rem;
+    box-shadow:
+        0 0 0 0.1875rem #fff,
+        0 0.125rem 0.5rem rgba(0, 0, 0, 0.45);
+}
+
+.pin.pin-muted {
+    opacity: 0.35;
+    filter: grayscale(1);
+}
+
+.pin.pin-hidden {
+    display: none;
 }
 
 .pin-raised {

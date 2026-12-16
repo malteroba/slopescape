@@ -201,6 +201,11 @@ maintainer.
     parking along the road, non-public parking (`access`, except customers of lifts and railways), guest parking (name or operator naming a hotel, apartment, …, or lying in a
     building other than its own or a lift station), parking reached by tracks only (> 60 m from a road) and parking > 1 km from every lift left
     out (Damüls-Mellau: 63 → 53 parking pins).
+  - Done (2026-12-16), step 4 bus lines (FR-FEAT-020, ADR-0031): new `bus-routes` layer from OSM route relations
+    (`route=bus`, Overpass and extract import), cut to each tile; a bus stop's panel lists its lines with their
+    destinations as links; choosing one opens the line's panel (directions, stops in the region in order, the stop
+    marked; back arrow) and shows that line's way and stop pins alone, all other pins muted; hovering a stop of the list shows its flag,
+    clicking it selects it. No timetables.
   - Next: other points of interest (hover via their 3D building or an invisible marker); a
     side sheet on desktop once there is longer content; see Q10.
 - Layer toggles: each map layer individually switchable.

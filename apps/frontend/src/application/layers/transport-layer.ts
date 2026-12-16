@@ -8,7 +8,8 @@ import { isPublicTransport, isTransport, withReachableParking } from '@/domain/t
  * Bus stops, train stations and parking lots to hover and select (FR-FEAT-008), like the restaurants: targets around
  * their location and on their building, and pins; only those whose label category (`public-transport`, `parking`) is shown.
  * Parking lots out of reach in winter are left out (`withReachableParking`). Without buildings (failed to load) they are
- * hit by the circle and the pin alone.
+ * hit by the circle and the pin alone. Bus stops list the lines of the bus routes serving them and highlight their way
+ * (FR-FEAT-020); without routes (failed to load) only the lines mapped at the stop.
  */
 export class TransportLayer implements MapLayer {
     readonly id = 'transport';
@@ -20,7 +21,8 @@ export class TransportLayer implements MapLayer {
     ) {}
 
     async load(data: RegionData): Promise<LoadedLayer> {
-        const [{ pois, attribution }, buildings, roads, skiFeatures] = await Promise.all([
+        const shown = this.shownLabels();
+        const [{ pois, attribution }, buildings, roads, skiFeatures, busRoutes] = await Promise.all([
             data.pois(),
             data.buildings().then(
                 (result) => result.buildings,
@@ -34,8 +36,14 @@ export class TransportLayer implements MapLayer {
                 (result) => result.features,
                 () => undefined
             ),
+            // only for shown bus stops; they are shown without their routes when these fail
+            shown.has('public-transport')
+                ? data.busRoutes().then(
+                      (result) => result.routes,
+                      () => []
+                  )
+                : [],
         ]);
-        const shown = this.shownLabels();
         return {
             attribution,
             build: {
@@ -49,6 +57,7 @@ export class TransportLayer implements MapLayer {
                 buildings,
                 publicTransportPins: shown.has('public-transport'),
                 parkingPins: shown.has('parking'),
+                busRoutes,
                 style: { buildings: this.style.buildings, lifts: this.style.lifts, transport: this.style.transport },
             },
         };

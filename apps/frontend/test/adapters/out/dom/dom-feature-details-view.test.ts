@@ -73,4 +73,121 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect(element.hidden).toBe(true);
         expect(element.children).toHaveLength(0);
     });
+
+    it('opens the panel of a bus line instead of the stop, with its stops, and goes back (FR-FEAT-020)', () => {
+        const element = document.createElement('section');
+        document.body.replaceChildren(element);
+        const chosen: (string | undefined)[] = [];
+        const hovered: (string | undefined)[] = [];
+        const selected: string[] = [];
+        const view = new DomFeatureDetailsView(element, () => undefined, {
+            onBusLine: (id) => chosen.push(id),
+            onStopHover: (targetId) => hovered.push(targetId),
+            onStopSelect: (targetId, lineId) => selected.push(`${targetId} ${lineId}`),
+        });
+        const stop = (targetId: string, title: string): { targetId: string; title: string } => ({ targetId, title });
+        view.show({
+            ...run,
+            kind: 'transport',
+            icon: 'bus',
+            title: 'Damüls Kirche',
+            category: 'Bus stop',
+            facts: [
+                { icon: 'lines', label: 'Line 40', value: 'Bezau / Faschina', busLineId: 'line:40' },
+                { icon: 'lines', label: 'Other lines', value: '42' },
+            ],
+            busLines: [
+                {
+                    id: 'line:40',
+                    label: 'Line 40',
+                    stopTargetId: 't2',
+                    directions: [
+                        {
+                            from: 'Damüls',
+                            to: 'Faschina',
+                            stops: [stop('t1', 'Uga'), stop('t2', 'Damüls Kirche'), stop('t3', 'Faschina, Passhöhe')],
+                        },
+                        { from: 'Faschina', to: 'Bezau', stops: [stop('t3', 'Faschina, Passhöhe'), stop('t2', 'Damüls Kirche')] },
+                    ],
+                },
+            ],
+        });
+
+        const links = [...element.querySelectorAll<HTMLButtonElement>('button.fact-link')];
+        expect(links.map((link) => link.textContent)).toEqual(['Line 40']);
+        links[0]!.click();
+
+        expect(element.querySelector('h2')!.textContent).toBe('Line 40');
+        expect(element.querySelector('.card-subtitle')!.textContent).toBe('Bus line · Damüls Kirche');
+        const items = (): string[] => [...element.querySelectorAll('.line-stops li')].map((li) => `${li.className}:${li.textContent}`);
+        // the route begins and ends at stops shown, named a little differently: no `Damüls …`, no `… Faschina`
+        expect(items()).toEqual([':Uga', 'current:Damüls Kirche', ':Faschina, Passhöhe']);
+        const directions = [...element.querySelectorAll<HTMLButtonElement>('.line-directions button')];
+        expect(directions.map((d) => [d.textContent, d.getAttribute('aria-pressed')])).toEqual([
+            ['→ Faschina', 'true'],
+            ['→ Bezau', 'false'],
+        ]);
+        const uga = element.querySelectorAll('.line-stops li')[0]!;
+        uga.dispatchEvent(new MouseEvent('mouseenter'));
+        uga.dispatchEvent(new MouseEvent('mouseleave'));
+        expect(hovered).toEqual(['t1', undefined]);
+        uga.dispatchEvent(new MouseEvent('click'));
+        // the current stop is not selected again
+        element.querySelector<HTMLElement>('.line-stops li.current')!.dispatchEvent(new MouseEvent('click'));
+        expect(selected).toEqual(['t1 line:40']);
+        directions[1]!.click();
+        expect(items()).toEqual([':Faschina, Passhöhe', 'current:Damüls Kirche', 'beyond:… Bezau']);
+
+        element.querySelector<HTMLButtonElement>('.card-back')!.click();
+        expect(element.querySelector('h2')!.textContent).toBe('Damüls Kirche');
+        expect(chosen).toEqual(['line:40', undefined]);
+    });
+
+    it('shows a line at another stop in the direction shown before (FR-FEAT-020)', () => {
+        const element = document.createElement('section');
+        document.body.replaceChildren(element);
+        const view = new DomFeatureDetailsView(element, () => undefined);
+        const at = (title: string, targetId: string): FeatureInfo => ({
+            ...run,
+            kind: 'transport',
+            icon: 'bus',
+            title,
+            facts: [{ icon: 'lines', label: 'Line 40', value: '', busLineId: 'line:40' }],
+            busLines: [
+                {
+                    id: 'line:40',
+                    label: 'Line 40',
+                    stopTargetId: targetId,
+                    directions: [
+                        {
+                            to: 'Faschina',
+                            stops: [
+                                { targetId: 't1', title: 'Uga' },
+                                { targetId: 't2', title: 'Kirche' },
+                            ],
+                        },
+                        {
+                            to: 'Bezau',
+                            stops: [
+                                { targetId: 't2', title: 'Kirche' },
+                                { targetId: 't1', title: 'Uga' },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        });
+        view.show(at('Kirche', 't2'));
+        element.querySelector<HTMLButtonElement>('button.fact-link')!.click();
+        element.querySelectorAll<HTMLButtonElement>('.line-directions button')[1]!.click();
+
+        view.showBusLine(at('Uga', 't1'), 'line:40');
+
+        expect(element.querySelector('.card-subtitle')!.textContent).toBe('Bus line · Uga');
+        expect([...element.querySelectorAll('.line-stops li')].map((li) => `${li.className}:${li.textContent}`)).toEqual([
+            ':Kirche',
+            'current:Uga',
+            'beyond:… Bezau',
+        ]);
+    });
 });

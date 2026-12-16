@@ -469,7 +469,9 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   the circle stays a hit zone either way.
 
 - Transport, like restaurants (circle of 15 m, building, `flagAnchor`): bus stops (`highway=bus_stop`), train
-  stations (`railway=station`) and parking lots (`amenity=parking`) from the `pois` layer; fuel stations and parking
+  stations (`railway=station`) and parking lots (`amenity=parking`) from the `pois` layer. A bus stop is never joined
+  with a building (not its own outline, e.g. a shelter, nor a house it lies in or next to): it is the circle on the
+  ground, its pin and flag at the stop (`PoiMarker.standalone`); fuel stations and parking
   along the road (`parking=street_side`, `lane`, `on_kerb`, `half_on_kerb`, `shoulder`) are left out, as is parking
   that is not public (`access` other than none, `yes`, `public`, `permissive`; 107 of 406 in the OSM cache, mostly
   `customers`), except customer parking of a lift or railway (operator or name containing `bahn`, `lift`, `ÖBB`, …:
@@ -484,8 +486,10 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   from every road (reached by a track only) or more than 1 km from every lift end (summer and village parking). Without
   roads or lifts that test is skipped. Bus stops of
   the same name (case-insensitive) within 80 m of another are one stop at their mean position (`mergeBusStops`; OSM
-  maps a stop once per direction). Highlighted in their pin colour (`transport.publicTransportColor` for bus and
-  train, `transport.parkingColor` for parking).
+  maps a stop once per direction). Highlighted in their pin colour (`transport.publicTransportColor` for bus stops and
+  their bus lines, `transport.stationColor`, a shade apart, for train stations, `transport.parkingColor` for parking). A stop served by bus routes (FR-FEAT-020) carries the ways of each of
+  its lines in the region (`FeatureTarget.busLines`, draped 2 m above the terrain), which are not part of its highlight
+  and not picked: several lines at once would be confusing. One of them is shown from the details panel.
 
 - Lift stations (like restaurants and their houses): the station buildings (category `lift-station`, mapped or
   made from station nodes) of aerial lifts; surface lifts lie flat on the ground and get none. A building belongs to
@@ -529,6 +533,10 @@ transport stop without a house grows from its centre to its full size when shown
 ease-out like the flag's pole; scaled about the centre in all three axes, so on an even slope it stays on the terrain);
 not when a hover becomes the selection, nor with `prefers-reduced-motion`.
 
+**Stacking** (`HtmlLabelView`): nearer labels in front of farther ones within a tier; the tiers from the back are
+other flags and pins, focused pins (a shown bus line's stops), flags of features (the selection) and the hover flag on
+top of everything; a raised pin stands just in front of the flag that raises it.
+
 **Hover flag**: a flag like the peak flags (`HtmlLabelView`, kind `feature`, always full size) with the title and a
 short subtitle (lift: type · seats · ride time; run: difficulties · length; restaurant: category; transport: kind · spaces), standing on the
 picked point; it follows the pointer along the line (`move`). An unnamed restaurant or transport stop is titled by its
@@ -552,10 +560,28 @@ first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several over
 
 A restaurant's panel shows its category and the elevation of the terrain at its location (badge in the hut colour with its pin icon).
 A transport stop's panel likewise. A parking lot adds, where mapped: spaces, disabled spaces, fee (yes/no), price
-(`charge`), opening hours, Park & Ride and operator. A bus stop or station adds: lines (`route_ref`, rarely mapped;
-route relations follow in a later step), departures (live display, timetable, none), shelter, bench, lit, wheelchair
+(`charge`), opening hours, Park & Ride and operator. A bus stop or station adds: its lines (FR-FEAT-020), departures (live display, timetable, none), shelter, bench, lit, wheelchair
 (yes, limited, no), operator and network (`network:short`, else `network`); the subtitle names the lines. A merged
 bus stop has every line once, equipment found at any of its platforms, the best departures board and wheelchair access.
+Lines come from the `bus-routes` layer (loaded only while public transport is shown; without it, from `route_ref`
+alone): a route serves a stop that lists one of its platforms or stops within 30 m of one (`routesServing`; older routes
+list only the stop position on the road). One fact per line number, `Line 40` – `Bezau / Faschina` (the `to` of its
+directions, each once; routes without a number by their name), ordered by number (`2` before `10`); lines in
+`route_ref` without a route follow as `Other lines`. Without a network of its own the stop takes the one all its
+routes share. The label of a line with a route is a link: choosing it shows the line's panel instead of the stop's
+(back arrow returns to the stop): title `Line 40`, subtitle `Bus line · <stop>`, one button per direction (`→ Bezau`;
+just the text with one direction) and the stops of the chosen direction in the region in route order as a list with a
+dot per stop, the stop of the panel in bold with a filled dot, and the route's `from` / `to` in italics before and after
+when they lie beyond the region (`Bezau …`, `… Damüls`). An end is left out when it names one of the stops listed (case, accents and punctuation aside, every word of the shorter name is in the longer one). A route stop belongs to the bus stop listing it as a platform,
+else to the nearest within 30 m; consecutive duplicates (stop position and platform) are one. The map shows that line's
+ways (both directions) like a selection, in the stop's colour, alone (`HighlightBusLineUseCase` →
+`SceneRenderer.highlightBusLine`), and pins on its stops (label layer `bus-line`, also when the transport pins are off):
+larger with a thicker ring, up to `labels.maxDistance` and in front; all other pins are muted (35 % opacity, grey) and
+a stop's own transport pin is hidden under its line pin (`HtmlLabelView.focusPins`). Back, another selection or closing
+the panel removes line and pins. Hovering a stop of the list shows its hover flag on the map (`PreviewBusStopUseCase` →
+`SceneRenderer.previewBusStop`, on its roof or line pin); clicking another stop selects it, the flag handing over in
+place, keeps the line and shows the line's panel at that stop in the same direction (`SelectBusStopUseCase` →
+`SceneRenderer.selectBusStop`, `FeatureDetailsView.showBusLine`).
 
 Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are
@@ -729,7 +755,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `unclassified`, `service`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
-`maxDistance` m, `pinMaxDistance` m) and `transport` (`publicTransportColor`, `parkingColor`) and `buildings` (`levelHeight` m, `liftStation.length` /
+`maxDistance` m, `pinMaxDistance` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock

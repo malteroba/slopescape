@@ -145,7 +145,7 @@ Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.
 
 Map layers from OSM via Overpass ([ADR-0011](adr/0011-map-layers.md)). `layer` is one of
 `MAP_LAYER_IDS` (contracts; currently `buildings`, `landcover`, `trees`, `avalanche-barriers`, `cliffs`, `roads`,
-`peaks`, `places`, `pois`, `paths`), query `bbox=minLon,minLat,maxLon,maxLat`
+`peaks`, `places`, `pois`, `paths`, `bus-routes`), query `bbox=minLon,minLat,maxLon,maxLat`
 (same limits as `/terrain`). Response `application/json`, `Cache-Control: public, max-age=86400`:
 
 ```ts
@@ -209,6 +209,16 @@ type PoiDto =                      // node, or the centre of a mapped area; kind
 type PathDto =                     // minor road, track or path on the surface; rounded and split like barriers
   { id: string; pathClass: 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';
     line: [lon, lat][] };
+
+type BusRouteDto =                 // one direction of a bus line (OSM relation route=bus), as far as it runs through the bbox
+  { id: string;                    // "relation/123"
+    ref?: string; name?: string;   // OSM ref (line number), name
+    from?: string; to?: string;    // OSM from, to; to else the name after "=>", "->" or "→"
+    operator?: string;
+    network?: string;              // network:short, else network (no URLs)
+    colour?: string;               // OSM colour as #rrggbb
+    stops: { id: string; position: [lon, lat] }[];  // member nodes with role stop* / platform* inside the bbox
+    lines: [lon, lat][][] };       // member ways (role empty, forward, backward) clipped to the bbox, rounded
 ```
 
 Errors: unknown layer / invalid bbox → 400, bbox too large → 422, Overpass unreachable after

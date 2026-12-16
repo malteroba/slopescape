@@ -29,7 +29,11 @@ const pinKey = (targetId: string, p: Label['position']): string => `${targetId}@
 interface Entry {
     label: Label;
     element: HTMLElement;
+    layerId: string;
 }
+
+/** The layer of the hover flag: drawn over every other flag and pin. */
+export const HOVER_LAYER = 'feature-hover';
 
 /**
  * Flags as DOM elements over the canvas: a pole upright on the screen, standing on the projected foot point, with a
@@ -51,6 +55,11 @@ export class HtmlLabelView {
     private readonly fan = new Map<Entry, number>();
     /** Horizontal shift of each fanned-out pin on the screen at the last update, in pixels, by `pinKey`. */
     private readonly shifts = new Map<string, number>();
+    /** The flag raising each raised pin (`raisePins`). */
+    private readonly raisedBy = new Map<Entry, Entry>();
+    /** The layer whose pins stand out (`focusPins`), and those pins. */
+    private focusLayer: string | undefined;
+    private focused = new Set<Entry>();
 
     constructor(
         container: HTMLElement,
@@ -75,7 +84,7 @@ export class HtmlLabelView {
             setTimeout(() => entry.element.remove(), LABEL_FADE_MS);
         }
         const entries = labels.map((label) => {
-            if (label.kind === 'pin') return { label, element: this.pinElement(label) };
+            if (label.kind === 'pin') return { label, element: this.pinElement(label), layerId };
             const element = document.createElement('div');
             element.className = options.instant ? `flag flag-${label.kind} label-instant` : `flag flag-${label.kind}`;
             const panel = document.createElement('div');
@@ -108,20 +117,50 @@ export class HtmlLabelView {
             const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
             const poleHeight = Math.max(this.style.minPoleHeight, (this.style.poleHeightFactor * panel.offsetHeight) / remPx);
             element.style.setProperty('--pole-height', `${poleHeight.toFixed(3)}rem`);
-            return { label, element };
+            return { label, element, layerId };
         });
         this.layers.set(layerId, entries);
         this.entries = [...this.layers.values()].flat().sort((a, b) => b.label.priority - a.label.priority);
+        this.applyFocus();
         this.raisePins();
         this.fanOut();
+    }
+
+    /**
+     * Makes the pins of a layer stand out (e.g. the stops of a bus line, FR-FEAT-020): shown up to `maxDistance` like
+     * flags, in front; the other pins are muted, and those of the same targets (the same stop's pin of another layer)
+     * hidden. `undefined` ends it.
+     */
+    focusPins(layerId: string | undefined): void {
+        this.focusLayer = layerId;
+        this.applyFocus();
+        this.raisePins();
+        this.fanOut();
+    }
+
+    private applyFocus(): void {
+        const focused = (this.focusLayer !== undefined ? this.layers.get(this.focusLayer) : undefined) ?? [];
+        this.focused = new Set(focused.filter((e) => e.label.kind === 'pin'));
+        const targets = new Set([...this.focused].map((e) => e.label.targetId ?? e.label.id));
+        for (const entry of this.entries) {
+            if (entry.label.kind !== 'pin') continue;
+            const own = this.focused.has(entry);
+            const twin = !own && targets.has(entry.label.targetId ?? entry.label.id);
+            entry.element.classList.toggle('pin-focus', own);
+            entry.element.classList.toggle('pin-hidden', twin);
+            entry.element.classList.toggle('pin-muted', this.focused.size > 0 && !own && !twin);
+        }
+    }
+
+    /** Pins taking part in raising and fanning out: not those hidden by `focusPins`. */
+    private get shownPins(): Entry[] {
+        return this.entries.filter((e) => e.label.kind === 'pin' && !e.element.classList.contains('pin-hidden'));
     }
 
     /** Groups the shown pins standing at the same point and gives each its place in a row. */
     private fanOut(): void {
         this.fan.clear();
-        const pins = this.entries
-            .filter((e) => e.label.kind === 'pin')
-            .sort((a, b) => (a.label.id < b.label.id ? -1 : a.label.id > b.label.id ? 1 : 0));
+        const pins = this.shownPins.sort((a, b) => (a.label.id < b.label.id ? -1 : a.label.id > b.label.id ? 1 : 0));
         const groups: Entry[][] = [];
         for (const pin of pins) {
             const group = groups.find((g) => near(g[0]!.label.position, pin.label.position));
@@ -144,9 +183,12 @@ export class HtmlLabelView {
      */
     private raisePins(): void {
         const flags = this.entries.filter((e) => e.label.kind === 'feature');
-        for (const { label, element } of this.entries) {
-            if (label.kind !== 'pin') continue;
-            const flag = flags.find((f) => carries(label, f.label))?.element;
+        this.raisedBy.clear();
+        for (const pin of this.shownPins) {
+            const { label, element } = pin;
+            const flagEntry = flags.find((f) => carries(label, f.label));
+            if (flagEntry) this.raisedBy.set(pin, flagEntry);
+            const flag = flagEntry?.element;
             element.classList.toggle('pin-raised', flag !== undefined);
             if (flag) {
                 element.style.setProperty('--raise', flag.style.getPropertyValue('--pole-height'));
@@ -197,24 +239,39 @@ export class HtmlLabelView {
                           : 0;
                 const footX = placement.footX + shift;
                 entry.element.style.transform = `translate(${Math.round(footX)}px, ${Math.round(footY)}px) scale(${scale.toFixed(3)})`;
-                // nearer flags in front of farther ones; a raised pin in front of its flag
-                const raised = entry.label.kind === 'pin' && entry.element.classList.contains('pin-raised');
-                entry.element.style.zIndex = String(raised ? this.style.maxDistance + 1 : Math.round(this.style.maxDistance - distance));
+                entry.element.style.zIndex = String(this.zIndexOf(entry, distance));
             }
             entry.element.style.visibility = placement ? 'visible' : 'hidden';
         }
     }
 
+    /**
+     * Stacking order: nearer labels in front of farther ones within a tier; tiers from the back: other flags and pins,
+     * focused pins (`focusPins`), flags of features (the selection), the hover flag; a raised pin just in front of its flag.
+     */
+    private zIndexOf(entry: Entry, distance: number): number {
+        const base = Math.round(this.style.maxDistance - Math.min(distance, this.style.maxDistance));
+        const tier = this.style.maxDistance + 2;
+        const flag = this.raisedBy.get(entry);
+        if (flag) return this.zIndexOf(flag, distance) + 1;
+        if (entry.layerId === HOVER_LAYER) return 3 * tier + base;
+        if (entry.label.kind === 'feature') return 2 * tier + base;
+        if (this.focused.has(entry)) return tier + base;
+        return base;
+    }
+
     /** Where the flag stands on the screen; undefined if out of view or too far away. */
     private place(
-        { label }: Entry,
+        entry: Entry,
         camera: PerspectiveCamera,
         width: number,
         height: number
     ): { footX: number; footY: number; scale: number; distance: number } | undefined {
+        const { label } = entry;
         const { x, y, z } = label.position;
         const distance = camera.position.distanceTo(this.projected.set(x, y, z));
-        if (distance > (label.kind === 'pin' ? this.style.pinMaxDistance : this.style.maxDistance)) return undefined;
+        const pinOnly = label.kind === 'pin' && !this.focused.has(entry);
+        if (distance > (pinOnly ? this.style.pinMaxDistance : this.style.maxDistance)) return undefined;
         // farther flags are smaller, like objects in the scene, but stay readable
         // the flag of a hovered or selected feature is read up close, so it keeps its size
         const scale = label.kind === 'feature' ? 1 : Math.max(this.style.minScale, Math.min(1, this.style.fullSizeDistance / distance));

@@ -2,12 +2,20 @@ import { spawn } from 'node:child_process';
 import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { Logger } from '@/application/ports/logger';
 import type { OsmExtract, OsmExtractSource } from '@/application/ports/osm-extract-source';
 import { GeoPolygon } from '@/domain/geo-polygon';
-import type { LonLat, OsmElement, OsmSelector } from '@/domain/osm-element';
+import {
+    type LonLat,
+    type OsmElement,
+    type OsmElementType,
+    type OsmSelector,
+    type OsmTags,
+    matchesAnySelector,
+} from '@/domain/osm-element';
 import { loggingFetch } from '../http/logging-fetch';
 import type { FetchFn } from '../http/retrying-fetch';
 
@@ -104,7 +112,64 @@ export class OsmiumExtractSource implements OsmExtractSource {
         return path;
     }
 
+    /**
+     * Elements of the selectors: nodes, ways and multipolygon areas by `osmium export`; routes (`isRouteSelector`)
+     * with their members by `osmium add-locations-to-ways`, as export knows no relations but areas.
+     */
     private async *elements(pbfPath: string, selectors: readonly OsmSelector[]): AsyncIterable<OsmElement> {
+        const exported = selectors.filter((selector) => !isRouteSelector(selector));
+        const routes = selectors.filter(isRouteSelector);
+        if (exported.length > 0) yield* this.exportedElements(pbfPath, exported);
+        if (routes.length > 0) yield* this.routes(pbfPath, routes);
+    }
+
+    /**
+     * Route relations with their members resolved like Overpass `out geom`: node members at their position, way members
+     * as their line. `tags-filter` keeps the members of the routes; `add-locations-to-ways` writes them as OPL with the
+     * node locations on the ways, nodes before ways before relations, so one pass resolves every member.
+     */
+    private async *routes(pbfPath: string, selectors: readonly OsmSelector[]): AsyncIterable<OsmElement> {
+        const filteredPath = join(this.options.extractDir, `${basename(pbfPath, '.osm.pbf')}.routes.osm.pbf`);
+        try {
+            this.options.log.info(`Filtering routes of ${basename(pbfPath)} with osmium`, { pbfPath });
+            await this.run(['tags-filter', pbfPath, ...tagsFilterExpressions(selectors), '--overwrite', '-o', filteredPath]);
+            const osmium = spawn(this.options.osmiumPath ?? 'osmium', [
+                'add-locations-to-ways',
+                filteredPath,
+                '--keep-member-nodes',
+                '-f',
+                'opl,add_metadata=false',
+                '-o',
+                '-',
+            ]);
+            const exited = exitOf(osmium);
+            const nodes = new Map<number, LonLat>();
+            const ways = new Map<number, LonLat[]>();
+            for await (const line of createInterface({ input: osmium.stdout, crlfDelay: Infinity })) {
+                const object = parseOplLine(line);
+                if (object?.type === 'node') nodes.set(object.id, object.position);
+                else if (object?.type === 'way') ways.set(object.id, object.geometry);
+                else if (object?.type === 'relation') {
+                    const relation: OsmElement = {
+                        type: 'relation',
+                        id: object.id,
+                        tags: object.tags,
+                        members: object.members.map(({ type, ref, role }) => {
+                            const position = type === 'node' ? nodes.get(ref) : undefined;
+                            const geometry = position ? [position] : type === 'way' ? (ways.get(ref) ?? []) : [];
+                            return { type, ref, role, geometry };
+                        }),
+                    };
+                    if (matchesAnySelector(relation, selectors)) yield relation;
+                }
+            }
+            await exited;
+        } finally {
+            await rm(filteredPath, { force: true });
+        }
+    }
+
+    private async *exportedElements(pbfPath: string, selectors: readonly OsmSelector[]): AsyncIterable<OsmElement> {
         const dir = this.options.extractDir;
         const filteredPath = join(dir, `${basename(pbfPath, '.osm.pbf')}.filtered.osm.pbf`);
         const configPath = join(dir, 'osmium-export.json');
@@ -273,3 +338,65 @@ export function toOsmElement(line: string): OsmElement | undefined {
     }
     return undefined;
 }
+
+/**
+ * Selectors of relations alone select routes (e.g. `route=bus`), whose members are stops and ways; areas are selected
+ * together with ways (`building`, `landuse`), as a closed way may map the same.
+ */
+export const isRouteSelector = (selector: OsmSelector): boolean => selector.types.length === 1 && selector.types[0] === 'relation';
+
+const OPL_TYPES: Readonly<Record<string, OsmElementType>> = { n: 'node', w: 'way', r: 'relation' };
+
+/** One object of an OPL line (`osmium … -f opl,add_metadata=false`), with way node locations if written. */
+export type OplObject =
+    | { type: 'node'; id: number; tags: OsmTags; position: LonLat }
+    | { type: 'way'; id: number; tags: OsmTags; geometry: LonLat[] }
+    | { type: 'relation'; id: number; tags: OsmTags; members: { type: OsmElementType; ref: number; role: string }[] };
+
+/**
+ * Parses a line of the OPL format: `n3 Thighway=bus_stop x9.02 y47.02`, `w10 T Nn1x9y47,n2x9.01y47.01`,
+ * `r100 Ttype=route Mn3@platform,w10@`. Text is escaped as `%<hex code point>%`. Nodes without a location and
+ * other lines give undefined.
+ */
+export function parseOplLine(line: string): OplObject | undefined {
+    const [head, ...fields] = line.trim().split(' ');
+    const type = OPL_TYPES[head?.charAt(0) ?? ''];
+    const id = Number(head?.slice(1));
+    if (!type || !Number.isInteger(id)) return undefined;
+    const field = (letter: string): string => fields.find((f) => f.startsWith(letter))?.slice(1) ?? '';
+    const tags: Record<string, string> = {};
+    for (const pair of field('T').split(',')) {
+        const at = pair.indexOf('=');
+        if (at > 0) tags[unescapeOpl(pair.slice(0, at))] = unescapeOpl(pair.slice(at + 1));
+    }
+    switch (type) {
+        case 'node': {
+            const lon = Number(field('x'));
+            const lat = Number(field('y'));
+            return field('x') !== '' && field('y') !== '' && Number.isFinite(lon) && Number.isFinite(lat)
+                ? { type, id, tags, position: [lon, lat] }
+                : undefined;
+        }
+        case 'way': {
+            const geometry = field('N')
+                .split(',')
+                .flatMap((ref): LonLat[] => {
+                    const match = /^n-?\d+x(-?[\d.]+)y(-?[\d.]+)$/.exec(ref);
+                    return match ? [[Number(match[1]), Number(match[2])]] : [];
+                });
+            return { type, id, tags, geometry };
+        }
+        case 'relation': {
+            const members = field('M')
+                .split(',')
+                .flatMap((member) => {
+                    const match = /^([nwr])(-?\d+)@(.*)$/.exec(member);
+                    return match ? [{ type: OPL_TYPES[match[1]!]!, ref: Number(match[2]), role: unescapeOpl(match[3]!) }] : [];
+                });
+            return { type, id, tags, members };
+        }
+    }
+}
+
+const unescapeOpl = (text: string): string =>
+    text.replace(/%([0-9a-fA-F]+)%/g, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)));

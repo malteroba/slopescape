@@ -14,6 +14,7 @@ import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
 import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanche-barrier-repository';
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
+import { HttpBusRouteRepository } from '@/adapters/out/http/http-bus-route-repository';
 import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
 import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
 import { HttpLandmarkRepository } from '@/adapters/out/http/http-landmark-repository';
@@ -52,10 +53,13 @@ import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builde
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
+import { HighlightBusLineUseCase } from '@/application/usecases/highlight-bus-line-use-case';
 import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
+import { PreviewBusStopUseCase } from '@/application/usecases/preview-bus-stop-use-case';
 import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
+import { SelectBusStopUseCase } from '@/application/usecases/select-bus-stop-use-case';
 import { SelectFeatureUseCase } from '@/application/usecases/select-feature-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import { SetLabelCategoriesUseCase } from '@/application/usecases/set-label-categories-use-case';
@@ -112,8 +116,15 @@ const renderer = new ThreeSceneRenderer(byId('viewport'), {
 });
 const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));
-const featureDetails = new DomFeatureDetailsView(byId('feature-details'), () => selectFeature.execute(undefined));
+const featureDetails = new DomFeatureDetailsView(byId('feature-details'), () => selectFeature.execute(undefined), {
+    onBusLine: (id) => highlightBusLine.execute(id),
+    onStopHover: (targetId) => previewBusStop.execute(targetId),
+    onStopSelect: (targetId, lineId) => selectBusStop.execute(targetId, lineId),
+});
 const selectFeature = new SelectFeatureUseCase({ renderer, details: featureDetails });
+const highlightBusLine = new HighlightBusLineUseCase(renderer);
+const previewBusStop = new PreviewBusStopUseCase(renderer);
+const selectBusStop = new SelectBusStopUseCase({ renderer, details: featureDetails });
 renderer.onFeatureSelect((info) => selectFeature.execute(info));
 const status = new DomStatusView(byId('status'));
 const attributions = new DomAttributionView(byId('attribution'));
@@ -161,6 +172,7 @@ const loader = new RegionLoader(
             roads: new HttpRoadRepository(apiBaseUrl),
             landmarks: new HttpLandmarkRepository(apiBaseUrl),
             pois: new HttpPoiRepository(apiBaseUrl),
+            busRoutes: new HttpBusRouteRepository(apiBaseUrl),
         },
         geometry,
         meshes: geometry,

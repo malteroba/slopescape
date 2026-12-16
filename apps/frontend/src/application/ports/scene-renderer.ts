@@ -30,4 +30,19 @@ export interface SceneRenderer {
     onFeatureSelect(listener: (info: FeatureInfo | undefined) => void): void;
     /** Removes the selection highlight and flag, without calling the listeners. */
     clearFeatureSelection(): void;
+    /**
+     * Highlights the ways of a bus line of the selected stop (`FeatureTarget.busLines`, FR-FEAT-020), replacing the one
+     * shown before; `undefined` removes it. A new selection removes it too.
+     */
+    highlightBusLine(id: string | undefined): void;
+    /**
+     * Shows the hover flag of a stop of the shown bus line (by its target id), as if the pointer were on it, e.g. while
+     * its entry in the line's stop list is hovered; `undefined` removes it.
+     */
+    previewBusStop(targetId: string | undefined): void;
+    /**
+     * Selects a stop of the shown bus line (highlight, flag) and keeps the line shown, without calling the select listeners;
+     * the stop's details, undefined if it is not shown.
+     */
+    selectBusStop(targetId: string, lineId: string): FeatureInfo | undefined;
 }

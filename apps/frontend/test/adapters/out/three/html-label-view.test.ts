@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { PerspectiveCamera } from 'three';
-import { HtmlLabelView, LABEL_FADE_MS } from '@/adapters/out/three/html-label-view';
+import { HOVER_LAYER, HtmlLabelView, LABEL_FADE_MS } from '@/adapters/out/three/html-label-view';
 import type { Label } from '@/domain/labels';
 
 const style = {
@@ -126,6 +126,64 @@ describe('HtmlLabelView', () => {
         expect(near!.style.background).toContain('#a0522d');
         expect(near!.style.visibility).toBe('visible');
         expect(far!.style.visibility).toBe('hidden');
+    });
+
+    it('makes the pins of a focused layer stand out, mutes the others and hides their twins (FR-FEAT-020)', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        const pin = (id: string, z: number, targetId = id): Label => ({
+            id,
+            targetId,
+            kind: 'pin',
+            icon: 'bus',
+            position: { x: 0, y: 0, z },
+            title: id,
+            priority: 0,
+        });
+        view.show('transport', [pin('stop-a', -1000), pin('stop-b', -1500), pin('hut', -1200)]);
+        view.show('bus-line', [pin('line:stop-a', -1000, 'stop-a'), pin('line:far', -5000, 'far')]);
+        view.focusPins('bus-line');
+        view.update(camera(), 800, 600);
+        const [a, b, hut, lineA, far] = [...container.querySelectorAll<HTMLElement>('.pin')] as [
+            HTMLElement,
+            HTMLElement,
+            HTMLElement,
+            HTMLElement,
+            HTMLElement,
+        ];
+
+        expect(a.classList.contains('pin-hidden')).toBe(true);
+        expect([b, hut].map((e) => e.classList.contains('pin-muted'))).toEqual([true, true]);
+        expect([lineA, far].map((e) => e.classList.contains('pin-focus'))).toEqual([true, true]);
+        // beyond the pin distance, like a flag
+        expect(far.style.visibility).toBe('visible');
+        expect(Number(lineA.style.zIndex)).toBeGreaterThan(Number(b.style.zIndex));
+
+        view.focusPins(undefined);
+        expect(container.querySelectorAll('.pin-muted, .pin-hidden, .pin-focus')).toHaveLength(0);
+    });
+
+    it('draws the hover flag over every other flag and pin, its raised pin just over it', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        const at = (z: number): Label['position'] => ({ x: 0, y: 0, z });
+        view.show('labels', [{ id: 'near peak', kind: 'peak', position: at(-500), title: 'Near', priority: 0 }]);
+        view.show('bus-line', [{ id: 'p', kind: 'pin', icon: 'bus', position: at(-600), title: '', priority: 0 }]);
+        view.show('feature-selection', [{ id: 's', kind: 'feature', position: at(-700), title: 'Selected', priority: Infinity }]);
+        view.show('restaurants', [{ id: 'far', kind: 'pin', icon: 'restaurant', position: at(-2000), title: '', priority: 0 }]);
+        view.show(HOVER_LAYER, [{ id: 'far', kind: 'feature', position: at(-2000), title: 'Far hut', priority: Infinity }]);
+        view.focusPins('bus-line');
+        view.update(camera(), 800, 600);
+        const z = (text: string): number =>
+            Number([...container.querySelectorAll<HTMLElement>('.flag')].find((e) => e.textContent === text)!.style.zIndex);
+        const [focused, raised] = [...container.querySelectorAll<HTMLElement>('.pin:not(.flag-pin)')].map((e) =>
+            Number(e.style.zIndex)
+        ) as [number, number];
+
+        expect(z('Far hut')).toBeGreaterThan(z('Selected'));
+        expect(z('Selected')).toBeGreaterThan(focused);
+        expect(focused).toBeGreaterThan(z('Near'));
+        expect(raised).toBe(z('Far hut') + 1);
     });
 
     it('raises the pin of a restaurant to the top of the pole while its flag shows (FR-FEAT-008)', () => {

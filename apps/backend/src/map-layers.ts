@@ -1,6 +1,7 @@
 import type { MapLayers } from '@/adapters/in/http/map-layers-route';
 import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
+import { BUS_ROUTES_LAYER } from '@/domain/bus-routes';
 import { CLIFFS_LAYER } from '@/domain/cliffs';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { PATHS_LAYER } from '@/domain/paths';
@@ -25,4 +26,5 @@ export const MAP_LAYERS: MapLayers = {
     'places': PLACES_LAYER,
     'pois': POIS_LAYER,
     'paths': PATHS_LAYER,
+    'bus-routes': BUS_ROUTES_LAYER,
 };

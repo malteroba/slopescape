@@ -1,5 +1,6 @@
 import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-barrier-repository';
 import type { BuildingRepository } from '@/application/ports/building-repository';
+import type { BusRouteRepository } from '@/application/ports/bus-route-repository';
 import type { CliffRepository } from '@/application/ports/cliff-repository';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { LandmarkRepository } from '@/application/ports/landmark-repository';
@@ -10,6 +11,7 @@ import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repos
 import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
 import type { Buildings } from '@/domain/building';
+import type { BusRoutes } from '@/domain/bus-route';
 import type { Cliffs } from '@/domain/cliff';
 import type { ForestClearings } from '@/domain/forest-aisles';
 import type { LandCover } from '@/domain/land-cover';
@@ -30,6 +32,7 @@ export interface RegionDataSources {
     roads: RoadRepository;
     landmarks: LandmarkRepository;
     pois: PoiRepository;
+    busRoutes: BusRouteRepository;
 }
 
 /**
@@ -81,6 +84,10 @@ export class RegionData {
 
     pois(): Promise<Pois> {
         return this.once('pois', () => this.sources.pois.load(this.request.bbox));
+    }
+
+    busRoutes(): Promise<BusRoutes> {
+        return this.once('busRoutes', () => this.sources.busRoutes.load(this.request.bbox));
     }
 
     /**

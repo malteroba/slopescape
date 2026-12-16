@@ -113,6 +113,52 @@ describe('OverpassElementSource', () => {
         expect(new Headers(requests[0]?.init?.headers).get('User-Agent')).toBe('test-agent');
     });
 
+    it('maps relation members with their type, id and node positions', async () => {
+        const { source } = setup(async () =>
+            Response.json({
+                elements: [
+                    {
+                        type: 'relation',
+                        id: 5,
+                        tags: { type: 'route', route: 'bus' },
+                        members: [
+                            { type: 'node', ref: 6, role: 'platform', lat: 47.25, lon: 9.85 },
+                            {
+                                type: 'way',
+                                ref: 7,
+                                role: '',
+                                geometry: [
+                                    { lat: 47.2, lon: 9.8 },
+                                    { lat: 47.21, lon: 9.81 },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+
+        expect(await source.fetch(BBOX, SELECTORS)).toEqual([
+            {
+                type: 'relation',
+                id: 5,
+                tags: { type: 'route', route: 'bus' },
+                members: [
+                    { type: 'node', ref: 6, role: 'platform', geometry: [[9.85, 47.25]] },
+                    {
+                        type: 'way',
+                        ref: 7,
+                        role: '',
+                        geometry: [
+                            [9.8, 47.2],
+                            [9.81, 47.21],
+                        ],
+                    },
+                ],
+            },
+        ]);
+    });
+
     it.each([502, 503, 504])('retries the same endpoint with backoff after %i', async (code) => {
         let calls = 0;
         const { source, sleeps } = setup(async () => (++calls <= 2 ? status(code)() : ok()));

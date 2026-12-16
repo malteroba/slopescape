@@ -26,6 +26,7 @@ import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
+import { BUS_ROUTES_LAYER } from '@/domain/bus-routes';
 import { CLIFFS_LAYER } from '@/domain/cliffs';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { PATHS_LAYER } from '@/domain/paths';
@@ -173,6 +174,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
                     'places': PLACES_LAYER,
                     'pois': POIS_LAYER,
                     'paths': PATHS_LAYER,
+                    'bus-routes': BUS_ROUTES_LAYER,
                 },
                 osmSource,
                 new FakeBlobCache(),

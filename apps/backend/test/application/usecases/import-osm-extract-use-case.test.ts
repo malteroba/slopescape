@@ -137,6 +137,69 @@ describe('ImportOsmExtractUseCase', () => {
         ]);
     });
 
+    it('writes a route cut to every tile it runs through (FR-FEAT-020)', async () => {
+        const route: OsmElement = {
+            type: 'relation',
+            id: 5,
+            tags: { type: 'route', route: 'bus' },
+            members: [
+                { type: 'node', ref: 6, role: 'platform', geometry: [[9.9, 47.25]] },
+                {
+                    type: 'way',
+                    ref: 7,
+                    role: '',
+                    geometry: [
+                        [9.9, 47.25],
+                        [9.95, 47.25],
+                    ],
+                },
+            ],
+        };
+        const routes: MapLayerDefinition<string> = {
+            id: 'routes',
+            selectors: [{ types: ['relation'], key: 'route' }],
+            toFeatures: () => [],
+        };
+        const cache = new FakeBlobCache();
+        const source: OsmExtractSource = {
+            open: async (input) => ({
+                name: input,
+                boundary: BOUNDARY,
+                elements: async function* () {
+                    yield route;
+                },
+            }),
+        };
+
+        await new ImportOsmExtractUseCase({ routes }, source, new FakeElementSpool(), cache, new FakeLogger()).execute('austria');
+
+        const tiles = new OsmTileCache(cache);
+        const query = { layerId: routes.id, selectors: routes.selectors };
+        expect((await tiles.read(query, TILE_A, Infinity))?.[0]).toMatchObject({
+            members: [
+                route.type === 'relation' && route.members[0],
+                {
+                    ref: 7,
+                    geometry: [
+                        [9.9, 47.25],
+                        [a.maxLon, 47.25],
+                    ],
+                },
+            ],
+        });
+        expect((await tiles.read(query, TILE_B, Infinity))?.[0]).toMatchObject({
+            members: [
+                {
+                    ref: 7,
+                    geometry: [
+                        [a.maxLon, 47.25],
+                        [9.95, 47.25],
+                    ],
+                },
+            ],
+        });
+    });
+
     it('writes nothing for tiles cut by the boundary', async () => {
         const { cache, useCase } = setup();
 

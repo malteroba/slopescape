@@ -144,6 +144,34 @@ export interface CliffDto {
     line: LonLatDto[];
 }
 
+/** A stop of a bus route: an OSM node mapped as its stop or platform. */
+export interface BusRouteStopDto {
+    /** OSM node, e.g. `node/123`; a platform has the id of its bus stop in the `pois` layer. */
+    id: string;
+    position: LonLatDto;
+}
+
+/** One direction of a bus line from an OSM route relation, as far as it runs through the box. */
+export interface BusRouteDto {
+    /** OSM relation, e.g. `relation/123`. */
+    id: string;
+    /** Line number (OSM `ref`). */
+    ref?: string;
+    name?: string;
+    /** First and last stop (OSM `from`, `to`; `to` else taken from the name after `=>`). */
+    from?: string;
+    to?: string;
+    operator?: string;
+    /** `network:short`, else `network` (no URLs). */
+    network?: string;
+    /** OSM `colour` as `#rrggbb`. */
+    colour?: string;
+    /** Stops and platforms inside the box. */
+    stops: BusRouteStopDto[];
+    /** The ways of the route clipped to the box. */
+    lines: LonLatDto[][];
+}
+
 /** Feature type of every map layer served by `GET /api/v1/layers/{layer}`. */
 export interface MapLayerFeatureDtos {
     'buildings': BuildingDto;
@@ -156,6 +184,7 @@ export interface MapLayerFeatureDtos {
     'places': PlaceDto;
     'pois': PoiDto;
     'paths': PathDto;
+    'bus-routes': BusRouteDto;
 }
 
 export type MapLayerId = keyof MapLayerFeatureDtos;
@@ -171,6 +200,7 @@ export const MAP_LAYER_IDS = [
     'places',
     'pois',
     'paths',
+    'bus-routes',
 ] as const satisfies readonly MapLayerId[];
 
 /** Response of `GET /api/v1/layers/{layer}?bbox=…`: the layer's objects intersecting the bounding box. */

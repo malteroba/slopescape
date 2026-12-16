@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
     type AvalancheBarrierDto,
     type BuildingDto,
+    type BusRouteDto,
     type CliffDto,
     type LandCoverDto,
     type LonLatDto,
@@ -20,6 +21,7 @@ import {
 import type { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import type { AvalancheBarrier } from '@/domain/avalanche-barriers';
 import type { Building } from '@/domain/buildings';
+import type { BusRoute } from '@/domain/bus-routes';
 import type { Cliff } from '@/domain/cliffs';
 import type { LandCover } from '@/domain/land-cover';
 import type { MapLayerDefinition } from '@/domain/map-layer';
@@ -45,6 +47,7 @@ export type MapLayers = {
     'places': MapLayerDefinition<Place>;
     'pois': MapLayerDefinition<Poi>;
     'paths': MapLayerDefinition<Path>;
+    'bus-routes': MapLayerDefinition<BusRoute>;
 };
 
 const paramsSchema = z.object({ layer: z.enum(MAP_LAYER_IDS) });
@@ -148,6 +151,21 @@ export function toPathDto(path: Path): PathDto {
     return { id: path.id, pathClass: path.pathClass, line: path.line.map(rounded) };
 }
 
+export function toBusRouteDto(route: BusRoute): BusRouteDto {
+    return {
+        id: route.id,
+        ...(route.ref !== undefined && { ref: route.ref }),
+        ...(route.name !== undefined && { name: route.name }),
+        ...(route.from !== undefined && { from: route.from }),
+        ...(route.to !== undefined && { to: route.to }),
+        ...(route.operator !== undefined && { operator: route.operator }),
+        ...(route.network !== undefined && { network: route.network }),
+        ...(route.colour !== undefined && { colour: route.colour }),
+        stops: route.stops.map((stop) => ({ id: stop.id, position: rounded(stop.position) })),
+        lines: route.lines.map((line) => line.map(rounded)),
+    };
+}
+
 const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } = {
     'buildings': toBuildingDto,
     'landcover': toLandCoverDto,
@@ -159,6 +177,7 @@ const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } 
     'places': toPlaceDto,
     'pois': toPoiDto,
     'paths': toPathDto,
+    'bus-routes': toBusRouteDto,
 };
 
 export function registerMapLayersRoute(app: FastifyInstance, getMapLayer: GetMapLayerUseCase<MapLayers>): void {

@@ -170,8 +170,11 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `transport.ts`: `isTransport` (bus stops, train stations, parking lots except along the road and guest parking of
   hotels by name or operator, `namesAccommodation`; no fuel stations; parking in a building other than its own
   or a lift station is dropped in `buildTransport`),
-  `transportCategory`, `mergeBusStops` (stops of one name within 80 m are one), `withReachableParking` (parking by a
-  road and within 1 km of a lift), `buildTransport`.
+  `transportCategory`, `mergeBusStops` / `groupBusStops` (stops of one name within 80 m are one), `withReachableParking`
+  (parking by a road and within 1 km of a lift), `routesServing` (the bus routes listing a platform of a stop or
+  stopping within 30 m of one), `stopLines` (one line per number with its destinations), `buildTransport`.
+- `bus-route.ts`: `BusRoute` (`id`, `ref?`, `name?`, `from?`, `to?`, `operator?`, `network?`, `colour?`, `stops`,
+  `lines`), one direction of a bus line as far as it runs through the region (FR-FEAT-020).
 - `poi.ts`: `Poi` (`category`, `kind`, `position`, `name?`, `cuisines?`, `parkingType?`, `capacity?`, `fee?`,
   `operator?`).
 - `feature-layers.ts`: `cableLines`, `pylonLines` – the cables and pylons as drawn, shared by drawing and highlight.
