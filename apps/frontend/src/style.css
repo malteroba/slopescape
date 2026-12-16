@@ -1131,11 +1131,6 @@ body.welcome #layers {
     box-shadow: none;
 }
 
-/* the room of the home indicator (iOS) at the end of the scrolled content, not as a white strip below it */
-#sheet .card-body {
-    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
-}
-
 /* the ski-area card stays in the sheet; it shrinks to its peek instead of closing */
 #sheet #ski-area-info .card-close {
     display: none;
