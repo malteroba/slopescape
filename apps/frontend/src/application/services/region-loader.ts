@@ -126,7 +126,8 @@ export class RegionLoader {
             }
             state.setTerrain({ bbox, data, model, attribution });
             const saved = this.deps.views?.load(bbox);
-            renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialViewFor(model));
+            await renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialViewFor(model));
+            if (!isCurrent()) return;
             attributions.showAttributions(state.attributions);
         } catch (error) {
             if (isCurrent()) status.showError(error instanceof Error ? error.message : String(error));
