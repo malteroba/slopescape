@@ -1120,7 +1120,6 @@ body.welcome #layers {
     flex: 1;
     flex-direction: column;
     min-height: 0;
-    padding-bottom: env(safe-area-inset-bottom);
 }
 
 #sheet .card {
@@ -1130,6 +1129,11 @@ body.welcome #layers {
     border-radius: 0;
     background: none;
     box-shadow: none;
+}
+
+/* the room of the home indicator (iOS) at the end of the scrolled content, not as a white strip below it */
+#sheet .card-body {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
 }
 
 /* the ski-area card stays in the sheet; it shrinks to its peek instead of closing */
