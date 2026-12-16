@@ -2,6 +2,7 @@ import { faArrowLeft, faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { FeatureDetailsView } from '@/application/ports/feature-details-view';
 import type { BusLineInfo, FeatureInfo } from '@/domain/feature-info';
 import { sameStopName } from '@/domain/transport';
+import { cardBody } from './card-body';
 import { FACT_ICONS } from './fact-icons';
 import { createIcon } from './icons';
 import { PIN_ICONS } from './pin-icons';
@@ -72,7 +73,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             value.title = fact.value;
             facts.append(term, value);
         }
-        this.element.replaceChildren(header, ...(info.facts.length > 0 ? [facts] : []));
+        this.element.replaceChildren(header, cardBody(doc, ...(info.facts.length > 0 ? [facts] : [])));
         this.element.hidden = false;
     }
 
@@ -109,7 +110,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             this.lines.onBusLine(undefined);
         });
         header.prepend(back);
-        const content: HTMLElement[] = [header];
+        const content: HTMLElement[] = [];
         if (line.directions.length > 1) {
             const switcher = doc.createElement('div');
             switcher.className = 'line-directions';
@@ -148,7 +149,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         }
         if (shown?.to !== undefined && !listed(shown.to)) list.append(this.stopItem(`… ${shown.to}`, 'beyond'));
         content.push(list);
-        this.element.replaceChildren(...content);
+        this.element.replaceChildren(header, cardBody(doc, ...content));
         this.element.hidden = false;
     }
 

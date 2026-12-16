@@ -60,6 +60,18 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect(element.querySelector('dl')).toBeNull();
     });
 
+    it('puts everything below the header into a body that scrolls on its own, so the header stays', () => {
+        const { element, view } = setup();
+
+        view.show(run);
+
+        expect([...element.children].map((child) => child.tagName.toLowerCase() + (child.className ? `.${child.className}` : ''))).toEqual([
+            'header',
+            'div.card-body',
+        ]);
+        expect(element.querySelector('.card-body > dl')).not.toBeNull();
+    });
+
     it('calls onClose from the close button and Escape, and hides on hide()', () => {
         const { element, view, closed } = setup();
         view.show(run);
