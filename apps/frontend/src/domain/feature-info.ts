@@ -27,7 +27,16 @@ export type FactIcon =
     | 'grooming'
     | 'floodlit'
     | 'spaces'
-    | 'fee';
+    | 'fee'
+    | 'lines'
+    | 'departures'
+    | 'shelter'
+    | 'bench'
+    | 'lit'
+    | 'wheelchair'
+    | 'operator'
+    | 'network'
+    | 'park-ride';
 
 /** One line of the details panel, e.g. `Length` – `1.8 km`. */
 export interface FeatureFact {

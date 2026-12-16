@@ -194,7 +194,17 @@ type PoiDto =                      // node, or the centre of a mapped area; kind
     parkingType?: string;          // parking only: OSM parking (surface, underground, multi-storey, street_side, …)
     capacity?: number;             // parking only: spaces, when mapped as a whole number
     fee?: boolean;                 // parking only: OSM fee=yes|no
-    operator?: string };           // parking only: OSM operator (e.g. a hotel)
+    disabledSpaces?: number;       // parking only: OSM capacity:disabled > 0
+    charge?: string;               // parking only: OSM charge
+    openingHours?: string;         // parking only: OSM opening_hours
+    access?: string;               // parking only: OSM access, lower case
+    parkRide?: boolean;            // parking only: park_ride other than no
+    operator?: string;             // parking, bus stops, stations: OSM operator
+    network?: string;              // bus stops, stations: network:short, else network (no URLs)
+    routeRefs?: string[];          // bus stops, stations: OSM route_ref split at ;
+    shelter?: boolean; bench?: boolean; lit?: boolean;   // bus stops, stations: yes|no
+    departuresBoard?: 'realtime' | 'timetable' | 'none'; // departures_board, passenger_information_display
+    wheelchair?: 'yes' | 'limited' | 'no' };
 
 type PathDto =                     // minor road, track or path on the surface; rounded and split like barriers
   { id: string; pathClass: 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';

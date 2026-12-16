@@ -53,8 +53,33 @@ export interface Poi {
     capacity?: number;
     /** Parking only, when mapped as `yes` or `no`: OSM `fee`. */
     fee?: boolean;
-    /** Parking only, when mapped: OSM `operator`, e.g. a hotel running it. */
+    /** Parking only, when mapped as a positive whole number: OSM `capacity:disabled`. */
+    disabledSpaces?: number;
+    /** Parking only, when mapped: OSM `charge`, e.g. `2 EUR/hour; 13 EUR/day`. */
+    charge?: string;
+    /** Parking only, when mapped: OSM `opening_hours`, e.g. `24/7`. */
+    openingHours?: string;
+    /** Parking only, when mapped: OSM `access` (lower case), e.g. `yes`, `customers`, `permit`. */
+    access?: string;
+    /** Parking only: `park_ride` other than `no`. */
+    parkRide?: boolean;
+    /** Parking, bus stops and stations, when mapped: OSM `operator`, e.g. a hotel or `Österreichische Postbus AG`. */
     operator?: string;
+    /** Bus stops and stations, when mapped: OSM `network:short`, else `network` (e.g. `VVT`); web addresses dropped. */
+    network?: string;
+    /** Bus stops and stations, when mapped: the lines stopping there (OSM `route_ref`, split at `;`). */
+    routeRefs?: string[];
+    /** Bus stops and stations, when mapped as `yes` or `no`: OSM `shelter`, `bench`, `lit`. */
+    shelter?: boolean;
+    bench?: boolean;
+    lit?: boolean;
+    /**
+     * Bus stops and stations, when mapped: `realtime` (OSM `departures_board=realtime` or
+     * `passenger_information_display=yes`), `timetable` (`departures_board=timetable|yes`) or `none` (`no`, `none`).
+     */
+    departuresBoard?: 'realtime' | 'timetable' | 'none';
+    /** Bus stops and stations, when mapped: OSM `wheelchair`. */
+    wheelchair?: 'yes' | 'limited' | 'no';
 }
 
 /** Points of interest mapped as nodes or ways; private parking lots are left out. */
@@ -80,6 +105,7 @@ function poisFrom(elements: readonly OsmElement[], bbox: BoundingBox): Poi[] {
             ...(name !== undefined && { name }),
             ...(cuisines.length > 0 && { cuisines }),
             ...(match.kind === 'parking' && parkingOf(element.tags)),
+            ...((match.kind === 'bus_stop' || match.kind === 'station') && stopOf(element.tags)),
         });
     }
     return pois;
@@ -106,17 +132,68 @@ function cuisinesOf(tags: OsmTags): string[] {
 }
 
 /** Type, capacity, fee and operator of a parking lot, where mapped. */
-function parkingOf(tags: OsmTags): Pick<Poi, 'parkingType' | 'capacity' | 'fee' | 'operator'> {
+function parkingOf(
+    tags: OsmTags
+): Pick<Poi, 'parkingType' | 'capacity' | 'fee' | 'operator' | 'disabledSpaces' | 'charge' | 'openingHours' | 'access' | 'parkRide'> {
     const parkingType = tags.parking?.trim().toLowerCase();
-    const capacity = /^\d+$/.test(tags.capacity?.trim() ?? '') ? Number(tags.capacity!.trim()) : undefined;
-    const fee = tags.fee === 'yes' ? true : tags.fee === 'no' ? false : undefined;
+    const capacity = wholeNumber(tags.capacity);
+    const fee = yesNo(tags.fee);
     const operator = tags.operator?.trim();
+    const disabledSpaces = wholeNumber(tags['capacity:disabled']);
+    const charge = tags.charge?.trim();
+    const openingHours = tags.opening_hours?.trim();
+    const access = tags.access?.trim().toLowerCase();
+    const parkRide = tags.park_ride !== undefined && tags.park_ride !== 'no';
     return {
         ...(parkingType && { parkingType }),
+        ...(disabledSpaces !== undefined && disabledSpaces > 0 && { disabledSpaces }),
+        ...(charge && { charge }),
+        ...(openingHours && { openingHours }),
+        ...(access && { access }),
+        ...(parkRide && { parkRide: true }),
         ...(capacity !== undefined && { capacity }),
         ...(fee !== undefined && { fee }),
         ...(operator && { operator }),
     };
 }
+
+/** Operator, network, lines and equipment of a bus stop or station, where mapped. */
+function stopOf(
+    tags: OsmTags
+): Pick<Poi, 'operator' | 'network' | 'routeRefs' | 'shelter' | 'bench' | 'lit' | 'departuresBoard' | 'wheelchair'> {
+    const operator = tags.operator?.trim();
+    const network = [tags['network:short'], tags.network].map((value) => value?.trim()).find((value) => value && !/^https?:/.test(value));
+    const routeRefs = (tags.route_ref ?? '')
+        .split(';')
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0);
+    const departuresBoard = departuresBoardOf(tags);
+    const wheelchair = tags.wheelchair === 'yes' || tags.wheelchair === 'limited' || tags.wheelchair === 'no' ? tags.wheelchair : undefined;
+    const shelter = yesNo(tags.shelter);
+    const bench = yesNo(tags.bench);
+    const lit = yesNo(tags.lit);
+    return {
+        ...(operator && { operator }),
+        ...(network && { network }),
+        ...(routeRefs.length > 0 && { routeRefs }),
+        ...(shelter !== undefined && { shelter }),
+        ...(bench !== undefined && { bench }),
+        ...(lit !== undefined && { lit }),
+        ...(departuresBoard && { departuresBoard }),
+        ...(wheelchair && { wheelchair }),
+    };
+}
+
+function departuresBoardOf(tags: OsmTags): Poi['departuresBoard'] {
+    if (tags.departures_board === 'realtime' || tags.passenger_information_display === 'yes') return 'realtime';
+    if (tags.departures_board === 'timetable' || tags.departures_board === 'yes') return 'timetable';
+    if (tags.departures_board === 'no' || tags.departures_board === 'none') return 'none';
+    return undefined;
+}
+
+const wholeNumber = (value: string | undefined): number | undefined =>
+    /^\d+$/.test(value?.trim() ?? '') ? Number(value!.trim()) : undefined;
+
+const yesNo = (value: string | undefined): boolean | undefined => (value === 'yes' ? true : value === 'no' ? false : undefined);
 
 const isPrivate = (tags: OsmTags): boolean => tags.access === 'private' || tags.access === 'no';

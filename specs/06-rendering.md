@@ -470,7 +470,10 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
 
 - Transport, like restaurants (circle of 15 m, building, `flagAnchor`): bus stops (`highway=bus_stop`), train
   stations (`railway=station`) and parking lots (`amenity=parking`) from the `pois` layer; fuel stations and parking
-  along the road (`parking=street_side`, `lane`, `on_kerb`, `half_on_kerb`, `shoulder`) are left out, as are guest
+  along the road (`parking=street_side`, `lane`, `on_kerb`, `half_on_kerb`, `shoulder`) are left out, as is parking
+  that is not public (`access` other than none, `yes`, `public`, `permissive`; 107 of 406 in the OSM cache, mostly
+  `customers`), except customer parking of a lift or railway (operator or name containing `bahn`, `lift`, `ÖBB`, …:
+  `Bergbahnen Mellau`, `Bahnhof Langen`), whose customers are skiers and passengers, and so are guest
   parking lots whose name or operator names accommodation (`namesAccommodation`: `hotel` anywhere in a word, or a word
   starting with `apt`, `apart`, `appart`, `pension`, `garni`, `gästehaus`, `ferienwohnung`, `ferienhaus`, `chalet`,
   `residenz`, `residence`, `résidence`, `residenza`, `hostel`, `lodge`, `albergo`, `auberge`, `gîte`, `guesthouse`,
@@ -548,7 +551,11 @@ first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several over
 | Number (when there is also a name), Ride time, Length (along the slope), Vertical rise, Stations (bottom → top), Capacity, Seats per chair / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
 
 A restaurant's panel shows its category and the elevation of the terrain at its location (badge in the hut colour with its pin icon).
-A transport stop's panel likewise, a parking lot also its spaces and fee (yes/no) where mapped.
+A transport stop's panel likewise. A parking lot adds, where mapped: spaces, disabled spaces, fee (yes/no), price
+(`charge`), opening hours, Park & Ride and operator. A bus stop or station adds: lines (`route_ref`, rarely mapped;
+route relations follow in a later step), departures (live display, timetable, none), shelter, bench, lit, wheelchair
+(yes, limited, no), operator and network (`network:short`, else `network`); the subtitle names the lines. A merged
+bus stop has every line once, equipment found at any of its platforms, the best departures board and wheelchair access.
 
 Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are

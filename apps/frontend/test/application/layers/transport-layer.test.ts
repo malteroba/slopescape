@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TransportLayer } from '@/application/layers/transport-layer';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import type { LabelCategory } from '@/domain/label-category';
 import { buildLayerGeometry } from '@/domain/layer-build';
 import type { Pois } from '@/domain/poi';
 import { buildTerrainModel } from '@/domain/terrain-model';
@@ -39,7 +40,7 @@ describe('TransportLayer (FR-FEAT-008)', () => {
         const pois = new FakePoiRepository();
         pois.result = poiResult;
 
-        const shown = () => new Set(['public-transport', 'parking'] as const);
+        const shown = (): ReadonlySet<LabelCategory> => new Set(['public-transport', 'parking']);
         const loaded = await new TransportLayer(undefined, shown).load(fakeRegionData({ bbox }, { pois }));
         const geometry = buildLayerGeometry(loaded.build, model);
 

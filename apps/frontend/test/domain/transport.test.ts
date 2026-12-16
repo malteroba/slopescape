@@ -90,6 +90,16 @@ describe('guest parking (FR-FEAT-008)', () => {
         expect(namesAccommodation(name)).toBe(expected);
     });
 
+    it('shows public parking only; customer parking of a lift or railway counts as public', () => {
+        expect(isTransport(poi({ kind: 'parking', access: 'yes' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking', access: 'permissive' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking', access: 'customers' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', access: 'destination' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', access: 'permit' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', access: 'customers', operator: 'Bergbahnen Mellau' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking', access: 'customers', name: 'Bahnhof Langen am Arlberg' }))).toBe(true);
+    });
+
     it('leaves out parking lots named or run by a hotel', () => {
         expect(isTransport(poi({ kind: 'parking', name: 'Apt. Binggl' }))).toBe(false);
         expect(isTransport(poi({ kind: 'parking', name: 'Schwarzer Adler', operator: 'Hotel Schwarzer Adler' }))).toBe(false);
@@ -126,6 +136,36 @@ describe('mergeBusStops (FR-FEAT-008)', () => {
 
         expect(merged.map((p) => p.id)).toEqual(['node/1', 'node/2']);
         expect(merged[0]!.position.lat).toBeCloseTo(47.3001, 6);
+    });
+
+    it('merges the facts of the platforms of one stop', () => {
+        const [stop] = mergeBusStops(
+            [
+                poi({ id: 'node/1', name: 'Kirche', routeRefs: ['40'], shelter: false, departuresBoard: 'timetable', wheelchair: 'no' }),
+                poi({
+                    id: 'node/2',
+                    name: 'Kirche',
+                    position: { lon: 9.885, lat: 47.3002 },
+                    routeRefs: ['40', '41'],
+                    shelter: true,
+                    bench: false,
+                    departuresBoard: 'realtime',
+                    operator: 'Postbus',
+                }),
+            ],
+            model.origin
+        );
+
+        expect(stop).toMatchObject({
+            id: 'node/1',
+            routeRefs: ['40', '41'],
+            shelter: true,
+            bench: false,
+            departuresBoard: 'realtime',
+            wheelchair: 'no',
+            operator: 'Postbus',
+        });
+        expect(stop!.lit).toBeUndefined();
     });
 
     it('keeps stops apart that are far from each other, differently named or unnamed', () => {
@@ -166,9 +206,53 @@ describe('buildTransport (FR-FEAT-008)', () => {
         ]);
     });
 
-    it('shows spaces and fee of a parking lot, named by its category if unnamed', () => {
+    it('shows the lines and equipment of a bus stop', () => {
         const [target] = buildTransport(
-            [poi({ kind: 'parking', parkingType: 'underground', capacity: 120, fee: true })],
+            [
+                poi({
+                    name: 'Damüls Kirche',
+                    routeRefs: ['40', '41'],
+                    departuresBoard: 'realtime',
+                    shelter: true,
+                    bench: false,
+                    wheelchair: 'limited',
+                    operator: 'Landbus Bregenzerwald',
+                    network: 'VVV',
+                }),
+            ],
+            [],
+            model,
+            style,
+            allPins
+        ).targets;
+
+        expect(target!.info.subtitle).toBe('Bus stop · Lines 40, 41');
+        expect(target!.info.facts).toEqual([
+            { icon: 'lines', label: 'Lines', value: '40, 41' },
+            { icon: 'departures', label: 'Departures', value: 'Live display' },
+            { icon: 'shelter', label: 'Shelter', value: 'Yes' },
+            { icon: 'bench', label: 'Bench', value: 'No' },
+            { icon: 'wheelchair', label: 'Wheelchair', value: 'Limited' },
+            { icon: 'operator', label: 'Operator', value: 'Landbus Bregenzerwald' },
+            { icon: 'network', label: 'Network', value: 'VVV' },
+            { icon: 'elevation', label: 'Elevation', value: '1500 m' },
+        ]);
+    });
+
+    it('shows spaces, fee, price, opening hours and park and ride of a parking lot, named by its category if unnamed', () => {
+        const [target] = buildTransport(
+            [
+                poi({
+                    kind: 'parking',
+                    parkingType: 'underground',
+                    capacity: 120,
+                    disabledSpaces: 3,
+                    fee: true,
+                    charge: '2 EUR/hour;13 EUR/day',
+                    openingHours: '24/7',
+                    parkRide: true,
+                }),
+            ],
             [],
             model,
             style,
@@ -182,7 +266,11 @@ describe('buildTransport (FR-FEAT-008)', () => {
             colors: [style.transport.parkingColor],
             facts: [
                 { icon: 'spaces', label: 'Spaces', value: '120' },
+                { icon: 'wheelchair', label: 'Disabled spaces', value: '3' },
                 { icon: 'fee', label: 'Fee', value: 'Yes' },
+                { icon: 'fee', label: 'Price', value: '2 EUR/hour, 13 EUR/day' },
+                { icon: 'time', label: 'Opening hours', value: '24/7' },
+                { icon: 'park-ride', label: 'Park & Ride', value: 'Yes' },
                 { icon: 'elevation', label: 'Elevation', value: '1500 m' },
             ],
         });

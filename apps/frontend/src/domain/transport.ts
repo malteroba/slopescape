@@ -1,5 +1,5 @@
 import type { Building, BuildingCategory } from './building';
-import type { FeatureFact, FeatureInfo } from './feature-info';
+import type { FactIcon, FeatureFact, FeatureInfo } from './feature-info';
 import type { GeoPoint } from './geo';
 import type { PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
@@ -70,18 +70,33 @@ export function namesAccommodation(name: string): boolean {
     );
 }
 
+/** OSM `access` of a parking lot open to everyone; none mapped counts as public. */
+const PUBLIC_ACCESS: ReadonlySet<string> = new Set(['yes', 'public', 'permissive']);
+
+/**
+ * Words naming a lift or railway company or station (`Bergbahnen Mellau`, `Bahnhof Langen`, `ÖBB`): their customers are the
+ * skiers and passengers, so their customer parking counts as public.
+ */
+const TRANSPORT_OPERATOR = /bahn|lift|öbb|railway|funivi|seilbahn|télé|remontées/i;
+
+/** Whether everyone may park: no access restriction, or customer parking of a lift or railway (`TRANSPORT_OPERATOR`). */
+function isPublicParking(poi: Poi): boolean {
+    if (poi.access === undefined || PUBLIC_ACCESS.has(poi.access)) return true;
+    return poi.access === 'customers' && [poi.operator, poi.name].some((text) => text !== undefined && TRANSPORT_OPERATOR.test(text));
+}
+
 /** A parking lot for the guests of a hotel or apartment, by its name or operator. */
 const isGuestParking = (poi: Poi): boolean =>
     (poi.name !== undefined && namesAccommodation(poi.name)) || (poi.operator !== undefined && namesAccommodation(poi.operator));
 
 /**
- * Whether a point of interest is shown as transport: bus stops, train stations and parking lots off the road that do
- * not belong to a hotel or apartment.
+ * Whether a point of interest is shown as transport: bus stops, train stations and public parking lots off the road
+ * that do not belong to a hotel or apartment.
  */
 export function isTransport(poi: Poi): boolean {
     if (poi.category !== 'transport' || !(TRANSPORT_KINDS as readonly string[]).includes(poi.kind)) return false;
     if (poi.kind !== 'parking') return true;
-    return (poi.parkingType === undefined || !STREET_PARKING.has(poi.parkingType)) && !isGuestParking(poi);
+    return (poi.parkingType === undefined || !STREET_PARKING.has(poi.parkingType)) && isPublicParking(poi) && !isGuestParking(poi);
 }
 
 /** Whether a transport kind is public transport (bus, train) or parking; they are shown and hidden separately. */
@@ -134,8 +149,40 @@ export function mergeBusStops(pois: readonly Poi[], origin: GeoPoint): Poi[] {
         if (entry.pois.length === 1) return first!;
         const lon = entry.pois.reduce((sum, poi) => sum + poi.position.lon, 0) / entry.pois.length;
         const lat = entry.pois.reduce((sum, poi) => sum + poi.position.lat, 0) / entry.pois.length;
-        return { ...first!, position: { lon, lat } };
+        return { ...first!, ...mergedStopFacts(entry.pois), position: { lon, lat } };
     });
+}
+
+const DEPARTURE_BOARD_RANK = { none: 0, timetable: 1, realtime: 2 } as const;
+const WHEELCHAIR_RANK = { no: 0, limited: 1, yes: 2 } as const;
+
+/**
+ * Facts of the platforms of one stop together: every line once; equipment found at any platform (a shelter on one side
+ * of the road is a shelter of the stop), the best departures board and wheelchair access; operator and network of the first
+ * that has one.
+ */
+function mergedStopFacts(platforms: readonly Poi[]): Partial<Poi> {
+    const any = (key: 'shelter' | 'bench' | 'lit'): boolean | undefined => {
+        const values = platforms.map((poi) => poi[key]).filter((value) => value !== undefined);
+        return values.length > 0 ? values.some((value) => value) : undefined;
+    };
+    const best = <K extends 'departuresBoard' | 'wheelchair'>(key: K, rank: Record<NonNullable<Poi[K]>, number>): Poi[K] =>
+        platforms
+            .map((poi) => poi[key])
+            .filter((value): value is NonNullable<Poi[K]> => value !== undefined)
+            .sort((a, b) => rank[b] - rank[a])[0];
+    const routeRefs = [...new Set(platforms.flatMap((poi) => poi.routeRefs ?? []))];
+    const facts: Partial<Poi> = {
+        operator: platforms.find((poi) => poi.operator !== undefined)?.operator,
+        network: platforms.find((poi) => poi.network !== undefined)?.network,
+        routeRefs: routeRefs.length > 0 ? routeRefs : undefined,
+        shelter: any('shelter'),
+        bench: any('bench'),
+        lit: any('lit'),
+        departuresBoard: best('departuresBoard', DEPARTURE_BOARD_RANK),
+        wheelchair: best('wheelchair', WHEELCHAIR_RANK),
+    };
+    return Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== undefined));
 }
 
 /**
@@ -213,18 +260,51 @@ export function buildTransport(
     return buildPoiTargets(markers, buildings, model, style.buildings, style.cableHeight, { pins: true });
 }
 
+const DEPARTURE_BOARDS: Readonly<Record<NonNullable<Poi['departuresBoard']>, string>> = {
+    realtime: 'Live display',
+    timetable: 'Timetable',
+    none: 'None',
+};
+const WHEELCHAIR: Readonly<Record<NonNullable<Poi['wheelchair']>, string>> = { yes: 'Yes', limited: 'Limited', no: 'No' };
+
 function transportInfo(poi: Poi, elevationM: number, color: HexColor): FeatureInfo {
     const category = transportCategory(poi);
     const spaces = poi.capacity !== undefined ? `${poi.capacity} ${poi.capacity === 1 ? 'space' : 'spaces'}` : undefined;
+    const lines = poi.routeRefs !== undefined ? poi.routeRefs.join(', ') : undefined;
     const facts: FeatureFact[] = [];
-    if (spaces !== undefined) facts.push({ icon: 'spaces', label: 'Spaces', value: String(poi.capacity) });
-    if (poi.fee !== undefined) facts.push({ icon: 'fee', label: 'Fee', value: poi.fee ? 'Yes' : 'No' });
-    facts.push({ icon: 'elevation', label: 'Elevation', value: `${Math.round(elevationM)} m` });
+    const add = (icon: FactIcon, label: string, value: string | undefined): void => {
+        if (value !== undefined) facts.push({ icon, label, value });
+    };
+    const yesNo = (value: boolean | undefined): string | undefined => (value === undefined ? undefined : value ? 'Yes' : 'No');
+    add('spaces', 'Spaces', poi.capacity !== undefined ? String(poi.capacity) : undefined);
+    add('wheelchair', 'Disabled spaces', poi.disabledSpaces !== undefined ? String(poi.disabledSpaces) : undefined);
+    add('fee', 'Fee', yesNo(poi.fee));
+    add(
+        'fee',
+        'Price',
+        poi.charge
+            ?.split(';')
+            .map((part) => part.trim())
+            .join(', ')
+    );
+    add('time', 'Opening hours', poi.openingHours);
+    add('park-ride', 'Park & Ride', poi.parkRide ? 'Yes' : undefined);
+    add('lines', 'Lines', lines);
+    add('departures', 'Departures', poi.departuresBoard !== undefined ? DEPARTURE_BOARDS[poi.departuresBoard] : undefined);
+    add('shelter', 'Shelter', yesNo(poi.shelter));
+    add('bench', 'Bench', yesNo(poi.bench));
+    add('lit', 'Lit', yesNo(poi.lit));
+    add('wheelchair', 'Wheelchair', poi.wheelchair !== undefined ? WHEELCHAIR[poi.wheelchair] : undefined);
+    add('operator', 'Operator', poi.operator);
+    add('network', 'Network', poi.network);
+    add('elevation', 'Elevation', `${Math.round(elevationM)} m`);
     return {
         kind: 'transport',
         icon: ICONS[poi.kind as TransportKind],
         title: poi.name ?? category,
-        subtitle: [poi.name !== undefined ? category : undefined, spaces].filter((part) => part !== undefined).join(' · '),
+        subtitle: [poi.name !== undefined ? category : undefined, spaces, lines !== undefined ? `Lines ${lines}` : undefined]
+            .filter((part) => part !== undefined)
+            .join(' · '),
         category,
         colors: [color],
         facts,

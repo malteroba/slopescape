@@ -18,8 +18,30 @@ export interface Poi {
     capacity?: number;
     /** Parking only, when mapped: whether parking costs. */
     fee?: boolean;
-    /** Parking only, when mapped: who runs it (OSM `operator`), e.g. a hotel. */
+    /** Parking only, when mapped as a positive whole number: OSM `capacity:disabled`. */
+    disabledSpaces?: number;
+    /** Parking only, when mapped: OSM `charge`, e.g. `2 EUR/hour; 13 EUR/day`. */
+    charge?: string;
+    /** Parking only, when mapped: OSM `opening_hours`, e.g. `24/7`. */
+    openingHours?: string;
+    /** Parking only, when mapped: OSM `access` (lower case), e.g. `yes`, `customers`, `permit`. */
+    access?: string;
+    /** Parking only: `park_ride` other than `no`. */
+    parkRide?: boolean;
+    /** Parking, bus stops and stations, when mapped: who runs it (OSM `operator`), e.g. a hotel or a bus company. */
     operator?: string;
+    /** Bus stops and stations, when mapped: the transport network, e.g. `VVT`. */
+    network?: string;
+    /** Bus stops and stations, when mapped: the lines stopping there. */
+    routeRefs?: string[];
+    /** Bus stops and stations, when mapped. */
+    shelter?: boolean;
+    bench?: boolean;
+    lit?: boolean;
+    /** Bus stops and stations, when mapped: a live display, a printed timetable or none. */
+    departuresBoard?: 'realtime' | 'timetable' | 'none';
+    /** Bus stops and stations, when mapped. */
+    wheelchair?: 'yes' | 'limited' | 'no';
 }
 
 export interface Pois {
