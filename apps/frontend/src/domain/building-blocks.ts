@@ -1,4 +1,4 @@
-import type { Building } from './building';
+import type { Building, BuildingCategory } from './building';
 import type { Point2 } from './feature-layers';
 import type { Vec3 } from './geo';
 import type { SolidMesh } from './layer-geometry';
@@ -62,6 +62,7 @@ export function buildLiftStationOutlines(
 export interface BuildingOutline extends LiftStationOutline {
     /** OSM id of the building. */
     id: string;
+    category: BuildingCategory;
     /** Height of the roof in the local frame. */
     top: number;
     /** Every corner of the block on the ground and on the roof: the pointer hits the building inside their hull. */
@@ -89,7 +90,7 @@ export function buildBuildingOutlines(
             { x: p.x, y: terrainHeightAt(model, p.x, p.z), z: p.z },
             { x: p.x, y: top + OUTLINE_MARGIN_M, z: p.z },
         ]);
-        return { id: building.id, center, footprint, edges: [roof, ...corners], top, corners: corners.flat() };
+        return { id: building.id, category: building.category, center, footprint, edges: [roof, ...corners], top, corners: corners.flat() };
     });
 }
 

@@ -125,6 +125,22 @@ export function toPoiDto(poi: Poi): PoiDto {
         position: rounded(poi.position),
         ...(poi.name !== undefined && { name: poi.name }),
         ...(poi.cuisines !== undefined && { cuisines: poi.cuisines }),
+        ...(poi.parkingType !== undefined && { parkingType: poi.parkingType }),
+        ...(poi.capacity !== undefined && { capacity: poi.capacity }),
+        ...(poi.fee !== undefined && { fee: poi.fee }),
+        ...(poi.disabledSpaces !== undefined && { disabledSpaces: poi.disabledSpaces }),
+        ...(poi.charge !== undefined && { charge: poi.charge }),
+        ...(poi.openingHours !== undefined && { openingHours: poi.openingHours }),
+        ...(poi.access !== undefined && { access: poi.access }),
+        ...(poi.parkRide !== undefined && { parkRide: poi.parkRide }),
+        ...(poi.operator !== undefined && { operator: poi.operator }),
+        ...(poi.network !== undefined && { network: poi.network }),
+        ...(poi.routeRefs !== undefined && { routeRefs: poi.routeRefs }),
+        ...(poi.shelter !== undefined && { shelter: poi.shelter }),
+        ...(poi.bench !== undefined && { bench: poi.bench }),
+        ...(poi.lit !== undefined && { lit: poi.lit }),
+        ...(poi.departuresBoard !== undefined && { departuresBoard: poi.departuresBoard }),
+        ...(poi.wheelchair !== undefined && { wheelchair: poi.wheelchair }),
     };
 }
 

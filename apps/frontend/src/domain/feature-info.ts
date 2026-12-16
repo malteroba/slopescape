@@ -25,7 +25,18 @@ export type FactIcon =
     | 'detachable'
     | 'gradient'
     | 'grooming'
-    | 'floodlit';
+    | 'floodlit'
+    | 'spaces'
+    | 'fee'
+    | 'lines'
+    | 'departures'
+    | 'shelter'
+    | 'bench'
+    | 'lit'
+    | 'wheelchair'
+    | 'operator'
+    | 'network'
+    | 'park-ride';
 
 /** One line of the details panel, e.g. `Length` – `1.8 km`. */
 export interface FeatureFact {
@@ -35,10 +46,10 @@ export interface FeatureFact {
 }
 
 /** Kinds of things to hover and select, in the order they win when several are under the pointer. */
-export const FEATURE_KINDS = ['restaurant', 'lift', 'run'] as const;
+export const FEATURE_KINDS = ['restaurant', 'transport', 'lift', 'run'] as const;
 export type FeatureKind = (typeof FEATURE_KINDS)[number];
 
-/** What the hover flag and the details panel show about a lift, a run or a restaurant (FR-FEAT-008). */
+/** What the hover flag and the details panel show about a lift, a run, a restaurant or a transport stop (FR-FEAT-008). */
 export interface FeatureInfo {
     kind: FeatureKind;
     /** Symbol of the pin on its flag. */
@@ -78,6 +89,11 @@ export interface FeatureTarget {
     pickPins?: PickPin[];
     /** An aerial lift: its stations get pins. */
     aerial?: boolean;
+    /**
+     * The highlight grows from this point to its full size when shown (the ring around a restaurant or bus stop without a
+     * house), scaled about it in all three axes: on an even slope the shrunken ring still lies on the terrain.
+     */
+    growFrom?: Vec3;
     /** Fixed foot of the flag, wherever the target is hit (e.g. a restaurant's roof); else the picked point. */
     flagAnchor?: Vec3;
 }

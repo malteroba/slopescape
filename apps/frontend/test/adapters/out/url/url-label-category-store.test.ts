@@ -11,7 +11,7 @@ describe('UrlLabelCategoryStore', () => {
         expect(new UrlLabelCategoryStore(new FakeUrlWindow('https://example.test/').asWindow).load()).toBeUndefined();
     });
 
-    it('writes the categories and leaves the default (all) out', () => {
+    it('writes the categories and leaves the default (all but public transport and parking) out', () => {
         const window = new FakeUrlWindow('https://example.test/?skiArea=a');
         const store = new UrlLabelCategoryStore(window.asWindow);
 
@@ -20,5 +20,11 @@ describe('UrlLabelCategoryStore', () => {
 
         store.save(['places', 'restaurants', 'lift-stations', 'peaks']);
         expect(window.location.href).toBe('https://example.test/?skiArea=a');
+
+        // public transport and parking are off by default
+        store.save(['places', 'restaurants', 'lift-stations', 'parking', 'public-transport', 'peaks']);
+        expect(window.location.href).toBe(
+            'https://example.test/?skiArea=a&labels=peaks%2Cplaces%2Crestaurants%2Clift-stations%2Cpublic-transport%2Cparking'
+        );
     });
 });

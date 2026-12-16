@@ -44,6 +44,7 @@ import { RoadLayer } from '@/application/layers/road-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
 import { RunLayer } from '@/application/layers/run-layer';
 import { StreamLayer } from '@/application/layers/stream-layer';
+import { TransportLayer } from '@/application/layers/transport-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
 import { WaterLayer } from '@/application/layers/water-layer';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
@@ -138,6 +139,7 @@ const runLayer = new RunLayer(style, () => state.runCategories);
 const labelLayer = new LabelLayer(style, () => state.labelCategories);
 const restaurantLayer = new RestaurantLayer(style, () => state.labelCategories);
 const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories);
+const transportLayer = new TransportLayer(style, () => state.labelCategories);
 const geometry = geometryBuilder();
 const loader = new RegionLoader(
     {
@@ -171,6 +173,7 @@ const loader = new RegionLoader(
             new RoadLayer(style),
             new BuildingLayer(style),
             restaurantLayer,
+            transportLayer,
             liftTargetLayer,
             new ForestLayer(style),
             new RockLayer(style),
@@ -197,7 +200,12 @@ layerPanel.addSection(
 layerPanel.addSection(
     new DomLabelCategoryToggles(
         document,
-        new SetLabelCategoriesUseCase(state, labelCategories, loader, [labelLayer.id, restaurantLayer.id, liftTargetLayer.id]),
+        new SetLabelCategoriesUseCase(state, labelCategories, loader, [
+            labelLayer.id,
+            restaurantLayer.id,
+            transportLayer.id,
+            liftTargetLayer.id,
+        ]),
         state.labelCategories
     ).element
 );

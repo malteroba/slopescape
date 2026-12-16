@@ -153,6 +153,10 @@
     "maxDistance": 25000,
     "pinMaxDistance": 3000
   },
+  "transport": {
+    "publicTransportColor": "#2e7d4f",
+    "parkingColor": "#2a62b8"
+  },
   "runs": {
     "areaOpacity": 0.2,
     "outlineOpacity": 0.4,

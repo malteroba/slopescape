@@ -1,0 +1,371 @@
+import { describe, expect, it } from 'vitest';
+import type { Building } from '@/domain/building';
+import type { ElevationGrid, GeoPoint } from '@/domain/geo';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import type { Poi } from '@/domain/poi';
+import { POI_RADIUS_M } from '@/domain/poi-targets';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import type { Road } from '@/domain/road';
+import type { SkiFeature } from '@/domain/ski-feature';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import {
+    buildTransport,
+    isTransport,
+    mergeBusStops,
+    namesAccommodation,
+    transportCategory,
+    withReachableParking,
+} from '@/domain/transport';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const grid: ElevationGrid = {
+    bbox,
+    width: 3,
+    height: 3,
+    values: new Float32Array(9).fill(1500),
+    minElevation: 1500,
+    maxElevation: 1500,
+};
+const model = buildTerrainModel(grid, new HypsometricPalette());
+const style = {
+    buildings: DEFAULT_RENDERING_STYLE.buildings,
+    transport: DEFAULT_RENDERING_STYLE.transport,
+    cableHeight: DEFAULT_RENDERING_STYLE.lifts.cableHeight,
+};
+const allPins = { publicTransportPins: true, parkingPins: true };
+
+const poi = (overrides: Partial<Poi> = {}): Poi => ({
+    id: 'node/1',
+    category: 'transport',
+    kind: 'bus_stop',
+    position: { lon: 9.885, lat: 47.3 },
+    ...overrides,
+});
+
+/** Closed ring of a roughly 20 m × 10 m footprint with its south-west corner at the point. */
+const rectangle = (lon: number, lat: number): GeoPoint[] => [
+    { lon, lat },
+    { lon: lon + 0.00026, lat },
+    { lon: lon + 0.00026, lat: lat + 0.00009 },
+    { lon, lat: lat + 0.00009 },
+    { lon, lat },
+];
+
+describe('isTransport (FR-FEAT-008)', () => {
+    it('takes bus stops, train stations and parking lots, but no fuel stations, street-side parking or other categories', () => {
+        expect(isTransport(poi())).toBe(true);
+        expect(isTransport(poi({ kind: 'station' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking', parkingType: 'surface' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking', parkingType: 'street_side' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', parkingType: 'lane' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'fuel' }))).toBe(false);
+        expect(isTransport(poi({ category: 'gastronomy', kind: 'restaurant' }))).toBe(false);
+    });
+});
+
+describe('guest parking (FR-FEAT-008)', () => {
+    it.each([
+        ['Apt. Alpenrose', true],
+        ['Hotel Obertauern', true],
+        ['Boutiquehotel Berghaus', true],
+        ['Parkplatz Hotel Alpenleben Gäste', true],
+        ['AlpenParks Hotel & Apartment Arlberg', true],
+        ['Appartements Bergblick', true],
+        ['Gästehaus Maria', true],
+        ['Pension Edelweiss', true],
+        ['Garni Alpina', true],
+        ['Chalet Sonnenhang', true],
+        ['Residenz Lech', true],
+        ['Albergo Stella', true],
+        ['Résidence Les Arcs', true],
+        ['B&B Wiesenhof', true],
+        ['Parkplatz Nasserein', false],
+        ['Silvrettaparkplatz West P1', false],
+        ['Wanderparkplatz', false],
+        ['Gemeinde Warth', false],
+        ['Schwarzer Adler', false],
+        ['Kapelle', false],
+    ])('%s names accommodation: %s', (name, expected) => {
+        expect(namesAccommodation(name)).toBe(expected);
+    });
+
+    it('shows public parking only; customer parking of a lift or railway counts as public', () => {
+        expect(isTransport(poi({ kind: 'parking', access: 'yes' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking', access: 'permissive' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking', access: 'customers' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', access: 'destination' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', access: 'permit' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', access: 'customers', operator: 'Bergbahnen Mellau' }))).toBe(true);
+        expect(isTransport(poi({ kind: 'parking', access: 'customers', name: 'Bahnhof Langen am Arlberg' }))).toBe(true);
+    });
+
+    it('leaves out parking lots named or run by a hotel', () => {
+        expect(isTransport(poi({ kind: 'parking', name: 'Apt. Binggl' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', name: 'Schwarzer Adler', operator: 'Hotel Schwarzer Adler' }))).toBe(false);
+        expect(isTransport(poi({ kind: 'parking', name: 'P2', operator: 'Silvrettaseilbahn AG' }))).toBe(true);
+        // a bus stop named after a hotel stays
+        expect(isTransport(poi({ name: 'Hotel Post' }))).toBe(true);
+    });
+});
+
+describe('transportCategory (FR-FEAT-008)', () => {
+    it.each([
+        [{ kind: 'bus_stop' }, 'Bus stop'],
+        [{ kind: 'station' }, 'Train station'],
+        [{ kind: 'parking' }, 'Parking'],
+        [{ kind: 'parking', parkingType: 'surface' }, 'Parking'],
+        [{ kind: 'parking', parkingType: 'underground' }, 'Underground parking'],
+        [{ kind: 'parking', parkingType: 'multi-storey' }, 'Parking garage'],
+    ])('names %o %s', (overrides, category) => {
+        expect(transportCategory(poi(overrides))).toBe(category);
+    });
+});
+
+describe('mergeBusStops (FR-FEAT-008)', () => {
+    it('merges stops of one name on both sides of the road into one at their middle', () => {
+        const merged = mergeBusStops(
+            [
+                poi({ id: 'node/1', name: 'Damüls Uga-Lift', position: { lon: 9.885, lat: 47.3 } }),
+                poi({ id: 'node/2', kind: 'parking', position: { lon: 9.886, lat: 47.3 } }),
+                // about 22 m north
+                poi({ id: 'node/3', name: 'damüls uga-lift ', position: { lon: 9.885, lat: 47.3002 } }),
+            ],
+            model.origin
+        );
+
+        expect(merged.map((p) => p.id)).toEqual(['node/1', 'node/2']);
+        expect(merged[0]!.position.lat).toBeCloseTo(47.3001, 6);
+    });
+
+    it('merges the facts of the platforms of one stop', () => {
+        const [stop] = mergeBusStops(
+            [
+                poi({ id: 'node/1', name: 'Kirche', routeRefs: ['40'], shelter: false, departuresBoard: 'timetable', wheelchair: 'no' }),
+                poi({
+                    id: 'node/2',
+                    name: 'Kirche',
+                    position: { lon: 9.885, lat: 47.3002 },
+                    routeRefs: ['40', '41'],
+                    shelter: true,
+                    bench: false,
+                    departuresBoard: 'realtime',
+                    operator: 'Postbus',
+                }),
+            ],
+            model.origin
+        );
+
+        expect(stop).toMatchObject({
+            id: 'node/1',
+            routeRefs: ['40', '41'],
+            shelter: true,
+            bench: false,
+            departuresBoard: 'realtime',
+            wheelchair: 'no',
+            operator: 'Postbus',
+        });
+        expect(stop!.lit).toBeUndefined();
+    });
+
+    it('keeps stops apart that are far from each other, differently named or unnamed', () => {
+        const merged = mergeBusStops(
+            [
+                poi({ id: 'node/1', name: 'Kirche' }),
+                // about 1.1 km north
+                poi({ id: 'node/2', name: 'Kirche', position: { lon: 9.885, lat: 47.31 } }),
+                poi({ id: 'node/3', name: 'Post' }),
+                poi({ id: 'node/4' }),
+                poi({ id: 'node/5' }),
+            ],
+            model.origin
+        );
+
+        expect(merged.map((p) => p.id)).toEqual(['node/1', 'node/2', 'node/3', 'node/4', 'node/5']);
+    });
+});
+
+describe('buildTransport (FR-FEAT-008)', () => {
+    it('makes a target with a circle, name, category and elevation, and a pin by kind', () => {
+        const { targets, pins } = buildTransport([poi({ name: 'Damüls Kirche' })], [], model, style, allPins);
+
+        expect(targets).toHaveLength(1);
+        expect(targets[0]!.id).toBe('transport-node/1');
+        expect(targets[0]!.info).toEqual({
+            kind: 'transport',
+            icon: 'bus',
+            title: 'Damüls Kirche',
+            subtitle: 'Bus stop',
+            category: 'Bus stop',
+            colors: [style.transport.publicTransportColor],
+            facts: [{ icon: 'elevation', label: 'Elevation', value: '1500 m' }],
+        });
+        expect(targets[0]!.pickHalfWidthM).toBe(POI_RADIUS_M);
+        expect(pins).toEqual([
+            expect.objectContaining({ id: 'transport-node/1', kind: 'pin', icon: 'bus', color: style.transport.publicTransportColor }),
+        ]);
+    });
+
+    it('shows the lines and equipment of a bus stop', () => {
+        const [target] = buildTransport(
+            [
+                poi({
+                    name: 'Damüls Kirche',
+                    routeRefs: ['40', '41'],
+                    departuresBoard: 'realtime',
+                    shelter: true,
+                    bench: false,
+                    wheelchair: 'limited',
+                    operator: 'Landbus Bregenzerwald',
+                    network: 'VVV',
+                }),
+            ],
+            [],
+            model,
+            style,
+            allPins
+        ).targets;
+
+        expect(target!.info.subtitle).toBe('Bus stop · Lines 40, 41');
+        expect(target!.info.facts).toEqual([
+            { icon: 'lines', label: 'Lines', value: '40, 41' },
+            { icon: 'departures', label: 'Departures', value: 'Live display' },
+            { icon: 'shelter', label: 'Shelter', value: 'Yes' },
+            { icon: 'bench', label: 'Bench', value: 'No' },
+            { icon: 'wheelchair', label: 'Wheelchair', value: 'Limited' },
+            { icon: 'operator', label: 'Operator', value: 'Landbus Bregenzerwald' },
+            { icon: 'network', label: 'Network', value: 'VVV' },
+            { icon: 'elevation', label: 'Elevation', value: '1500 m' },
+        ]);
+    });
+
+    it('shows spaces, fee, price, opening hours and park and ride of a parking lot, named by its category if unnamed', () => {
+        const [target] = buildTransport(
+            [
+                poi({
+                    kind: 'parking',
+                    parkingType: 'underground',
+                    capacity: 120,
+                    disabledSpaces: 3,
+                    fee: true,
+                    charge: '2 EUR/hour;13 EUR/day',
+                    openingHours: '24/7',
+                    parkRide: true,
+                }),
+            ],
+            [],
+            model,
+            style,
+            allPins
+        ).targets;
+
+        expect(target!.info).toMatchObject({
+            icon: 'parking',
+            title: 'Underground parking',
+            subtitle: '120 spaces',
+            colors: [style.transport.parkingColor],
+            facts: [
+                { icon: 'spaces', label: 'Spaces', value: '120' },
+                { icon: 'wheelchair', label: 'Disabled spaces', value: '3' },
+                { icon: 'fee', label: 'Fee', value: 'Yes' },
+                { icon: 'fee', label: 'Price', value: '2 EUR/hour, 13 EUR/day' },
+                { icon: 'time', label: 'Opening hours', value: '24/7' },
+                { icon: 'park-ride', label: 'Park & Ride', value: 'Yes' },
+                { icon: 'elevation', label: 'Elevation', value: '1500 m' },
+            ],
+        });
+    });
+
+    it('stands a station on its building', () => {
+        const building: Building = { id: 'way/7', category: 'other', shape: { type: 'footprint', ring: rectangle(9.88495, 47.29996) } };
+        const [target] = buildTransport([poi({ kind: 'station', name: 'Bezau' })], [building], model, style, allPins).targets;
+
+        expect(target!.info.icon).toBe('train');
+        expect(target!.pickAreas).toHaveLength(1);
+        expect(target!.flagAnchor).toEqual(target!.pickAreas![0]!.anchor);
+    });
+
+    it('leaves out parking lots in a building that is not their own, except in a lift station', () => {
+        const building = (id: string, category: Building['category']): Building => ({
+            id,
+            category,
+            shape: { type: 'footprint', ring: rectangle(9.88495, 47.29996) },
+        });
+        const parking = poi({ id: 'node/5', kind: 'parking', parkingType: 'underground' });
+        const titles = (buildings: Building[], pois: Poi[] = [parking]): string[] =>
+            buildTransport(pois, buildings, model, style, allPins).targets.map((target) => target.info.title);
+
+        expect(titles([building('way/7', 'accommodation')])).toEqual([]);
+        expect(titles([building('way/7', 'other')])).toEqual([]);
+        expect(titles([building('way/7', 'lift-station')])).toEqual(['Underground parking']);
+        expect(titles([])).toEqual(['Underground parking']);
+        // a parking garage mapped as a building is its own outline
+        expect(titles([building('way/8', 'other')], [poi({ id: 'way/8', kind: 'parking', parkingType: 'multi-storey' })])).toEqual([
+            'Parking garage',
+        ]);
+        // a bus stop or station in a building stays
+        expect(titles([building('way/7', 'other')], [poi({ kind: 'station', name: 'Bezau' })])).toEqual(['Bezau']);
+    });
+
+    it('shows the pins of public transport and parking separately, the targets always', () => {
+        const pois = [poi(), poi({ id: 'node/2', kind: 'parking', position: { lon: 9.886, lat: 47.3 } })];
+
+        const busOnly = buildTransport(pois, [], model, style, { publicTransportPins: true, parkingPins: false });
+        const parkingOnly = buildTransport(pois, [], model, style, { publicTransportPins: false, parkingPins: true });
+
+        expect(busOnly.pins.map((pin) => pin.icon)).toEqual(['bus']);
+        expect(parkingOnly.pins.map((pin) => pin.icon)).toEqual(['parking']);
+        expect(busOnly.targets.map((target) => target.pickPins !== undefined)).toEqual([true, false]);
+        expect(parkingOnly.targets).toHaveLength(2);
+    });
+
+    it('leaves out points outside the terrain and other kinds', () => {
+        expect(
+            buildTransport([poi({ position: { lon: 10.5, lat: 47.3 } }), poi({ id: 'node/2', kind: 'fuel' })], [], model, style, allPins)
+                .targets
+        ).toEqual([]);
+    });
+});
+
+describe('withReachableParking (FR-FEAT-008)', () => {
+    // a road along the parallel 47.3 and a lift starting on it at 9.885
+    const road: Road = {
+        id: 'way/1',
+        roadClass: 'service',
+        line: [
+            { lon: 9.85, lat: 47.3 },
+            { lon: 9.89, lat: 47.3 },
+        ],
+    };
+    const lift: SkiFeature = {
+        kind: 'lift',
+        lines: [
+            [
+                { lon: 9.885, lat: 47.3 },
+                { lon: 9.885, lat: 47.31 },
+            ],
+        ],
+    };
+    const parking = (id: string, lon: number, lat: number): Poi => poi({ id, kind: 'parking', position: { lon, lat } });
+
+    it('keeps parking lots by a road near a lift, other points of interest always', () => {
+        const pois = [
+            parking('near', 9.886, 47.3003), // about 33 m from the road
+            parking('track only', 9.886, 47.3009), // about 100 m from the road
+            parking('far from lifts', 9.86, 47.3002), // by the road, 1.9 km from the lift
+            parking('village', 9.889, 47.29), // 1.1 km from the road and the lift
+            poi({ id: 'bus', position: { lon: 9.95, lat: 47.4 } }),
+        ];
+
+        expect(withReachableParking(pois, [road], [lift]).map((p) => p.id)).toEqual(['near', 'bus']);
+    });
+
+    it('skips the road test without roads and the lift test without lifts', () => {
+        const pois = [parking('track only', 9.886, 47.3009), parking('far from lifts', 9.86, 47.3002)];
+
+        expect(withReachableParking(pois, undefined, [lift]).map((p) => p.id)).toEqual(['track only']);
+        expect(withReachableParking(pois, [], [lift]).map((p) => p.id)).toEqual(['track only']);
+        expect(withReachableParking(pois, [road], undefined).map((p) => p.id)).toEqual(['far from lifts']);
+        expect(withReachableParking(pois, [road], []).map((p) => p.id)).toEqual(['far from lifts']);
+    });
+});

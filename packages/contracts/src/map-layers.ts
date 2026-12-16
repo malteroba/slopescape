@@ -96,6 +96,36 @@ export interface PoiDto {
     name?: string;
     /** Gastronomy only, when mapped: OSM `cuisine` values, the main one first (e.g. `['italian', 'pizza']`). */
     cuisines?: string[];
+    /** Parking only, when mapped: OSM `parking` (e.g. `surface`, `underground`, `multi-storey`, `street_side`). */
+    parkingType?: string;
+    /** Parking only, when mapped as a whole number: spaces (OSM `capacity`). */
+    capacity?: number;
+    /** Parking only, when mapped as `yes` or `no`: whether parking costs (OSM `fee`). */
+    fee?: boolean;
+    /** Parking only, when mapped as a positive whole number: OSM `capacity:disabled`. */
+    disabledSpaces?: number;
+    /** Parking only, when mapped: OSM `charge`, e.g. `2 EUR/hour; 13 EUR/day`. */
+    charge?: string;
+    /** Parking only, when mapped: OSM `opening_hours`, e.g. `24/7`. */
+    openingHours?: string;
+    /** Parking only, when mapped: OSM `access` (lower case), e.g. `yes`, `customers`, `permit`. */
+    access?: string;
+    /** Parking only: `park_ride` other than `no`. */
+    parkRide?: boolean;
+    /** Parking, bus stops and stations, when mapped: OSM `operator` (e.g. a hotel, `Österreichische Postbus AG`). */
+    operator?: string;
+    /** Bus stops and stations, when mapped: OSM `network:short`, else `network` (e.g. `VVT`). */
+    network?: string;
+    /** Bus stops and stations, when mapped: the lines stopping there (OSM `route_ref`). */
+    routeRefs?: string[];
+    /** Bus stops and stations, when mapped as `yes` or `no`. */
+    shelter?: boolean;
+    bench?: boolean;
+    lit?: boolean;
+    /** Bus stops and stations, when mapped: a live display, a printed timetable or none. */
+    departuresBoard?: 'realtime' | 'timetable' | 'none';
+    /** Bus stops and stations, when mapped: OSM `wheelchair`. */
+    wheelchair?: 'yes' | 'limited' | 'no';
 }
 
 /** Minor road, track or path class (OSM `highway`). */

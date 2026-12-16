@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { TransportLayer } from '@/application/layers/transport-layer';
+import type { ElevationGrid } from '@/domain/geo';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import type { LabelCategory } from '@/domain/label-category';
+import { buildLayerGeometry } from '@/domain/layer-build';
+import type { Pois } from '@/domain/poi';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import {
+    FakeBuildingRepository,
+    FakePoiRepository,
+    FakeRoadRepository,
+    FakeSkiFeatureRepository,
+    fakeRegionData,
+} from '~/fakes/fake-ports';
+
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const grid: ElevationGrid = {
+    bbox,
+    width: 3,
+    height: 3,
+    values: new Float32Array(9).fill(1500),
+    minElevation: 1500,
+    maxElevation: 1500,
+};
+const model = buildTerrainModel(grid, new HypsometricPalette());
+
+const poiResult: Pois = {
+    attribution: '© OpenStreetMap contributors',
+    pois: [
+        { id: 'node/1', category: 'gastronomy', kind: 'restaurant', position: { lon: 9.885, lat: 47.3 }, name: 'Uga Alp' },
+        { id: 'node/2', category: 'transport', kind: 'bus_stop', position: { lon: 9.886, lat: 47.3 }, name: 'Uga-Lift' },
+        { id: 'node/3', category: 'transport', kind: 'parking', position: { lon: 9.887, lat: 47.3 } },
+        { id: 'node/4', category: 'transport', kind: 'fuel', position: { lon: 9.888, lat: 47.3 } },
+    ],
+};
+
+describe('TransportLayer (FR-FEAT-008)', () => {
+    it('loads bus stops and parking lots of the region with their pins when shown, not restaurants or fuel stations', async () => {
+        const pois = new FakePoiRepository();
+        pois.result = poiResult;
+
+        const shown = (): ReadonlySet<LabelCategory> => new Set(['public-transport', 'parking']);
+        const loaded = await new TransportLayer(undefined, shown).load(fakeRegionData({ bbox }, { pois }));
+        const geometry = buildLayerGeometry(loaded.build, model);
+
+        expect(pois.requests).toEqual([bbox]);
+        expect(loaded.attribution).toBe('© OpenStreetMap contributors');
+        expect(geometry.targets.map((target) => target.info.title)).toEqual(['Uga-Lift', 'Parking']);
+        expect(geometry.labels.map((label) => label.icon)).toEqual(['bus', 'parking']);
+    });
+
+    it('shows and hovers the shown label categories only, and still loads when the buildings fail', async () => {
+        const buildings = new FakeBuildingRepository();
+        buildings.failWith = new Error('down');
+        const pois = new FakePoiRepository();
+        pois.result = poiResult;
+        const data = fakeRegionData({ bbox }, { pois, buildings });
+
+        const parking = await new TransportLayer(undefined, () => new Set(['parking'] as const)).load(data);
+        const none = await new TransportLayer(undefined, () => new Set(['peaks'] as const)).load(data);
+
+        expect(buildLayerGeometry(parking.build, model).labels.map((label) => label.icon)).toEqual(['parking']);
+        expect(buildLayerGeometry(none.build, model).labels).toEqual([]);
+        expect(buildLayerGeometry(parking.build, model).targets.map((target) => target.info.title)).toEqual(['Parking']);
+        expect(buildLayerGeometry(none.build, model).targets).toEqual([]);
+        // off by default
+        expect(buildLayerGeometry((await new TransportLayer().load(data)).build, model).labels).toEqual([]);
+    });
+
+    it('leaves out parking lots away from roads or lifts', async () => {
+        const pois = new FakePoiRepository();
+        pois.result = poiResult;
+        const roads = new FakeRoadRepository();
+        // the road runs past the bus stop, about 75 m from the parking lot
+        roads.result = {
+            attribution: 'osm',
+            roads: [
+                {
+                    id: 'way/1',
+                    roadClass: 'service',
+                    line: [
+                        { lon: 9.88, lat: 47.3007 },
+                        { lon: 9.89, lat: 47.3007 },
+                    ],
+                },
+            ],
+        };
+        const skiFeatures = new FakeSkiFeatureRepository();
+        skiFeatures.result = {
+            attribution: 'osd',
+            features: [
+                {
+                    kind: 'lift',
+                    lines: [
+                        [
+                            { lon: 9.886, lat: 47.3 },
+                            { lon: 9.886, lat: 47.31 },
+                        ],
+                    ],
+                },
+            ],
+        };
+
+        const loaded = await new TransportLayer(undefined, () => new Set(['public-transport', 'parking'] as const)).load(
+            fakeRegionData({ bbox, skiAreaId: 'a' }, { pois, roads, skiFeatures })
+        );
+
+        expect(buildLayerGeometry(loaded.build, model).targets.map((target) => target.info.title)).toEqual(['Uga-Lift']);
+    });
+});

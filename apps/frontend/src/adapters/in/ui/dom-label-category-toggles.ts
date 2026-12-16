@@ -7,6 +7,8 @@ export const LABEL_CATEGORY_NAMES: Record<LabelCategory, string> = {
     'places': 'Places',
     'restaurants': 'Restaurants',
     'lift-stations': 'Lift stations',
+    'public-transport': 'Public transport',
+    'parking': 'Parking',
 };
 
 /** One checkbox per label category in the layer panel. */

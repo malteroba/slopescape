@@ -224,6 +224,14 @@ follows.
   `cuisine` as `cuisines` (split at `;`, lower case, main one first). In the four ski areas of the OSM
   cache, 516 restaurants (huts, cafés, bars included): 210 of 211 mapped as a way are a building, 293 of 305
   points lie in one; 193 tell nothing more than `Restaurant`, 116 have `cuisine=regional`.
+  Parking keeps `parking` as `parkingType` (lower case), a whole-number `capacity`, `fee=yes|no` as `fee`,
+  `capacity:disabled`, `charge`, `opening_hours`, `access`, `park_ride` and `operator`. Bus stops and stations keep
+  `operator`, `network:short` / `network`, `route_ref`, `shelter`, `bench`, `lit`, `departures_board` /
+  `passenger_information_display` and `wheelchair` (of 585 bus stops: shelter 372, bench 354, lit 228, operator 150,
+  network 130, departures board 94, `route_ref` 1; lines are in route relations, not loaded yet).
+  In the same cache: 585 bus stops (mostly one node per direction, 354 names), 3 train stations (Bezau, Langen,
+  St. Anton), 616 parking lots, of them about 100 along the road (`parking=street_side`, …, left out by the
+  frontend); of the others, 44 have a capacity and 185 a fee tag.
 - `paths` (FR-FEAT-018): ways `highway=residential`, `unclassified`, `service`, `track`, `path`,
   `footway`, split at the bbox edges; tunnels and galleries (as for roads), `service=parking_aisle`
   and `driveway` are dropped.
