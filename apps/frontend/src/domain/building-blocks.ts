@@ -63,6 +63,8 @@ export interface BuildingOutline extends LiftStationOutline {
     /** OSM id of the building. */
     id: string;
     category: BuildingCategory;
+    /** OSM `name` of the building, e.g. a lift station's `Talstation Uga-Express`. */
+    name?: string;
     /** Height of the roof in the local frame. */
     top: number;
     /** Every corner of the block on the ground and on the roof: the pointer hits the building inside their hull. */
@@ -90,7 +92,16 @@ export function buildBuildingOutlines(
             { x: p.x, y: terrainHeightAt(model, p.x, p.z), z: p.z },
             { x: p.x, y: top + OUTLINE_MARGIN_M, z: p.z },
         ]);
-        return { id: building.id, category: building.category, center, footprint, edges: [roof, ...corners], top, corners: corners.flat() };
+        return {
+            id: building.id,
+            category: building.category,
+            ...(building.name !== undefined && { name: building.name }),
+            center,
+            footprint,
+            edges: [roof, ...corners],
+            top,
+            corners: corners.flat(),
+        };
     });
 }
 

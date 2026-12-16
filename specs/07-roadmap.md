@@ -194,6 +194,8 @@ maintainer.
     (now with `cuisines`), hovered in a circle of 15 m around the location and on their house; flag with name and
     category (mountain hut, cuisine, else kind, else `Restaurant`); details panel with category and elevation;
     icon pins (by kind, up to 3 km, switchable under Labels) so restaurants are found without hovering.
+  - Done (2026-12-16), lift station pins and flags take the station's OSM name where it says more than the lift's
+    name (e.g. `Talstation Uga-Express`), else `<lift> – Bottom station` / `– Top station`.
   - Done (2026-12-15), step 3 transport (FR-FEAT-008): bus stops, train stations and parking lots from the `pois`
     layer (now with parking type, capacity and fee), like the restaurants: hovered on a circle of 15 m and their
     building, flag with name and kind (parking: spaces), details with spaces, fee and elevation; icon pins (bus, train,
