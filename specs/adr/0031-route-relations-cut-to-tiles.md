@@ -19,9 +19,9 @@ bus stops of the `pois` layer needs.
 - Relation members keep their `type` and `ref` (id); node members get their position as one-point geometry, way
   members their line (as Overpass `out geom` gives them).
 - A route relation is cached per tile only as far as it runs through the tile (`clipRouteToBox`): node members inside
-  it, way members clipped to it (one member per piece). Both the Overpass path (`GetMapLayerUseCase`, before writing
+  it, way members clipped to it (one member per piece), every member with its `index` in the whole relation. Both the Overpass path (`GetMapLayerUseCase`, before writing
   the tile) and the extract import (before spooling) cut the same way, so their entries stay alike. `mergeElements`
-  joins the members of a route from several tiles again instead of keeping the first copy.
+  joins the members of a route from several tiles again instead of keeping the first copy, sorted back into the route's order by `index`.
 - The extract import reads routes in a second osmium pass: selectors of relations alone (`isRouteSelector`) are not
   given to `export` but to `tags-filter` (keeping the members) and `add-locations-to-ways --keep-member-nodes -f opl`,
   whose OPL output lists nodes, then ways with their node locations, then relations, so one streaming pass resolves
@@ -33,8 +33,7 @@ bus stops of the `pois` layer needs.
 - The `bus-routes` layer is new, so no old cache entries exist for it; entries of other layers are unchanged (their
   relations are multipolygons, not cut).
 - The import keeps the route ways of the extract in memory during the route pass (a few tens of MB for Austria).
-- A route whose ways are pieces in several tiles is a set of pieces, not one ordered line; that is enough to highlight
-  it, not to follow it stop by stop.
+- The stops of a route keep their order (stop lists in the panel); its ways are pieces, enough to highlight it.
 
 ## Alternatives Considered
 

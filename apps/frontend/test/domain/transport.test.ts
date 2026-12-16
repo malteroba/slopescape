@@ -480,6 +480,66 @@ describe('buildTransport with bus routes (FR-FEAT-020)', () => {
         const [start] = served!.busLines![0]!.lines[0]!;
         expect(start!.y).toBeCloseTo(terrainHeightAt(model, start!.x, start!.z) + 2);
         expect(plain!.busLines).toBeUndefined();
+        expect(served!.busLines![0]!.stops.map((stop) => stop.targetId)).toEqual(['transport-node/1']);
+    });
+
+    it('lists the stops of each direction of a line in the route order, each once in a row', () => {
+        const stopAt = (id: string, lon: number): BusRoute['stops'][number] => ({ id, position: { lon, lat: 47.3 } });
+        const pois = [
+            poi({ id: 'node/1', name: 'Uga', position: { lon: 9.88, lat: 47.3 } }),
+            poi({ id: 'node/2', name: 'Kirche', position: { lon: 9.885, lat: 47.3 } }),
+            poi({ id: 'node/3', name: 'Post', position: { lon: 9.89, lat: 47.3 } }),
+        ];
+        const line40 = [
+            // the platform and, 15 m away, the stop position of Kirche: one stop
+            busRoute({
+                id: 'relation/1',
+                ref: '40',
+                from: 'Bezau',
+                to: 'Damüls',
+                stops: [stopAt('node/3', 9.89), stopAt('node/2', 9.885), stopAt('node/9', 9.8852), stopAt('node/1', 9.88)],
+            }),
+            busRoute({
+                id: 'relation/2',
+                ref: '40',
+                to: 'Bezau',
+                stops: [stopAt('node/1', 9.88), stopAt('node/2', 9.885), stopAt('node/3', 9.89)],
+            }),
+        ];
+
+        const kirche = buildTransport(pois, [], model, style, allPins, line40).targets.find((t) => t.info.title === 'Kirche')!;
+
+        expect(kirche.info.busLines).toEqual([
+            {
+                id: 'line:40',
+                label: 'Line 40',
+                stopTargetId: 'transport-node/2',
+                directions: [
+                    {
+                        from: 'Bezau',
+                        to: 'Damüls',
+                        stops: [
+                            { targetId: 'transport-node/3', title: 'Post' },
+                            { targetId: 'transport-node/2', title: 'Kirche' },
+                            { targetId: 'transport-node/1', title: 'Uga' },
+                        ],
+                    },
+                    {
+                        to: 'Bezau',
+                        stops: [
+                            { targetId: 'transport-node/1', title: 'Uga' },
+                            { targetId: 'transport-node/2', title: 'Kirche' },
+                            { targetId: 'transport-node/3', title: 'Post' },
+                        ],
+                    },
+                ],
+            },
+        ]);
+        expect(kirche.busLines![0]!.stops.map((stop) => stop.targetId)).toEqual([
+            'transport-node/3',
+            'transport-node/2',
+            'transport-node/1',
+        ]);
     });
 
     it('gives parking lots no lines', () => {

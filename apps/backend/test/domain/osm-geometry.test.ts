@@ -191,12 +191,13 @@ describe('clipRouteToBox', () => {
         expect(clipRouteToBox(route, BOX)).toEqual({
             ...route,
             members: [
-                route.type === 'relation' && route.members[0],
-                route.type === 'relation' && route.members[2],
+                { type: 'node', ref: 1, role: 'platform', geometry: [[0.5, 0.5]], index: 0 },
+                { type: 'node', ref: 3, role: 'stop', geometry: [], index: 2 },
                 {
                     type: 'way',
                     ref: 4,
                     role: '',
+                    index: 3,
                     geometry: [
                         [0.5, 0.5],
                         [1, 0.5],
@@ -206,6 +207,7 @@ describe('clipRouteToBox', () => {
                     type: 'way',
                     ref: 4,
                     role: '',
+                    index: 3,
                     geometry: [
                         [1, 0.8],
                         [0.5, 0.8],

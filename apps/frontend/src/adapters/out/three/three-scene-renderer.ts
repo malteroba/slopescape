@@ -77,6 +77,23 @@ const HIGHLIGHT_HALO_PX = 9;
 const HIGHLIGHT_CORE_PX = 4;
 /** Drawn after all layers. */
 const HIGHLIGHT_RENDER_ORDER = 10_000;
+/** Label layer of the stop pins of the shown bus line (FR-FEAT-020). */
+const BUS_LINE_PINS = 'bus-line';
+
+/** The pin of a stop of the shown bus line, in the colour of the selected stop; it belongs to the stop's target. */
+function busStopPin(stop: { targetId: string; position: Vec3 }, selected: FeatureTarget): Label {
+    return {
+        id: `${BUS_LINE_PINS}:${stop.targetId}`,
+        targetId: stop.targetId,
+        kind: 'pin',
+        icon: selected.info.icon,
+        ...(selected.info.colors[0] !== undefined && { color: selected.info.colors[0] }),
+        position: stop.position,
+        title: '',
+        priority: 0,
+    };
+}
+
 /** A highlight with a `growFrom` point grows from it to its full size in this time (as fast as a flag is hoisted). */
 const HIGHLIGHT_GROW_MS = 250;
 /** Depth bias of the highlight towards the camera (stronger than the run surfaces' -1). */
@@ -443,6 +460,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
                       false
                   )
                 : undefined;
+        // the pins of its stops, also where the transport pins are off; the other pins step back
+        this.labelView.show(BUS_LINE_PINS, target && line ? line.stops.map((stop) => busStopPin(stop, target)) : [], { instant: true });
+        this.labelView.focusPins(target && line ? BUS_LINE_PINS : undefined);
         this.render();
     }
 
@@ -505,7 +525,11 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
     private setSelection(pick: Pick | undefined, instant = false): void {
         if (this.selection) this.removeHighlight(this.selection.highlight);
-        if (this.busLine) this.removeHighlight(this.busLine);
+        if (this.busLine) {
+            this.removeHighlight(this.busLine);
+            this.labelView.show(BUS_LINE_PINS, [], { instant: true });
+            this.labelView.focusPins(undefined);
+        }
         this.busLine = undefined;
         this.selection = pick && { pick, highlight: this.addHighlight(pick.target, 1, !instant) };
         this.labelView.show('feature-selection', pick ? [this.featureLabel(pick)] : [], { instant });

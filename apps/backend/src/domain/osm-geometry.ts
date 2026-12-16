@@ -136,12 +136,13 @@ function clipSegment(a: LonLat, b: LonLat, bbox: BoundingBox): [number, number] 
 /**
  * A route relation (`isRoute`) cut to the box, as cached per tile: node members inside it, the pieces of way members
  * inside it (one member per piece, `clipLine`); members without geometry are kept. Undefined if nothing of the route is
- * left. Long routes (a bus line through a whole valley) would otherwise be stored with all their ways in every tile they
+ * left; every member keeps its place in the whole route (`index`). Long routes (a bus line through a whole valley) would otherwise be stored with all their ways in every tile they
  * pass; `mergeElements` joins the pieces of adjacent tiles again. Other elements are returned as they are.
  */
 export function clipRouteToBox(element: OsmElement, bbox: BoundingBox): OsmElement | undefined {
     if (element.type !== 'relation' || !isRoute(element)) return element;
-    const members = element.members.flatMap((member): OsmRelationMember[] => {
+    const members = element.members.flatMap((original, i): OsmRelationMember[] => {
+        const member = { ...original, index: original.index ?? i };
         if (member.geometry.length === 0) return [member];
         if (member.geometry.length === 1) {
             const [lon, lat] = member.geometry[0]!;

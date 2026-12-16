@@ -1,6 +1,6 @@
 import type { Building, BuildingCategory } from './building';
 import type { BusRoute } from './bus-route';
-import type { FactIcon, FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
+import type { BusLineDirection, BusLineInfo, FactIcon, FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
 import { clipToBounds, densify, project, sampleSpacing } from './feature-layers';
 import type { GeoPoint, Vec3 } from './geo';
 import type { PinIcon } from './labels';
@@ -317,13 +317,17 @@ export function buildTransport(
     routes: readonly BusRoute[] = []
 ): PoiTargets {
     const projection = new LocalProjection(model.origin);
-    const served = new Map<string, BusRoute[]>();
-    const markers = groupBusStops(pois.filter(isTransport), model.origin).map(({ poi, platforms }): PoiMarker => {
+    const groups = groupBusStops(pois.filter(isTransport), model.origin);
+    const stops = routes.length > 0 ? stopsOfRoutes(groups, routes, model, projection) : new Map<string, RouteStop[]>();
+    const served = new Map<string, StopLine[]>();
+    const markers = groups.map(({ poi, platforms }): PoiMarker => {
         const publicTransport = isPublicTransport(poi);
         const color = publicTransport ? style.transport.publicTransportColor : style.transport.parkingColor;
-        const id = `transport-${poi.id}`;
+        const id = stopTargetId(poi);
         const stopRoutes = publicTransport ? routesServing(platforms, routes, projection) : [];
-        if (stopRoutes.length > 0) served.set(id, stopRoutes);
+        const lines = stopLines(stopRoutes);
+        if (lines.length > 0) served.set(id, lines);
+        const busLines = lines.map((line) => busLineInfo(line, id, routes, stops));
         return {
             id,
             buildingId: poi.id,
@@ -334,12 +338,23 @@ export function buildTransport(
             // a parking lot in a building that is not its own belongs to that building (hotel, apartments, house), unless
             // it is a lift station's garage
             ...(poi.kind === 'parking' && { inBuilding: (category: BuildingCategory) => category === 'lift-station' }),
-            describe: (elevationM) => transportInfo(poi, elevationM, color, stopRoutes),
+            describe: (elevationM) => ({
+                ...transportInfo(poi, elevationM, color, stopRoutes, lines),
+                ...(busLines.length > 0 && { busLines }),
+            }),
         };
     });
     const result = buildPoiTargets(markers, buildings, model, style.buildings, style.cableHeight, { pins: true });
     if (served.size === 0) return result;
     const byId = new Map(routes.map((route) => [route.id, route]));
+    const targetsById = new Map(result.targets.map((target) => [target.id, target]));
+    // the pin of a stop: on its roof (`flagAnchor`), else on the ground
+    const pinAt = (targetId: string, position: GeoPoint): Vec3 => {
+        const anchor = targetsById.get(targetId)?.flagAnchor;
+        if (anchor) return anchor;
+        const { x, z } = projection.toLocal(position, 0);
+        return { x, y: terrainHeightAt(model, x, z), z };
+    };
     const draped = new Map<string, Vec3[][]>();
     const routeLines = (id: string): Vec3[][] => {
         let lines = draped.get(id);
@@ -350,14 +365,91 @@ export function buildTransport(
         return lines;
     };
     const targets = result.targets.map((target): FeatureTarget => {
-        const stopRoutes = served.get(target.id);
-        if (!stopRoutes) return target;
-        const busLines = stopLines(stopRoutes)
-            .map((line) => ({ id: line.id, lines: line.routeIds.flatMap(routeLines) }))
-            .filter((line) => line.lines.length > 0);
-        return busLines.length > 0 ? { ...target, busLines } : target;
+        const lines = served.get(target.id);
+        if (!lines) return target;
+        const busLines = lines.map((line) => {
+            const lineStops = new Map(line.routeIds.flatMap((id) => stops.get(id) ?? []).map((stop) => [stop.targetId, stop]));
+            return {
+                id: line.id,
+                lines: line.routeIds.flatMap(routeLines),
+                stops: [...lineStops.values()].map((stop) => ({ targetId: stop.targetId, position: pinAt(stop.targetId, stop.position) })),
+            };
+        });
+        return { ...target, busLines };
     });
     return { ...result, targets };
+}
+
+const stopTargetId = (poi: Poi): string => `transport-${poi.id}`;
+
+/** A stop of a route as shown: the merged stop it belongs to. */
+interface RouteStop {
+    targetId: string;
+    title: string;
+    position: GeoPoint;
+}
+
+/**
+ * The shown stops of every route in its order, each once in a row (a route lists the stop position and the platform of
+ * one stop): a route stop belongs to the bus stop listing it as a platform, else to one within `ROUTE_STOP_DISTANCE_M`
+ * (the nearest). Stops outside the model and route stops without a bus stop are left out.
+ */
+function stopsOfRoutes(
+    groups: readonly StopGroup[],
+    routes: readonly BusRoute[],
+    model: TerrainModel,
+    projection: LocalProjection
+): Map<string, RouteStop[]> {
+    const { min, max } = model.bounds;
+    const candidates = groups.flatMap(({ poi, platforms }) => {
+        if (!isPublicTransport(poi)) return [];
+        const center = projection.toLocal(poi.position, 0);
+        if (center.x < min.x || center.x > max.x || center.z < min.z || center.z > max.z) return [];
+        const stop: RouteStop = { targetId: stopTargetId(poi), title: poi.name ?? transportCategory(poi), position: poi.position };
+        return [{ stop, ids: new Set(platforms.map((p) => p.id)), points: platforms.map((p) => projection.toLocal(p.position, 0)) }];
+    });
+    const byPlatform = new Map(candidates.flatMap((c) => [...c.ids].map((id) => [id, c.stop] as const)));
+    const result = new Map<string, RouteStop[]>();
+    for (const route of routes) {
+        const ordered: RouteStop[] = [];
+        for (const routeStop of route.stops) {
+            let stop = byPlatform.get(routeStop.id);
+            if (!stop) {
+                const p = projection.toLocal(routeStop.position, 0);
+                let best = ROUTE_STOP_DISTANCE_M;
+                for (const candidate of candidates) {
+                    for (const q of candidate.points) {
+                        const distance = Math.hypot(p.x - q.x, p.z - q.z);
+                        if (distance <= best) {
+                            best = distance;
+                            stop = candidate.stop;
+                        }
+                    }
+                }
+            }
+            if (stop && ordered.at(-1)?.targetId !== stop.targetId) ordered.push(stop);
+        }
+        result.set(route.id, ordered);
+    }
+    return result;
+}
+
+/** The panel content of a line: every direction (route) with its stops in the region. */
+function busLineInfo(
+    line: StopLine,
+    stopTargetId: string,
+    routes: readonly BusRoute[],
+    stops: ReadonlyMap<string, RouteStop[]>
+): BusLineInfo {
+    const directions = line.routeIds.map((id): BusLineDirection => {
+        const route = routes.find((candidate) => candidate.id === id)!;
+        return {
+            ...(route.from !== undefined && { from: route.from }),
+            ...(route.to !== undefined && { to: route.to }),
+            stops: (stops.get(id) ?? []).map(({ targetId, title }) => ({ targetId, title })),
+        };
+    });
+    return { id: line.id, label: line.label, stopTargetId, directions };
 }
 
 /** The ways of a route inside the model, on the terrain. */
@@ -377,10 +469,15 @@ const DEPARTURE_BOARDS: Readonly<Record<NonNullable<Poi['departuresBoard']>, str
 };
 const WHEELCHAIR: Readonly<Record<NonNullable<Poi['wheelchair']>, string>> = { yes: 'Yes', limited: 'Limited', no: 'No' };
 
-function transportInfo(poi: Poi, elevationM: number, color: HexColor, routes: readonly BusRoute[]): FeatureInfo {
+function transportInfo(
+    poi: Poi,
+    elevationM: number,
+    color: HexColor,
+    routes: readonly BusRoute[],
+    routeLines: readonly StopLine[]
+): FeatureInfo {
     const category = transportCategory(poi);
     const spaces = poi.capacity !== undefined ? `${poi.capacity} ${poi.capacity === 1 ? 'space' : 'spaces'}` : undefined;
-    const routeLines = stopLines(routes);
     const routeRefs = new Set(routeLines.flatMap((line) => (line.ref !== undefined ? [line.ref] : [])));
     // lines mapped at the stop without a route relation
     const otherRefs = (poi.routeRefs ?? []).filter((ref) => !routeRefs.has(ref));

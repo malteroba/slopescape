@@ -64,6 +64,8 @@ export interface FeatureInfo {
     /** Colours of the feature, each once; for a run by height (the colour of its highest piece first). */
     colors: HexColor[];
     facts: FeatureFact[];
+    /** A bus stop's lines, each linked from its fact (`FeatureFact.busLineId`, FR-FEAT-020). */
+    busLines?: BusLineInfo[];
 }
 
 /**
@@ -105,10 +107,29 @@ export interface FeatureTarget {
     flagAnchor?: Vec3;
 }
 
-/** The ways of one bus line (both directions) in the region. */
+/** The ways of one bus line (both directions) in the region, and where the pins of its stops stand. */
 export interface BusLineWays {
     id: string;
     lines: Vec3[][];
+    /** The stops of the line in the region, each once: their target and the foot of their pin (roof or ground). */
+    stops: { targetId: string; position: Vec3 }[];
+}
+
+/** A bus line at a stop, for its panel (FR-FEAT-020): its directions with their stops in the region in order. */
+export interface BusLineInfo {
+    id: string;
+    /** `Line 40`, else the route's name. */
+    label: string;
+    /** The stop whose panel links the line. */
+    stopTargetId: string;
+    directions: BusLineDirection[];
+}
+
+export interface BusLineDirection {
+    from?: string;
+    to?: string;
+    /** Stops in the region in the order of the route: their target (to mark the shown stop) and title. */
+    stops: { targetId: string; title: string }[];
 }
 
 /** A pin of a target; hovered there, the flag stands on it and shows `title` (e.g. a lift's station) if given. */

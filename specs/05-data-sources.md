@@ -238,7 +238,7 @@ follows.
 - `bus-routes` (FR-FEAT-020): relations `route=bus` (one per direction; `disused=yes` dropped) with `ref`, `name`,
   `from`, `to` (else the name after `=>`), `operator`, `network:short` / `network`, `colour`; stops are member nodes
   with a role `stop…` or `platform…` (PTv2) inside the bbox, lines the member ways with an empty role (or `forward`,
-  `backward` of older routes) clipped to it. Routes are cached per tile only as far as they run through it
+  `backward` of older routes) clipped to it; stops in the route's order. Routes are cached per tile only as far as they run through it
   ([ADR-0031](adr/0031-route-relations-cut-to-tiles.md)). Bus stops of the `pois` layer rarely carry `route_ref`
   (1 of 585 in the OSM cache), so the lines come from these relations.
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { type OsmElement, matchesAnySelector, matchesSelector, mergeElements, overlapsBox } from '@/domain/osm-element';
+import {
+    type OsmElement,
+    type OsmRelationMember,
+    matchesAnySelector,
+    matchesSelector,
+    mergeElements,
+    overlapsBox,
+} from '@/domain/osm-element';
 
 const node = (tags: Record<string, string>): OsmElement => ({ type: 'node', id: 1, tags, position: [9.8, 47.2] });
 
@@ -83,6 +90,24 @@ describe('mergeElements', () => {
         ]);
 
         expect(merged).toEqual([{ type: 'relation', id: 7, tags, members: [platform, west, east] }]);
+    });
+
+    it('puts the joined members of a route back in its order', () => {
+        const tags = { type: 'route', route: 'bus' };
+        const stop = (ref: number, index: number): OsmRelationMember => ({
+            type: 'node' as const,
+            ref,
+            role: 'platform',
+            geometry: [[ref, 0] as const],
+            index,
+        });
+
+        const merged = mergeElements([
+            [{ type: 'relation', id: 7, tags, members: [stop(3, 2), stop(4, 3)] }],
+            [{ type: 'relation', id: 7, tags, members: [stop(1, 0), stop(2, 1)] }],
+        ]);
+
+        expect(merged[0]?.type === 'relation' && merged[0].members.map((m) => m.ref)).toEqual([1, 2, 3, 4]);
     });
 
     it('keeps the first occurrence of each type and id', () => {

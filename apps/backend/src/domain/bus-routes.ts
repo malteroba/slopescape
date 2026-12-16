@@ -29,6 +29,7 @@ export interface BusRoute {
     network?: string;
     /** OSM `colour` as `#rrggbb`, when mapped as such. */
     colour?: string;
+    /** In the order of the route (of one direction). */
     stops: BusRouteStop[];
     /** The ways of the route in the box, a way leaving and re-entering it in pieces. */
     lines: LonLat[][];

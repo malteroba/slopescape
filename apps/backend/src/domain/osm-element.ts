@@ -26,6 +26,8 @@ export interface OsmRelationMember {
     type?: OsmElementType;
     ref?: number;
     role: string;
+    /** Place of the member in the whole relation, set when a route is cut to a tile (`clipRouteToBox`) to restore its order. */
+    index?: number;
     /** Line of a way member, the position of a node member; empty for relations (and nodes cached before). */
     geometry: readonly LonLat[];
 }
@@ -88,7 +90,7 @@ export function overlapsBox(element: OsmElement, box: GeoExtent): boolean {
 
 /**
  * Elements of several queries (e.g. adjacent tiles) without duplicates; the first occurrence wins. Routes are clipped
- * to each tile (`clipRouteToBox`), so their members are joined instead, every member once.
+ * to each tile (`clipRouteToBox`), so their members are joined instead, every member once, in the route's order.
  */
 export function mergeElements(batches: readonly (readonly OsmElement[])[]): OsmElement[] {
     const byId = new Map<string, OsmElement>();
@@ -103,7 +105,9 @@ export function mergeElements(batches: readonly (readonly OsmElement[])[]): OsmE
     }
     return [...byId.values()].map((element) => {
         const members = routeMembers.get(osmElementId(element));
-        return element.type === 'relation' && members ? { ...element, members: [...members.values()] } : element;
+        // in the order of the whole route again (pieces of one way keep theirs)
+        const ordered = members && [...members.values()].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+        return element.type === 'relation' && ordered ? { ...element, members: ordered } : element;
     });
 }
 

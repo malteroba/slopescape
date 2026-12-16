@@ -74,7 +74,7 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect(element.children).toHaveLength(0);
     });
 
-    it('makes bus lines buttons that choose one line, mute the others and choose none again (FR-FEAT-020)', () => {
+    it('opens the panel of a bus line instead of the stop, with its stops, and goes back (FR-FEAT-020)', () => {
         const element = document.createElement('section');
         document.body.replaceChildren(element);
         const chosen: (string | undefined)[] = [];
@@ -83,24 +83,48 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
             () => undefined,
             (id) => chosen.push(id)
         );
+        const stop = (targetId: string, title: string): { targetId: string; title: string } => ({ targetId, title });
         view.show({
             ...run,
+            kind: 'transport',
+            icon: 'bus',
+            title: 'Damüls Kirche',
+            category: 'Bus stop',
             facts: [
-                { icon: 'lines', label: 'Line 40', value: 'Bezau', busLineId: 'line:40' },
-                { icon: 'lines', label: 'Line 41', value: 'Faschina', busLineId: 'line:41' },
-                { icon: 'elevation', label: 'Elevation', value: '1500 m' },
+                { icon: 'lines', label: 'Line 40', value: 'Bezau / Faschina', busLineId: 'line:40' },
+                { icon: 'lines', label: 'Other lines', value: '42' },
+            ],
+            busLines: [
+                {
+                    id: 'line:40',
+                    label: 'Line 40',
+                    stopTargetId: 't2',
+                    directions: [
+                        { from: 'Bezau', to: 'Faschina', stops: [stop('t1', 'Uga'), stop('t2', 'Damüls Kirche'), stop('t3', 'Faschina')] },
+                        { from: 'Faschina', to: 'Bezau', stops: [stop('t3', 'Faschina'), stop('t2', 'Damüls Kirche')] },
+                    ],
+                },
             ],
         });
-        const links = [...element.querySelectorAll<HTMLButtonElement>('button.fact-link')];
 
-        expect(links.map((link) => link.textContent)).toEqual(['Line 40', 'Line 41']);
-        links[1]!.click();
-        expect(links.map((link) => link.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
-        expect([...element.querySelectorAll('.muted')].map((e) => e.textContent)).toEqual(['Line 40', 'Bezau']);
-        // the value chooses its line too
-        (element.querySelectorAll('dd')[0] as HTMLElement).click();
+        const links = [...element.querySelectorAll<HTMLButtonElement>('button.fact-link')];
+        expect(links.map((link) => link.textContent)).toEqual(['Line 40']);
         links[0]!.click();
-        expect(chosen).toEqual(['line:41', 'line:40', undefined]);
-        expect(element.querySelectorAll('.muted')).toHaveLength(0);
+
+        expect(element.querySelector('h2')!.textContent).toBe('Line 40');
+        expect(element.querySelector('.card-subtitle')!.textContent).toBe('Bus line · Damüls Kirche');
+        const items = (): string[] => [...element.querySelectorAll('.line-stops li')].map((li) => `${li.className}:${li.textContent}`);
+        expect(items()).toEqual(['beyond:Bezau …', ':Uga', 'current:Damüls Kirche', ':Faschina']);
+        const directions = [...element.querySelectorAll<HTMLButtonElement>('.line-directions button')];
+        expect(directions.map((d) => [d.textContent, d.getAttribute('aria-pressed')])).toEqual([
+            ['→ Faschina', 'true'],
+            ['→ Bezau', 'false'],
+        ]);
+        directions[1]!.click();
+        expect(items()).toEqual([':Faschina', 'current:Damüls Kirche', 'beyond:… Bezau']);
+
+        element.querySelector<HTMLButtonElement>('.card-back')!.click();
+        expect(element.querySelector('h2')!.textContent).toBe('Damüls Kirche');
+        expect(chosen).toEqual(['line:40', 'line:40', undefined]);
     });
 });

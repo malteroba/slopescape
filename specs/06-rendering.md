@@ -562,10 +562,17 @@ alone): a route serves a stop that lists one of its platforms or stops within 30
 list only the stop position on the road). One fact per line number, `Line 40` – `Bezau / Faschina` (the `to` of its
 directions, each once; routes without a number by their name), ordered by number (`2` before `10`); lines in
 `route_ref` without a route follow as `Other lines`. Without a network of its own the stop takes the one all its
-routes share. The label of a line with a route is a link (button; its value is clickable too): choosing it highlights
-that line's ways (both directions) like a selection, in the stop's colour, alone (`HighlightBusLineUseCase` →
-`SceneRenderer.highlightBusLine`); the other lines of the panel are muted (40 % opacity) and the chosen one is shown in
-bold. Choosing it again, another selection or closing the panel removes the line.
+routes share. The label of a line with a route is a link: choosing it shows the line's panel instead of the stop's
+(back arrow returns to the stop): title `Line 40`, subtitle `Bus line · <stop>`, one button per direction (`→ Bezau`;
+just the text with one direction) and the stops of the chosen direction in the region in route order as a list with a
+dot per stop, the stop of the panel in bold with a filled dot, and the route's `from` / `to` in italics before and after
+when they lie beyond the region (`Bezau …`, `… Damüls`). A route stop belongs to the bus stop listing it as a platform,
+else to the nearest within 30 m; consecutive duplicates (stop position and platform) are one. The map shows that line's
+ways (both directions) like a selection, in the stop's colour, alone (`HighlightBusLineUseCase` →
+`SceneRenderer.highlightBusLine`), and pins on its stops (label layer `bus-line`, also when the transport pins are off):
+larger with a thicker ring, up to `labels.maxDistance` and in front; all other pins are muted (35 % opacity, grey) and
+a stop's own transport pin is hidden under its line pin (`HtmlLabelView.focusPins`). Back, another selection or closing
+the panel removes line and pins.
 
 Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are
