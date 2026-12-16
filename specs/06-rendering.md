@@ -432,7 +432,8 @@ fades while a flag passes `maxDistance` or leaves the view. `prefers-reduced-mot
 
 Peaks, places, restaurant pins, lift station pins, public transport pins and parking pins (see Feature Info) are switched
 separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds the labels, restaurants, transport and lift-targets layers) and kept as `?labels=<category,…>`
-(`UrlLabelCategoryStore`, left out for the default all, `?labels=` for none).
+(`UrlLabelCategoryStore`, left out for the default: all but public transport and parking, which are off until chosen;
+`?labels=` for none).
 
 ## Feature Info (M6)
 

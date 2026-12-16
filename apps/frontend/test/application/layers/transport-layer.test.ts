@@ -35,11 +35,12 @@ const poiResult: Pois = {
 };
 
 describe('TransportLayer (FR-FEAT-008)', () => {
-    it('loads bus stops and parking lots of the region with their pins, not restaurants or fuel stations', async () => {
+    it('loads bus stops and parking lots of the region with their pins when shown, not restaurants or fuel stations', async () => {
         const pois = new FakePoiRepository();
         pois.result = poiResult;
 
-        const loaded = await new TransportLayer().load(fakeRegionData({ bbox }, { pois }));
+        const shown = () => new Set(['public-transport', 'parking'] as const);
+        const loaded = await new TransportLayer(undefined, shown).load(fakeRegionData({ bbox }, { pois }));
         const geometry = buildLayerGeometry(loaded.build, model);
 
         expect(pois.requests).toEqual([bbox]);
@@ -61,6 +62,8 @@ describe('TransportLayer (FR-FEAT-008)', () => {
         expect(buildLayerGeometry(parking.build, model).labels.map((label) => label.icon)).toEqual(['parking']);
         expect(buildLayerGeometry(none.build, model).labels).toEqual([]);
         expect(buildLayerGeometry(none.build, model).targets).toHaveLength(2);
+        // off by default
+        expect(buildLayerGeometry((await new TransportLayer().load(data)).build, model).labels).toEqual([]);
     });
 
     it('leaves out parking lots away from roads or lifts', async () => {

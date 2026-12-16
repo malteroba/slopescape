@@ -38,7 +38,7 @@ describe('SetLabelCategoriesUseCase', () => {
         await new SetLabelCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, [
             'labels',
             'restaurants',
-        ]).execute(['places', 'restaurants', 'lift-stations', 'parking', 'public-transport', 'peaks']);
+        ]).execute(['places', 'restaurants', 'lift-stations', 'peaks']);
 
         expect(store.saved).toEqual([]);
         expect(reloaded).toEqual([]);
