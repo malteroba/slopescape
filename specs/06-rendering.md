@@ -66,7 +66,8 @@ Runs are shown or hidden by category (FR-FEAT-013, domain `run-category.ts`): ev
 `piste:type` of a run maps to one category (`downhill`, `connection`, `playground` → pistes, but
 `downhill` with `piste:difficulty` `freeride` or `extreme` → freeride, off by default;
 `snow_park`, `nordic`, `skitour`, `sled`, `hike` → their own; anything else → other), and a run is
-shown if any of its categories is. `RunLayer` filters the runs before building; lifts are a layer
+shown if any of its categories is. `RunLayer` passes all runs and the shown categories; the build picks the
+shown runs after estimating missing difficulties (see "Estimated difficulty"); lifts are a layer
 of their own and always shown. Switching (checkboxes in the layer panel → `SetRunCategoriesUseCase`) rebuilds only the
 runs layer from the region's data (`RegionLoader.reloadLayer`, nothing is fetched again); a
 build started before a later switch is not shown. Hidden runs neither replace bands (a line run in a
@@ -300,6 +301,35 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   10 % longer than `cableSpacing`. Surface lifts stay single lines draped at `surfaceOffset`.
 
 ## Pistes (M4)
+
+### Estimated difficulty (Q11)
+
+Downhill runs without `piste:difficulty` get an estimated one before they are drawn
+([ADR-0032](adr/0032-estimated-run-difficulty.md), domain `withEstimatedDifficulties` in
+`difficulty-estimate.ts`), in this order; the first that gives one wins:
+
+1. **Area ↔ centre line** (`area`): an area takes the difficulty of the mapped line runs inside it, the difficulty
+   with the longest length inside wins (at least 30 m). A line with at least half its length inside a mapped area
+   takes the area's difficulty.
+2. **Same run** (`run`): a piece takes the difficulty of the mapped pieces of its run (`groupRuns`: same number or
+   name), the longest wins.
+3. **Adjoining runs** (`neighbours`): a line both of whose ends join mapped line runs (within 25 m) takes their
+   difficulty if they all have the same one (e.g. a short link between two blue runs).
+4. **Gradient** (`gradient`): the steepest gradient held over at least 50 m (lines: along the line, over 30 m
+   windows; limits 25 % / 40 %, as ÖNORM S 4611 and DIN 32912) or 2 500 m² (areas: terrain fall line on a 10 m
+   lattice; limits 35 % / 47 %, since the fall line is steeper than the way across it) gives `easy`,
+   `intermediate` or `advanced`; measured on the true heights of the shown terrain. Never `freeride`.
+
+Tunnels get no gradient estimate; other uses than `downhill` are not estimated. Measured by leaving out known
+difficulties in eight Alpine ski areas (Damüls-Mellau, Obertauern, Lech/Zürs, Ischgl, Laax, Val Thorens, Sölden,
+Zermatt; 2026-12-16): areas from centre lines 95 % right, same run 89 %, adjoining runs 67 %, gradient about 50 %
+(a third class would be 33 %; blue and black are rarely swapped).
+
+An estimated difficulty is coloured like a mapped one; the details panel marks it: "Intermediate (estimated)" and
+a fact "Difficulty – Estimated from the gradient" (icon `estimate`). The ski-area card's run lengths (FR-SEARCH-013)
+keep counting mapped difficulties only. The estimate runs in the layer build (worker), on all runs of the ski area,
+before the shown categories are picked, so hiding runs does not change it.
+
 
 Runs are vector geometry, sharp at any zoom and visible in every texture mode
 ([ADR-0010](adr/0010-vector-pistes.md)). Domain `buildPistes(features, model)` returns two

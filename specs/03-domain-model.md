@@ -144,6 +144,9 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
   (see 06-rendering, Pistes).
 - `run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
+- `difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
+  without one, marked in the frontend `SkiRun.difficultyEstimate` (`area` | `run` | `neighbours` | `gradient`; Q11,
+  ADR-0032, see 06-rendering).
 
 #### Ski-area figures (FR-SEARCH-013)
 - `ski-area-figures.ts`: `skiAreaFigures` – rows for the ski-area card (run lengths from the easiest to the hardest,

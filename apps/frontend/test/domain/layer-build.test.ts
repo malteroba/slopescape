@@ -4,6 +4,7 @@ import type { GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
+import type { SkiRun } from '@/domain/ski-feature';
 import { buildTerrainModel } from '@/domain/terrain-model';
 import { rampGrid } from '~/fakes/fake-ports';
 
@@ -99,6 +100,22 @@ describe('buildLayerGeometry', () => {
         expect(tBar!.pickAreas).toBeUndefined();
         expect(runs.targets.map((target) => target.info.kind)).toEqual(['run']);
         expect(buildings.liftStations).toHaveLength(1);
+    });
+
+    it('estimates missing difficulties from all runs, then draws the shown categories only (FR-FEAT-013, Q11)', () => {
+        const piece = (extra: Partial<SkiRun>): SkiRun => ({ kind: 'run', uses: ['downhill'], isArea: false, lines: [line], ...extra });
+        const features = [
+            piece({ ref: '3', difficulty: 'freeride' }),
+            piece({ ref: '3', lines: [[line[1]!, { lon: 9.91, lat: 47.31 }]] }),
+            piece({ uses: ['nordic'], ref: '9' }),
+        ];
+
+        const { targets } = buildLayerGeometry({ kind: 'runs', features, shownRuns: ['pistes'], style }, model);
+
+        // the piece takes "freeride" from its hidden other piece, so it is no piste either; the nordic run is hidden
+        expect(targets).toEqual([]);
+        const all = buildLayerGeometry({ kind: 'runs', features, style }, model);
+        expect(all.targets).toHaveLength(2);
     });
 
     it('survives structured cloning, like a message to a worker', () => {

@@ -5,6 +5,7 @@ import {
     faBus,
     faCar,
     faChair,
+    faCircleInfo,
     faClock,
     faCoins,
     faCouch,
@@ -64,4 +65,5 @@ export const FACT_ICONS: Readonly<Record<FactIcon, IconDefinition>> = {
     'terrace': faSun,
     'vegetarian': faLeaf,
     'vegan': faSeedling,
+    'estimate': faCircleInfo,
 };

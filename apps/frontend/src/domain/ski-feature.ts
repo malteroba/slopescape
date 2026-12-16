@@ -2,6 +2,12 @@ import type { GeoPoint } from './geo';
 
 export type SkiLine = readonly GeoPoint[];
 
+/**
+ * How a missing difficulty was estimated: from an overlapping area or centre line, other pieces
+ * of the run, the runs it links, or the gradient.
+ */
+export type DifficultyEstimate = 'area' | 'run' | 'neighbours' | 'gradient';
+
 export interface SkiLift {
     kind: 'lift';
     name?: string;
@@ -26,8 +32,10 @@ export interface SkiRun {
     ref?: string;
     /** OSM `piste:type` values, e.g. `downhill`, `nordic`. */
     uses: string[];
-    /** OSM `piste:difficulty`, e.g. `easy`, `intermediate`. */
+    /** OSM `piste:difficulty`, e.g. `easy`, `intermediate`; estimated where `difficultyEstimate` is set. */
     difficulty?: string;
+    /** Set when OSM has no difficulty and `difficulty` was estimated, by what (see `withEstimatedDifficulties`). */
+    difficultyEstimate?: DifficultyEstimate;
     /** The run passes through a tunnel, below the surface; only set when true. */
     tunnel?: true;
     /** OSM `piste:grooming`, e.g. `classic`, `mogul`, `backcountry`. */

@@ -14,7 +14,7 @@ const downhill: SkiFeature = { kind: 'run', uses: ['downhill'], difficulty: 'eas
 const nordic: SkiFeature = { kind: 'run', uses: ['nordic'], isArea: false, lines: [line] };
 
 describe('RunLayer', () => {
-    it('builds the runs of the shown categories only, without lifts (FR-FEAT-013)', async () => {
+    it('passes every run with the shown categories, without lifts (FR-FEAT-013)', async () => {
         const repository = new FakeSkiFeatureRepository();
         repository.result = { attribution: 'ski data', features: [lift, downhill, nordic] };
         const data = fakeRegionData({ bbox, skiAreaId: 'osm-relation-1' }, { skiFeatures: repository });
@@ -23,8 +23,8 @@ describe('RunLayer', () => {
         const nordicOnly = await new RunLayer(DEFAULT_RENDERING_STYLE, () => new Set(['nordic'])).load(data)!;
 
         expect(defaults.attribution).toBe('ski data');
-        expect(defaults.build).toMatchObject({ kind: 'runs', features: [downhill] });
-        expect(nordicOnly.build).toMatchObject({ kind: 'runs', features: [nordic] });
+        expect(defaults.build).toMatchObject({ kind: 'runs', features: [downhill, nordic], shownRuns: ['pistes', 'snow_park'] });
+        expect(nordicOnly.build).toMatchObject({ kind: 'runs', features: [downhill, nordic], shownRuns: ['nordic'] });
     });
 
     it('has nothing to show for regions without a ski area', () => {
