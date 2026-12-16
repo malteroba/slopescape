@@ -1,4 +1,4 @@
-import { faMountain, faRulerHorizontal, faUpDown, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faMountain, faRoute, faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { RunColors } from '@/domain/rendering-style';
 import { type SkiArea, type SkiAreaStatistics, skiAreaLocation } from '@/domain/ski-area';
@@ -97,17 +97,19 @@ export class DomSkiAreaView implements SkiAreaView {
             return fragment;
         };
         for (const run of figures.runLengths) {
+            // the route icon with a small dot in the colour of the difficulty
+            const icon = doc.createElement('span');
+            icon.className = 'run-length-icon';
             const dot = doc.createElement('span');
             dot.className = 'run-length-dot';
             dot.style.background = `#${run.color.toString(16).padStart(6, '0')}`;
-            add(labelled(dot, run.label), formatKm(run.lengthKm));
+            icon.append(createIcon(doc, faRoute), dot);
+            add(labelled(icon, run.label), formatKm(run.lengthKm));
         }
-        if (figures.totalRunKm !== undefined)
-            add(labelled(createIcon(doc, faRulerHorizontal), 'Runs in total'), formatKm(figures.totalRunKm));
+        if (figures.totalRunKm !== undefined) add(labelled(createIcon(doc, faRoute), 'Runs in total'), formatKm(figures.totalRunKm));
         const { minElevationM: min, maxElevationM: max } = figures;
         if (min !== undefined && max !== undefined) {
             add(labelled(createIcon(doc, faMountain), 'Elevation'), `${formatMetres(min)} – ${formatMetres(max)}`);
-            add(labelled(createIcon(doc, faUpDown), 'Vertical'), formatMetres(max - min));
         }
         if (list.children.length > 0) {
             parts.push(list);

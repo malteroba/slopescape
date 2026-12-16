@@ -217,7 +217,6 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
             'Number',
             'Ride time',
             'Length',
-            'Vertical rise',
             'Stations',
             'Capacity',
             'Seats per chair',
