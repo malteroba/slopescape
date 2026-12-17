@@ -9,6 +9,7 @@ import {
     groupRuns,
     liftTypeName,
     stationEdgesOf,
+    stationTitle,
 } from '@/domain/feature-info';
 import type { Point2 } from '@/domain/feature-layers';
 import type { GeoPoint } from '@/domain/geo';
@@ -272,6 +273,20 @@ describe('stationEdgesOf (FR-FEAT-008)', () => {
 
         expect(stationEdgesOf(a, [a], [station(100, 0), station(0, -500)])).toEqual([]);
         expect(stationEdgesOf(runTarget, [runTarget], [station(0, 0)])).toEqual([]);
+    });
+});
+
+describe('stationTitle (FR-FEAT-008)', () => {
+    it('takes the OSM name of the station', () => {
+        expect(stationTitle('Uga-Express', 'bottom', ' Talstation Uga-Express ')).toBe('Talstation Uga-Express');
+        expect(stationTitle('Uga-Express', 'top', 'Mittelstation')).toBe('Mittelstation');
+    });
+
+    it('names the end of the lift when OSM names none or only repeats the lift', () => {
+        expect(stationTitle('Uga-Express', 'bottom', undefined)).toBe('Uga-Express – Bottom station');
+        expect(stationTitle('Uga-Express', 'top', '')).toBe('Uga-Express – Top station');
+        expect(stationTitle('Uga-Express', 'top', 'uga-express')).toBe('Uga-Express – Top station');
+        expect(stationTitle('Weibermahdbahn', 'bottom', 'Auenfeldjet;Weibermahdbahn')).toBe('Weibermahdbahn – Bottom station');
     });
 });
 

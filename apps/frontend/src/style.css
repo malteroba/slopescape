@@ -25,6 +25,8 @@ body {
 #viewport {
     position: fixed;
     inset: 0;
+    /* sky behind the transparent canvas; the lower end is the fog colour (HORIZON_COLOR in the renderer) */
+    background: linear-gradient(to bottom, #6fa3dc 0%, #a9cbeb 45%, #e6eef4 75%, #f2f4f5 100%);
 }
 
 #status {
@@ -1065,6 +1067,13 @@ body.welcome #layers {
     color: var(--accent);
     background: none;
     cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+/* a restaurant's website (new tab) or phone number (FR-FEAT-008) */
+.fact-value-link {
+    color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 0.15em;
 }

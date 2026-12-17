@@ -48,6 +48,53 @@ describe('POIS_LAYER (FR-FEAT-017)', () => {
         ]);
     });
 
+    it('keeps opening hours, website, phone, terrace, wheelchair and diets of gastronomy (FR-FEAT-008)', () => {
+        expect(
+            build([
+                node(1, {
+                    'amenity': 'restaurant',
+                    'opening_hours': ' Mo-Su 09:00-17:00 ',
+                    'website': 'https://www.uga-alp.at/;https://other.example',
+                    'phone': '+43 5510 123; +43 664 456',
+                    'outdoor_seating': 'yes',
+                    'wheelchair': 'limited',
+                    'diet:vegetarian': 'Yes',
+                    'diet:vegan': 'only',
+                }),
+                node(2, { 'amenity': 'cafe', 'contact:website': 'www.cafe.at', 'contact:phone': '+43 1', 'outdoor_seating': 'no' }),
+                node(3, { 'tourism': 'alpine_hut', 'url': 'http://hut.example/page', 'diet:vegetarian': 'sometimes' }),
+                node(4, { amenity: 'bar', website: 'not a url' }),
+                node(5, { amenity: 'parking', website: 'https://parking.example', phone: '+43 2' }),
+            ])
+        ).toEqual([
+            {
+                id: 'node/1',
+                category: 'gastronomy',
+                kind: 'restaurant',
+                position: [9.88, 47.28],
+                openingHours: 'Mo-Su 09:00-17:00',
+                website: 'https://www.uga-alp.at/',
+                phone: '+43 5510 123',
+                outdoorSeating: true,
+                wheelchair: 'limited',
+                vegetarian: 'yes',
+                vegan: 'only',
+            },
+            {
+                id: 'node/2',
+                category: 'gastronomy',
+                kind: 'cafe',
+                position: [9.88, 47.28],
+                website: 'https://www.cafe.at/',
+                phone: '+43 1',
+                outdoorSeating: false,
+            },
+            { id: 'node/3', category: 'gastronomy', kind: 'alpine_hut', position: [9.88, 47.28], website: 'http://hut.example/page' },
+            { id: 'node/4', category: 'gastronomy', kind: 'bar', position: [9.88, 47.28] },
+            { id: 'node/5', category: 'transport', kind: 'parking', position: [9.88, 47.28] },
+        ]);
+    });
+
     it('keeps type, capacity, fee and operator of parking lots (FR-FEAT-008)', () => {
         expect(
             build([

@@ -49,8 +49,17 @@ import { HOVER_LAYER, HtmlLabelView } from './html-label-view';
 import { KeyboardFlyInput } from './keyboard-fly-input';
 import { RenderStatsOverlay } from './render-stats-overlay';
 
-const SKY_COLOR = 0xbfd9f2;
-const BASE_COLOR = 0x3a3a3a;
+/** Haze at the horizon: the fog colour and the lower end of the sky gradient behind the canvas (`#viewport` in CSS). */
+const HORIZON_COLOR = 0xe6eef4;
+/** Light grey with a slight blue tint, to go with the snow. */
+const BASE_COLOR = 0xaab6c4;
+/** Cool light from the sky, warm light bounced from the ground. */
+const SKY_LIGHT = 0xd6e4ff;
+const GROUND_LIGHT = 0x7a6b58;
+const HEMISPHERE_INTENSITY = 1;
+/** Warm sunlight. */
+const SUN_COLOR = 0xfff0dc;
+const SUN_INTENSITY = 3;
 const MIN_CLEARANCE_M = 30;
 const MAX_PIXEL_RATIO = 2;
 /** Pixel ratio while the camera moves; the full one returns when it comes to rest. */
@@ -106,7 +115,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly scene = new Scene();
     private readonly camera = new PerspectiveCamera(45, 1, 1, 100_000);
     private readonly controls: OrbitControls;
-    private readonly sun = new DirectionalLight(0xffffff, 2.5);
+    private readonly sun = new DirectionalLight(SUN_COLOR, SUN_INTENSITY);
     private terrainMeshes: Mesh<BufferGeometry, MeshLambertMaterial>[] = [];
     /** Terrain edges whose faces meet at this angle or more are shaded sharp (ridges). */
     private readonly creaseAngleDegrees: number;
@@ -159,14 +168,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.stats = options.statsContainer
             ? { overlay: new RenderStatsOverlay(options.statsContainer), since: 0, frames: 0, renderMs: 0 }
             : undefined;
-        // the stencil buffer keeps overlapping piste triangles from darkening each other
-        this.renderer = new WebGLRenderer({ antialias: true, stencil: true });
+        // the stencil buffer keeps overlapping piste triangles from darkening each other; transparent, so the sky
+        // gradient of the page shows behind the terrain
+        this.renderer = new WebGLRenderer({ antialias: true, stencil: true, alpha: true });
         this.renderer.setPixelRatio(this.restingPixelRatio());
         container.appendChild(this.renderer.domElement);
         this.labelView = new HtmlLabelView(container, options.labels ?? DEFAULT_RENDERING_STYLE.labels);
 
-        this.scene.background = new Color(SKY_COLOR);
-        this.scene.add(new HemisphereLight(0xffffff, 0x445544, 1.2));
+        this.scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMISPHERE_INTENSITY));
         // from the north-west (-x, -z) at 45° elevation
         this.sun.position.set(-1, Math.SQRT2, -1).normalize();
         this.scene.add(this.sun);
@@ -267,7 +276,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
         const diagonal = terrainDiagonal(model);
         this.controls.maxDistance = diagonal * 2;
-        this.scene.fog = new Fog(SKY_COLOR, diagonal * 1.5, diagonal * 4);
+        this.scene.fog = new Fog(HORIZON_COLOR, diagonal * 0.9, diagonal * 3);
         this.setView(view);
     }
 
