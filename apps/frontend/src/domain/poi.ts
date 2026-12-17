@@ -2,6 +2,8 @@ import type { GeoPoint } from './geo';
 
 export type PoiCategory = 'gastronomy' | 'ski-services' | 'transport' | 'safety';
 
+export type DietOffer = 'only' | 'yes' | 'limited' | 'no';
+
 /** A point of interest from OSM (FR-FEAT-017): `kind` is the OSM tag value, e.g. `restaurant`, `bus_stop`. */
 export interface Poi {
     id: string;
@@ -12,6 +14,16 @@ export interface Poi {
     name?: string;
     /** Gastronomy only, when mapped: OSM `cuisine` values, the main one first. */
     cuisines?: string[];
+    /** Gastronomy only, when mapped: its website, an http(s) URL. */
+    website?: string;
+    /** Gastronomy only, when mapped: its phone number as mapped, e.g. `+43 5510 123`. */
+    phone?: string;
+    /** Gastronomy only, when mapped: whether it has seats outside (a terrace). */
+    outdoorSeating?: boolean;
+    /** Gastronomy only, when mapped: whether it serves vegetarian dishes (`only` such dishes, `limited` choice). */
+    vegetarian?: DietOffer;
+    /** Gastronomy only, when mapped: whether it serves vegan dishes. */
+    vegan?: DietOffer;
     /** Parking only, when mapped: OSM `parking`, e.g. `surface`, `underground`, `multi-storey`, `street_side`. */
     parkingType?: string;
     /** Parking only, when mapped: number of spaces. */
@@ -22,7 +34,7 @@ export interface Poi {
     disabledSpaces?: number;
     /** Parking only, when mapped: OSM `charge`, e.g. `2 EUR/hour; 13 EUR/day`. */
     charge?: string;
-    /** Parking only, when mapped: OSM `opening_hours`, e.g. `24/7`. */
+    /** Parking and gastronomy, when mapped: OSM `opening_hours`, e.g. `24/7` or `Mo-Su 09:00-17:00`. */
     openingHours?: string;
     /** Parking only, when mapped: OSM `access` (lower case), e.g. `yes`, `customers`, `permit`. */
     access?: string;
@@ -40,7 +52,7 @@ export interface Poi {
     lit?: boolean;
     /** Bus stops and stations, when mapped: a live display, a printed timetable or none. */
     departuresBoard?: 'realtime' | 'timetable' | 'none';
-    /** Bus stops and stations, when mapped. */
+    /** Bus stops, stations and gastronomy, when mapped. */
     wheelchair?: 'yes' | 'limited' | 'no';
 }
 
