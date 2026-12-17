@@ -221,7 +221,11 @@ follows.
   (`tourism=information` includes every guidepost; Ski Arlberg ~780). Huts and restaurants with an
   outline also appear in `buildings`; the frontend hovers the POI on that building (FR-FEAT-008).
   An element tagged as restaurant and `tourism=alpine_hut` is a hut (`kind=alpine_hut`). Gastronomy keeps
-  `cuisine` as `cuisines` (split at `;`, lower case, main one first). In the four ski areas of the OSM
+  `cuisine` as `cuisines` (split at `;`, lower case, main one first), `opening_hours`, the website (`website`, else
+  `contact:website`, else `url`; first value, `https://` added to a bare host, other values dropped), the phone
+  (`phone`, else `contact:phone`, else `contact:mobile`; first value), `outdoor_seating`, `wheelchair`,
+  `diet:vegetarian` and `diet:vegan` (of 521 in the cache: website 260, phone 212, opening hours 164, terrace 85,
+  wheelchair 59, vegetarian 40). In the four ski areas of the OSM
   cache, 516 restaurants (huts, cafés, bars included): 210 of 211 mapped as a way are a building, 293 of 305
   points lie in one; 193 tell nothing more than `Restaurant`, 116 have `cuisine=regional`.
   Parking keeps `parking` as `parkingType` (lower case), a whole-number `capacity`, `fee=yes|no` as `fee`,

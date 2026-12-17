@@ -504,8 +504,10 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   nearest building (`buildLiftStationPins`). The building is hit as part of the lift (`pickAreas`), and while the
   label category `lift-stations` is shown it carries a pin on its roof centre (cable car, lift colour, ids
   `<lift>:bottom|top`, `targetId` the lift, always shown up to `labels.pinMaxDistance`; `pickPins`). Hovered on the
-  building or pin, the lift's flag stands on the pin, raises it and is titled `<lift> – Bottom station` /
-  `– Top station`; hovered on the track, the flag follows the pointer and brings its own pin. Moving between station
+  building or pin, the lift's flag stands on the pin, raises it and is titled by the building's OSM `name` (e.g.
+  `Talstation Uga-Express`), else, or when that name only repeats the lift's name (or the `;`-separated names of the
+  lifts sharing the station), `<lift> – Bottom station` / `– Top station` (`stationTitle`; 475 of 628 station buildings
+  in the OSM cache are named, many only after their lift). The lift's details panel does not list station names; hovered on the track, the flag follows the pointer and brings its own pin. Moving between station
   and track shows the flag anew. Pins are hit before areas and lines of their kind (within the tolerance plus
   `PIN_RADIUS_PX`).
 - Restaurant pins (discoverability without hovering): while the label category `restaurants` is shown, every

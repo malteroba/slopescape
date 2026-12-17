@@ -49,6 +49,26 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect([...element.querySelectorAll('dd')].map((value) => value.textContent)).toEqual(['10c', '1.8 km']);
     });
 
+    it('links a website in a new tab and a phone number in place', () => {
+        const { element, view } = setup();
+
+        view.show({
+            ...run,
+            facts: [
+                { icon: 'website', label: 'Website', value: 'uga-alp.at', href: 'https://www.uga-alp.at/' },
+                { icon: 'phone', label: 'Phone', value: '+43 5510 123', href: 'tel:+435510123' },
+            ],
+        });
+
+        const [website, phone] = [...element.querySelectorAll<HTMLAnchorElement>('dd a')];
+        expect(website!.textContent).toBe('uga-alp.at');
+        expect(website!.getAttribute('href')).toBe('https://www.uga-alp.at/');
+        expect(website!.target).toBe('_blank');
+        expect(website!.rel).toBe('noopener noreferrer');
+        expect(phone!.getAttribute('href')).toBe('tel:+435510123');
+        expect(phone!.target).toBe('');
+    });
+
     it('replaces the content when another feature is shown and leaves out an empty list', () => {
         const { element, view } = setup();
         view.show(run);

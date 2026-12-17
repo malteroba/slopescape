@@ -47,9 +47,10 @@ describe('buildLayerGeometry', () => {
         const gondola = { kind: 'lift' as const, liftType: 'gondola', lines: [line] };
         const lifts = buildLayerGeometry({ kind: 'lifts', features: [gondola], style }, model);
         // a station building at each end, and a drag lift (flat on the ground) starting at the same building
-        const station = (position: GeoPoint, id: string): Building => ({
+        const station = (position: GeoPoint, id: string, name?: string): Building => ({
             id,
             category: 'lift-station',
+            ...(name !== undefined && { name }),
             shape: { type: 'point', position },
         });
         const liftTargets = buildLayerGeometry(
@@ -59,7 +60,7 @@ describe('buildLayerGeometry', () => {
                     gondola,
                     { kind: 'lift', liftType: 't-bar', lines: [[line[0]!, { lon: line[0]!.lon, lat: line[0]!.lat + 0.002 }]] },
                 ],
-                buildings: [station(line[0]!, 'node/1'), station(line.at(-1)!, 'node/2')],
+                buildings: [station(line[0]!, 'node/1'), station(line.at(-1)!, 'node/2', 'Bergstation Uga')],
                 stationPins: true,
                 style,
             },
@@ -80,13 +81,17 @@ describe('buildLayerGeometry', () => {
 
         expect(lifts.targets).toEqual([]);
         expect(liftTargets.targets.map((target) => target.info.kind)).toEqual(['lift', 'lift']);
-        // pins on the station buildings of the gondola only, named by station, hit as part of it with the buildings
+        // pins on the station buildings of the gondola only, named by station (by OSM where named), hit as part of it with the buildings
         const [gondolaTarget, tBar] = liftTargets.targets;
         expect(liftTargets.labels.map((label) => [label.kind, label.icon, label.targetId])).toEqual([
             ['pin', 'lift', gondolaTarget!.id],
             ['pin', 'lift', gondolaTarget!.id],
         ]);
-        expect(liftTargets.labels.map((label) => label.title.split(' – ')[1])).toEqual(['Bottom station', 'Top station']);
+        expect(liftTargets.labels.map((label) => label.title)).toEqual([
+            `${gondolaTarget!.info.title} – Bottom station`,
+            'Bergstation Uga',
+        ]);
+        expect(gondolaTarget!.pickAreas!.map((area) => area.title)).toEqual(liftTargets.labels.map((label) => label.title));
         expect(gondolaTarget!.pickPins!.map((pin) => pin.position)).toEqual(liftTargets.labels.map((label) => label.position));
         expect(gondolaTarget!.pickAreas).toHaveLength(2);
         expect(gondolaTarget!.pickAreas![0]!.anchor).toEqual(liftTargets.labels[0]!.position);

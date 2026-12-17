@@ -875,6 +875,13 @@ body.welcome #layers {
     text-underline-offset: 0.15em;
 }
 
+/* a restaurant's website (new tab) or phone number (FR-FEAT-008) */
+.fact-value-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
 .card-back {
     display: grid;
     place-items: center;

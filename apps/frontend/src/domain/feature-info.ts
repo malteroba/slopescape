@@ -36,13 +36,20 @@ export type FactIcon =
     | 'wheelchair'
     | 'operator'
     | 'network'
-    | 'park-ride';
+    | 'park-ride'
+    | 'website'
+    | 'phone'
+    | 'terrace'
+    | 'vegetarian'
+    | 'vegan';
 
 /** One line of the details panel, e.g. `Length` – `1.8 km`. */
 export interface FeatureFact {
     icon: FactIcon;
     label: string;
     value: string;
+    /** The value links there (a website, opened in a new tab, or a `tel:` link). */
+    href?: string;
     /** A bus line at a stop: the id of its entry in `FeatureTarget.busLines`, highlighted on demand (FR-FEAT-020). */
     busLineId?: string;
 }
@@ -216,8 +223,20 @@ export function buildLiftTargets(features: readonly SkiFeature[], model: Terrain
     });
 }
 
-/** Names of the stations, put after the lift's name on their pins and flags. */
+/** Names of the stations, put after the lift's name on their pins and flags when OSM names none. */
 const STATION_NAMES = { bottom: 'Bottom station', top: 'Top station' } as const;
+
+/**
+ * Title of a lift station's pin and flag: the station's own OSM name (e.g. `Talstation Uga-Express`), else the lift's
+ * name and the end (`Uga-Express – Bottom station`). An OSM name that only repeats the lift's name (or the names of the
+ * lifts sharing the station, `;`-separated) tells less than the end and is not taken.
+ */
+export function stationTitle(liftTitle: string, end: keyof typeof STATION_NAMES, stationName: string | undefined): string {
+    const name = stationName?.trim();
+    const normalised = (value: string): string => value.trim().toLowerCase();
+    const repeatsLift = name !== undefined && name.split(';').some((part) => normalised(part) === normalised(liftTitle));
+    return name && !repeatsLift ? name : `${liftTitle} – ${STATION_NAMES[end]}`;
+}
 
 /**
  * Pins on the recognised station buildings of the aerial lifts (FR-FEAT-008), always shown, unlike the pin on the
@@ -263,7 +282,7 @@ export function buildLiftStationPins(
         const station = chosen.get(end)?.station;
         if (!station) continue;
         const position = { x: station.center.x, y: station.top, z: station.center.z };
-        const title = `${end.target.info.title} – ${STATION_NAMES[end.end]}`;
+        const title = stationTitle(end.target.info.title, end.end, station.name);
         const own = hits.get(end.target) ?? { pickPins: [], pickAreas: [] };
         own.pickAreas.push({ corners: station.corners, anchor: position, title });
         if (withPins) {

@@ -87,6 +87,9 @@ export interface PlaceDto {
 
 export type PoiCategoryDto = 'gastronomy' | 'ski-services' | 'transport' | 'safety';
 
+/** OSM `diet:*`: whether a restaurant serves such dishes (`only` such dishes, `limited` choice). */
+export type DietOfferDto = 'only' | 'yes' | 'limited' | 'no';
+
 /** A point of interest: `kind` is the OSM tag value (e.g. `restaurant`, `parking`); areas are given by their centre. */
 export interface PoiDto {
     id: string;
@@ -96,6 +99,16 @@ export interface PoiDto {
     name?: string;
     /** Gastronomy only, when mapped: OSM `cuisine` values, the main one first (e.g. `['italian', 'pizza']`). */
     cuisines?: string[];
+    /** Gastronomy only, when mapped: OSM `website`, else `contact:website`, else `url`, as an http(s) URL. */
+    website?: string;
+    /** Gastronomy only, when mapped: OSM `phone`, else `contact:phone`, else `contact:mobile` (the first value). */
+    phone?: string;
+    /** Gastronomy only, when mapped as `yes` or `no`: OSM `outdoor_seating` (a terrace). */
+    outdoorSeating?: boolean;
+    /** Gastronomy only, when mapped: OSM `diet:vegetarian`. */
+    vegetarian?: DietOfferDto;
+    /** Gastronomy only, when mapped: OSM `diet:vegan`. */
+    vegan?: DietOfferDto;
     /** Parking only, when mapped: OSM `parking` (e.g. `surface`, `underground`, `multi-storey`, `street_side`). */
     parkingType?: string;
     /** Parking only, when mapped as a whole number: spaces (OSM `capacity`). */
@@ -106,7 +119,7 @@ export interface PoiDto {
     disabledSpaces?: number;
     /** Parking only, when mapped: OSM `charge`, e.g. `2 EUR/hour; 13 EUR/day`. */
     charge?: string;
-    /** Parking only, when mapped: OSM `opening_hours`, e.g. `24/7`. */
+    /** Parking and gastronomy, when mapped: OSM `opening_hours`, e.g. `24/7` or `Mo-Su 09:00-17:00`. */
     openingHours?: string;
     /** Parking only, when mapped: OSM `access` (lower case), e.g. `yes`, `customers`, `permit`. */
     access?: string;
@@ -124,7 +137,7 @@ export interface PoiDto {
     lit?: boolean;
     /** Bus stops and stations, when mapped: a live display, a printed timetable or none. */
     departuresBoard?: 'realtime' | 'timetable' | 'none';
-    /** Bus stops and stations, when mapped: OSM `wheelchair`. */
+    /** Bus stops, stations and gastronomy, when mapped: OSM `wheelchair`. */
     wheelchair?: 'yes' | 'limited' | 'no';
 }
 
