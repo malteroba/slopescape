@@ -22,6 +22,7 @@ import type { Road } from './road';
 import { buildRoads } from './road-surfaces';
 import { buildTrees } from './single-trees';
 import type { SkiFeature } from './ski-feature';
+import { buildSkiServices } from './ski-services';
 import { tileSolid } from './small-objects';
 import type { TerrainModel } from './terrain-model';
 import { buildTransport } from './transport';
@@ -70,6 +71,15 @@ export type LayerBuild =
           /** Whether to show a pin on every restaurant. */
           pins: boolean;
           style: Pick<RenderingStyle, 'buildings' | 'lifts'>;
+      }
+    | {
+          kind: 'ski-services';
+          pois: readonly Poi[];
+          /** Their houses are found among these. */
+          buildings: readonly Building[];
+          /** Whether to show a pin on every ski service. */
+          pins: boolean;
+          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'skiServices'>;
       }
     | {
           kind: 'transport';
@@ -121,6 +131,21 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const { targets, pins } = buildRestaurants(build.pois, build.buildings, model, buildings, lifts.cableHeight, {
                 pins: build.pins,
             });
+            return layerGeometry({ targets, labels: pins });
+        }
+        case 'ski-services': {
+            const { buildings, lifts, skiServices } = build.style;
+            const { targets, pins } = buildSkiServices(
+                build.pois,
+                build.buildings,
+                model,
+                buildings,
+                lifts.cableHeight,
+                skiServices.color,
+                {
+                    pins: build.pins,
+                }
+            );
             return layerGeometry({ targets, labels: pins });
         }
         case 'transport': {

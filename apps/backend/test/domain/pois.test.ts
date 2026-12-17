@@ -182,6 +182,65 @@ describe('POIS_LAYER (FR-FEAT-017)', () => {
         ]);
     });
 
+    it('keeps contact, address, brand, operator, rentals, repair and sports of ski services (FR-FEAT-008)', () => {
+        expect(
+            build([
+                node(1, {
+                    'shop': 'ski',
+                    'opening_hours': 'Mo-Su 08:30-18:00',
+                    'contact:website': 'www.sport-ski.at',
+                    'contact:phone': '+43 6456 7200',
+                    'contact:email': 'info@sport-ski.at; office@sport-ski.at',
+                    'contact:facebook': 'https://www.facebook.com/sportski',
+                    'addr:street': 'Römerweg',
+                    'addr:housenumber': '2',
+                    'addr:postcode': '5562',
+                    'addr:city': 'Obertauern',
+                    'operator': 'Sport Ski GmbH',
+                    'brand': 'Intersport',
+                    'rental': 'Ski; snowboard;no',
+                    'ski:repair': 'yes',
+                    'wheelchair': 'no',
+                }),
+                node(2, {
+                    'amenity': 'ski_school',
+                    'sport': 'skiing;Snowboard',
+                    'facebook': 'skischule.obertauern',
+                    'addr:place': 'Gamsleiten',
+                }),
+                node(3, { 'amenity': 'restaurant', 'contact:email': 'hut@example.com', 'brand': 'X', 'rental': 'ski' }),
+            ])
+        ).toEqual([
+            {
+                id: 'node/1',
+                category: 'ski-services',
+                kind: 'ski',
+                position: [9.88, 47.28],
+                openingHours: 'Mo-Su 08:30-18:00',
+                website: 'https://www.sport-ski.at/',
+                phone: '+43 6456 7200',
+                email: 'info@sport-ski.at',
+                facebook: 'https://www.facebook.com/sportski',
+                address: 'Römerweg 2, 5562 Obertauern',
+                operator: 'Sport Ski GmbH',
+                brand: 'Intersport',
+                rentals: ['ski', 'snowboard'],
+                repair: true,
+                wheelchair: 'no',
+            },
+            {
+                id: 'node/2',
+                category: 'ski-services',
+                kind: 'ski_school',
+                position: [9.88, 47.28],
+                facebook: 'https://www.facebook.com/skischule.obertauern',
+                address: 'Gamsleiten',
+                sports: ['skiing', 'snowboard'],
+            },
+            { id: 'node/3', category: 'gastronomy', kind: 'restaurant', position: [9.88, 47.28] },
+        ]);
+    });
+
     it('takes an alpine hut serving food as a hut', () => {
         expect(build([node(1, { amenity: 'restaurant', tourism: 'alpine_hut' })])).toEqual([
             { id: 'node/1', category: 'gastronomy', kind: 'alpine_hut', position: [9.88, 47.28] },

@@ -44,6 +44,7 @@ import { RestaurantLayer } from '@/application/layers/restaurant-layer';
 import { RoadLayer } from '@/application/layers/road-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
 import { RunLayer } from '@/application/layers/run-layer';
+import { SkiServiceLayer } from '@/application/layers/ski-service-layer';
 import { StreamLayer } from '@/application/layers/stream-layer';
 import { TransportLayer } from '@/application/layers/transport-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
@@ -154,6 +155,7 @@ const painter = new SurfacePainter(
 const runLayer = new RunLayer(style, () => state.runCategories);
 const labelLayer = new LabelLayer(style, () => state.labelCategories);
 const restaurantLayer = new RestaurantLayer(style, () => state.labelCategories);
+const skiServiceLayer = new SkiServiceLayer(style, () => state.labelCategories);
 const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories);
 const transportLayer = new TransportLayer(style, () => state.labelCategories);
 const geometry = geometryBuilder();
@@ -192,6 +194,7 @@ const loader = new RegionLoader(
             new RoadLayer(style),
             new BuildingLayer(style),
             restaurantLayer,
+            skiServiceLayer,
             transportLayer,
             liftTargetLayer,
             new ForestLayer(style),
@@ -222,6 +225,7 @@ layerPanel.addSection(
         new SetLabelCategoriesUseCase(state, labelCategories, loader, [
             labelLayer.id,
             restaurantLayer.id,
+            skiServiceLayer.id,
             transportLayer.id,
             liftTargetLayer.id,
         ]),

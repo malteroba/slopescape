@@ -158,6 +158,9 @@
     "stationColor": "#2b7a78",
     "parkingColor": "#2a62b8"
   },
+  "skiServices": {
+    "color": "#7b4fa8"
+  },
   "runs": {
     "areaOpacity": 0.2,
     "outlineOpacity": 0.4,

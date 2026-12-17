@@ -42,6 +42,12 @@ export type FactIcon =
     | 'terrace'
     | 'vegetarian'
     | 'vegan'
+    | 'email'
+    | 'address'
+    | 'rental'
+    | 'repair'
+    | 'sports'
+    | 'brand'
     | 'estimate';
 
 /** One line of the details panel, e.g. `Length` – `1.8 km`. */
@@ -49,17 +55,17 @@ export interface FeatureFact {
     icon: FactIcon;
     label: string;
     value: string;
-    /** The value links there (a website, opened in a new tab, or a `tel:` link). */
+    /** The value links there (a website, opened in a new tab, or a `tel:` or `mailto:` link). */
     href?: string;
     /** A bus line at a stop: the id of its entry in `FeatureTarget.busLines`, highlighted on demand (FR-FEAT-020). */
     busLineId?: string;
 }
 
 /** Kinds of things to hover and select, in the order they win when several are under the pointer. */
-export const FEATURE_KINDS = ['restaurant', 'transport', 'lift', 'run'] as const;
+export const FEATURE_KINDS = ['restaurant', 'ski-service', 'transport', 'lift', 'run'] as const;
 export type FeatureKind = (typeof FEATURE_KINDS)[number];
 
-/** What the hover flag and the details panel show about a lift, a run, a restaurant or a transport stop (FR-FEAT-008). */
+/** What the hover flag and the details panel show about a lift, a run, a restaurant, a ski service or a transport stop (FR-FEAT-008). */
 export interface FeatureInfo {
     kind: FeatureKind;
     /** Symbol of the pin on its flag. */

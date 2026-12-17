@@ -228,6 +228,12 @@ follows.
   wheelchair 59, vegetarian 40). In the four ski areas of the OSM
   cache, 516 restaurants (huts, cafés, bars included): 210 of 211 mapped as a way are a building, 293 of 305
   points lie in one; 193 tell nothing more than `Restaurant`, 116 have `cuisine=regional`.
+  Ski services keep `opening_hours`, the website and phone (as for gastronomy), `email` / `contact:email`, the
+  address (`addr:street` or `addr:place`, `addr:housenumber`, `addr:postcode`, `addr:city` as one line),
+  `contact:facebook` / `facebook` (a bare page name becomes a facebook.com URL), `brand`, `operator`, `rental` (split
+  at `;`), `ski:repair`, `sport` (split at `;`) and `wheelchair`. In the OSM cache (Obertauern, 2026-12-17) only 6
+  (4 ski schools, 1 shop, 1 rental): all with address, `contact:email`, `contact:phone` and `contact:website`, 3 with
+  `contact:facebook`, 2 with `rental` and `ski:repair`, 2 with `opening_hours`.
   Parking keeps `parking` as `parkingType` (lower case), a whole-number `capacity`, `fee=yes|no` as `fee`,
   `capacity:disabled`, `charge`, `opening_hours`, `access`, `park_ride` and `operator`. Bus stops and stations keep
   `operator`, `network:short` / `network`, `route_ref`, `shelter`, `bench`, `lit`, `departures_board` /
