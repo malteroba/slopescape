@@ -51,9 +51,9 @@ export interface Poi {
     name?: string;
     /** Gastronomy only: OSM `cuisine` values in their mapped order (the main one first), e.g. `['italian', 'pizza']`. */
     cuisines?: string[];
-    /** Gastronomy only, when mapped: OSM `website`, else `contact:website`, else `url`, as an http(s) URL. */
+    /** Gastronomy and ski services, when mapped: OSM `website`, else `contact:website`, else `url`, as an http(s) URL. */
     website?: string;
-    /** Gastronomy only, when mapped: OSM `phone`, else `contact:phone`, else `contact:mobile` (the first value). */
+    /** Gastronomy and ski services, when mapped: OSM `phone`, else `contact:phone`, else `contact:mobile` (the first value). */
     phone?: string;
     /** Gastronomy only, when mapped as `yes` or `no`: OSM `outdoor_seating` (a terrace). */
     outdoorSeating?: boolean;
@@ -71,13 +71,13 @@ export interface Poi {
     disabledSpaces?: number;
     /** Parking only, when mapped: OSM `charge`, e.g. `2 EUR/hour; 13 EUR/day`. */
     charge?: string;
-    /** Parking and gastronomy, when mapped: OSM `opening_hours`, e.g. `24/7` or `Mo-Su 09:00-17:00`. */
+    /** Parking, gastronomy and ski services, when mapped: OSM `opening_hours`, e.g. `24/7` or `Mo-Su 09:00-17:00`. */
     openingHours?: string;
     /** Parking only, when mapped: OSM `access` (lower case), e.g. `yes`, `customers`, `permit`. */
     access?: string;
     /** Parking only: `park_ride` other than `no`. */
     parkRide?: boolean;
-    /** Parking, bus stops and stations, when mapped: OSM `operator`, e.g. a hotel or `Österreichische Postbus AG`. */
+    /** Parking, bus stops, stations and ski services, when mapped: OSM `operator`, e.g. a hotel or `Österreichische Postbus AG`. */
     operator?: string;
     /** Bus stops and stations, when mapped: OSM `network:short`, else `network` (e.g. `VVT`); web addresses dropped. */
     network?: string;
@@ -92,8 +92,22 @@ export interface Poi {
      * `passenger_information_display=yes`), `timetable` (`departures_board=timetable|yes`) or `none` (`no`, `none`).
      */
     departuresBoard?: 'realtime' | 'timetable' | 'none';
-    /** Bus stops, stations and gastronomy, when mapped: OSM `wheelchair`. */
+    /** Bus stops, stations, gastronomy and ski services, when mapped: OSM `wheelchair`. */
     wheelchair?: 'yes' | 'limited' | 'no';
+    /** Ski services only, when mapped: OSM `email`, else `contact:email` (the first value). */
+    email?: string;
+    /** Ski services only, when mapped: OSM `addr:*` as one line, e.g. `Römerweg 2, 5562 Obertauern`. */
+    address?: string;
+    /** Ski services only, when mapped: OSM `contact:facebook`, else `facebook`, as an http(s) URL (a bare page name on facebook.com). */
+    facebook?: string;
+    /** Ski services only, when mapped: OSM `brand`, e.g. `Intersport`. */
+    brand?: string;
+    /** Ski services only, when mapped: what is rented out (OSM `rental`, split at `;`, lower case), e.g. `['ski', 'snowboard']`. */
+    rentals?: string[];
+    /** Ski services only, when mapped as `yes` or `no`: OSM `ski:repair`. */
+    repair?: boolean;
+    /** Ski services only, when mapped: OSM `sport` (split at `;`, lower case), e.g. `['skiing', 'snowboard']`. */
+    sports?: string[];
 }
 
 /** Points of interest mapped as nodes or ways; private parking lots are left out. */
@@ -121,6 +135,7 @@ function poisFrom(elements: readonly OsmElement[], bbox: BoundingBox): Poi[] {
             ...(match.category === 'gastronomy' && gastronomyOf(element.tags)),
             ...(match.kind === 'parking' && parkingOf(element.tags)),
             ...((match.kind === 'bus_stop' || match.kind === 'station') && stopOf(element.tags)),
+            ...(match.category === 'ski-services' && skiServiceOf(element.tags)),
         });
     }
     return pois;
@@ -139,11 +154,81 @@ function poiTag(tags: OsmTags): { category: PoiCategory; kind: string } | undefi
 }
 
 /** `cuisine=italian;pizza` → `['italian', 'pizza']` (lower case, blanks dropped). */
-function cuisinesOf(tags: OsmTags): string[] {
-    return (tags.cuisine ?? '')
+const cuisinesOf = (tags: OsmTags): string[] => listOf(tags.cuisine);
+
+/** The `;`-separated values of a tag, lower case, blanks dropped. */
+function listOf(value: string | undefined): string[] {
+    return (value ?? '')
         .split(';')
-        .map((value) => value.trim().toLowerCase())
-        .filter((value) => value.length > 0);
+        .map((item) => item.trim().toLowerCase())
+        .filter((item) => item.length > 0);
+}
+
+/** Contact, address, brand, operator, rentals, repair and sports of a ski shop, rental or school, where mapped. */
+function skiServiceOf(
+    tags: OsmTags
+): Pick<
+    Poi,
+    | 'openingHours'
+    | 'website'
+    | 'phone'
+    | 'email'
+    | 'facebook'
+    | 'address'
+    | 'operator'
+    | 'brand'
+    | 'rentals'
+    | 'repair'
+    | 'sports'
+    | 'wheelchair'
+> {
+    const openingHours = tags.opening_hours?.trim();
+    const website = websiteOf(tags);
+    const phone = firstValue(tags.phone ?? tags['contact:phone'] ?? tags['contact:mobile']);
+    const email = firstValue(tags.email ?? tags['contact:email']);
+    const facebook = facebookOf(tags);
+    const address = addressOf(tags);
+    const operator = tags.operator?.trim();
+    const brand = tags.brand?.trim();
+    const rentals = listOf(tags.rental).filter((value) => value !== 'no');
+    const repair = yesNo(tags['ski:repair']);
+    const sports = listOf(tags.sport);
+    const wheelchair = wheelchairOf(tags);
+    return {
+        ...(openingHours && { openingHours }),
+        ...(website && { website }),
+        ...(phone && { phone }),
+        ...(email && { email }),
+        ...(facebook && { facebook }),
+        ...(address && { address }),
+        ...(operator && { operator }),
+        ...(brand && { brand }),
+        ...(rentals.length > 0 && { rentals }),
+        ...(repair !== undefined && { repair }),
+        ...(sports.length > 0 && { sports }),
+        ...(wheelchair && { wheelchair }),
+    };
+}
+
+/** OSM `contact:facebook`, else `facebook`: a URL as it is, a bare page name on facebook.com. */
+function facebookOf(tags: OsmTags): string | undefined {
+    const value = firstValue(tags['contact:facebook'] ?? tags.facebook);
+    if (value === undefined) return undefined;
+    if (/^https?:\/\/|facebook\./i.test(value)) return websiteOf({ website: value });
+    return /^[\w.-]+$/.test(value) ? `https://www.facebook.com/${value}` : undefined;
+}
+
+/** `addr:street` (else `addr:place`) and `addr:housenumber`, then `addr:postcode` and `addr:city`, e.g. `Römerweg 2, 5562 Obertauern`. */
+function addressOf(tags: OsmTags): string | undefined {
+    const join = (...parts: (string | undefined)[]): string =>
+        parts
+            .map((part) => part?.trim())
+            .filter((part) => part)
+            .join(' ');
+    const street = join(tags['addr:street'] ?? tags['addr:place'], tags['addr:housenumber']);
+    const town = join(tags['addr:postcode'], tags['addr:city']);
+    const address = [street, town].filter((part) => part.length > 0).join(', ');
+    return address.length > 0 ? address : undefined;
 }
 
 /** Type, capacity, fee and operator of a parking lot, where mapped. */

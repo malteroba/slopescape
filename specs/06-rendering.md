@@ -478,9 +478,9 @@ unrolls to the right (0.15 s); they are lowered when they go, and a hovered flag
 and out (0.2 s, `LABEL_FADE_MS`) before they are removed, e.g. the hover flag moving to another feature; nothing
 fades while a flag passes `maxDistance` or leaves the view. `prefers-reduced-motion` turns the fades off.
 
-Peaks, places, restaurant pins, lift station pins, public transport pins and parking pins (see Feature Info) are switched
-separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds the labels, restaurants, transport and lift-targets layers) and kept as `?labels=<category,…>`
-(`UrlLabelCategoryStore`, left out for the default: all but public transport and parking, which are off until chosen;
+Peaks, places, restaurant pins, ski service pins, lift station pins, public transport pins and parking pins (see Feature Info) are switched
+separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds the labels, restaurants, ski-services, transport and lift-targets layers) and kept as `?labels=<category,…>`
+(`UrlLabelCategoryStore`, left out for the default: all but ski services, public transport and parking, which are off until chosen;
 `?labels=` for none).
 
 ## Feature Info (M6)
@@ -559,9 +559,16 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   The pin is hit too (`pickPins`, within the tolerance plus the pin radius, 12 px) and stays shown while its restaurant
   shows the hover or selection flag: it then rides up with the top of the hoisted pole (0.25 s, same easing), centred on the title line, drawn in front of the
   flag (`pin-raised`, CSS `translate` transition), and back down when the flag goes.
+- Ski services (`SkiServiceLayer`, `buildSkiServices`): ski shops, ski rentals and ski schools from the `pois` layer,
+  hovered and selected like the restaurants (circle of 15 m and their house), flag with name and kind (`Ski shop`,
+  `Ski rental`, `Ski school`), details with opening hours, website, Facebook, phone (`tel:`), email (`mailto:`),
+  address, rental (OSM `rental` values by name, e.g. `Skis, Ski boots`), repair, sports (`Lessons` for schools), brand,
+  operator, wheelchair and elevation, each only where mapped. Pins while the label category `ski-services` is shown (off
+  by default), in `skiServices.color` (purple): shop, tags (rental), graduation cap (school); wins over transport when
+  both are under the pointer.
 - Transport pins: like the restaurant pins, while the label category `public-transport` (bus stops and train stations,
   green: bus, train) or `parking` (blue: a white P) is shown; up to `labels.pinMaxDistance`.
-- A hidden label category (`restaurants`, `public-transport`, `parking`) is not hovered or selected either: its layer
+- A hidden label category (`restaurants`, `ski-services`, `public-transport`, `parking`) is not hovered or selected either: its layer
   carries no targets (lifts stay hoverable without their station pins).
   Pins at the same point (within 2 m, e.g. a restaurant in a lift station, or two lifts sharing a station) are fanned
   out side by side on the screen, 1.75 rem apart at full size (scaled like the pins), centred on the point and ordered
@@ -808,7 +815,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `unclassified`, `service`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
-`maxDistance` m, `pinMaxDistance` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `buildings` (`levelHeight` m, `liftStation.length` /
+`maxDistance` m, `pinMaxDistance` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices` (`color`) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock

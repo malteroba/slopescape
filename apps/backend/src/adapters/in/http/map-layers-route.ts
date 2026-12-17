@@ -149,6 +149,13 @@ export function toPoiDto(poi: Poi): PoiDto {
         ...(poi.lit !== undefined && { lit: poi.lit }),
         ...(poi.departuresBoard !== undefined && { departuresBoard: poi.departuresBoard }),
         ...(poi.wheelchair !== undefined && { wheelchair: poi.wheelchair }),
+        ...(poi.email !== undefined && { email: poi.email }),
+        ...(poi.address !== undefined && { address: poi.address }),
+        ...(poi.facebook !== undefined && { facebook: poi.facebook }),
+        ...(poi.brand !== undefined && { brand: poi.brand }),
+        ...(poi.rentals !== undefined && { rentals: poi.rentals }),
+        ...(poi.repair !== undefined && { repair: poi.repair }),
+        ...(poi.sports !== undefined && { sports: poi.sports }),
     };
 }
 

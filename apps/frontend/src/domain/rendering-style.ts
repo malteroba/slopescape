@@ -217,6 +217,12 @@ export interface TransportStyle {
     parkingColor: HexColor;
 }
 
+/** Pins of ski shops, ski rentals and ski schools (the `ski-services` layer, FR-FEAT-008). */
+export interface SkiServiceStyle {
+    /** Background of their pins. */
+    color: HexColor;
+}
+
 /** Flags naming peaks and places (the `labels` layer, ADR-0026). */
 export interface LabelStyle {
     /** Peaks get a flag only in this top fraction (0–1) of the terrain's elevation range. */
@@ -233,7 +239,7 @@ export interface LabelStyle {
     minScale: number;
     /** Flags farther from the camera are not shown, in metres. */
     maxDistance: number;
-    /** Pins (restaurants, transport) farther from the camera are not shown, in metres (FR-FEAT-008). */
+    /** Pins (restaurants, ski services, transport) farther from the camera are not shown, in metres (FR-FEAT-008). */
     pinMaxDistance: number;
 }
 
@@ -250,6 +256,7 @@ export interface RenderingStyle {
     streams: StreamStyle;
     labels: LabelStyle;
     transport: TransportStyle;
+    skiServices: SkiServiceStyle;
     buildings: BuildingStyle;
     landCover: LandCoverStyle;
     forest: ForestStyle;
@@ -270,6 +277,7 @@ export interface RenderingStyleOverrides {
     streams?: Partial<StreamStyle>;
     labels?: Partial<LabelStyle>;
     transport?: Partial<TransportStyle>;
+    skiServices?: Partial<SkiServiceStyle>;
     buildings?: Partial<Pick<BuildingStyle, 'levelHeight'>> & {
         liftStation?: Partial<BuildingStyle['liftStation']>;
         colors?: Partial<BuildingStyle['colors']>;
@@ -334,6 +342,7 @@ const STREAM_NUMBERS = { width: positive, opacity: fraction, maxViewDistance: po
 >;
 const STREAM_KEYS = [...Object.keys(STREAM_NUMBERS), 'color'];
 const TRANSPORT_KEYS = ['publicTransportColor', 'stationColor', 'parkingColor'] satisfies (keyof TransportStyle)[];
+const SKI_SERVICE_KEYS = ['color'] satisfies (keyof SkiServiceStyle)[];
 const LABEL_NUMBERS = {
     peakTopFraction: fraction,
     peakDominance: nonNegative,
@@ -421,6 +430,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         'streams',
         'labels',
         'transport',
+        'skiServices',
         'buildings',
         'landCover',
         'forest',
@@ -491,6 +501,12 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             }),
             ...(transport.stationColor !== undefined && { stationColor: color(transport.stationColor, 'transport.stationColor') }),
             ...(transport.parkingColor !== undefined && { parkingColor: color(transport.parkingColor, 'transport.parkingColor') }),
+        };
+    }
+    if (root.skiServices !== undefined) {
+        const skiServices = section(root.skiServices, 'skiServices', SKI_SERVICE_KEYS);
+        overrides.skiServices = {
+            ...(skiServices.color !== undefined && { color: color(skiServices.color, 'skiServices.color') }),
         };
     }
     if (root.lifts !== undefined) {
@@ -589,6 +605,7 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('streams', overrides.streams, STREAM_KEYS),
         ...missingKeys('labels', overrides.labels, Object.keys(LABEL_NUMBERS)),
         ...missingKeys('transport', overrides.transport, TRANSPORT_KEYS),
+        ...missingKeys('skiServices', overrides.skiServices, SKI_SERVICE_KEYS),
         ...missingKeys('buildings', overrides.buildings, BUILDING_KEYS),
         ...missingKeys('buildings.liftStation', overrides.buildings?.liftStation, Object.keys(LIFT_STATION_NUMBERS)),
         ...missingKeys('buildings.colors', overrides.buildings?.colors, BUILDING_CATEGORIES),
@@ -635,6 +652,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
         streams: { ...base.streams, ...overrides.streams },
         labels: { ...base.labels, ...overrides.labels },
         transport: { ...base.transport, ...overrides.transport },
+        skiServices: { ...base.skiServices, ...overrides.skiServices },
         buildings: {
             ...base.buildings,
             ...buildings,

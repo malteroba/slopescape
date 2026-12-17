@@ -6,6 +6,7 @@ export const LABEL_CATEGORY_NAMES: Record<LabelCategory, string> = {
     'peaks': 'Peaks',
     'places': 'Places',
     'restaurants': 'Restaurants',
+    'ski-services': 'Ski services',
     'lift-stations': 'Lift stations',
     'public-transport': 'Public transport',
     'parking': 'Parking',

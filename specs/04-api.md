@@ -191,8 +191,8 @@ type PoiDto =                      // node, or the centre of a mapped area; kind
   { id: string; category: 'gastronomy' | 'ski-services' | 'transport' | 'safety'; kind: string;
     position: [lon, lat]; name?: string;
     cuisines?: string[];           // gastronomy only: OSM cuisine values, main one first, lower case
-    website?: string;              // gastronomy only: website, else contact:website, else url; http(s) URL
-    phone?: string;                // gastronomy only: phone, else contact:phone, else contact:mobile (first value)
+    website?: string;              // gastronomy, ski services: website, else contact:website, else url; http(s) URL
+    phone?: string;                // gastronomy, ski services: phone, else contact:phone, else contact:mobile (first value)
     outdoorSeating?: boolean;      // gastronomy only: OSM outdoor_seating=yes|no
     vegetarian?: 'only' | 'yes' | 'limited' | 'no';  // gastronomy only: OSM diet:vegetarian
     vegan?: 'only' | 'yes' | 'limited' | 'no';       // gastronomy only: OSM diet:vegan
@@ -201,15 +201,22 @@ type PoiDto =                      // node, or the centre of a mapped area; kind
     fee?: boolean;                 // parking only: OSM fee=yes|no
     disabledSpaces?: number;       // parking only: OSM capacity:disabled > 0
     charge?: string;               // parking only: OSM charge
-    openingHours?: string;         // parking, gastronomy: OSM opening_hours
+    openingHours?: string;         // parking, gastronomy, ski services: OSM opening_hours
     access?: string;               // parking only: OSM access, lower case
     parkRide?: boolean;            // parking only: park_ride other than no
-    operator?: string;             // parking, bus stops, stations: OSM operator
+    operator?: string;             // parking, bus stops, stations, ski services: OSM operator
     network?: string;              // bus stops, stations: network:short, else network (no URLs)
     routeRefs?: string[];          // bus stops, stations: OSM route_ref split at ;
     shelter?: boolean; bench?: boolean; lit?: boolean;   // bus stops, stations: yes|no
     departuresBoard?: 'realtime' | 'timetable' | 'none'; // departures_board, passenger_information_display
-    wheelchair?: 'yes' | 'limited' | 'no' };  // bus stops, stations, gastronomy
+    wheelchair?: 'yes' | 'limited' | 'no';    // bus stops, stations, gastronomy, ski services
+    email?: string;                // ski services only: email, else contact:email (first value)
+    address?: string;              // ski services only: addr:street (else addr:place) housenumber, postcode city
+    facebook?: string;             // ski services only: contact:facebook, else facebook; URL (bare page name on facebook.com)
+    brand?: string;                // ski services only: OSM brand
+    rentals?: string[];            // ski services only: OSM rental split at ; (lower case, `no` dropped)
+    repair?: boolean;              // ski services only: OSM ski:repair=yes|no
+    sports?: string[] };           // ski services only: OSM sport split at ; (lower case)
 
 type PathDto =                     // minor road, track or path on the surface; rounded and split like barriers
   { id: string; pathClass: 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';

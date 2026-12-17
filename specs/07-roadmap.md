@@ -210,7 +210,11 @@ maintainer.
     destinations as links; choosing one opens the line's panel (directions, stops in the region in order, the stop
     marked; back arrow) and shows that line's way and stop pins alone, all other pins muted; hovering a stop of the list shows its flag,
     clicking it selects it. No timetables.
-  - Next: other points of interest (hover via their 3D building or an invisible marker); a
+  - Done (2026-12-17), step 5 ski services (FR-FEAT-008): ski shops, rentals and schools from the `pois` layer, like the
+    restaurants (circle and house, flag with name and kind, purple pins by kind, label category `Ski services`, off by
+    default); the panel shows all OSM details for now (contact, address, rental, repair, sports, brand, operator,
+    wheelchair), to be thinned out after a look in the browser.
+  - Next: other points of interest (safety; hover via their 3D building or an invisible marker); a
     side sheet on desktop once there is longer content; see Q10.
 - Layer toggles: each map layer individually switchable.
   - Done (2026-12-13): run categories (FR-FEAT-013) as checkboxes in the layer panel, kept in `?runs=`,

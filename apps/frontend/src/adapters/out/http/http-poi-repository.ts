@@ -29,6 +29,13 @@ const OPTIONAL_KEYS = [
     'lit',
     'departuresBoard',
     'wheelchair',
+    'email',
+    'address',
+    'facebook',
+    'brand',
+    'rentals',
+    'repair',
+    'sports',
 ] as const satisfies readonly (keyof PoiDto & keyof Poi)[];
 
 /** Points of interest from the `pois` map layer. */

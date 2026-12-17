@@ -4,7 +4,7 @@ import type { ViewerState } from '@/application/services/viewer-state';
 import { inOrder } from '@/domain/category-order';
 import { LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
 
-/** Shows the flags and pins of the chosen categories (peaks, places, restaurants): keeps them and rebuilds their layers. */
+/** Shows the flags and pins of the chosen categories (peaks, places, restaurants, ski services, …): keeps them and rebuilds their layers. */
 export class SetLabelCategoriesUseCase {
     constructor(
         private readonly state: ViewerState,

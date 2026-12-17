@@ -25,6 +25,25 @@ describe('toPoiDto (FR-FEAT-017)', () => {
             operator: 'Gemeinde Warth',
         });
     });
+
+    it('passes the details of a ski service, also a shop without repair', () => {
+        const details = {
+            email: 'info@sport-ski.at',
+            address: 'Römerweg 2, 5562 Obertauern',
+            facebook: 'https://www.facebook.com/sportski',
+            brand: 'Intersport',
+            rentals: ['ski'],
+            repair: false,
+            sports: ['skiing'],
+        };
+        expect(toPoiDto({ id: 'node/1', category: 'ski-services', kind: 'ski', position: [9.88, 47.28], ...details })).toEqual({
+            id: 'node/1',
+            category: 'ski-services',
+            kind: 'ski',
+            position: [9.88, 47.28],
+            ...details,
+        });
+    });
 });
 
 describe('toBusRouteDto (FR-FEAT-020)', () => {
