@@ -44,7 +44,7 @@
   rather than isolated spots, while gentle terrain stays smooth. No duplicated vertices (creased vertex
   normals would need a non-indexed mesh, several times the vertex memory).
 - Closed base (`TerrainBase`, built in the domain): vertical walls along all four grid
-  edges plus a flat bottom, rendered as a second mesh in dark grey (`#3a3a3a`,
+  edges plus a flat bottom, rendered as a second mesh in one colour, a light grey with a slight blue tint that goes with the snow (`#aab6c4`,
   `flatShading`). Wall tops reuse the terrain edge vertices (watertight); the bottom
   sits 15 % of the relief (min. 100 m) below the lowest point. All faces point
   outwards, so the model is a closed solid and cannot be seen through from below.
@@ -206,9 +206,14 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 ## Lighting & Environment
 
 - `HemisphereLight` (sky/ground) + `DirectionalLight` as sun (default from north-west,
-  45° elevation, classic cartographic hillshade direction).
+  45° elevation, classic cartographic hillshade direction). Coloured light gives the facets contrast:
+  cool sky light (`#d6e4ff`) and warm light bounced from the ground (`#7a6b58`), intensity 1; warm sun
+  (`#fff0dc`), intensity 3. Before: white light (hemisphere 1.2, sun 2.5), which lit the snow evenly
+  and flattened the facets.
 - Shadows off in M1 (performance), MAY be enabled later.
-- Background: sky gradient or plain colour; `Fog` scaled to region size.
+- Background: sky gradient behind the transparent canvas (CSS on `#viewport`, from `#6fa3dc` at the top to
+  `#e6eef4` and `#f2f4f5` at the bottom; no extra render pass). `Fog` in the horizon colour `#e6eef4` from
+  0.9 × to 3 × the region diagonal, so far terrain fades into the haze at the horizon.
 
 ## Camera & Controls
 
