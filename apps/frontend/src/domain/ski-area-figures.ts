@@ -27,7 +27,16 @@ export interface SkiAreaFigures {
     maxElevationM?: number;
 }
 
-/** True if the statistics have run lengths and an elevation range, so nothing needs to be computed. */
+/** Statistics computed from the loaded lifts and runs (`computeSkiAreaStatistics`). */
+export interface ComputedSkiAreaStatistics extends SkiAreaStatistics {
+    /** The part of `runLengthKm` of runs with an estimated difficulty (`difficultyEstimate`), by that difficulty. */
+    estimatedRunLengthKm: Readonly<Record<string, number>>;
+}
+
+/**
+ * True if the statistics have run lengths and an elevation range, so nothing needs to be computed (apart from the
+ * runs with an estimated difficulty, see `skiAreaFigures`).
+ */
 export function isCompleteStatistics(statistics: SkiAreaStatistics | undefined): boolean {
     return (
         statistics !== undefined &&
@@ -37,11 +46,21 @@ export function isCompleteStatistics(statistics: SkiAreaStatistics | undefined):
     );
 }
 
-/** The figures to show, from the statistics; parts missing there are taken from `fallback` (computed). */
-export function skiAreaFigures(statistics: SkiAreaStatistics | undefined, colors: RunColors, fallback?: SkiAreaStatistics): SkiAreaFigures {
-    const lengths = statistics && hasRated(statistics.runLengthKm) ? statistics.runLengthKm : (fallback?.runLengthKm ?? {});
+/**
+ * The figures to show, from the statistics; parts missing there are taken from `computed`. Runs with an estimated
+ * difficulty count with it (Q11): OpenSkiData's lengths get the computed lengths of those runs added.
+ */
+export function skiAreaFigures(
+    statistics: SkiAreaStatistics | undefined,
+    colors: RunColors,
+    computed?: ComputedSkiAreaStatistics
+): SkiAreaFigures {
+    const lengths =
+        statistics && hasRated(statistics.runLengthKm)
+            ? addLengths(statistics.runLengthKm, computed?.estimatedRunLengthKm ?? {})
+            : (computed?.runLengthKm ?? {});
     const hasElevation = statistics?.minElevationM !== undefined && statistics.maxElevationM !== undefined;
-    const elevation = hasElevation ? statistics : fallback;
+    const elevation = hasElevation ? statistics : computed;
     const runLengths = Object.entries(lengths)
         .filter(([difficulty, km]) => difficulty !== OTHER && km > 0)
         .sort(([a], [b]) => rank(a) - rank(b))
@@ -60,6 +79,12 @@ export function skiAreaFigures(statistics: SkiAreaStatistics | undefined, colors
     };
 }
 
+function addLengths(a: Readonly<Record<string, number>>, b: Readonly<Record<string, number>>): Record<string, number> {
+    const sum: Record<string, number> = { ...a };
+    for (const [difficulty, km] of Object.entries(b)) sum[difficulty] = (sum[difficulty] ?? 0) + km;
+    return sum;
+}
+
 const rank = (difficulty: string): number => {
     const index = DIFFICULTY_ORDER.indexOf(difficulty);
     return index >= 0 ? index : DIFFICULTY_ORDER.length;
@@ -70,15 +95,17 @@ const hasRated = (lengths: Readonly<Record<string, number>>): boolean =>
     Object.entries(lengths).some(([difficulty, km]) => difficulty !== OTHER && km > 0);
 
 /**
- * Statistics computed from the loaded lifts and runs, for ski areas OpenSkiData has none for (FR-SEARCH-013): the
- * length of the downhill runs mapped as lines along the slope by difficulty, and the elevation range of the lifts and
- * runs on the terrain. Only the part inside the terrain counts (an excerpt of a large ski area).
+ * Statistics computed from the loaded lifts and runs, for what OpenSkiData lacks (FR-SEARCH-013): the length of the
+ * downhill runs mapped as lines along the slope by difficulty (estimated difficulties included and also summed on
+ * their own), and the elevation range of the lifts and runs on the terrain. Only the part inside the terrain counts
+ * (an excerpt of a large ski area).
  */
-export function computeSkiAreaStatistics(features: readonly SkiFeature[], model: TerrainModel): SkiAreaStatistics {
+export function computeSkiAreaStatistics(features: readonly SkiFeature[], model: TerrainModel): ComputedSkiAreaStatistics {
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
     const heightOf = (p: Point2): number => terrainHeightAt(model, p.x, p.z) / model.verticalExaggeration;
     const lengthsM = new Map<string, number>();
+    const estimatedM = new Map<string, number>();
     let min = Infinity;
     let max = -Infinity;
     for (const feature of features) {
@@ -97,10 +124,14 @@ export function computeSkiAreaStatistics(features: readonly SkiFeature[], model:
             }
             const difficulty = feature.difficulty ?? OTHER;
             lengthsM.set(difficulty, (lengthsM.get(difficulty) ?? 0) + length);
+            if (feature.difficultyEstimate !== undefined) estimatedM.set(difficulty, (estimatedM.get(difficulty) ?? 0) + length);
         }
     }
+    const km = (lengths: Map<string, number>): Record<string, number> =>
+        Object.fromEntries([...lengths].map(([difficulty, m]) => [difficulty, m / 1000]));
     return {
-        runLengthKm: Object.fromEntries([...lengthsM].map(([difficulty, m]) => [difficulty, m / 1000])),
+        runLengthKm: km(lengthsM),
+        estimatedRunLengthKm: km(estimatedM),
         ...(min <= max && { minElevationM: min, maxElevationM: max }),
     };
 }

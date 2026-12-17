@@ -6,7 +6,7 @@ import type { Label, PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
 import type { HexColor, LiftStyle, PisteStyle, RunColors } from './rendering-style';
 import { longestDescent } from './run-descent';
-import { type SkiFeature, type SkiLift, type SkiRun, isAerialLift } from './ski-feature';
+import { type DifficultyEstimate, type SkiFeature, type SkiLift, type SkiRun, isAerialLift } from './ski-feature';
 import { difficultyName, difficultyRank, runColor } from './ski-feature-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
@@ -41,24 +41,31 @@ export type FactIcon =
     | 'phone'
     | 'terrace'
     | 'vegetarian'
-    | 'vegan';
+    | 'vegan'
+    | 'email'
+    | 'address'
+    | 'rental'
+    | 'repair'
+    | 'sports'
+    | 'brand'
+    | 'estimate';
 
 /** One line of the details panel, e.g. `Length` – `1.8 km`. */
 export interface FeatureFact {
     icon: FactIcon;
     label: string;
     value: string;
-    /** The value links there (a website, opened in a new tab, or a `tel:` link). */
+    /** The value links there (a website, opened in a new tab, or a `tel:` or `mailto:` link). */
     href?: string;
     /** A bus line at a stop: the id of its entry in `FeatureTarget.busLines`, highlighted on demand (FR-FEAT-020). */
     busLineId?: string;
 }
 
 /** Kinds of things to hover and select, in the order they win when several are under the pointer. */
-export const FEATURE_KINDS = ['restaurant', 'transport', 'lift', 'run'] as const;
+export const FEATURE_KINDS = ['restaurant', 'ski-service', 'transport', 'lift', 'run'] as const;
 export type FeatureKind = (typeof FEATURE_KINDS)[number];
 
-/** What the hover flag and the details panel show about a lift, a run, a restaurant or a transport stop (FR-FEAT-008). */
+/** What the hover flag and the details panel show about a lift, a run, a restaurant, a ski service or a transport stop (FR-FEAT-008). */
 export interface FeatureInfo {
     kind: FeatureKind;
     /** Symbol of the pin on its flag. */
@@ -405,7 +412,7 @@ export function groupRuns(runs: readonly SkiRun[], lines: readonly (readonly Poi
  * piece of 10c is misspelt "Panorma"); without a number by its name, whatever the difficulty of the pieces (a run may
  * change colour on its way). Without both, by use and difficulty.
  */
-function groupKey(run: SkiRun): string {
+export function groupKey(run: SkiRun): string {
     const ref = run.ref?.trim().toLowerCase();
     if (ref) return `ref:${ref}`;
     const name = run.name?.trim().toLowerCase();
@@ -594,6 +601,14 @@ const GROOMING_NAMES: Readonly<Record<string, string>> = {
     'scooter': 'Scooter track',
 };
 
+/** What a difficulty was estimated from (`withEstimatedDifficulties`), for the details panel. */
+const ESTIMATE_NAMES: Readonly<Record<DifficultyEstimate, string>> = {
+    area: 'the piste area',
+    run: 'other parts of the run',
+    neighbours: 'the adjoining runs',
+    gradient: 'the gradient',
+};
+
 function runInfo(
     runs: readonly SkiRun[],
     profiles: readonly Vec3[][],
@@ -608,9 +623,17 @@ function runInfo(
     // every difficulty of the pieces, the easiest first
     const byDifficulty = [...runs].sort((a, b) => difficultyRank(a) - difficultyRank(b));
     const difficulties = [...new Set(byDifficulty.flatMap((run) => (run.difficulty !== undefined ? [run.difficulty] : [])))];
-    const difficulty = difficulties.length > 0 ? difficulties.map(difficultyName).join(' / ') : undefined;
+    // a difficulty that no piece has from OSM is marked as estimated
+    const estimated = (d: string): boolean => runs.every((run) => run.difficulty !== d || run.difficultyEstimate !== undefined);
+    const difficulty =
+        difficulties.length > 0
+            ? difficulties.map((d) => `${difficultyName(d)}${estimated(d) ? ' (estimated)' : ''}`).join(' / ')
+            : undefined;
+    const estimates = [...new Set(runs.flatMap((run) => (run.difficultyEstimate !== undefined ? [run.difficultyEstimate] : [])))];
     const colors = [...new Set(byDifficulty.map((run) => runColor(run, runColors)))];
-    const title = name ?? (ref !== undefined ? `${use} ${ref}` : difficulty !== undefined ? `${difficulty} ${use.toLowerCase()}` : use);
+    const plainDifficulty = difficulties.length > 0 ? difficulties.map(difficultyName).join(' / ') : undefined;
+    const title =
+        name ?? (ref !== undefined ? `${use} ${ref}` : plainDifficulty !== undefined ? `${plainDifficulty} ${use.toLowerCase()}` : use);
     const profile = measureProfiles(profiles, exaggeration, offset + HIGHLIGHT_LIFT_M);
     const grooming = runs.map((run) => run.grooming).find((g) => g !== undefined);
     const lit = runs.some((run) => run.lit === true) ? true : runs.some((run) => run.lit === false) ? false : undefined;
@@ -629,6 +652,11 @@ function runInfo(
     }
     add('grooming', 'Grooming', grooming !== undefined ? (GROOMING_NAMES[grooming] ?? capitalise(grooming)) : undefined);
     add('floodlit', 'Floodlit', onlyYes(lit));
+    add(
+        'estimate',
+        'Difficulty',
+        estimates.length > 0 ? `Estimated from ${estimates.map((e) => ESTIMATE_NAMES[e]).join(', ')}` : undefined
+    );
 
     const lengthText = profile ? formatLength(profile.lengthM) : undefined;
     return {

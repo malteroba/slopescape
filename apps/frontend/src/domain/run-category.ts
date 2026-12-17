@@ -1,5 +1,5 @@
 import { inOrder } from './category-order';
-import type { SkiAreaFeatures, SkiRun } from './ski-feature';
+import type { SkiFeature, SkiRun } from './ski-feature';
 
 /** Kinds of runs that can be shown or hidden one by one (FR-FEAT-013). */
 export const RUN_CATEGORIES = ['pistes', 'freeride', 'snow_park', 'nordic', 'skitour', 'sled', 'hike', 'other'] as const;
@@ -31,13 +31,8 @@ export function runCategories(run: Pick<SkiRun, 'uses' | 'difficulty'>): RunCate
 }
 
 /** The features with only the runs of a shown category (any of its uses); lifts are kept. */
-export function withRunCategories(features: SkiAreaFeatures, shown: ReadonlySet<RunCategory>): SkiAreaFeatures {
-    return {
-        ...features,
-        features: features.features.filter(
-            (feature) => feature.kind !== 'run' || runCategories(feature).some((category) => shown.has(category))
-        ),
-    };
+export function withRunCategories(features: readonly SkiFeature[], shown: ReadonlySet<RunCategory>): SkiFeature[] {
+    return features.filter((feature) => feature.kind !== 'run' || runCategories(feature).some((category) => shown.has(category)));
 }
 
 /** The categories in the order of `RUN_CATEGORIES`, without duplicates. */

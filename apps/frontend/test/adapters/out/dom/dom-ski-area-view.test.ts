@@ -84,7 +84,7 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         view.showSkiArea(area({ statistics: { runLengthKm: { easy: 2 } } }));
         expect(rows(card)).toEqual(['Easy 2.0 km', 'Runs in total 2.0 km']);
 
-        view.showComputedStatistics({ runLengthKm: { advanced: 9 }, minElevationM: 1000, maxElevationM: 1500 });
+        view.showComputedStatistics({ runLengthKm: { advanced: 9 }, estimatedRunLengthKm: {}, minElevationM: 1000, maxElevationM: 1500 });
 
         expect(rows(card)).toEqual(['Easy 2.0 km', 'Runs in total 2.0 km', 'Elevation 1,000 m – 1,500 m']);
     });
@@ -94,7 +94,7 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         view.showSkiArea(area());
         expect(card.querySelector('.ski-area-empty')).toBeNull();
 
-        view.showComputedStatistics({ runLengthKm: {} });
+        view.showComputedStatistics({ runLengthKm: {}, estimatedRunLengthKm: {} });
 
         expect(card.querySelector('.ski-area-empty')!.textContent).toBe('No figures available.');
     });
@@ -105,7 +105,7 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
 
         card.querySelector<HTMLButtonElement>('.card-close')!.click();
         expect(card.hidden).toBe(true);
-        view.showComputedStatistics(STATISTICS);
+        view.showComputedStatistics({ ...STATISTICS, estimatedRunLengthKm: {} });
         expect(card.hidden).toBe(true);
 
         view.showSkiArea(area({ id: 'osm-relation-2' }));

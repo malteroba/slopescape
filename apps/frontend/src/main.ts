@@ -44,11 +44,13 @@ import { RestaurantLayer } from '@/application/layers/restaurant-layer';
 import { RoadLayer } from '@/application/layers/road-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
 import { RunLayer } from '@/application/layers/run-layer';
+import { SkiServiceLayer } from '@/application/layers/ski-service-layer';
 import { StreamLayer } from '@/application/layers/stream-layer';
 import { TransportLayer } from '@/application/layers/transport-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
 import { WaterLayer } from '@/application/layers/water-layer';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
+import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
@@ -85,7 +87,7 @@ function browserStorage(): Storage | undefined {
 }
 
 /** Builds layer geometry and terrain meshes in a worker, so the page stays responsive (ADR-0021, ADR-0023). */
-function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder {
+function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder & RunDifficultyEstimator {
     if (typeof Worker === 'undefined') return new SameThreadLayerGeometryBuilder();
     const worker = new Worker(new URL('./adapters/out/worker/layer-geometry-worker.ts', import.meta.url), { type: 'module' });
     return new WorkerLayerGeometryBuilder(worker);
@@ -153,6 +155,7 @@ const painter = new SurfacePainter(
 const runLayer = new RunLayer(style, () => state.runCategories);
 const labelLayer = new LabelLayer(style, () => state.labelCategories);
 const restaurantLayer = new RestaurantLayer(style, () => state.labelCategories);
+const skiServiceLayer = new SkiServiceLayer(style, () => state.labelCategories);
 const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories);
 const transportLayer = new TransportLayer(style, () => state.labelCategories);
 const geometry = geometryBuilder();
@@ -177,6 +180,8 @@ const loader = new RegionLoader(
             landmarks: new HttpLandmarkRepository(apiBaseUrl),
             pois: new HttpPoiRepository(apiBaseUrl),
             busRoutes: new HttpBusRouteRepository(apiBaseUrl),
+            // estimated in the worker, once per selection, for the runs layer and the ski-area card (ADR-0032)
+            difficulties: geometry,
         },
         geometry,
         meshes: geometry,
@@ -189,6 +194,7 @@ const loader = new RegionLoader(
             new RoadLayer(style),
             new BuildingLayer(style),
             restaurantLayer,
+            skiServiceLayer,
             transportLayer,
             liftTargetLayer,
             new ForestLayer(style),
@@ -219,6 +225,7 @@ layerPanel.addSection(
         new SetLabelCategoriesUseCase(state, labelCategories, loader, [
             labelLayer.id,
             restaurantLayer.id,
+            skiServiceLayer.id,
             transportLayer.id,
             liftTargetLayer.id,
         ]),

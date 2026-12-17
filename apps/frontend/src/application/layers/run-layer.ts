@@ -5,7 +5,7 @@ import { DEFAULT_RUN_CATEGORIES, type RunCategory, withRunCategories } from '@/d
 
 /**
  * Runs of a ski area as surfaces, outlines and centre lines (FR-FEAT-003); regions without a ski area have none. Only
- * the runs of the shown categories are drawn (FR-FEAT-013).
+ * the runs of the shown categories are drawn (FR-FEAT-013), with missing difficulties estimated on the terrain (Q11).
  */
 export class RunLayer implements MapLayer {
     readonly id = 'runs';
@@ -18,16 +18,14 @@ export class RunLayer implements MapLayer {
     ) {}
 
     load(data: RegionData): Promise<LoadedLayer> | undefined {
-        return data.skiFeatures()?.then((all) => {
-            const { features, attribution } = withRunCategories(all, this.shownRuns());
-            return {
-                attribution,
-                build: {
-                    kind: 'runs',
-                    features: features.filter((feature) => feature.kind === 'run'),
-                    style: { runs: this.style.runs },
-                },
-            };
-        });
+        // with the missing difficulties estimated, once per selection (ADR-0032), before the shown runs are picked
+        return data.skiFeaturesOnTerrain()?.then(({ features, attribution }) => ({
+            attribution,
+            build: {
+                kind: 'runs',
+                features: withRunCategories(features, this.shownRuns()).filter((feature) => feature.kind === 'run'),
+                style: { runs: this.style.runs },
+            },
+        }));
     }
 }

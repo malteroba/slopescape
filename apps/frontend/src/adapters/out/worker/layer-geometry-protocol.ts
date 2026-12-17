@@ -1,6 +1,8 @@
 import { layerName, logDuration } from '@/application/services/log-duration';
+import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import type { LayerGeometry } from '@/domain/layer-geometry';
+import type { SkiFeature } from '@/domain/ski-feature';
 import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
 
@@ -8,14 +10,16 @@ import type { TerrainModel } from '@/domain/terrain-model';
 export type LayerWorkerRequest =
     | { type: 'terrain'; terrainId: number; model: TerrainModel }
     | { type: 'build'; jobId: number; terrainId: number; build: LayerBuild }
-    | { type: 'mesh'; jobId: number; input: TerrainMeshInput };
+    | { type: 'mesh'; jobId: number; input: TerrainMeshInput }
+    | { type: 'estimate'; jobId: number; terrainId: number; features: readonly SkiFeature[] };
 
 export type LayerWorkerResponse =
     | { type: 'built'; jobId: number; geometry: LayerGeometry }
     | { type: 'meshed'; jobId: number; mesh: TerrainMesh }
+    | { type: 'estimated'; jobId: number; features: SkiFeature[] }
     | { type: 'failed'; jobId: number; message: string };
 
-/** Worker side: keeps the latest terrain and builds on it. */
+/** Worker side: keeps the latest terrain and builds on it (layers, run difficulties). */
 export class LayerWorkerHandler {
     private terrain: { id: number; model: TerrainModel } | undefined;
 
@@ -34,6 +38,15 @@ export class LayerWorkerHandler {
             }
         }
         if (this.terrain?.id !== request.terrainId) return { type: 'failed', jobId, message: 'Terrain of the layer is not loaded' };
+        if (request.type === 'estimate') {
+            const { model } = this.terrain;
+            try {
+                const features = logDuration('Run difficulties estimated', () => withEstimatedDifficulties(request.features, model));
+                return { type: 'estimated', jobId, features };
+            } catch (error) {
+                return { type: 'failed', jobId, message: error instanceof Error ? error.message : String(error) };
+            }
+        }
         try {
             const { build } = request;
             const { model } = this.terrain;

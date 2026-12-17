@@ -163,7 +163,9 @@ Shared services:
   `RegionLoader` and `SetTextureModeUseCase`.
 - `RegionData` holds the data of one region selection: each resource (land cover, ski
   features, buildings, cliffs, trees, avalanche barriers) is loaded at most once, on first use;
-  `forestClearings()` derives what cuts aisles into forests (never fails). Created by the
+  `forestClearings()` derives what cuts aisles into forests (never fails); `skiFeaturesOnTerrain()` gives the ski
+  features with missing run difficulties estimated (ADR-0032), once the `RegionLoader` has handed it the terrain
+  (`setTerrain`, `failTerrain`). Created by the
   `RegionLoader`, used by the map layers and the `SurfacePainter`
   ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
 - `RegionLoader` loads the terrain of a bbox, shows it (with the saved camera view of the same bbox if it is
@@ -200,6 +202,7 @@ Shared services:
 | `MapLayer` | One layer drawn on the terrain (`load(RegionData)` → `LayerBuild`); implemented in `application/layers/`, not by adapters | `LiftLayer`, `RunLayer`, `ForestLayer`, … |
 | `TerrainMeshBuilder` | Simplify the terrain grid to the low-poly mesh (ADR-0023), possibly in another thread | `WorkerLayerGeometryBuilder`, `SameThreadLayerGeometryBuilder` |
 | `LayerGeometryBuilder` | Turn a `LayerBuild` into `LayerGeometry` on a terrain model, abortable | `WorkerLayerGeometryBuilder` (module Web Worker, `adapters/out/worker/`), `SameThreadLayerGeometryBuilder` (fallback) |
+| `RunDifficultyEstimator` | Estimate missing run difficulties on a terrain model (ADR-0032), abortable | `WorkerLayerGeometryBuilder` (same worker and queue), `SameThreadLayerGeometryBuilder` |
 
 ## Cross-Cutting
 

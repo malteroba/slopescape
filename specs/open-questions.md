@@ -47,7 +47,8 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 
 ## Q10 Feature info, step 2 [M6]
 - Restaurants done (2026-12-15): a circle of 15 m around the location plus their house. Transport (bus stops,
-  stations, parking) done the same way (2026-12-15). Open: other points of interest (ski services, safety); more facts
+  stations, parking) done the same way (2026-12-15). Ski services (shops, rentals, schools) done the same way (2026-12-17), with every OSM detail for now; which to
+  keep is open. Open: other points of interest (safety); more facts
   (opening hours, website; OSM has them for about a third)?
 - Side sheet on desktop: only once content gets long (lists of runs and lifts, huts); until then floating cards.
 - Bottom sheet: keep the selected lift or run visible above the open sheet (move the camera)?
@@ -60,6 +61,9 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 - OpenSkiData's `other` (downhill runs without `piste:difficulty`) is often missing data, sometimes routes such as
   the Tauernrunde in Obertauern (16.6 km). The ski-area card (FR-SEARCH-013) leaves them out of the lengths and the
   total for now. Show them (as "No difficulty"), estimate a difficulty, or drop routes along lifts first?
+- Since 2026-12-16 the map estimates a difficulty (from areas and centre lines, the run's other pieces, adjoining
+  runs, else the gradient; ADR-0032, 06-rendering "Estimated difficulty") and the details panel marks it. The
+  ski-area card counts them with their estimated difficulty; the map draws them like mapped runs (maintainer).
 
 ## Resolved
 

@@ -210,11 +210,18 @@ maintainer.
     destinations as links; choosing one opens the line's panel (directions, stops in the region in order, the stop
     marked; back arrow) and shows that line's way and stop pins alone, all other pins muted; hovering a stop of the list shows its flag,
     clicking it selects it. No timetables.
-  - Next: other points of interest (hover via their 3D building or an invisible marker); a
+  - Done (2026-12-17), step 5 ski services (FR-FEAT-008): ski shops, rentals and schools from the `pois` layer, like the
+    restaurants (circle and house, flag with name and kind, purple pins by kind, label category `Ski services`, off by
+    default); the panel shows all OSM details for now (contact, address, rental, repair, sports, brand, operator,
+    wheelchair), to be thinned out after a look in the browser.
+  - Next: other points of interest (safety; hover via their 3D building or an invisible marker); a
     side sheet on desktop once there is longer content; see Q10.
 - Layer toggles: each map layer individually switchable.
   - Done (2026-12-13): run categories (FR-FEAT-013) as checkboxes in the layer panel, kept in `?runs=`,
     freeride (difficulty `freeride`/`extreme`) as its own category, off by default.
+- Done (2026-12-16), estimated difficulty for downhill runs without one (Q11, ADR-0032): from areas and centre lines,
+  the run's other pieces, adjoining runs, else the gradient; coloured as usual, marked "(estimated)" in the details panel,
+  counted on the ski-area card.
 - Done (2026-12-13), load time: lifts and runs are separate layers (`LiftLayer` first, `RunLayer` last), so
   lifts show right after the terrain and the other layers no longer wait for the runs; the status shows
   "Loading runs…" while they build. Durations of frontend jobs are logged to the console (`logDuration`).

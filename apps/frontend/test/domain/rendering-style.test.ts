@@ -66,6 +66,7 @@ describe('parseRenderingStyle', () => {
         [{ labels: { size: 1 } }, 'labels.size'],
         [{ transport: { parkingColor: 'blue' } }, 'transport.parkingColor must be a colour'],
         [{ transport: { fuelColor: '#ff0000' } }, 'Unknown key "transport.fuelColor"'],
+        [{ skiServices: { color: 'purple' } }, 'skiServices.color must be a colour'],
         [{ rocks: { sizeVariation: 1.5 } }, 'rocks.sizeVariation must be a number between 0 and 1'],
         [{ rocks: { maxBoulders: -1 } }, 'rocks.maxBoulders must be a number ≥ 0'],
         [{ rocks: { colors: { boulder: '#888888' } } }, 'Unknown key "rocks.colors"'],

@@ -1,7 +1,9 @@
 import type { LayerBuildOptions, LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
+import type { RunDifficultyEstimateOptions, RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
 import type { TerrainMeshBuildOptions, TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { LayerBuild } from '@/domain/layer-build';
 import type { LayerGeometry } from '@/domain/layer-geometry';
+import type { SkiFeature } from '@/domain/ski-feature';
 import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { LayerWorkerRequest, LayerWorkerResponse } from './layer-geometry-protocol';
@@ -19,13 +21,14 @@ type Job = {
 } & (
     | { kind: 'layer'; build: LayerBuild; model: TerrainModel; resolve(geometry: LayerGeometry): void }
     | { kind: 'mesh'; input: TerrainMeshInput; resolve(mesh: TerrainMesh): void }
+    | { kind: 'estimate'; features: readonly SkiFeature[]; model: TerrainModel; resolve(features: SkiFeature[]): void }
 );
 
 /**
  * Builds layer geometry (ADR-0021) and terrain meshes (ADR-0023) in a Web Worker, one job at a time. The terrain is
  * posted once per model; jobs aborted while waiting are dropped without being sent.
  */
-export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, TerrainMeshBuilder {
+export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, TerrainMeshBuilder, RunDifficultyEstimator {
     private readonly queue: Job[] = [];
     private running: { jobId: number; job: Job } | undefined;
     private readonly terrainIds = new WeakMap<TerrainModel, number>();
@@ -66,6 +69,14 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
         });
     }
 
+    /** Missing run difficulties on the terrain (ADR-0032), queued like a layer. */
+    estimate(features: readonly SkiFeature[], model: TerrainModel, options: RunDifficultyEstimateOptions = {}): Promise<SkiFeature[]> {
+        return new Promise((resolve, reject) => {
+            this.queue.push({ kind: 'estimate', features, model, signal: options.signal, resolve, reject });
+            this.next();
+        });
+    }
+
     private next(): void {
         if (this.running) return;
         let job = this.queue.shift();
@@ -85,7 +96,8 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
             this.worker.postMessage({ type: 'terrain', terrainId, model: job.model });
             this.postedTerrainId = terrainId;
         }
-        this.worker.postMessage({ type: 'build', jobId, terrainId, build: job.build });
+        if (job.kind === 'estimate') this.worker.postMessage({ type: 'estimate', jobId, terrainId, features: job.features });
+        else this.worker.postMessage({ type: 'build', jobId, terrainId, build: job.build });
     }
 
     private finish(response: LayerWorkerResponse): void {
@@ -94,6 +106,7 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
         this.running = undefined;
         if (response.type === 'built' && job.kind === 'layer') job.resolve(response.geometry);
         else if (response.type === 'meshed' && job.kind === 'mesh') job.resolve(response.mesh);
+        else if (response.type === 'estimated' && job.kind === 'estimate') job.resolve(response.features);
         else job.reject(new Error(response.type === 'failed' ? response.message : `Unexpected worker response ${response.type}`));
         this.next();
     }
