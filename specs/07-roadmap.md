@@ -184,6 +184,8 @@ maintainer.
     card) with facts;
     icons by Font Awesome Free for the facts and all other icons of the app (ADR-0029); run length and gradient along the longest descent. Tuned in the browser with the
     maintainer (Obertauern).
+  - Done (2026-12-16), lift station pins and flags take the station's OSM name where it says more than the lift's
+    name (e.g. `Talstation Uga-Express`), else `<lift> – Bottom station` / `– Top station`.
   - Done (2026-12-14), ski-area card (FR-SEARCH-013): name, excerpt hint, run lengths by difficulty, total and
     elevations from OpenSkiData's statistics (import revision 6), missing figures computed from the loaded lifts
     and runs.
