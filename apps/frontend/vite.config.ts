@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
             },
         },
         build: {
-            // three.js alone is ~500 kB minified; code splitting follows once there is more than one view.
+            // three.js alone is ~500 kB minified; it comes with the scene renderer in a chunk of its own (NFR-PERF-007)
             chunkSizeWarningLimit: 700,
         },
     };

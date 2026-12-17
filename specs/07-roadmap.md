@@ -210,6 +210,10 @@ maintainer.
     destinations as links; choosing one opens the line's panel (directions, stops in the region in order, the stop
     marked; back arrow) and shows that line's way and stop pins alone, all other pins muted; hovering a stop of the list shows its flag,
     clicking it selects it. No timetables.
+  - Done (2026-12-16), loading screen (FR-SEARCH-015, design F2 chosen by the maintainer): a card with the ski area,
+    a progress bar and the steps ski area, terrain and 3D model over the 3D view while the app starts and until a
+    ski area's terrain shows; the 3D renderer is a chunk of its own (NFR-PERF-007,
+    ADR-0032), so the start screen and the search no longer wait for Three.js.
   - Next: other points of interest (hover via their 3D building or an invisible marker); a
     side sheet on desktop once there is longer content; see Q10.
 - Layer toggles: each map layer individually switchable.

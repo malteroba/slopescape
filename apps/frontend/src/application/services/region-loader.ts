@@ -2,7 +2,7 @@ import type { AttributionView } from '@/application/ports/attribution-view';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
-import type { StatusView } from '@/application/ports/status-view';
+import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { ViewStore } from '@/application/ports/view-store';
@@ -113,11 +113,16 @@ export class RegionLoader {
         const data = new RegionData(request, this.deps.sources);
         // the layers load in parallel with the terrain
         const layers = (this.deps.layers ?? []).flatMap((layer) => this.startLayer(layer, data) ?? []);
-        status.showLoading('terrain');
+        // two steps until the terrain shows (FR-SEARCH-015): its elevation data, then the 3D model built from it
+        let step: LoadingSubject = 'terrain';
+        status.showLoading(step);
         let model: TerrainModel;
         try {
             const { grid, attribution } = await terrain.load(bbox, this.options.maxGridSize);
             if (!isCurrent()) return;
+            status.showLoading('model');
+            status.done(step);
+            step = 'model';
             model = logDuration('Terrain model built', () => buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1));
             const { maxErrorM = 0 } = this.options;
             if (maxErrorM > 0 && this.deps.meshes) {
@@ -126,13 +131,14 @@ export class RegionLoader {
             }
             state.setTerrain({ bbox, data, model, attribution });
             const saved = this.deps.views?.load(bbox);
-            renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialViewFor(model));
+            await renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialViewFor(model));
+            if (!isCurrent()) return;
             attributions.showAttributions(state.attributions);
         } catch (error) {
             if (isCurrent()) status.showError(error instanceof Error ? error.message : String(error));
             return;
         } finally {
-            status.done('terrain');
+            status.done(step);
         }
         // the terrain is already visible with elevation colours while the texture and layers load
         await Promise.all([painter.paint(), ...layers.map((pending) => this.showLayer(pending, model, isCurrent))]);

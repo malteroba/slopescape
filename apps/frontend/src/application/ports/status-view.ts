@@ -1,4 +1,5 @@
-export type LoadingSubject = 'ski-area' | 'terrain' | 'texture' | 'runs';
+/** `terrain`: its elevation data; `model`: the 3D model built from it, until it is shown. */
+export type LoadingSubject = 'ski-area' | 'terrain' | 'model' | 'texture' | 'runs';
 
 /**
  * Shows what is loading and errors. Several subjects can load at once (e.g. texture and runs): each `showLoading` is

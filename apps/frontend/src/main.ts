@@ -9,9 +9,11 @@ import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cov
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomBottomSheet } from '@/adapters/out/dom/dom-bottom-sheet';
 import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-view';
+import { DomLoadingScreen } from '@/adapters/out/dom/dom-loading-screen';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
+import { StatusViews } from '@/adapters/out/dom/status-views';
 import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanche-barrier-repository';
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
 import { HttpBusRouteRepository } from '@/adapters/out/http/http-bus-route-repository';
@@ -28,7 +30,7 @@ import { HttpTextureRepository } from '@/adapters/out/http/http-texture-reposito
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
 import { LocalStorageRecentSkiAreaStore } from '@/adapters/out/storage/local-storage-recent-ski-area-store';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
-import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
+import { LazySceneRenderer } from '@/adapters/out/three/lazy-scene-renderer';
 import { UrlLabelCategoryStore } from '@/adapters/out/url/url-label-category-store';
 import { UrlRunCategoryStore } from '@/adapters/out/url/url-run-category-store';
 import { UrlTextureModeStore } from '@/adapters/out/url/url-texture-mode-store';
@@ -113,10 +115,14 @@ const state = new ViewerState(textureModes.load(), runCategories.load(), labelCa
 /** Touch devices get smaller textures and terrain grids (NFR-PERF-006). */
 const isPhone = window.matchMedia('(pointer: coarse)').matches;
 const showStats = new URLSearchParams(window.location.search).has('stats');
-const renderer = new ThreeSceneRenderer(byId('viewport'), {
-    creaseAngleDegrees: style.terrain.creaseAngleDegrees,
-    labels: style.labels,
-    ...(showStats && { statsContainer: byId('top-right') }),
+// Three.js is a chunk of its own, loaded while the page starts and the data loads (NFR-PERF-007)
+const renderer = new LazySceneRenderer(async () => {
+    const { ThreeSceneRenderer } = await import('@/adapters/out/three/three-scene-renderer');
+    return new ThreeSceneRenderer(byId('viewport'), {
+        creaseAngleDegrees: style.terrain.creaseAngleDegrees,
+        labels: style.labels,
+        ...(showStats && { statsContainer: byId('top-right') }),
+    });
 });
 const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));
@@ -130,7 +136,8 @@ const highlightBusLine = new HighlightBusLineUseCase(renderer);
 const previewBusStop = new PreviewBusStopUseCase(renderer);
 const selectBusStop = new SelectBusStopUseCase({ renderer, details: featureDetails });
 renderer.onFeatureSelect((info) => selectFeature.execute(info));
-const status = new DomStatusView(byId('status'));
+const loadingScreen = new DomLoadingScreen(byId('loading'));
+const status = new StatusViews(new DomStatusView(byId('status')), loadingScreen);
 const attributions = new DomAttributionView(byId('attribution'));
 const painter = new SurfacePainter(
     {
@@ -258,7 +265,22 @@ compactLayout.addEventListener('change', (event) => bottomSheet.setActive(event.
 const welcome = new DomWelcomeView(byId('welcome'), (area) => void urlSelector.selectSkiArea(area));
 const urlSelector = new UrlRegionSelector(
     {
-        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status, recent: recentSkiAreas, welcome, state }),
+        openSkiArea: new OpenSkiAreaUseCase({
+            catalog,
+            loader,
+            // the loading screen names the ski area being opened (FR-SEARCH-015)
+            skiAreaView: {
+                showSkiArea: (area) => {
+                    skiAreaView.showSkiArea(area);
+                    loadingScreen.showSkiArea(area);
+                },
+                showComputedStatistics: (statistics) => skiAreaView.showComputedStatistics(statistics),
+            },
+            status,
+            recent: recentSkiAreas,
+            welcome,
+            state,
+        }),
         selectRegion: new SelectRegionUseCase(loader, skiAreaView, welcome),
         showWelcome: new ShowWelcomeUseCase({ loader, skiAreaView, welcome, catalog }),
     },
@@ -266,3 +288,5 @@ const urlSelector = new UrlRegionSelector(
 );
 searchBox.start();
 void urlSelector.start();
+// a ski area or region in the URL has started loading by now and keeps the loading screen
+loadingScreen.started();

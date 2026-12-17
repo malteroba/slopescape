@@ -3,6 +3,7 @@ import type { LoadingSubject, StatusView } from '@/application/ports/status-view
 const LOADING_TEXT: Record<LoadingSubject, string> = {
     'ski-area': 'Loading ski area…',
     'terrain': 'Loading terrain…',
+    'model': 'Building 3D model…',
     'texture': 'Loading texture…',
     'runs': 'Loading runs…',
 };
