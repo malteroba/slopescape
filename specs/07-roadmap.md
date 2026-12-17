@@ -163,9 +163,10 @@ maintainer.
 
 ## M6 – Interactivity `in-progress`
 
-- Labels for lifts (name, type) and huts/buildings (name).
+- Labels for lifts (name, type) and huts/buildings (name). Done as hover flags and details panels (below).
 - 3D markers with labels: lift stations, huts, peaks (`natural=peak`, `ele`), services (ski
-  rental, ski school, parking, first aid).
+  rental, ski school, parking, first aid). Done: peaks and places (flags), lift stations, restaurants and huts,
+  ski services, bus stops, train stations and parking (pins). Open: safety (first aid, mountain rescue, …).
 - Data prepared (2026-12-13, backend only, FR-FEAT-015 to 018): map layers `peaks`, `places`, `pois`
   (gastronomy, ski services, transport, safety) and `paths` (minor roads, tracks, paths), so a single
   extract import fills their tile cache. Frontend after that import.
@@ -213,10 +214,16 @@ maintainer.
   - Done (2026-12-17), step 5 ski services (FR-FEAT-008): ski shops, rentals and schools from the `pois` layer, like the
     restaurants (circle and house, flag with name and kind, purple pins by kind, label category `Ski services`, off by
     default); the panel shows all OSM details for now (contact, address, rental, repair, sports, brand, operator,
-    wheelchair), to be thinned out after a look in the browser.
+    wheelchair), to be thinned out after a look in the browser. Pins in their own layer `SkiServiceLayer`, colour
+    `skiServices.color` in `rendering-style.json`. Backend: no new import needed (the OSM tile cache keeps all tags),
+    but cached `layers/pois/` features older than the change lack the new fields until they expire
+    (`MAP_LAYER_CACHE_DAYS`) or are deleted.
   - Next: other points of interest (safety; hover via their 3D building or an invisible marker); a
     side sheet on desktop once there is longer content; see Q10.
 - Layer toggles: each map layer individually switchable.
+  - Done (2026-12-13 to 2026-12-17): label categories (FR-FEAT-019, FR-FEAT-008) as checkboxes under "Labels", kept in
+    `?labels=`: peaks, places, restaurants, lift stations (on by default), ski services, public transport, parking
+    (off by default).
   - Done (2026-12-13): run categories (FR-FEAT-013) as checkboxes in the layer panel, kept in `?runs=`,
     freeride (difficulty `freeride`/`extreme`) as its own category, off by default.
 - Done (2026-12-16), estimated difficulty for downhill runs without one (Q11, ADR-0032): from areas and centre lines,

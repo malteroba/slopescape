@@ -9,8 +9,11 @@ data only. Search a ski area, and SlopeScape renders its terrain (BEV ALS-DTM in
 Austria, else Copernicus DEM GLO-30) as a low-poly model with land cover,
 forests, rocks, water, roads, buildings, lifts and runs from OpenStreetMap and
 OpenSkiData in Three.js; aerial images and OpenTopoMap are available as
-alternative textures. Hover or tap a lift or run for its details. Rotate, zoom
-and fly the camera with mouse, touch or keyboard.
+alternative textures. Flags name peaks and villages; pins mark lift stations,
+restaurants and huts, and on request ski services (shops, rentals, schools), bus
+stops, train stations and parking. Hover or tap a lift, run, restaurant, ski
+service or stop for its details, e.g. a bus stop's lines. Rotate, zoom and fly
+the camera with mouse, touch or keyboard.
 
 [![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
 [![Docker](https://github.com/malteroba/slopescape/actions/workflows/docker.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/docker.yml)
@@ -59,7 +62,9 @@ npm test
 ```
 
 Deep link a region: `?skiArea=<OpenSkiData id>` or
-`?bbox=west,south,east,north`.
+`?bbox=west,south,east,north`. The layer panel keeps its choices in the URL:
+`?texture=<mode>`, `?runs=<category,…>` and `?labels=<category,…>` (e.g.
+`?labels=peaks,places,restaurants,ski-services,lift-stations`).
 
 ## Pre-caching OSM data
 
