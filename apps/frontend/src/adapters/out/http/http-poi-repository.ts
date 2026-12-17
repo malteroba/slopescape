@@ -8,6 +8,11 @@ import type { Poi, Pois } from '@/domain/poi';
 const OPTIONAL_KEYS = [
     'name',
     'cuisines',
+    'website',
+    'phone',
+    'outdoorSeating',
+    'vegetarian',
+    'vegan',
     'parkingType',
     'capacity',
     'fee',

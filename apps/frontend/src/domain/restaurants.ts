@@ -1,7 +1,7 @@
 import type { Building } from './building';
-import type { FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
+import type { FactIcon, FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
 import type { PinIcon } from './labels';
-import type { Poi } from './poi';
+import type { DietOffer, Poi } from './poi';
 import { POI_RADIUS_M, type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets';
 import type { BuildingStyle, HexColor } from './rendering-style';
 import type { TerrainModel } from './terrain-model';
@@ -131,9 +131,47 @@ export function buildRestaurants(
     return buildPoiTargets(markers, buildings, model, style, cableHeight, options);
 }
 
+const DIET_OFFERS: Readonly<Record<DietOffer, string>> = { only: 'Only', yes: 'Yes', limited: 'Some dishes', no: 'No' };
+const WHEELCHAIR: Readonly<Record<NonNullable<Poi['wheelchair']>, string>> = { yes: 'Yes', limited: 'Limited', no: 'No' };
+
+/** The facts of a restaurant's panel (FR-FEAT-008): what OSM tells about it, then its elevation. */
+export function restaurantFacts(poi: Poi, elevationM: number): FeatureFact[] {
+    const facts: FeatureFact[] = [];
+    const add = (icon: FactIcon, label: string, value: string | undefined, href?: string): void => {
+        if (value !== undefined) facts.push({ icon, label, value, ...(href !== undefined && { href }) });
+    };
+    const yesNo = (value: boolean | undefined): string | undefined => (value === undefined ? undefined : value ? 'Yes' : 'No');
+    add('time', 'Opening hours', poi.openingHours);
+    if (poi.website !== undefined) add('website', 'Website', websiteName(poi.website), poi.website);
+    if (poi.phone !== undefined) add('phone', 'Phone', poi.phone, phoneLink(poi.phone));
+    add('terrace', 'Terrace', yesNo(poi.outdoorSeating));
+    add('vegetarian', 'Vegetarian', poi.vegetarian !== undefined ? DIET_OFFERS[poi.vegetarian] : undefined);
+    add('vegan', 'Vegan', poi.vegan !== undefined ? DIET_OFFERS[poi.vegan] : undefined);
+    add('wheelchair', 'Wheelchair', poi.wheelchair !== undefined ? WHEELCHAIR[poi.wheelchair] : undefined);
+    add('elevation', 'Elevation', `${Math.round(elevationM)} m`);
+    return facts;
+}
+
+/** A website as shown: its host without `www.` and its path unless it is the start page, e.g. `uga-alp.at`; no query. */
+export function websiteName(url: string): string {
+    try {
+        const { hostname, pathname } = new URL(url);
+        const path = pathname === '/' ? '' : pathname.replace(/\/$/, '');
+        return `${hostname.replace(/^www\./, '')}${path}`;
+    } catch {
+        return url;
+    }
+}
+
+/** A `tel:` link of a mapped phone number (its digits and a leading `+`), or nothing without digits. */
+export function phoneLink(phone: string): string | undefined {
+    const digits = phone.replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+    return /\d/.test(digits) ? `tel:${digits}` : undefined;
+}
+
 function restaurantInfo(poi: Poi, elevationM: number, color: HexColor): FeatureInfo {
     const category = restaurantCategory(poi);
-    const facts: FeatureFact[] = [{ icon: 'elevation', label: 'Elevation', value: `${Math.round(elevationM)} m` }];
+    const facts = restaurantFacts(poi, elevationM);
     return {
         kind: 'restaurant',
         icon: restaurantIcon(poi),

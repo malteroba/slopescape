@@ -37,6 +37,10 @@ const POI_TAGS: Readonly<Record<PoiCategory, readonly (readonly [string, string]
     ],
 };
 
+/** OSM `diet:*` values that tell whether a restaurant serves such dishes. */
+export const DIET_OFFERS = ['only', 'yes', 'limited', 'no'] as const;
+export type DietOffer = (typeof DIET_OFFERS)[number];
+
 /** A point of interest from OSM (FR-FEAT-017): `kind` is the OSM tag value, e.g. `restaurant` or `parking`. */
 export interface Poi {
     id: string;
@@ -47,6 +51,16 @@ export interface Poi {
     name?: string;
     /** Gastronomy only: OSM `cuisine` values in their mapped order (the main one first), e.g. `['italian', 'pizza']`. */
     cuisines?: string[];
+    /** Gastronomy only, when mapped: OSM `website`, else `contact:website`, else `url`, as an http(s) URL. */
+    website?: string;
+    /** Gastronomy only, when mapped: OSM `phone`, else `contact:phone`, else `contact:mobile` (the first value). */
+    phone?: string;
+    /** Gastronomy only, when mapped as `yes` or `no`: OSM `outdoor_seating` (a terrace). */
+    outdoorSeating?: boolean;
+    /** Gastronomy only, when mapped: OSM `diet:vegetarian`. */
+    vegetarian?: DietOffer;
+    /** Gastronomy only, when mapped: OSM `diet:vegan`. */
+    vegan?: DietOffer;
     /** Parking only, when mapped: OSM `parking`, e.g. `surface`, `underground`, `multi-storey`, `street_side`. */
     parkingType?: string;
     /** Parking only, when mapped as a whole number: OSM `capacity` (spaces). */
@@ -57,7 +71,7 @@ export interface Poi {
     disabledSpaces?: number;
     /** Parking only, when mapped: OSM `charge`, e.g. `2 EUR/hour; 13 EUR/day`. */
     charge?: string;
-    /** Parking only, when mapped: OSM `opening_hours`, e.g. `24/7`. */
+    /** Parking and gastronomy, when mapped: OSM `opening_hours`, e.g. `24/7` or `Mo-Su 09:00-17:00`. */
     openingHours?: string;
     /** Parking only, when mapped: OSM `access` (lower case), e.g. `yes`, `customers`, `permit`. */
     access?: string;
@@ -78,7 +92,7 @@ export interface Poi {
      * `passenger_information_display=yes`), `timetable` (`departures_board=timetable|yes`) or `none` (`no`, `none`).
      */
     departuresBoard?: 'realtime' | 'timetable' | 'none';
-    /** Bus stops and stations, when mapped: OSM `wheelchair`. */
+    /** Bus stops, stations and gastronomy, when mapped: OSM `wheelchair`. */
     wheelchair?: 'yes' | 'limited' | 'no';
 }
 
@@ -104,6 +118,7 @@ function poisFrom(elements: readonly OsmElement[], bbox: BoundingBox): Poi[] {
             position,
             ...(name !== undefined && { name }),
             ...(cuisines.length > 0 && { cuisines }),
+            ...(match.category === 'gastronomy' && gastronomyOf(element.tags)),
             ...(match.kind === 'parking' && parkingOf(element.tags)),
             ...((match.kind === 'bus_stop' || match.kind === 'station') && stopOf(element.tags)),
         });
@@ -132,6 +147,52 @@ function cuisinesOf(tags: OsmTags): string[] {
 }
 
 /** Type, capacity, fee and operator of a parking lot, where mapped. */
+function gastronomyOf(
+    tags: OsmTags
+): Pick<Poi, 'openingHours' | 'website' | 'phone' | 'outdoorSeating' | 'wheelchair' | 'vegetarian' | 'vegan'> {
+    const openingHours = tags.opening_hours?.trim();
+    const website = websiteOf(tags);
+    const phone = firstValue(tags.phone ?? tags['contact:phone'] ?? tags['contact:mobile']);
+    const outdoorSeating = yesNo(tags.outdoor_seating);
+    const wheelchair = wheelchairOf(tags);
+    const vegetarian = dietOf(tags['diet:vegetarian']);
+    const vegan = dietOf(tags['diet:vegan']);
+    return {
+        ...(openingHours && { openingHours }),
+        ...(website && { website }),
+        ...(phone && { phone }),
+        ...(outdoorSeating !== undefined && { outdoorSeating }),
+        ...(wheelchair && { wheelchair }),
+        ...(vegetarian && { vegetarian }),
+        ...(vegan && { vegan }),
+    };
+}
+
+/** OSM `website`, else `contact:website`, else `url`: the first value, as an http(s) URL (`https://` added to a bare host). */
+export function websiteOf(tags: OsmTags): string | undefined {
+    const value = firstValue(tags.website ?? tags['contact:website'] ?? tags.url);
+    if (value === undefined || /\s/.test(value)) return undefined;
+    const url = /^https?:\/\//i.test(value) ? value : /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(value) ? `https://${value}` : undefined;
+    if (url === undefined) return undefined;
+    try {
+        return new URL(url).href;
+    } catch {
+        return undefined;
+    }
+}
+
+/** The first of the `;`-separated values of a tag, trimmed. */
+function firstValue(value: string | undefined): string | undefined {
+    const first = value?.split(';')[0]?.trim();
+    return first ? first : undefined;
+}
+
+const dietOf = (value: string | undefined): DietOffer | undefined =>
+    (DIET_OFFERS as readonly string[]).includes(value?.trim().toLowerCase() ?? '') ? (value!.trim().toLowerCase() as DietOffer) : undefined;
+
+const wheelchairOf = (tags: OsmTags): Poi['wheelchair'] =>
+    tags.wheelchair === 'yes' || tags.wheelchair === 'limited' || tags.wheelchair === 'no' ? tags.wheelchair : undefined;
+
 function parkingOf(
     tags: OsmTags
 ): Pick<Poi, 'parkingType' | 'capacity' | 'fee' | 'operator' | 'disabledSpaces' | 'charge' | 'openingHours' | 'access' | 'parkRide'> {
@@ -168,7 +229,7 @@ function stopOf(
         .map((value) => value.trim())
         .filter((value) => value.length > 0);
     const departuresBoard = departuresBoardOf(tags);
-    const wheelchair = tags.wheelchair === 'yes' || tags.wheelchair === 'limited' || tags.wheelchair === 'no' ? tags.wheelchair : undefined;
+    const wheelchair = wheelchairOf(tags);
     const shelter = yesNo(tags.shelter);
     const bench = yesNo(tags.bench);
     const lit = yesNo(tags.lit);
