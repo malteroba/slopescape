@@ -5,7 +5,7 @@ import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { SkiArea } from '@/domain/ski-area';
 import type { SkiAreaFeatures, SkiFeature } from '@/domain/ski-feature';
 import { buildTerrainModel } from '@/domain/terrain-model';
-import { FakeRegionLoader, FakeSkiAreaView, FakeStatusView, rampGrid } from '~/fakes/fake-ports';
+import { FakeRegionLoader, FakeRunDifficultyEstimator, FakeSkiAreaView, FakeStatusView, rampGrid } from '~/fakes/fake-ports';
 
 const area: SkiArea = {
     id: 'osm-relation-6940815',
@@ -154,13 +154,11 @@ describe('OpenSkiAreaUseCase figures (FR-SEARCH-013)', () => {
         ],
     };
 
-    const open = async (shown: SkiArea): Promise<{ view: FakeSkiAreaView; loads: number }> => {
+    const open = async (shown: SkiArea, features: SkiFeature[] = [run]): Promise<{ view: FakeSkiAreaView }> => {
         const view = new FakeSkiAreaView();
-        let loads = 0;
         const data = {
-            skiFeatures: (): Promise<SkiAreaFeatures> => {
-                loads++;
-                return Promise.resolve({ features: [run], attribution: '' });
+            skiFeaturesOnTerrain: async (): Promise<SkiAreaFeatures> => {
+                return { features: await new FakeRunDifficultyEstimator().estimate(features, model), attribution: '' };
             },
         };
         const state = { terrain: { bbox, data: data as unknown as RegionData, model, attribution: '' } };
@@ -172,7 +170,7 @@ describe('OpenSkiAreaUseCase figures (FR-SEARCH-013)', () => {
             state,
         });
         await useCase.execute(shown.id);
-        return { view, loads };
+        return { view };
     };
 
     it('computes the figures from the loaded runs when the statistics are incomplete', async () => {
@@ -183,13 +181,21 @@ describe('OpenSkiAreaUseCase figures (FR-SEARCH-013)', () => {
         expect(view.computed[0]!.minElevationM).toBeDefined();
     });
 
-    it('computes nothing when the statistics are complete', async () => {
-        const { view, loads } = await open({
-            ...area,
-            statistics: { runLengthKm: { easy: 3 }, minElevationM: 1000, maxElevationM: 2000 },
-        });
+    const complete = { runLengthKm: { easy: 3 }, minElevationM: 1000, maxElevationM: 2000 };
+
+    it('computes nothing when the statistics are complete and every difficulty is mapped', async () => {
+        const { view } = await open({ ...area, statistics: complete });
 
         expect(view.computed).toEqual([]);
-        expect(loads).toBe(0);
+    });
+
+    it('measures the runs with an estimated difficulty only, when the statistics are complete (Q11)', async () => {
+        const unrated: SkiFeature = { kind: 'run', uses: ['downhill'], isArea: false, lines: run.lines };
+        const { view } = await open({ ...area, statistics: complete }, [run, unrated]);
+
+        expect(view.computed).toHaveLength(1);
+        expect(Object.keys(view.computed[0]!.runLengthKm)).toEqual(Object.keys(view.computed[0]!.estimatedRunLengthKm));
+        expect(view.computed[0]!.estimatedRunLengthKm).toEqual(view.computed[0]!.runLengthKm);
+        expect(Object.keys(view.computed[0]!.runLengthKm)).toEqual(['easy']);
     });
 });

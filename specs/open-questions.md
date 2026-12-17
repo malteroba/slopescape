@@ -60,6 +60,9 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 - OpenSkiData's `other` (downhill runs without `piste:difficulty`) is often missing data, sometimes routes such as
   the Tauernrunde in Obertauern (16.6 km). The ski-area card (FR-SEARCH-013) leaves them out of the lengths and the
   total for now. Show them (as "No difficulty"), estimate a difficulty, or drop routes along lifts first?
+- Since 2026-12-16 the map estimates a difficulty (from areas and centre lines, the run's other pieces, adjoining
+  runs, else the gradient; ADR-0032, 06-rendering "Estimated difficulty") and the details panel marks it. The
+  ski-area card counts them with their estimated difficulty; the map draws them like mapped runs (maintainer).
 
 ## Resolved
 

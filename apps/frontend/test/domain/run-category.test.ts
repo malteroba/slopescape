@@ -26,13 +26,7 @@ describe('runCategories (FR-FEAT-013)', () => {
         const nordic = run(['nordic']);
         const both = run(['downhill', 'nordic']);
 
-        const { features, attribution } = withRunCategories(
-            { features: [lift, downhill, nordic, both], attribution: 'osd' },
-            new Set(['nordic'])
-        );
-
-        expect(features).toEqual([lift, nordic, both]);
-        expect(attribution).toBe('osd');
+        expect(withRunCategories([lift, downhill, nordic, both], new Set(['nordic']))).toEqual([lift, nordic, both]);
     });
 
     it('orders categories and drops duplicates', () => {

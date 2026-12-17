@@ -25,7 +25,7 @@ describe('skiAreaFigures (FR-SEARCH-013)', () => {
     });
 
     it('takes from the fallback only what the statistics lack', () => {
-        const fallback = { runLengthKm: { expert: 7 }, minElevationM: 900, maxElevationM: 1900 };
+        const fallback = { runLengthKm: { expert: 7 }, estimatedRunLengthKm: {}, minElevationM: 900, maxElevationM: 1900 };
 
         const withLengths = skiAreaFigures({ runLengthKm: { easy: 1 } }, colors, fallback);
         const withoutAny = skiAreaFigures(undefined, colors, fallback);
@@ -33,6 +33,18 @@ describe('skiAreaFigures (FR-SEARCH-013)', () => {
         expect(withLengths.runLengths.map((run) => run.difficulty)).toEqual(['easy']);
         expect([withLengths.minElevationM, withLengths.maxElevationM]).toEqual([900, 1900]);
         expect(withoutAny.runLengths.map((run) => run.difficulty)).toEqual(['expert']);
+    });
+
+    it('adds the runs with an estimated difficulty to the statistics (Q11)', () => {
+        const computed = { runLengthKm: { easy: 9, intermediate: 2, other: 1 }, estimatedRunLengthKm: { easy: 1, intermediate: 2 } };
+
+        const figures = skiAreaFigures({ runLengthKm: { easy: 5, other: 3 } }, colors, computed);
+
+        expect(figures.runLengths.map((run) => [run.difficulty, run.lengthKm])).toEqual([
+            ['easy', 6],
+            ['intermediate', 2],
+        ]);
+        expect(figures.totalRunKm).toBe(8);
     });
 
     it('knows complete statistics', () => {
@@ -57,6 +69,7 @@ describe('computeSkiAreaStatistics (FR-SEARCH-013)', () => {
     it('sums downhill runs mapped as lines by difficulty and takes the elevation range of lifts and runs', () => {
         const features: SkiFeature[] = [
             { kind: 'run', uses: ['downhill'], difficulty: 'easy', isArea: false, lines: [line] },
+            { kind: 'run', uses: ['downhill'], difficulty: 'advanced', difficultyEstimate: 'gradient', isArea: false, lines: [line] },
             { kind: 'run', uses: ['downhill'], isArea: false, lines: [line] },
             { kind: 'run', uses: ['downhill'], difficulty: 'easy', isArea: true, lines: [line] },
             { kind: 'run', uses: ['nordic'], difficulty: 'easy', isArea: false, lines: [line] },
@@ -68,7 +81,8 @@ describe('computeSkiAreaStatistics (FR-SEARCH-013)', () => {
         const statistics = computeSkiAreaStatistics(features, model);
 
         // about 3 km west to east (plus the climb of the ramp)
-        expect(Object.keys(statistics.runLengthKm).sort()).toEqual(['easy', 'other']);
+        expect(Object.keys(statistics.runLengthKm).sort()).toEqual(['advanced', 'easy', 'other']);
+        expect(statistics.estimatedRunLengthKm).toEqual({ advanced: statistics.runLengthKm['advanced'] });
         expect(statistics.runLengthKm['easy']).toBeGreaterThan(3);
         expect(statistics.runLengthKm['easy']).toBeLessThan(3.2);
         expect(statistics.runLengthKm['other']).toBe(statistics.runLengthKm['easy']);
@@ -76,6 +90,6 @@ describe('computeSkiAreaStatistics (FR-SEARCH-013)', () => {
     });
 
     it('has no elevation without lifts and runs on the terrain', () => {
-        expect(computeSkiAreaStatistics([], model)).toEqual({ runLengthKm: {} });
+        expect(computeSkiAreaStatistics([], model)).toEqual({ runLengthKm: {}, estimatedRunLengthKm: {} });
     });
 });

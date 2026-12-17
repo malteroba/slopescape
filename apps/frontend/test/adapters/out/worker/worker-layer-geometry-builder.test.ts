@@ -7,17 +7,19 @@ import {
 } from '@/adapters/out/worker/layer-geometry-protocol';
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
 import { type LayerWorkerEndpoint, WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
+import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import { layerGeometry } from '@/domain/layer-geometry';
 import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
+import type { SkiFeature } from '@/domain/ski-feature';
 import { buildTerrainMesh } from '@/domain/terrain-mesh';
 import { buildTerrainModel } from '@/domain/terrain-model';
 import { rampGrid } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
-const build: LayerBuild = {
+const build: Extract<LayerBuild, { kind: 'avalanche-barriers' }> = {
     kind: 'avalanche-barriers',
     barriers: [
         {
@@ -65,6 +67,23 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
         expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'build', 'build']);
         worker.reply();
         await expect(second).resolves.toEqual(buildLayerGeometry(build, model));
+    });
+
+    it('estimates run difficulties on the posted terrain in the same queue (ADR-0032)', async () => {
+        const worker = new FakeWorker();
+        const builder = new WorkerLayerGeometryBuilder(worker);
+        const features: SkiFeature[] = [{ kind: 'run', uses: ['downhill'], isArea: false, lines: [build.barriers[0]!.line] }];
+
+        const layer = builder.build(build, model);
+        const estimated = builder.estimate(features, model);
+        worker.reply();
+        await layer;
+        expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'build', 'estimate']);
+        worker.reply();
+        await expect(estimated).resolves.toEqual(withEstimatedDifficulties(features, model));
+        await expect(new SameThreadLayerGeometryBuilder().estimate(features, model)).resolves.toEqual(
+            withEstimatedDifficulties(features, model)
+        );
     });
 
     it('builds terrain meshes in the same queue (ADR-0023)', async () => {

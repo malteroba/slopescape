@@ -7,6 +7,7 @@ import type { LandmarkRepository } from '@/application/ports/landmark-repository
 import type { RegionRequest } from '@/application/ports/map-layer';
 import type { PoiRepository } from '@/application/ports/poi-repository';
 import type { RoadRepository } from '@/application/ports/road-repository';
+import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
@@ -19,6 +20,7 @@ import type { Landmarks } from '@/domain/landmark';
 import type { Pois } from '@/domain/poi';
 import type { Roads } from '@/domain/road';
 import type { SkiAreaFeatures } from '@/domain/ski-feature';
+import type { TerrainModel } from '@/domain/terrain-model';
 import type { Trees } from '@/domain/tree';
 
 /** Where `RegionData` loads from. */
@@ -33,6 +35,8 @@ export interface RegionDataSources {
     landmarks: LandmarkRepository;
     pois: PoiRepository;
     busRoutes: BusRouteRepository;
+    /** Estimates missing run difficulties on the terrain, e.g. in the geometry worker (ADR-0032). */
+    difficulties: RunDifficultyEstimator;
 }
 
 /**
@@ -41,11 +45,28 @@ export interface RegionDataSources {
  */
 export class RegionData {
     private readonly loads = new Map<string, Promise<unknown>>();
+    private readonly terrain: Promise<TerrainModel>;
+    private settleTerrain!: { resolve(model: TerrainModel): void; reject(error: unknown): void };
 
     constructor(
         readonly request: RegionRequest,
-        private readonly sources: RegionDataSources
-    ) {}
+        private readonly sources: RegionDataSources,
+        private readonly signal?: AbortSignal
+    ) {
+        this.terrain = new Promise<TerrainModel>((resolve, reject) => (this.settleTerrain = { resolve, reject }));
+        // a region whose terrain fails leaves no unhandled rejection behind
+        this.terrain.catch(() => undefined);
+    }
+
+    /** The terrain shown for this selection, once it is built; data measured on the terrain waits for it. */
+    setTerrain(model: TerrainModel): void {
+        this.settleTerrain.resolve(model);
+    }
+
+    /** The terrain could not be shown; data measured on it fails with `error`. */
+    failTerrain(error: unknown): void {
+        this.settleTerrain.reject(error);
+    }
 
     landCover(): Promise<LandCover> {
         return this.once('landCover', () => this.sources.landCover.load(this.request.bbox));
@@ -56,6 +77,20 @@ export class RegionData {
         const { skiAreaId } = this.request;
         if (skiAreaId === undefined) return undefined;
         return this.once('skiFeatures', () => this.sources.skiFeatures.load(skiAreaId));
+    }
+
+    /**
+     * Lifts and runs with the missing run difficulties estimated on the terrain (Q11, ADR-0032), once per selection:
+     * what the runs layer draws and the ski-area card counts. `undefined` like `skiFeatures`.
+     */
+    skiFeaturesOnTerrain(): Promise<SkiAreaFeatures> | undefined {
+        const loading = this.skiFeatures();
+        if (!loading) return undefined;
+        return this.once('skiFeaturesOnTerrain', async () => {
+            const [{ features, attribution }, model] = await Promise.all([loading, this.terrain]);
+            const estimated = await this.sources.difficulties.estimate(features, model, this.signal ? { signal: this.signal } : {});
+            return { features: estimated, attribution };
+        });
     }
 
     buildings(): Promise<Buildings> {

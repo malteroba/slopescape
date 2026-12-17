@@ -138,6 +138,26 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
         );
     });
 
+    it('marks a difficulty that no piece has from OSM as estimated (Q11)', () => {
+        const pieces = [
+            run({ ref: '4', difficulty: 'easy', lines: [north] }),
+            run({ ref: '4', difficulty: 'intermediate', difficultyEstimate: 'gradient', lines: [middle] }),
+            run({ ref: '4', difficulty: 'easy', difficultyEstimate: 'run', lines: [south] }),
+        ];
+
+        const { info } = buildRunTargets(pieces, model, runStyle)[0]!;
+
+        expect(info.category).toBe('Run · Easy / Intermediate (estimated)');
+        expect(info.facts.find((fact) => fact.label === 'Difficulty')).toEqual({
+            icon: 'estimate',
+            label: 'Difficulty',
+            value: 'Estimated from the gradient, other parts of the run',
+        });
+        const unnamed = buildRunTargets([run({ difficulty: 'easy', difficultyEstimate: 'gradient', lines: [north] })], model, runStyle);
+        expect(unnamed[0]!.info.title).toBe('Easy run');
+        expect(unnamed[0]!.info.subtitle).toMatch(/^Easy \(estimated\) · /);
+    });
+
     it('measures the length along the slope', () => {
         const [target] = buildRunTargets([run({ difficulty: 'easy', lines: [middle] })], model, runStyle);
         const ground = middle.map((p) => terrainHeightAt(model, ...xz(p)));

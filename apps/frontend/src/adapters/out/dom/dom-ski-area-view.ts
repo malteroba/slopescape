@@ -1,8 +1,14 @@
 import { faMountain, faRoute, faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { RunColors } from '@/domain/rendering-style';
-import { type SkiArea, type SkiAreaStatistics, skiAreaLocation } from '@/domain/ski-area';
-import { type SkiAreaFigures, formatKm, isCompleteStatistics, skiAreaFigures } from '@/domain/ski-area-figures';
+import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
+import {
+    type ComputedSkiAreaStatistics,
+    type SkiAreaFigures,
+    formatKm,
+    isCompleteStatistics,
+    skiAreaFigures,
+} from '@/domain/ski-area-figures';
 import { cardBody } from './card-body';
 import { createIcon } from './icons';
 
@@ -41,11 +47,11 @@ export class DomSkiAreaView implements SkiAreaView {
         else card.replaceChildren();
     }
 
-    showComputedStatistics(statistics: SkiAreaStatistics): void {
+    showComputedStatistics(statistics: ComputedSkiAreaStatistics): void {
         if (this.area) this.render(this.area, statistics);
     }
 
-    private render(area: SkiArea, computed: SkiAreaStatistics | undefined): void {
+    private render(area: SkiArea, computed: ComputedSkiAreaStatistics | undefined): void {
         const { card, colors } = this.elements;
         const doc = card.ownerDocument;
         const figures = skiAreaFigures(area.statistics, colors, computed);
