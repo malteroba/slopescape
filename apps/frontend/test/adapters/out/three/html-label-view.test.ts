@@ -283,4 +283,44 @@ describe('HtmlLabelView', () => {
         expect(view.pinShiftPx('r', point)).toBe(14);
         expect(view.pinShiftPx('l', { ...point, x: 0.5 })).toBe(-14);
     });
+
+    it('reads the root font size once and leaves unchanged styles alone while the camera stays', () => {
+        const container = document.createElement('div');
+        document.body.replaceChildren(container);
+        const view = new HtmlLabelView(container, style);
+        view.show('labels', [label('Near', -1000)]);
+        const computedStyle = vi.spyOn(window, 'getComputedStyle');
+        view.update(camera(), 800, 600);
+        const flag = container.querySelector<HTMLElement>('.flag')!;
+        // a marker that a write of the same transform would overwrite
+        flag.style.transform = 'none';
+
+        view.update(camera(), 800, 600);
+        view.update(camera(), 800, 600);
+
+        expect(computedStyle).not.toHaveBeenCalled();
+        expect(flag.style.transform).toBe('none');
+        computedStyle.mockRestore();
+    });
+
+    it('writes the new place when the camera moves', () => {
+        const container = document.createElement('div');
+        document.body.replaceChildren(container);
+        const view = new HtmlLabelView(container, style);
+        view.show('labels', [label('Near', -1000)]);
+        view.update(camera(), 800, 600);
+        const moved = camera();
+        // ten times farther: the same foot point, a smaller flag
+        moved.position.set(0, 0, 9000);
+        moved.updateMatrixWorld();
+
+        view.update(moved, 800, 600);
+
+        expect(container.querySelector<HTMLElement>('.flag')!.style.transform).toBe('translate(400px, 300px) scale(0.450)');
+        // past the flag: it is behind the camera
+        moved.position.set(0, 0, -1500);
+        moved.updateMatrixWorld();
+        view.update(moved, 800, 600);
+        expect(container.querySelector<HTMLElement>('.flag')!.style.visibility).toBe('hidden');
+    });
 });

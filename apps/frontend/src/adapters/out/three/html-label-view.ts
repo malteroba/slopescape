@@ -30,7 +30,11 @@ interface Entry {
     label: Label;
     element: HTMLElement;
     layerId: string;
+    /** Styles last written by `update`, so unchanged ones are not written again (each write restyles the element). */
+    written?: { transform?: string; zIndex?: string; visible?: boolean };
 }
+
+type Placement = { footX: number; footY: number; scale: number; distance: number };
 
 /** The layer of the hover flag: drawn over every other flag and pin. */
 export const HOVER_LAYER = 'feature-hover';
@@ -60,6 +64,8 @@ export class HtmlLabelView {
     /** The layer whose pins stand out (`focusPins`), and those pins. */
     private focusLayer: string | undefined;
     private focused = new Set<Entry>();
+    /** Pixels per rem; read once (`getComputedStyle` in every frame would force a style recalculation), again after a resize. */
+    private remPx: number | undefined;
 
     constructor(
         container: HTMLElement,
@@ -68,6 +74,12 @@ export class HtmlLabelView {
         this.overlay = document.createElement('div');
         this.overlay.className = 'label-overlay';
         container.appendChild(this.overlay);
+        window.addEventListener('resize', () => (this.remPx = undefined));
+    }
+
+    private rootFontPx(): number {
+        this.remPx ??= parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        return this.remPx;
     }
 
     /**
@@ -114,7 +126,7 @@ export class HtmlLabelView {
             }
             this.overlay.appendChild(element);
             // the panel is measured in pixels; the pole is set in rem like the rest of the style
-            const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+            const remPx = this.rootFontPx();
             const poleHeight = Math.max(this.style.minPoleHeight, (this.style.poleHeightFactor * panel.offsetHeight) / remPx);
             element.style.setProperty('--pole-height', `${poleHeight.toFixed(3)}rem`);
             return { label, element, layerId };
@@ -214,20 +226,26 @@ export class HtmlLabelView {
 
     /** After every render: places the flags for the current camera. */
     update(camera: PerspectiveCamera, width: number, height: number): void {
-        const spacingPx = PIN_SPACING_REM * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+        const spacingPx = PIN_SPACING_REM * this.rootFontPx();
         this.shifts.clear();
+        const placements = new Map<Entry, Placement | undefined>();
+        const placementOf = (entry: Entry): Placement | undefined => {
+            if (!placements.has(entry)) placements.set(entry, this.place(entry, camera, width, height));
+            return placements.get(entry);
+        };
         const pinShifts = new Map<Entry, number>();
         for (const entry of this.entries) {
             const place = this.fan.get(entry);
             if (place === undefined) continue;
-            const placement = this.place(entry, camera, width, height);
+            const placement = placementOf(entry);
             if (!placement) continue;
             const shift = place * spacingPx * placement.scale;
             pinShifts.set(entry, shift);
             this.shifts.set(pinKey(entry.label.targetId ?? entry.label.id, entry.label.position), shift);
         }
         for (const entry of this.entries) {
-            const placement = this.place(entry, camera, width, height);
+            const placement = placementOf(entry);
+            const written = (entry.written ??= {});
             if (placement) {
                 const { footY, scale, distance } = placement;
                 // a fanned-out pin to its side; a flag raising one stands under it
@@ -238,10 +256,22 @@ export class HtmlLabelView {
                           ? ([...pinShifts].find(([pin]) => carries(pin.label, entry.label))?.[1] ?? 0)
                           : 0;
                 const footX = placement.footX + shift;
-                entry.element.style.transform = `translate(${Math.round(footX)}px, ${Math.round(footY)}px) scale(${scale.toFixed(3)})`;
-                entry.element.style.zIndex = String(this.zIndexOf(entry, distance));
+                const transform = `translate(${Math.round(footX)}px, ${Math.round(footY)}px) scale(${scale.toFixed(3)})`;
+                if (written.transform !== transform) {
+                    entry.element.style.transform = transform;
+                    written.transform = transform;
+                }
+                const zIndex = String(this.zIndexOf(entry, distance));
+                if (written.zIndex !== zIndex) {
+                    entry.element.style.zIndex = zIndex;
+                    written.zIndex = zIndex;
+                }
             }
-            entry.element.style.visibility = placement ? 'visible' : 'hidden';
+            const visible = placement !== undefined;
+            if (written.visible !== visible) {
+                entry.element.style.visibility = visible ? 'visible' : 'hidden';
+                written.visible = visible;
+            }
         }
     }
 
@@ -261,12 +291,7 @@ export class HtmlLabelView {
     }
 
     /** Where the flag stands on the screen; undefined if out of view or too far away. */
-    private place(
-        entry: Entry,
-        camera: PerspectiveCamera,
-        width: number,
-        height: number
-    ): { footX: number; footY: number; scale: number; distance: number } | undefined {
+    private place(entry: Entry, camera: PerspectiveCamera, width: number, height: number): Placement | undefined {
         const { label } = entry;
         const { x, y, z } = label.position;
         const distance = camera.position.distanceTo(this.projected.set(x, y, z));
