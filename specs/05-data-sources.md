@@ -300,10 +300,21 @@ configs in `adapters/out/xyz/map-tile-providers.ts`) covers all of them.
 | `s2cloudless-2016` | `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg` | Sentinel-2 satellite mosaic (summer) | ~10 m (z ≤ 15 useful) | **CC BY 4.0** (2016 vintage); 2018+ vintages CC BY-NC-SA | global |
 | `basemap-ortho` | `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg` | Orthophoto (aerial, summer) | **~0.3 m** (z ≤ 19) | CC BY 4.0, “Datenquelle: basemap.at” | **Austria only** |
 | `bavaria-ortho` | `https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/{z}/{x}/{y}` (WMTS `by_dop`, tile matrix set `smerc`) | Orthophoto (aerial) of the Bayerische Vermessungsverwaltung | 20–40 cm (z ≤ 19) | CC BY 4.0, “© Datenquellen: Bayerische Vermessungsverwaltung, Europäische Union, enthält Copernicus Sentinel-2 Daten 2018, verarbeitet durch das Bundesamt für Kartographie und Geodäsie (BKG)” ([usage notes](https://www.geodaten.bayern.de/odd/m/3/pdf/WMTS_Nutzungshinweise.pdf), free, embedding allowed) | **Bavaria only** |
+| `south-tyrol-ortho` | WMS `https://geoservices.buergernetz.bz.it/mapproxy/p_bz-Orthoimagery/wms`, layer `Aerial-2023-RGB` | Orthophoto 2023, Autonomous Province of Bolzano | 20 cm | CC BY 4.0 | **South Tyrol only** (white outside) |
+| `ign-ortho` | `https://data.geopf.fr/tms/1.0.0/ORTHOIMAGERY.ORTHOPHOTOS/{z}/{x}/{y}.jpeg` | IGN BD ORTHO® | 20 cm (z ≤ 19) | Licence Ouverte Etalab 2.0 | **France** (white outside up to z15, 404 above) |
+| `cuzk-ortho` | WMS `https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer`, layer `0` | Ortofoto ČR (ČÚZK) | 12.5–25 cm | CC BY 4.0 (open data since 07/2023) | **Czechia** (transparent outside) |
+| `pnoa` | `https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{-y}.jpeg` (TMS) | PNOA máxima actualidad (IGN España) | 15–25 cm (z ≤ 19) | CC BY 4.0 scne.es | **Spain** (transparent outside; Andorra coarse) |
+| `swissimage` | `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg` | swisstopo SWISSIMAGE | 10–25 cm (z ≤ 19) | OGD, free, source must be named; fair-use request limits | **Switzerland, Liechtenstein**; coarse (~10 m) imagery around it, so last of the orthophotos |
 | `basemap-gelaende` | `https://mapsneu.wien.gv.at/basemap/bmapgelaende/grau/google3857/{z}/{y}/{x}.jpeg` | Terrain/hillshade map | z ≤ 17 | CC BY 4.0 | Austria only |
 
-Comparable national open orthophotos exist elsewhere (e.g. swisstopo SWISSIMAGE) and can be added as
-additional base sources of the aerial composition ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)).
+Provider templates take `{z}`, `{x}`, `{y}`, `{-y}` (TMS rows from the south) or, for WMS GetMap, `{bbox}` (tile
+extent in EPSG:3857 metres; the template asks for `CRS=EPSG:3857&WIDTH=256&HEIGHT=256`). Further open orthophotos
+are one base source each ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)). Candidates not yet added (checked
+2026-12-18, licence or service still to verify): Valle d'Aosta (Ortofoto 2024, CC BY), Trentino, Lombardia, Piemonte,
+Veneto (regional WMS); Slovenia (GURS DOF025, CC BY, official tiles only via a third-party cache); Slovakia (GKÚ
+orthomosaic, open data, tiles via freemap.sk); Baden-Württemberg DOP20 (dl-de/by-2-0, WMS); Poland (Geoportal
+ORTO WMTS); Finland (MML orthophoto, CC BY 4.0, needs an API key); Norway and Sweden (no open orthophoto service,
+Sentinel-2 stays).
 
 Notes:
 - Imagery and topo maps are **summer** images (green meadows, no snow). Free winter imagery
@@ -344,7 +355,7 @@ four times as long (reproject ≈ 1 s, WebP encode ≈ 5 s on top of the downloa
 
 | Texture option (UI) | Composition |
 |---------------------|-------------|
-| **Aerial** (default) | `basemap-ortho`, `bavaria-ortho`, `s2cloudless-2016`, combined per pixel (see below) |
+| **Aerial** (default) | `basemap-ortho`, `bavaria-ortho`, `south-tyrol-ortho`, `ign-ortho`, `cuzk-ortho`, `pnoa`, `swissimage`, `s2cloudless-2016`, combined per pixel (see below) |
 | **OpenTopoMap** | `opentopomap`, unmodified |
 | **OpenStreetMap** | `osm-standard`, unmodified |
 | **Slope angle** | Generated from DEM in the frontend domain |
@@ -361,11 +372,14 @@ skipped once the image is opaque. Only sources that delivered tiles are listed i
 `X-SlopeScape-Texture-Sources` and the attributions; the cache stores that list next to the texture
 (`textures/….webp.json`).
 
-"No imagery" detection: basemap.at answers HTTP 200 with **white** outside Austria (the Austria
-envelope also contains parts of CH/DE/IT/SI…), so `basemap-ortho` (and `bavaria-ortho`) are configured
-with `emptyTileColor: white`: white pixels (± 2) become transparent and are filled by the next source,
-uniformly white tiles count as missing. Saturated white in the photo itself (snow, roofs) is filled
-from the next source too, which shows the same place.
+"No imagery" detection: basemap.at, South Tyrol and IGN (up to z15) answer HTTP 200 with **white** outside
+their country, the others with transparency or 404. All orthophotos are configured with
+`emptyTileColor: white`: white areas (± 2) that touch the tile edge and cover at least 1 % of the tile become
+transparent, plus 2 px around them (the JPEG fringe where the imagery ends, measured 1–2 px at basemap.at);
+uniformly white tiles count as missing. Snow inside the photo stays (checked: Hintertux glacier, Fellhorn).
+Measured 2026-12-18 with real tiles: Fellhorn/Kanzelwand = basemap.at + Bavaria without a seam line;
+Zermatt = SWISSIMAGE (Cervinia side coarse: no Italian source yet); Baqueira = IGN + PNOA; Gröden = South
+Tyrol; Špindlerův Mlýn = ČÚZK + Sentinel-2 (Polish side).
 
 ## 4. OpenSkiData (ski areas, lifts, runs) — M3/M4
 

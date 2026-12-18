@@ -13,7 +13,11 @@ export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface XyzProviderConfig {
     sourceId: string;
-    /** URL with `{z}`, `{x}` and `{y}` placeholders. */
+    /**
+     * URL with `{z}`, `{x}` and `{y}` (XYZ) or `{-y}` (TMS, rows counted from the south) placeholders, or with `{bbox}`
+     * for a WMS GetMap request: the tile's extent in EPSG:3857 metres (`minX,minY,maxX,maxY`, the axis order of
+     * EPSG:3857 in WMS 1.3.0); such a template asks for `CRS=EPSG:3857&WIDTH=256&HEIGHT=256` itself.
+     */
     urlTemplate: string;
     attribution: string;
     coverage: BoundingBox;
@@ -21,8 +25,9 @@ export interface XyzProviderConfig {
     /** How long downloaded tiles stay cached; omitted = forever. */
     cacheTtlMs?: number;
     /**
-     * Pixels of this colour mean "no imagery here" (some servers answer 200 outside their coverage): they become
-     * transparent, so another source fills them, and tiles consisting only of them count as missing.
+     * Areas of this colour at the tile edge mean "no imagery here" (some servers answer 200 with white outside their
+     * coverage): they become transparent, so another source fills them, and tiles consisting only of them count as
+     * missing.
      */
     emptyTileColor?: readonly [number, number, number];
 }
@@ -35,10 +40,27 @@ export interface XyzMapTileSourceOptions {
     log: Logger;
 }
 
+/** JPEG noise of the empty colour. */
 const EMPTY_TILE_TOLERANCE = 2;
+/** The imagery's last pixels before the empty colour are blurred into it by the JPEG compression (measured: 1–2 px). */
+const EMPTY_EDGE_PIXELS = 2;
+/** Smallest empty area (1 % of a tile): smaller white areas, e.g. overexposed snow, stay part of the photo. */
+const EMPTY_MIN_AREA = 655;
+
+const MERCATOR_HALF_WORLD_M = 20037508.342789244;
 
 export function tileUrl(template: string, tile: MapTileId): string {
-    return template.replace('{z}', String(tile.z)).replace('{x}', String(tile.x)).replace('{y}', String(tile.y));
+    const tiles = 2 ** tile.z;
+    const size = (2 * MERCATOR_HALF_WORLD_M) / tiles;
+    const minX = -MERCATOR_HALF_WORLD_M + tile.x * size;
+    const maxY = MERCATOR_HALF_WORLD_M - tile.y * size;
+    const bbox = [minX, maxY - size, minX + size, maxY].map((v) => v.toFixed(2)).join(',');
+    return template
+        .replace('{z}', String(tile.z))
+        .replace('{x}', String(tile.x))
+        .replace('{-y}', String(tiles - 1 - tile.y))
+        .replace('{y}', String(tile.y))
+        .replace('{bbox}', bbox);
 }
 
 /**
@@ -91,7 +113,9 @@ export class XyzMapTileSource implements MapTileSource {
             }
             const image = await decode(bytes);
             const empty = this.config.emptyTileColor;
-            return empty && !image.clearColor(empty, EMPTY_TILE_TOLERANCE) ? undefined : image;
+            return empty && !image.clearColor(empty, { tolerance: EMPTY_TILE_TOLERANCE, grow: EMPTY_EDGE_PIXELS, minArea: EMPTY_MIN_AREA })
+                ? undefined
+                : image;
         } catch (error) {
             throw new TextureUnavailableError(
                 `Could not load tile ${mapTileKey(tile)} of ${this.config.sourceId}: ${(error as Error).message}`

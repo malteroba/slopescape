@@ -9,7 +9,18 @@ import { ConsoleLogger } from '@/adapters/out/logging/console-logger';
 import { OverpassElementSource } from '@/adapters/out/overpass/overpass-element-source';
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
-import { BASEMAP_ORTHO, BAVARIA_ORTHO, OPENTOPOMAP, OSM_STANDARD, S2CLOUDLESS_2016 } from '@/adapters/out/xyz/map-tile-providers';
+import {
+    BASEMAP_ORTHO,
+    BAVARIA_ORTHO,
+    CUZK_ORTHO,
+    IGN_ORTHO,
+    OPENTOPOMAP,
+    OSM_STANDARD,
+    PNOA,
+    S2CLOUDLESS_2016,
+    SOUTH_TYROL_ORTHO,
+    SWISSIMAGE,
+} from '@/adapters/out/xyz/map-tile-providers';
 import { XyzMapTileSource, type XyzProviderConfig } from '@/adapters/out/xyz/xyz-map-tile-source';
 import type { ElevationSource } from '@/application/ports/elevation-source';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
@@ -44,11 +55,11 @@ const tileOptions = { userAgent: config.TILE_USER_AGENT, log };
 // providers whose tiles expire (tile usage policies) use the configured lifetime; imagery stays forever
 const withTileLifetime = (provider: XyzProviderConfig): XyzProviderConfig =>
     provider.cacheTtlMs === undefined ? provider : { ...provider, cacheTtlMs: daysToMs(config.MAP_TILE_CACHE_DAYS) };
-const ortho = new XyzMapTileSource(withTileLifetime(BASEMAP_ORTHO), cache, tileOptions);
-const bavaria = new XyzMapTileSource(withTileLifetime(BAVARIA_ORTHO), cache, tileOptions);
-const sentinel = new XyzMapTileSource(withTileLifetime(S2CLOUDLESS_2016), cache, tileOptions);
-// every pixel from the first source with imagery there: national orthophotos, then the global satellite mosaic
-const aerial = [ortho, bavaria, sentinel];
+// every pixel from the first source with imagery there: national and regional orthophotos, then the global satellite
+// mosaic; SWISSIMAGE comes last of them because outside Switzerland it delivers coarse imagery instead of none
+const aerial = [BASEMAP_ORTHO, BAVARIA_ORTHO, SOUTH_TYROL_ORTHO, IGN_ORTHO, CUZK_ORTHO, PNOA, SWISSIMAGE, S2CLOUDLESS_2016].map(
+    (provider) => new XyzMapTileSource(withTileLifetime(provider), cache, tileOptions)
+);
 const topo = new XyzMapTileSource(withTileLifetime(OPENTOPOMAP), cache, tileOptions);
 const osm = new XyzMapTileSource(withTileLifetime(OSM_STANDARD), cache, tileOptions);
 const skiData = createSkiData(config, cache, limits, log);
@@ -58,7 +69,7 @@ const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits, { cache, cacheTtlMs: daysToMs(config.TERRAIN_CACHE_DAYS) }),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
-        getAttributions: new GetAttributionsUseCase([...elevation, ortho, bavaria, sentinel, topo, osm, skiData.source, overpass]),
+        getAttributions: new GetAttributionsUseCase([...elevation, ...aerial, topo, osm, skiData.source, overpass]),
         getTexture: new GetTextureUseCase(
             {
                 aerial: { base: aerial, overlays: [] },

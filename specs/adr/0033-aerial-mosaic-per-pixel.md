@@ -13,15 +13,19 @@ washed out even with 8192 px textures. Bavaria publishes its orthophoto (20–40
 - `GetTextureUseCase` combines the base sources of a composition per pixel: each pixel comes from the first source
   in the list with imagery there. Sources are rendered one after the other at `min(zoom, maxZoom)`; each later one
   only requests tiles inside its coverage that cover still transparent pixels, and is composited below the image so far.
-- "No imagery" is transparency: tiles a source does not have are missing, pixels of `emptyTileColor` become transparent.
-- The aerial composition is `basemap-ortho`, `bavaria-ortho`, `s2cloudless-2016`.
+- "No imagery" is transparency: tiles a source does not have are missing; white areas at the tile edge (≥ 1 % of the
+  tile, plus a 2 px fringe) become transparent.
+- Providers may be XYZ, TMS (`{-y}`) or WMS (`{bbox}` in EPSG:3857), so services that only offer WMS can be used.
+- The aerial composition is `basemap-ortho`, `bavaria-ortho`, `south-tyrol-ortho`, `ign-ortho`, `cuzk-ortho`, `pnoa`,
+  `swissimage`, `s2cloudless-2016`; SWISSIMAGE comes last of the orthophotos because it holds coarse imagery around
+  Switzerland instead of none.
 - Only sources that delivered tiles are reported and attributed; the cache keeps that list next to the texture.
 
 ## Consequences
 - Border regions get the best imagery on each side; a visible seam remains where photos of different dates and
   colours meet.
 - Further national orthophotos (e.g. swisstopo SWISSIMAGE) are one provider configuration each.
-- Saturated white in a photo is replaced by the next source's pixel of the same place.
+- A large saturated white area at a tile edge inside a photo would still be replaced by the next source.
 - Rendering is sequential per source; tiles already covered by a preferred source are not downloaded.
 
 ## Alternatives Considered
