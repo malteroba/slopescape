@@ -22,7 +22,10 @@ export interface SurfacePainterDependencies {
 }
 
 export interface SurfacePainterOptions {
+    /** Longest side of the land-cover texture drawn in the browser, and of the backend textures unless set below. */
     maxTextureSize?: number;
+    /** Longest side of the textures from the backend (aerial, OpenTopoMap, OpenStreetMap); defaults to `maxTextureSize`. */
+    maxRemoteTextureSize?: number;
     /** Defaults to the slope colours of the default rendering style. */
     slopePalette?: SlopePalette;
     /** Defaults to the land-cover colours of the default rendering style. */
@@ -120,7 +123,7 @@ export class SurfacePainter {
     }
 
     private remoteImage(terrain: CurrentTerrain, style: RemoteTextureStyle): Promise<SurfaceImage> {
-        return this.deps.textures.load(terrain.bbox, style, this.options.maxTextureSize);
+        return this.deps.textures.load(terrain.bbox, style, this.options.maxRemoteTextureSize ?? this.options.maxTextureSize);
     }
 
     /**

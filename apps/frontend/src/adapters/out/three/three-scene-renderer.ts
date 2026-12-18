@@ -159,6 +159,11 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly selectListeners: ((info: FeatureInfo | undefined) => void)[] = [];
     private readonly stats: { overlay: RenderStatsOverlay; since: number; frames: number; renderMs: number } | undefined;
 
+    /** Longest texture side the GPU accepts (WebGL2 guarantees 4096). */
+    get maxTextureSize(): number {
+        return this.renderer.capabilities.maxTextureSize;
+    }
+
     /** `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device. */
     constructor(
         private readonly container: HTMLElement,

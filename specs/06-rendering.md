@@ -275,6 +275,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   (from the second frame of a movement until it comes to rest; NFR-PERF-006).
 - On phones (`pointer: coarse`) the surface texture is at most 2048 px instead of 4096 px
   (16 MB instead of 64 MB of GPU memory).
+- Backend textures (aerial, OpenTopoMap, OpenStreetMap) are requested with up to 8192 px on desktops, capped at
+  the GPU's `MAX_TEXTURE_SIZE` (`maxRemoteTextureSize`): 4096 px over a region left the 0.3 m orthophoto at ~3 m/px,
+  blurry close up and on steep slopes. At most 256 MB RGBA (Damüls 4660 × 7217 ≈ 135 MB); the land cover drawn in
+  the browser stays at 4096 px.
 - `?stats` in the URL shows a panel top right (`RenderStatsOverlay`, refreshed every
   0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only),
   mean CPU time per `render` call, draw calls and triangles of the last frame, geometries and

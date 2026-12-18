@@ -322,7 +322,8 @@ Notes:
 ### Texture pipeline (raster providers)
 
 1. Pick the highest zoom `z ≤ maxZoom` at which the bbox fits into `maxSize` px (default
-   `MAX_TEXTURE_SIZE` 4096 on the longer side; WebGL2 guarantees ≥ 4096). Overlays use
+   `MAX_TEXTURE_SIZE` 8192 on the longer side; the frontend asks for at most 8192 px on desktops whose
+   GPU accepts it, 2048 px on phones; WebGL2 guarantees ≥ 4096). Overlays use
    `min(z, overlay maxZoom)`.
 2. Fetch covering tiles (≤ 2 parallel per provider, `User-Agent` from `TILE_USER_AGENT`,
    cached under `map-tiles/{sourceId}/{z}/{x}/{y}`; 404/204 cached as empty).
@@ -334,7 +335,9 @@ Notes:
    `GET /api/v1/texture`.
 
 Default region at z15 ≈ 9 × 14 tiles (~3.3 m/px at 47° N) → 2330 × 3608 px texture
-(measured: cold ≈ 6 s, warm < 10 ms; ~1.5 MB WebP).
+(measured: cold ≈ 6 s, warm < 10 ms; ~1.5 MB WebP). With `maxSize` 8192 (desktop) the same region is
+taken at z16 ≈ 18 × 28 tiles (~1.6 m/px) → 4660 × 7217 px: four times the tiles, so a cold render takes about
+four times as long (reproject ≈ 1 s, WebP encode ≈ 5 s on top of the downloads); warm it is served from the cache.
 
 ### M2 Selection (decided)
 

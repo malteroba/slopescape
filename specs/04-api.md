@@ -247,7 +247,7 @@ Query:
 |-------|----------|-------------|
 | `bbox` | yes | `minLon,minLat,maxLon,maxLat` (WGS84), same limits as `/terrain` |
 | `style` | no | `aerial` (default), `topo` (OpenTopoMap) or `osm` (OpenStreetMap standard) (contract: `TEXTURE_STYLES`) |
-| `maxSize` | no | Longest side in px, 256–8192, capped at `MAX_TEXTURE_SIZE` (default 4096) |
+| `maxSize` | no | Longest side in px, 256–8192, capped at `MAX_TEXTURE_SIZE` (default 8192) |
 
 The backend chooses the provider (first base source whose coverage contains the bbox and
 that has imagery for every tile, see [05 §3](05-data-sources.md#3-map-texture--m2)); the client
