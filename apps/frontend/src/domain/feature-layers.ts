@@ -3,7 +3,7 @@ import type { Vec3 } from './geo';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
 import { DEFAULT_RENDERING_STYLE, type LiftStyle } from './rendering-style';
-import { type SkiFeature, type SkiLift, type SkiLine, isAerialLift } from './ski-feature';
+import { type SkiFeature, type SkiLift, type SkiLine, isAerialLift, isUndergroundLift } from './ski-feature';
 import { type HexColor, hexToRgb } from './ski-feature-style';
 import { SolidBuilder } from './solid-builder';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
@@ -42,7 +42,8 @@ export interface LiftGeometry {
 }
 
 /**
- * Turns lifts into geometry on the terrain (FR-FEAT-002): surface lifts follow the surface, aerial lifts span
+ * Turns lifts into geometry on the terrain (FR-FEAT-002): surface lifts follow the surface, dashed where they run through
+ * a tunnel (map convention, like runs), aerial lifts span
  * two parallel straight cables, one per direction of travel, between their nodes. Every inner node of an aerial lift
  * is taken as a pylon, a mast with a crossbar carrying both cables, whose height follows from `cableProfile`. Parts
  * outside the terrain are cut off. Runs are built separately (see `buildPistes`).
@@ -68,14 +69,47 @@ export function buildLifts(
                 continue;
             }
             for (const piece of clipToBounds(points, model.bounds)) {
-                lifts.addPolyline(
-                    densify(piece, spacing).map((p) => ({ x: p.x, y: groundY(p) + surfaceOffset, z: p.z })),
-                    color
-                );
+                for (const part of isUndergroundLift(lift) ? dashes(piece, style.tunnelDashM) : [piece]) {
+                    lifts.addPolyline(
+                        densify(part, spacing).map((p) => ({ x: p.x, y: groundY(p) + surfaceOffset, z: p.z })),
+                        color
+                    );
+                }
             }
         }
     }
     return { lines: lifts.build(), pylons: pylons.build() };
+}
+
+/** The dashes of a dashed polyline: pieces of `dashM`, separated by gaps of the same length, starting with a dash. */
+export function dashes(points: readonly Point2[], dashM: number): Point2[][] {
+    const result: Point2[][] = [];
+    if (points.length < 2) return result;
+    let inDash = true;
+    // length left of the current dash or gap
+    let left = dashM;
+    let current: Point2[] = [points[0]!];
+    for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1]!;
+        const b = points[i]!;
+        const length = Math.hypot(b.x - a.x, b.z - a.z);
+        let t = 0;
+        while (length - t > left) {
+            t += left;
+            const p = { x: a.x + ((b.x - a.x) * t) / length, z: a.z + ((b.z - a.z) * t) / length };
+            if (inDash) {
+                current.push(p);
+                result.push(current);
+            }
+            current = [p];
+            inDash = !inDash;
+            left = dashM;
+        }
+        left -= length - t;
+        if (inDash) current.push(b);
+    }
+    if (inDash && current.length > 1) result.push(current);
+    return result;
 }
 
 /** The cable is profiled on the whole line, so that cutting the terrain does not change the pylons inside. */

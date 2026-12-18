@@ -303,6 +303,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Pylons are solid boxes in the layer's `solids`: a square mast (`pylonWidth`) from just below
   the ground up to the cable, and a crossbar across the lift (bisector of the adjacent spans)
   10 % longer than `cableSpacing`. Surface lifts stay single lines draped at `surfaceOffset`.
+- Surface lifts through tunnels (`tunnel`, mostly funiculars, e.g. the Gletscherexpress in the Pitztal): dashed on the
+  surface above like tunnel runs, dashes and gaps of `lifts.tunnelDashM` metres, and no forest aisle. Aerial lifts
+  with the flag are drawn as usual: their tunnels are taken as short sections. The hover highlight stays a
+  continuous line.
 
 ## Pistes (M4)
 
@@ -475,7 +479,7 @@ full size, farther ones shrink with the distance down to `minScale`. Flags behin
 than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
 the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem). Peak and place flags carry a pin on their pole, centred on the title line (`Label.icon`: mountain for peaks, house
 for villages, city for towns and cities; slate and blue). Hover and selection flags are hoisted instead: the pole grows up from the foot (`clip-path`, 0.25 s) carrying the
-feature's pin at its top (`FeatureInfo.icon`: Temaki icons (CC0, `temaki-icons.ts`) for chair and combined lifts (chair), drag lifts, rope tows and magic carpets (pole), T-bars, J-bars and platters, Font Awesome's cable car for other lifts, skier for runs, in the lift colour or the colour of
+feature's pin at its top (`FeatureInfo.icon`: Temaki icons (CC0, `temaki-icons.ts`) for chair and combined lifts (chair), drag lifts, rope tows and magic carpets (pole), T-bars, J-bars and platters, Font Awesome's train for funiculars and railways, its cable car for other lifts, skier for runs, in the lift colour or the colour of
 the run's highest piece; a restaurant raises its own pin instead), then the panel
 unrolls to the right (0.15 s); they are lowered when they go, and a hovered flag becomes the selection flag in place
 (`instant`). Other flags and pins fade in when shown
@@ -706,7 +710,7 @@ triangles with sRGB colours by category):
 - Forest polygons (land cover kind `forest`) are rasterised to a mask grid (`forest.cellSize`,
   at most 1024 points per side, coarser for large regions) and blurred with a [1,2,1] kernel.
 - Clearings (`forestAisles`, shared with the land-cover texture) set the mask to 0: lifts
-  (`liftClearingWidth`), runs (`runs.estimatedWidth`, real areas filled; not ski tours/hikes/tunnels)
+  (`liftClearingWidth`; not surface lifts through tunnels), runs (`runs.estimatedWidth`, real areas filled; not ski tours/hikes/tunnels)
   and buildings (footprint + `buildingClearing`). Bands (lifts, runs without area, building
   rings) are at least 1.2 cells wide in the mask; a band narrower than a cell can miss every grid
   point and vanish or break up (at 20 m cells a lift aisle is ≥ 24 m wide; the texture keeps the
@@ -814,7 +818,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
-`cableSpacing` m, `surfaceOffset` m) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
+`cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
 `roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `residential`,
 `unclassified`, `service`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`

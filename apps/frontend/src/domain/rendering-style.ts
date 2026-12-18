@@ -54,6 +54,8 @@ export interface LiftStyle {
     cableSpacing: number;
     /** Height of surface lifts above the ground in metres; keeps them from disappearing in the terrain. */
     surfaceOffset: number;
+    /** Length of the dashes and gaps of surface lifts through tunnels, in metres. */
+    tunnelDashM: number;
 }
 
 export interface TerrainStyle {
@@ -330,6 +332,7 @@ const LIFT_NUMBERS = {
     pylonWidth: positive,
     cableSpacing: positive,
     surfaceOffset: nonNegative,
+    tunnelDashM: positive,
 } satisfies Record<Exclude<keyof LiftStyle, 'color'>, Check>;
 const WATER_NUMBERS = { riverWidth: positive, offset: nonNegative } satisfies Record<
     Exclude<keyof WaterStyle, 'lakeColor' | 'riverColor'>,

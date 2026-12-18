@@ -55,6 +55,8 @@ export interface UpstreamSkiFeature {
 export interface UpstreamLift extends UpstreamSkiFeature {
     /** E.g. `chair_lift`, `gondola`, `t-bar`. */
     readonly liftType?: string;
+    /** The lift passes through a tunnel (OpenSkiData `tunnel`); set only when true. */
+    readonly tunnel?: true;
     readonly details?: LiftDetails;
 }
 

@@ -68,6 +68,7 @@ featureStore.stored.set('osm-relation-1', {
         {
             name: 'Uga',
             liftType: 'chair_lift',
+            tunnel: true,
             details: { capacity: 2400, occupancy: 6, durationS: 270, heating: false },
             lines: [Int32Array.of(9_870_000, 47_270_000, 9_890_000, 47_290_000)],
         },
@@ -384,6 +385,7 @@ describe('GET /api/v1/ski-areas/{id}/features', () => {
                         kind: 'lift',
                         name: 'Uga',
                         liftType: 'chair_lift',
+                        tunnel: true,
                         capacity: 2400,
                         occupancy: 6,
                         durationS: 270,

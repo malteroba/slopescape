@@ -8,6 +8,7 @@ const FEATURES: SkiAreaFeatures = {
         {
             name: 'Uga',
             liftType: 'chair_lift',
+            tunnel: true,
             details: { capacity: 2400, occupancy: 6, durationS: 270, heating: true, bubble: false, detachable: true },
             lines: [Int32Array.of(9_870_000, 47_270_000, 9_890_000, 47_290_000)],
         },

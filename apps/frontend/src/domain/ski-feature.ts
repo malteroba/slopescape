@@ -14,6 +14,8 @@ export interface SkiLift {
     ref?: string;
     /** OSM `aerialway`/`railway` value, e.g. `chair_lift`, `gondola`, `t-bar`, `funicular`. */
     liftType?: string;
+    /** The lift passes through a tunnel, at least in part; only set when true. */
+    tunnel?: true;
     /** Persons per hour. */
     capacity?: number;
     /** Persons per chair or cabin. */
@@ -57,3 +59,9 @@ export interface SkiAreaFeatures {
 const AERIAL_LIFT_TYPES = new Set(['cable_car', 'gondola', 'mixed_lift', 'chair_lift', 'zip_line']);
 
 export const isAerialLift = (lift: SkiLift): boolean => lift.liftType !== undefined && AERIAL_LIFT_TYPES.has(lift.liftType);
+
+/**
+ * Lifts on the ground that run below the surface (e.g. the funicular Gletscherexpress in the Pitztal). Aerial lifts
+ * keep their cables: their tunnels are taken as short sections, e.g. at a station.
+ */
+export const isUndergroundLift = (lift: SkiLift): boolean => lift.tunnel === true && !isAerialLift(lift);

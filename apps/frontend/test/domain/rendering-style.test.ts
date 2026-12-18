@@ -111,7 +111,7 @@ describe('completeRenderingStyle', () => {
         expect(lifts).toBeDefined();
         expect(unknown).toBeDefined();
         expect(() => completeRenderingStyle({ ...rest, runs: { ...rest.runs, colors } })).toThrow(
-            'missing runs.colors.unknown, lifts.lineWidth, lifts.cableHeight, lifts.cableClearance, lifts.pylonMinHeight, lifts.pylonMaxHeight, lifts.pylonWidth, lifts.cableSpacing, lifts.surfaceOffset, lifts.color'
+            'missing runs.colors.unknown, lifts.lineWidth, lifts.cableHeight, lifts.cableClearance, lifts.pylonMinHeight, lifts.pylonMaxHeight, lifts.pylonWidth, lifts.cableSpacing, lifts.surfaceOffset, lifts.tunnelDashM, lifts.color'
         );
     });
 });

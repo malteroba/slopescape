@@ -45,7 +45,8 @@
     "pylonMaxHeight": 35,
     "pylonWidth": 1.2,
     "cableSpacing": 5,
-    "surfaceOffset": 2
+    "surfaceOffset": 2,
+    "tunnelDashM": 8
   },
   "water": {
     "lakeColor": "#d8e9ec",

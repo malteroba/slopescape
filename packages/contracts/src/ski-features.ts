@@ -9,6 +9,8 @@ export interface LiftPropertiesDto {
     ref?: string;
     /** OpenSkiData lift type, e.g. `chair_lift`, `gondola`, `t-bar`. */
     liftType?: string;
+    /** Runs through a tunnel, below the surface (OpenSkiData `tunnel`); only present when true. */
+    tunnel?: true;
     /** Persons per hour. */
     capacity?: number;
     /** Persons per chair or cabin. */

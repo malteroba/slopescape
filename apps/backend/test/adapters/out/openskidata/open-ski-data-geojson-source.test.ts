@@ -213,7 +213,7 @@ describe('OpenSkiDataGeoJsonSource', () => {
         expect(runs.map((run) => run.details)).toEqual([{ grooming: 'classic', lit: true }, undefined]);
     });
 
-    it('keeps the tunnel flag of runs only when true', async () => {
+    it('keeps the tunnel flag of lifts and runs only when true', async () => {
         const line = {
             type: 'LineString',
             coordinates: [
@@ -222,12 +222,16 @@ describe('OpenSkiDataGeoJsonSource', () => {
             ],
         };
         const { fetchFn } = fakeUpstream({
+            lifts: featureCollection([liftLine('a', { tunnel: true }), liftLine('a', { tunnel: false }), liftLine('a', { tunnel: null })]),
             runs: featureCollection([runLine(line, { tunnel: true }), runLine(line, { tunnel: false }), runLine(line, { tunnel: null })]),
         });
         const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
 
-        const runs = await collect(source.runs(await source.latestBuild()));
+        const build = await source.latestBuild();
+        const lifts = await collect(source.lifts(build));
+        const runs = await collect(source.runs(build));
 
+        expect(lifts.map((lift) => lift.tunnel)).toEqual([true, undefined, undefined]);
         expect(runs.map((run) => run.tunnel)).toEqual([true, undefined, undefined]);
     });
 

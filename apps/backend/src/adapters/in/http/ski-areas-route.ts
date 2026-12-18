@@ -51,6 +51,7 @@ export function toSkiFeatureCollectionDto({ features, attribution }: SkiAreaFeat
                     ...(lift.name && { name: lift.name }),
                     ...(lift.ref && { ref: lift.ref }),
                     ...(lift.liftType && { liftType: lift.liftType }),
+                    ...(lift.tunnel && { tunnel: lift.tunnel }),
                     ...lift.details,
                 },
             })),

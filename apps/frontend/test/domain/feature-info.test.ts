@@ -201,8 +201,19 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
         expect(Math.hypot(left![0]!.x - right![0]!.x, left![0]!.z - right![0]!.z)).toBeCloseTo(liftStyle.cableSpacing);
     });
 
-    it('gives chair and surface lifts their own pin icon, other lifts the cable car', () => {
-        const types = ['chair_lift', 'mixed_lift', 'drag_lift', 'magic_carpet', 't-bar', 'j-bar', 'platter', 'gondola'];
+    it('gives chair lifts, surface lifts and railways their own pin icon, other lifts the cable car', () => {
+        const types = [
+            'chair_lift',
+            'mixed_lift',
+            'drag_lift',
+            'magic_carpet',
+            't-bar',
+            'j-bar',
+            'platter',
+            'funicular',
+            'railway',
+            'gondola',
+        ];
         const targets = buildLiftTargets(
             types.map((liftType, i) => ({ ...chair, id: `l${i}`, liftType })),
             model,
@@ -217,6 +228,8 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
             't-bar-lift',
             'j-bar-lift',
             'platter-lift',
+            'train',
+            'train',
             'lift',
         ]);
     });

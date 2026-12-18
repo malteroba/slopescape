@@ -33,6 +33,8 @@ export interface SkiLift {
     readonly name?: string;
     readonly ref?: string;
     readonly liftType?: string;
+    /** Runs through a tunnel, below the surface; set only when true. */
+    readonly tunnel?: true;
     readonly details?: LiftDetails;
     readonly lines: readonly Polyline[];
 }

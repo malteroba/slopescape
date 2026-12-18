@@ -65,7 +65,7 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiData import, `SkiAreaFeatures` =
 `{ lifts, runs }`. Coordinates are stored compactly as `Polyline` (`Int32Array` of micro-degrees, `toPolyline`).
 - `SkiLift`: `name?`, `ref?`, `liftType?` (OSM `aerialway`/`railway` value: `chair_lift`, `gondola`, `t-bar`,
-  `funicular`, …), `lines: Polyline[]`, `details?: LiftDetails` (`capacity` persons/h, `occupancy` per chair or cabin,
+  `funicular`, …), `tunnel?`, `lines: Polyline[]`, `details?: LiftDetails` (`capacity` persons/h, `occupancy` per chair or cabin,
   `durationS`, `heating`, `bubble`, `detachable`; each only when mapped, FR-FEAT-008)
 - `SkiRun`: `name?`, `ref?`, `uses` (OSM `piste:type` values), `difficulty?` (`piste:difficulty`), `tunnel?`,
   `isArea` (mapped as an area; `lines` are its outlines), `lines: Polyline[]`, `details?: RunDetails` (`grooming` =

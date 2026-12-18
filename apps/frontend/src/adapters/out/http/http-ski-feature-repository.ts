@@ -31,6 +31,7 @@ export class HttpSkiFeatureRepository implements SkiFeatureRepository {
                         ...name,
                         ...ref,
                         ...(properties.liftType !== undefined && { liftType: properties.liftType }),
+                        ...(properties.tunnel === true && { tunnel: true as const }),
                         ...defined({
                             capacity: properties.capacity,
                             occupancy: properties.occupancy,

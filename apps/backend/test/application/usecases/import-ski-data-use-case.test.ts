@@ -97,7 +97,7 @@ describe('ImportSkiDataUseCase', () => {
                 [11.91, 47.31],
             ]),
         ];
-        source.liftList[0] = { ...source.liftList[0]!, details: { capacity: 2400, durationS: 270 } };
+        source.liftList[0] = { ...source.liftList[0]!, tunnel: true, details: { capacity: 2400, durationS: 270 } };
         source.runList = [
             {
                 ...run('a', [
@@ -113,7 +113,7 @@ describe('ImportSkiDataUseCase', () => {
 
         const stored = features.stored.get('osm-relation-1')!;
         expect(stored.lifts).toHaveLength(1);
-        expect(stored.lifts[0]).toMatchObject({ liftType: 'chair_lift', details: { capacity: 2400, durationS: 270 } });
+        expect(stored.lifts[0]).toMatchObject({ liftType: 'chair_lift', tunnel: true, details: { capacity: 2400, durationS: 270 } });
         expect([...stored.lifts[0]!.lines[0]!]).toEqual([9_870_000, 47_270_000, 9_890_000, 47_290_000]);
         expect(stored.runs).toHaveLength(1);
         expect(stored.runs[0]).toMatchObject({

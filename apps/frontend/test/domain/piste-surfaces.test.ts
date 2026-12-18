@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { dashes } from '@/domain/feature-layers';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { LocalProjection } from '@/domain/local-projection';
-import { type PisteSurface, buildPistes, dashes, groupRings, onWhite } from '@/domain/piste-surfaces';
+import { type PisteSurface, buildPistes, groupRings, onWhite } from '@/domain/piste-surfaces';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiRun } from '@/domain/ski-feature';
 import { buildTerrainMesh } from '@/domain/terrain-mesh';

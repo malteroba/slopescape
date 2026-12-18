@@ -158,6 +158,28 @@ describe('buildLifts', () => {
         expect(Array.from(lifts.colors.slice(0, 3))).toEqual([0x2b / 255, 0x2b / 255, 0x2b / 255].map(Math.fround));
     });
 
+    it('draws surface lifts through tunnels as dashes on the surface (map convention)', () => {
+        const build = (tunnel: boolean): { x: number; y: number; z: number }[] => {
+            const lift: SkiFeature = { kind: 'lift', liftType: 'funicular', ...(tunnel && { tunnel: true }), lines: [westToEast] };
+            return points(buildLifts([lift], model, { ...style, surfaceOffset: 2, tunnelDashM: 50 }).lines.positions);
+        };
+        const length = (line: { x: number; z: number }[]): number => {
+            let sum = 0;
+            for (let i = 0; i < line.length; i += 2) sum += Math.hypot(line[i + 1]!.x - line[i]!.x, line[i + 1]!.z - line[i]!.z);
+            return sum;
+        };
+        const dashed = build(true);
+
+        expect(length(dashed) / length(build(false))).toBeCloseTo(0.5, 1);
+        for (const p of dashed) expect(p.y).toBeCloseTo(terrainHeightAt(model, p.x, p.z) + 2, 1);
+    });
+
+    it('keeps the cables of aerial lifts with a tunnel section', () => {
+        const lift: SkiFeature = { kind: 'lift', liftType: 'gondola', lines: [westToEast] };
+
+        expect(buildLifts([{ ...lift, tunnel: true }], model, style)).toEqual(buildLifts([lift], model, style));
+    });
+
     it('ignores features outside the terrain', () => {
         const far: SkiFeature = {
             kind: 'lift',

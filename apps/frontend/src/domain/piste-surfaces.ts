@@ -1,6 +1,6 @@
 import { bandShape } from './band-polygon';
 import { type DrapedSurface, DrapedSurfaceBuilder, addDrapedPolygon, groupRings, openRing } from './draped-surface';
-import { type FeatureLayer, type Point2, SegmentBuilder, clipToBounds, densify, project, sampleSpacing } from './feature-layers';
+import { type FeatureLayer, type Point2, SegmentBuilder, clipToBounds, dashes, densify, project, sampleSpacing } from './feature-layers';
 import { LocalProjection } from './local-projection';
 import { type Region, outsideRegions, pointInRegion, region } from './polygon-2d';
 import { DEFAULT_RENDERING_STYLE, type PisteStyle } from './rendering-style';
@@ -156,37 +156,6 @@ export function buildPistes(
         centerLines: centerLines.build(),
         tunnels: tunnels.build(),
     };
-}
-
-/** The dashes of a dashed polyline: pieces of `dashM`, separated by gaps of the same length, starting with a dash. */
-export function dashes(points: readonly Point2[], dashM: number): Point2[][] {
-    const result: Point2[][] = [];
-    if (points.length < 2) return result;
-    let inDash = true;
-    // length left of the current dash or gap
-    let left = dashM;
-    let current: Point2[] = [points[0]!];
-    for (let i = 1; i < points.length; i++) {
-        const a = points[i - 1]!;
-        const b = points[i]!;
-        const length = Math.hypot(b.x - a.x, b.z - a.z);
-        let t = 0;
-        while (length - t > left) {
-            t += left;
-            const p = { x: a.x + ((b.x - a.x) * t) / length, z: a.z + ((b.z - a.z) * t) / length };
-            if (inDash) {
-                current.push(p);
-                result.push(current);
-            }
-            current = [p];
-            inDash = !inDash;
-            left = dashM;
-        }
-        left -= length - t;
-        if (inDash) current.push(b);
-    }
-    if (inDash && current.length > 1) result.push(current);
-    return result;
 }
 
 /** `color` at `opacity` over white, as an opaque colour (sRGB, blended per channel like the renderer blends). */

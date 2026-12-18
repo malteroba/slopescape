@@ -172,6 +172,8 @@ maintainer.
   extract import fills their tile cache. Frontend after that import.
 - Done (2026-12-13): runs carry OpenSkiData's `tunnel` flag (e.g. ski tunnels in Damüls); the frontend
   draws them as dashed lines on the surface instead of bands, and they cut no forest aisle.
+- Done (2026-12-18): lifts carry the `tunnel` flag too (import revision 7); surface lifts through tunnels are dashed
+  and cut no forest aisle. Funiculars and railways have a train as pin icon.
 - Done (2026-12-13): flags naming peaks and main places (FR-FEAT-019, ADR-0026): HTML pole + blurred panel,
   smaller with the distance, no occlusion or declutter (both flickered); thinned by data (places from village up,
   peaks in the top 30 % of the elevation range and dominant within 1.5 km); peaks and places switchable in the layer

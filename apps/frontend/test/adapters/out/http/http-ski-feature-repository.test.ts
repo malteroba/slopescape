@@ -16,7 +16,7 @@ const collection: SkiFeatureCollectionDto = {
                     [9.81, 47.21],
                 ],
             },
-            properties: { kind: 'lift', name: 'Uga', liftType: 'chair_lift', capacity: 2400, durationS: 270, heating: false },
+            properties: { kind: 'lift', name: 'Uga', liftType: 'chair_lift', tunnel: true, capacity: 2400, durationS: 270, heating: false },
         },
         {
             type: 'Feature',
@@ -63,6 +63,7 @@ describe('HttpSkiFeatureRepository', () => {
                 kind: 'lift',
                 name: 'Uga',
                 liftType: 'chair_lift',
+                tunnel: true,
                 capacity: 2400,
                 durationS: 270,
                 heating: false,

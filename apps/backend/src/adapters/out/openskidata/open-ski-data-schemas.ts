@@ -70,6 +70,7 @@ export const liftFeatureSchema = z.object({
     properties: z.object({
         ...skiFeatureProperties,
         liftType: z.string().nullish(),
+        tunnel: z.boolean().nullish(),
         capacity: z.number().nullish(),
         occupancy: z.number().nullish(),
         duration: z.number().nullish(),

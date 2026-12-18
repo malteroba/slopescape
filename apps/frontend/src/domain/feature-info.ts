@@ -526,6 +526,9 @@ const LIFT_ICONS: Readonly<Record<string, PinIcon>> = {
     't-bar': 't-bar-lift',
     'j-bar': 'j-bar-lift',
     'platter': 'platter-lift',
+    // on rails
+    'funicular': 'train',
+    'railway': 'train',
 };
 
 export function liftTypeName(liftType: string | undefined): string {

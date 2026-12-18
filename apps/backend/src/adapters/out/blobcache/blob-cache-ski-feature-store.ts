@@ -15,6 +15,7 @@ const storedFeaturesSchema = z.object({
             name: z.string().optional(),
             ref: z.string().optional(),
             liftType: z.string().optional(),
+            tunnel: z.literal(true).optional(),
             details: z
                 .object({
                     capacity: z.number().optional(),

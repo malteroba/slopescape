@@ -223,9 +223,14 @@ function toStatistics(statistics: SkiAreaFeature['properties']['statistics']): {
 }
 
 function toLift(feature: LiftFeature): UpstreamLift {
-    const { liftType, capacity, occupancy, duration, heating, bubble, detachable } = feature.properties;
+    const { liftType, tunnel, capacity, occupancy, duration, heating, bubble, detachable } = feature.properties;
     const details = definedOnly({ capacity, occupancy, durationS: duration, heating, bubble, detachable });
-    return { ...toSkiFeature(feature), ...(liftType && { liftType }), ...(details && { details }) };
+    return {
+        ...toSkiFeature(feature),
+        ...(liftType && { liftType }),
+        ...(tunnel === true && { tunnel }),
+        ...(details && { details }),
+    };
 }
 
 function toRun(feature: RunFeature): UpstreamRun {

@@ -30,7 +30,7 @@ export type ImportSkiDataResult =
     | { status: 'imported'; version: string; skiAreas: number; skippedWithoutId: number; duplicateIds: number };
 
 /** Bump when the derivation changes, so an unchanged upstream build is imported again. */
-export const IMPORT_REVISION = 6;
+export const IMPORT_REVISION = 7;
 
 /** Catalog version: upstream build plus import revision. */
 export const catalogVersion = (build: SkiDataBuild): string => `${build.version}+r${IMPORT_REVISION}`;
@@ -168,6 +168,7 @@ export class ImportSkiDataUseCase {
                 ...(upstream.name && { name: upstream.name }),
                 ...(upstream.ref && { ref: upstream.ref }),
                 ...(upstream.liftType && { liftType: upstream.liftType }),
+                ...(upstream.tunnel && { tunnel: upstream.tunnel }),
                 ...(upstream.details && { details: upstream.details }),
                 lines: upstream.lines.map(toPolyline),
             };

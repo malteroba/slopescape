@@ -130,7 +130,7 @@ Operating lifts and runs of one ski area from the OpenSkiData import
 
 ```ts
 type Properties =
-  | { kind: 'lift'; name?: string; ref?: string; liftType?: string;
+  | { kind: 'lift'; name?: string; ref?: string; liftType?: string; tunnel?: true;
       capacity?: number; occupancy?: number; durationS?: number; // persons/h, per chair or cabin, ride time
       heating?: boolean; bubble?: boolean; detachable?: boolean }
   | { kind: 'run'; name?: string; ref?: string; uses: string[]; difficulty?: string; tunnel?: true;

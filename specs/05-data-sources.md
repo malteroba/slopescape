@@ -435,6 +435,8 @@ which is how the import computes each area's extent.
 - Runs keep OpenSkiData's `tunnel` flag (from OSM `tunnel=*` on the piste way), e.g. the
   Wäldeletunnel and a section of run 23 "Giebler Eck" in Damüls. The frontend must not drape them on
   the surface (import revision 4).
+- Lifts keep the `tunnel` flag as well (import revision 7), e.g. the funicular Gletscherexpress in the Pitztal.
+  It is set per OSM way: many funiculars are split into tunnel and surface pieces, others are tagged as a whole.
 - Details for the feature info (FR-FEAT-008, import revision 5): lifts keep `capacity`, `occupancy`,
   `duration` (stored as `durationS`), `heating`, `bubble` and `detachable`; runs keep `grooming` and `lit`.
   `null` values are left out.

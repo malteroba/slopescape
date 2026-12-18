@@ -42,6 +42,15 @@ describe('forestAisles', () => {
         expect(forestAisles({ skiFeatures: features, buildings: [] }, projection, style)).toHaveLength(1);
     });
 
+    it('skips lifts on the ground through tunnels, but not aerial lifts with a tunnel section', () => {
+        const aisles = (liftType: string): number =>
+            forestAisles({ skiFeatures: [{ kind: 'lift', liftType, tunnel: true, lines: [line] }], buildings: [] }, projection, style)
+                .length;
+
+        expect(aisles('funicular')).toBe(0);
+        expect(aisles('gondola')).toBe(1);
+    });
+
     it('clears buildings and a closed band around them', () => {
         const building: Building = { id: 'b', category: 'lift-station', shape: { type: 'point', position: { lon: 10, lat: 47 } } };
 
