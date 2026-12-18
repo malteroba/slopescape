@@ -10,6 +10,9 @@ export interface MapTileSource {
     readonly coverage: BoundingBox;
     readonly maxZoom: number;
 
-    /** Resolves to `undefined` if the source has no imagery for this tile (outside its real coverage). */
+    /**
+     * Resolves to `undefined` if the source has no imagery for this tile (outside its real coverage); parts of a tile
+     * without imagery (at the coverage border) are transparent.
+     */
     readTile(tile: MapTileId): Promise<RasterImage | undefined>;
 }

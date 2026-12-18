@@ -46,6 +46,17 @@ describe('XyzMapTileSource', () => {
         expect(tileUrl('https://t/{z}/{y}/{x}.jpeg', TILE)).toBe('https://t/15/11500/17280.jpeg');
     });
 
+    it('fills TMS rows counted from the south', () => {
+        expect(tileUrl('https://t/{z}/{x}/{-y}.jpeg', TILE)).toBe(`https://t/15/17280/${2 ** 15 - 1 - 11500}.jpeg`);
+    });
+
+    it('fills the EPSG:3857 extent of the tile for WMS', () => {
+        expect(tileUrl('https://w?BBOX={bbox}', { z: 1, x: 1, y: 0 })).toBe('https://w?BBOX=0.00,0.00,20037508.34,20037508.34');
+        expect(tileUrl('https://w?BBOX={bbox}', { z: 0, x: 0, y: 0 })).toBe(
+            'https://w?BBOX=-20037508.34,-20037508.34,20037508.34,20037508.34'
+        );
+    });
+
     it('downloads, decodes and caches tiles with a User-Agent', async () => {
         const body = await png(10, 20, 30);
         const { source, requests, cache } = setup(async () => new Response(new Uint8Array(body)));
@@ -74,6 +85,19 @@ describe('XyzMapTileSource', () => {
         const { source } = setup(async () => new Response(new Uint8Array(white)), [255, 255, 255]);
 
         expect(await source.readTile(TILE)).toBeUndefined();
+    });
+
+    it('makes the empty colour transparent in tiles at the coverage border', async () => {
+        const half = await sharp({ create: { width: 256, height: 256, channels: 3, background: { r: 255, g: 255, b: 255 } } })
+            .composite([{ input: await png(0, 128, 0, 128), left: 0, top: 0 }])
+            .png()
+            .toBuffer();
+        const { source } = setup(async () => new Response(new Uint8Array(half)), [255, 255, 255]);
+
+        const image = (await source.readTile(TILE))!;
+
+        expect([...image.data.subarray(0, 4)]).toEqual([0, 128, 0, 255]);
+        expect(image.data[(255 * 256 + 255) * 4 + 3]).toBe(0);
     });
 
     it('reports upstream failures as TextureUnavailableError without caching them', async () => {

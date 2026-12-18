@@ -78,6 +78,15 @@ describe('SurfacePainter', () => {
         expect(deps.status.events).toEqual(['loading:texture', 'done:texture']);
     });
 
+    it('requests backend textures at their own size when one is set, the land cover keeps maxTextureSize', async () => {
+        const deps = setup('aerial');
+        const painter = new SurfacePainter(deps, { maxTextureSize: 2048, maxRemoteTextureSize: 8192 });
+
+        await painter.paint();
+
+        expect(deps.textures.requests).toEqual([{ bbox, style: 'aerial', maxSize: 8192 }]);
+    });
+
     it.each(['topo', 'osm'] as const)('loads the %s map style from the backend', async (style) => {
         const deps = setup(style);
 

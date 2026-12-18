@@ -93,6 +93,37 @@ export function reprojectToBox(mosaic: RasterImage, range: TileRange, bbox: Boun
     return out;
 }
 
+/** True if no pixel of `image` is (partly) transparent. */
+export function isOpaque(image: RasterImage): boolean {
+    const d = image.data;
+    for (let i = 3; i < d.length; i += 4) {
+        if (d[i]! < 255) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * True if every pixel of `image` (which exactly covers `bbox`, pixel centres at `(i + 0.5) / size`) whose centre lies in
+ * `area` is opaque, also when no pixel centre lies there.
+ */
+export function isOpaqueWithin(image: RasterImage, bbox: BoundingBox, area: BoundingBox): boolean {
+    const { width, height, data } = image;
+    const firstCol = Math.max(0, Math.ceil(((area.minLon - bbox.minLon) / bbox.widthDeg) * width - 0.5));
+    const lastCol = Math.min(width - 1, Math.floor(((area.maxLon - bbox.minLon) / bbox.widthDeg) * width - 0.5));
+    const firstRow = Math.max(0, Math.ceil(((bbox.maxLat - area.maxLat) / bbox.heightDeg) * height - 0.5));
+    const lastRow = Math.min(height - 1, Math.floor(((bbox.maxLat - area.minLat) / bbox.heightDeg) * height - 0.5));
+    for (let row = firstRow; row <= lastRow; row++) {
+        for (let col = firstCol; col <= lastCol; col++) {
+            if (data[(row * width + col) * 4 + 3]! < 255) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 /** Alpha-composites `overlay` over `base` ("source over"); both must have the same size. */
 export function compositeOver(base: RasterImage, overlay: RasterImage): RasterImage {
     if (base.width !== overlay.width || base.height !== overlay.height) {

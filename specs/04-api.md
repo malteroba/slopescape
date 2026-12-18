@@ -247,11 +247,10 @@ Query:
 |-------|----------|-------------|
 | `bbox` | yes | `minLon,minLat,maxLon,maxLat` (WGS84), same limits as `/terrain` |
 | `style` | no | `aerial` (default), `topo` (OpenTopoMap) or `osm` (OpenStreetMap standard) (contract: `TEXTURE_STYLES`) |
-| `maxSize` | no | Longest side in px, 256–8192, capped at `MAX_TEXTURE_SIZE` (default 4096) |
+| `maxSize` | no | Longest side in px, 256–8192, capped at `MAX_TEXTURE_SIZE` (default 8192) |
 
-The backend chooses the provider (first base source whose coverage contains the bbox and
-that has imagery for every tile, see [05 §3](05-data-sources.md#3-map-texture--m2)); the client
-does not pick providers.
+The backend chooses the providers (per pixel the first base source with imagery there, see
+[05 §3](05-data-sources.md#3-map-texture--m2)); the client does not pick providers.
 
 Response `200 image/webp`: equirectangular, exactly covering `bbox`, north up; pixel
 centres at `(i + 0.5) / size` (same convention as the terrain grid). Size: native
@@ -259,7 +258,7 @@ resolution of the chosen zoom level, scaled down to `maxSize`. Headers:
 
 | Header | Content |
 |--------|---------|
-| `X-SlopeScape-Texture-Sources` | Comma-separated source IDs actually used, e.g. `basemap-ortho` |
+| `X-SlopeScape-Texture-Sources` | Comma-separated source IDs actually used, base sources in order of preference, e.g. `basemap-ortho,bavaria-ortho` |
 | `X-SlopeScape-Attributions` | URI-encoded JSON `string[]` (codec `encodeAttributionsHeader` / `decodeAttributionsHeader`) |
 | `Cache-Control` | `public, max-age=86400` |
 

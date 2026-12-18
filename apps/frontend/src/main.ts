@@ -146,6 +146,9 @@ const painter = new SurfacePainter(
     {
         // phones: a quarter of the GPU memory (2048² RGBA = 16 MB instead of 64 MB)
         maxTextureSize: isPhone ? 2048 : 4096,
+        // aerial images resolve far more than 4096 px over a region (0.3 m in Austria): desktops get up to 8192 px
+        // (≈ 1.6 m/px for Damüls, 256 MB RGBA at most) where the GPU accepts it
+        maxRemoteTextureSize: isPhone ? 2048 : Math.min(8192, renderer.maxTextureSize),
         slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient },
         landCoverStyle: style.landCover,
         forestAisleStyle: style,

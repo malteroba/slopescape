@@ -130,12 +130,38 @@ describe('compositeOver', () => {
 });
 
 describe('RasterImage', () => {
-    it('detects uniform images within a tolerance', () => {
-        const image = solidTile([255, 255, 255, 255]);
-        image.data.set([254, 253, 255, 255], 40);
+    const alpha = (image: RasterImage, x: number, y: number): number => image.data[(y * 256 + x) * 4 + 3]!;
+    /** Photo-coloured tile whose columns from `from` on are white. */
+    const whiteFrom = (from: number): RasterImage => {
+        const image = solidTile([10, 20, 30, 255]);
+        for (let y = 0; y < 256; y++) for (let x = from; x < 256; x++) image.data.set([255, 254, 253, 255], (y * 256 + x) * 4);
+        return image;
+    };
 
-        expect(image.isUniform([255, 255, 255], 2)).toBe(true);
-        expect(image.isUniform([255, 255, 255])).toBe(false);
+    it('clears areas of a colour at the edge within a tolerance and tells whether anything is left', () => {
+        const image = whiteFrom(200);
+
+        expect(image.clearColor([255, 255, 255], { tolerance: 2 })).toBe(true);
+        expect([alpha(image, 200, 10), alpha(image, 255, 255), alpha(image, 199, 10)]).toEqual([0, 0, 255]);
+
+        expect(solidTile([255, 255, 255, 255]).clearColor([255, 255, 255])).toBe(false);
+    });
+
+    it('keeps small areas and areas inside the photo, e.g. snow', () => {
+        const image = whiteFrom(250);
+        for (let y = 100; y < 160; y++) for (let x = 100; x < 160; x++) image.data.set([255, 255, 255, 255], (y * 256 + x) * 4);
+
+        expect(image.clearColor([255, 255, 255], { tolerance: 2, minArea: 2000 })).toBe(true);
+
+        expect([alpha(image, 252, 0), alpha(image, 120, 120)]).toEqual([255, 255]);
+    });
+
+    it('also clears the pixels around cleared areas when asked to grow', () => {
+        const image = whiteFrom(200);
+
+        image.clearColor([255, 255, 255], { grow: 2, tolerance: 2 });
+
+        expect([alpha(image, 198, 50), alpha(image, 197, 50)]).toEqual([0, 255]);
     });
 
     it('validates the buffer size', () => {

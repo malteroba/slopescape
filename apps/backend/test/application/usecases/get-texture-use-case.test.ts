@@ -3,6 +3,7 @@ import { GetTextureUseCase, type TextureComposition } from '@/application/usecas
 import { BoundingBox } from '@/domain/bounding-box';
 import { RegionTooLargeError, TextureUnavailableError } from '@/domain/errors';
 import { RegionLimits } from '@/domain/region-limits';
+import { tileBounds } from '@/domain/web-mercator';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeImageEncoder } from '~/fakes/fake-image-encoder';
 import { FakeMapTileSource } from '~/fakes/fake-map-tile-source';
@@ -34,6 +35,20 @@ const setup = (compose?: (s: Sources) => Record<string, TextureComposition>): Se
     };
     const useCase = new GetTextureUseCase(compositions, encoder, cache, new RegionLimits(), { maxTextureSize: 512 });
     return { useCase, ortho, sentinel, pistes, encoder, cache };
+};
+
+const colours = (encoder: FakeImageEncoder): Set<string> => {
+    const result = new Set<string>();
+    const data = encoder.images[0]!.data;
+    for (let i = 0; i < data.length; i += 4) result.add(data.subarray(i, i + 4).join(','));
+    return result;
+};
+
+/** Both sources visible, blended only where they meet, nothing left transparent. */
+const expectOpaqueMixOfGreenAndBlue = (found: Set<string>): void => {
+    expect(found).toContain('0,255,0,255');
+    expect(found).toContain('0,0,255,255');
+    expect([...found].every((c) => /^0,\d+,\d+,255$/.test(c))).toBe(true);
 };
 
 const firstPixel = (encoder: FakeImageEncoder): number[] => [...encoder.images[0]!.data.subarray(0, 4)];
@@ -73,8 +88,8 @@ describe('GetTextureUseCase', () => {
         expect(ortho.requests).toHaveLength(0);
     });
 
-    it('falls back to the next base source if a tile has no imagery', async () => {
-        const { useCase, ortho } = setup();
+    it('fills tiles without imagery from the next base source and requests only those', async () => {
+        const { useCase, encoder, ortho, sentinel } = setup();
         let first = true;
         ortho.hasTile = (): boolean => {
             const result = !first;
@@ -84,7 +99,24 @@ describe('GetTextureUseCase', () => {
 
         const result = await useCase.execute(DAMUELS, 'aerial');
 
-        expect(result.sources).toEqual(['sentinel']);
+        expect(result.sources).toEqual(['ortho', 'sentinel']);
+        expect(result.attributions).toEqual(['© ortho', '© sentinel']);
+        expectOpaqueMixOfGreenAndBlue(colours(encoder));
+        expect(sentinel.requests.length).toBeGreaterThan(0);
+        expect(sentinel.requests.length).toBeLessThan(ortho.requests.length);
+    });
+
+    it('combines sources on a coverage border: each source only for tiles in its coverage', async () => {
+        const { useCase, encoder, ortho, sentinel } = setup();
+        const border = BoundingBox.create(9.45, 47.2, 9.6, 47.3);
+
+        const result = await useCase.execute(border, 'aerial');
+
+        expect(result.sources).toEqual(['ortho', 'sentinel']);
+        expect(ortho.requests.every((tile) => tileBounds(tile).maxLon > AUSTRIA.minLon)).toBe(true);
+        expect(sentinel.requests.length).toBeGreaterThan(0);
+        expect(sentinel.requests.every((tile) => tileBounds(tile).minLon < AUSTRIA.minLon)).toBe(true);
+        expectOpaqueMixOfGreenAndBlue(colours(encoder));
     });
 
     it('draws overlays on top and tolerates missing overlay tiles', async () => {
@@ -95,12 +127,10 @@ describe('GetTextureUseCase', () => {
 
         expect(result.sources).toEqual(['ortho', 'pistes']);
         expect(result.attributions).toEqual(['© ortho', '© pistes']);
-        const colours = new Set<string>();
-        const data = encoder.images[0]!.data;
-        for (let i = 0; i < data.length; i += 4) colours.add(data.subarray(i, i + 4).join(','));
-        expect(colours).toContain('255,0,0,255');
-        expect(colours).toContain('0,255,0,255');
-        expect([...colours].every((c) => c.endsWith(',0,255'))).toBe(true);
+        const found = colours(encoder);
+        expect(found).toContain('255,0,0,255');
+        expect(found).toContain('0,255,0,255');
+        expect([...found].every((c) => c.endsWith(',0,255'))).toBe(true);
     });
 
     it('requests overlay tiles at most at the overlay max zoom', async () => {
@@ -123,7 +153,10 @@ describe('GetTextureUseCase', () => {
 
         expect(ortho.requests).toHaveLength(requests);
         expect(second).toEqual(first);
-        expect(cache.puts).toEqual(['textures/ortho/9.835000_47.255000_9.935000_47.360000_512.rgba']);
+        expect(cache.puts).toEqual([
+            'textures/ortho__sentinel/9.835000_47.255000_9.935000_47.360000_512.rgba',
+            'textures/ortho__sentinel/9.835000_47.255000_9.935000_47.360000_512.rgba.json',
+        ]);
     });
 
     it('rejects unknown styles, oversized regions and regions without any source', async () => {
