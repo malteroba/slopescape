@@ -17,15 +17,21 @@ export class RasterImage {
         return new RasterImage(width, height, new Uint8ClampedArray(width * height * 4));
     }
 
-    /** True if every pixel has the given RGB colour (± `tolerance` per channel). */
-    isUniform(rgb: readonly [number, number, number], tolerance = 0): boolean {
+    /**
+     * Makes pixels of the given RGB colour (± `tolerance` per channel) transparent, e.g. the white an orthophoto server
+     * delivers outside its coverage; returns whether any visible pixel is left.
+     */
+    clearColor(rgb: readonly [number, number, number], tolerance = 0): boolean {
         const [r, g, b] = rgb;
         const d = this.data;
+        let visible = false;
         for (let i = 0; i < d.length; i += 4) {
-            if (Math.abs(d[i]! - r) > tolerance || Math.abs(d[i + 1]! - g) > tolerance || Math.abs(d[i + 2]! - b) > tolerance) {
-                return false;
+            if (Math.abs(d[i]! - r) <= tolerance && Math.abs(d[i + 1]! - g) <= tolerance && Math.abs(d[i + 2]! - b) <= tolerance) {
+                d[i + 3] = 0;
+            } else if (d[i + 3]! > 0) {
+                visible = true;
             }
         }
-        return true;
+        return visible;
     }
 }

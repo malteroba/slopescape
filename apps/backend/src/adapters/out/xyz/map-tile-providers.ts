@@ -15,6 +15,23 @@ export const BASEMAP_ORTHO: XyzProviderConfig = {
     emptyTileColor: [255, 255, 255],
 };
 
+/** Envelope of Bavaria. */
+const BAVARIA = BoundingBox.create(8.97, 47.26, 13.85, 50.57);
+
+/**
+ * Bavarian orthophoto (Bayerische Vermessungsverwaltung, open data, 20–40 cm), WMTS layer `by_dop` in the `smerc`
+ * tile matrix set (z 0–19). Outside Bavaria the layer may hold other imagery or none; white counts as none.
+ */
+export const BAVARIA_ORTHO: XyzProviderConfig = {
+    sourceId: 'bavaria-ortho',
+    urlTemplate: 'https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/{z}/{x}/{y}',
+    attribution:
+        '© Datenquellen: Bayerische Vermessungsverwaltung, Europäische Union, enthält Copernicus Sentinel-2 Daten 2018, verarbeitet durch das Bundesamt für Kartographie und Geodäsie (BKG) (CC BY 4.0)',
+    coverage: BAVARIA,
+    maxZoom: 19,
+    emptyTileColor: [255, 255, 255],
+};
+
 /** EOX Sentinel-2 cloudless 2016, ~10 m, global. Later vintages are CC BY-NC-SA and must not be used. */
 export const S2CLOUDLESS_2016: XyzProviderConfig = {
     sourceId: 's2cloudless-2016',

@@ -20,7 +20,10 @@ export interface XyzProviderConfig {
     maxZoom: number;
     /** How long downloaded tiles stay cached; omitted = forever. */
     cacheTtlMs?: number;
-    /** Tiles consisting only of this colour mean "no imagery here" (some servers answer 200 outside their coverage). */
+    /**
+     * Pixels of this colour mean "no imagery here" (some servers answer 200 outside their coverage): they become
+     * transparent, so another source fills them, and tiles consisting only of them count as missing.
+     */
     emptyTileColor?: readonly [number, number, number];
 }
 
@@ -88,7 +91,7 @@ export class XyzMapTileSource implements MapTileSource {
             }
             const image = await decode(bytes);
             const empty = this.config.emptyTileColor;
-            return empty && image.isUniform(empty, EMPTY_TILE_TOLERANCE) ? undefined : image;
+            return empty && !image.clearColor(empty, EMPTY_TILE_TOLERANCE) ? undefined : image;
         } catch (error) {
             throw new TextureUnavailableError(
                 `Could not load tile ${mapTileKey(tile)} of ${this.config.sourceId}: ${(error as Error).message}`

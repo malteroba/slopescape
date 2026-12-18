@@ -128,7 +128,7 @@ covered by the code licence:
 - **Ski areas, lifts, runs:** OpenSkiMap.org / OpenSkiData (derived from
   OpenStreetMap and Skimap.org), ODbL 1.0.
 - **Map tiles:** per provider, shown in the app (e.g. OpenTopoMap CC BY-SA,
-  basemap.at CC BY 4.0).
+  basemap.at CC BY 4.0, Bayerische Vermessungsverwaltung CC BY 4.0).
 
 Details and usage policies:
 [specs/05-data-sources.md](specs/05-data-sources.md).

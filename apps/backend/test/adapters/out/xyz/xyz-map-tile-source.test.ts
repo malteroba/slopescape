@@ -76,6 +76,19 @@ describe('XyzMapTileSource', () => {
         expect(await source.readTile(TILE)).toBeUndefined();
     });
 
+    it('makes the empty colour transparent in tiles at the coverage border', async () => {
+        const half = await sharp({ create: { width: 256, height: 256, channels: 3, background: { r: 255, g: 255, b: 255 } } })
+            .composite([{ input: await png(0, 128, 0, 128), left: 0, top: 0 }])
+            .png()
+            .toBuffer();
+        const { source } = setup(async () => new Response(new Uint8Array(half)), [255, 255, 255]);
+
+        const image = (await source.readTile(TILE))!;
+
+        expect([...image.data.subarray(0, 4)]).toEqual([0, 128, 0, 255]);
+        expect(image.data[(255 * 256 + 255) * 4 + 3]).toBe(0);
+    });
+
     it('reports upstream failures as TextureUnavailableError without caching them', async () => {
         const { source, cache } = setup(async () => new Response(null, { status: 503 }));
 

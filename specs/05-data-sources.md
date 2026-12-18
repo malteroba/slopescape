@@ -299,10 +299,11 @@ configs in `adapters/out/xyz/map-tile-providers.ts`) covers all of them.
 | ~~`opensnowmap` base~~ | `https://tiles.opensnowmap.org/base_snow_map/…` | White winter base map | – | **Not usable**: only served with an `opensnowmap.org` referer (otherwise redirect to an "access denied" tile) | – |
 | `s2cloudless-2016` | `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg` | Sentinel-2 satellite mosaic (summer) | ~10 m (z ≤ 15 useful) | **CC BY 4.0** (2016 vintage); 2018+ vintages CC BY-NC-SA | global |
 | `basemap-ortho` | `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg` | Orthophoto (aerial, summer) | **~0.3 m** (z ≤ 19) | CC BY 4.0, “Datenquelle: basemap.at” | **Austria only** |
+| `bavaria-ortho` | `https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/{z}/{x}/{y}` (WMTS `by_dop`, tile matrix set `smerc`) | Orthophoto (aerial) of the Bayerische Vermessungsverwaltung | 20–40 cm (z ≤ 19) | CC BY 4.0, “© Datenquellen: Bayerische Vermessungsverwaltung, Europäische Union, enthält Copernicus Sentinel-2 Daten 2018, verarbeitet durch das Bundesamt für Kartographie und Geodäsie (BKG)” ([usage notes](https://www.geodaten.bayern.de/odd/m/3/pdf/WMTS_Nutzungshinweise.pdf), free, embedding allowed) | **Bavaria only** |
 | `basemap-gelaende` | `https://mapsneu.wien.gv.at/basemap/bmapgelaende/grau/google3857/{z}/{y}/{x}.jpeg` | Terrain/hillshade map | z ≤ 17 | CC BY 4.0 | Austria only |
 
-Comparable national open orthophotos exist elsewhere (e.g. swisstopo SWISSIMAGE, Bavarian DOP)
-and can be added as additional configurations.
+Comparable national open orthophotos exist elsewhere (e.g. swisstopo SWISSIMAGE) and can be added as
+additional base sources of the aerial composition ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)).
 
 Notes:
 - Imagery and topo maps are **summer** images (green meadows, no snow). Free winter imagery
@@ -343,21 +344,28 @@ four times as long (reproject ≈ 1 s, WebP encode ≈ 5 s on top of the downloa
 
 | Texture option (UI) | Composition |
 |---------------------|-------------|
-| **Aerial** (default) | `basemap-ortho` if the bbox lies completely inside Austria's coverage, otherwise `s2cloudless-2016` (fallback, see below) |
+| **Aerial** (default) | `basemap-ortho`, `bavaria-ortho`, `s2cloudless-2016`, combined per pixel (see below) |
 | **OpenTopoMap** | `opentopomap`, unmodified |
 | **OpenStreetMap** | `osm-standard`, unmodified |
 | **Slope angle** | Generated from DEM in the frontend domain |
 | **Elevation** | Hypsometric vertex colours (M1) |
 
 Coverage is a property of each provider configuration (an envelope bbox). `GetTextureUseCase`
-tries the base sources in order: a source is a candidate if its coverage **contains** the bbox,
-and it is used only if **every** tile has imagery; otherwise the next source is tried.
+combines the base sources per pixel ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)): every pixel comes
+from the first source in the list with imagery there, so a region on a border (Fellhorn/Kanzelwand:
+Kleinwalsertal + Oberstdorf) gets basemap.at in Austria, the Bavarian orthophoto in Bavaria and Sentinel-2
+only where neither has imagery. The zoom is chosen for the finest source; coarser sources are read at
+their own `maxZoom` and scaled up. A source requests only tiles that intersect its coverage and that
+cover pixels still transparent (plus one tile pixel, the reach of the bilinear sampling); sources are
+skipped once the image is opaque. Only sources that delivered tiles are listed in
+`X-SlopeScape-Texture-Sources` and the attributions; the cache stores that list next to the texture
+(`textures/….webp.json`).
 
-"No imagery" detection: basemap.at answers HTTP 200 with a uniformly **white** tile outside
-Austria (the Austria envelope also contains parts of CH/DE/IT/SI…), so `basemap-ortho` is
-configured with `emptyTileColor: white` → such tiles count as missing → fallback to
-`s2cloudless-2016`. Known limitation: tiles straddling the border are partly white and
-are accepted as is.
+"No imagery" detection: basemap.at answers HTTP 200 with **white** outside Austria (the Austria
+envelope also contains parts of CH/DE/IT/SI…), so `basemap-ortho` (and `bavaria-ortho`) are configured
+with `emptyTileColor: white`: white pixels (± 2) become transparent and are filled by the next source,
+uniformly white tiles count as missing. Saturated white in the photo itself (snow, roofs) is filled
+from the next source too, which shows the same place.
 
 ## 4. OpenSkiData (ski areas, lifts, runs) — M3/M4
 

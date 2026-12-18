@@ -130,12 +130,17 @@ describe('compositeOver', () => {
 });
 
 describe('RasterImage', () => {
-    it('detects uniform images within a tolerance', () => {
+    it('makes pixels of a colour transparent within a tolerance and tells whether anything is left', () => {
         const image = solidTile([255, 255, 255, 255]);
         image.data.set([254, 253, 255, 255], 40);
+        image.data.set([10, 20, 30, 255], 80);
 
-        expect(image.isUniform([255, 255, 255], 2)).toBe(true);
-        expect(image.isUniform([255, 255, 255])).toBe(false);
+        expect(image.clearColor([255, 255, 255], 2)).toBe(true);
+        expect([...image.data.subarray(0, 4)]).toEqual([255, 255, 255, 0]);
+        expect(image.data[43]).toBe(0);
+        expect([...image.data.subarray(80, 84)]).toEqual([10, 20, 30, 255]);
+
+        expect(solidTile([255, 255, 255, 255]).clearColor([255, 255, 255])).toBe(false);
     });
 
     it('validates the buffer size', () => {
