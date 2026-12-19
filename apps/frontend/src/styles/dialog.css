@@ -1,0 +1,47 @@
+/* --- modal dialogs (ModalDialog) ------------------------------------------------------------------- */
+
+.modal-dialog {
+    padding: 0;
+    border: none;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.modal-dialog::backdrop {
+    background: rgb(0 0 0 / 30%);
+}
+
+/* a centred card with a title and × (createCardDialog) */
+.dialog-card {
+    box-sizing: border-box;
+    width: min(28rem, calc(100vw - 2 * var(--gap)));
+    max-height: calc(100% - 2 * var(--gap));
+    padding: 1.25rem 1.5rem;
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.dialog-card .dialog-close {
+    float: right;
+    margin: -0.5rem -0.75rem 0 0;
+}
+
+.dialog-card h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+}
+
+.dialog-card h3 {
+    margin: 1rem 0 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.dialog-card p {
+    margin: 0;
+}

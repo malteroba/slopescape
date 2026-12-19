@@ -153,6 +153,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   data sources of the start screen (copied from `.welcome-sources`) and the same links. The legal notice and the
   privacy policy are linked only if the operator provides them (`GET /api/v1/legal`, ADR-0034): at the operator's URL
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
+- Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop);
+  `createCardDialog` makes the centred card with a title, as for About.
+- Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
+  are in its file.
 - Bottom right: attribution (FR-ATTR-001); on phones (≤ 768 px or touch) along the whole bottom
   edge, with the layer button above it.
 - Top centre: status / error message (on phones below the search field, which spans the width):
@@ -486,7 +490,7 @@ overlay over the canvas: a half-transparent white pole upright on the screen, st
 backdrop, name and small elevation, the same for peaks and places) hangs at its top right. Up to `fullSizeDistance` from the camera a flag has its
 full size, farther ones shrink with the distance down to `minScale`. Flags behind the camera, out of view or farther
 than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
-the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `style.css` (rem). Peak and place flags carry a pin on their pole, centred on the title line (`Label.icon`: mountain for peaks, house
+the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `styles/labels.css` (rem). Peak and place flags carry a pin on their pole, centred on the title line (`Label.icon`: mountain for peaks, house
 for villages, city for towns and cities; slate and blue). Hover and selection flags are hoisted instead: the pole grows up from the foot (`clip-path`, 0.25 s) carrying the
 feature's pin at its top (`FeatureInfo.icon`: Temaki icons (CC0, `temaki-icons.ts`) for chair and combined lifts (chair), drag lifts, rope tows and magic carpets (pole), T-bars, J-bars and platters, Font Awesome's train for funiculars and railways, its cable car for other lifts, skier for runs, in the lift colour or the colour of
 the run's highest piece; a restaurant raises its own pin instead), then the panel

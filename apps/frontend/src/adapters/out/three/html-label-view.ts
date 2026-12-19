@@ -4,7 +4,7 @@ import { PIN_ICONS } from '@/adapters/out/dom/pin-icons';
 import type { Label } from '@/domain/labels';
 import type { LabelStyle } from '@/domain/rendering-style';
 
-/** How long a flag or pin takes to fade out (or a hover flag to be lowered) before it is removed; `.label-leaving` in `style.css`. */
+/** How long a flag or pin takes to fade out (or a hover flag to be lowered) before it is removed; `.label-leaving` in `styles/labels.css`. */
 export const LABEL_FADE_MS = 250;
 
 /** A pin standing where a hover or selection flag of its target stands: the flag raises it instead of its own pin. */

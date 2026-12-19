@@ -1,12 +1,5 @@
-import {
-    type IconDefinition,
-    faBars,
-    faCircleInfo,
-    faCode,
-    faScaleBalanced,
-    faShieldHalved,
-    faXmark,
-} from '@fortawesome/free-solid-svg-icons';
+import { type IconDefinition, faBars, faCircleInfo, faCode, faScaleBalanced, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
+import { ModalDialog, createCardDialog } from '@/adapters/in/ui/modal-dialog';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { LegalPagesView } from '@/application/ports/legal-pages-view';
 import type { LegalPageId, LegalPageLink } from '@/domain/legal-page';
@@ -24,8 +17,7 @@ export interface AppMenuOptions {
 
 /**
  * The app menu (FR-MENU-001/002): a button at the left end of the search field opens a modal `<dialog>` sliding in
- * from the left with `About & data sources`, the legal notice, the privacy policy and the source code. The native
- * dialog closes with Escape and moves the focus in and back; × and a click on its backdrop close it too.
+ * from the left with `About & data sources`, the legal notice, the privacy policy and the source code.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
  * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */
@@ -33,9 +25,9 @@ export class DomAppMenu implements LegalPagesView {
     /** The links of each legal page, in the menu and in the About dialog. */
     private readonly legalLinks = new Map<LegalPageId, HTMLAnchorElement[]>();
     private readonly doc: Document;
+    private readonly menuDialog: ModalDialog;
+    private readonly aboutDialog: ModalDialog;
     readonly button: HTMLButtonElement;
-    readonly menu: HTMLDialogElement;
-    readonly about: HTMLDialogElement;
 
     constructor(
         private readonly root: HTMLElement,
@@ -43,25 +35,27 @@ export class DomAppMenu implements LegalPagesView {
     ) {
         this.doc = root.ownerDocument;
         this.button = this.doc.createElement('button');
-        this.menu = this.doc.createElement('dialog');
-        this.about = this.doc.createElement('dialog');
+        this.menuDialog = new ModalDialog(this.doc, { id: 'app-menu', className: 'app-menu', label: 'Menu' });
+        this.aboutDialog = createCardDialog(this.doc, { id: 'about', className: 'about-dialog', title: 'About SlopeScape' });
+    }
+
+    get menu(): HTMLDialogElement {
+        return this.menuDialog.element;
+    }
+
+    get about(): HTMLDialogElement {
+        return this.aboutDialog.element;
     }
 
     start(): void {
-        const { doc, button, menu, about } = this;
-        menu.id = 'app-menu';
-        menu.className = 'app-menu';
-        menu.setAttribute('aria-label', 'Menu');
-        about.id = 'about';
-        about.className = 'about-dialog';
-        about.setAttribute('aria-labelledby', 'about-title');
+        const { doc, button, menuDialog, aboutDialog } = this;
 
-        Object.assign(button, { type: 'button', className: 'menu-button', title: 'Menu' });
+        Object.assign(button, { type: 'button', className: 'icon-button', title: 'Menu' });
         button.setAttribute('aria-label', 'Menu');
         button.setAttribute('aria-haspopup', 'dialog');
-        button.setAttribute('aria-controls', menu.id);
+        button.setAttribute('aria-controls', this.menu.id);
         button.append(createIcon(doc, faBars));
-        button.addEventListener('click', () => menu.showModal());
+        button.addEventListener('click', () => menuDialog.open());
         this.root.replaceChildren(button);
 
         const header = doc.createElement('header');
@@ -70,14 +64,14 @@ export class DomAppMenu implements LegalPagesView {
         const name = doc.createElement('span');
         name.className = 'app-menu-name';
         name.textContent = 'SlopeScape';
-        header.append(logo, name, this.closeButton(menu, 'Close menu'));
+        header.append(logo, name, menuDialog.createCloseButton('Close menu'));
 
         const aboutEntry = doc.createElement('button');
         aboutEntry.type = 'button';
         aboutEntry.append(createIcon(doc, faCircleInfo), 'About & data sources');
         aboutEntry.addEventListener('click', () => {
-            menu.close();
-            about.showModal();
+            menuDialog.close();
+            aboutDialog.open();
         });
         const { sourceCodeUrl } = this.options;
         const list = doc.createElement('ul');
@@ -94,11 +88,8 @@ export class DomAppMenu implements LegalPagesView {
         }
         const nav = doc.createElement('nav');
         nav.append(list);
-        menu.append(header, nav);
+        this.menu.append(header, nav);
 
-        const title = doc.createElement('h2');
-        title.id = 'about-title';
-        title.textContent = 'About SlopeScape';
         const intro = doc.createElement('p');
         intro.textContent = 'SlopeScape shows European ski areas as interactive 3D models, built from open elevation and map data.';
         const sourcesTitle = doc.createElement('h3');
@@ -107,15 +98,10 @@ export class DomAppMenu implements LegalPagesView {
         links.className = 'about-links';
         links.append(this.legalLink('legal-notice'), this.legalLink('privacy'), this.link(sourceCodeUrl, 'Source code on GitHub'));
         const sources = this.options.sources?.cloneNode(true);
-        about.append(this.closeButton(about, 'Close'), title, intro, sourcesTitle, ...(sources ? [sources] : []), links);
+        this.about.append(intro, sourcesTitle, ...(sources ? [sources] : []), links);
 
-        for (const dialog of [menu, about]) {
-            // a click on the backdrop reaches the dialog itself, a click into its content one of its children
-            dialog.addEventListener('click', (event) => {
-                if (event.target === dialog) dialog.close();
-            });
-            doc.body.append(dialog);
-        }
+        menuDialog.attach();
+        aboutDialog.attach();
     }
 
     showLegalPages(pages: readonly LegalPageLink[]): void {
@@ -137,15 +123,6 @@ export class DomAppMenu implements LegalPagesView {
         link.hidden = true;
         this.legalLinks.set(id, [...(this.legalLinks.get(id) ?? []), link]);
         return link;
-    }
-
-    private closeButton(dialog: HTMLDialogElement, label: string): HTMLButtonElement {
-        const close = this.doc.createElement('button');
-        Object.assign(close, { type: 'button', className: 'dialog-close', title: label });
-        close.setAttribute('aria-label', label);
-        close.append(createIcon(this.doc, faXmark));
-        close.addEventListener('click', () => dialog.close());
-        return close;
     }
 
     private link(href: string, text: string, icon?: IconDefinition): HTMLAnchorElement {

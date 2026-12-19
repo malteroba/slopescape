@@ -239,7 +239,7 @@ layerPanel.addSection(
     ).element
 );
 
-/** Phones and narrow windows: the cards go into a bottom sheet (same query as in `style.css`). */
+/** Phones and narrow windows: the cards go into a bottom sheet (same query as in `styles/`). */
 trackVisualViewportHeight(window, document.documentElement);
 lockPagePanning(document);
 const compactLayout = window.matchMedia('(max-width: 768px), (pointer: coarse)');

@@ -1,0 +1,104 @@
+/* --- variables, page, viewport, status and shared elements ------------------------------------------ */
+
+:root {
+    --surface: #fff;
+    --text: #202124;
+    --text-secondary: #70757a;
+    --accent: #1a73e8;
+    --divider: #e8eaed;
+    --hover: #f1f3f4;
+    /* elevation of floating cards and buttons */
+    --shadow: 0 1px 2px rgb(60 64 67 / 30%), 0 2px 6px 2px rgb(60 64 67 / 15%);
+    --gap: 1rem;
+}
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    /* the app never scrolls as a page; lists and sheets scroll inside */
+    overflow: hidden;
+    overscroll-behavior: none;
+    font-family: Roboto, system-ui, sans-serif;
+    font-size: 16px;
+    color: var(--text);
+}
+
+#viewport {
+    position: fixed;
+    inset: 0;
+    /* sky behind the transparent canvas; the lower end is the fog colour (HORIZON_COLOR in the renderer) */
+    background: linear-gradient(to bottom, #6fa3dc 0%, #a9cbeb 45%, #e6eef4 75%, #f2f4f5 100%);
+}
+
+#status {
+    position: fixed;
+    top: var(--gap);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.5rem 1rem;
+    border-radius: 1.25rem;
+    font-size: 0.875rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+#status.error {
+    color: #c5221f;
+}
+
+#top-right {
+    position: fixed;
+    top: var(--gap);
+    right: var(--gap);
+}
+
+.render-stats {
+    width: fit-content;
+    margin: 0;
+    padding: 0.3rem 0.8rem;
+    border-radius: 0.5rem;
+    font-size: 0.7rem;
+    pointer-events: none;
+    background: rgb(255 255 255 / 75%);
+}
+
+/* icons (Font Awesome, ADR-0029): fixed width like `fa-fw`, coloured by the text colour */
+.icon {
+    width: 1.25em;
+    height: 1em;
+    flex: none;
+    fill: currentColor;
+}
+
+/* a round button with only an icon, e.g. the menu button and the × of a dialog */
+.icon-button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    font-size: 1.15rem;
+    color: var(--text-secondary);
+    background: transparent;
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    background: rgb(0 0 0 / 6%);
+}
+
+/* phones (also in landscape) */
+@media (max-width: 768px), (pointer: coarse) {
+    :root {
+        --gap: 0.75rem;
+    }
+
+    /* below the search field, which spans the width */
+    #top-right,
+    #status {
+        top: calc(var(--gap) + 3.5rem);
+    }
+}

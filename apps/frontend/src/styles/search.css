@@ -1,0 +1,116 @@
+/* --- search field and suggestions ------------------------------------------------------------------ */
+
+#top-left {
+    position: fixed;
+    top: var(--gap);
+    left: var(--gap);
+    width: min(24rem, calc(100vw - 2 * var(--gap)));
+}
+
+#search {
+    position: relative;
+    z-index: 1;
+}
+
+#search input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 3rem;
+    padding: 0 1rem 0 3rem;
+    border: none;
+    border-radius: 1.5rem;
+    outline: none;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+/* place pin, or a clock for recently viewed ski areas */
+#search .option-icon {
+    position: absolute;
+    top: 50%;
+    left: 1rem;
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    transform: translateY(-50%);
+}
+
+#search input::placeholder {
+    color: var(--text-secondary);
+}
+
+/* the suggestions are a card of their own below the field, which keeps its pill shape */
+#search ul,
+#search .search-message {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    margin: 0.5rem 0 0;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+#search ul {
+    /* above the on-screen keyboard (visual viewport), below the search field */
+    max-height: min(60vh, calc(var(--visual-height, 100dvh) - 5.5rem));
+    overscroll-behavior: contain;
+    padding: 0.5rem 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+#search ul[hidden],
+#search .search-message[hidden] {
+    display: none;
+}
+
+#search li {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding: 0.35rem 1rem 0.35rem 3rem;
+    cursor: pointer;
+    position: relative;
+}
+
+#search li:hover,
+#search li[aria-selected='true'] {
+    background-color: var(--hover);
+}
+
+#search li.search-heading {
+    min-height: 0;
+    padding: 0.5rem 1rem 0.25rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    cursor: default;
+}
+
+#search li.search-heading:hover {
+    background-color: transparent;
+}
+
+#search .location {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+#search .search-message {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+/* phones: the field spans the width */
+@media (max-width: 768px), (pointer: coarse) {
+    #top-left {
+        right: var(--gap);
+        width: auto;
+    }
+}

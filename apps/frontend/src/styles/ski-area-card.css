@@ -1,0 +1,34 @@
+/* --- ski-area card (FR-SEARCH-013) ----------------------------------------------------------------- */
+
+/* run lengths of the ski area: the route icon with a small dot in the colour of the difficulty */
+.run-length-icon {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+}
+
+.run-length-dot {
+    position: absolute;
+    right: 0;
+    bottom: -0.1rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    /* a ring in the card's background sets it off from the icon */
+    box-shadow: 0 0 0 0.1rem var(--surface);
+}
+
+.ski-area-excerpt {
+    margin: 0.6rem 0 0;
+    padding: 0.4rem 0.7rem;
+    border-radius: 0.6rem;
+    font-size: 0.8rem;
+    color: #6b4a00;
+    background: #fef7e0;
+}
+
+.ski-area-empty {
+    margin: 0.6rem 0 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}

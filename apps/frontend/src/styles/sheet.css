@@ -1,0 +1,142 @@
+/* --- bottom sheet on phones (FR-SEARCH-014, ADR-0030) ---------------------------------------------- */
+
+/* the details of a lift, run or restaurant take the place of the ski-area card in the bottom sheet */
+.sheet-body:has(#feature-details:not([hidden])) #ski-area-info {
+    display: none;
+}
+
+/* phones: one card at a time in a bottom sheet (DomBottomSheet), peek = grabber and card header */
+#sheet {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    max-height: 70vh;
+    /* the visible height, not the one behind the browser bars (iOS) */
+    max-height: 70dvh;
+    border-radius: 1rem 1rem 0 0;
+    background: var(--surface);
+    box-shadow: 0 -2px 12px rgb(0 0 0 / 18%);
+    transform: translateY(100%);
+    will-change: transform;
+}
+
+#sheet[hidden] {
+    display: none;
+}
+
+/* fills the gap below the sheet while it is pulled above its open state */
+#sheet::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 100vh;
+    background: var(--surface);
+}
+
+#sheet.sheet-animate {
+    transition:
+        transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1),
+        opacity 0.15s ease,
+        visibility 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #sheet.sheet-animate {
+        transition-duration: 0.01s;
+    }
+}
+
+/* drag handles: the browser must not scroll or zoom while the finger moves the sheet */
+.sheet-grabber,
+#sheet header {
+    touch-action: none;
+    user-select: none;
+}
+
+.sheet-grabber {
+    flex: none;
+    height: 1.25rem;
+    cursor: grab;
+}
+
+.sheet-grabber::before {
+    content: '';
+    display: block;
+    width: 2.5rem;
+    height: 0.3rem;
+    margin: 0.5rem auto 0;
+    border-radius: 0.15rem;
+    background: #c4c8cc;
+}
+
+/* the card fills the sheet: its header stays as the handle, its body scrolls */
+.sheet-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+#sheet .card {
+    flex: 0 1 auto;
+    margin: 0;
+    padding-top: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* the ski-area card stays in the sheet; it shrinks to its peek instead of closing */
+#sheet #ski-area-info .card-close {
+    display: none;
+}
+
+.card-summary {
+    display: none;
+    margin-top: 0.15rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+#sheet .card-summary {
+    display: block;
+}
+
+/* while searching, the suggestions get the screen: no cards, no sheet (phones also no layers button, below) */
+body:has(#search:focus-within) #cards,
+body:has(#search:focus-within) #sheet {
+    visibility: hidden;
+    opacity: 0;
+}
+
+#cards,
+#sheet,
+#layers {
+    transition:
+        opacity 0.15s ease,
+        visibility 0.15s;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    body:has(#search:focus-within) #layers {
+        visibility: hidden;
+        opacity: 0;
+    }
+
+    /* without the sheet, the attribution goes back to the bottom edge */
+    body:has(#search:focus-within) #bottom {
+        bottom: 0;
+    }
+
+    /* layers and attribution stay above the peek of the sheet */
+    #bottom {
+        bottom: var(--sheet-peek, 0px);
+        transition: bottom 0.2s ease;
+    }
+}

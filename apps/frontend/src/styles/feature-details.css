@@ -1,0 +1,133 @@
+/* --- details panel of the selected lift, run, restaurant, … (FR-FEAT-008) -------------------------- */
+
+/* one badge per colour like the map's pins, the first with the pin icon; several overlap diagonally, each further down and
+   to the right, the first on top */
+.feature-swatches {
+    /* as wide as the facts' icon column below (`.card dt .icon`), so the icons share one axis */
+    --size: 1.5rem;
+    --step: 0rem;
+    display: grid;
+    flex: none;
+    padding: 0 calc(var(--step) * (var(--n) - 1)) calc(var(--step) * (var(--n) - 1)) 0;
+}
+
+.feature-swatches.several {
+    --step: 0.25rem;
+}
+
+.feature-swatch {
+    z-index: calc(var(--n) - var(--i));
+    display: grid;
+    place-items: center;
+    grid-area: 1 / 1;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    color: #fff;
+    transform: translate(calc(var(--step) * var(--i)), calc(var(--step) * var(--i)));
+}
+
+.feature-swatch .icon {
+    width: 0.8rem;
+    height: 0.8rem;
+}
+
+.feature-swatches.several .feature-swatch {
+    box-shadow: 0 0 0 0.1rem var(--surface);
+}
+
+/* a bus line (FR-FEAT-020): its directions */
+.line-directions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.75rem 0 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.line-directions button {
+    padding: 0.2rem 0.7rem;
+    border: 0.0625rem solid var(--text-secondary);
+    border-radius: 1rem;
+    font: inherit;
+    color: var(--text-secondary);
+    background: none;
+    cursor: pointer;
+}
+
+.line-directions button[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: #fff;
+    background: var(--accent);
+}
+
+/* the stops as a line with a dot per stop, the stop of the panel in bold */
+.line-stops {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+}
+
+.line-stops li {
+    position: relative;
+    padding: 0.2rem 0 0.2rem 1.5rem;
+}
+
+.line-stops li::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0.5rem;
+    width: 0.125rem;
+    background: var(--text-secondary);
+    content: '';
+}
+
+.line-stops li::after {
+    position: absolute;
+    top: calc(50% - 0.3125rem);
+    left: 0.25rem;
+    width: 0.375rem;
+    height: 0.375rem;
+    border: 0.125rem solid var(--text-secondary);
+    border-radius: 50%;
+    background: var(--surface);
+    content: '';
+}
+
+.line-stops li:first-child::before {
+    top: 50%;
+}
+
+.line-stops li:last-child::before {
+    bottom: 50%;
+}
+
+.line-stops li:not(.beyond):hover {
+    color: var(--accent);
+}
+
+/* another stop of the line: selected on click */
+.line-stops li:not(.beyond, .current) {
+    cursor: pointer;
+}
+
+.line-stops li.current {
+    font-weight: 600;
+}
+
+.line-stops li.current::after {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+.line-stops li.beyond {
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.line-stops li.beyond::after {
+    display: none;
+}
