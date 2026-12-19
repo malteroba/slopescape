@@ -68,22 +68,35 @@
 }
 
 .layer-panel {
-    position: absolute;
-    bottom: 0;
-    left: calc(100% + 0.5rem);
+    /* a child of the body; on wide screens to the right of the button */
+    position: fixed;
+    bottom: 1.5rem;
+    left: calc(var(--gap) + 4.5rem + 0.5rem);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
     width: 36rem;
     /* low windows: scrolls instead of leaving the screen */
     max-height: calc(100dvh - 1.5rem - var(--gap));
-    padding: 0.75rem 1rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: hidden;
     border-radius: 1rem;
     background: var(--surface);
     box-shadow: var(--shadow);
+}
+
+.layer-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-height: 0;
+    padding: 0.75rem 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* only on phones, where the panel is a sheet */
+.layer-header {
+    display: none;
 }
 
 .layer-panel[hidden] {
@@ -285,12 +298,77 @@
         background: inherit;
     }
 
-    /* the panel opens above the button as wide as the screen, between the search field and the button */
+    /* the panel is a bottom sheet of its own, above the one of the cards (#sheet); it slides in and out where the browser
+       can animate `display`, else it just appears */
     .layer-panel {
-        bottom: calc(100% + 0.5rem);
+        right: 0;
+        bottom: 0;
         left: 0;
-        width: min(23.75rem, calc(100vw - 2 * var(--gap)));
-        max-height: calc(100dvh - var(--sheet-peek, 0px) - 14.5rem);
+        z-index: 4;
+        width: auto;
+        max-height: 80vh;
+        /* the visible height, not the one behind the browser bars (iOS) */
+        max-height: 80dvh;
+        border-radius: 1rem 1rem 0 0;
+        box-shadow: 0 -2px 12px rgb(0 0 0 / 18%);
+        transition:
+            transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1),
+            display 0.32s allow-discrete;
+    }
+
+    .layer-panel[hidden] {
+        transform: translateY(100%);
+        pointer-events: none;
+    }
+
+    @starting-style {
+        .layer-panel:not([hidden]) {
+            transform: translateY(100%);
+        }
+    }
+
+    .layer-panel.pulling {
+        transition: none;
+    }
+
+    :where([data-motion='reduced']) .layer-panel {
+        transition-duration: 0.01s;
+    }
+
+    /* the handle: the browser must not scroll or zoom while the finger pulls the sheet */
+    .layer-header {
+        display: grid;
+        flex: none;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        padding: 0 0.5rem 0.25rem 1rem;
+        touch-action: none;
+        user-select: none;
+    }
+
+    .layer-header .sheet-grabber {
+        grid-column: 1 / -1;
+    }
+
+    .layer-header h2 {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    .layer-content {
+        padding: 0.25rem 1rem 0;
+    }
+
+    /* content fades out at the lower edge while there is more to scroll to; at the end this is the space below it */
+    .layer-content::after {
+        content: '';
+        position: sticky;
+        bottom: 0;
+        flex: none;
+        height: 2.5rem;
+        background: linear-gradient(transparent, var(--surface));
+        pointer-events: none;
     }
 
     /* larger targets for fingers */
@@ -302,7 +380,9 @@
     }
 
     .layer-categories {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 0.75rem;
+        /* two columns on phones, more in landscape */
+        grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+        /* wider than the space between a name and its switch, so each pair reads as one */
+        column-gap: 1.75rem;
     }
 }

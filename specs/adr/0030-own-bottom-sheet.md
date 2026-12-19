@@ -42,6 +42,13 @@ plus CSS), without a library:
   needs checks on phones.
 - Only two states. More (half/full) would need a small extension of the snap logic.
 
+## Addendum (2026-12-19): Layer Panel
+
+On phones the layer panel is a bottom sheet too, because the space between search field and layers button was too low for
+its content and hid that it scrolls. It does not use `DomBottomSheet`: it has no peek state, is opened by its button and
+lies over the cards' sheet. The panel is a child of `body`, as the stacking context of the fixed `#bottom` would keep it behind the cards' sheet. CSS places and animates the panel (`styles/layers.css`); `pullToClose`
+(`adapters/in/ui/pull-to-close.ts`) adds the gesture, with the same flick threshold.
+
 ## Alternatives Considered
 
 - **React-based sheet libraries** (e.g. vaul, react-modal-sheet): well tuned, but they need React, which the app

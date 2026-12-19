@@ -139,12 +139,14 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   placeholder while the land cover loads) are only reachable with `?texture=`;
   the button then shows that mode and no tile is checked. The panel stays open while switching
   and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
-  button, on phones above it. Below the tiles the panel lists the run categories as switches (styled checkboxes, `role="switch"`)
+  button. On phones it is a bottom sheet of its own over the sheet of the cards (ADR-0030), at most 80 % of the screen:
+  a fixed header (grabber, "Layers", ×) and the content scrolling below it, fading out at the lower edge while there is
+  more; ×, pulling the header down or a tap elsewhere closes it. Below the tiles the panel lists the run categories as switches (styled checkboxes, `role="switch"`)
   ("Runs", `DomRunCategoryToggles`, FR-FEAT-013): Pistes, Freeride, Snow park, Nordic, Ski touring, Sledding,
   Winter hiking, Other; Pistes and Snow park checked by default. Below them "Labels" (`DomLabelCategoryToggles`,
   FR-FEAT-019): Peaks, Places, both checked by default, and "Objects" (`DomObjectCategoryToggles`, FR-FEAT-006): Forests,
   Buildings, Water, Roads, Rocks, Avalanche barriers, all on by default. All groups use the generic `DomCategoryToggles`,
-  in three columns, on phones in two; a panel too high for the window scrolls.
+  in three columns, on phones in two (more in landscape); a panel too high for the window scrolls.
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
