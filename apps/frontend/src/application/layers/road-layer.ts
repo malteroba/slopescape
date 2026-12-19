@@ -6,6 +6,7 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering
 export class RoadLayer implements MapLayer {
     readonly id = 'roads';
     readonly title = 'Roads';
+    readonly objectCategory = 'roads';
 
     constructor(private readonly style: Pick<RenderingStyle, 'roads'> = DEFAULT_RENDERING_STYLE) {}
 

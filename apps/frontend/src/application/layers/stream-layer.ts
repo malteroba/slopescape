@@ -9,6 +9,7 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering
 export class StreamLayer implements MapLayer {
     readonly id = 'streams';
     readonly title = 'Streams';
+    readonly objectCategory = 'water';
 
     constructor(private readonly style: Pick<RenderingStyle, 'streams'> = DEFAULT_RENDERING_STYLE) {}
 

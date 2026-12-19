@@ -229,6 +229,8 @@ maintainer.
     (off by default).
   - Done (2026-12-13): run categories (FR-FEAT-013) as checkboxes in the layer panel, kept in `?runs=`,
     freeride (difficulty `freeride`/`extreme`) as its own category, off by default.
+  - Done (2026-12-19): objects (FR-FEAT-006) as switches under "Objects", kept in `?objects=`: forests, buildings, water,
+    roads, rocks, avalanche barriers (all on by default). Check by the maintainer open.
 - Done (2026-12-16), estimated difficulty for downhill runs without one (Q11, ADR-0032): from areas and centre lines,
   the run's other pieces, adjoining runs, else the gradient; coloured as usual, marked "(estimated)" in the details panel,
   counted on the ski-area card.
@@ -366,8 +368,7 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
   - Recently viewed and favourites (the search already keeps the recent ski areas, FR-SEARCH-011).
   - A random ski area.
 - **Settings**
-  - Show or hide 3D objects such as forests, rocks, buildings, water, roads and avalanche barriers (in the settings
-    or as a further group in the layer panel next to the labels; to be decided).
+  - Show or hide 3D objects: done as a group of the layer panel (FR-FEAT-006).
   - Graphics quality, units, vertical exaggeration and reduced motion: done in M9 (FR-SET-001 to 005). Open: tree
     density as part of the quality.
   - Language (German/English).

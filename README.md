@@ -63,7 +63,8 @@ npm test
 
 Deep link a region: `?skiArea=<OpenSkiData id>` or
 `?bbox=west,south,east,north`. The layer panel keeps its choices in the URL:
-`?texture=<mode>`, `?runs=<category,…>` and `?labels=<category,…>` (e.g.
+`?texture=<mode>`, `?runs=<category,…>`, `?objects=<category,…>` and
+`?labels=<category,…>` (e.g.
 `?labels=peaks,places,restaurants,ski-services,lift-stations`).
 
 ## Legal notice and privacy policy

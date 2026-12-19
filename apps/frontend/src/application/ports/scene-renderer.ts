@@ -24,6 +24,8 @@ export interface SceneRenderer {
     setSurface(appearance: SurfaceAppearance): Promise<void>;
     /** Shows a map layer on top of the current terrain, whatever its surface; replaces the layer with the same id. */
     showLayer(id: string, geometry: LayerGeometry): void;
+    /** Removes a map layer; does nothing if it is not shown. */
+    removeLayer(id: string): void;
     /** Registers a listener called with the camera view whenever the camera comes to rest after moving. */
     onViewChange(listener: (view: ViewState) => void): void;
     /** Registers a listener called when the user selects a lift, run or restaurant, or clicks beside one (undefined). */

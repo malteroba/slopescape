@@ -2,6 +2,7 @@ import type { LoadingSubject } from '@/application/ports/status-view';
 import type { RegionData } from '@/application/services/region-data';
 import type { BBox } from '@/domain/geo';
 import type { LayerBuild } from '@/domain/layer-build';
+import type { ObjectCategory } from '@/domain/object-category';
 
 /** The region being shown; `skiAreaId` is set when it was opened as a ski area. */
 export interface RegionRequest {
@@ -27,6 +28,8 @@ export interface MapLayer {
     readonly title: string;
     /** Shown in the status while the layer loads and builds; only for layers that take long (e.g. the runs). */
     readonly loadingSubject?: LoadingSubject;
+    /** The layer is neither loaded nor shown while this category is switched off (FR-FEAT-006); without one it always is. */
+    readonly objectCategory?: ObjectCategory;
     /** Takes the layer's data from the region, or returns `undefined` if the layer has nothing for this kind of region. */
     load(data: RegionData): Promise<LoadedLayer> | undefined;
 }

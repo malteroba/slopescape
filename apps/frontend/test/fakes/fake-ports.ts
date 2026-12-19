@@ -30,6 +30,7 @@ import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
 import type { Landmarks } from '@/domain/landmark';
 import type { LayerBuild } from '@/domain/layer-build';
 import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
+import type { ObjectCategory } from '@/domain/object-category';
 import type { Pois } from '@/domain/poi';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Roads } from '@/domain/road';
@@ -85,6 +86,12 @@ export class FakeSceneRenderer implements SceneRenderer {
 
     showLayer(id: string, geometry: LayerGeometry): void {
         this.layers.push({ id, geometry });
+    }
+
+    readonly removedLayers: string[] = [];
+
+    removeLayer(id: string): void {
+        this.removedLayers.push(id);
     }
 
     readonly viewListeners: ((view: ViewState) => void)[] = [];
@@ -322,6 +329,7 @@ export class FakeMapLayer implements MapLayer {
     /** `undefined`: the layer has nothing for any region. */
     outcome: Promise<string> | undefined;
     loadingSubject: LoadingSubject | undefined;
+    objectCategory?: ObjectCategory;
     readonly build: LayerBuild = { kind: 'trees', trees: [], style: DEFAULT_RENDERING_STYLE };
 
     constructor(

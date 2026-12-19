@@ -12,6 +12,7 @@ const ROCKY_KINDS = new Set(['rock', 'scree']);
 export class RockLayer implements MapLayer {
     readonly id = 'rocks';
     readonly title = 'Rocks';
+    readonly objectCategory = 'rocks';
 
     constructor(private readonly style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'smallObjects'> = DEFAULT_RENDERING_STYLE) {}
 

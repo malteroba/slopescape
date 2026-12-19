@@ -9,6 +9,7 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering
 export class ForestLayer implements MapLayer {
     readonly id = 'forest';
     readonly title = 'Forest';
+    readonly objectCategory = 'forests';
 
     constructor(private readonly style: Pick<RenderingStyle, 'forest' | 'runs' | 'buildings'> = DEFAULT_RENDERING_STYLE) {}
 

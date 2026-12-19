@@ -6,6 +6,7 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering
 export class TreeLayer implements MapLayer {
     readonly id = 'trees';
     readonly title = 'Single trees';
+    readonly objectCategory = 'forests';
 
     constructor(private readonly style: Pick<RenderingStyle, 'trees' | 'smallObjects'> = DEFAULT_RENDERING_STYLE) {}
 

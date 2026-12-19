@@ -110,8 +110,9 @@ export class RegionLoader {
     }
 
     /**
-     * Loads and shows one layer of the current region again, e.g. after its options changed (FR-FEAT-013); the
-     * region's data is shared, so nothing is fetched twice. Does nothing before a terrain is shown.
+     * Loads and shows one layer of the current region again, e.g. after its options changed (FR-FEAT-013), or removes it
+     * if it is switched off (FR-FEAT-006); the region's data is shared, so nothing is fetched twice. Does nothing before
+     * a terrain is shown.
      */
     async reloadLayer(layerId: string): Promise<void> {
         // while the region is built, the shown terrain is about to be replaced
@@ -123,6 +124,7 @@ export class RegionLoader {
         this.reloads.set(layerId, (this.reloads.get(layerId) ?? 0) + 1);
         const pending = this.startLayer(layer, terrain.data);
         if (pending) await this.showLayer(pending, terrain.model, selection);
+        else this.removeLayer(layerId);
     }
 
     /** Resolves once the region is shown, also if it is built again meanwhile (`reload`). */
@@ -208,9 +210,10 @@ export class RegionLoader {
 
     /**
      * Starts loading a layer's data, settled at once so a failure leaves no unhandled rejection behind;
-     * `undefined` if the layer has nothing for the region.
+     * `undefined` if the layer has nothing for the region or is switched off.
      */
     private startLayer(layer: MapLayer, data: RegionData): PendingLayer | undefined {
+        if (layer.objectCategory !== undefined && !this.deps.state.objectCategories.has(layer.objectCategory)) return undefined;
         const loading = layer.load(data);
         if (!loading) return undefined;
         const settled: Promise<Settled> = loading.then(
@@ -218,6 +221,13 @@ export class RegionLoader {
             (error: unknown) => ({ error })
         );
         return { layer, settled, reloads: this.reloads.get(layer.id) ?? 0 };
+    }
+
+    private removeLayer(layerId: string): void {
+        const { renderer, state, attributions } = this.deps;
+        renderer.removeLayer(layerId);
+        state.setLayerAttributions(layerId, []);
+        attributions.showAttributions(state.attributions);
     }
 
     /**

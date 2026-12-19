@@ -6,6 +6,7 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering
 export class BuildingLayer implements MapLayer {
     readonly id = 'buildings';
     readonly title = 'Buildings';
+    readonly objectCategory = 'buildings';
 
     constructor(private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> = DEFAULT_RENDERING_STYLE) {}
 

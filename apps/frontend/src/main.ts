@@ -1,5 +1,6 @@
 import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
 import { DomLabelCategoryToggles } from '@/adapters/in/ui/dom-label-category-toggles';
+import { DomObjectCategoryToggles } from '@/adapters/in/ui/dom-object-category-toggles';
 import { DomRunCategoryToggles } from '@/adapters/in/ui/dom-run-category-toggles';
 import { DomSettingsDialog } from '@/adapters/in/ui/dom-settings-dialog';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
@@ -36,6 +37,7 @@ import { LocalStorageSettingsStore } from '@/adapters/out/storage/local-storage-
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
 import { UrlLabelCategoryStore } from '@/adapters/out/url/url-label-category-store';
+import { UrlObjectCategoryStore } from '@/adapters/out/url/url-object-category-store';
 import { UrlRunCategoryStore } from '@/adapters/out/url/url-run-category-store';
 import { UrlTextureModeStore } from '@/adapters/out/url/url-texture-mode-store';
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
@@ -56,6 +58,7 @@ import { TransportLayer } from '@/application/layers/transport-layer';
 import { TreeLayer } from '@/application/layers/tree-layer';
 import { WaterLayer } from '@/application/layers/water-layer';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
+import type { MapLayer } from '@/application/ports/map-layer';
 import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import { RegionLoader } from '@/application/services/region-loader';
@@ -72,6 +75,7 @@ import { SelectBusStopUseCase } from '@/application/usecases/select-bus-stop-use
 import { SelectFeatureUseCase } from '@/application/usecases/select-feature-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import { SetLabelCategoriesUseCase } from '@/application/usecases/set-label-categories-use-case';
+import { SetObjectCategoriesUseCase } from '@/application/usecases/set-object-categories-use-case';
 import { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
 import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
@@ -120,8 +124,15 @@ const recentSkiAreas = new LocalStorageRecentSkiAreaStore(storage);
 const textureModes = new UrlTextureModeStore(window);
 const runCategories = new UrlRunCategoryStore(window);
 const labelCategories = new UrlLabelCategoryStore(window);
+const objectCategories = new UrlObjectCategoryStore(window);
 const settingsStore = new LocalStorageSettingsStore(storage, defaultSettings(style.terrain.verticalExaggeration));
-const state = new ViewerState(textureModes.load(), runCategories.load(), labelCategories.load(), settingsStore.load());
+const state = new ViewerState(
+    textureModes.load(),
+    runCategories.load(),
+    labelCategories.load(),
+    settingsStore.load(),
+    objectCategories.load()
+);
 /** Touch devices get smaller textures and terrain grids unless set otherwise (NFR-PERF-006, FR-SET-002). */
 const isPhone = window.matchMedia('(pointer: coarse)').matches;
 const quality = (): QualityProfile => qualityProfile(state.settings.quality, isPhone);
@@ -185,6 +196,25 @@ const skiServiceLayer = new SkiServiceLayer(style, () => state.labelCategories, 
 const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories, units);
 const transportLayer = new TransportLayer(style, () => state.labelCategories, units);
 const geometry = geometryBuilder();
+// add further map layers here; they are built in this order, one at a time: the quick lifts first, the slow runs last,
+// so the other layers need not wait for them
+const layers: readonly MapLayer[] = [
+    new LiftLayer(style),
+    labelLayer,
+    new WaterLayer(style),
+    new RoadLayer(style),
+    new BuildingLayer(style),
+    restaurantLayer,
+    skiServiceLayer,
+    transportLayer,
+    liftTargetLayer,
+    new ForestLayer(style),
+    new RockLayer(style),
+    new TreeLayer(style),
+    new AvalancheBarrierLayer(style),
+    new StreamLayer(style),
+    runLayer,
+];
 const loader = new RegionLoader(
     {
         terrain: new HttpTerrainRepository(apiBaseUrl),
@@ -211,25 +241,7 @@ const loader = new RegionLoader(
         },
         geometry,
         meshes: geometry,
-        // add further map layers here; they are built in this order, one at a time: the quick lifts first, the slow
-        // runs last, so the other layers need not wait for them
-        layers: [
-            new LiftLayer(style),
-            labelLayer,
-            new WaterLayer(style),
-            new RoadLayer(style),
-            new BuildingLayer(style),
-            restaurantLayer,
-            skiServiceLayer,
-            transportLayer,
-            liftTargetLayer,
-            new ForestLayer(style),
-            new RockLayer(style),
-            new TreeLayer(style),
-            new AvalancheBarrierLayer(style),
-            new StreamLayer(style),
-            runLayer,
-        ],
+        layers,
     },
     {
         get maxGridSize() {
@@ -260,6 +272,10 @@ layerPanel.addSection(
         ]),
         state.labelCategories
     ).element
+);
+layerPanel.addSection(
+    new DomObjectCategoryToggles(document, new SetObjectCategoriesUseCase(state, objectCategories, loader, layers), state.objectCategories)
+        .element
 );
 
 /** Phones and narrow windows: the cards go into a bottom sheet (same query as in `styles/`). */

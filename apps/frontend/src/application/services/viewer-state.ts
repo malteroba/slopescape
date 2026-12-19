@@ -1,6 +1,7 @@
 import type { RegionData } from '@/application/services/region-data';
 import type { BBox } from '@/domain/geo';
 import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
+import { DEFAULT_OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/object-category';
 import { DEFAULT_RUN_CATEGORIES, type RunCategory } from '@/domain/run-category';
 import { type Settings, defaultSettings } from '@/domain/settings';
 import type { TerrainModel } from '@/domain/terrain-model';
@@ -24,17 +25,21 @@ export class ViewerState {
     runCategories: ReadonlySet<RunCategory>;
     /** Label categories shown in the labels layer. */
     labelCategories: ReadonlySet<LabelCategory>;
+    /** Categories of objects shown on the terrain (FR-FEAT-006). */
+    objectCategories: ReadonlySet<ObjectCategory>;
 
     constructor(
         textureMode: TextureMode = DEFAULT_TEXTURE_MODE,
         runCategories: Iterable<RunCategory> = DEFAULT_RUN_CATEGORIES,
         labelCategories: Iterable<LabelCategory> = DEFAULT_LABEL_CATEGORIES,
         /** The user's settings for this device (FR-SET-001). */
-        public settings: Settings = defaultSettings()
+        public settings: Settings = defaultSettings(),
+        objectCategories: Iterable<ObjectCategory> = DEFAULT_OBJECT_CATEGORIES
     ) {
         this.textureMode = textureMode;
         this.runCategories = new Set(runCategories);
         this.labelCategories = new Set(labelCategories);
+        this.objectCategories = new Set(objectCategories);
     }
 
     /** Replaces the terrain; texture and layer attributions of the previous one are dropped. */

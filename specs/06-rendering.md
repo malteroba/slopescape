@@ -142,7 +142,9 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   button, on phones above it. Below the tiles the panel lists the run categories as switches (styled checkboxes, `role="switch"`)
   ("Runs", `DomRunCategoryToggles`, FR-FEAT-013): Pistes, Freeride, Snow park, Nordic, Ski touring, Sledding,
   Winter hiking, Other; Pistes and Snow park checked by default. Below them "Labels" (`DomLabelCategoryToggles`,
-  FR-FEAT-019): Peaks, Places, both checked by default. Both groups use the generic `DomCategoryToggles`.
+  FR-FEAT-019): Peaks, Places, both checked by default, and "Objects" (`DomObjectCategoryToggles`, FR-FEAT-006): Forests,
+  Buildings, Water, Roads, Rocks, Avalanche barriers, all on by default. All groups use the generic `DomCategoryToggles`,
+  in three columns, on phones in two; a panel too high for the window scrolls.
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
@@ -447,12 +449,17 @@ interface MapLayer {
     id: string;
     title: string;
     loadingSubject?: LoadingSubject; // shown in the status while the layer loads and builds (only `runs`)
+    objectCategory?: ObjectCategory; // not loaded while switched off (FR-FEAT-006)
     load(data: RegionData): Promise<LoadedLayer> | undefined;
 }
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
 interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; labels: Label[] }
 ```
 
+- Objects are switched by category (FR-FEAT-006, domain `object-category.ts`; a layer names its `objectCategory`): `forests`
+  (forest, single trees), `buildings`, `water` (water, streams), `roads`, `rocks`, `avalanche-barriers`. Layers of a category
+  switched off are neither loaded nor built; switching removes them from the scene (`SceneRenderer.removeLayer`) with their
+  attribution, or builds them from the shared `RegionData`. Kept as `?objects=<category,…>` (`?objects=` for none).
 - `RegionLoader` creates one `RegionData` per selection and starts all layers with it, together
   with the terrain. Once the terrain model exists, the `LayerGeometryBuilder` port turns each
   `LayerBuild` into geometry (`buildLayerGeometry`, domain) – in a Web Worker

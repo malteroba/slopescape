@@ -383,6 +383,11 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.render();
     }
 
+    removeLayer(id: string): void {
+        this.disposeLayer(id);
+        this.render();
+    }
+
     /** Opaque, flat-shaded blocks standing on the terrain. */
     private solidMesh(solid: SolidMesh): Mesh<BufferGeometry, MeshLambertMaterial> {
         const geometry = new BufferGeometry();

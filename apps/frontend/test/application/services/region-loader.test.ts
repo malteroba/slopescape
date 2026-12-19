@@ -261,6 +261,54 @@ describe('RegionLoader', () => {
         expect(deps.state.terrain?.data.request).toEqual({ bbox, skiAreaId: 'area-1' });
     });
 
+    describe('object categories (FR-FEAT-006)', () => {
+        const forest = (): FakeMapLayer => Object.assign(new FakeMapLayer('forest'), { objectCategory: 'forests' as const });
+
+        it('neither loads nor shows the layers of a category switched off', async () => {
+            const layer = forest();
+            const deps = { ...setup(), layers: [layer, new FakeMapLayer('lifts')] };
+            deps.state.objectCategories = new Set(['water']);
+
+            await new RegionLoader(deps).load({ bbox });
+
+            expect(layer.requests).toHaveLength(0);
+            expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['lifts']);
+        });
+
+        it('removes a layer switched off with its attribution and shows it again', async () => {
+            const deps = { ...setup(), layers: [forest()] };
+            const loader = new RegionLoader(deps);
+            await loader.load({ bbox });
+            expect(deps.state.attributions).toContain('forest data');
+
+            deps.state.objectCategories = new Set();
+            await loader.reloadLayer('forest');
+            expect(deps.renderer.removedLayers).toEqual(['forest']);
+            expect(deps.state.attributions).not.toContain('forest data');
+
+            deps.state.objectCategories = new Set(['forests']);
+            await loader.reloadLayer('forest');
+            expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['forest', 'forest']);
+            expect(deps.state.attributions).toContain('forest data');
+        });
+
+        it('drops a layer still loading when it is switched off', async () => {
+            const layer = forest();
+            let release: (attribution: string) => void = () => undefined;
+            layer.outcome = new Promise((resolve) => (release = resolve));
+            const deps = { ...setup(), layers: [layer] };
+            const loader = new RegionLoader(deps);
+            const loading = loader.load({ bbox });
+
+            deps.state.objectCategories = new Set();
+            await loader.reloadLayer('forest');
+            release('late');
+            await loading;
+
+            expect(deps.renderer.layers).toEqual([]);
+        });
+    });
+
     describe('reload (FR-SET-002/005)', () => {
         const landCoverLayer = (): FakeMapLayer => {
             const layer = new FakeMapLayer('forest');
