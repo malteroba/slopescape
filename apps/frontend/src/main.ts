@@ -1,3 +1,4 @@
+import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
 import { DomLabelCategoryToggles } from '@/adapters/in/ui/dom-label-category-toggles';
 import { DomRunCategoryToggles } from '@/adapters/in/ui/dom-run-category-toggles';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
@@ -274,5 +275,15 @@ const urlSelector = new UrlRegionSelector(
     },
     window
 );
+// the menu with the legal notice and privacy policy (FR-MENU-001/002), static pages in `public/`
+new DomAppMenu(byId('menu'), {
+    logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
+    links: {
+        legalNotice: `${import.meta.env.BASE_URL}legal-notice.html`,
+        privacy: `${import.meta.env.BASE_URL}privacy.html`,
+        sourceCode: 'https://github.com/malteroba/slopescape',
+    },
+    sources: document.querySelector('.welcome-sources ul'),
+}).start();
 searchBox.start();
 void urlSelector.start();

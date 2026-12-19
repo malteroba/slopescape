@@ -98,6 +98,14 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-FEAT-019 | Peaks and main places SHOULD be named by flags on the terrain, few enough not to clutter the view; peaks and places SHOULD be switchable separately in the layer panel and kept in the URL. | M6 |
 | FR-FEAT-020 | A bus stop's details panel SHOULD list the bus lines serving it from OSM route relations (`route=bus`), one line per number with the destinations of its directions (e.g. `Line 40` – `Bezau / Faschina`), lines mapped at the stop only (`route_ref`) after them; choosing a line there SHOULD open the line's panel instead (its directions and stops in the region in order, the current stop marked, back to the stop) and show its way and stops through the region, with all other pins in the background (hovering the stop does not highlight its lines). Timetables are out of scope. | M6 |
 
+### App Menu
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-MENU-001 | A menu button at the left end of the search field (instead of the magnifier) SHOULD open a menu sliding in from the left, on the start screen and with a ski area shown; it closes with ×, Escape or a click beside it. | M9 |
+| FR-MENU-002 | The menu MUST link the legal notice (Impressum, § 5 DDG) and the privacy policy (DSGVO), and SHOULD offer `About & data sources` (a dialog with a short introduction, the data sources and the same links) and the source code on GitHub. Pages outside the app open in a new tab. | M9 |
+| FR-MENU-003 | The legal notice and the privacy policy MUST be pages of their own (`legal-notice.html`, `privacy.html`), reachable without JavaScript and WebGL. | M9 |
+
 ### Attribution
 
 | ID | Requirement | MS |

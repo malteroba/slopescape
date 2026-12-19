@@ -1,0 +1,76 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
+
+describe('DomAppMenu (FR-MENU-001/002)', () => {
+    let menu: DomAppMenu;
+
+    beforeEach(() => {
+        document.body.replaceChildren();
+        const root = document.createElement('div');
+        const sources = document.createElement('ul');
+        sources.innerHTML = '<li>Terrain: Copernicus</li><li>© OpenStreetMap contributors</li>';
+        document.body.append(root, sources);
+        menu = new DomAppMenu(root, {
+            logoUrl: '/logo.svg',
+            links: { legalNotice: '/legal-notice.html', privacy: '/privacy.html', sourceCode: 'https://github.com/x/y' },
+            sources,
+        });
+        menu.start();
+    });
+
+    const entries = (): HTMLElement[] => Array.from(menu.menu.querySelectorAll<HTMLElement>('nav li > *'));
+
+    it('renders a menu button that opens the menu', () => {
+        expect(menu.button.getAttribute('aria-label')).toBe('Menu');
+        expect(menu.button.getAttribute('aria-controls')).toBe(menu.menu.id);
+        expect(menu.menu.open).toBe(false);
+
+        menu.button.click();
+
+        expect(menu.menu.open).toBe(true);
+    });
+
+    it('lists About, the legal pages and the source code, the pages opening in a new tab', () => {
+        expect(entries().map((entry) => entry.textContent)).toEqual([
+            'About & data sources',
+            'Legal notice',
+            'Privacy',
+            'Source code on GitHub',
+        ]);
+        const links = entries().slice(1) as HTMLAnchorElement[];
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(['/legal-notice.html', '/privacy.html', 'https://github.com/x/y']);
+        expect(links.every((link) => link.target === '_blank' && link.rel === 'noopener')).toBe(true);
+    });
+
+    it('closes with × and with a click on the backdrop, not with a click into the menu', () => {
+        menu.button.click();
+        menu.menu.querySelector<HTMLButtonElement>('.dialog-close')!.click();
+        expect(menu.menu.open).toBe(false);
+
+        menu.button.click();
+        menu.menu.querySelector('nav')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        expect(menu.menu.open).toBe(true);
+        menu.menu.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        expect(menu.menu.open).toBe(false);
+    });
+
+    it('opens the About dialog with a copy of the data sources and the same links', () => {
+        menu.button.click();
+        entries()[0]!.click();
+
+        expect(menu.menu.open).toBe(false);
+        expect(menu.about.open).toBe(true);
+        expect(Array.from(menu.about.querySelectorAll('li')).map((li) => li.textContent)).toEqual([
+            'Terrain: Copernicus',
+            '© OpenStreetMap contributors',
+        ]);
+        expect(Array.from(menu.about.querySelectorAll('.about-links a')).map((a) => a.textContent)).toEqual([
+            'Legal notice',
+            'Privacy',
+            'Source code on GitHub',
+        ]);
+        // the start screen keeps its own list
+        expect(document.body.querySelectorAll(':scope > ul')).toHaveLength(1);
+    });
+});
