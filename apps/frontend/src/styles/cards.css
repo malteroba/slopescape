@@ -160,7 +160,7 @@
     text-underline-offset: 0.15em;
 }
 
-/* wide screens: the cards below the search field share the height of the window; a card too long scrolls its body */
+/* wide screens: the cards below the search field share the height of the window above the layers button; a card too long scrolls its body */
 #cards {
     display: flex;
     flex-direction: column;
@@ -172,9 +172,12 @@
     flex: 0 1 auto;
 }
 
-/* the short ski-area card keeps its height (at most 40 % of the window), the details below take the rest */
-#cards #ski-area-info {
+/* while details are shown, the ski-area card shrinks to its header and leaves them the rest */
+#cards:has(#feature-details:not([hidden])) #ski-area-info {
     flex-shrink: 0;
-    max-height: 40vh;
-    max-height: 40dvh;
+    padding-bottom: 0;
+}
+
+#cards:has(#feature-details:not([hidden])) #ski-area-info .card-body {
+    display: none;
 }

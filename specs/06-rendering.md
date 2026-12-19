@@ -115,8 +115,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
   `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
   height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,
-  `overscroll-behavior: contain`, a soft shadow below the header once scrolled); the ski-area card keeps its height
-  (at most 40 % of the window), the details panel takes the rest. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
+  `overscroll-behavior: contain`, a soft shadow below the header once scrolled). While details are shown, the
+  ski-area card shrinks to its header and leaves them the rest. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
   runs, huts; Q10).
 - Phones (FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
