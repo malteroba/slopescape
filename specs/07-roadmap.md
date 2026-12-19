@@ -326,14 +326,15 @@ A menu for everything around the map, starting with the pages a public instance 
 - Menu entries: `About & data sources` (opens the About dialog), `Legal notice`, `Privacy`, `Source code on GitHub`;
   the pages and GitHub open in a new tab, so the loaded ski area stays.
 - About dialog: short introduction and the data sources of the start screen, with the same links.
-- Legal notice (Impressum, § 5 DDG) and privacy policy (DSGVO) as static pages `legal-notice.html` and
-  `privacy.html` of the frontend, in German; the operator's details are placeholders until filled in.
+- Legal notice (Impressum, § 5 DDG) and privacy policy (DSGVO) from the operator's Markdown files in `LEGAL_DIR`
+  (Docker: `/data/legal`), served by the backend at `/legal/<id>` and linked only if present
+  ([ADR-0034](adr/0034-operator-legal-pages.md)); German templates in `examples/legal/`.
 
 **Acceptance criteria**
 1. Desktop and phone: the menu button sits in the search field, opens the menu and closes it with ×, Escape and a
    click beside it; keyboard focus moves into the menu and back to the button.
 2. `About & data sources` shows the About dialog with the data sources; the legal notice, the privacy policy and
-   GitHub open in a new tab.
+   GitHub open in a new tab. Without `legal-notice.md` / `privacy.md` in `LEGAL_DIR` their links are missing.
 3. The menu is reachable on the start screen and with a ski area shown.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.

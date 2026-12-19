@@ -8,12 +8,18 @@ import {
     faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { createIcon } from '@/adapters/out/dom/icons';
+import type { LegalPagesView } from '@/application/ports/legal-pages-view';
+import type { LegalPageId } from '@/domain/legal-page';
+
+const LEGAL_PAGE_TITLES: Record<LegalPageId, string> = { 'legal-notice': 'Legal notice', 'privacy': 'Privacy' };
 
 export interface AppMenuOptions {
     /** URL of the logo shown in the menu's header. */
     logoUrl: string;
-    /** Pages outside the app, opened in a new tab (FR-MENU-002). */
-    links: { legalNotice: string; privacy: string; sourceCode: string };
+    /** URL of a legal page, served by the backend from the operator's Markdown (ADR-0034). */
+    legalPageUrl: (id: LegalPageId) => string;
+    /** URL of the source code. */
+    sourceCodeUrl: string;
     /** The data sources to show in the About dialog; copied, so the start screen keeps its own. */
     sources?: Element | null;
 }
@@ -23,8 +29,11 @@ export interface AppMenuOptions {
  * from the left with `About & data sources`, the legal notice, the privacy policy and the source code. The native
  * dialog closes with Escape and moves the focus in and back; × and a click on its backdrop close it too.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
+ * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */
-export class DomAppMenu {
+export class DomAppMenu implements LegalPagesView {
+    /** The links of each legal page, in the menu and in the About dialog. */
+    private readonly legalLinks = new Map<LegalPageId, HTMLElement[]>();
     private readonly doc: Document;
     readonly button: HTMLButtonElement;
     readonly menu: HTMLDialogElement;
@@ -72,16 +81,17 @@ export class DomAppMenu {
             menu.close();
             about.showModal();
         });
-        const { legalNotice, privacy, sourceCode } = this.options.links;
+        const { sourceCodeUrl } = this.options;
         const list = doc.createElement('ul');
         for (const entry of [
             aboutEntry,
-            this.link(legalNotice, 'Legal notice', faScaleBalanced),
-            this.link(privacy, 'Privacy', faShieldHalved),
-            this.link(sourceCode, 'Source code on GitHub', faCode),
+            this.legalLink('legal-notice', faScaleBalanced),
+            this.legalLink('privacy', faShieldHalved),
+            this.link(sourceCodeUrl, 'Source code on GitHub', faCode),
         ]) {
             const item = doc.createElement('li');
             item.append(entry);
+            item.hidden = entry.hidden;
             list.append(item);
         }
         const nav = doc.createElement('nav');
@@ -97,7 +107,7 @@ export class DomAppMenu {
         sourcesTitle.textContent = 'Data sources';
         const links = doc.createElement('p');
         links.className = 'about-links';
-        links.append(this.link(legalNotice, 'Legal notice'), this.link(privacy, 'Privacy'), this.link(sourceCode, 'Source code on GitHub'));
+        links.append(this.legalLink('legal-notice'), this.legalLink('privacy'), this.link(sourceCodeUrl, 'Source code on GitHub'));
         const sources = this.options.sources?.cloneNode(true);
         about.append(this.closeButton(about, 'Close'), title, intro, sourcesTitle, ...(sources ? [sources] : []), links);
 
@@ -108,6 +118,25 @@ export class DomAppMenu {
             });
             doc.body.append(dialog);
         }
+    }
+
+    showLegalPages(pages: readonly LegalPageId[]): void {
+        for (const [id, links] of this.legalLinks) {
+            for (const link of links) {
+                const hidden = !pages.includes(id);
+                link.hidden = hidden;
+                // in the menu the list item holds the entry
+                if (link.parentElement?.tagName === 'LI') link.parentElement.hidden = hidden;
+            }
+        }
+    }
+
+    /** A link to a legal page, hidden until the page is known to exist. */
+    private legalLink(id: LegalPageId, icon?: IconDefinition): HTMLAnchorElement {
+        const link = this.link(this.options.legalPageUrl(id), LEGAL_PAGE_TITLES[id], icon);
+        link.hidden = true;
+        this.legalLinks.set(id, [...(this.legalLinks.get(id) ?? []), link]);
+        return link;
     }
 
     private closeButton(dialog: HTMLDialogElement, label: string): HTMLButtonElement {

@@ -288,6 +288,18 @@ Returns the attribution strings of all configured sources as a JSON `string[]`
 (contract: `AttributionsDto`). The terrain attribution shown in the UI comes from the
 SKTR header of `/terrain`.
 
+## `GET /api/v1/legal` (M9)
+
+The legal pages the operator has provided in `LEGAL_DIR` (FR-MENU-002, [ADR-0034](adr/0034-operator-legal-pages.md)),
+contract `LegalPagesDto`: `{ "pages": ["legal-notice", "privacy"] }` (fixed order, missing pages left out).
+`Cache-Control: no-cache`.
+
+## `GET /legal/{id}` (M9)
+
+Outside `/api`: the page `legal-notice` or `privacy` as `text/html`, rendered from `<id>.md` with `marked` into a
+plain page without the app's scripts (FR-MENU-003). `404` (plain text) for a missing or unknown page.
+`Cache-Control: no-cache`.
+
 ## `GET /api/v1/health`
 
 Liveness check for the Docker `HEALTHCHECK` ([09-deployment.md](09-deployment.md)): `200` with

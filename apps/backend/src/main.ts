@@ -5,6 +5,7 @@ import { BevAlsDtmElevationSource } from '@/adapters/out/bev/bev-als-dtm-elevati
 import { CogRangeSource } from '@/adapters/out/cog/cog-range-source';
 import { CopernicusElevationSource } from '@/adapters/out/copernicus/copernicus-elevation-source';
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
+import { FileSystemLegalPageStore } from '@/adapters/out/filesystem/file-system-legal-page-store';
 import { ConsoleLogger } from '@/adapters/out/logging/console-logger';
 import { OverpassElementSource } from '@/adapters/out/overpass/overpass-element-source';
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
@@ -24,11 +25,13 @@ import {
 import { XyzMapTileSource, type XyzProviderConfig } from '@/adapters/out/xyz/xyz-map-tile-source';
 import type { ElevationSource } from '@/application/ports/elevation-source';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
+import { GetLegalPageUseCase } from '@/application/usecases/get-legal-page-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
+import { ListLegalPagesUseCase } from '@/application/usecases/list-legal-pages-use-case';
 import { daysToMs, loadConfig, loadEnvFileIfExists } from '@/config/config';
 import { RegionLimits } from '@/domain/region-limits';
 import { MAP_LAYERS } from '@/map-layers';
@@ -65,6 +68,7 @@ const osm = new XyzMapTileSource(withTileLifetime(OSM_STANDARD), cache, tileOpti
 const skiData = createSkiData(config, cache, limits, log);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
+const legalPages = new FileSystemLegalPageStore(config.LEGAL_DIR);
 const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits, { cache, cacheTtlMs: daysToMs(config.TERRAIN_CACHE_DAYS) }),
@@ -89,6 +93,7 @@ const app = await buildServer(
             featuresCacheTtlMs: daysToMs(config.MAP_LAYER_CACHE_DAYS),
         }),
         getStatus: new GetStatusUseCase(overpass),
+        legalPages: { list: new ListLegalPagesUseCase(legalPages), get: new GetLegalPageUseCase(legalPages) },
     },
     { fastify: { loggerInstance: new FastifyLogger(log) }, staticDir: config.STATIC_DIR }
 );
