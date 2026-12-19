@@ -161,16 +161,18 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 #### Feature info (FR-FEAT-008, [ADR-0028](adr/0028-feature-picking-in-screen-space.md))
 - `feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`,
   optional `pickAreas`: solids hit inside the screen hull of their corners, the flag on their `anchor`; optional `flagAnchor`, a
-  fixed foot of the flag wherever the target is hit) and
-  `FeatureInfo` (title, flag subtitle, panel category, colours, `facts` with a `FactIcon`, the icon's meaning, mapped to a Font Awesome icon in the DOM adapter). `buildLiftTargets`: one
+  fixed foot of the flag wherever the target is hit; a run's `track`, its longest descent on the map) and
+  `FeatureInfo` (title, number `ref`, flag subtitle, panel category, colours, `keyFigures`, `tags`, a run's `elevationProfile`, `facts` with a `FactIcon`, the icon's meaning, mapped to a Font Awesome icon in the DOM adapter). `buildLiftTargets`: one
   per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
 - `run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins
-  up to 150 m, edges directed downhill, longest path in one pass from the highest node), with its measures and its `path`.
+  up to 150 m, pieces meeting within 1 m share a node, edges directed downhill, longest path in one pass from the highest node), with its measures and its `path`.
 - `feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties).
 - `elevation-profile.ts`: `elevationProfile` – heights over the distance along that path, thinned out to 100 points;
   `elevationAt`, `gradientAt` – height and gradient at a distance (FR-FEAT-021).
 - `descent-track.ts`: `positionOnTrack`, `distanceOnTrack` – from a distance on the elevation profile to the place on the map
   and back, by the run's `FeatureTarget.track`.
+- `centre-view.ts`: `centreShift`, `approach` – the shift of the view that brings a flag to the centre of the visible map, and
+  its part per frame (FR-CAM-009).
 - `feature-picking.ts`: `pickTarget` – the target under the pointer in screen space.
 - `building-blocks.ts`: `buildLiftStationOutlines` – roof ring and corner edges of the station blocks;
   `buildBuildingOutlines` – the same for any building, with id, roof height and corners.

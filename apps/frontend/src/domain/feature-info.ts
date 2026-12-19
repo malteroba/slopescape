@@ -94,7 +94,7 @@ export interface FeatureInfo {
     /** The main figures of a lift or run, at most three, below the title. */
     keyFigures?: KeyFigure[];
     facts: FeatureFact[];
-    /** Shown below the facts: yes/no properties and a run's grooming. */
+    /** Shown above the facts: yes/no properties and a run's grooming. */
     tags?: FeatureTag[];
     /** Of a run's longest descent (FR-FEAT-021). */
     elevationProfile?: ElevationProfile;

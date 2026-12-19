@@ -231,7 +231,15 @@ maintainer.
     freeride (difficulty `freeride`/`extreme`) as its own category, off by default.
   - Done (2026-12-19): objects (FR-FEAT-006) as switches under "Objects", kept in `?objects=`: forests, buildings, water,
     roads, rocks, avalanche barriers (all on by default). Check by the maintainer open.
+- Details panels of lifts and runs:
   - Done (2026-12-19): elevation profile of a run in the details panel (FR-FEAT-021).
+  - Done (2026-12-20): key figures in the panel's header, yes/no properties as tags below them; on phones a lift or run
+    shows in the peek of the sheet first (FR-SEARCH-014).
+  - Done (2026-12-20): the run's flag and the marked place of the elevation profile move together (FR-FEAT-021); on phones
+    the view centres the selected flag (FR-CAM-009).
+  - Fixed (2026-12-20): the longest descent of a run lost pieces where two of them meet at the same point, so length,
+    vertical and gradient were too small for some runs (Obertauern 3a: 1.2 instead of 1.9 km).
+- Done (2026-12-19), phones: the layer panel is a bottom sheet of its own (ADR-0030, addendum).
 - Done (2026-12-16), estimated difficulty for downhill runs without one (Q11, ADR-0032): from areas and centre lines,
   the run's other pieces, adjoining runs, else the gradient; coloured as usual, marked "(estimated)" in the details panel,
   counted on the ski-area card.

@@ -12,8 +12,9 @@ OpenSkiData in Three.js; aerial images and OpenTopoMap are available as
 alternative textures. Flags name peaks and villages; pins mark lift stations,
 restaurants and huts, and on request ski services (shops, rentals, schools), bus
 stops, train stations and parking. Hover or tap a lift, run, restaurant, ski
-service or stop for its details, e.g. a bus stop's lines. Rotate, zoom and fly
-the camera with mouse, touch or keyboard.
+service or stop for its details, e.g. a run's elevation profile or a bus stop's
+lines. Rotate, zoom and fly the camera with mouse, touch or keyboard. Light and
+dark mode, units, terrain height and graphics quality are in the settings.
 
 [![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
 [![Docker](https://github.com/malteroba/slopescape/actions/workflows/docker.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/docker.yml)
