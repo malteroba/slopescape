@@ -8,6 +8,7 @@ import { lockPagePanning } from '@/adapters/in/ui/page-panning-lock';
 import { trackVisualViewportHeight } from '@/adapters/in/ui/visual-viewport-height';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cover-rasterizer';
+import { DomAppearanceView } from '@/adapters/out/dom/dom-appearance-view';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomBottomSheet } from '@/adapters/out/dom/dom-bottom-sheet';
 import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-view';
@@ -124,6 +125,11 @@ const state = new ViewerState(textureModes.load(), runCategories.load(), labelCa
 /** Touch devices get smaller textures and terrain grids unless set otherwise (NFR-PERF-006, FR-SET-002). */
 const isPhone = window.matchMedia('(pointer: coarse)').matches;
 const quality = (): QualityProfile => qualityProfile(state.settings.quality, isPhone);
+const appearance = new DomAppearanceView(
+    document.documentElement,
+    window.matchMedia('(prefers-color-scheme: dark)'),
+    state.settings.appearance
+);
 const motion = new DomMotionView(document.documentElement, window.matchMedia('(prefers-reduced-motion: reduce)'), state.settings.motion);
 // `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
 const showStats = new URLSearchParams(window.location.search).has('stats');
@@ -301,6 +307,7 @@ const changeSettings = new ChangeSettingsUseCase({
     state,
     store: settingsStore,
     loader,
+    appearance,
     motion,
     renderer,
     skiAreaView,

@@ -11,6 +11,7 @@ function setup(): { useCase: ChangeSettingsUseCase; state: ViewerState; saved: S
         state,
         store: { save: (settings) => void saved.push(settings) },
         loader: { reload: async () => void calls.push('reload'), reloadLayer: async (id) => void calls.push(`layer ${id}`) },
+        appearance: { setAppearance: (appearance) => void calls.push(`appearance ${appearance}`) },
         motion: { setMotion: (preference) => void calls.push(`motion ${preference}`) },
         renderer: { setMaxPixelRatio: (ratio) => void calls.push(`pixels ${ratio}`) },
         skiAreaView: { setUnits: (units) => void calls.push(`units ${units}`) },
@@ -31,6 +32,7 @@ describe('ChangeSettingsUseCase (FR-SET-001)', () => {
     });
 
     it.each<[Partial<Settings>, string[]]>([
+        [{ appearance: 'dark' }, ['appearance dark']],
         [{ motion: 'reduced' }, ['motion reduced']],
         [{ units: 'imperial' }, ['units imperial', 'layer labels', 'layer runs']],
         [{ verticalExaggeration: 1.5 }, ['reload']],

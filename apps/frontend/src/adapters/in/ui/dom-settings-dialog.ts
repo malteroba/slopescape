@@ -1,6 +1,8 @@
 import { type ModalDialog, createCardDialog } from '@/adapters/in/ui/modal-dialog';
 import type { ChangeSettingsUseCase } from '@/application/usecases/change-settings-use-case';
 import {
+    APPEARANCES,
+    type Appearance,
     GRAPHICS_QUALITIES,
     type GraphicsQuality,
     MOTION_PREFERENCES,
@@ -10,6 +12,7 @@ import {
 } from '@/domain/settings';
 import { UNIT_SYSTEMS, type UnitSystem } from '@/domain/units';
 
+const APPEARANCE_NAMES: Record<Appearance, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 const QUALITY_NAMES: Record<GraphicsQuality, string> = { auto: 'Automatic', low: 'Low', high: 'High' };
 const MOTION_NAMES: Record<MotionPreference, string> = { system: 'System', reduced: 'Reduced', full: 'Full' };
 const UNIT_NAMES: Record<UnitSystem, string> = { metric: 'Metric (m, km)', imperial: 'Imperial (ft, mi)' };
@@ -22,7 +25,7 @@ interface Choice<K extends keyof Settings> {
 }
 
 /**
- * The settings (FR-SET-001 to 005) as a dialog: one row of radio buttons per setting. Every choice applies at once, so
+ * The settings (FR-SET-001 to 006) as a dialog: one row of radio buttons per setting. Every choice applies at once, so
  * there is nothing to save.
  */
 export class DomSettingsDialog {
@@ -37,6 +40,11 @@ export class DomSettingsDialog {
     ) {
         this.dialog = createCardDialog(doc, { id: 'settings', className: 'settings-dialog', title: 'Settings' });
         this.dialog.element.append(
+            this.group(settings, {
+                key: 'appearance',
+                title: 'Appearance',
+                options: APPEARANCES.map((value) => ({ value, name: APPEARANCE_NAMES[value] })),
+            }),
             this.group(settings, {
                 key: 'units',
                 title: 'Units',

@@ -1,6 +1,6 @@
 /**
- * A titled group of checkboxes in the layer panel, one per category (e.g. run or label categories); forwards the
- * checked categories when one is switched.
+ * A titled group of switches in the layer panel, one per category (e.g. run or label categories); forwards the
+ * categories switched on when one changes.
  */
 export class DomCategoryToggles<C extends string> {
     readonly element: HTMLFieldSetElement;
@@ -18,6 +18,7 @@ export class DomCategoryToggles<C extends string> {
         this.boxes = options.categories.map((category) => {
             const box = doc.createElement('input');
             box.type = 'checkbox';
+            box.setAttribute('role', 'switch');
             box.value = category;
             box.checked = options.shown.has(category);
             box.addEventListener('change', () => this.changed());

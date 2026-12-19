@@ -12,15 +12,41 @@ export interface LegalPages {
 
 const FALLBACK_TITLES: Record<LegalPageId, string> = { 'legal-notice': 'Legal notice', 'privacy': 'Privacy' };
 
+/**
+ * The colours of the app (`apps/frontend/src/styles/base.css`). Without scripts the page cannot know the app's appearance
+ * setting (FR-SET-006), so it follows the system.
+ */
 const STYLE = `
-body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.6; color: #202124; background: #f1f3f4; }
-main { box-sizing: border-box; max-width: 44rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
-h1 { margin: 0.5rem 0 1rem; font-size: 1.8rem; line-height: 1.25; }
-h2 { margin: 2rem 0 0.5rem; font-size: 1.1rem; }
+:root {
+    color-scheme: light dark;
+    --surface: #fff; --background: #eef4f6; --text: #10222e; --text-secondary: #526570; --accent: #0b5566; --divider: #dfe7eb;
+    --shadow: 0 1px 3px rgb(16 34 46 / 16%), 0 4px 16px rgb(16 34 46 / 18%);
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --surface: #18222f; --background: #0f1721; --text: #f1f6fb; --text-secondary: #a9b8c8; --accent: #a6dcff; --divider: #324152;
+        --shadow: 0 1px 3px rgb(8 14 22 / 40%), 0 4px 18px rgb(8 14 22 / 40%);
+    }
+}
+body {
+    margin: 0; padding: 1rem; font-family: Roboto, system-ui, sans-serif; line-height: 1.6; overflow-wrap: break-word;
+    color: var(--text); background: var(--background);
+}
+header, main { box-sizing: border-box; max-width: 46rem; margin: 0 auto; border-radius: 1rem; background: var(--surface); box-shadow: var(--shadow); }
+header a { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 1.25rem; border-radius: 1rem; font-weight: 600; text-decoration: none; color: var(--text); }
+header img { width: 2.25rem; height: 2.25rem; }
+header span { margin-left: auto; font-size: 0.9rem; font-weight: 400; color: var(--accent); }
+main { margin-top: 0.5rem; padding: 1.5rem clamp(1.25rem, 5vw, 2.5rem) 2.5rem; }
+h1 { margin: 0 0 1rem; font-size: clamp(1.5rem, 6vw, 1.9rem); line-height: 1.25; }
+h2 { margin: 1.75rem 0 0.5rem; padding-top: 1.25rem; border-top: 1px solid var(--divider); font-size: 1.15rem; line-height: 1.35; }
+h1 + h2 { margin-top: 0; }
 h3 { margin: 1.5rem 0 0.5rem; font-size: 1rem; }
 p, ul, ol { margin: 0.5rem 0; }
-a { color: #1a5fb4; }
-.back { font-size: 0.9rem; }`;
+ul, ol { padding-left: 1.4rem; }
+a { color: var(--accent); text-underline-offset: 0.15em; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { padding: 0.1em 0.35em; border-radius: 0.35rem; font-size: 0.9em; background: var(--background); }
+blockquote { margin: 1rem 0; padding: 0.1rem 1rem; border-radius: 0.75rem; color: var(--text-secondary); background: var(--background); }`;
 
 const escapeHtml = (text: string): string =>
     text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -48,8 +74,8 @@ export function renderLegalPage(id: LegalPageId, markdown: string): string {
 <style>${STYLE}</style>
 </head>
 <body>
+<header><a href="/"><img src="/favicon.svg" alt="" />SlopeScape <span>Open map</span></a></header>
 <main>
-<p class="back"><a href="/">← SlopeScape</a></p>
 ${body}
 </main>
 </body>

@@ -17,7 +17,13 @@ function memoryStorage(raw?: string): SettingsStorage & { items: Map<string, str
 describe('LocalStorageSettingsStore (FR-SET-001)', () => {
     it('restores the saved settings', () => {
         const storage = memoryStorage();
-        const settings: Settings = { quality: 'low', motion: 'reduced', units: 'imperial', verticalExaggeration: 1.5 };
+        const settings: Settings = {
+            appearance: 'dark',
+            quality: 'low',
+            motion: 'reduced',
+            units: 'imperial',
+            verticalExaggeration: 1.5,
+        };
 
         new LocalStorageSettingsStore(storage, defaults).save(settings);
 
@@ -36,12 +42,15 @@ describe('LocalStorageSettingsStore (FR-SET-001)', () => {
         expect(storage.items.has(SETTINGS_KEY)).toBe(false);
     });
 
-    it.each([undefined, 'not json', 'null', '[]', '{"quality":"ultra","motion":1,"units":null,"verticalExaggeration":-3}'])(
-        'falls back to the defaults for %s',
-        (raw) => {
-            expect(new LocalStorageSettingsStore(memoryStorage(raw), defaults).load()).toEqual(defaults);
-        }
-    );
+    it.each([
+        undefined,
+        'not json',
+        'null',
+        '[]',
+        '{"appearance":"pink","quality":"ultra","motion":1,"units":null,"verticalExaggeration":-3}',
+    ])('falls back to the defaults for %s', (raw) => {
+        expect(new LocalStorageSettingsStore(memoryStorage(raw), defaults).load()).toEqual(defaults);
+    });
 
     it('keeps the valid settings beside an invalid one', () => {
         const storage = memoryStorage('{"quality":"ultra","units":"imperial"}');

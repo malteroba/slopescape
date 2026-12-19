@@ -1,3 +1,4 @@
+import type { AppearanceView } from '@/application/ports/appearance-view';
 import type { MotionView } from '@/application/ports/motion-view';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { SettingsStore } from '@/application/ports/settings-store';
@@ -10,6 +11,7 @@ export interface ChangeSettingsDependencies {
     state: ViewerState;
     store: Pick<SettingsStore, 'save'>;
     loader: Pick<RegionLoader, 'reload' | 'reloadLayer'>;
+    appearance: AppearanceView;
     motion: MotionView;
     renderer: Pick<SceneRenderer, 'setMaxPixelRatio'>;
     skiAreaView: Pick<SkiAreaView, 'setUnits'>;
@@ -27,13 +29,14 @@ export class ChangeSettingsUseCase {
     constructor(private readonly deps: ChangeSettingsDependencies) {}
 
     async execute(change: Partial<Settings>): Promise<void> {
-        const { state, store, loader, motion, renderer, skiAreaView } = this.deps;
+        const { state, store, loader, appearance, motion, renderer, skiAreaView } = this.deps;
         const before = state.settings;
         const next = { ...before, ...change };
         const changed = (key: keyof Settings): boolean => next[key] !== before[key];
         if (!(Object.keys(next) as (keyof Settings)[]).some(changed)) return;
         state.settings = next;
         store.save(next);
+        if (changed('appearance')) appearance.setAppearance(next.appearance);
         if (changed('motion')) motion.setMotion(next.motion);
         if (changed('units')) skiAreaView.setUnits(next.units);
         if (changed('quality')) renderer.setMaxPixelRatio(this.deps.quality().maxPixelRatio);

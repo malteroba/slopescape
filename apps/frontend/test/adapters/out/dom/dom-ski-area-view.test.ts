@@ -43,6 +43,9 @@ function setup(): {
 
 const rows = (card: HTMLElement): string[] =>
     [...card.querySelectorAll('dt')].map((term) => `${term.textContent} ${term.nextElementSibling!.textContent}`);
+const runs = (card: HTMLElement): (string | null)[] => [...card.querySelectorAll('.run-lengths li')].map((item) => item.textContent);
+const keyFigures = (card: HTMLElement): (string | null)[] =>
+    [...card.querySelectorAll('header .key-figures li')].map((item) => item.textContent);
 
 describe('DomSkiAreaView (FR-SEARCH-013)', () => {
     it('shows name, location and the run lengths by difficulty, their sum and the elevations', () => {
@@ -54,10 +57,22 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         expect(card.hidden).toBe(false);
         expect(card.querySelector('h2')!.textContent).toBe('Obertauern');
         expect(card.querySelector('.card-subtitle')!.textContent).toBe('Salzburg, Austria');
-        expect(rows(card)).toEqual(['Easy 40.4 km', 'Intermediate 26.6 km', 'Runs in total 67.0 km', 'Elevation 1,628 m – 2,297 m']);
-        expect(card.querySelectorAll('.run-length-icon .run-length-dot')).toHaveLength(2);
-        expect(card.querySelectorAll('dt svg.icon')).toHaveLength(4);
+        expect(keyFigures(card)).toEqual(['67.0 km Runs', '669 m Vertical']);
+        expect(runs(card)).toEqual(['Easy 40.4 km', 'Intermediate 26.6 km']);
+        expect(rows(card)).toEqual(['Elevation 1,628 m – 2,297 m']);
         expect(card.querySelector('.ski-area-excerpt')).toBeNull();
+    });
+
+    it('shows the shares of the difficulties as a bar in the run colours', () => {
+        const { view, card } = setup();
+
+        view.showSkiArea(area({ statistics: STATISTICS }));
+
+        const parts = [...card.querySelectorAll<HTMLElement>('.run-length-bar span')];
+        const dots = [...card.querySelectorAll<HTMLElement>('.run-length-dot')];
+        expect(parts.map((part) => Number(part.style.flexGrow))).toEqual([40.4, 26.6]);
+        expect(parts.map((part) => part.style.background)).toEqual(dots.map((dot) => dot.style.background));
+        expect(card.querySelector('.run-length-bar')!.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('keeps the header apart from the body, which scrolls on its own', () => {
@@ -79,7 +94,9 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
 
         view.setUnits('imperial');
 
-        expect(rows(card)).toEqual(['Easy 6.2 mi', 'Runs in total 6.2 mi', 'Elevation 3,281 ft – 6,562 ft']);
+        expect(keyFigures(card)).toEqual(['6.2 mi Runs', '3,281 ft Vertical']);
+        expect(runs(card)).toEqual(['Easy 6.2 mi']);
+        expect(rows(card)).toEqual(['Elevation 3,281 ft – 6,562 ft']);
         expect(card.hidden).toBe(true);
     });
 
@@ -88,7 +105,8 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
 
         view.showSkiArea(area({ statistics: STATISTICS, liftCount: 26, website: 'https://www.obertauern.com/' }));
 
-        expect(rows(card).slice(-3)).toEqual(['Lifts 26', 'Elevation 1,628 m – 2,297 m', 'Website obertauern.com']);
+        expect(keyFigures(card)).toEqual(['67.0 km Runs', '26 Lifts', '669 m Vertical']);
+        expect(rows(card)).toEqual(['Elevation 1,628 m – 2,297 m', 'Website obertauern.com']);
         const link = card.querySelector<HTMLAnchorElement>('dd a')!;
         expect([link.href, link.target, link.rel]).toEqual(['https://www.obertauern.com/', '_blank', 'noopener noreferrer']);
     });
@@ -98,7 +116,7 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
 
         view.showSkiArea(area({ statistics: STATISTICS, liftCount: 0 }));
 
-        expect(rows(card).some((row) => row.startsWith('Lifts'))).toBe(false);
+        expect(keyFigures(card)).toEqual(['67.0 km Runs', '669 m Vertical']);
     });
 
     it('shows the excerpt hint for excerpts (FR-SEARCH-005)', () => {
@@ -112,11 +130,14 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
     it('fills in computed figures where the statistics lack them', () => {
         const { view, card } = setup();
         view.showSkiArea(area({ statistics: { runLengthKm: { easy: 2 } } }));
-        expect(rows(card)).toEqual(['Easy 2.0 km', 'Runs in total 2.0 km']);
+        expect(keyFigures(card)).toEqual(['2.0 km Runs']);
+        expect(rows(card)).toEqual([]);
 
         view.showComputedStatistics({ runLengthKm: { advanced: 9 }, estimatedRunLengthKm: {}, minElevationM: 1000, maxElevationM: 1500 });
 
-        expect(rows(card)).toEqual(['Easy 2.0 km', 'Runs in total 2.0 km', 'Elevation 1,000 m – 1,500 m']);
+        expect(runs(card)).toEqual(['Easy 2.0 km']);
+        expect(keyFigures(card)).toEqual(['2.0 km Runs', '500 m Vertical']);
+        expect(rows(card)).toEqual(['Elevation 1,000 m – 1,500 m']);
     });
 
     it('says when there are no figures at all, but not while they are being computed', () => {
@@ -140,14 +161,6 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
 
         view.showSkiArea(area({ id: 'osm-relation-2' }));
         expect(card.hidden).toBe(false);
-    });
-
-    it('sums up the figures in one line for the peek of the bottom sheet', () => {
-        const { view, card } = setup();
-
-        view.showSkiArea(area({ statistics: STATISTICS }));
-
-        expect(card.querySelector('header .card-summary')!.textContent).toBe('67.0 km runs · 669 m vertical');
     });
 
     it('hides the card and resets the tab title without ski area (FR-SEARCH-010)', () => {

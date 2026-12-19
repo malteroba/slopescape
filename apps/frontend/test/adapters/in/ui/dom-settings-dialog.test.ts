@@ -18,12 +18,13 @@ describe('DomSettingsDialog (FR-SET-001)', () => {
     it('opens with the current settings chosen', () => {
         expect(document.querySelector<HTMLDialogElement>('#settings')!.open).toBe(true);
         expect([...document.querySelectorAll('#settings legend')].map((legend) => legend.textContent)).toEqual([
+            'Appearance',
             'Units',
             'Terrain height',
             'Graphics quality',
             'Animations',
         ]);
-        expect(checked()).toEqual(['imperial', '1', 'auto', 'system']);
+        expect(checked()).toEqual(['system', 'imperial', '1', 'auto', 'system']);
     });
 
     it('applies a choice at once, with its typed value', () => {
@@ -31,6 +32,6 @@ describe('DomSettingsDialog (FR-SET-001)', () => {
         document.querySelector<HTMLInputElement>('input[name="setting-quality"][value="low"]')!.click();
 
         expect(changes).toEqual([{ verticalExaggeration: 1.5 }, { quality: 'low' }]);
-        expect(checked()).toEqual(['imperial', '1.5', 'low', 'system']);
+        expect(checked()).toEqual(['system', 'imperial', '1.5', 'low', 'system']);
     });
 });

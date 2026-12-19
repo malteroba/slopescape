@@ -38,7 +38,7 @@ Die App speichert im lokalen Speicher Ihres Browsers (`localStorage`) die
 zuletzt angesehenen Skigebiete (`slopescape.recentSkiAreas`) und die letzte
 Kameraansicht (`slopescape.view`), damit die Suche diese Gebiete vorschlagen und
 die Ansicht beim nächsten Besuch wiederherstellen kann. Wenn Sie in der App
-Einstellungen ändern (Einheiten, Geländeüberhöhung, Grafikqualität,
+Einstellungen ändern (Farbschema, Einheiten, Geländeüberhöhung, Grafikqualität,
 Animationen), speichert sie diese ebenfalls dort (`slopescape.settings`). Diese
 Daten verlassen Ihr Gerät nicht. Sie können sie jederzeit in den Einstellungen
 Ihres Browsers löschen.

@@ -20,9 +20,9 @@
 /* the radio buttons of a setting as one bar of equal parts, the chosen one filled */
 .settings-choices {
     display: flex;
-    overflow: hidden;
-    border: 1px solid var(--divider);
-    border-radius: 0.5rem;
+    padding: 0.2rem;
+    border-radius: 0.75rem;
+    background: var(--hover);
 }
 
 .settings-choices label {
@@ -32,16 +32,13 @@
     place-items: center;
     min-height: 2.5rem;
     padding: 0 0.25rem;
+    border-radius: 0.55rem;
     text-align: center;
     cursor: pointer;
 }
 
-.settings-choices label + label {
-    border-left: 1px solid var(--divider);
-}
-
 .settings-choices label:hover {
-    background: var(--hover);
+    background: var(--hover-overlay);
 }
 
 /* the native button is invisible but keeps the keyboard and screen reader support */
@@ -54,12 +51,12 @@
 }
 
 .settings-choices label:has(input:checked) {
-    color: #fff;
+    font-weight: 500;
+    color: var(--on-accent);
     background: var(--accent);
 }
 
 .settings-choices label:has(input:focus-visible) {
-    border-radius: 0.4rem;
     outline: 2px solid var(--text);
-    outline-offset: -3px;
+    outline-offset: 1px;
 }

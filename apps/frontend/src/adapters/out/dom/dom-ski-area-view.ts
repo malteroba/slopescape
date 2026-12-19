@@ -1,9 +1,15 @@
-import { faCableCar, faGlobe, faMountain, faRoute, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faGlobe, faMountain, faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { RunColors } from '@/domain/rendering-style';
 import { websiteName } from '@/domain/restaurants';
 import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
-import { type ComputedSkiAreaStatistics, type SkiAreaFigures, isCompleteStatistics, skiAreaFigures } from '@/domain/ski-area-figures';
+import {
+    type ComputedSkiAreaStatistics,
+    type RunLengthFigure,
+    type SkiAreaFigures,
+    isCompleteStatistics,
+    skiAreaFigures,
+} from '@/domain/ski-area-figures';
 import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength } from '@/domain/units';
 import { cardBody } from './card-body';
 import { createIcon } from './icons';
@@ -21,11 +27,11 @@ export interface DomSkiAreaViewElements {
 }
 
 /**
- * Shows the ski area: its name as tab title (FR-SEARCH-010) and a card below the search field with name, location,
- * the excerpt hint (FR-SEARCH-005), the run lengths by difficulty, their sum, the number of lifts, the elevation range
- * and the website (FR-SEARCH-013).
+ * Shows the ski area: its name as tab title (FR-SEARCH-010) and a card below the search field (FR-SEARCH-013). Its
+ * coloured header has the name, the location and the key figures (length of all runs, lifts, vertical), its body the
+ * excerpt hint (FR-SEARCH-005), the run lengths by difficulty, the elevation range and the website.
  * The card opens with every ski area and its × closes it until the next one. On phones it is the content of the
- * bottom sheet (`DomBottomSheet`), whose peek state shows its header with a short summary (`.card-summary`).
+ * bottom sheet (`DomBottomSheet`), whose peek state shows its header.
  */
 export class DomSkiAreaView implements SkiAreaView {
     private area: SkiArea | undefined;
@@ -70,13 +76,9 @@ export class DomSkiAreaView implements SkiAreaView {
         const location = doc.createElement('div');
         location.className = 'card-subtitle';
         location.textContent = skiAreaLocation(area);
-        // the key figures in one line, shown only in the bottom sheet (its peek shows the header)
-        const summary = doc.createElement('div');
-        summary.className = 'card-summary';
-        summary.textContent = summaryOf(figures, units);
         const heading = doc.createElement('div');
         heading.className = 'card-heading';
-        heading.append(title, location, ...(summary.textContent ? [summary] : []));
+        heading.append(title, location);
         const close = doc.createElement('button');
         close.type = 'button';
         close.className = 'card-close';
@@ -87,6 +89,8 @@ export class DomSkiAreaView implements SkiAreaView {
         });
         const header = doc.createElement('header');
         header.append(heading, close);
+        const keyFigures = keyFiguresOf(area, figures, units);
+        if (keyFigures.length > 0) header.append(keyFigureList(doc, keyFigures));
         const parts: HTMLElement[] = [];
 
         if (area.isExcerpt) {
@@ -96,6 +100,7 @@ export class DomSkiAreaView implements SkiAreaView {
             hint.textContent = EXCERPT_HINT;
             parts.push(hint);
         }
+        if (figures.runLengths.length > 0) parts.push(runLengthBar(doc, figures.runLengths), runLengthList(doc, figures.runLengths, units));
 
         const list = doc.createElement('dl');
         const add = (term: Node, value: string, href?: string): void => {
@@ -116,20 +121,6 @@ export class DomSkiAreaView implements SkiAreaView {
             fragment.append(icon, text);
             return fragment;
         };
-        for (const run of figures.runLengths) {
-            // the route icon with a small dot in the colour of the difficulty
-            const icon = doc.createElement('span');
-            icon.className = 'run-length-icon';
-            const dot = doc.createElement('span');
-            dot.className = 'run-length-dot';
-            dot.style.background = `#${run.color.toString(16).padStart(6, '0')}`;
-            icon.append(createIcon(doc, faRoute), dot);
-            add(labelled(icon, run.label), formatLength(run.lengthKm * 1000, units));
-        }
-        if (figures.totalRunKm !== undefined) {
-            add(labelled(createIcon(doc, faRoute), 'Runs in total'), formatLength(figures.totalRunKm * 1000, units));
-        }
-        if (area.liftCount) add(labelled(createIcon(doc, faCableCar), 'Lifts'), area.liftCount.toLocaleString('en-GB'));
         const { minElevationM: min, maxElevationM: max } = figures;
         if (min !== undefined && max !== undefined) {
             add(labelled(createIcon(doc, faMountain), 'Elevation'), `${groupedElevation(min, units)} – ${groupedElevation(max, units)}`);
@@ -137,9 +128,9 @@ export class DomSkiAreaView implements SkiAreaView {
         if (area.website !== undefined) {
             add(labelled(createIcon(doc, faGlobe), 'Website'), websiteName(area.website), area.website);
         }
-        if (list.children.length > 0) {
-            parts.push(list);
-        } else if (isCompleteStatistics(area.statistics) || computed !== undefined) {
+        if (list.children.length > 0) parts.push(list);
+        const isEmpty = keyFigures.length === 0 && figures.runLengths.length === 0 && list.children.length === 0;
+        if (isEmpty && (isCompleteStatistics(area.statistics) || computed !== undefined)) {
             // until computed figures arrive, an empty card is still waiting for them
             const empty = doc.createElement('p');
             empty.className = 'ski-area-empty';
@@ -165,12 +156,67 @@ function externalLink(doc: Document, text: string, href: string): HTMLAnchorElem
 const groupedElevation = (metres: number, units: UnitSystem): string =>
     units === 'metric' ? `${Math.round(metres).toLocaleString('en-GB')} m` : formatElevation(metres, units);
 
-/** `71.1 km runs · 669 m vertical`, as far as known. */
-function summaryOf(figures: SkiAreaFigures, units: UnitSystem): string {
-    const parts: string[] = [];
-    if (figures.totalRunKm !== undefined) parts.push(`${formatLength(figures.totalRunKm * 1000, units)} runs`);
-    if (figures.minElevationM !== undefined && figures.maxElevationM !== undefined) {
-        parts.push(`${groupedElevation(figures.maxElevationM - figures.minElevationM, units)} vertical`);
-    }
-    return parts.join(' · ');
+interface KeyFigure {
+    label: string;
+    value: string;
 }
+
+/** The length of all runs, the lifts and the vertical, as far as known. */
+function keyFiguresOf(area: SkiArea, figures: SkiAreaFigures, units: UnitSystem): KeyFigure[] {
+    const { totalRunKm, minElevationM: min, maxElevationM: max } = figures;
+    return [
+        ...(totalRunKm !== undefined ? [{ label: 'Runs', value: formatLength(totalRunKm * 1000, units) }] : []),
+        ...(area.liftCount ? [{ label: 'Lifts', value: area.liftCount.toLocaleString('en-GB') }] : []),
+        ...(min !== undefined && max !== undefined ? [{ label: 'Vertical', value: groupedElevation(max - min, units) }] : []),
+    ];
+}
+
+function keyFigureList(doc: Document, figures: readonly KeyFigure[]): HTMLElement {
+    const list = doc.createElement('ul');
+    list.className = 'key-figures';
+    for (const { label, value } of figures) {
+        const item = doc.createElement('li');
+        item.append(textSpan(doc, 'key-figure-value', value), ' ', textSpan(doc, 'key-figure-label', label));
+        list.append(item);
+    }
+    return list;
+}
+
+/** The share of each difficulty as one bar; the list below has the same figures as text. */
+function runLengthBar(doc: Document, runs: readonly RunLengthFigure[]): HTMLElement {
+    const bar = doc.createElement('div');
+    bar.className = 'run-length-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    for (const run of runs) {
+        const part = doc.createElement('span');
+        part.style.flexGrow = String(run.lengthKm);
+        part.style.background = cssColor(run.color);
+        bar.append(part);
+    }
+    return bar;
+}
+
+function runLengthList(doc: Document, runs: readonly RunLengthFigure[], units: UnitSystem): HTMLElement {
+    const list = doc.createElement('ul');
+    list.className = 'run-lengths';
+    // two columns, filled from top to bottom
+    list.style.setProperty('--rows', String(Math.ceil(runs.length / 2)));
+    for (const run of runs) {
+        const item = doc.createElement('li');
+        const dot = textSpan(doc, 'run-length-dot', '');
+        dot.style.background = cssColor(run.color);
+        const value = formatLength(run.lengthKm * 1000, units);
+        item.append(dot, textSpan(doc, 'run-length-name', run.label), ' ', textSpan(doc, 'run-length-value', value));
+        list.append(item);
+    }
+    return list;
+}
+
+function textSpan(doc: Document, className: string, text: string): HTMLSpanElement {
+    const span = doc.createElement('span');
+    span.className = className;
+    span.textContent = text;
+    return span;
+}
+
+const cssColor = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;

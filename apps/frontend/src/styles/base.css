@@ -1,15 +1,69 @@
 /* --- variables, page, viewport, status and shared elements ------------------------------------------ */
 
+/* light; `data-theme` is set by DomAppearanceView (FR-SET-006) */
 :root {
+    color-scheme: light;
     --surface: #fff;
-    --text: #202124;
-    --text-secondary: #70757a;
-    --accent: #1a73e8;
-    --divider: #e8eaed;
-    --hover: #f1f3f4;
+    --surface-translucent: rgb(255 255 255 / 80%);
+    --text: #10222e;
+    --text-secondary: #526570;
+    --accent: #0b5566;
+    --on-accent: #fff;
+    --divider: #dfe7eb;
+    --hover: #eef4f6;
+    /* on a surface of any colour */
+    --hover-overlay: rgb(0 0 0 / 6%);
+    /* header of the ski-area card */
+    --header: #0b5566;
+    --on-header: #fff;
+    --on-header-secondary: #c5dde3;
+    --switch-off: #8699a3;
+    --switch-knob: #fff;
+    --grabber: #c4c8cc;
+    --error: #c5221f;
+    --hint-text: #6b4a00;
+    --hint: #fef7e0;
+    /* around everything in a run colour: invisible on light surfaces, sets black runs off from dark ones */
+    --run-outline: var(--surface);
+    /* flags on the map */
+    --flag: rgb(255 255 255 / 65%);
+    --flag-pole: rgb(255 255 255 / 45%);
+    --flag-text: #1f2328;
+    --flag-text-secondary: #57606a;
+    /* text directly on the sky, which is the same in both themes */
+    --on-sky: #10222e;
+    --on-sky-secondary: #3a4c58;
     /* elevation of floating cards and buttons */
-    --shadow: 0 1px 2px rgb(60 64 67 / 30%), 0 2px 6px 2px rgb(60 64 67 / 15%);
+    --shadow: 0 1px 3px rgb(16 34 46 / 16%), 0 4px 16px rgb(16 34 46 / 18%);
     --gap: 1rem;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --surface: #18222f;
+    --surface-translucent: rgb(24 34 47 / 85%);
+    --text: #f1f6fb;
+    --text-secondary: #a9b8c8;
+    --accent: #a6dcff;
+    --on-accent: #0c1c2b;
+    --divider: #324152;
+    --hover: #243243;
+    --hover-overlay: rgb(255 255 255 / 10%);
+    --header: #0f4a5c;
+    --on-header: #f1f6fb;
+    --on-header-secondary: #b5d5e0;
+    --switch-off: #5d6f82;
+    --switch-knob: #f1f6fb;
+    --grabber: #5d6f82;
+    --error: #ff9a90;
+    --hint-text: #ffe2a0;
+    --hint: #40351a;
+    --run-outline: #a9b8c8;
+    --flag: rgb(24 34 47 / 80%);
+    --flag-pole: rgb(24 34 47 / 60%);
+    --flag-text: #f1f6fb;
+    --flag-text-secondary: #b9c6d4;
+    --shadow: 0 1px 3px rgb(8 14 22 / 40%), 0 4px 18px rgb(8 14 22 / 40%);
 }
 
 html,
@@ -44,7 +98,7 @@ body {
 }
 
 #status.error {
-    color: #c5221f;
+    color: var(--error);
 }
 
 #top-right {
@@ -60,7 +114,7 @@ body {
     border-radius: 0.5rem;
     font-size: 0.7rem;
     pointer-events: none;
-    background: rgb(255 255 255 / 75%);
+    background: var(--surface-translucent);
 }
 
 /* icons (Font Awesome, ADR-0029): fixed width like `fa-fw`, coloured by the text colour */
@@ -87,7 +141,7 @@ body {
 }
 
 .icon-button:hover {
-    background: rgb(0 0 0 / 6%);
+    background: var(--hover-overlay);
 }
 
 /* phones (also in landscape) */

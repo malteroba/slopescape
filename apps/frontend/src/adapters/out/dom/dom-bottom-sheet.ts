@@ -2,7 +2,7 @@
 const FLICK_SPEED = 0.4;
 /** Pointer movement in px below which a press counts as a tap. */
 const TAP_SLOP = 6;
-/** Space in px below the card header in the peek state. */
+/** Space in px below the text of the card header in the peek state, the header's own padding included. */
 const PEEK_PADDING = 12;
 /** Pulling beyond the open state moves the sheet only by this share of the pointer. */
 const OVERPULL = 0.25;
@@ -139,7 +139,9 @@ export class DomBottomSheet {
     private peekHeight(): number {
         const header = this.shown?.querySelector('header');
         if (!header) return 0;
-        return header.getBoundingClientRect().bottom - this.elements.sheet.getBoundingClientRect().top + PEEK_PADDING;
+        const padding = parseFloat(getComputedStyle(header).paddingBottom) || 0;
+        const space = Math.max(0, PEEK_PADDING - padding);
+        return header.getBoundingClientRect().bottom - this.elements.sheet.getBoundingClientRect().top + space;
     }
 
     /** Offset of the sheet below its open position in the peek state. */

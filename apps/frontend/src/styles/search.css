@@ -18,7 +18,7 @@
     height: 3rem;
     padding: 0 1rem 0 3rem;
     border: none;
-    border-radius: 1.5rem;
+    border-radius: 1rem;
     outline: none;
     font: inherit;
     font-size: 0.95rem;
@@ -41,7 +41,7 @@
     color: var(--text-secondary);
 }
 
-/* the suggestions are a card of their own below the field, which keeps its pill shape */
+/* the suggestions are a card of their own below the field */
 #search ul,
 #search .search-message {
     position: absolute;

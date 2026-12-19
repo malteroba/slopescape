@@ -115,6 +115,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-SET-003 | Animations: `System` (default, `prefers-reduced-motion`), `Reduced` or `Full`. | M9 |
 | FR-SET-004 | Units: metric (default) or imperial (ft, mi, ft/min) for all lengths, elevations and speeds shown on the map and in the cards. | M9 |
 | FR-SET-005 | Vertical exaggeration of the terrain: 1× (true), 1.25×, 1.5× or 2×, and the one of `rendering-style.json`, which is the default. Shown elevations, lengths and slopes stay true; the camera view is kept. | M9 |
+| FR-SET-006 | Appearance: `System` (default, `prefers-color-scheme`), `Light` or `Dark`; colours the user interface and the labels on the map, not the terrain and the sky. Run colours are the same in both. | M9 |
 
 ### Attribution
 

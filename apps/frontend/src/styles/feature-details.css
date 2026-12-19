@@ -24,16 +24,13 @@
     height: var(--size);
     border-radius: 50%;
     color: #fff;
+    box-shadow: 0 0 0 0.1rem var(--run-outline);
     transform: translate(calc(var(--step) * var(--i)), calc(var(--step) * var(--i)));
 }
 
 .feature-swatch .icon {
     width: 0.8rem;
     height: 0.8rem;
-}
-
-.feature-swatches.several .feature-swatch {
-    box-shadow: 0 0 0 0.1rem var(--surface);
 }
 
 /* a bus line (FR-FEAT-020): its directions */
@@ -58,7 +55,7 @@
 
 .line-directions button[aria-pressed='true'] {
     border-color: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     background: var(--accent);
 }
 

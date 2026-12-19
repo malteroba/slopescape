@@ -301,7 +301,8 @@ contract `LegalPagesDto`: `{ "pages": [{ "id": "legal-notice", "url": "https://e
 ## `GET /legal/{id}` (M9)
 
 Outside `/api`: the page `legal-notice` or `privacy` as `text/html`, rendered from `<id>.md` with `marked` into a
-plain page without the app's scripts (FR-MENU-003); `302` to the operator's URL if one is set. `404` (plain text)
+plain page without the app's scripts (FR-MENU-003), in the app's colours, light or dark by `prefers-color-scheme` (not by
+the app's appearance setting, FR-SET-006); `302` to the operator's URL if one is set. `404` (plain text)
 for a missing or unknown page.
 `Cache-Control: no-cache`.
 

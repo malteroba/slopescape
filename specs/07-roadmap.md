@@ -339,10 +339,13 @@ A menu for everything around the map, starting with the pages a public instance 
    GitHub open in a new tab. Without `legal-notice.md` / `privacy.md` in `LEGAL_DIR` their links are missing.
 3. The menu is reachable on the start screen and with a ski area shown.
 
-4. Settings (FR-SET-001 to 005): `Settings` in the menu opens a dialog for units, terrain height, graphics quality and
-   animations; every choice applies at once to the shown ski area, keeps the camera view and survives a reload.
+4. Settings (FR-SET-001 to 006): `Settings` in the menu opens a dialog for appearance, units, terrain height, graphics
+   quality and animations; every choice applies at once to the shown ski area, keeps the camera view and survives a reload.
+5. Light and dark: menu, cards, layer panel, dialogs, start screen and map labels are readable in both, on desktop and
+   phone.
 
-Settings dialog implemented 2026-12-19 (automated tests); check by the maintainer open.
+Settings dialog, light and dark mode and the new ski-area card implemented 2026-12-19 (automated tests); check by the
+maintainer open.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 

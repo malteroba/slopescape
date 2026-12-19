@@ -60,6 +60,14 @@ describe('legal routes (FR-MENU-002/003, ADR-0034)', () => {
         expect(response.body).not.toContain('<script');
     });
 
+    it('links back to the app and has light and dark colours', () => {
+        const page = renderLegalPage('privacy', '# Datenschutz');
+
+        expect(page).toContain('<header><a href="/">');
+        expect(page).toContain('color-scheme: light dark');
+        expect(page).toContain('@media (prefers-color-scheme: dark)');
+    });
+
     it('answers 404 for a missing or unknown page', async () => {
         setup();
 

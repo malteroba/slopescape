@@ -18,7 +18,7 @@
     width: min(28rem, calc(100vw - 2 * var(--gap)));
     max-height: calc(100% - 2 * var(--gap));
     padding: 1.25rem 1.5rem;
-    border-radius: 0.75rem;
+    border-radius: 1rem;
     font-size: 0.9rem;
     line-height: 1.5;
 }

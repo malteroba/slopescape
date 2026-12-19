@@ -1,5 +1,5 @@
 import type { SettingsStore } from '@/application/ports/settings-store';
-import { GRAPHICS_QUALITIES, MOTION_PREFERENCES, type Settings, exaggerationOptions } from '@/domain/settings';
+import { APPEARANCES, GRAPHICS_QUALITIES, MOTION_PREFERENCES, type Settings, exaggerationOptions } from '@/domain/settings';
 import { UNIT_SYSTEMS } from '@/domain/units';
 
 /** `localStorage` key of the settings. */
@@ -22,6 +22,7 @@ export class LocalStorageSettingsStore implements SettingsStore {
         const saved = this.read();
         const { defaults } = this;
         return {
+            appearance: oneOf(APPEARANCES, saved.appearance) ?? defaults.appearance,
             quality: oneOf(GRAPHICS_QUALITIES, saved.quality) ?? defaults.quality,
             motion: oneOf(MOTION_PREFERENCES, saved.motion) ?? defaults.motion,
             units: oneOf(UNIT_SYSTEMS, saved.units) ?? defaults.units,

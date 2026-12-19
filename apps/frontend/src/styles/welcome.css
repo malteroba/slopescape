@@ -7,11 +7,13 @@
     bottom: var(--gap);
     left: 50%;
     box-sizing: border-box;
-    width: min(48rem, calc(100vw - 2 * var(--gap)));
-    padding-bottom: var(--gap);
+    /* the padding leaves room for the shadows of the tiles, which the scrolling would cut off */
+    width: min(48rem + 2 * var(--gap), 100vw);
+    padding: 0 var(--gap) var(--gap);
     overflow-y: auto;
     transform: translateX(-50%);
     text-align: center;
+    color: var(--on-sky);
 }
 
 #welcome[hidden] {
@@ -30,13 +32,13 @@
 
 #welcome p {
     margin: 0.6rem 0;
-    color: var(--text-secondary);
+    color: var(--on-sky-secondary);
     line-height: 1.5;
 }
 
 #welcome .welcome-lead {
     font-size: 1.15rem;
-    color: var(--text);
+    color: var(--on-sky);
 }
 
 #welcome h2 {
@@ -45,7 +47,7 @@
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: var(--text-secondary);
+    color: var(--on-sky-secondary);
 }
 
 .welcome-list {
@@ -99,7 +101,7 @@
     list-style: none;
     font-size: 0.75rem;
     line-height: 1.5;
-    color: var(--text-secondary);
+    color: var(--on-sky-secondary);
 }
 
 .welcome-sources li + li {
@@ -109,7 +111,6 @@
 /* the other elements while the start screen shows */
 body.welcome #search input {
     height: 3.5rem;
-    border-radius: 1.75rem;
     font-size: 1.05rem;
 }
 

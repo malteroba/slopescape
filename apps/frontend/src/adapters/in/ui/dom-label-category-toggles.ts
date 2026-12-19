@@ -12,7 +12,7 @@ export const LABEL_CATEGORY_NAMES: Record<LabelCategory, string> = {
     'parking': 'Parking',
 };
 
-/** One checkbox per label category in the layer panel. */
+/** One switch per label category in the layer panel. */
 export class DomLabelCategoryToggles extends DomCategoryToggles<LabelCategory> {
     constructor(doc: Document, setLabelCategories: Pick<SetLabelCategoriesUseCase, 'execute'>, shown: ReadonlySet<LabelCategory>) {
         super(doc, { title: 'Labels', categories: LABEL_CATEGORIES, names: LABEL_CATEGORY_NAMES, shown }, (categories) =>

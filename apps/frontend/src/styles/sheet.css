@@ -70,7 +70,26 @@
     height: 0.3rem;
     margin: 0.5rem auto 0;
     border-radius: 0.15rem;
-    background: #c4c8cc;
+    background: var(--grabber);
+}
+
+/* with the ski area shown, the grabber belongs to its coloured header */
+#sheet:has(#feature-details[hidden]) .sheet-grabber {
+    position: relative;
+    border-radius: 1rem 1rem 0 0;
+    background: var(--header);
+    /* closes the hairline between both at fractional positions */
+    box-shadow: 0 1px 0 var(--header);
+}
+
+#sheet:has(#feature-details[hidden]) .sheet-grabber::before {
+    background: var(--on-header-secondary);
+}
+
+/* the sheet's card has no padding at its top */
+#sheet #ski-area-info header {
+    margin-top: 0;
+    padding-top: 0;
 }
 
 /* the card fills the sheet: its header stays as the handle, its body scrolls */
@@ -93,17 +112,6 @@
 /* the ski-area card stays in the sheet; it shrinks to its peek instead of closing */
 #sheet #ski-area-info .card-close {
     display: none;
-}
-
-.card-summary {
-    display: none;
-    margin-top: 0.15rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-}
-
-#sheet .card-summary {
-    display: block;
 }
 
 /* while searching, the suggestions get the screen: no cards, no sheet (phones also no layers button, below) */

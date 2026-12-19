@@ -13,7 +13,7 @@ export const RUN_CATEGORY_LABELS: Record<RunCategory, string> = {
     other: 'Other',
 };
 
-/** One checkbox per run category in the layer panel (FR-FEAT-013). */
+/** One switch per run category in the layer panel (FR-FEAT-013). */
 export class DomRunCategoryToggles extends DomCategoryToggles<RunCategory> {
     constructor(doc: Document, setRunCategories: Pick<SetRunCategoriesUseCase, 'execute'>, shown: ReadonlySet<RunCategory>) {
         super(doc, { title: 'Runs', categories: RUN_CATEGORIES, names: RUN_CATEGORY_LABELS, shown }, (categories) =>

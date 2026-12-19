@@ -1,5 +1,9 @@
 import { DEFAULT_UNITS, type UnitSystem } from './units';
 
+/** Colours of the user interface; `system`: as the device asks for (`prefers-color-scheme`). */
+export const APPEARANCES = ['system', 'light', 'dark'] as const;
+export type Appearance = (typeof APPEARANCES)[number];
+
 /** `auto`: by the device, see `qualityProfile`. */
 export const GRAPHICS_QUALITIES = ['auto', 'low', 'high'] as const;
 export type GraphicsQuality = (typeof GRAPHICS_QUALITIES)[number];
@@ -10,6 +14,7 @@ export type MotionPreference = (typeof MOTION_PREFERENCES)[number];
 
 /** What the user chooses once for a device (FR-SET-001), unlike the layers, which belong to the shown map. */
 export interface Settings {
+    appearance: Appearance;
     quality: GraphicsQuality;
     motion: MotionPreference;
     units: UnitSystem;
@@ -19,6 +24,7 @@ export interface Settings {
 
 /** The settings until the user changes them; the exaggeration is the one of the rendering style. */
 export const defaultSettings = (verticalExaggeration = 1): Settings => ({
+    appearance: 'system',
     quality: 'auto',
     motion: 'system',
     units: DEFAULT_UNITS,
