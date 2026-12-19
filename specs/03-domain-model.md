@@ -54,7 +54,9 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `anchor: GeoPoint` – centroid of lift coordinates (fallback: extent centre).
 - `region: BoundingBox` – result of `deriveRegionBox` (precomputed at import).
 - `isExcerpt: boolean` – true if `region` was clipped by `RegionLimits`.
-- `liftCount: number` – number of lifts assigned to the area (ranking tie-break).
+- `liftCount: number` – number of lifts assigned to the area (ranking tie-break, FR-SEARCH-013); the pieces of a
+  funicular or railway of the same name count once.
+- `website?: string` – the first valid http(s) URL from OpenSkiData.
 - `statistics?: SkiAreaStatistics` – from OpenSkiData (FR-SEARCH-013): `runLengthKm` (downhill runs by
   difficulty, `other` without one; only lengths > 0), `minElevationM?`/`maxElevationM?` (only both).
 - The raw extent is only used during import and is not stored: extent of all lifts and runs

@@ -22,7 +22,11 @@ export interface SkiArea {
     bbox: BBox;
     /** True if `bbox` is only an excerpt of a larger ski area. */
     isExcerpt: boolean;
+    /** Number of operating lifts. */
+    liftCount?: number;
     statistics?: SkiAreaStatistics;
+    /** An http(s) URL. */
+    website?: string;
 }
 
 /** Minimum query length of the ski-area search (FR-SEARCH-001). */

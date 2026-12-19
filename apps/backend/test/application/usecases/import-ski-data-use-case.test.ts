@@ -125,6 +125,44 @@ describe('ImportSkiDataUseCase', () => {
         });
     });
 
+    it('counts a funicular or railway mapped in several pieces once (FR-SEARCH-013)', async () => {
+        const { source, index, useCase } = setup();
+        source.skiAreaList = [upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/1' }] })];
+        const piece = lift('a', [
+            [9.87, 47.27],
+            [9.89, 47.29],
+        ]);
+        source.liftList = [
+            { ...piece, liftType: 'funicular', name: 'Standseilbahn' },
+            { ...piece, liftType: 'funicular', name: 'Standseilbahn' },
+            { ...piece, liftType: 'railway', ref: '311' },
+            { ...piece, name: 'Uga' },
+            { ...piece, name: 'Uga' },
+        ];
+
+        await useCase.execute();
+
+        expect(index.current().byId.get('osm-relation-1')!.liftCount).toBe(4);
+    });
+
+    it('keeps the website (FR-SEARCH-013)', async () => {
+        const { source, catalog, useCase } = setup();
+        source.skiAreaList = [
+            upstreamArea({
+                upstreamId: 'a',
+                sources: [{ type: 'openstreetmap', id: 'relation/1' }],
+                website: 'https://damuels.at/',
+            }),
+            upstreamArea({ upstreamId: 'b', name: 'Other', sources: [{ type: 'openstreetmap', id: 'relation/2' }] }),
+        ];
+
+        await useCase.execute();
+
+        const [area, other] = catalog.stored!.areas;
+        expect(area).toMatchObject({ website: 'https://damuels.at/' });
+        expect(other).not.toHaveProperty('website');
+    });
+
     it('also stores lifts and runs of other or no ski areas that touch the region', async () => {
         const { source, features, index, useCase } = setup();
         source.skiAreaList = [

@@ -55,6 +55,7 @@ const readyIndex = (): SkiAreaIndex => {
                 id: 'osm-relation-2',
                 name: 'Lech Zürs',
                 statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
+                website: 'https://www.lechzuers.com/',
             }),
             skiArea({ id: 'osm-relation-3', name: 'Big Area' }),
         ],
@@ -352,6 +353,8 @@ describe('GET /api/v1/ski-areas/{id}', () => {
             id: 'osm-relation-2',
             name: 'Lech Zürs',
             statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
+            liftCount: 10,
+            website: 'https://www.lechzuers.com/',
         });
     });
 

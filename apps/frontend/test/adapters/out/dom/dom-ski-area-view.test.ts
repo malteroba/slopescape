@@ -71,6 +71,24 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         expect(card.querySelector('.card-body > dl')).not.toBeNull();
     });
 
+    it('shows the number of lifts and the website as a link in a new tab', () => {
+        const { view, card } = setup();
+
+        view.showSkiArea(area({ statistics: STATISTICS, liftCount: 26, website: 'https://www.obertauern.com/' }));
+
+        expect(rows(card).slice(-3)).toEqual(['Lifts 26', 'Elevation 1,628 m – 2,297 m', 'Website obertauern.com']);
+        const link = card.querySelector<HTMLAnchorElement>('dd a')!;
+        expect([link.href, link.target, link.rel]).toEqual(['https://www.obertauern.com/', '_blank', 'noopener noreferrer']);
+    });
+
+    it('leaves out the number of lifts when there are none', () => {
+        const { view, card } = setup();
+
+        view.showSkiArea(area({ statistics: STATISTICS, liftCount: 0 }));
+
+        expect(rows(card).some((row) => row.startsWith('Lifts'))).toBe(false);
+    });
+
     it('shows the excerpt hint for excerpts (FR-SEARCH-005)', () => {
         const { view, card } = setup();
 

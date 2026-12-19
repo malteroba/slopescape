@@ -30,7 +30,9 @@ export interface SkiArea {
     readonly isExcerpt: boolean;
     /** Centroid of the lift coordinates (fallback: centre of the extent). */
     readonly anchor: GeoPoint;
-    /** Number of operating lifts (ranking and display). */
+    /** Number of operating lifts (ranking and display); a railway mapped in several pieces counts once. */
     readonly liftCount: number;
     readonly statistics?: SkiAreaStatistics;
+    /** An http(s) URL. */
+    readonly website?: string;
 }

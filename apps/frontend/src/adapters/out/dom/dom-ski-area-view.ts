@@ -1,6 +1,7 @@
-import { faMountain, faRoute, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCableCar, faGlobe, faMountain, faRoute, faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { RunColors } from '@/domain/rendering-style';
+import { websiteName } from '@/domain/restaurants';
 import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
 import {
     type ComputedSkiAreaStatistics,
@@ -26,7 +27,8 @@ export interface DomSkiAreaViewElements {
 
 /**
  * Shows the ski area: its name as tab title (FR-SEARCH-010) and a card below the search field with name, location,
- * the excerpt hint (FR-SEARCH-005), the run lengths by difficulty, their sum and the elevation range (FR-SEARCH-013).
+ * the excerpt hint (FR-SEARCH-005), the run lengths by difficulty, their sum, the number of lifts, the elevation range
+ * and the website (FR-SEARCH-013).
  * The card opens with every ski area and its × closes it until the next one. On phones it is the content of the
  * bottom sheet (`DomBottomSheet`), whose peek state shows its header with a short summary (`.card-summary`).
  */
@@ -89,11 +91,12 @@ export class DomSkiAreaView implements SkiAreaView {
         }
 
         const list = doc.createElement('dl');
-        const add = (term: Node, value: string): void => {
+        const add = (term: Node, value: string, href?: string): void => {
             const dt = doc.createElement('dt');
             const dd = doc.createElement('dd');
             dt.append(term);
-            dd.textContent = value;
+            if (href === undefined) dd.textContent = value;
+            else dd.append(externalLink(doc, value, href));
             dd.title = value;
             list.append(dt, dd);
         };
@@ -117,9 +120,13 @@ export class DomSkiAreaView implements SkiAreaView {
             add(labelled(icon, run.label), formatKm(run.lengthKm));
         }
         if (figures.totalRunKm !== undefined) add(labelled(createIcon(doc, faRoute), 'Runs in total'), formatKm(figures.totalRunKm));
+        if (area.liftCount) add(labelled(createIcon(doc, faCableCar), 'Lifts'), area.liftCount.toLocaleString('en-GB'));
         const { minElevationM: min, maxElevationM: max } = figures;
         if (min !== undefined && max !== undefined) {
             add(labelled(createIcon(doc, faMountain), 'Elevation'), `${formatMetres(min)} – ${formatMetres(max)}`);
+        }
+        if (area.website !== undefined) {
+            add(labelled(createIcon(doc, faGlobe), 'Website'), websiteName(area.website), area.website);
         }
         if (list.children.length > 0) {
             parts.push(list);
@@ -132,6 +139,17 @@ export class DomSkiAreaView implements SkiAreaView {
         }
         card.replaceChildren(header, cardBody(doc, ...parts));
     }
+}
+
+/** A link in a new tab, so the map stays as it is. */
+function externalLink(doc: Document, text: string, href: string): HTMLAnchorElement {
+    const link = doc.createElement('a');
+    link.className = 'fact-value-link';
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = text;
+    return link;
 }
 
 const formatMetres = (metres: number): string => `${Math.round(metres).toLocaleString('en-GB')} m`;

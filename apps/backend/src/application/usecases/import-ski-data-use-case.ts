@@ -30,7 +30,7 @@ export type ImportSkiDataResult =
     | { status: 'imported'; version: string; skiAreas: number; skippedWithoutId: number; duplicateIds: number };
 
 /** Bump when the derivation changes, so an unchanged upstream build is imported again. */
-export const IMPORT_REVISION = 7;
+export const IMPORT_REVISION = 8;
 
 /** Catalog version: upstream build plus import revision. */
 export const catalogVersion = (build: SkiDataBuild): string => `${build.version}+r${IMPORT_REVISION}`;
@@ -39,6 +39,8 @@ export const catalogVersion = (build: SkiDataBuild): string => `${build.version}
 const POINT_EXTENT_M = 4000;
 /** Cell size of the grid that finds the regions a lift or run touches. */
 const GRID_CELL_DEG = 0.1;
+/** Lifts on rails are often mapped in many pieces (bridges, tunnels), so they count by their name. */
+const RAIL_LIFT_TYPES = new Set(['funicular', 'railway']);
 
 interface Candidate {
     readonly upstream: UpstreamSkiArea;
@@ -46,6 +48,8 @@ interface Candidate {
     readonly id: string;
     readonly liftExtent: ExtentBuilder;
     readonly extent: ExtentBuilder;
+    /** Names of the lifts on rails counted so far. */
+    readonly railLifts: Set<string>;
     liftCount: number;
 }
 
@@ -134,6 +138,7 @@ export class ImportSkiDataUseCase {
                 id,
                 liftExtent: new ExtentBuilder(),
                 extent: new ExtentBuilder(),
+                railLifts: new Set(),
                 liftCount: 0,
             });
         }
@@ -152,7 +157,7 @@ export class ImportSkiDataUseCase {
                 addExtent(owner.extent, upstream.lines);
                 if (areLifts) {
                     addExtent(owner.liftExtent, upstream.lines);
-                    owner.liftCount++;
+                    if (isNewLift(owner, upstream)) owner.liftCount++;
                 }
             }
         }
@@ -230,8 +235,19 @@ export class ImportSkiDataUseCase {
             anchor,
             liftCount,
             ...(upstream.statistics && { statistics: upstream.statistics }),
+            ...(upstream.website && { website: upstream.website }),
         };
     }
+}
+
+/** False for a further piece of a lift on rails already counted for this ski area. */
+function isNewLift({ railLifts }: Candidate, upstream: UpstreamLift | UpstreamRun): boolean {
+    const liftType = 'liftType' in upstream ? upstream.liftType : undefined;
+    if (liftType === undefined || !RAIL_LIFT_TYPES.has(liftType)) return true;
+    const name = upstream.name ?? upstream.ref ?? '';
+    if (railLifts.has(name)) return false;
+    railLifts.add(name);
+    return true;
 }
 
 /** Finds the regions whose box intersects the box of a lift or run. */

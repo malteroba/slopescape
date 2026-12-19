@@ -11,6 +11,7 @@ describe('BlobCacheSkiAreaCatalog', () => {
             id: 'osm-relation-2',
             name: 'Obertauern',
             statistics: { runLengthKm: { easy: 12.5 }, minElevationM: 1430, maxElevationM: 2050 },
+            website: 'https://www.obertauern.com/',
         });
         await catalog.save({ version: 'v1', importedAt: new Date('2026-01-01T00:00:00Z'), areas: [area, withStatistics] });
 

@@ -18,6 +18,7 @@ import type {
 } from '@/application/ports/ski-data-source';
 import type { GeoPoint } from '@/domain/bounding-box';
 import { ExtentBuilder } from '@/domain/geo-extent';
+import { websiteOf } from '@/domain/pois';
 import type { SkiAreaStatistics } from '@/domain/ski-area';
 import type { geometrySchema } from './open-ski-data-schemas';
 import {
@@ -179,6 +180,7 @@ function toSkiArea({ properties: p, geometry }: SkiAreaFeature): UpstreamSkiArea
     const geometryExtent = new ExtentBuilder();
     for (const point of geometryPoints(geometry)) geometryExtent.add(point);
     const extent = geometryExtent.extent();
+    const website = p.websites?.map((url) => websiteOf({ website: url })).find((url) => url !== undefined);
     return {
         upstreamId: p.id,
         ...(p.name && { name: p.name }),
@@ -200,6 +202,7 @@ function toSkiArea({ properties: p, geometry }: SkiAreaFeature): UpstreamSkiArea
         }),
         ...(extent && { geometryExtent: extent }),
         ...toStatistics(p.statistics),
+        ...(website && { website }),
     };
 }
 

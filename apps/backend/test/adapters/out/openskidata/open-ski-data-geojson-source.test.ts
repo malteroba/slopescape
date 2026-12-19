@@ -95,6 +95,20 @@ describe('OpenSkiDataGeoJsonSource', () => {
         });
     });
 
+    it('keeps the first valid website', async () => {
+        const { fetchFn } = fakeUpstream({
+            ski_areas: featureCollection([
+                skiAreaLine('a', { websites: ['no website', 'damuels.at'] }),
+                skiAreaLine('b', { websites: ['hhttps://broken.example/'] }),
+            ]),
+        });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
+
+        const areas = await collect(source.skiAreas(await source.latestBuild()));
+
+        expect(areas.map((area) => area.website)).toEqual(['https://damuels.at/', undefined]);
+    });
+
     it('keeps a valid viewport hint', async () => {
         const hint = { center: [9.88, 47.28], bearing: 10, rotatedWidthMeters: 3000, rotatedHeightMeters: 2000 };
         const { fetchFn } = fakeUpstream({ ski_areas: featureCollection([skiAreaLine('a', { viewportHint: hint })]) });

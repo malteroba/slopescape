@@ -28,6 +28,7 @@ const storedAreaSchema = z.object({
             maxElevationM: z.number().optional(),
         })
         .optional(),
+    website: z.string().optional(),
 });
 
 const storedCatalogSchema = z.object({

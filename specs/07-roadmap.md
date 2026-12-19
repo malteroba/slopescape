@@ -192,6 +192,7 @@ maintainer.
   - Done (2026-12-14), ski-area card (FR-SEARCH-013): name, excerpt hint, run lengths by difficulty, total and
     elevations from OpenSkiData's statistics (import revision 6), missing figures computed from the loaded lifts
     and runs.
+  - Done (2026-12-18), ski-area card: number of lifts and website (import revision 8).
   - Done (2026-12-14), bottom sheet on phones (FR-SEARCH-014, ADR-0030): one sheet for the ski-area card and the details
     panel, peek and open, dragged and flicked by touch; desktop keeps the floating cards (side sheet only with
     longer content).

@@ -109,7 +109,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   out, so the suggestions do not overlap them; the attribution stays (on phones back at the bottom edge).
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`): name, location,
   excerpt hint, run lengths by difficulty (route icon with a small dot in the run colour), their sum (route icon; runs without
-  difficulty are left out, Q11) and the elevation range; × closes it until the next ski area.
+  difficulty are left out, Q11), the number of lifts, the elevation range and the website (link in a new tab); × closes it until the next
+  ski area.
 - Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
   `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
   height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,

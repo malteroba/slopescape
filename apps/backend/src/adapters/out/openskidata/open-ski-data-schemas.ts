@@ -28,6 +28,7 @@ export const skiAreaFeatureSchema = z.object({
         activities: z.array(z.string()).nullish(),
         places: z.array(placeSchema).nullish(),
         sources: z.array(z.object({ type: z.string(), id: z.union([z.string(), z.number()]) })).nullish(),
+        websites: z.array(z.string()).nullish(),
         viewportHint: z
             .object({
                 center: position,

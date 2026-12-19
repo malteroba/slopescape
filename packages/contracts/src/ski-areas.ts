@@ -24,7 +24,11 @@ export interface SkiAreaSummaryDto {
     bbox: BBoxDto;
     /** True if `bbox` was clipped to the region limits. */
     isExcerpt: boolean;
+    /** Number of operating lifts. */
+    liftCount: number;
     statistics?: SkiAreaStatisticsDto;
+    /** An http(s) URL. */
+    website?: string;
 }
 
 /** Response of `GET /api/v1/ski-areas?q=`. */

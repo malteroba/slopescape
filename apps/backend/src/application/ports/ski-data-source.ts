@@ -37,6 +37,8 @@ export interface UpstreamSkiArea {
     readonly geometryExtent?: GeoExtent;
     /** Upstream key figures, if any. */
     readonly statistics?: SkiAreaStatistics;
+    /** An http(s) URL. */
+    readonly website?: string;
 }
 
 /** A lift or run. */
