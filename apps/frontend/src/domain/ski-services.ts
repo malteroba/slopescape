@@ -1,5 +1,6 @@
 import type { Building } from './building';
 import type { FactIcon, FeatureFact, FeatureInfo } from './feature-info';
+import { wheelchairTag, withTags, yesNoTag } from './feature-tags';
 import type { PinIcon } from './labels';
 import type { Poi } from './poi';
 import { type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets';
@@ -79,8 +80,6 @@ export function buildSkiServices(
     return buildPoiTargets(markers, buildings, model, style, cableHeight, options);
 }
 
-const WHEELCHAIR: Readonly<Record<NonNullable<Poi['wheelchair']>, string>> = { yes: 'Yes', limited: 'Limited', no: 'No' };
-
 /** `ski_boots` → `Ski boots`, else the given name. */
 const valueName = (value: string, names: Readonly<Record<string, string>>): string => {
     const text = value.replace(/_/g, ' ');
@@ -104,11 +103,9 @@ export function skiServiceFacts(poi: Poi, elevationM: number, units: UnitSystem 
     if (poi.email !== undefined) add('email', 'Email', poi.email, `mailto:${poi.email}`);
     add('address', 'Address', poi.address);
     add('rental', 'Rental', valueNames(poi.rentals, RENTALS));
-    add('repair', 'Repair', poi.repair === undefined ? undefined : poi.repair ? 'Yes' : 'No');
     add('sports', poi.kind === 'ski_school' ? 'Lessons' : 'Sports', valueNames(poi.sports, SPORTS));
     add('brand', 'Brand', poi.brand);
     add('operator', 'Operator', poi.operator);
-    add('wheelchair', 'Wheelchair', poi.wheelchair !== undefined ? WHEELCHAIR[poi.wheelchair] : undefined);
     add('elevation', 'Elevation', formatElevation(elevationM, units));
     return facts;
 }
@@ -123,5 +120,6 @@ function skiServiceInfo(poi: Poi, elevationM: number, color: HexColor, units: Un
         category,
         colors: [color],
         facts: skiServiceFacts(poi, elevationM, units),
+        ...withTags(yesNoTag('repair', poi.repair, 'Repair', 'No repair'), wheelchairTag(poi)),
     };
 }

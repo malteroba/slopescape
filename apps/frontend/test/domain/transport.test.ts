@@ -235,12 +235,14 @@ describe('buildTransport (FR-FEAT-008)', () => {
         expect(target!.info.facts).toEqual([
             { icon: 'lines', label: 'Lines', value: '40, 41' },
             { icon: 'departures', label: 'Departures', value: 'Live display' },
-            { icon: 'shelter', label: 'Shelter', value: 'Yes' },
-            { icon: 'bench', label: 'Bench', value: 'No' },
-            { icon: 'wheelchair', label: 'Wheelchair', value: 'Limited' },
             { icon: 'operator', label: 'Operator', value: 'Landbus Bregenzerwald' },
             { icon: 'network', label: 'Network', value: 'VVV' },
             { icon: 'elevation', label: 'Elevation', value: '1500 m' },
+        ]);
+        expect(target!.info.tags).toEqual([
+            { icon: 'shelter', label: 'Shelter' },
+            { icon: 'bench', label: 'No bench' },
+            { icon: 'wheelchair', label: 'Limited wheelchair access' },
         ]);
     });
 
@@ -272,11 +274,13 @@ describe('buildTransport (FR-FEAT-008)', () => {
             facts: [
                 { icon: 'spaces', label: 'Spaces', value: '120' },
                 { icon: 'wheelchair', label: 'Disabled spaces', value: '3' },
-                { icon: 'fee', label: 'Fee', value: 'Yes' },
                 { icon: 'fee', label: 'Price', value: '2 EUR/hour, 13 EUR/day' },
                 { icon: 'time', label: 'Opening hours', value: '24/7' },
-                { icon: 'park-ride', label: 'Park & Ride', value: 'Yes' },
                 { icon: 'elevation', label: 'Elevation', value: '1500 m' },
+            ],
+            tags: [
+                { icon: 'fee', label: 'Fee' },
+                { icon: 'park-ride', label: 'Park & Ride' },
             ],
         });
     });

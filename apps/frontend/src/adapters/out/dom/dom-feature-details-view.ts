@@ -1,8 +1,9 @@
 import { faArrowLeft, faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { FeatureDetailsView } from '@/application/ports/feature-details-view';
-import type { BusLineInfo, FeatureInfo } from '@/domain/feature-info';
+import type { BusLineInfo, FeatureInfo, FeatureTag } from '@/domain/feature-info';
 import { sameStopName } from '@/domain/transport';
 import { cardBody } from './card-body';
+import { elevationProfileChart } from './elevation-profile-chart';
 import { FACT_ICONS } from './fact-icons';
 import { createIcon } from './icons';
 import { PIN_ICONS } from './pin-icons';
@@ -86,7 +87,10 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             value.title = fact.value;
             facts.append(term, value);
         }
-        this.element.replaceChildren(header, cardBody(doc, ...(info.facts.length > 0 ? [facts] : [])));
+        const content: HTMLElement[] = info.facts.length > 0 ? [facts] : [];
+        if (info.tags) content.push(this.tagList(info.tags));
+        if (info.elevationProfile) content.push(elevationProfileChart(doc, info.elevationProfile));
+        this.element.replaceChildren(header, cardBody(doc, ...content));
         this.element.hidden = false;
     }
 
@@ -164,6 +168,18 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         content.push(list);
         this.element.replaceChildren(header, cardBody(doc, ...content));
         this.element.hidden = false;
+    }
+
+    private tagList(tags: readonly FeatureTag[]): HTMLElement {
+        const doc = this.element.ownerDocument;
+        const list = doc.createElement('ul');
+        list.className = 'feature-tags';
+        for (const { icon, label } of tags) {
+            const item = doc.createElement('li');
+            item.append(createIcon(doc, FACT_ICONS[icon]), label);
+            list.append(item);
+        }
+        return list;
     }
 
     private stopItem(text: string, kind?: 'current' | 'beyond'): HTMLElement {

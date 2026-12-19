@@ -1,5 +1,6 @@
 import type { Building } from './building';
-import type { FactIcon, FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
+import type { FactIcon, FeatureFact, FeatureInfo, FeatureTag, FeatureTarget } from './feature-info';
+import { wheelchairTag, withTags, yesNoTag } from './feature-tags';
 import type { PinIcon } from './labels';
 import type { DietOffer, Poi } from './poi';
 import { POI_RADIUS_M, type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets';
@@ -132,8 +133,18 @@ export function buildRestaurants(
     return buildPoiTargets(markers, buildings, model, style, cableHeight, options);
 }
 
-const DIET_OFFERS: Readonly<Record<DietOffer, string>> = { only: 'Only', yes: 'Yes', limited: 'Some dishes', no: 'No' };
-const WHEELCHAIR: Readonly<Record<NonNullable<Poi['wheelchair']>, string>> = { yes: 'Yes', limited: 'Limited', no: 'No' };
+/** The tag of a diet, e.g. `Vegan`, `Vegan only`, `Some vegan dishes`. */
+function dietTag(diet: 'vegetarian' | 'vegan', offer: DietOffer | undefined): FeatureTag | undefined {
+    if (offer === undefined) return undefined;
+    const name = diet === 'vegan' ? 'Vegan' : 'Vegetarian';
+    const labels: Readonly<Record<DietOffer, string>> = {
+        only: `${name} only`,
+        yes: name,
+        limited: `Some ${diet} dishes`,
+        no: `No ${diet} dishes`,
+    };
+    return { icon: diet, label: labels[offer] };
+}
 
 /** The facts of a restaurant's panel (FR-FEAT-008): what OSM tells about it, then its elevation. */
 export function restaurantFacts(poi: Poi, elevationM: number, units: UnitSystem = DEFAULT_UNITS): FeatureFact[] {
@@ -141,14 +152,9 @@ export function restaurantFacts(poi: Poi, elevationM: number, units: UnitSystem 
     const add = (icon: FactIcon, label: string, value: string | undefined, href?: string): void => {
         if (value !== undefined) facts.push({ icon, label, value, ...(href !== undefined && { href }) });
     };
-    const yesNo = (value: boolean | undefined): string | undefined => (value === undefined ? undefined : value ? 'Yes' : 'No');
     add('time', 'Opening hours', poi.openingHours);
     if (poi.website !== undefined) add('website', 'Website', websiteName(poi.website), poi.website);
     if (poi.phone !== undefined) add('phone', 'Phone', poi.phone, phoneLink(poi.phone));
-    add('terrace', 'Terrace', yesNo(poi.outdoorSeating));
-    add('vegetarian', 'Vegetarian', poi.vegetarian !== undefined ? DIET_OFFERS[poi.vegetarian] : undefined);
-    add('vegan', 'Vegan', poi.vegan !== undefined ? DIET_OFFERS[poi.vegan] : undefined);
-    add('wheelchair', 'Wheelchair', poi.wheelchair !== undefined ? WHEELCHAIR[poi.wheelchair] : undefined);
     add('elevation', 'Elevation', formatElevation(elevationM, units));
     return facts;
 }
@@ -181,5 +187,11 @@ function restaurantInfo(poi: Poi, elevationM: number, color: HexColor, units: Un
         category,
         colors: [color],
         facts,
+        ...withTags(
+            yesNoTag('terrace', poi.outdoorSeating, 'Terrace', 'No terrace'),
+            dietTag('vegetarian', poi.vegetarian),
+            dietTag('vegan', poi.vegan),
+            wheelchairTag(poi)
+        ),
     };
 }

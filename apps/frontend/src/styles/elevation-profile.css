@@ -1,0 +1,128 @@
+/* --- elevation profile of a run in the details panel (FR-FEAT-021) ---------------------------------- */
+
+.elevation-profile {
+    --max-height: 10rem;
+    /* the full width, or less where the run is so steep that the plot would get too high in the fixed scale */
+    --plot-width: min(100%, var(--ratio) * var(--max-height));
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 0.5rem;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--divider);
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.elevation-profile-header {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+}
+
+/* height and gradient at the place pointed at */
+.elevation-profile-reading {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.elevation-profile-heights {
+    display: grid;
+    position: relative;
+}
+
+/* all in one cell, so the column is as wide as the longest; `top` places each at its height */
+.elevation-profile-height {
+    position: relative;
+    grid-area: 1 / 1;
+    /* not stretched: moved down by `top`, it would reach below the chart and make the panel scroll */
+    align-self: start;
+    line-height: 1;
+    text-align: right;
+    white-space: nowrap;
+    translate: 0 -0.5em;
+}
+
+.elevation-profile-plot {
+    position: relative;
+    width: var(--plot-width);
+    aspect-ratio: var(--ratio);
+    border-bottom: 1px solid var(--divider);
+    cursor: crosshair;
+    /* a finger moving sideways reads the chart, up and down scrolls the panel */
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.elevation-profile-plot:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.elevation-profile-plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.elevation-profile-area {
+    fill: var(--accent);
+    fill-opacity: 0.15;
+}
+
+.elevation-profile-line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2px;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.elevation-profile-cursor,
+.elevation-profile-dot {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.elevation-profile.reading :is(.elevation-profile-cursor, .elevation-profile-dot) {
+    visibility: visible;
+}
+
+.elevation-profile-cursor {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--text-secondary);
+    translate: -50% 0;
+}
+
+.elevation-profile-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--surface);
+    translate: -50% -50%;
+}
+
+.elevation-profile-distances {
+    display: flex;
+    grid-column: 2;
+    width: var(--plot-width);
+    justify-content: space-between;
+    margin-top: 0.25rem;
+}
+
+/* phones (also in landscape): more room for the finger */
+@media (max-width: 768px), (pointer: coarse) {
+    .elevation-profile {
+        --max-height: 12rem;
+    }
+}

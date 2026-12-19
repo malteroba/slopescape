@@ -81,17 +81,13 @@ describe('restaurantCategory (FR-FEAT-008)', () => {
 });
 
 describe('restaurantFacts (FR-FEAT-008)', () => {
-    it('lists opening hours, website, phone, terrace, diets and wheelchair access before the elevation', () => {
+    it('lists opening hours, website and phone before the elevation', () => {
         expect(
             restaurantFacts(
                 poi({
                     openingHours: 'Mo-Su 09:00-17:00',
                     website: 'https://www.uga-alp.at/',
                     phone: '+43 (0)5510 123',
-                    outdoorSeating: true,
-                    vegetarian: 'yes',
-                    vegan: 'limited',
-                    wheelchair: 'no',
                 }),
                 1500.4
             )
@@ -99,10 +95,6 @@ describe('restaurantFacts (FR-FEAT-008)', () => {
             { icon: 'time', label: 'Opening hours', value: 'Mo-Su 09:00-17:00' },
             { icon: 'website', label: 'Website', value: 'uga-alp.at', href: 'https://www.uga-alp.at/' },
             { icon: 'phone', label: 'Phone', value: '+43 (0)5510 123', href: 'tel:+4305510123' },
-            { icon: 'terrace', label: 'Terrace', value: 'Yes' },
-            { icon: 'vegetarian', label: 'Vegetarian', value: 'Yes' },
-            { icon: 'vegan', label: 'Vegan', value: 'Some dishes' },
-            { icon: 'wheelchair', label: 'Wheelchair', value: 'No' },
             { icon: 'elevation', label: 'Elevation', value: '1500 m' },
         ]);
     });
@@ -126,6 +118,20 @@ describe('restaurantFacts (FR-FEAT-008)', () => {
 });
 
 describe('buildRestaurantTargets (FR-FEAT-008)', () => {
+    it('tags terrace, diets and wheelchair access, missing ones too', () => {
+        const tagsOf = (extra: Partial<Poi>): string[] | undefined =>
+            buildRestaurantTargets([poi(extra)], [], model, style, cableHeight)[0]!.info.tags?.map((tag) => tag.label);
+
+        expect(tagsOf({ outdoorSeating: true, vegetarian: 'yes', vegan: 'limited', wheelchair: 'no' })).toEqual([
+            'Terrace',
+            'Vegetarian',
+            'Some vegan dishes',
+            'No wheelchair access',
+        ]);
+        expect(tagsOf({ outdoorSeating: false, vegan: 'only' })).toEqual(['No terrace', 'Vegan only']);
+        expect(tagsOf({})).toBeUndefined();
+    });
+
     it('makes a circle around the location with name, category and elevation', () => {
         const [target, ...others] = buildRestaurantTargets(
             [poi({ name: 'Uga Alp', cuisines: ['regional'] }), poi({ id: 'node/2', category: 'transport', kind: 'parking' })],

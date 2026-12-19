@@ -45,7 +45,7 @@ describe('skiServiceCategory (FR-FEAT-008)', () => {
 });
 
 describe('skiServiceFacts (FR-FEAT-008)', () => {
-    it('lists everything mapped before the elevation', () => {
+    it('lists everything with a value before the elevation', () => {
         expect(
             skiServiceFacts(
                 poi({
@@ -56,11 +56,9 @@ describe('skiServiceFacts (FR-FEAT-008)', () => {
                     email: 'info@sport-ski.at',
                     address: 'Römerweg 2, 5562 Obertauern',
                     rentals: ['ski', 'ski_boots', 'snow_bike'],
-                    repair: true,
                     sports: ['skiing'],
                     brand: 'Intersport',
                     operator: 'Sport Ski GmbH',
-                    wheelchair: 'limited',
                 }),
                 1740.4
             )
@@ -73,11 +71,9 @@ describe('skiServiceFacts (FR-FEAT-008)', () => {
             { icon: 'address', label: 'Address', value: 'Römerweg 2, 5562 Obertauern' },
             // unknown values with blanks for underscores
             { icon: 'rental', label: 'Rental', value: 'Skis, Ski boots, Snow bike' },
-            { icon: 'repair', label: 'Repair', value: 'Yes' },
             { icon: 'sports', label: 'Sports', value: 'Skiing' },
             { icon: 'brand', label: 'Brand', value: 'Intersport' },
             { icon: 'operator', label: 'Operator', value: 'Sport Ski GmbH' },
-            { icon: 'wheelchair', label: 'Wheelchair', value: 'Limited' },
             { icon: 'elevation', label: 'Elevation', value: '1740 m' },
         ]);
     });
@@ -96,6 +92,17 @@ describe('skiServiceFacts (FR-FEAT-008)', () => {
 });
 
 describe('buildSkiServices (FR-FEAT-008)', () => {
+    it('tags repair and wheelchair access', () => {
+        const { targets } = buildSkiServices([poi({ repair: false, wheelchair: 'yes' })], [], model, style, cableHeight, color, {
+            pins: false,
+        });
+
+        expect(targets[0]!.info.tags).toEqual([
+            { icon: 'repair', label: 'No repair' },
+            { icon: 'wheelchair', label: 'Wheelchair accessible' },
+        ]);
+    });
+
     it('makes a target with name and kind and, with pins, a pin by kind in the given colour', () => {
         const { targets, pins } = buildSkiServices(
             [poi({ kind: 'ski_school', name: 'Skischule Krallinger' }), poi({ id: 'node/2', category: 'transport', kind: 'parking' })],

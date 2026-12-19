@@ -49,6 +49,35 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect([...element.querySelectorAll('dd')].map((value) => value.textContent)).toEqual(['10c', '1.8 km']);
     });
 
+    it('shows tags with icons in a line below the facts', () => {
+        const { element, view } = setup();
+
+        view.show({
+            ...run,
+            tags: [
+                { icon: 'grooming', label: 'Groomed' },
+                { icon: 'floodlit', label: 'Floodlit' },
+            ],
+        });
+
+        expect([...element.querySelectorAll('dl + .feature-tags li')].map((tag) => tag.textContent)).toEqual(['Groomed', 'Floodlit']);
+        expect(element.querySelectorAll('.feature-tags svg.icon')).toHaveLength(2);
+    });
+
+    it('shows the elevation profile below the facts, if there is one (FR-FEAT-021)', () => {
+        const { element, view } = setup();
+
+        view.show(run);
+        expect(element.querySelector('.elevation-profile')).toBeNull();
+
+        const points = [
+            { distanceM: 0, elevationM: 2000 },
+            { distanceM: 1800, elevationM: 1500 },
+        ];
+        view.show({ ...run, elevationProfile: { points, units: 'metric' } });
+        expect(element.querySelector('dl + .elevation-profile')).not.toBeNull();
+    });
+
     it('links a website in a new tab and a phone number in place', () => {
         const { element, view } = setup();
 

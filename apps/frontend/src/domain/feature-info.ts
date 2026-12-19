@@ -1,11 +1,13 @@
 import type { BuildingOutline, LiftStationOutline } from './building-blocks';
 import { cableProfile } from './cable-profile';
+import { type ElevationProfile, elevationProfile } from './elevation-profile';
 import { type Point2, cableLines, clipToBounds, densify, project, pylonLines, sampleSpacing } from './feature-layers';
+import { withTags, yesNoTag } from './feature-tags';
 import type { Vec3 } from './geo';
 import type { Label, PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
 import type { HexColor, LiftStyle, PisteStyle, RunColors } from './rendering-style';
-import { longestDescent } from './run-descent';
+import { type ProfilePoint, longestDescent } from './run-descent';
 import { type DifficultyEstimate, type SkiFeature, type SkiLift, type SkiRun, isAerialLift } from './ski-feature';
 import { difficultyName, difficultyRank, runColor } from './ski-feature-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
@@ -62,6 +64,12 @@ export interface FeatureFact {
     busLineId?: string;
 }
 
+/** A property that needs no value, e.g. `Floodlit`; the panel shows all of them in one line. */
+export interface FeatureTag {
+    icon: FactIcon;
+    label: string;
+}
+
 /** Kinds of things to hover and select, in the order they win when several are under the pointer. */
 export const FEATURE_KINDS = ['restaurant', 'ski-service', 'transport', 'lift', 'run'] as const;
 export type FeatureKind = (typeof FEATURE_KINDS)[number];
@@ -79,6 +87,10 @@ export interface FeatureInfo {
     /** Colours of the feature, each once; for a run by height (the colour of its highest piece first). */
     colors: HexColor[];
     facts: FeatureFact[];
+    /** Shown below the facts: yes/no properties and a run's grooming. */
+    tags?: FeatureTag[];
+    /** Of a run's longest descent (FR-FEAT-021). */
+    elevationProfile?: ElevationProfile;
     /** A bus stop's lines, each linked from its fact (`FeatureFact.busLineId`, FR-FEAT-020). */
     busLines?: BusLineInfo[];
 }
@@ -577,9 +589,6 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
     add('capacity', 'Capacity', lift.capacity !== undefined ? `${formatNumber(lift.capacity)} persons/h` : undefined);
     add('seats', CHAIR_TYPES.has(lift.liftType ?? '') ? 'Seats' : 'Persons per cabin', seats);
     add('speed', 'Speed', lift.durationS && lengthM > 0 ? formatSpeed(lengthM / lift.durationS, units) : undefined);
-    add('heating', 'Heated seats', onlyYes(lift.heating));
-    add('hood', 'Weather hood', onlyYes(lift.bubble));
-    add('detachable', 'Detachable', onlyYes(lift.detachable));
 
     return {
         kind: 'lift',
@@ -589,6 +598,12 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
         category: type,
         colors: [color],
         facts,
+        // equipment a lift lacks unless mapped: only when present
+        ...withTags(
+            yesNoTag('heating', lift.heating, 'Heated seats'),
+            yesNoTag('hood', lift.bubble, 'Weather hood'),
+            yesNoTag('detachable', lift.detachable, 'Detachable')
+        ),
     };
 }
 
@@ -651,7 +666,6 @@ function runInfo(
         name ?? (ref !== undefined ? `${use} ${ref}` : plainDifficulty !== undefined ? `${plainDifficulty} ${use.toLowerCase()}` : use);
     const profile = measureProfiles(profiles, exaggeration, offset + HIGHLIGHT_LIFT_M);
     const grooming = runs.map((run) => run.grooming).find((g) => g !== undefined);
-    const lit = runs.some((run) => run.lit === true) ? true : runs.some((run) => run.lit === false) ? false : undefined;
 
     const facts: FeatureFact[] = [];
     const add = (icon: FactIcon, label: string, value: string | undefined): void => {
@@ -659,14 +673,11 @@ function runInfo(
     };
     add('number', 'Number', ref !== undefined && name !== undefined ? ref : undefined);
     if (profile) {
-        // how long and how steep first, then where
         add('length', 'Length', formatLength(profile.lengthM, units));
+        // the heights themselves are in the elevation profile (FR-FEAT-021)
+        add('vertical', 'Vertical drop', formatElevation(profile.dropM, units));
         add('gradient', 'Gradient', `Ø ${Math.round(profile.meanGradient * 100)} % · max ${Math.round(profile.maxGradient * 100)} %`);
-        add('vertical', 'Vertical drop', formatElevation(profile.topM - profile.bottomM, units));
-        add('elevation', 'Elevation', `${formatElevation(profile.topM, units)} → ${formatElevation(profile.bottomM, units)}`);
     }
-    add('grooming', 'Grooming', grooming !== undefined ? (GROOMING_NAMES[grooming] ?? capitalise(grooming)) : undefined);
-    add('floodlit', 'Floodlit', onlyYes(lit));
     add(
         'estimate',
         'Difficulty',
@@ -674,6 +685,7 @@ function runInfo(
     );
 
     const lengthText = profile ? formatLength(profile.lengthM, units) : undefined;
+    const heights = profile && elevationProfile(profile.path, units);
     return {
         kind: 'run',
         icon: 'run',
@@ -682,18 +694,30 @@ function runInfo(
         category: difficulty !== undefined ? `${use} · ${difficulty}` : use,
         colors,
         facts,
+        ...withTags(
+            grooming !== undefined ? { icon: 'grooming', label: GROOMING_NAMES[grooming] ?? capitalise(grooming) } : undefined,
+            // only when present, like the equipment of a lift
+            yesNoTag(
+                'floodlit',
+                runs.some((run) => run.lit === true),
+                'Floodlit'
+            )
+        ),
+        ...(heights && { elevationProfile: heights }),
     };
 }
 
 interface Profile {
     /** Of the longest descent (`longestDescent`), along the slope. */
     lengthM: number;
-    topM: number;
-    bottomM: number;
     /** Mean gradient (rise over run) along the longest descent. */
     meanGradient: number;
     /** Steepest part of any piece. */
     maxGradient: number;
+    /** Between the highest and the lowest point of the longest descent. */
+    dropM: number;
+    /** The longest descent from top to bottom. */
+    path: ProfilePoint[];
 }
 
 /** Length, elevations and gradients of draped lines (scene heights, exaggerated and raised by `offset`). */
@@ -717,7 +741,7 @@ function measureProfiles(lines: readonly Vec3[][], exaggeration: number, offset:
             maxGradient = Math.max(maxGradient, Math.abs(piece[j]!.h - piece[i]!.h) / run);
         }
     }
-    return { lengthM: descent.slopeLengthM, topM: descent.topM, bottomM: descent.bottomM, meanGradient, maxGradient };
+    return { lengthM: descent.slopeLengthM, meanGradient, maxGradient, dropM: descent.topM - descent.bottomM, path: descent.path };
 }
 
 // --- formatting ----------------------------------------------------------------------------------------------------
@@ -745,8 +769,5 @@ export function formatDuration(seconds: number): string {
 }
 
 const formatNumber = (value: number): string => Math.round(value).toLocaleString('en-GB');
-
-/** Equipment that a lift or run lacks unless mapped (heating, hood, detachable grip, lights): shown only when present. */
-const onlyYes = (value: boolean | undefined): string | undefined => (value === true ? 'Yes' : undefined);
 
 const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

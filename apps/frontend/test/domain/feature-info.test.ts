@@ -114,28 +114,20 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
         expect(buildRunTargets(pieces, model, runStyle)[0]!.info.colors).toHaveLength(3);
     });
 
-    it('lists the facts by priority and equipment only when present', () => {
+    it('lists the facts by priority, grooming and lights as tags, the lights only when present', () => {
         const pieces = [
             run({ ref: '4', name: 'Kälberloch', difficulty: 'easy', grooming: 'classic', lit: false, lines: [north] }),
             run({ ref: '4', difficulty: 'easy', lit: true, lines: [middle] }),
         ];
 
-        const { facts } = buildRunTargets(pieces, model, runStyle)[0]!.info;
+        const { facts, tags } = buildRunTargets(pieces, model, runStyle)[0]!.info;
 
-        expect(facts.map((fact) => fact.label)).toEqual([
-            'Number',
-            'Length',
-            'Gradient',
-            'Vertical drop',
-            'Elevation',
-            'Grooming',
-            'Floodlit',
+        expect(facts.map((fact) => fact.label)).toEqual(['Number', 'Length', 'Vertical drop', 'Gradient']);
+        expect(tags).toEqual([
+            { icon: 'grooming', label: 'Groomed' },
+            { icon: 'floodlit', label: 'Floodlit' },
         ]);
-        expect(facts.find((fact) => fact.label === 'Floodlit')!.value).toBe('Yes');
-        expect(facts.find((fact) => fact.label === 'Grooming')!.value).toBe('Groomed');
-        expect(buildRunTargets([run({ lit: false, lines: [north] })], model, runStyle)[0]!.info.facts.map((f) => f.label)).not.toContain(
-            'Floodlit'
-        );
+        expect(buildRunTargets([run({ lit: false, lines: [north] })], model, runStyle)[0]!.info.tags).toBeUndefined();
     });
 
     it('marks a difficulty that no piece has from OSM as estimated (Q11)', () => {
@@ -164,6 +156,15 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
         const length = target!.info.facts.find((fact) => fact.label === 'Length')!.value;
 
         expect(length).toBe(formatLength(Math.hypot(1500, ground[1]! - ground[0]!)));
+    });
+
+    it('carries the elevation profile of the longest descent, as long as the length (FR-FEAT-021)', () => {
+        const { info } = buildRunTargets([run({ lines: [middle] })], model, runStyle, 'imperial')[0]!;
+        const { points, units } = info.elevationProfile!;
+
+        expect(units).toBe('imperial');
+        expect(formatLength(points.at(-1)!.distanceM, units)).toBe(info.facts.find((fact) => fact.label === 'Length')!.value);
+        expect(points[0]!.elevationM).toBeGreaterThan(points.at(-1)!.elevationM);
     });
 
     it('leaves out areas and tunnels', () => {
@@ -247,16 +248,8 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
 
         expect(info.title).toBe('Uga');
         expect(info.subtitle).toBe('Chair lift · 6 seats · 4:30 min');
-        expect(info.facts.map((fact) => fact.label)).toEqual([
-            'Number',
-            'Ride time',
-            'Length',
-            'Stations',
-            'Capacity',
-            'Seats',
-            'Speed',
-            'Detachable',
-        ]);
+        expect(info.facts.map((fact) => fact.label)).toEqual(['Number', 'Ride time', 'Length', 'Stations', 'Capacity', 'Seats', 'Speed']);
+        expect(info.tags).toEqual([{ icon: 'detachable', label: 'Detachable' }]);
         expect(info.facts.find((fact) => fact.label === 'Capacity')!.value).toBe('2,400 persons/h');
     });
 });

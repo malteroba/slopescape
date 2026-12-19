@@ -73,6 +73,11 @@
     background: var(--grabber);
 }
 
+/* more room between the grabber and the title of the details; the ski area's header stays low */
+#sheet:has(#feature-details:not([hidden])) .sheet-grabber {
+    height: 1.625rem;
+}
+
 /* with the ski area shown, the grabber belongs to its coloured header */
 #sheet:has(#feature-details[hidden]) .sheet-grabber {
     position: relative;
@@ -88,8 +93,26 @@
 
 /* the sheet's card has no padding at its top */
 #sheet #ski-area-info header {
+    row-gap: 0.5rem;
     margin-top: 0;
-    padding-top: 0.5rem;
+    padding-top: 0.125rem;
+    padding-bottom: 0.75rem;
+}
+
+/* the header is all that shows in the peek, so it stays low: each key figure in one line with its label */
+#sheet .key-figures {
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+}
+
+#sheet .key-figures li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+}
+
+#sheet .key-figure-value {
+    font-size: 1rem;
 }
 
 /* room between the last facts and the screen's edge */
@@ -122,6 +145,11 @@
 
 #sheet #feature-details header {
     padding-top: 0.25rem;
+}
+
+/* one card at a time, so no other table to line up with: the labels take the room they need */
+#sheet .card dl {
+    --label-column: fit-content(60%);
 }
 
 /* the ski-area card stays in the sheet; it shrinks to its peek instead of closing */

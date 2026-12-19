@@ -36,9 +36,12 @@ describe('buildLayerGeometry', () => {
         ];
 
         for (const build of builds) {
-            const values = buildLayerGeometry(build, model).targets.flatMap(({ info }) => info.facts.map((fact) => fact.value));
-            expect(values.some((value) => value.includes(' ft'))).toBe(true);
+            const { targets } = buildLayerGeometry(build, model);
+            const values = targets.flatMap(({ info }) => info.facts.map((fact) => fact.value));
+            expect(values.some((value) => / (ft|mi)\b/.test(value))).toBe(true);
             expect(values.filter((value) => / (m|km|m\/s)\b/.test(value))).toEqual([]);
+            // the heights of a run are only in its elevation profile
+            if (build.kind === 'runs') expect(targets[0]!.info.elevationProfile!.units).toBe(units);
         }
         const places = [{ id: 'node/4', name: 'Damüls', kind: 'village' as const, position: line[0]! }];
         const { labels } = buildLayerGeometry({ kind: 'labels', landmarks: { peaks: [], places, attribution: '' }, units, style }, model);

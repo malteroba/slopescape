@@ -231,6 +231,7 @@ maintainer.
     freeride (difficulty `freeride`/`extreme`) as its own category, off by default.
   - Done (2026-12-19): objects (FR-FEAT-006) as switches under "Objects", kept in `?objects=`: forests, buildings, water,
     roads, rocks, avalanche barriers (all on by default). Check by the maintainer open.
+  - Done (2026-12-19): elevation profile of a run in the details panel (FR-FEAT-021).
 - Done (2026-12-16), estimated difficulty for downhill runs without one (Q11, ADR-0032): from areas and centre lines,
   the run's other pieces, adjoining runs, else the gradient; coloured as usual, marked "(estimated)" in the details panel,
   counted on the ski-area card.

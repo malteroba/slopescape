@@ -33,6 +33,30 @@
     height: 0.8rem;
 }
 
+/* properties without a value, e.g. a run's grooming and lights */
+.feature-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8rem;
+}
+
+.feature-tags li {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.7rem 0.2rem 0.5rem;
+    border-radius: 1rem;
+    background: var(--hover);
+}
+
+.feature-tags .icon {
+    color: var(--text-secondary);
+}
+
 /* a bus line (FR-FEAT-020): its directions */
 .line-directions {
     display: flex;

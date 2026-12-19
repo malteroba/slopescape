@@ -165,7 +165,10 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   `FeatureInfo` (title, flag subtitle, panel category, colours, `facts` with a `FactIcon`, the icon's meaning, mapped to a Font Awesome icon in the DOM adapter). `buildLiftTargets`: one
   per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
 - `run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins
-  up to 150 m, edges directed downhill, longest path in one pass from the highest node).
+  up to 150 m, edges directed downhill, longest path in one pass from the highest node), with its measures and its `path`.
+- `feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties).
+- `elevation-profile.ts`: `elevationProfile` – heights over the distance along that path, thinned out to 100 points;
+  `elevationAt`, `gradientAt` – height and gradient at a distance (FR-FEAT-021).
 - `feature-picking.ts`: `pickTarget` – the target under the pointer in screen space.
 - `building-blocks.ts`: `buildLiftStationOutlines` – roof ring and corner edges of the station blocks;
   `buildBuildingOutlines` – the same for any building, with id, roof height and corners.

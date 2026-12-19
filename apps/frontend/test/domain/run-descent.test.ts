@@ -52,6 +52,13 @@ describe('longestDescent (FR-FEAT-008)', () => {
         expect(descent.horizontalLengthM).toBeCloseTo(100);
     });
 
+    it('gives the way from top to bottom across joins, whatever way the pieces were mapped', () => {
+        const upper = [p(0, 500, 100), p(0, 0, 200)];
+        const lower = [p(0, 560, 90), p(0, 1000, 0)];
+
+        expect(longestDescent([upper, lower], 150)!.path).toEqual([p(0, 0, 200), p(0, 500, 100), p(0, 560, 90), p(0, 1000, 0)]);
+    });
+
     it('has no descent without a piece of two points', () => {
         expect(longestDescent([], 150)).toBeUndefined();
         expect(longestDescent([[p(0, 0, 0)]], 150)).toBeUndefined();

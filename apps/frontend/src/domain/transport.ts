@@ -2,6 +2,7 @@ import type { Building, BuildingCategory } from './building';
 import type { BusRoute } from './bus-route';
 import type { BusLineDirection, BusLineInfo, FactIcon, FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
 import { clipToBounds, densify, project, sampleSpacing } from './feature-layers';
+import { wheelchairTag, withTags, yesNoTag } from './feature-tags';
 import type { GeoPoint, Vec3 } from './geo';
 import type { PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
@@ -475,7 +476,6 @@ const DEPARTURE_BOARDS: Readonly<Record<NonNullable<Poi['departuresBoard']>, str
     timetable: 'Timetable',
     none: 'None',
 };
-const WHEELCHAIR: Readonly<Record<NonNullable<Poi['wheelchair']>, string>> = { yes: 'Yes', limited: 'Limited', no: 'No' };
 
 function transportInfo(
     poi: Poi,
@@ -497,10 +497,8 @@ function transportInfo(
     const add = (icon: FactIcon, label: string, value: string | undefined): void => {
         if (value !== undefined) facts.push({ icon, label, value });
     };
-    const yesNo = (value: boolean | undefined): string | undefined => (value === undefined ? undefined : value ? 'Yes' : 'No');
     add('spaces', 'Spaces', poi.capacity !== undefined ? String(poi.capacity) : undefined);
     add('wheelchair', 'Disabled spaces', poi.disabledSpaces !== undefined ? String(poi.disabledSpaces) : undefined);
-    add('fee', 'Fee', yesNo(poi.fee));
     add(
         'fee',
         'Price',
@@ -510,7 +508,6 @@ function transportInfo(
             .join(', ')
     );
     add('time', 'Opening hours', poi.openingHours);
-    add('park-ride', 'Park & Ride', poi.parkRide ? 'Yes' : undefined);
     for (const line of routeLines) {
         facts.push({
             icon: 'lines',
@@ -521,10 +518,6 @@ function transportInfo(
     }
     add('lines', routeLines.length > 0 ? 'Other lines' : 'Lines', otherRefs.length > 0 ? otherRefs.join(', ') : undefined);
     add('departures', 'Departures', poi.departuresBoard !== undefined ? DEPARTURE_BOARDS[poi.departuresBoard] : undefined);
-    add('shelter', 'Shelter', yesNo(poi.shelter));
-    add('bench', 'Bench', yesNo(poi.bench));
-    add('lit', 'Lit', yesNo(poi.lit));
-    add('wheelchair', 'Wheelchair', poi.wheelchair !== undefined ? WHEELCHAIR[poi.wheelchair] : undefined);
     add('operator', 'Operator', poi.operator);
     add('network', 'Network', network);
     add('elevation', 'Elevation', formatElevation(elevationM, units));
@@ -538,6 +531,14 @@ function transportInfo(
         category,
         colors: [color],
         facts,
+        ...withTags(
+            yesNoTag('fee', poi.fee, 'Fee', 'Free of charge'),
+            yesNoTag('park-ride', poi.parkRide, 'Park & Ride'),
+            yesNoTag('shelter', poi.shelter, 'Shelter', 'No shelter'),
+            yesNoTag('bench', poi.bench, 'Bench', 'No bench'),
+            yesNoTag('lit', poi.lit, 'Lit', 'Not lit'),
+            wheelchairTag(poi)
+        ),
     };
 }
 

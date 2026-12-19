@@ -99,8 +99,9 @@
 }
 
 .card dl {
-    /* one fixed label column in every panel, so the tables line up: the longest label ("Persons per cabin") with its
-       icon plus some room; longer labels and values end in an ellipsis (full text in their tooltip) */
+    /* one fixed label column, so the tables of both cards line up: the longest label ("Persons per cabin") with its icon
+       plus some room; longer labels and values end in an ellipsis (full text in their tooltip); the sheet, which shows
+       one card at a time, sets its own */
     --label-column: 10.5rem;
     display: grid;
     grid-template-columns: var(--label-column) minmax(0, 1fr);

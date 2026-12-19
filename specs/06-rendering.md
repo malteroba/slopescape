@@ -120,7 +120,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   runs, huts; Q10).
 - Phones (FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
-  card header (for the ski area with its key figures; the grabber has the header's colour); open: the whole
+  card header (for the ski area with its key figures, each in one line with its label to keep the peek low; the grabber has the header's colour); open: the whole
   card, at most 70 % of the screen, its body scrolling below the fixed header (`.card-body`). Grabber and header are
   the drag handles (`touch-action: none`, pointer capture): the sheet follows the finger without transition
   (`transform` only), resists pulling above open (×0.25), and on release snaps to the nearer state, or follows a
@@ -661,10 +661,14 @@ first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several over
 
 | Lift | Run |
 |------|-----|
-| Number (when there is also a name), Ride time, Length (along the slope), Stations (bottom → top), Capacity, Seats (per chair) / Persons per cabin, Speed (length / ride time), Heated seats, Weather hood, Detachable | Number (when there is also a name), Length, Gradient (Ø and max), Vertical drop, Elevation (top → bottom), Grooming, Floodlit |
+| Number (when there is also a name), Ride time, Length (along the slope), Stations (bottom → top), Capacity, Seats (per chair) / Persons per cabin, Speed (length / ride time); as tags: `Heated seats`, `Weather hood`, `Detachable` | Number (when there is also a name), Length, Vertical drop, Gradient (Ø and max); as tags: grooming (e.g. `Groomed`), `Floodlit`; the heights are in the elevation profile |
+
+Yes/no properties of every feature and a run's grooming are tags (`FeatureInfo.tags`, icon and text) in one line below the
+facts, wrapping where needed. What is mapped as missing says so (`No terrace`, `Free of charge`, `No wheelchair access`); steps in
+between too (`Limited wheelchair access`, `Some vegan dishes`).
 
 In this panel and in the ski area card, the labels (with their icons) sit in one fixed column, a little wider than the longest
-label, so the tables line up; a longer label or value ends in an ellipsis and shows its full text as a tooltip.
+label, so the tables line up (wide screens; in the sheet of phones, which shows one card at a time, as wide as needed); a longer label or value ends in an ellipsis and shows its full text as a tooltip.
 
 A restaurant's panel shows its category and the elevation of the terrain at its location (badge in the hut colour with its pin icon).
 A transport stop's panel likewise. A parking lot adds, where mapped: spaces, disabled spaces, fee (yes/no), price
@@ -691,10 +695,19 @@ the panel removes line and pins. Hovering a stop of the list shows its hover fla
 place, keeps the line and shows the line's panel at that stop in the same direction (`SelectBusStopUseCase` →
 `SceneRenderer.selectBusStop`, `FeatureDetailsView.showBusLine`).
 
-Yes/no facts whose default is no (heating, hood, detachable grip, lights) show only when yes. Run measures follow
+Yes/no properties whose default is no (heating, hood, detachable grip, lights of a run) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are
 bridged), with the length along the slope and the mean gradient on that way; the max gradient is the steepest
 30 m window of any piece.
+
+**Elevation profile** (FR-FEAT-021, `elevationProfileChart`): an area chart below the facts of a run, inline SVG without
+a chart library. It shows the heights along the longest descent, top on the left, over the distance along the slope, so
+it ends at the length in the facts (`FeatureInfo.elevationProfile`, at most 100 points). Heights are drawn twice
+as large as lengths, the same for every run, so steepness can be compared; the plot gets as high as that takes, at most
+10 rem (phones 12 rem): a steeper run is drawn narrower instead. An almost flat run gets room above it (the axis spans at
+least 10 % of the length). The place read (pointer, finger, arrow keys) is
+marked on the line, its height and gradient (mean over 30 m, ↘ down or ↗ up; the distance is on the axis) stand beside
+the title; on touch, up and down still scrolls the panel and the place stays marked after lifting the finger.
 
 ## Water
 
