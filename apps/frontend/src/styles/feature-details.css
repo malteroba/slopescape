@@ -33,6 +33,11 @@
     height: 0.8rem;
 }
 
+/* the number of a run or lift before its name */
+.feature-ref {
+    color: var(--text-secondary);
+}
+
 /* properties without a value, e.g. a run's grooming and lights */
 .feature-tags {
     display: flex;

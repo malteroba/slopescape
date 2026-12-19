@@ -120,9 +120,12 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
             run({ ref: '4', difficulty: 'easy', lit: true, lines: [middle] }),
         ];
 
-        const { facts, tags } = buildRunTargets(pieces, model, runStyle)[0]!.info;
+        const { facts, keyFigures, ref, tags } = buildRunTargets(pieces, model, runStyle)[0]!.info;
 
-        expect(facts.map((fact) => fact.label)).toEqual(['Number', 'Length', 'Vertical drop', 'Gradient']);
+        expect(facts.map((fact) => fact.label)).toEqual([]);
+        expect(ref).toBe('4');
+        expect(keyFigures!.map((figure) => figure.label)).toEqual(['Length', 'Vertical', 'Ø / max gradient']);
+        expect(keyFigures![2]!.value).toMatch(/^\d+ \/ \d+ %$/);
         expect(tags).toEqual([
             { icon: 'grooming', label: 'Groomed' },
             { icon: 'floodlit', label: 'Floodlit' },
@@ -153,7 +156,7 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
     it('measures the length along the slope', () => {
         const [target] = buildRunTargets([run({ difficulty: 'easy', lines: [middle] })], model, runStyle);
         const ground = middle.map((p) => terrainHeightAt(model, ...xz(p)));
-        const length = target!.info.facts.find((fact) => fact.label === 'Length')!.value;
+        const length = target!.info.keyFigures!.find((figure) => figure.label === 'Length')!.value;
 
         expect(length).toBe(formatLength(Math.hypot(1500, ground[1]! - ground[0]!)));
     });
@@ -163,7 +166,7 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
         const { points, units } = info.elevationProfile!;
 
         expect(units).toBe('imperial');
-        expect(formatLength(points.at(-1)!.distanceM, units)).toBe(info.facts.find((fact) => fact.label === 'Length')!.value);
+        expect(formatLength(points.at(-1)!.distanceM, units)).toBe(info.keyFigures!.find((figure) => figure.label === 'Length')!.value);
         expect(points[0]!.elevationM).toBeGreaterThan(points.at(-1)!.elevationM);
     });
 
@@ -248,9 +251,28 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
 
         expect(info.title).toBe('Uga');
         expect(info.subtitle).toBe('Chair lift · 6 seats · 4:30 min');
-        expect(info.facts.map((fact) => fact.label)).toEqual(['Number', 'Ride time', 'Length', 'Stations', 'Capacity', 'Seats', 'Speed']);
+        expect(info.facts.map((fact) => fact.label)).toEqual(['Length', 'Stations', 'Capacity', 'Speed']);
+        expect(info.ref).toBe(chair.ref);
         expect(info.tags).toEqual([{ icon: 'detachable', label: 'Detachable' }]);
+        expect(info.keyFigures!.map((figure) => figure.label)).toEqual(['Seats', 'Ride time', 'Vertical']);
+        expect(info.keyFigures!.slice(0, 2).map((figure) => figure.value)).toEqual(['6', '4:30 min']);
         expect(info.facts.find((fact) => fact.label === 'Capacity')!.value).toBe('2,400 persons/h');
+    });
+
+    it.each([
+        ['gondola', 'Persons per cabin'],
+        ['t-bar', 'Persons'],
+    ])('names the occupancy of a %s %s', (liftType, label) => {
+        expect(buildLiftTargets([{ ...chair, liftType }], model, liftStyle)[0]!.info.keyFigures![0]).toEqual({ label, value: '6' });
+    });
+
+    it('has the number of an unnamed lift only in its title', () => {
+        const unnamed = { ...chair };
+        delete unnamed.name;
+        const { info } = buildLiftTargets([unnamed], model, liftStyle)[0]!;
+
+        expect(info.title).toBe(`Chair lift ${chair.ref}`);
+        expect(info.ref).toBeUndefined();
     });
 });
 

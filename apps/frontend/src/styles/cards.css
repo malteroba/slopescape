@@ -22,6 +22,7 @@
 .card header {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: 0.75rem;
 }
@@ -98,6 +99,34 @@
     background: var(--hover);
 }
 
+/* the main figures side by side: of the ski area, a lift or a run, in the header below name and × */
+.key-figures {
+    display: flex;
+    flex: 1 0 100%;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.key-figure-value,
+.key-figure-label {
+    display: block;
+    white-space: nowrap;
+}
+
+.key-figure-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.key-figure-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
 .card dl {
     /* one fixed label column, so the tables of both cards line up: the longest label ("Persons per cabin") with its icon
        plus some room; longer labels and values end in an ellipsis (full text in their tooltip); the sheet, which shows
@@ -160,7 +189,8 @@
     text-underline-offset: 0.15em;
 }
 
-/* wide screens: the cards below the search field share the height of the window above the layers button; a card too long scrolls its body */
+/* wide screens: the cards below the search field share the height of the window above the layers button; a
+   card too long scrolls its body */
 #cards {
     display: flex;
     flex-direction: column;

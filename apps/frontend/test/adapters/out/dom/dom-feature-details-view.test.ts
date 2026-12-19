@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
+import { START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
 import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-view';
 import type { FeatureInfo } from '@/domain/feature-info';
 
@@ -11,7 +12,7 @@ const run: FeatureInfo = {
     category: 'Run · Easy / Intermediate',
     colors: [0xd22d2d, 0x2d6ed2],
     facts: [
-        { icon: 'number', label: 'Number', value: '10c' },
+        { icon: 'elevation', label: 'Number', value: '10c' },
         { icon: 'length', label: 'Length', value: '1.8 km' },
     ],
 };
@@ -49,7 +50,29 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
         expect([...element.querySelectorAll('dd')].map((value) => value.textContent)).toEqual(['10c', '1.8 km']);
     });
 
-    it('shows tags with icons in a line below the facts', () => {
+    it('shows the number before the title and the key figures in the header, so the peek of the sheet has them', () => {
+        const { element, view } = setup();
+
+        view.show({ ...run, ref: '10c', keyFigures: [{ label: 'Length', value: '1.8 km' }] });
+
+        expect([...element.querySelectorAll('header .key-figures li')].map((item) => item.textContent)).toEqual(['1.8 km Length']);
+        expect(element.querySelector('h2')!.textContent).toBe('10c Panorama');
+    });
+
+    it('lets the sheet of phones start in peek for a lift or run only', () => {
+        const { element, view } = setup();
+
+        view.show(run);
+        expect(element.hasAttribute(START_IN_PEEK)).toBe(true);
+
+        view.show({ ...run, kind: 'lift' });
+        expect(element.hasAttribute(START_IN_PEEK)).toBe(true);
+
+        view.show({ ...run, kind: 'restaurant' });
+        expect(element.hasAttribute(START_IN_PEEK)).toBe(false);
+    });
+
+    it('shows tags with icons in a line above the facts', () => {
         const { element, view } = setup();
 
         view.show({
@@ -60,7 +83,7 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
             ],
         });
 
-        expect([...element.querySelectorAll('dl + .feature-tags li')].map((tag) => tag.textContent)).toEqual(['Groomed', 'Floodlit']);
+        expect([...element.querySelectorAll('.feature-tags:has(+ dl) li')].map((tag) => tag.textContent)).toEqual(['Groomed', 'Floodlit']);
         expect(element.querySelectorAll('.feature-tags svg.icon')).toHaveLength(2);
     });
 

@@ -1,5 +1,6 @@
 import { faGlobe, faMountain, faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
+import type { KeyFigure } from '@/domain/feature-info';
 import type { RunColors } from '@/domain/rendering-style';
 import { websiteName } from '@/domain/restaurants';
 import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
@@ -13,6 +14,7 @@ import {
 import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength } from '@/domain/units';
 import { cardBody } from './card-body';
 import { createIcon } from './icons';
+import { keyFigureList } from './key-figures';
 
 export const EXCERPT_HINT = 'Large ski area – only an excerpt around the lifts is shown.';
 export const APP_TITLE = 'SlopeScape';
@@ -156,11 +158,6 @@ function externalLink(doc: Document, text: string, href: string): HTMLAnchorElem
 const groupedElevation = (metres: number, units: UnitSystem): string =>
     units === 'metric' ? `${Math.round(metres).toLocaleString('en-GB')} m` : formatElevation(metres, units);
 
-interface KeyFigure {
-    label: string;
-    value: string;
-}
-
 /** The length of all runs, the lifts and the vertical, as far as known. */
 function keyFiguresOf(area: SkiArea, figures: SkiAreaFigures, units: UnitSystem): KeyFigure[] {
     const { totalRunKm, minElevationM: min, maxElevationM: max } = figures;
@@ -169,17 +166,6 @@ function keyFiguresOf(area: SkiArea, figures: SkiAreaFigures, units: UnitSystem)
         ...(area.liftCount ? [{ label: 'Lifts', value: area.liftCount.toLocaleString('en-GB') }] : []),
         ...(min !== undefined && max !== undefined ? [{ label: 'Vertical', value: groupedElevation(max - min, units) }] : []),
     ];
-}
-
-function keyFigureList(doc: Document, figures: readonly KeyFigure[]): HTMLElement {
-    const list = doc.createElement('ul');
-    list.className = 'key-figures';
-    for (const { label, value } of figures) {
-        const item = doc.createElement('li');
-        item.append(textSpan(doc, 'key-figure-value', value), ' ', textSpan(doc, 'key-figure-label', label));
-        list.append(item);
-    }
-    return list;
 }
 
 /** The share of each difficulty as one bar; the list below has the same figures as text. */

@@ -15,18 +15,14 @@ import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength, formatSp
 
 /** Symbol of a fact in the details panel; the renderer of the panel draws it. */
 export type FactIcon =
-    | 'number'
     | 'length'
-    | 'vertical'
     | 'elevation'
     | 'time'
     | 'speed'
     | 'capacity'
-    | 'seats'
     | 'heating'
     | 'hood'
     | 'detachable'
-    | 'gradient'
     | 'grooming'
     | 'floodlit'
     | 'spaces'
@@ -64,6 +60,12 @@ export interface FeatureFact {
     busLineId?: string;
 }
 
+/** A main figure of a feature, shown large, e.g. `3.3 km` – `Length`. */
+export interface KeyFigure {
+    label: string;
+    value: string;
+}
+
 /** A property that needs no value, e.g. `Floodlit`; the panel shows all of them in one line. */
 export interface FeatureTag {
     icon: FactIcon;
@@ -80,12 +82,16 @@ export interface FeatureInfo {
     /** Symbol of the pin on its flag. */
     icon: PinIcon;
     title: string;
+    /** Number of a named lift or run, shown before its title in the panel (an unnamed one has it in the title). */
+    ref?: string;
     /** Short line for the flag, e.g. `Chair lift · 8 seats · 4:30 min`. */
     subtitle: string;
     /** Kind line of the panel, e.g. `Chair lift` or `Run · Easy / Intermediate`. */
     category: string;
     /** Colours of the feature, each once; for a run by height (the colour of its highest piece first). */
     colors: HexColor[];
+    /** The main figures of a lift or run, at most three, below the title. */
+    keyFigures?: KeyFigure[];
     facts: FeatureFact[];
     /** Shown below the facts: yes/no properties and a run's grooming. */
     tags?: FeatureTag[];
@@ -537,6 +543,13 @@ const LIFT_TYPE_NAMES: Readonly<Record<string, string>> = {
 
 /** Seats on chairs, places in cabins. */
 const CHAIR_TYPES = new Set(['chair_lift', 'mixed_lift']);
+const CABIN_TYPES = new Set(['cable_car', 'gondola', 'funicular', 'railway']);
+
+/** What the occupancy of a lift counts; a T-bar or platter lift has neither seats nor cabins. */
+function occupancyLabel(liftType = ''): string {
+    if (CHAIR_TYPES.has(liftType)) return 'Seats';
+    return CABIN_TYPES.has(liftType) ? 'Persons per cabin' : 'Persons';
+}
 
 /** Lift types with their own symbol; other lifts (cable cars, gondolas, ...) show a cable car. */
 const LIFT_ICONS: Readonly<Record<string, PinIcon>> = {
@@ -577,9 +590,12 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
     const add = (icon: FactIcon, label: string, value: string | undefined): void => {
         if (value !== undefined) facts.push({ icon, label, value });
     };
-    // most asked first: what it is (number), how long the ride takes and how far it goes, then the comfort
-    add('number', 'Number', lift.ref !== undefined && lift.name !== undefined ? lift.ref : undefined);
-    add('time', 'Ride time', duration);
+    // what a skier asks first: how many ride together, how long and how far up
+    const keyFigures: KeyFigure[] = [
+        ...(lift.occupancy !== undefined ? [{ label: occupancyLabel(lift.liftType), value: String(lift.occupancy) }] : []),
+        ...(duration !== undefined ? [{ label: 'Ride time', value: duration }] : []),
+        ...(topM !== undefined && bottomM !== undefined ? [{ label: 'Vertical', value: formatElevation(topM - bottomM, units) }] : []),
+    ];
     add('length', 'Length', lengthM > 0 ? formatLength(lengthM, units) : undefined);
     add(
         'elevation',
@@ -587,16 +603,17 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
         topM !== undefined && bottomM !== undefined ? `${formatElevation(bottomM, units)} → ${formatElevation(topM, units)}` : undefined
     );
     add('capacity', 'Capacity', lift.capacity !== undefined ? `${formatNumber(lift.capacity)} persons/h` : undefined);
-    add('seats', CHAIR_TYPES.has(lift.liftType ?? '') ? 'Seats' : 'Persons per cabin', seats);
     add('speed', 'Speed', lift.durationS && lengthM > 0 ? formatSpeed(lengthM / lift.durationS, units) : undefined);
 
     return {
         kind: 'lift',
         icon: LIFT_ICONS[lift.liftType ?? ''] ?? 'lift',
         title,
+        ...(lift.ref !== undefined && lift.name !== undefined && { ref: lift.ref }),
         subtitle: [type, seats, duration].filter((part) => part !== undefined).join(' · '),
         category: type,
         colors: [color],
+        ...(keyFigures.length > 0 && { keyFigures }),
         facts,
         // equipment a lift lacks unless mapped: only when present
         ...withTags(
@@ -671,13 +688,6 @@ function runInfo(
     const add = (icon: FactIcon, label: string, value: string | undefined): void => {
         if (value !== undefined) facts.push({ icon, label, value });
     };
-    add('number', 'Number', ref !== undefined && name !== undefined ? ref : undefined);
-    if (profile) {
-        add('length', 'Length', formatLength(profile.lengthM, units));
-        // the heights themselves are in the elevation profile (FR-FEAT-021)
-        add('vertical', 'Vertical drop', formatElevation(profile.dropM, units));
-        add('gradient', 'Gradient', `Ø ${Math.round(profile.meanGradient * 100)} % · max ${Math.round(profile.maxGradient * 100)} %`);
-    }
     add(
         'estimate',
         'Difficulty',
@@ -690,9 +700,17 @@ function runInfo(
         kind: 'run',
         icon: 'run',
         title,
+        ...(ref !== undefined && name !== undefined && { ref }),
         subtitle: [difficulty ?? (use !== 'Run' ? use : undefined), lengthText].filter((part) => part !== undefined).join(' · '),
         category: difficulty !== undefined ? `${use} · ${difficulty}` : use,
         colors,
+        ...(profile && {
+            keyFigures: [
+                { label: 'Length', value: formatLength(profile.lengthM, units) },
+                { label: 'Vertical', value: formatElevation(profile.dropM, units) },
+                { label: 'Ø / max gradient', value: `${percent(profile.meanGradient)} / ${percent(profile.maxGradient)} %` },
+            ],
+        }),
         facts,
         ...withTags(
             grooming !== undefined ? { icon: 'grooming', label: GROOMING_NAMES[grooming] ?? capitalise(grooming) } : undefined,
@@ -769,5 +787,7 @@ export function formatDuration(seconds: number): string {
 }
 
 const formatNumber = (value: number): string => Math.round(value).toLocaleString('en-GB');
+
+const percent = (share: number): number => Math.round(share * 100);
 
 const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

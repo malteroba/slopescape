@@ -23,7 +23,7 @@ plus CSS), without a library:
 - It does not render content: the existing cards (`#ski-area-info`, `#feature-details`) are moved into the sheet on
   phones and back below the search field on wide screens (same media query as the layout, switched live). The
   details card takes the sheet while shown. A `MutationObserver` on the cards' `hidden` attribute and children
-  drives the state (a new selection opens the sheet, closing it returns to the ski area in peek), so the views and
+  drives the state (a new selection opens the sheet, a lift or run shows in peek, closing it returns to the ski area in peek), so the views and
   use cases do not know about the sheet.
 - Gestures by pointer events with pointer capture on the grabber and card header (`touch-action: none`); the body
   scrolls natively. The sheet follows the finger via `transform` only (no layout, no transition while dragging),

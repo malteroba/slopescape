@@ -100,18 +100,18 @@
 }
 
 /* the header is all that shows in the peek, so it stays low: each key figure in one line with its label */
-#sheet .key-figures {
+#sheet #ski-area-info .key-figures {
     flex-wrap: wrap;
     gap: 0 0.5rem;
 }
 
-#sheet .key-figures li {
+#sheet #ski-area-info .key-figures li {
     display: flex;
     align-items: baseline;
     gap: 0.25rem;
 }
 
-#sheet .key-figure-value {
+#sheet #ski-area-info .key-figure-value {
     font-size: 1rem;
 }
 
@@ -141,6 +141,11 @@
    (over the grabber's empty bottom) and its header, a drag handle too, fills that room */
 #sheet #feature-details {
     margin-top: -0.25rem;
+}
+
+/* smaller figures, as they show in the peek too */
+#sheet #feature-details .key-figure-value {
+    font-size: 1.1rem;
 }
 
 #sheet #feature-details header {

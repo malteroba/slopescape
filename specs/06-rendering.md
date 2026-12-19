@@ -124,9 +124,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   card, at most 70 % of the screen, its body scrolling below the fixed header (`.card-body`). Grabber and header are
   the drag handles (`touch-action: none`, pointer capture): the sheet follows the finger without transition
   (`transform` only), resists pulling above open (×0.25), and on release snaps to the nearer state, or follows a
-  flick (> 0.4 px/ms) in its direction (0.32 s ease-out, shortened with reduced motion); a tap (< 6 px)
+  flick (> 0.4 px/ms) in its direction (0.32 s ease-out, shortened with reduced motion); when other contents change its height, the move starts at the top edge
+  as it was (`keepTopEdge`), so switching between features does not jump; a tap (< 6 px)
   toggles; a tap outside the sheet (not a drag of the map) folds the open ski-area card back to peek. A selected
-  lift or run opens the sheet; its ×, Escape, a flick down from peek or pulling it below the peek closes it and
+  feature opens the sheet, except a lift or run, which shows in peek first (the main figures are in the header); its ×, Escape, a flick down from peek or pulling it below the peek closes it and
   returns to the ski area in peek. The ski-area card has no × in the sheet. The sheet publishes its peek height as
   `--sheet-peek`; `#bottom` (layers, attribution) sits above it, so the attribution is only covered while the sheet
   is open. The attribution's background reaches down to the screen edge behind the sheet (`#attribution::after`),
@@ -655,15 +656,17 @@ for restaurants and fast food the first `cuisine` value with a name (e.g. `Itali
 `Regional cuisine`, `Burger restaurant`; unknown values are skipped), else the kind (`Restaurant`, `Fast food`,
 `Café`, `Bar`, `Pub`, `Beer garden`). Names such as "…alm" or "…hütte" are not interpreted.
 
-**Details panel** (`DomFeatureDetailsView`): title, kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
+**Details panel** (`DomFeatureDetailsView`): title (a named lift or run after its number, `FeatureInfo.ref`), kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
 round colour badges like the map's pins – one per colour, at most 3, ordered by height (the colour of the highest piece
-first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several overlapping diagonally – then the facts, each with an icon (`fact-icons.ts`) and label:
+first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several overlapping diagonally – then the key figures of a lift or run (`FeatureInfo.keyFigures`, large, side by side as
+in the ski-area card, in the header, so the peek of the sheet shows them too: seats, persons per cabin or persons
+(drag lifts), ride time, vertical; for a run length, vertical, mean and max gradient), the tags and the facts, each with an icon (`fact-icons.ts`) and label:
 
 | Lift | Run |
 |------|-----|
-| Number (when there is also a name), Ride time, Length (along the slope), Stations (bottom → top), Capacity, Seats (per chair) / Persons per cabin, Speed (length / ride time); as tags: `Heated seats`, `Weather hood`, `Detachable` | Number (when there is also a name), Length, Vertical drop, Gradient (Ø and max); as tags: grooming (e.g. `Groomed`), `Floodlit`; the heights are in the elevation profile |
+| Length (along the slope), Stations (bottom → top), Capacity, Speed (length / ride time); as tags: `Heated seats`, `Weather hood`, `Detachable` | What an estimated difficulty comes from; as tags: grooming (e.g. `Groomed`), `Floodlit`; the heights are in the elevation profile |
 
-Yes/no properties of every feature and a run's grooming are tags (`FeatureInfo.tags`, icon and text) in one line below the
+Yes/no properties of every feature and a run's grooming are tags (`FeatureInfo.tags`, icon and text) in one line above the
 facts, wrapping where needed. What is mapped as missing says so (`No terrace`, `Free of charge`, `No wheelchair access`); steps in
 between too (`Limited wheelchair access`, `Some vegan dishes`).
 

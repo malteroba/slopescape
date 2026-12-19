@@ -3,9 +3,11 @@ import type { FeatureDetailsView } from '@/application/ports/feature-details-vie
 import type { BusLineInfo, FeatureInfo, FeatureTag } from '@/domain/feature-info';
 import { sameStopName } from '@/domain/transport';
 import { cardBody } from './card-body';
+import { START_IN_PEEK } from './dom-bottom-sheet';
 import { elevationProfileChart } from './elevation-profile-chart';
 import { FACT_ICONS } from './fact-icons';
 import { createIcon } from './icons';
+import { keyFigureList } from './key-figures';
 import { PIN_ICONS } from './pin-icons';
 
 /** What the panel of a bus line asks for (FR-FEAT-020). */
@@ -45,7 +47,8 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
     show(info: FeatureInfo): void {
         this.shownLine = undefined;
         const doc = this.element.ownerDocument;
-        const header = this.header(info, info.title, info.category);
+        const header = this.header(info, info.title, info.category, info.ref);
+        if (info.keyFigures) header.append(keyFigureList(doc, info.keyFigures));
         const facts = doc.createElement('dl');
         for (const fact of info.facts) {
             // icon in front of the label
@@ -87,9 +90,12 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             value.title = fact.value;
             facts.append(term, value);
         }
-        const content: HTMLElement[] = info.facts.length > 0 ? [facts] : [];
+        const content: HTMLElement[] = [];
         if (info.tags) content.push(this.tagList(info.tags));
+        if (info.facts.length > 0) content.push(facts);
         if (info.elevationProfile) content.push(elevationProfileChart(doc, info.elevationProfile));
+        // what matters most about a lift or run is in its header, so the sheet of phones need not cover the map
+        this.element.toggleAttribute(START_IN_PEEK, info.kind === 'run' || info.kind === 'lift');
         this.element.replaceChildren(header, cardBody(doc, ...content));
         this.element.hidden = false;
     }
@@ -189,8 +195,8 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         return item;
     }
 
-    /** Badges, title, subtitle and the close button. */
-    private header(info: FeatureInfo, titleText: string, subtitle: string): HTMLElement {
+    /** Badges, title (after its number, if given), subtitle and the close button. */
+    private header(info: FeatureInfo, titleText: string, subtitle: string, ref?: string): HTMLElement {
         const doc = this.element.ownerDocument;
         const header = doc.createElement('header');
         // one round badge per colour, e.g. a run that turns from blue to red; the first (on top) carries the feature's pin icon
@@ -208,7 +214,13 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         const heading = doc.createElement('div');
         heading.className = 'card-heading';
         const title = doc.createElement('h2');
-        title.textContent = titleText;
+        if (ref !== undefined) {
+            const number = doc.createElement('span');
+            number.className = 'feature-ref';
+            number.textContent = ref;
+            title.append(number, ' ');
+        }
+        title.append(titleText);
         const category = doc.createElement('div');
         category.className = 'card-subtitle';
         category.textContent = subtitle;

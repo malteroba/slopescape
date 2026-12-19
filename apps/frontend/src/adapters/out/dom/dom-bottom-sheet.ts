@@ -9,6 +9,9 @@ const OVERPULL = 0.25;
 
 type SheetState = 'peek' | 'open';
 
+/** Attribute of a details card that is first shown in the peek state instead of open. */
+export const START_IN_PEEK = 'data-start-in-peek';
+
 export interface DomBottomSheetElements {
     /** The sheet: a grabber (`.sheet-grabber`) and a body (`.sheet-body`) taking the cards. */
     sheet: HTMLElement;
@@ -28,7 +31,8 @@ export interface DomBottomSheetElements {
  * below the header).
  * The grabber and the card header follow the finger; releasing snaps to the nearer state or, when flicked, in the
  * flick's direction. A tap on them toggles the state; a tap outside folds the open ski-area card back to peek. Pulling the details down below the peek state closes them
- * (`onDismiss`), as does their ×. Selecting a lift, run or restaurant opens the sheet, closing it returns to the ski area in peek.
+ * (`onDismiss`), as does their ×. Selecting a restaurant, stop, … opens the sheet, a lift or run shows in peek (`START_IN_PEEK`); closing it
+ * returns to the ski area in peek.
  * The cards are moved into the sheet while it is active and back `home` otherwise.
  */
 export class DomBottomSheet {
@@ -36,6 +40,8 @@ export class DomBottomSheet {
     private state: SheetState = 'peek';
     private active = false;
     private shown: HTMLElement | undefined;
+    /** Height of the sheet at the last layout, 0 while hidden. */
+    private height = 0;
     private drag:
         | {
               id: number;
@@ -97,10 +103,11 @@ export class DomBottomSheet {
         this.active = active;
         const { sheet, home, skiAreaCard, detailsCard } = this.elements;
         (active ? this.body : home).append(skiAreaCard, detailsCard);
-        this.state = detailsCard.hidden ? 'peek' : 'open';
+        this.state = this.initialState();
         this.shown = undefined;
         if (!active) {
             sheet.hidden = true;
+            this.height = 0;
             this.elements.root.style.removeProperty('--sheet-peek');
         }
         this.update(false);
@@ -110,9 +117,15 @@ export class DomBottomSheet {
         if (!this.active) return;
         const { detailsCard } = this.elements;
         const detailsChanged = records.some((record) => record.target === detailsCard);
-        // a newly selected lift, run or restaurant opens the sheet; closing it returns to the ski area in peek
-        if (detailsChanged) this.state = detailsCard.hidden ? 'peek' : 'open';
+        // a newly selected restaurant, stop, … opens the sheet, a lift or run shows in peek; closing it returns to the ski area in peek
+        if (detailsChanged) this.state = this.initialState();
         this.update(true);
+    }
+
+    /** The state after the cards changed: new details open, unless they ask for the peek; the ski area starts in peek. */
+    private initialState(): SheetState {
+        const { detailsCard } = this.elements;
+        return detailsCard.hidden || detailsCard.hasAttribute(START_IN_PEEK) ? 'peek' : 'open';
     }
 
     /** Shows the card to show, or hides the sheet without one. */
@@ -129,6 +142,7 @@ export class DomBottomSheet {
         }
         sheet.hidden = card === undefined;
         if (!card) {
+            this.height = 0;
             this.elements.root.style.setProperty('--sheet-peek', '0px');
             return;
         }
@@ -153,7 +167,26 @@ export class DomBottomSheet {
         if (!this.active || this.elements.sheet.hidden) return;
         this.elements.root.style.setProperty('--sheet-peek', `${Math.round(this.peekHeight())}px`);
         this.elements.sheet.setAttribute('data-state', this.state);
+        if (animate) this.keepTopEdge();
+        this.height = this.elements.sheet.offsetHeight;
         this.moveTo(this.state === 'open' ? 0 : this.peekOffset(), animate);
+    }
+
+    /**
+     * Other contents change the height of the sheet at once, which would make its top edge jump before it moves: puts the
+     * edge back to where it was (also in the middle of a move), so the animation starts there. A hidden sheet starts below
+     * the screen.
+     */
+    private keepTopEdge(): void {
+        const { sheet } = this.elements;
+        const offset = sheet.getBoundingClientRect().top - sheet.offsetTop;
+        const visible = Math.max(0, this.height - offset);
+        const start = sheet.offsetHeight - visible;
+        // below a pixel: rounding
+        if (Math.abs(start - offset) < 1) return;
+        this.moveTo(start, false);
+        // applies the style before the transition is switched on again
+        void sheet.offsetHeight;
     }
 
     private moveTo(offset: number, animate: boolean): void {

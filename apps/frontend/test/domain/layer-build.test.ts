@@ -37,7 +37,7 @@ describe('buildLayerGeometry', () => {
 
         for (const build of builds) {
             const { targets } = buildLayerGeometry(build, model);
-            const values = targets.flatMap(({ info }) => info.facts.map((fact) => fact.value));
+            const values = targets.flatMap(({ info }) => [...(info.keyFigures ?? []), ...info.facts].map((fact) => fact.value));
             expect(values.some((value) => / (ft|mi)\b/.test(value))).toBe(true);
             expect(values.filter((value) => / (m|km|m\/s)\b/.test(value))).toEqual([]);
             // the heights of a run are only in its elevation profile

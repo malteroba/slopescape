@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { DomBottomSheet } from '@/adapters/out/dom/dom-bottom-sheet';
+import { DomBottomSheet, START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
 
 interface Harness {
     sheet: HTMLElement;
@@ -78,7 +78,7 @@ describe('DomBottomSheet (FR-SEARCH-013, FR-FEAT-008)', () => {
         expect(document.documentElement.style.getPropertyValue('--sheet-peek')).toMatch(/px$/);
     });
 
-    it('opens for a selected lift or run and returns to the ski area in peek when it is closed', async () => {
+    it('opens for a selected feature and returns to the ski area in peek when it is closed', async () => {
         const { sheet, skiArea, details } = setup();
         show(skiArea, 'Obertauern');
         await settle();
@@ -90,6 +90,49 @@ describe('DomBottomSheet (FR-SEARCH-013, FR-FEAT-008)', () => {
         details.hidden = true;
         await settle();
         expect(sheet.dataset['state']).toBe('peek');
+    });
+
+    it('shows details that ask for it in peek first, also after others that were open', async () => {
+        const { sheet, details } = setup();
+        show(details, 'Uga');
+        await settle();
+        expect(sheet.dataset['state']).toBe('open');
+
+        details.toggleAttribute(START_IN_PEEK, true);
+        show(details, 'Run 10c');
+        await settle();
+        expect(sheet.dataset['state']).toBe('peek');
+    });
+
+    it('keeps its top edge in place when other contents change its height', async () => {
+        const { sheet, details } = setup();
+        const PEEK = 100;
+        let height = 400;
+        const offset = (): number => Number(/translateY\((-?[\d.]+)px\)/.exec(sheet.style.transform)?.[1] ?? 0);
+        Object.defineProperty(sheet, 'offsetHeight', { get: () => height });
+        sheet.getBoundingClientRect = () => new DOMRect(0, offset(), 300, height);
+        const show100 = (title: string): void => {
+            details.toggleAttribute(START_IN_PEEK, true);
+            show(details, title);
+            details.querySelector('header')!.getBoundingClientRect = () => new DOMRect(0, offset(), 300, PEEK - 12);
+        };
+        show100('Run 1');
+        await settle();
+        expect(offset()).toBe(300);
+
+        const visible: number[] = [];
+        const setTransform = new MutationObserver(() => undefined);
+        setTransform.observe(sheet, { attributes: true, attributeFilter: ['style'], attributeOldValue: true });
+        height = 250;
+        show100('Lift 2');
+        await settle();
+        visible.push(height - offset());
+        for (const record of setTransform.takeRecords()) {
+            const old = /translateY\((-?[\d.]+)px\)/.exec(record.oldValue ?? '')?.[1];
+            if (old !== undefined && Number(old) !== 300) visible.push(height - Number(old));
+        }
+
+        expect(new Set(visible)).toEqual(new Set([PEEK]));
     });
 
     it('toggles with a tap on the header, but not on its buttons', async () => {
