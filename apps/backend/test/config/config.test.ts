@@ -19,6 +19,22 @@ describe('loadConfig', () => {
     });
 });
 
+describe('legal pages (ADR-0034)', () => {
+    it('defaults to the files in .legal without URLs', () => {
+        const config = loadConfig({});
+        expect(config.LEGAL_DIR).toBe('.legal');
+        expect(config.LEGAL_NOTICE_URL).toBeUndefined();
+        expect(config.PRIVACY_URL).toBeUndefined();
+    });
+
+    it('accepts URLs of pages hosted elsewhere and rejects other values', () => {
+        const config = loadConfig({ LEGAL_NOTICE_URL: 'https://example.org/impressum', PRIVACY_URL: 'https://example.org/datenschutz' });
+        expect(config.LEGAL_NOTICE_URL).toBe('https://example.org/impressum');
+        expect(config.PRIVACY_URL).toBe('https://example.org/datenschutz');
+        expect(() => loadConfig({ PRIVACY_URL: 'datenschutz' })).toThrow();
+    });
+});
+
 describe('elevation sources (FR-TERRAIN-009)', () => {
     it('default to BEV first and GLO-30 as the fallback', () => {
         expect(loadConfig({})).toMatchObject({

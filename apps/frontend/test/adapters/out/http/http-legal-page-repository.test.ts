@@ -3,14 +3,25 @@ import { HttpLegalPageRepository } from '@/adapters/out/http/http-legal-page-rep
 import type { FetchFn } from '@/adapters/out/http/http-support';
 
 describe('HttpLegalPageRepository (ADR-0034)', () => {
-    it('lists the known pages from GET /api/v1/legal', async () => {
+    it('lists the known pages from GET /api/v1/legal, server links with the base URL', async () => {
         const urls: string[] = [];
         const fetchFn: FetchFn = (url) => {
             urls.push(url);
-            return Promise.resolve(Response.json({ pages: ['legal-notice', 'imprint-v2', 'privacy'] }));
+            return Promise.resolve(
+                Response.json({
+                    pages: [
+                        { id: 'legal-notice', url: 'https://example.org/impressum' },
+                        { id: 'imprint-v2', url: '/legal/imprint-v2' },
+                        { id: 'privacy', url: '/legal/privacy' },
+                    ],
+                })
+            );
         };
 
-        expect(await new HttpLegalPageRepository('http://api', fetchFn).list()).toEqual(['legal-notice', 'privacy']);
+        expect(await new HttpLegalPageRepository('http://api', fetchFn).list()).toEqual([
+            { id: 'legal-notice', url: 'https://example.org/impressum' },
+            { id: 'privacy', url: 'http://api/legal/privacy' },
+        ]);
         expect(urls).toEqual(['http://api/api/v1/legal']);
     });
 

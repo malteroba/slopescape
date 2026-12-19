@@ -13,5 +13,9 @@ apply without a restart.
 | `legal-notice.md` | `/legal/legal-notice` |
 | `privacy.md`      | `/legal/privacy`      |
 
+Pages hosted elsewhere (e.g. on your own website): set `LEGAL_NOTICE_URL` and/or
+`PRIVACY_URL`; the menu then links those URLs, `/legal/<id>` redirects there,
+and a file for the same page is ignored.
+
 The templates describe the app as it is (no cookies, no tracking, all data
 loaded through the own server) but are not legal advice.

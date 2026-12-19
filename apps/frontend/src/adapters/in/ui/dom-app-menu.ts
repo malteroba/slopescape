@@ -9,15 +9,13 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { LegalPagesView } from '@/application/ports/legal-pages-view';
-import type { LegalPageId } from '@/domain/legal-page';
+import type { LegalPageId, LegalPageLink } from '@/domain/legal-page';
 
 const LEGAL_PAGE_TITLES: Record<LegalPageId, string> = { 'legal-notice': 'Legal notice', 'privacy': 'Privacy' };
 
 export interface AppMenuOptions {
     /** URL of the logo shown in the menu's header. */
     logoUrl: string;
-    /** URL of a legal page, served by the backend from the operator's Markdown (ADR-0034). */
-    legalPageUrl: (id: LegalPageId) => string;
     /** URL of the source code. */
     sourceCodeUrl: string;
     /** The data sources to show in the About dialog; copied, so the start screen keeps its own. */
@@ -33,7 +31,7 @@ export interface AppMenuOptions {
  */
 export class DomAppMenu implements LegalPagesView {
     /** The links of each legal page, in the menu and in the About dialog. */
-    private readonly legalLinks = new Map<LegalPageId, HTMLElement[]>();
+    private readonly legalLinks = new Map<LegalPageId, HTMLAnchorElement[]>();
     private readonly doc: Document;
     readonly button: HTMLButtonElement;
     readonly menu: HTMLDialogElement;
@@ -120,20 +118,22 @@ export class DomAppMenu implements LegalPagesView {
         }
     }
 
-    showLegalPages(pages: readonly LegalPageId[]): void {
+    showLegalPages(pages: readonly LegalPageLink[]): void {
         for (const [id, links] of this.legalLinks) {
+            const url = pages.find((page) => page.id === id)?.url;
             for (const link of links) {
-                const hidden = !pages.includes(id);
+                const hidden = url === undefined;
                 link.hidden = hidden;
+                if (url !== undefined) link.href = url;
                 // in the menu the list item holds the entry
                 if (link.parentElement?.tagName === 'LI') link.parentElement.hidden = hidden;
             }
         }
     }
 
-    /** A link to a legal page, hidden until the page is known to exist. */
+    /** A link to a legal page, hidden until the operator's page and its URL are known. */
     private legalLink(id: LegalPageId, icon?: IconDefinition): HTMLAnchorElement {
-        const link = this.link(this.options.legalPageUrl(id), LEGAL_PAGE_TITLES[id], icon);
+        const link = this.link('', LEGAL_PAGE_TITLES[id], icon);
         link.hidden = true;
         this.legalLinks.set(id, [...(this.legalLinks.get(id) ?? []), link]);
         return link;

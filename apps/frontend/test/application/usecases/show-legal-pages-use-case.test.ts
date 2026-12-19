@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
-import type { LegalPageId } from '@/domain/legal-page';
+import type { LegalPageLink } from '@/domain/legal-page';
 
 describe('ShowLegalPagesUseCase (FR-MENU-002)', () => {
-    const view = (): { shown: (readonly LegalPageId[])[]; showLegalPages(pages: readonly LegalPageId[]): void } => ({
+    const view = (): { shown: (readonly LegalPageLink[])[]; showLegalPages(pages: readonly LegalPageLink[]): void } => ({
         shown: [],
         showLegalPages(pages) {
             this.shown.push(pages);
@@ -12,8 +12,8 @@ describe('ShowLegalPagesUseCase (FR-MENU-002)', () => {
 
     it('links the pages the operator has provided', async () => {
         const v = view();
-        await new ShowLegalPagesUseCase({ list: () => Promise.resolve(['privacy']) }, v).execute();
-        expect(v.shown).toEqual([['privacy']]);
+        await new ShowLegalPagesUseCase({ list: () => Promise.resolve([{ id: 'privacy', url: '/legal/privacy' }]) }, v).execute();
+        expect(v.shown).toEqual([[{ id: 'privacy', url: '/legal/privacy' }]]);
     });
 
     it('links none if the server cannot tell', async () => {

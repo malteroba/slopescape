@@ -328,7 +328,8 @@ A menu for everything around the map, starting with the pages a public instance 
 - About dialog: short introduction and the data sources of the start screen, with the same links.
 - Legal notice (Impressum, § 5 DDG) and privacy policy (DSGVO) from the operator's Markdown files in `LEGAL_DIR`
   (Docker: `/data/legal`), served by the backend at `/legal/<id>` and linked only if present
-  ([ADR-0034](adr/0034-operator-legal-pages.md)); German templates in `examples/legal/`.
+  ([ADR-0034](adr/0034-operator-legal-pages.md)), or pages hosted elsewhere (`LEGAL_NOTICE_URL`, `PRIVACY_URL`);
+  German templates in `examples/legal/`.
 
 **Acceptance criteria**
 1. Desktop and phone: the menu button sits in the search field, opens the menu and closes it with ×, Escape and a
