@@ -71,6 +71,7 @@ sets:
 | `HOST` | `0.0.0.0` |
 | `PORT` | `3000` |
 | `CACHE_DIR` | `/data` |
+| `LEGAL_DIR` | `/data/legal` |
 | `STATIC_DIR` | `/app/public` |
 
 ## HTTP Caching
@@ -82,6 +83,11 @@ sets:
 | API | per endpoint, see [04-api.md](04-api.md) |
 
 ## Before Going Public
+
+- **Legal notice and privacy policy:** copy the templates from [examples/legal/](../examples/legal/) to
+  `./data/legal/` (`legal-notice.md`, `privacy.md`), fill in the placeholders and adapt them; the menu links a page
+  only while its file exists ([ADR-0034](adr/0034-operator-legal-pages.md)). Pages already hosted elsewhere: set
+  `LEGAL_NOTICE_URL` / `PRIVACY_URL` instead.
 
 - **Licences:** serving the derived OpenSkiData catalog publicly (search API) is a distribution of
   a derived database under ODbL 1.0 → share-alike obligations (see [open-questions.md](open-questions.md) Q3).

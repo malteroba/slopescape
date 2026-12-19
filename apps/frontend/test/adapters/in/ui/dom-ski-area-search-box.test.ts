@@ -90,7 +90,7 @@ describe('DomSkiAreaSearchBox', () => {
         expect(input.getAttribute('aria-controls')).toBe(list.id);
         expect(list.getAttribute('role')).toBe('listbox');
         expect(list.hidden).toBe(true);
-        expect(input.previousElementSibling!.getAttribute('class')).toBe('icon search-icon');
+        expect(input.previousElementSibling).toBeNull();
     });
 
     it('debounces the input and shows the suggestions', async () => {

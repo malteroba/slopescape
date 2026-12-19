@@ -11,6 +11,7 @@ import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-c
 import type { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { registerAttributionsRoute } from './attributions-route';
+import { type LegalPages, registerLegalRoutes } from './legal-route';
 import { type MapLayers, registerMapLayersRoute } from './map-layers-route';
 import { toProblem } from './problem-mapper';
 import { registerRegionsRoute } from './regions-route';
@@ -36,6 +37,8 @@ export interface ServerDependencies {
     getSkiAreaFeatures: GetSkiAreaFeaturesUseCase;
     getMapLayer: GetMapLayerUseCase<MapLayers>;
     getStatus: GetStatusUseCase;
+    /** The operator's legal notice and privacy policy (ADR-0034); without them, no page is offered. */
+    legalPages?: LegalPages;
 }
 
 export interface ServerOptions {
@@ -64,6 +67,7 @@ export async function buildServer(deps: ServerDependencies, options: ServerOptio
     registerSkiAreasRoute(app, deps);
     registerMapLayersRoute(app, deps.getMapLayer);
     registerStatusRoute(app, deps.getStatus);
+    if (deps.legalPages) registerLegalRoutes(app, deps.legalPages);
     if (options.staticDir) await registerStaticFiles(app, options.staticDir);
 
     return app;

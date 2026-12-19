@@ -1,4 +1,4 @@
-import { faClockRotateLeft, faLocationDot, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+import { faClockRotateLeft, faLocationDot } from '@fortawesome/free-solid-svg-icons';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
@@ -64,8 +64,8 @@ export class DomSkiAreaSearchBox {
         this.message.className = 'search-message';
         this.message.setAttribute('role', 'status');
         this.message.hidden = true;
-        const doc = this.root.ownerDocument;
-        this.root.replaceChildren(createIcon(doc, faMagnifyingGlass, 'search-icon'), this.input, this.list, this.message);
+        // no magnifier: the menu button sits at the field's left end (FR-MENU-001)
+        this.root.replaceChildren(this.input, this.list, this.message);
 
         this.input.addEventListener('input', () => this.onInput());
         this.input.addEventListener('keydown', (event) => this.onKeyDown(event));
