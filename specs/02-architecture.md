@@ -115,7 +115,7 @@ slopescape/
 | `GetTextureUseCase` | M2: Pick a base source by coverage (fallback on missing imagery), stitch + reproject tiles, composite overlays, encode and cache the texture | HTTP route `GET /api/v1/texture` |
 | `GetSkiAreaFeaturesUseCase` | M4: Return the lifts and runs of a ski area from the import | HTTP route `GET /api/v1/ski-areas/{id}/features` |
 | `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox; one OSM query per layer and Web Mercator z12 tile, tile elements and region features cached; concurrent requests share one load ([ADR-0011](adr/0011-map-layers.md), [ADR-0016](adr/0016-one-overpass-query-per-layer.md), [ADR-0019](adr/0019-overpass-queries-on-a-tile-grid.md)) | HTTP route `GET /api/v1/layers/{layer}` |
-| `ListLegalPagesUseCase`, `GetLegalPageUseCase` | List the legal pages the operator has provided; get one as Markdown (FR-MENU-002/003, ADR-0034) | HTTP routes `GET /api/v1/legal`, `GET /legal/{id}` |
+| `ListLegalPagesUseCase`, `GetLegalPageUseCase` | List the legal pages the operator has provided; get one: its configured URL, else its Markdown (FR-MENU-002/003, ADR-0034) | HTTP routes `GET /api/v1/legal`, `GET /legal/{id}` |
 | `GetStatusUseCase` | State of background work for monitoring: queued/running OSM queries, paused Overpass endpoints, counts since start (via `OsmQueryMonitor`) | HTTP route `GET /api/v1/status` |
 | `ImportOsmExtractUseCase` | Fill the OSM tile cache from a regional extract: every z12 tile inside the extract boundary × every layer selector set, same keys as Overpass answers (via `OsmTileCache`, [ADR-0020](adr/0020-osm-tile-cache-from-extracts.md)) | CLI script `npm run import:osm` |
 
@@ -189,7 +189,7 @@ Shared services:
 | `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or a transparent image over facet colours, ADR-0024), report the resting camera view, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`) | `ThreeSceneRenderer` (flags via `HtmlLabelView`) |
 | `FeatureDetailsView` | Show or hide the details of the selected lift, run or restaurant (FR-FEAT-008) | `DomFeatureDetailsView` (`#feature-details`) |
 | `StatusView` | Show what is loading (ski area, terrain, texture, runs; several at once, each ended by `done`) or an error; hidden when nothing loads | `DomStatusView` |
-| `LegalPageRepository` | Which legal pages the operator has provided (ADR-0034) | `HttpLegalPageRepository` (`GET /api/v1/legal`) |
+| `LegalPageRepository` | Which legal pages the operator has provided, with their links (ADR-0034) | `HttpLegalPageRepository` (`GET /api/v1/legal`) |
 | `LegalPagesView` | Show the links of the provided legal pages | `DomAppMenu` (menu and About dialog) |
 | `AttributionView` | Display data attributions | `DomAttributionView` |
 | `ViewStore` | Keep the last camera view per bbox | `LocalStorageViewStore` (`localStorage` key `slopescape.view`, one entry) |

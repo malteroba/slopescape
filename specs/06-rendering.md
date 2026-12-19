@@ -151,8 +151,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
   `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the
   data sources of the start screen (copied from `.welcome-sources`) and the same links. The legal notice and the
-  privacy policy are linked only if the operator provides them (`GET /api/v1/legal`, ADR-0034); the backend serves
-  them at `/legal/<id>` (FR-MENU-003). They and GitHub open in a new tab.
+  privacy policy are linked only if the operator provides them (`GET /api/v1/legal`, ADR-0034): at the operator's URL
+  or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Bottom right: attribution (FR-ATTR-001); on phones (≤ 768 px or touch) along the whole bottom
   edge, with the layer button above it.
 - Top centre: status / error message (on phones below the search field, which spans the width):

@@ -3,15 +3,17 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { registerLegalRoutes, renderLegalPage } from '@/adapters/in/http/legal-route';
 import { GetLegalPageUseCase } from '@/application/usecases/get-legal-page-use-case';
 import { ListLegalPagesUseCase } from '@/application/usecases/list-legal-pages-use-case';
+import type { LegalPageUrls } from '@/domain/legal-page';
 import { FakeLegalPageStore } from '~/fakes/fake-legal-page-store';
 
 describe('legal routes (FR-MENU-002/003, ADR-0034)', () => {
     let app: FastifyInstance;
 
-    const setup = (): FakeLegalPageStore => {
+    const setup = (urls: LegalPageUrls = {}): FakeLegalPageStore => {
         const store = new FakeLegalPageStore();
+        const get = new GetLegalPageUseCase(store, urls);
         app = Fastify();
-        registerLegalRoutes(app, { list: new ListLegalPagesUseCase(store), get: new GetLegalPageUseCase(store) });
+        registerLegalRoutes(app, { list: new ListLegalPagesUseCase(get), get });
         return store;
     };
 
@@ -25,7 +27,23 @@ describe('legal routes (FR-MENU-002/003, ADR-0034)', () => {
 
         expect(response.statusCode).toBe(200);
         expect(response.headers['cache-control']).toBe('no-cache');
-        expect(response.json()).toEqual({ pages: ['privacy'] });
+        expect(response.json()).toEqual({ pages: [{ id: 'privacy', url: '/legal/privacy' }] });
+    });
+
+    it("links and redirects to the operator's URL, which takes precedence over the file", async () => {
+        const store = setup({ 'legal-notice': 'https://example.org/impressum' });
+        store.pages.set('legal-notice', '# Impressum');
+        store.pages.set('privacy', '# Datenschutzerklärung');
+
+        expect((await app.inject({ url: '/api/v1/legal' })).json()).toEqual({
+            pages: [
+                { id: 'legal-notice', url: 'https://example.org/impressum' },
+                { id: 'privacy', url: '/legal/privacy' },
+            ],
+        });
+        const response = await app.inject({ url: '/legal/legal-notice' });
+        expect(response.statusCode).toBe(302);
+        expect(response.headers.location).toBe('https://example.org/impressum');
     });
 
     it('serves a page as HTML, titled by its first heading', async () => {

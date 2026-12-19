@@ -68,7 +68,10 @@ const osm = new XyzMapTileSource(withTileLifetime(OSM_STANDARD), cache, tileOpti
 const skiData = createSkiData(config, cache, limits, log);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
-const legalPages = new FileSystemLegalPageStore(config.LEGAL_DIR);
+const getLegalPage = new GetLegalPageUseCase(new FileSystemLegalPageStore(config.LEGAL_DIR), {
+    ...(config.LEGAL_NOTICE_URL !== undefined && { 'legal-notice': config.LEGAL_NOTICE_URL }),
+    ...(config.PRIVACY_URL !== undefined && { privacy: config.PRIVACY_URL }),
+});
 const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits, { cache, cacheTtlMs: daysToMs(config.TERRAIN_CACHE_DAYS) }),
@@ -93,7 +96,7 @@ const app = await buildServer(
             featuresCacheTtlMs: daysToMs(config.MAP_LAYER_CACHE_DAYS),
         }),
         getStatus: new GetStatusUseCase(overpass),
-        legalPages: { list: new ListLegalPagesUseCase(legalPages), get: new GetLegalPageUseCase(legalPages) },
+        legalPages: { list: new ListLegalPagesUseCase(getLegalPage), get: getLegalPage },
     },
     { fastify: { loggerInstance: new FastifyLogger(log) }, staticDir: config.STATIC_DIR }
 );

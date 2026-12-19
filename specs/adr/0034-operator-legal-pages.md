@@ -11,15 +11,24 @@ frontend's `public/`) would carry one operator's name and address into every bui
 pages at all.
 
 ## Decision
-- The operator puts `legal-notice.md` and `privacy.md` into the directory `LEGAL_DIR` (default `.legal`; in the Docker
+- An operator who already hosts the pages elsewhere sets `LEGAL_NOTICE_URL` / `PRIVACY_URL` (like Nextcloud's
+  `imprintUrl` / `privacyUrl`); a URL takes precedence over a file, and `/legal/{id}` redirects to it (302).
+- Otherwise the operator puts `legal-notice.md` and `privacy.md` into the directory `LEGAL_DIR` (default `.legal`; in the Docker
   image `/data/legal`, inside the data volume). Missing or empty files are no page.
 - The backend (`FileSystemLegalPageStore` behind the port `LegalPageStore`) reads them on every request, so edits
-  apply without a restart. `GET /api/v1/legal` lists the provided pages; `GET /legal/{id}` renders one with `marked` as
+  apply without a restart. `GET /api/v1/legal` lists the provided pages with their links (the URL, else `/legal/{id}`); `GET /legal/{id}` renders one with `marked` as
   a plain HTML page without the app's scripts (FR-MENU-003). The Markdown is trusted like the configuration (HTML in
   it is passed through).
-- The frontend asks `GET /api/v1/legal` at start and shows the links of the provided pages only (`ShowLegalPagesUseCase`,
+- The frontend asks `GET /api/v1/legal` at start and shows the links of the provided pages only, with the URLs from
+  the response (`ShowLegalPagesUseCase`,
   `LegalPagesView`); if the request fails, none.
 - German templates live in `examples/legal/`.
+
+## Alternatives
+Other self-hosted projects use URLs only (Nextcloud theming, Element's `config.json`), texts edited in an admin UI
+and stored in the database (Mastodon), or template overrides in a custom directory (Keycloak themes, Gitea's
+`extra_links_footer.tmpl`). SlopeScape has no admin UI or database, and template overrides would expose the page
+markup; Markdown files plus optional URLs cover both cases with little to learn.
 
 ## Consequences
 - No operator data in the repository or the image; each instance shows its own pages, a private one none.

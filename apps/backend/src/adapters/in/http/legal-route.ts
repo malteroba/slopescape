@@ -57,20 +57,26 @@ ${body}
 `;
 }
 
-/** `GET /api/v1/legal` lists the provided pages, `GET /legal/<id>` serves one as HTML (ADR-0034). */
+/**
+ * `GET /api/v1/legal` lists the provided pages with their links, `GET /legal/<id>` serves one as HTML or redirects to
+ * the operator's URL (ADR-0034).
+ */
 export function registerLegalRoutes(app: FastifyInstance, pages: LegalPages): void {
     app.get('/api/v1/legal', async (_request, reply): Promise<LegalPagesDto> => {
         // the operator may add or remove a page at any time
         void reply.header('Cache-Control', 'no-cache');
-        return { pages: await pages.list.execute() };
+        const list = await pages.list.execute();
+        return { pages: list.map((page) => ({ id: page.id, url: 'externalUrl' in page ? page.externalUrl : `/legal/${page.id}` })) };
     });
 
     app.get<{ Params: { id: string } }>('/legal/:id', async (request, reply) => {
         const { id } = request.params;
-        const markdown = isLegalPageId(id) ? await pages.get.execute(id) : undefined;
-        if (!isLegalPageId(id) || markdown === undefined) {
+        const page = isLegalPageId(id) ? await pages.get.execute(id) : undefined;
+        if (page === undefined) {
             return reply.code(404).type('text/plain; charset=utf-8').send('Not found');
         }
-        return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(renderLegalPage(id, markdown));
+        // a page hosted elsewhere: old links and bookmarks still lead there
+        if ('externalUrl' in page) return reply.redirect(page.externalUrl, 302);
+        return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(renderLegalPage(page.id, page.markdown));
     });
 }

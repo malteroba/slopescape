@@ -2,6 +2,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
 
+const PAGES = [
+    { id: 'legal-notice', url: 'https://example.org/impressum' },
+    { id: 'privacy', url: '/legal/privacy' },
+] as const;
+
 describe('DomAppMenu (FR-MENU-001/002)', () => {
     let menu: DomAppMenu;
 
@@ -13,7 +18,6 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         document.body.append(root, sources);
         menu = new DomAppMenu(root, {
             logoUrl: '/logo.svg',
-            legalPageUrl: (id) => `/legal/${id}`,
             sourceCodeUrl: 'https://github.com/x/y',
             sources,
         });
@@ -37,12 +41,12 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
     it('lists About and the source code, the legal pages only once provided', () => {
         expect(visible().map((entry) => entry.textContent)).toEqual(['About & data sources', 'Source code on GitHub']);
 
-        menu.showLegalPages(['privacy']);
+        menu.showLegalPages([{ id: 'privacy', url: '/legal/privacy' }]);
         expect(visible().map((entry) => entry.textContent)).toEqual(['About & data sources', 'Privacy', 'Source code on GitHub']);
     });
 
     it('lists About, the legal pages and the source code, the pages opening in a new tab', () => {
-        menu.showLegalPages(['legal-notice', 'privacy']);
+        menu.showLegalPages(PAGES);
         expect(visible().map((entry) => entry.textContent)).toEqual([
             'About & data sources',
             'Legal notice',
@@ -50,7 +54,11 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
             'Source code on GitHub',
         ]);
         const links = entries().slice(1) as HTMLAnchorElement[];
-        expect(links.map((link) => link.getAttribute('href'))).toEqual(['/legal/legal-notice', '/legal/privacy', 'https://github.com/x/y']);
+        expect(links.map((link) => link.getAttribute('href'))).toEqual([
+            'https://example.org/impressum',
+            '/legal/privacy',
+            'https://github.com/x/y',
+        ]);
         expect(links.every((link) => link.target === '_blank' && link.rel === 'noopener')).toBe(true);
     });
 
@@ -67,7 +75,7 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
     });
 
     it('opens the About dialog with a copy of the data sources and the same links', () => {
-        menu.showLegalPages(['legal-notice', 'privacy']);
+        menu.showLegalPages(PAGES);
         menu.button.click();
         entries()[0]!.click();
 

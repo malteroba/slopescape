@@ -280,7 +280,6 @@ const urlSelector = new UrlRegionSelector(
 // the menu (FR-MENU-001/002); the legal pages come from the operator's Markdown on the server (ADR-0034)
 const appMenu = new DomAppMenu(byId('menu'), {
     logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
-    legalPageUrl: (id) => `${apiBaseUrl}/legal/${id}`,
     sourceCodeUrl: 'https://github.com/malteroba/slopescape',
     sources: document.querySelector('.welcome-sources ul'),
 });

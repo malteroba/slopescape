@@ -72,7 +72,8 @@ A public instance needs a legal notice (Impressum) and a privacy policy. Put
 them as Markdown into the data volume, `./data/legal/legal-notice.md` and
 `./data/legal/privacy.md`; the app links each page only while its file exists
 and serves it at `/legal/legal-notice` and `/legal/privacy`. German templates:
-[examples/legal/](examples/legal/).
+[examples/legal/](examples/legal/). If you already host these pages elsewhere,
+set `LEGAL_NOTICE_URL` and `PRIVACY_URL` instead; a URL wins over a file.
 
 ## Pre-caching OSM data
 
