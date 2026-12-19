@@ -13,7 +13,8 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         document.body.append(root, sources);
         menu = new DomAppMenu(root, {
             logoUrl: '/logo.svg',
-            links: { legalNotice: '/legal-notice.html', privacy: '/privacy.html', sourceCode: 'https://github.com/x/y' },
+            legalPageUrl: (id) => `/legal/${id}`,
+            sourceCodeUrl: 'https://github.com/x/y',
             sources,
         });
         menu.start();
@@ -31,15 +32,25 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         expect(menu.menu.open).toBe(true);
     });
 
+    const visible = (): HTMLElement[] => entries().filter((entry) => !entry.parentElement!.hidden);
+
+    it('lists About and the source code, the legal pages only once provided', () => {
+        expect(visible().map((entry) => entry.textContent)).toEqual(['About & data sources', 'Source code on GitHub']);
+
+        menu.showLegalPages(['privacy']);
+        expect(visible().map((entry) => entry.textContent)).toEqual(['About & data sources', 'Privacy', 'Source code on GitHub']);
+    });
+
     it('lists About, the legal pages and the source code, the pages opening in a new tab', () => {
-        expect(entries().map((entry) => entry.textContent)).toEqual([
+        menu.showLegalPages(['legal-notice', 'privacy']);
+        expect(visible().map((entry) => entry.textContent)).toEqual([
             'About & data sources',
             'Legal notice',
             'Privacy',
             'Source code on GitHub',
         ]);
         const links = entries().slice(1) as HTMLAnchorElement[];
-        expect(links.map((link) => link.getAttribute('href'))).toEqual(['/legal-notice.html', '/privacy.html', 'https://github.com/x/y']);
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(['/legal/legal-notice', '/legal/privacy', 'https://github.com/x/y']);
         expect(links.every((link) => link.target === '_blank' && link.rel === 'noopener')).toBe(true);
     });
 
@@ -56,6 +67,7 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
     });
 
     it('opens the About dialog with a copy of the data sources and the same links', () => {
+        menu.showLegalPages(['legal-notice', 'privacy']);
         menu.button.click();
         entries()[0]!.click();
 
@@ -65,11 +77,8 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
             'Terrain: Copernicus',
             '© OpenStreetMap contributors',
         ]);
-        expect(Array.from(menu.about.querySelectorAll('.about-links a')).map((a) => a.textContent)).toEqual([
-            'Legal notice',
-            'Privacy',
-            'Source code on GitHub',
-        ]);
+        const aboutLinks = Array.from(menu.about.querySelectorAll<HTMLElement>('.about-links a'));
+        expect(aboutLinks.filter((a) => !a.hidden).map((a) => a.textContent)).toEqual(['Legal notice', 'Privacy', 'Source code on GitHub']);
         // the start screen keeps its own list
         expect(document.body.querySelectorAll(':scope > ul')).toHaveLength(1);
     });

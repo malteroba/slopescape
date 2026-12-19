@@ -19,6 +19,7 @@ import { HttpBusRouteRepository } from '@/adapters/out/http/http-bus-route-repos
 import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
 import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
 import { HttpLandmarkRepository } from '@/adapters/out/http/http-landmark-repository';
+import { HttpLegalPageRepository } from '@/adapters/out/http/http-legal-page-repository';
 import { HttpPoiRepository } from '@/adapters/out/http/http-poi-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import { HttpRoadRepository } from '@/adapters/out/http/http-road-repository';
@@ -68,6 +69,7 @@ import { SelectRegionUseCase } from '@/application/usecases/select-region-use-ca
 import { SetLabelCategoriesUseCase } from '@/application/usecases/set-label-categories-use-case';
 import { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
 import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
+import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
 import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import './style.css';
@@ -275,15 +277,14 @@ const urlSelector = new UrlRegionSelector(
     },
     window
 );
-// the menu with the legal notice and privacy policy (FR-MENU-001/002), static pages in `public/`
-new DomAppMenu(byId('menu'), {
+// the menu (FR-MENU-001/002); the legal pages come from the operator's Markdown on the server (ADR-0034)
+const appMenu = new DomAppMenu(byId('menu'), {
     logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
-    links: {
-        legalNotice: `${import.meta.env.BASE_URL}legal-notice.html`,
-        privacy: `${import.meta.env.BASE_URL}privacy.html`,
-        sourceCode: 'https://github.com/malteroba/slopescape',
-    },
+    legalPageUrl: (id) => `${apiBaseUrl}/legal/${id}`,
+    sourceCodeUrl: 'https://github.com/malteroba/slopescape',
     sources: document.querySelector('.welcome-sources ul'),
-}).start();
+});
+appMenu.start();
+void new ShowLegalPagesUseCase(new HttpLegalPageRepository(apiBaseUrl), appMenu).execute();
 searchBox.start();
 void urlSelector.start();

@@ -18,6 +18,11 @@ export default defineConfig(({ mode }) => {
                     target: env.API_PROXY_TARGET ?? 'http://localhost:3000',
                     changeOrigin: true,
                 },
+                // the operator's legal pages, rendered by the backend (ADR-0034)
+                '/legal/': {
+                    target: env.API_PROXY_TARGET ?? 'http://localhost:3000',
+                    changeOrigin: true,
+                },
             },
         },
         build: {

@@ -103,8 +103,8 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | ID | Requirement | MS |
 |----|-------------|----|
 | FR-MENU-001 | A menu button at the left end of the search field (instead of the magnifier) SHOULD open a menu sliding in from the left, on the start screen and with a ski area shown; it closes with ×, Escape or a click beside it. | M9 |
-| FR-MENU-002 | The menu MUST link the legal notice (Impressum, § 5 DDG) and the privacy policy (DSGVO), and SHOULD offer `About & data sources` (a dialog with a short introduction, the data sources and the same links) and the source code on GitHub. Pages outside the app open in a new tab. | M9 |
-| FR-MENU-003 | The legal notice and the privacy policy MUST be pages of their own (`legal-notice.html`, `privacy.html`), reachable without JavaScript and WebGL. | M9 |
+| FR-MENU-002 | The menu MUST link the legal notice (Impressum, § 5 DDG) and the privacy policy (DSGVO) if the operator provides them (and only then, ADR-0034), and SHOULD offer `About & data sources` (a dialog with a short introduction, the data sources and the same links) and the source code on GitHub. Pages outside the app open in a new tab. | M9 |
+| FR-MENU-003 | The legal notice and the privacy policy MUST be pages of their own (`/legal/legal-notice`, `/legal/privacy`), reachable without JavaScript and WebGL, rendered from the operator's Markdown files in `LEGAL_DIR` (ADR-0034). | M9 |
 
 ### Attribution
 
