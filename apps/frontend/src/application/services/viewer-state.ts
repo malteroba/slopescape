@@ -2,6 +2,7 @@ import type { RegionData } from '@/application/services/region-data';
 import type { BBox } from '@/domain/geo';
 import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
 import { DEFAULT_RUN_CATEGORIES, type RunCategory } from '@/domain/run-category';
+import { type Settings, defaultSettings } from '@/domain/settings';
 import type { TerrainModel } from '@/domain/terrain-model';
 import { DEFAULT_TEXTURE_MODE, type TextureMode } from '@/domain/texture-mode';
 
@@ -27,7 +28,9 @@ export class ViewerState {
     constructor(
         textureMode: TextureMode = DEFAULT_TEXTURE_MODE,
         runCategories: Iterable<RunCategory> = DEFAULT_RUN_CATEGORIES,
-        labelCategories: Iterable<LabelCategory> = DEFAULT_LABEL_CATEGORIES
+        labelCategories: Iterable<LabelCategory> = DEFAULT_LABEL_CATEGORIES,
+        /** The user's settings for this device (FR-SET-001). */
+        public settings: Settings = defaultSettings()
     ) {
         this.textureMode = textureMode;
         this.runCategories = new Set(runCategories);

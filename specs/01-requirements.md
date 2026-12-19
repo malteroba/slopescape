@@ -106,6 +106,16 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-MENU-002 | The menu MUST link the legal notice (Impressum, § 5 DDG) and the privacy policy (DSGVO) if the operator provides them (and only then, ADR-0034), and SHOULD offer `About & data sources` (a dialog with a short introduction, the data sources and the same links) and the source code on GitHub. Pages outside the app open in a new tab. | M9 |
 | FR-MENU-003 | The legal notice and the privacy policy MUST be pages of their own (`/legal/legal-notice`, `/legal/privacy`), reachable without JavaScript and WebGL, rendered from the operator's Markdown files in `LEGAL_DIR`, unless the operator names pages hosted elsewhere (`LEGAL_NOTICE_URL`, `PRIVACY_URL`), which are linked instead (ADR-0034). | M9 |
 
+### Settings
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-SET-001 | The menu SHOULD offer a settings dialog. Every choice applies at once to the shown region and is kept in the browser's `localStorage` for this device (not in the URL). What belongs to the shown map (texture, runs, labels) stays in the layer panel. | M9 |
+| FR-SET-002 | Graphics quality: `Automatic` (default, by the device), `Low` or `High`; sets the size of the elevation grid and the textures and the sharpness of the picture. | M9 |
+| FR-SET-003 | Animations: `System` (default, `prefers-reduced-motion`), `Reduced` or `Full`. | M9 |
+| FR-SET-004 | Units: metric (default) or imperial (ft, mi, ft/min) for all lengths, elevations and speeds shown on the map and in the cards. | M9 |
+| FR-SET-005 | Vertical exaggeration of the terrain: 1× (true), 1.25×, 1.5× or 2×, and the one of `rendering-style.json`, which is the default. Shown elevations, lengths and slopes stay true; the camera view is kept. | M9 |
+
 ### Attribution
 
 | ID | Requirement | MS |

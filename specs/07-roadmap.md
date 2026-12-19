@@ -339,6 +339,11 @@ A menu for everything around the map, starting with the pages a public instance 
    GitHub open in a new tab. Without `legal-notice.md` / `privacy.md` in `LEGAL_DIR` their links are missing.
 3. The menu is reachable on the start screen and with a ski area shown.
 
+4. Settings (FR-SET-001 to 005): `Settings` in the menu opens a dialog for units, terrain height, graphics quality and
+   animations; every choice applies at once to the shown ski area, keeps the camera view and survives a reload.
+
+Settings dialog implemented 2026-12-19 (automated tests); check by the maintainer open.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
@@ -360,9 +365,9 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 - **Settings**
   - Show or hide 3D objects such as forests, rocks, buildings, water, roads and avalanche barriers (in the settings
     or as a further group in the layer panel next to the labels; to be decided).
-  - Level of detail / graphics quality (tree density, texture resolution), for weaker phones.
-  - Units (m/ft, km/mi), language (German/English), vertical exaggeration of the terrain, reduced motion (no
-    camera flights).
+  - Graphics quality, units, vertical exaggeration and reduced motion: done in M9 (FR-SET-001 to 005). Open: tree
+    density as part of the quality.
+  - Language (German/English).
   - Share this view: a link with camera position and selected feature.
 - **Help & info** (beyond the M9 entries, to be refined)
   - Controls: keyboard shortcuts and touch gestures.

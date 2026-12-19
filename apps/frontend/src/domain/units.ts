@@ -1,0 +1,34 @@
+/** Units of the shown lengths, elevations and speeds (FR-SET-004); all data and computations stay metric. */
+export const UNIT_SYSTEMS = ['metric', 'imperial'] as const;
+export type UnitSystem = (typeof UNIT_SYSTEMS)[number];
+
+export const DEFAULT_UNITS: UnitSystem = 'metric';
+
+const FEET_PER_METRE = 1 / 0.3048;
+const METRES_PER_MILE = 1609.344;
+const SECONDS_PER_MINUTE = 60;
+/** Shorter lengths are given in feet. */
+const MIN_MILES = 0.5;
+
+/** A distance: `1.8 km` or `440 m`; `1.1 mi` or `1,430 ft`. */
+export function formatLength(metres: number, units: UnitSystem = DEFAULT_UNITS): string {
+    if (units === 'imperial') {
+        const miles = metres / METRES_PER_MILE;
+        return miles >= MIN_MILES ? `${miles.toFixed(1)} mi` : `${grouped(Math.round((metres * FEET_PER_METRE) / 10) * 10)} ft`;
+    }
+    return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres / 10) * 10} m`;
+}
+
+/** An elevation or a height difference: `1234 m` or `4,049 ft`. */
+export function formatElevation(metres: number, units: UnitSystem = DEFAULT_UNITS): string {
+    return units === 'imperial' ? `${grouped(metres * FEET_PER_METRE)} ft` : `${Math.round(metres)} m`;
+}
+
+/** The speed of a lift: `5.0 m/s` or, as usual for lifts in the US, `984 ft/min`. */
+export function formatSpeed(metresPerSecond: number, units: UnitSystem = DEFAULT_UNITS): string {
+    return units === 'imperial'
+        ? `${grouped(metresPerSecond * FEET_PER_METRE * SECONDS_PER_MINUTE)} ft/min`
+        : `${metresPerSecond.toFixed(1)} m/s`;
+}
+
+const grouped = (value: number): string => Math.round(value).toLocaleString('en-GB');

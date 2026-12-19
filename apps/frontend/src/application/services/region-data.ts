@@ -39,6 +39,9 @@ export interface RegionDataSources {
     difficulties: RunDifficultyEstimator;
 }
 
+/** Key of the only load that depends on the terrain (`skiFeaturesOnTerrain`). */
+const ON_TERRAIN = 'skiFeaturesOnTerrain';
+
 /**
  * The data of one region selection, shared by its map layers, the surface painter and later features (ADR-0021).
  * Every resource is loaded at most once, on first use; a failed load stays failed for this selection.
@@ -68,6 +71,21 @@ export class RegionData {
         this.settleTerrain.reject(error);
     }
 
+    /** Resolves once the terrain is set or has failed. */
+    terrainSettled(): Promise<void> {
+        return this.terrain.then(
+            () => undefined,
+            () => undefined
+        );
+    }
+
+    /** The same region for a terrain built anew: shares everything loaded so far that was not measured on the terrain. */
+    forNewTerrain(signal: AbortSignal): RegionData {
+        const data = new RegionData(this.request, this.sources, signal);
+        for (const [key, loading] of this.loads) if (key !== ON_TERRAIN) data.loads.set(key, loading);
+        return data;
+    }
+
     landCover(): Promise<LandCover> {
         return this.once('landCover', () => this.sources.landCover.load(this.request.bbox));
     }
@@ -86,7 +104,7 @@ export class RegionData {
     skiFeaturesOnTerrain(): Promise<SkiAreaFeatures> | undefined {
         const loading = this.skiFeatures();
         if (!loading) return undefined;
-        return this.once('skiFeaturesOnTerrain', async () => {
+        return this.once(ON_TERRAIN, async () => {
             const [{ features, attribution }, model] = await Promise.all([loading, this.terrain]);
             const estimated = await this.sources.difficulties.estimate(features, model, this.signal ? { signal: this.signal } : {});
             return { features: estimated, attribution };

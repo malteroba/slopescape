@@ -3,6 +3,7 @@ import type { Building } from '@/domain/building';
 import type { GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
+import type { Poi } from '@/domain/poi';
 import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
 import { buildTerrainModel } from '@/domain/terrain-model';
 import { rampGrid } from '~/fakes/fake-ports';
@@ -15,6 +16,35 @@ const line = [
 ];
 
 describe('buildLayerGeometry', () => {
+    it('gives the texts of every layer in the chosen units (FR-SET-004)', () => {
+        const units = 'imperial';
+        const poi = (id: string, kind: string, category: Poi['category']): Poi => ({ id, kind, category, position: line[0]! });
+        const pins = { publicTransportPins: true, parkingPins: true };
+        const builds: LayerBuild[] = [
+            { kind: 'runs', features: [{ kind: 'run', uses: ['downhill'], isArea: false, lines: [line] }], units, style },
+            {
+                kind: 'lift-targets',
+                features: [{ kind: 'lift', liftType: 't-bar', durationS: 300, lines: [line] }],
+                buildings: [],
+                stationPins: false,
+                units,
+                style,
+            },
+            { kind: 'restaurants', pois: [poi('node/1', 'restaurant', 'gastronomy')], buildings: [], pins: true, units, style },
+            { kind: 'ski-services', pois: [poi('node/2', 'ski_rental', 'ski-services')], buildings: [], pins: true, units, style },
+            { kind: 'transport', pois: [poi('node/3', 'bus_stop', 'transport')], buildings: [], busRoutes: [], ...pins, units, style },
+        ];
+
+        for (const build of builds) {
+            const values = buildLayerGeometry(build, model).targets.flatMap(({ info }) => info.facts.map((fact) => fact.value));
+            expect(values.some((value) => value.includes(' ft'))).toBe(true);
+            expect(values.filter((value) => / (m|km|m\/s)\b/.test(value))).toEqual([]);
+        }
+        const places = [{ id: 'node/4', name: 'Damüls', kind: 'village' as const, position: line[0]! }];
+        const { labels } = buildLayerGeometry({ kind: 'labels', landmarks: { peaks: [], places, attribution: '' }, units, style }, model);
+        expect(labels[0]!.subtitle).toMatch(/ ft$/);
+    });
+
     it('builds every kind of layer from plain data', () => {
         const builds: LayerBuild[] = [
             { kind: 'lifts', features: [{ kind: 'lift', liftType: 't-bar', lines: [line] }], style },

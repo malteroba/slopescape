@@ -229,16 +229,14 @@
     height: 0.8rem;
 }
 
-/* after the label rules, so that it wins */
-@media (prefers-reduced-motion: reduce) {
-    .flag,
-    .flag .flag-panel,
-    .pin {
-        animation: none;
-        transition-duration: 0.01s;
-    }
+/* reduced motion (DomMotionView), after the label rules, so that it wins */
+:where([data-motion='reduced']) .flag,
+:where([data-motion='reduced']) .flag .flag-panel,
+:where([data-motion='reduced']) .pin {
+    animation: none;
+    transition-duration: 0.01s;
+}
 
-    .flag-feature.label-leaving {
-        opacity: 0;
-    }
+:where([data-motion='reduced']) .flag-feature.label-leaving {
+    opacity: 0;
 }

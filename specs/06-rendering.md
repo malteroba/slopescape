@@ -5,7 +5,7 @@
 - Scene units: **metres**.
 - Origin: bbox centre at elevation 0 m.
 - Axes: **x = east, y = up, z = south** (−z = north). Right-handed, matches Three.js default (Y-up).
-- Elevation is scaled by `verticalExaggeration` (default 1.0; constant `VERTICAL_EXAGGERATION` in `main.ts`, no UI control).
+- Elevation is scaled by `verticalExaggeration` (default `terrain.verticalExaggeration` in `rendering-style.json`, 1.0; changed in the settings, FR-SET-005).
 - Large coordinates are avoided by the local origin → no float precision issues.
 
 ## Terrain Mesh
@@ -123,7 +123,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   card, at most 70 % of the screen, its body scrolling below the fixed header (`.card-body`). Grabber and header are
   the drag handles (`touch-action: none`, pointer capture): the sheet follows the finger without transition
   (`transform` only), resists pulling above open (×0.25), and on release snaps to the nearer state, or follows a
-  flick (> 0.4 px/ms) in its direction (0.32 s ease-out, shortened with `prefers-reduced-motion`); a tap (< 6 px)
+  flick (> 0.4 px/ms) in its direction (0.32 s ease-out, shortened with reduced motion); a tap (< 6 px)
   toggles; a tap outside the sheet (not a drag of the map) folds the open ski-area card back to peek. A selected
   lift or run opens the sheet; its ×, Escape, a flick down from peek or pulling it below the peek closes it and
   returns to the ski area in peek. The ski-area card has no × in the sheet. The sheet publishes its peek height as
@@ -147,7 +147,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
 - Menu (`DomAppMenu`, FR-MENU-001/002): the button at the left end of the search field opens a modal `<dialog>`
   sliding in from the left (`min(20rem, 85vw)`, full height, dimmed backdrop; no slide with
-  `prefers-reduced-motion`) with logo, name, × and the entries `About & data sources`, `Legal notice`, `Privacy`
+  reduced motion) with logo, name, × and the entries `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
   `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the
   data sources of the start screen (copied from `.welcome-sources`) and the same links. The legal notice and the
@@ -155,6 +155,17 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop);
   `createCardDialog` makes the centred card with a title, as for About.
+- Settings (`DomSettingsDialog`, FR-SET-001 to 005): a card dialog with a bar of radio buttons per setting: Units,
+  Terrain height, Graphics quality, Animations. A choice applies at once (`ChangeSettingsUseCase`):
+  - Quality (`qualityProfile` in `domain/settings.ts`): `High` = grid 1024, land cover 4096 px, remote textures
+    8192 px, pixel ratio ≤ 2; `Low` = grid 512, textures 2048 px, pixel ratio 1; `Automatic` = `High` on desktops, on
+    touch devices `Low` with a pixel ratio ≤ 2.
+  - Quality and terrain height build the region again (`RegionLoader.reload`): the elevation grid and remote textures
+    are requested again, the map data is shared, the camera stays and moves up or down with its target. A selected
+    feature is closed.
+  - Units rebuild only the layers with texts; the ski-area card is rendered again.
+  - Animations: `DomMotionView` resolves the setting and the system's `prefers-reduced-motion` to `data-motion`
+    (`reduced` or `full`) on the root element. Styles use `:where([data-motion='reduced'])` instead of the media query.
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
   are in its file.
 - Bottom right: attribution (FR-ATTR-001); on phones (≤ 768 px or touch) along the whole bottom
@@ -497,7 +508,7 @@ the run's highest piece; a restaurant raises its own pin instead), then the pane
 unrolls to the right (0.15 s); they are lowered when they go, and a hovered flag becomes the selection flag in place
 (`instant`). Other flags and pins fade in when shown
 and out (0.2 s, `LABEL_FADE_MS`) before they are removed, e.g. the hover flag moving to another feature; nothing
-fades while a flag passes `maxDistance` or leaves the view. `prefers-reduced-motion` turns the fades off.
+fades while a flag passes `maxDistance` or leaves the view. Reduced motion (FR-SET-003) turns the fades off.
 
 Peaks, places, restaurant pins, ski service pins, lift station pins, public transport pins and parking pins (see Feature Info) are switched
 separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds the labels, restaurants, ski-services, transport and lift-targets layers) and kept as `?labels=<category,…>`
@@ -609,7 +620,7 @@ run pieces by their own difficulty), depth-tested with a polygon offset towards 
 does not cut holes into them from afar. Highlight lines lie 1.5 m above the drawn ones. The ring of a restaurant or
 transport stop without a house grows from its centre to its full size when shown (`FeatureTarget.growFrom`, 0.25 s,
 ease-out like the flag's pole; scaled about the centre in all three axes, so on an even slope it stays on the terrain);
-not when a hover becomes the selection, nor with `prefers-reduced-motion`.
+not when a hover becomes the selection, nor with reduced motion (FR-SET-003).
 
 **Stacking** (`HtmlLabelView`): nearer labels in front of farther ones within a tier; the tiers from the back are
 other flags and pins, focused pins (a shown bus line's stops), flags of features (the selection) and the hover flag on

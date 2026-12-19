@@ -5,6 +5,7 @@ import { ViewerState } from '@/application/services/viewer-state';
 import { initialViewFor } from '@/domain/view-state';
 import {
     FakeAttributionView,
+    type FakeLandCoverRepository,
     FakeLayerGeometryBuilder,
     FakeMapLayer,
     FakeSceneRenderer,
@@ -258,6 +259,88 @@ describe('RegionLoader', () => {
         await new RegionLoader(deps).load({ bbox, skiAreaId: 'area-1' });
 
         expect(deps.state.terrain?.data.request).toEqual({ bbox, skiAreaId: 'area-1' });
+    });
+
+    describe('reload (FR-SET-002/005)', () => {
+        const landCoverLayer = (): FakeMapLayer => {
+            const layer = new FakeMapLayer('forest');
+            const load = layer.load.bind(layer);
+            layer.load = (data) => data.landCover().then(() => load(data)!);
+            return layer;
+        };
+
+        it('builds the region again with the current options, without loading the map data twice', async () => {
+            const deps = { ...setup(), layers: [landCoverLayer()] };
+            const options = { maxGridSize: 1024, verticalExaggeration: 1 };
+            const loader = new RegionLoader(deps, options);
+            await loader.load({ bbox });
+            Object.assign(options, { maxGridSize: 512, verticalExaggeration: 2 });
+
+            await loader.reload();
+
+            expect(deps.terrain.requests.map(({ maxSize }) => maxSize)).toEqual([1024, 512]);
+            expect(deps.renderer.shown.map(({ model }) => model.verticalExaggeration)).toEqual([1, 2]);
+            expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['forest', 'forest']);
+            expect((deps.sources.landCover as FakeLandCoverRepository).requests).toHaveLength(1);
+            expect(deps.painter.paints).toBe(2);
+        });
+
+        it('keeps the camera view, at the height of the exaggerated terrain', async () => {
+            const views = new FakeViewStore();
+            const deps = { ...setup(), views };
+            const options = { verticalExaggeration: 1 };
+            const loader = new RegionLoader(deps, options);
+            await loader.load({ bbox });
+            const { cameraPosition, target } = deps.renderer.shown[0]!.view;
+            views.save(bbox, { cameraPosition: { ...cameraPosition, x: 100 }, target });
+            options.verticalExaggeration = 2;
+
+            await loader.reload();
+
+            expect(deps.renderer.shown[1]!.view).toEqual({
+                cameraPosition: { ...cameraPosition, x: 100, y: cameraPosition.y + target.y },
+                target: { ...target, y: 2 * target.y },
+            });
+        });
+
+        it('does nothing without a region', async () => {
+            const deps = setup();
+            const loader = new RegionLoader(deps);
+
+            await loader.reload();
+            await loader.load({ bbox });
+            loader.clear();
+            await loader.reload();
+
+            expect(deps.terrain.requests).toHaveLength(1);
+        });
+
+        it('supersedes a build still loading, whose load then waits for the new one', async () => {
+            const deps = { ...setup(), layers: [new FakeMapLayer('runs')] };
+            const loader = new RegionLoader(deps);
+            const ticket = loader.begin();
+            const loading = loader.load({ bbox }, ticket);
+
+            void loader.reload();
+            await loading;
+
+            expect(ticket()).toBe(true);
+            expect(deps.renderer.shown).toHaveLength(1);
+            expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['runs']);
+        });
+
+        it('reloads a layer only once the new terrain is there', async () => {
+            const runs = new FakeMapLayer('runs');
+            const deps = { ...setup(), layers: [runs] };
+            const loader = new RegionLoader(deps);
+            await loader.load({ bbox });
+
+            const reloading = loader.reload();
+            await Promise.all([reloading, loader.reloadLayer('runs')]);
+
+            expect(deps.geometry.builds.at(-1)!.model).toBe(deps.renderer.shown[1]!.model);
+            expect(deps.renderer.layers.at(-1)!.id).toBe('runs');
+        });
     });
 
     it('reports layers whose geometry cannot be built', async () => {

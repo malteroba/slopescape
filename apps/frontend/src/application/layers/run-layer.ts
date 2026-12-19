@@ -2,6 +2,7 @@ import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import { DEFAULT_RUN_CATEGORIES, type RunCategory, withRunCategories } from '@/domain/run-category';
+import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
 
 /**
  * Runs of a ski area as surfaces, outlines and centre lines (FR-FEAT-003); regions without a ski area have none. Only
@@ -14,7 +15,8 @@ export class RunLayer implements MapLayer {
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'runs'> = DEFAULT_RENDERING_STYLE,
-        private readonly shownRuns: () => ReadonlySet<RunCategory> = () => new Set(DEFAULT_RUN_CATEGORIES)
+        private readonly shownRuns: () => ReadonlySet<RunCategory> = () => new Set(DEFAULT_RUN_CATEGORIES),
+        private readonly units: () => UnitSystem = () => DEFAULT_UNITS
     ) {}
 
     load(data: RegionData): Promise<LoadedLayer> | undefined {
@@ -24,6 +26,7 @@ export class RunLayer implements MapLayer {
             build: {
                 kind: 'runs',
                 features: withRunCategories(features, this.shownRuns()).filter((feature) => feature.kind === 'run'),
+                units: this.units(),
                 style: { runs: this.style.runs },
             },
         }));

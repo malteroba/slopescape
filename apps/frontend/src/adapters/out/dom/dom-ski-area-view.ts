@@ -3,13 +3,8 @@ import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { RunColors } from '@/domain/rendering-style';
 import { websiteName } from '@/domain/restaurants';
 import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
-import {
-    type ComputedSkiAreaStatistics,
-    type SkiAreaFigures,
-    formatKm,
-    isCompleteStatistics,
-    skiAreaFigures,
-} from '@/domain/ski-area-figures';
+import { type ComputedSkiAreaStatistics, type SkiAreaFigures, isCompleteStatistics, skiAreaFigures } from '@/domain/ski-area-figures';
+import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength } from '@/domain/units';
 import { cardBody } from './card-body';
 import { createIcon } from './icons';
 
@@ -34,14 +29,19 @@ export interface DomSkiAreaViewElements {
  */
 export class DomSkiAreaView implements SkiAreaView {
     private area: SkiArea | undefined;
+    private computed: ComputedSkiAreaStatistics | undefined;
 
-    constructor(private readonly elements: DomSkiAreaViewElements) {
+    constructor(
+        private readonly elements: DomSkiAreaViewElements,
+        private units: UnitSystem = DEFAULT_UNITS
+    ) {
         elements.card.hidden = true;
     }
 
     showSkiArea(area: SkiArea | undefined): void {
         const { searchBox, card, page } = this.elements;
         this.area = area;
+        this.computed = undefined;
         page.title = area ? `${area.name} – ${APP_TITLE}` : APP_TITLE;
         searchBox.showSkiArea(area);
         card.hidden = area === undefined;
@@ -50,11 +50,18 @@ export class DomSkiAreaView implements SkiAreaView {
     }
 
     showComputedStatistics(statistics: ComputedSkiAreaStatistics): void {
+        this.computed = statistics;
         if (this.area) this.render(this.area, statistics);
+    }
+
+    setUnits(units: UnitSystem): void {
+        this.units = units;
+        if (this.area) this.render(this.area, this.computed);
     }
 
     private render(area: SkiArea, computed: ComputedSkiAreaStatistics | undefined): void {
         const { card, colors } = this.elements;
+        const { units } = this;
         const doc = card.ownerDocument;
         const figures = skiAreaFigures(area.statistics, colors, computed);
 
@@ -66,7 +73,7 @@ export class DomSkiAreaView implements SkiAreaView {
         // the key figures in one line, shown only in the bottom sheet (its peek shows the header)
         const summary = doc.createElement('div');
         summary.className = 'card-summary';
-        summary.textContent = summaryOf(figures);
+        summary.textContent = summaryOf(figures, units);
         const heading = doc.createElement('div');
         heading.className = 'card-heading';
         heading.append(title, location, ...(summary.textContent ? [summary] : []));
@@ -117,13 +124,15 @@ export class DomSkiAreaView implements SkiAreaView {
             dot.className = 'run-length-dot';
             dot.style.background = `#${run.color.toString(16).padStart(6, '0')}`;
             icon.append(createIcon(doc, faRoute), dot);
-            add(labelled(icon, run.label), formatKm(run.lengthKm));
+            add(labelled(icon, run.label), formatLength(run.lengthKm * 1000, units));
         }
-        if (figures.totalRunKm !== undefined) add(labelled(createIcon(doc, faRoute), 'Runs in total'), formatKm(figures.totalRunKm));
+        if (figures.totalRunKm !== undefined) {
+            add(labelled(createIcon(doc, faRoute), 'Runs in total'), formatLength(figures.totalRunKm * 1000, units));
+        }
         if (area.liftCount) add(labelled(createIcon(doc, faCableCar), 'Lifts'), area.liftCount.toLocaleString('en-GB'));
         const { minElevationM: min, maxElevationM: max } = figures;
         if (min !== undefined && max !== undefined) {
-            add(labelled(createIcon(doc, faMountain), 'Elevation'), `${formatMetres(min)} – ${formatMetres(max)}`);
+            add(labelled(createIcon(doc, faMountain), 'Elevation'), `${groupedElevation(min, units)} – ${groupedElevation(max, units)}`);
         }
         if (area.website !== undefined) {
             add(labelled(createIcon(doc, faGlobe), 'Website'), websiteName(area.website), area.website);
@@ -152,14 +161,16 @@ function externalLink(doc: Document, text: string, href: string): HTMLAnchorElem
     return link;
 }
 
-const formatMetres = (metres: number): string => `${Math.round(metres).toLocaleString('en-GB')} m`;
+/** The card groups the thousands of metres too: `1,628 m`. */
+const groupedElevation = (metres: number, units: UnitSystem): string =>
+    units === 'metric' ? `${Math.round(metres).toLocaleString('en-GB')} m` : formatElevation(metres, units);
 
 /** `71.1 km runs · 669 m vertical`, as far as known. */
-function summaryOf(figures: SkiAreaFigures): string {
+function summaryOf(figures: SkiAreaFigures, units: UnitSystem): string {
     const parts: string[] = [];
-    if (figures.totalRunKm !== undefined) parts.push(`${formatKm(figures.totalRunKm)} runs`);
+    if (figures.totalRunKm !== undefined) parts.push(`${formatLength(figures.totalRunKm * 1000, units)} runs`);
     if (figures.minElevationM !== undefined && figures.maxElevationM !== undefined) {
-        parts.push(`${formatMetres(figures.maxElevationM - figures.minElevationM)} vertical`);
+        parts.push(`${groupedElevation(figures.maxElevationM - figures.minElevationM, units)} vertical`);
     }
     return parts.join(' · ');
 }

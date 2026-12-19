@@ -1,6 +1,7 @@
 import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
 import { DomLabelCategoryToggles } from '@/adapters/in/ui/dom-label-category-toggles';
 import { DomRunCategoryToggles } from '@/adapters/in/ui/dom-run-category-toggles';
+import { DomSettingsDialog } from '@/adapters/in/ui/dom-settings-dialog';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
 import { lockPagePanning } from '@/adapters/in/ui/page-panning-lock';
@@ -10,6 +11,7 @@ import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cov
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomBottomSheet } from '@/adapters/out/dom/dom-bottom-sheet';
 import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-view';
+import { DomMotionView } from '@/adapters/out/dom/dom-motion-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
@@ -29,6 +31,7 @@ import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-reposito
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
 import { LocalStorageRecentSkiAreaStore } from '@/adapters/out/storage/local-storage-recent-ski-area-store';
+import { LocalStorageSettingsStore } from '@/adapters/out/storage/local-storage-settings-store';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
 import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
 import { UrlLabelCategoryStore } from '@/adapters/out/url/url-label-category-store';
@@ -57,6 +60,7 @@ import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builde
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
+import { ChangeSettingsUseCase } from '@/application/usecases/change-settings-use-case';
 import { HighlightBusLineUseCase } from '@/application/usecases/highlight-bus-line-use-case';
 import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
@@ -72,6 +76,8 @@ import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-u
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
 import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
+import { type QualityProfile, defaultSettings, qualityProfile } from '@/domain/settings';
+import type { UnitSystem } from '@/domain/units';
 import './style.css';
 
 function byId<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -113,14 +119,19 @@ const recentSkiAreas = new LocalStorageRecentSkiAreaStore(storage);
 const textureModes = new UrlTextureModeStore(window);
 const runCategories = new UrlRunCategoryStore(window);
 const labelCategories = new UrlLabelCategoryStore(window);
-const state = new ViewerState(textureModes.load(), runCategories.load(), labelCategories.load());
-// `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
-/** Touch devices get smaller textures and terrain grids (NFR-PERF-006). */
+const settingsStore = new LocalStorageSettingsStore(storage, defaultSettings(style.terrain.verticalExaggeration));
+const state = new ViewerState(textureModes.load(), runCategories.load(), labelCategories.load(), settingsStore.load());
+/** Touch devices get smaller textures and terrain grids unless set otherwise (NFR-PERF-006, FR-SET-002). */
 const isPhone = window.matchMedia('(pointer: coarse)').matches;
+const quality = (): QualityProfile => qualityProfile(state.settings.quality, isPhone);
+const motion = new DomMotionView(document.documentElement, window.matchMedia('(prefers-reduced-motion: reduce)'), state.settings.motion);
+// `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
 const showStats = new URLSearchParams(window.location.search).has('stats');
 const renderer = new ThreeSceneRenderer(byId('viewport'), {
     creaseAngleDegrees: style.terrain.creaseAngleDegrees,
     labels: style.labels,
+    maxPixelRatio: quality().maxPixelRatio,
+    reducedMotion: () => motion.reduced,
     ...(showStats && { statsContainer: byId('top-right') }),
 });
 const rememberView = new RememberViewUseCase(state, views);
@@ -147,23 +158,26 @@ const painter = new SurfacePainter(
         state,
     },
     {
-        // phones: a quarter of the GPU memory (2048² RGBA = 16 MB instead of 64 MB)
-        maxTextureSize: isPhone ? 2048 : 4096,
-        // aerial images resolve far more than 4096 px over a region (0.3 m in Austria): desktops get up to 8192 px
-        // (≈ 1.6 m/px for Damüls, 256 MB RGBA at most) where the GPU accepts it
-        maxRemoteTextureSize: isPhone ? 2048 : Math.min(8192, renderer.maxTextureSize),
+        get maxTextureSize() {
+            return quality().maxTextureSize;
+        },
+        // as far as the GPU accepts it
+        get maxRemoteTextureSize() {
+            return Math.min(quality().maxRemoteTextureSize, renderer.maxTextureSize);
+        },
         slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient },
         landCoverStyle: style.landCover,
         forestAisleStyle: style,
     }
 );
 
-const runLayer = new RunLayer(style, () => state.runCategories);
-const labelLayer = new LabelLayer(style, () => state.labelCategories);
-const restaurantLayer = new RestaurantLayer(style, () => state.labelCategories);
-const skiServiceLayer = new SkiServiceLayer(style, () => state.labelCategories);
-const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories);
-const transportLayer = new TransportLayer(style, () => state.labelCategories);
+const units = (): UnitSystem => state.settings.units;
+const runLayer = new RunLayer(style, () => state.runCategories, units);
+const labelLayer = new LabelLayer(style, () => state.labelCategories, units);
+const restaurantLayer = new RestaurantLayer(style, () => state.labelCategories, units);
+const skiServiceLayer = new SkiServiceLayer(style, () => state.labelCategories, units);
+const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories, units);
+const transportLayer = new TransportLayer(style, () => state.labelCategories, units);
 const geometry = geometryBuilder();
 const loader = new RegionLoader(
     {
@@ -211,10 +225,13 @@ const loader = new RegionLoader(
             runLayer,
         ],
     },
-    // finer elevation sources (BEV 1 m) pay off up to this size; phones keep a quarter of the vertices (ADR-0022)
     {
-        maxGridSize: isPhone ? 512 : 1024,
-        verticalExaggeration: style.terrain.verticalExaggeration,
+        get maxGridSize() {
+            return quality().maxGridSize;
+        },
+        get verticalExaggeration() {
+            return state.settings.verticalExaggeration;
+        },
         maxErrorM: style.terrain.maxErrorM,
     }
 );
@@ -250,12 +267,15 @@ const searchBox = new DomSkiAreaSearchBox(
     // the ski-area card (wide screens) or the peek of the bottom sheet (phones) names the shown ski area
     { recent: new ListRecentSkiAreasUseCase(recentSkiAreas), nameInField: () => false }
 );
-const skiAreaView = new DomSkiAreaView({
-    searchBox,
-    card: byId('ski-area-info'),
-    page: document,
-    colors: style.runs.colors,
-});
+const skiAreaView = new DomSkiAreaView(
+    {
+        searchBox,
+        card: byId('ski-area-info'),
+        page: document,
+        colors: style.runs.colors,
+    },
+    units()
+);
 const bottomSheet = new DomBottomSheet(
     {
         sheet: byId('sheet'),
@@ -277,10 +297,22 @@ const urlSelector = new UrlRegionSelector(
     },
     window
 );
+const changeSettings = new ChangeSettingsUseCase({
+    state,
+    store: settingsStore,
+    loader,
+    motion,
+    renderer,
+    skiAreaView,
+    quality,
+    layersWithUnits: [labelLayer, restaurantLayer, skiServiceLayer, transportLayer, liftTargetLayer, runLayer].map((layer) => layer.id),
+});
+const settingsDialog = new DomSettingsDialog(document, changeSettings, state.settings, style.terrain.verticalExaggeration);
 // the menu (FR-MENU-001/002); the legal pages come from the operator's Markdown on the server (ADR-0034)
 const appMenu = new DomAppMenu(byId('menu'), {
     logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
     sourceCodeUrl: 'https://github.com/malteroba/slopescape',
+    onSettings: () => settingsDialog.open(),
     sources: document.querySelector('.welcome-sources ul'),
 });
 appMenu.start();

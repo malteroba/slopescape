@@ -61,7 +61,7 @@ const HEMISPHERE_INTENSITY = 1;
 const SUN_COLOR = 0xfff0dc;
 const SUN_INTENSITY = 3;
 const MIN_CLEARANCE_M = 30;
-const MAX_PIXEL_RATIO = 2;
+const DEFAULT_MAX_PIXEL_RATIO = 2;
 /** Pixel ratio while the camera moves; the full one returns when it comes to rest. */
 const MOVING_PIXEL_RATIO = 1;
 /** Keyboard fly speed in metres per second per metre of camera-target distance (moves faster when zoomed out). */
@@ -152,7 +152,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private busLine: LineSegments2[] | undefined;
     /** Highlights growing from a point (`FeatureTarget.growFrom`), with the time they started. */
     private growing: { lines: LineSegments2[]; from: Vec3; start: number }[] = [];
-    private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    private readonly reducedMotion: () => boolean;
+    private maxPixelRatio: number;
     /** Last pointer position over the canvas while no button is pressed; picked once per frame. */
     private hoverPointer: { x: number; y: number } | undefined;
     private hoverDirty = false;
@@ -164,11 +165,22 @@ export class ThreeSceneRenderer implements SceneRenderer {
         return this.renderer.capabilities.maxTextureSize;
     }
 
-    /** `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device. */
+    /**
+     * `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device.
+     * `reducedMotion`: asked before every animation (FR-SET-003).
+     */
     constructor(
         private readonly container: HTMLElement,
-        options: { statsContainer?: HTMLElement; creaseAngleDegrees?: number; labels?: LabelStyle } = {}
+        options: {
+            statsContainer?: HTMLElement;
+            creaseAngleDegrees?: number;
+            labels?: LabelStyle;
+            maxPixelRatio?: number;
+            reducedMotion?: () => boolean;
+        } = {}
     ) {
+        this.maxPixelRatio = options.maxPixelRatio ?? DEFAULT_MAX_PIXEL_RATIO;
+        this.reducedMotion = options.reducedMotion ?? ((): boolean => false);
         this.creaseAngleDegrees = options.creaseAngleDegrees ?? DEFAULT_RENDERING_STYLE.terrain.creaseAngleDegrees;
         this.stats = options.statsContainer
             ? { overlay: new RenderStatsOverlay(options.statsContainer), since: 0, frames: 0, renderMs: 0 }
@@ -636,7 +648,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
             return line;
         });
         this.scene.add(...highlight);
-        if (target.growFrom && animate && !this.reducedMotion.matches) {
+        if (target.growFrom && animate && !this.reducedMotion()) {
             this.growing.push({ lines: highlight, from: target.growFrom, start: performance.now() });
             scaleAbout(highlight, target.growFrom, 0);
         }
@@ -967,7 +979,12 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     private restingPixelRatio(): number {
-        return Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+        return Math.min(window.devicePixelRatio, this.maxPixelRatio);
+    }
+
+    setMaxPixelRatio(ratio: number): void {
+        this.maxPixelRatio = ratio;
+        this.setPixelRatio(this.restingPixelRatio());
     }
 
     /**

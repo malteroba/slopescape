@@ -2,6 +2,7 @@ import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
 import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
+import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
 
 /**
  * The lifts to hover and select (FR-FEAT-008), with their station buildings and, while the label category
@@ -14,7 +15,8 @@ export class LiftTargetLayer implements MapLayer {
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'lifts' | 'buildings'> = DEFAULT_RENDERING_STYLE,
-        private readonly shownLabels: () => ReadonlySet<LabelCategory> = () => new Set(DEFAULT_LABEL_CATEGORIES)
+        private readonly shownLabels: () => ReadonlySet<LabelCategory> = () => new Set(DEFAULT_LABEL_CATEGORIES),
+        private readonly units: () => UnitSystem = () => DEFAULT_UNITS
     ) {}
 
     load(data: RegionData): Promise<LoadedLayer> | undefined {
@@ -33,6 +35,7 @@ export class LiftTargetLayer implements MapLayer {
                 features: features.filter((feature) => feature.kind === 'lift'),
                 buildings,
                 stationPins: this.shownLabels().has('lift-stations'),
+                units: this.units(),
                 style: { lifts: this.style.lifts, buildings: this.style.buildings },
             },
         }));

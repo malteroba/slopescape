@@ -5,7 +5,6 @@ import {
     buildLiftTargets,
     buildRunTargets,
     formatDuration,
-    formatLength,
     groupRuns,
     liftTypeName,
     stationEdgesOf,
@@ -19,6 +18,7 @@ import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiLift, SkiRun } from '@/domain/ski-feature';
 import { runColor } from '@/domain/ski-feature-style';
 import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
+import { formatLength } from '@/domain/units';
 import { rampGrid } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -324,9 +324,7 @@ describe('stationTitle (FR-FEAT-008)', () => {
 });
 
 describe('formatting', () => {
-    it('formats lengths, durations and lift types', () => {
-        expect(formatLength(1849)).toBe('1.8 km');
-        expect(formatLength(437)).toBe('440 m');
+    it('formats durations and lift types', () => {
         expect(formatDuration(270)).toBe('4:30 min');
         expect(liftTypeName('gondola')).toBe('Gondola');
         expect(liftTypeName('high_speed_thing')).toBe('High speed thing');

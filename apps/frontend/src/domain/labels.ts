@@ -3,6 +3,7 @@ import { type Landmarks, PLACE_KINDS, type Peak, type PlaceKind } from './landma
 import { LocalProjection } from './local-projection';
 import type { HexColor, LabelStyle } from './rendering-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
+import { DEFAULT_UNITS, type UnitSystem, formatElevation } from './units';
 
 /** Symbol of a pin; the label view draws it. */
 export type PinIcon =
@@ -64,7 +65,8 @@ const LABELLED_PLACE_KINDS: ReadonlySet<PlaceKind> = new Set(['city', 'town', 'v
 export function buildLabels(
     landmarks: Landmarks,
     model: TerrainModel,
-    style: Pick<LabelStyle, 'peakTopFraction' | 'peakDominance'>
+    style: Pick<LabelStyle, 'peakTopFraction' | 'peakDominance'>,
+    units: UnitSystem = DEFAULT_UNITS
 ): Label[] {
     const projection = new LocalProjection(model.origin);
     const { min, max } = model.bounds;
@@ -81,7 +83,7 @@ export function buildLabels(
             icon: place.kind === 'village' ? 'village' : 'town',
             title: place.name,
             // OSM rarely maps the elevation of a place; the terrain's at its node (scene heights are exaggerated)
-            subtitle: elevationText(y / model.verticalExaggeration),
+            subtitle: formatElevation(y / model.verticalExaggeration, units),
             priority: PLACE_PRIORITY + rank,
             position: { x: at.x, y, z: at.z },
         });
@@ -107,7 +109,7 @@ export function buildLabels(
             kind: 'peak',
             icon: 'peak',
             title: peak.name,
-            ...(peak.elevationM !== undefined && { subtitle: elevationText(peak.elevationM) }),
+            ...(peak.elevationM !== undefined && { subtitle: formatElevation(peak.elevationM, units) }),
             priority: elevation,
             position: { x, y: terrainHeightAt(model, x, z), z },
         });
@@ -117,6 +119,3 @@ export function buildLabels(
 
 /** Above any peak elevation, so places rank before peaks. */
 const PLACE_PRIORITY = 100_000;
-
-/** `1234 m`, as the peaks always had. */
-const elevationText = (elevationM: number): string => `${Math.round(elevationM)} m`;

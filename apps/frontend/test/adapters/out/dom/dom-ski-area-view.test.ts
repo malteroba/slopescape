@@ -71,6 +71,18 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         expect(card.querySelector('.card-body > dl')).not.toBeNull();
     });
 
+    it('changes the units of the shown figures, computed ones included, and leaves a closed card closed (FR-SET-004)', () => {
+        const { view, card } = setup();
+        view.showSkiArea(area({ statistics: { runLengthKm: {} } }));
+        view.showComputedStatistics({ runLengthKm: { easy: 10 }, estimatedRunLengthKm: {}, minElevationM: 1000, maxElevationM: 2000 });
+        card.hidden = true;
+
+        view.setUnits('imperial');
+
+        expect(rows(card)).toEqual(['Easy 6.2 mi', 'Runs in total 6.2 mi', 'Elevation 3,281 ft – 6,562 ft']);
+        expect(card.hidden).toBe(true);
+    });
+
     it('shows the number of lifts and the website as a link in a new tab', () => {
         const { view, card } = setup();
 

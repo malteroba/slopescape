@@ -10,11 +10,13 @@ import { logDuration } from '@/application/services/log-duration';
 import { RegionData, type RegionDataSources } from '@/application/services/region-data';
 import type { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
+import type { BBox } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { LayerGeometry } from '@/domain/layer-geometry';
 import { type TerrainModel, buildTerrainModel, simplifyTerrainModel, terrainMeshInput } from '@/domain/terrain-model';
-import { initialViewFor, isViewWithin } from '@/domain/view-state';
+import { type ViewState, initialViewFor, isViewWithin, scaleViewHeight } from '@/domain/view-state';
 
+/** Read at every load, so they may change in between (getters, FR-SET-002/005). */
 export interface RegionLoaderOptions {
     maxGridSize?: number;
     /** Elevation scale factor (1 = true proportions). */
@@ -54,6 +56,16 @@ interface PendingLayer {
     reloads: number;
 }
 
+/** One build of the selected region; `reload` replaces it by another one of the same selection. */
+interface RegionBuild {
+    data: RegionData;
+    selection: SelectionTicket;
+    controller: AbortController;
+    done: Promise<void>;
+    /** Until the terrain is shown or has failed. */
+    terrainPending: Promise<void> | undefined;
+}
+
 /**
  * Loads the terrain of a region, shows it, paints its surface and adds the map layers. Shared by all ways to select
  * a region; only the latest selection (see `begin`) is shown, results of superseded ones are dropped.
@@ -62,8 +74,10 @@ export class RegionLoader {
     private readonly palette = new HypsometricPalette();
     private generation = 0;
     private selection: AbortController | undefined;
-    /** Ticket of the latest selection, for reloading a layer of it. */
+    /** Ticket of the latest selection, or of the latest build of its region, for reloading a layer of it. */
     private current: SelectionTicket | undefined;
+    /** The latest build of the current selection. */
+    private build: RegionBuild | undefined;
     /** Reloads per layer id: a build started before a later reload of its layer is not shown. */
     private readonly reloads = new Map<string, number>();
 
@@ -76,6 +90,8 @@ export class RegionLoader {
     begin(): SelectionTicket {
         const generation = ++this.generation;
         this.selection?.abort();
+        this.build?.controller.abort();
+        this.build = undefined;
         this.selection = new AbortController();
         this.current = Object.assign(() => generation === this.generation, { signal: this.selection.signal });
         return this.current;
@@ -98,6 +114,8 @@ export class RegionLoader {
      * region's data is shared, so nothing is fetched twice. Does nothing before a terrain is shown.
      */
     async reloadLayer(layerId: string): Promise<void> {
+        // while the region is built, the shown terrain is about to be replaced
+        while (this.build?.terrainPending) await this.build.terrainPending;
         const terrain = this.deps.state.terrain;
         const layer = this.deps.layers?.find((candidate) => candidate.id === layerId);
         const selection = this.current;
@@ -107,10 +125,46 @@ export class RegionLoader {
         if (pending) await this.showLayer(pending, terrain.model, selection);
     }
 
-    async load(request: RegionRequest, isCurrent: SelectionTicket = this.begin()): Promise<void> {
+    /** Resolves once the region is shown, also if it is built again meanwhile (`reload`). */
+    async load(request: RegionRequest, selection: SelectionTicket = this.begin()): Promise<void> {
+        let done = this.start(selection, (signal) => new RegionData(request, this.deps.sources, signal));
+        await done;
+        while (this.build?.selection === selection && this.build.done !== done) {
+            done = this.build.done;
+            await done;
+        }
+    }
+
+    /**
+     * Builds the current region again with the current options, e.g. another exaggeration or grid size (FR-SET-002/005).
+     * The map data is shared with the previous build and the camera view stays. Does nothing without a region.
+     */
+    async reload(): Promise<void> {
+        const { build } = this;
+        if (build) await this.start(build.selection, (signal) => build.data.forNewTerrain(signal));
+    }
+
+    /** Starts a build for the selection, superseding its earlier one. */
+    private start(selection: SelectionTicket, dataFor: (signal: AbortSignal) => RegionData): Promise<void> {
+        const controller = new AbortController();
+        const { signal } = controller;
+        const ticket: SelectionTicket = Object.assign(() => selection() && !signal.aborted, { signal });
+        const data = dataFor(signal);
+        if (!selection()) return this.show(data, ticket);
+        this.build?.controller.abort();
+        const build: RegionBuild = { data, selection, controller, done: Promise.resolve(), terrainPending: undefined };
+        build.terrainPending = data.terrainSettled().then(() => {
+            build.terrainPending = undefined;
+        });
+        this.build = build;
+        this.current = ticket;
+        build.done = this.show(data, ticket);
+        return build.done;
+    }
+
+    private async show(data: RegionData, isCurrent: SelectionTicket): Promise<void> {
         const { terrain, renderer, status, attributions, state, painter } = this.deps;
-        const { bbox } = request;
-        const data = new RegionData(request, this.deps.sources, isCurrent.signal);
+        const { bbox } = data.request;
         // the layers load in parallel with the terrain
         const layers = (this.deps.layers ?? []).flatMap((layer) => this.startLayer(layer, data) ?? []);
         status.showLoading('terrain');
@@ -125,9 +179,9 @@ export class RegionLoader {
                 if (!isCurrent()) return;
             }
             data.setTerrain(model);
+            const view = this.savedView(bbox, model) ?? initialViewFor(model);
             state.setTerrain({ bbox, data, model, attribution });
-            const saved = this.deps.views?.load(bbox);
-            renderer.showTerrain(model, saved && isViewWithin(saved, model) ? saved : initialViewFor(model));
+            renderer.showTerrain(model, view);
             attributions.showAttributions(state.attributions);
         } catch (error) {
             data.failTerrain(error);
@@ -140,6 +194,16 @@ export class RegionLoader {
         }
         // the terrain is already visible with elevation colours while the texture and layers load
         await Promise.all([painter.paint(), ...layers.map((pending) => this.showLayer(pending, model, isCurrent))]);
+    }
+
+    /** The saved view of the region if it fits the terrain, adapted if the region was shown with another exaggeration. */
+    private savedView(bbox: BBox, model: TerrainModel): ViewState | undefined {
+        const saved = this.deps.views?.load(bbox);
+        if (!saved) return undefined;
+        const shown = this.deps.state.terrain;
+        const before = shown && sameBBox(shown.bbox, bbox) ? shown.model.verticalExaggeration : model.verticalExaggeration;
+        const view = scaleViewHeight(saved, model.verticalExaggeration / before);
+        return isViewWithin(view, model) ? view : undefined;
     }
 
     /**
@@ -197,6 +261,9 @@ export class RegionLoader {
         attributions.showAttributions(state.attributions);
     }
 }
+
+const sameBBox = (a: BBox, b: BBox): boolean =>
+    a.minLon === b.minLon && a.minLat === b.minLat && a.maxLon === b.maxLon && a.maxLat === b.maxLat;
 
 /** The low-poly model; the full grid if the mesh cannot be built (it is only a look, ADR-0023). */
 async function simplified(

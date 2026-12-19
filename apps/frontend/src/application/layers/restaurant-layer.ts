@@ -3,6 +3,7 @@ import type { RegionData } from '@/application/services/region-data';
 import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import { isRestaurant } from '@/domain/restaurants';
+import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
 
 /**
  * Restaurants, huts, cafés and bars to hover and select (FR-FEAT-008): targets around their location and on their
@@ -15,7 +16,8 @@ export class RestaurantLayer implements MapLayer {
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts'> = DEFAULT_RENDERING_STYLE,
-        private readonly shownLabels: () => ReadonlySet<LabelCategory> = () => new Set(DEFAULT_LABEL_CATEGORIES)
+        private readonly shownLabels: () => ReadonlySet<LabelCategory> = () => new Set(DEFAULT_LABEL_CATEGORIES),
+        private readonly units: () => UnitSystem = () => DEFAULT_UNITS
     ) {}
 
     async load(data: RegionData): Promise<LoadedLayer> {
@@ -35,6 +37,7 @@ export class RestaurantLayer implements MapLayer {
                 pois: shown ? pois.filter(isRestaurant) : [],
                 buildings,
                 pins: shown,
+                units: this.units(),
                 style: { buildings: this.style.buildings, lifts: this.style.lifts },
             },
         };

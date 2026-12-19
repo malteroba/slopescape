@@ -53,6 +53,12 @@ export function isViewWithin(view: ViewState, model: TerrainModel): boolean {
     return distance > 0 && distance <= terrainDiagonal(model) * MAX_DISTANCE_PER_DIAGONAL;
 }
 
+/** The same view of a terrain whose heights were scaled by `factor`: the camera moves up or down with its target. */
+export function scaleViewHeight({ cameraPosition, target }: ViewState, factor: number): ViewState {
+    const y = target.y * factor;
+    return { target: { ...target, y }, cameraPosition: { ...cameraPosition, y: cameraPosition.y + y - target.y } };
+}
+
 /**
  * Moves the target back into `bounds` and the camera by the same offset, so the viewing direction is kept.
  * With the target inside the terrain's box the screen centre always points at the rendered area (FR-CAM-008).

@@ -1,4 +1,3 @@
-import { formatLength } from './feature-info';
 import { type Point2, clipToBounds, densify, project, sampleSpacing } from './feature-layers';
 import { LocalProjection } from './local-projection';
 import type { HexColor, RunColors } from './rendering-style';
@@ -135,6 +134,3 @@ export function computeSkiAreaStatistics(features: readonly SkiFeature[], model:
         ...(min <= max && { minElevationM: min, maxElevationM: max }),
     };
 }
-
-/** `12.4 km` from kilometres. */
-export const formatKm = (km: number): string => formatLength(km * 1000);

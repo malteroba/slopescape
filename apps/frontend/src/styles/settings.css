@@ -1,0 +1,65 @@
+/* --- settings dialog (FR-SET-001) ------------------------------------------------------------------ */
+
+.settings-dialog fieldset {
+    margin: 1.25rem 0 0;
+    padding: 0;
+    border: none;
+}
+
+.settings-dialog legend {
+    padding: 0 0 0.4rem;
+    font-weight: 500;
+}
+
+.settings-dialog p {
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+/* the radio buttons of a setting as one bar of equal parts, the chosen one filled */
+.settings-choices {
+    display: flex;
+    overflow: hidden;
+    border: 1px solid var(--divider);
+    border-radius: 0.5rem;
+}
+
+.settings-choices label {
+    position: relative;
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-height: 2.5rem;
+    padding: 0 0.25rem;
+    text-align: center;
+    cursor: pointer;
+}
+
+.settings-choices label + label {
+    border-left: 1px solid var(--divider);
+}
+
+.settings-choices label:hover {
+    background: var(--hover);
+}
+
+/* the native button is invisible but keeps the keyboard and screen reader support */
+.settings-choices input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.settings-choices label:has(input:checked) {
+    color: #fff;
+    background: var(--accent);
+}
+
+.settings-choices label:has(input:focus-visible) {
+    border-radius: 0.4rem;
+    outline: 2px solid var(--text);
+    outline-offset: -3px;
+}

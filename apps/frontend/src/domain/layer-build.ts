@@ -27,11 +27,12 @@ import { tileSolid } from './small-objects';
 import type { TerrainModel } from './terrain-model';
 import { buildTransport } from './transport';
 import type { Tree } from './tree';
+import type { UnitSystem } from './units';
 import { buildStreamLines, buildWater } from './water-surfaces';
 
 /**
  * What to build for a map layer: plain, serialisable data, so that the geometry can be built in another thread
- * (ADR-0021). The rendering style is part of it.
+ * (ADR-0021). The rendering style is part of it, and for layers with texts the units (metric if not given, FR-SET-004).
  */
 export type LayerBuild =
     | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts'> }
@@ -42,9 +43,10 @@ export type LayerBuild =
           buildings: readonly Building[];
           /** Whether to show a pin on the station buildings. */
           stationPins: boolean;
+          units?: UnitSystem;
           style: Pick<RenderingStyle, 'lifts' | 'buildings'>;
       }
-    | { kind: 'runs'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'runs'> }
+    | { kind: 'runs'; features: readonly SkiFeature[]; units?: UnitSystem; style: Pick<RenderingStyle, 'runs'> }
     | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> }
     | {
           kind: 'forest';
@@ -62,7 +64,7 @@ export type LayerBuild =
     | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
     | { kind: 'streams'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'streams'> }
     | { kind: 'roads'; roads: readonly Road[]; style: Pick<RenderingStyle, 'roads'> }
-    | { kind: 'labels'; landmarks: Landmarks; style: Pick<RenderingStyle, 'labels'> }
+    | { kind: 'labels'; landmarks: Landmarks; units?: UnitSystem; style: Pick<RenderingStyle, 'labels'> }
     | {
           kind: 'restaurants';
           pois: readonly Poi[];
@@ -70,6 +72,7 @@ export type LayerBuild =
           buildings: readonly Building[];
           /** Whether to show a pin on every restaurant. */
           pins: boolean;
+          units?: UnitSystem;
           style: Pick<RenderingStyle, 'buildings' | 'lifts'>;
       }
     | {
@@ -79,6 +82,7 @@ export type LayerBuild =
           buildings: readonly Building[];
           /** Whether to show a pin on every ski service. */
           pins: boolean;
+          units?: UnitSystem;
           style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'skiServices'>;
       }
     | {
@@ -92,6 +96,7 @@ export type LayerBuild =
           parkingPins: boolean;
           /** Lines at the stops, highlighted with them (FR-FEAT-020). */
           busRoutes: readonly BusRoute[];
+          units?: UnitSystem;
           style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'transport'>;
       }
     | {
@@ -112,7 +117,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const stationBuildings = build.buildings.filter((building) => building.category === 'lift-station');
             const outlines = buildBuildingOutlines(stationBuildings, model, buildings, lifts.cableHeight);
             const { targets, pins } = buildLiftStationPins(
-                buildLiftTargets(build.features, model, lifts),
+                buildLiftTargets(build.features, model, lifts, build.units),
                 outlines,
                 lifts.color,
                 build.stationPins
@@ -125,11 +130,12 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             return layerGeometry({ surfaces: [buildWater(build.landCover, model, paint)] });
         }
         case 'labels':
-            return layerGeometry({ labels: buildLabels(build.landmarks, model, build.style.labels) });
+            return layerGeometry({ labels: buildLabels(build.landmarks, model, build.style.labels, build.units) });
         case 'restaurants': {
             const { buildings, lifts } = build.style;
             const { targets, pins } = buildRestaurants(build.pois, build.buildings, model, buildings, lifts.cableHeight, {
                 pins: build.pins,
+                units: build.units,
             });
             return layerGeometry({ targets, labels: pins });
         }
@@ -144,6 +150,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 skiServices.color,
                 {
                     pins: build.pins,
+                    units: build.units,
                 }
             );
             return layerGeometry({ targets, labels: pins });
@@ -155,7 +162,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 build.buildings,
                 model,
                 { buildings, transport, cableHeight: lifts.cableHeight },
-                { publicTransportPins: build.publicTransportPins, parkingPins: build.parkingPins },
+                { publicTransportPins: build.publicTransportPins, parkingPins: build.parkingPins, units: build.units },
                 build.busRoutes
             );
             return layerGeometry({ targets, labels: pins });
@@ -169,7 +176,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             return layerGeometry({
                 lines: [pistes.centerLines, pistes.tunnels],
                 surfaces: pistes.surfaces,
-                targets: buildRunTargets(build.features, model, build.style.runs),
+                targets: buildRunTargets(build.features, model, build.style.runs, build.units),
             });
         }
         case 'buildings': {

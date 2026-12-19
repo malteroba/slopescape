@@ -6,6 +6,7 @@ import { type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets'
 import type { BuildingStyle, HexColor } from './rendering-style';
 import { phoneLink, websiteName } from './restaurants';
 import type { TerrainModel } from './terrain-model';
+import { DEFAULT_UNITS, type UnitSystem, formatElevation } from './units';
 
 /** Kinds of ski services (OSM tag values of `shop=ski`, `amenity=ski_rental`, `amenity=ski_school`) and their names. */
 const SKI_SERVICE_KINDS: Readonly<Record<string, string>> = {
@@ -64,7 +65,7 @@ export function buildSkiServices(
     style: BuildingStyle,
     cableHeight: number,
     color: HexColor,
-    options: { pins: boolean }
+    options: { pins: boolean; units?: UnitSystem | undefined }
 ): PoiTargets {
     const markers = pois.filter(isSkiService).map((poi): PoiMarker => ({
         id: `ski-service-${poi.id}`,
@@ -73,7 +74,7 @@ export function buildSkiServices(
         color,
         icon: skiServiceIcon(poi),
         pin: true,
-        describe: (elevationM) => skiServiceInfo(poi, elevationM, color),
+        describe: (elevationM) => skiServiceInfo(poi, elevationM, color, options.units),
     }));
     return buildPoiTargets(markers, buildings, model, style, cableHeight, options);
 }
@@ -91,7 +92,7 @@ const valueNames = (values: readonly string[] | undefined, names: Readonly<Recor
     values === undefined || values.length === 0 ? undefined : [...new Set(values.map((value) => valueName(value, names)))].join(', ');
 
 /** The facts of a ski service's panel (FR-FEAT-008): all that OSM tells about it, then its elevation. */
-export function skiServiceFacts(poi: Poi, elevationM: number): FeatureFact[] {
+export function skiServiceFacts(poi: Poi, elevationM: number, units: UnitSystem = DEFAULT_UNITS): FeatureFact[] {
     const facts: FeatureFact[] = [];
     const add = (icon: FactIcon, label: string, value: string | undefined, href?: string): void => {
         if (value !== undefined) facts.push({ icon, label, value, ...(href !== undefined && { href }) });
@@ -108,11 +109,11 @@ export function skiServiceFacts(poi: Poi, elevationM: number): FeatureFact[] {
     add('brand', 'Brand', poi.brand);
     add('operator', 'Operator', poi.operator);
     add('wheelchair', 'Wheelchair', poi.wheelchair !== undefined ? WHEELCHAIR[poi.wheelchair] : undefined);
-    add('elevation', 'Elevation', `${Math.round(elevationM)} m`);
+    add('elevation', 'Elevation', formatElevation(elevationM, units));
     return facts;
 }
 
-function skiServiceInfo(poi: Poi, elevationM: number, color: HexColor): FeatureInfo {
+function skiServiceInfo(poi: Poi, elevationM: number, color: HexColor, units: UnitSystem | undefined): FeatureInfo {
     const category = skiServiceCategory(poi);
     return {
         kind: 'ski-service',
@@ -121,6 +122,6 @@ function skiServiceInfo(poi: Poi, elevationM: number, color: HexColor): FeatureI
         subtitle: poi.name !== undefined ? category : '',
         category,
         colors: [color],
-        facts: skiServiceFacts(poi, elevationM),
+        facts: skiServiceFacts(poi, elevationM, units),
     };
 }

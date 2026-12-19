@@ -1,4 +1,12 @@
-import { type IconDefinition, faBars, faCircleInfo, faCode, faScaleBalanced, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
+import {
+    type IconDefinition,
+    faBars,
+    faCircleInfo,
+    faCode,
+    faGear,
+    faScaleBalanced,
+    faShieldHalved,
+} from '@fortawesome/free-solid-svg-icons';
 import { ModalDialog, createCardDialog } from '@/adapters/in/ui/modal-dialog';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { LegalPagesView } from '@/application/ports/legal-pages-view';
@@ -11,13 +19,15 @@ export interface AppMenuOptions {
     logoUrl: string;
     /** URL of the source code. */
     sourceCodeUrl: string;
+    /** Opens the settings (FR-SET-001). */
+    onSettings: () => void;
     /** The data sources to show in the About dialog; copied, so the start screen keeps its own. */
     sources?: Element | null;
 }
 
 /**
  * The app menu (FR-MENU-001/002): a button at the left end of the search field opens a modal `<dialog>` sliding in
- * from the left with `About & data sources`, the legal notice, the privacy policy and the source code.
+ * from the left with `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
  * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */
@@ -66,17 +76,11 @@ export class DomAppMenu implements LegalPagesView {
         name.textContent = 'SlopeScape';
         header.append(logo, name, menuDialog.createCloseButton('Close menu'));
 
-        const aboutEntry = doc.createElement('button');
-        aboutEntry.type = 'button';
-        aboutEntry.append(createIcon(doc, faCircleInfo), 'About & data sources');
-        aboutEntry.addEventListener('click', () => {
-            menuDialog.close();
-            aboutDialog.open();
-        });
         const { sourceCodeUrl } = this.options;
         const list = doc.createElement('ul');
         for (const entry of [
-            aboutEntry,
+            this.dialogEntry('Settings', faGear, this.options.onSettings),
+            this.dialogEntry('About & data sources', faCircleInfo, () => aboutDialog.open()),
             this.legalLink('legal-notice', faScaleBalanced),
             this.legalLink('privacy', faShieldHalved),
             this.link(sourceCodeUrl, 'Source code on GitHub', faCode),
@@ -117,7 +121,17 @@ export class DomAppMenu implements LegalPagesView {
         }
     }
 
-    /** A link to a legal page, hidden until the operator's page and its URL are known. */
+    private dialogEntry(text: string, icon: IconDefinition, open: () => void): HTMLButtonElement {
+        const entry = this.doc.createElement('button');
+        entry.type = 'button';
+        entry.append(createIcon(this.doc, icon), text);
+        entry.addEventListener('click', () => {
+            this.menuDialog.close();
+            open();
+        });
+        return entry;
+    }
+
     private legalLink(id: LegalPageId, icon?: IconDefinition): HTMLAnchorElement {
         const link = this.link('', LEGAL_PAGE_TITLES[id], icon);
         link.hidden = true;

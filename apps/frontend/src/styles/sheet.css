@@ -46,10 +46,8 @@
         visibility 0.15s;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    #sheet.sheet-animate {
-        transition-duration: 0.01s;
-    }
+:where([data-motion='reduced']) #sheet.sheet-animate {
+    transition-duration: 0.01s;
 }
 
 /* drag handles: the browser must not scroll or zoom while the finger moves the sheet */

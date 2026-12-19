@@ -9,6 +9,7 @@ import { longestDescent } from './run-descent';
 import { type DifficultyEstimate, type SkiFeature, type SkiLift, type SkiRun, isAerialLift } from './ski-feature';
 import { difficultyName, difficultyRank, runColor } from './ski-feature-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
+import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength, formatSpeed } from './units';
 
 /** Symbol of a fact in the details panel; the renderer of the panel draws it. */
 export type FactIcon =
@@ -174,7 +175,12 @@ const GRADIENT_WINDOW_M = 30;
 const MAX_RUN_COLORS = 3;
 
 /** Targets of the lifts: every lift on its own. */
-export function buildLiftTargets(features: readonly SkiFeature[], model: TerrainModel, style: LiftStyle): FeatureTarget[] {
+export function buildLiftTargets(
+    features: readonly SkiFeature[],
+    model: TerrainModel,
+    style: LiftStyle,
+    units: UnitSystem = DEFAULT_UNITS
+): FeatureTarget[] {
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
     const groundY = (p: Point2): number => terrainHeightAt(model, p.x, p.z);
@@ -215,7 +221,7 @@ export function buildLiftTargets(features: readonly SkiFeature[], model: Terrain
             }
         }
         if (lines.length === 0) return [];
-        const info = liftInfo(lift, ground, model.verticalExaggeration, style.color);
+        const info = liftInfo(lift, ground, model.verticalExaggeration, style.color, units);
         return [
             {
                 id: `lift-${index}`,
@@ -318,7 +324,12 @@ export function buildLiftStationPins(
 }
 
 /** Targets of the runs: the pieces of one run together (`groupRuns`), by their centre lines only. */
-export function buildRunTargets(features: readonly SkiFeature[], model: TerrainModel, style: PisteStyle): FeatureTarget[] {
+export function buildRunTargets(
+    features: readonly SkiFeature[],
+    model: TerrainModel,
+    style: PisteStyle,
+    units: UnitSystem = DEFAULT_UNITS
+): FeatureTarget[] {
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
     const runs = features.filter((feature): feature is SkiRun => feature.kind === 'run' && !feature.tunnel && !feature.isArea);
@@ -337,7 +348,7 @@ export function buildRunTargets(features: readonly SkiFeature[], model: TerrainM
         }
         if (lines.length === 0) return [];
         const runsOfGroup = members.map((member) => runs[member]!);
-        const info = runInfo(runsOfGroup, lines, model.verticalExaggeration, style.offset, style.colors);
+        const info = runInfo(runsOfGroup, lines, model.verticalExaggeration, style.offset, style.colors, units);
         return [
             {
                 id: `run-${index}`,
@@ -536,7 +547,7 @@ export function liftTypeName(liftType: string | undefined): string {
     return LIFT_TYPE_NAMES[liftType] ?? capitalise(liftType.replace(/[_-]/g, ' '));
 }
 
-function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number, color: HexColor): FeatureInfo {
+function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number, color: HexColor, units: UnitSystem): FeatureInfo {
     const type = liftTypeName(lift.liftType);
     const title = lift.name ?? (lift.ref !== undefined ? `${type} ${lift.ref}` : type);
     // the longest line is the lift itself; others are rare extra pieces
@@ -557,15 +568,15 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
     // most asked first: what it is (number), how long the ride takes and how far it goes, then the comfort
     add('number', 'Number', lift.ref !== undefined && lift.name !== undefined ? lift.ref : undefined);
     add('time', 'Ride time', duration);
-    add('length', 'Length', lengthM > 0 ? formatLength(lengthM) : undefined);
+    add('length', 'Length', lengthM > 0 ? formatLength(lengthM, units) : undefined);
     add(
         'elevation',
         'Stations',
-        topM !== undefined && bottomM !== undefined ? `${Math.round(bottomM)} m → ${Math.round(topM)} m` : undefined
+        topM !== undefined && bottomM !== undefined ? `${formatElevation(bottomM, units)} → ${formatElevation(topM, units)}` : undefined
     );
     add('capacity', 'Capacity', lift.capacity !== undefined ? `${formatNumber(lift.capacity)} persons/h` : undefined);
     add('seats', CHAIR_TYPES.has(lift.liftType ?? '') ? 'Seats' : 'Persons per cabin', seats);
-    add('speed', 'Speed', lift.durationS && lengthM > 0 ? `${(lengthM / lift.durationS).toFixed(1)} m/s` : undefined);
+    add('speed', 'Speed', lift.durationS && lengthM > 0 ? formatSpeed(lengthM / lift.durationS, units) : undefined);
     add('heating', 'Heated seats', onlyYes(lift.heating));
     add('hood', 'Weather hood', onlyYes(lift.bubble));
     add('detachable', 'Detachable', onlyYes(lift.detachable));
@@ -617,7 +628,8 @@ function runInfo(
     profiles: readonly Vec3[][],
     exaggeration: number,
     offset: number,
-    runColors: RunColors
+    runColors: RunColors,
+    units: UnitSystem
 ): FeatureInfo {
     const first = runs[0]!;
     const name = runs.find((run) => run.name !== undefined)?.name;
@@ -648,10 +660,10 @@ function runInfo(
     add('number', 'Number', ref !== undefined && name !== undefined ? ref : undefined);
     if (profile) {
         // how long and how steep first, then where
-        add('length', 'Length', formatLength(profile.lengthM));
+        add('length', 'Length', formatLength(profile.lengthM, units));
         add('gradient', 'Gradient', `Ø ${Math.round(profile.meanGradient * 100)} % · max ${Math.round(profile.maxGradient * 100)} %`);
-        add('vertical', 'Vertical drop', `${Math.round(profile.topM - profile.bottomM)} m`);
-        add('elevation', 'Elevation', `${Math.round(profile.topM)} m → ${Math.round(profile.bottomM)} m`);
+        add('vertical', 'Vertical drop', formatElevation(profile.topM - profile.bottomM, units));
+        add('elevation', 'Elevation', `${formatElevation(profile.topM, units)} → ${formatElevation(profile.bottomM, units)}`);
     }
     add('grooming', 'Grooming', grooming !== undefined ? (GROOMING_NAMES[grooming] ?? capitalise(grooming)) : undefined);
     add('floodlit', 'Floodlit', onlyYes(lit));
@@ -661,7 +673,7 @@ function runInfo(
         estimates.length > 0 ? `Estimated from ${estimates.map((e) => ESTIMATE_NAMES[e]).join(', ')}` : undefined
     );
 
-    const lengthText = profile ? formatLength(profile.lengthM) : undefined;
+    const lengthText = profile ? formatLength(profile.lengthM, units) : undefined;
     return {
         kind: 'run',
         icon: 'run',
@@ -725,10 +737,6 @@ function slopeLength(line: readonly Vec3[], exaggeration: number): number {
         length += Math.hypot(b.x - a.x, (b.y - a.y) / exaggeration, b.z - a.z);
     }
     return length;
-}
-
-export function formatLength(metres: number): string {
-    return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres / 10) * 10} m`;
 }
 
 export function formatDuration(seconds: number): string {

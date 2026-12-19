@@ -3,6 +3,7 @@ import type { RegionData } from '@/application/services/region-data';
 import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import { isPublicTransport, isTransport, withReachableParking } from '@/domain/transport';
+import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
 
 /**
  * Bus stops, train stations and parking lots to hover and select (FR-FEAT-008), like the restaurants: targets around
@@ -17,7 +18,8 @@ export class TransportLayer implements MapLayer {
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'transport'> = DEFAULT_RENDERING_STYLE,
-        private readonly shownLabels: () => ReadonlySet<LabelCategory> = () => new Set(DEFAULT_LABEL_CATEGORIES)
+        private readonly shownLabels: () => ReadonlySet<LabelCategory> = () => new Set(DEFAULT_LABEL_CATEGORIES),
+        private readonly units: () => UnitSystem = () => DEFAULT_UNITS
     ) {}
 
     async load(data: RegionData): Promise<LoadedLayer> {
@@ -58,6 +60,7 @@ export class TransportLayer implements MapLayer {
                 publicTransportPins: shown.has('public-transport'),
                 parkingPins: shown.has('parking'),
                 busRoutes,
+                units: this.units(),
                 style: { buildings: this.style.buildings, lifts: this.style.lifts, transport: this.style.transport },
             },
         };

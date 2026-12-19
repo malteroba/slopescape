@@ -104,6 +104,12 @@ export class FakeSceneRenderer implements SceneRenderer {
         this.clearedSelections++;
     }
 
+    readonly pixelRatios: number[] = [];
+
+    setMaxPixelRatio(ratio: number): void {
+        this.pixelRatios.push(ratio);
+    }
+
     readonly busLines: (string | undefined)[] = [];
 
     highlightBusLine(id: string | undefined): void {
@@ -405,6 +411,10 @@ export class FakeSkiAreaView {
 
     showComputedStatistics(statistics: ComputedSkiAreaStatistics): void {
         this.computed.push(statistics);
+    }
+
+    setUnits(): void {
+        // not needed by the tests using this fake
     }
 }
 

@@ -5,6 +5,7 @@ import type { DietOffer, Poi } from './poi';
 import { POI_RADIUS_M, type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets';
 import type { BuildingStyle, HexColor } from './rendering-style';
 import type { TerrainModel } from './terrain-model';
+import { DEFAULT_UNITS, type UnitSystem, formatElevation } from './units';
 
 /** The pointer hits a restaurant within this distance of its location (plus the pixel tolerance of the picking). */
 export const RESTAURANT_RADIUS_M = POI_RADIUS_M;
@@ -116,7 +117,7 @@ export function buildRestaurants(
     model: TerrainModel,
     style: BuildingStyle,
     cableHeight: number,
-    options: { pins: boolean }
+    options: { pins: boolean; units?: UnitSystem | undefined }
 ): Restaurants {
     const color = style.colors.hut;
     const markers = pois.filter(isRestaurant).map((poi): PoiMarker => ({
@@ -126,7 +127,7 @@ export function buildRestaurants(
         color,
         icon: restaurantIcon(poi),
         pin: true,
-        describe: (elevationM) => restaurantInfo(poi, elevationM, color),
+        describe: (elevationM) => restaurantInfo(poi, elevationM, color, options.units),
     }));
     return buildPoiTargets(markers, buildings, model, style, cableHeight, options);
 }
@@ -135,7 +136,7 @@ const DIET_OFFERS: Readonly<Record<DietOffer, string>> = { only: 'Only', yes: 'Y
 const WHEELCHAIR: Readonly<Record<NonNullable<Poi['wheelchair']>, string>> = { yes: 'Yes', limited: 'Limited', no: 'No' };
 
 /** The facts of a restaurant's panel (FR-FEAT-008): what OSM tells about it, then its elevation. */
-export function restaurantFacts(poi: Poi, elevationM: number): FeatureFact[] {
+export function restaurantFacts(poi: Poi, elevationM: number, units: UnitSystem = DEFAULT_UNITS): FeatureFact[] {
     const facts: FeatureFact[] = [];
     const add = (icon: FactIcon, label: string, value: string | undefined, href?: string): void => {
         if (value !== undefined) facts.push({ icon, label, value, ...(href !== undefined && { href }) });
@@ -148,7 +149,7 @@ export function restaurantFacts(poi: Poi, elevationM: number): FeatureFact[] {
     add('vegetarian', 'Vegetarian', poi.vegetarian !== undefined ? DIET_OFFERS[poi.vegetarian] : undefined);
     add('vegan', 'Vegan', poi.vegan !== undefined ? DIET_OFFERS[poi.vegan] : undefined);
     add('wheelchair', 'Wheelchair', poi.wheelchair !== undefined ? WHEELCHAIR[poi.wheelchair] : undefined);
-    add('elevation', 'Elevation', `${Math.round(elevationM)} m`);
+    add('elevation', 'Elevation', formatElevation(elevationM, units));
     return facts;
 }
 
@@ -169,9 +170,9 @@ export function phoneLink(phone: string): string | undefined {
     return /\d/.test(digits) ? `tel:${digits}` : undefined;
 }
 
-function restaurantInfo(poi: Poi, elevationM: number, color: HexColor): FeatureInfo {
+function restaurantInfo(poi: Poi, elevationM: number, color: HexColor, units: UnitSystem | undefined): FeatureInfo {
     const category = restaurantCategory(poi);
-    const facts = restaurantFacts(poi, elevationM);
+    const facts = restaurantFacts(poi, elevationM, units);
     return {
         kind: 'restaurant',
         icon: restaurantIcon(poi),

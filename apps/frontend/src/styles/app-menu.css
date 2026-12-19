@@ -31,10 +31,8 @@
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .app-menu[open] {
-        animation: none;
-    }
+:where([data-motion='reduced']) .app-menu[open] {
+    animation: none;
 }
 
 .app-menu header {

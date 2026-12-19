@@ -12,6 +12,7 @@ import type { BuildingStyle, HexColor, TransportStyle } from './rendering-style'
 import type { Road } from './road';
 import type { SkiFeature } from './ski-feature';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
+import { DEFAULT_UNITS, type UnitSystem, formatElevation } from './units';
 
 /** Transport kinds shown on the map (FR-FEAT-008); fuel stations are left out. */
 const TRANSPORT_KINDS = ['bus_stop', 'station', 'parking'] as const;
@@ -313,7 +314,7 @@ export function buildTransport(
     buildings: readonly Building[],
     model: TerrainModel,
     style: { buildings: BuildingStyle; transport: TransportStyle; cableHeight: number },
-    options: { publicTransportPins: boolean; parkingPins: boolean },
+    options: { publicTransportPins: boolean; parkingPins: boolean; units?: UnitSystem | undefined },
     routes: readonly BusRoute[] = []
 ): PoiTargets {
     const projection = new LocalProjection(model.origin);
@@ -346,7 +347,7 @@ export function buildTransport(
             ...(poi.kind === 'bus_stop' && { standalone: true }),
             ...(poi.kind === 'parking' && { inBuilding: (category: BuildingCategory) => category === 'lift-station' }),
             describe: (elevationM) => ({
-                ...transportInfo(poi, elevationM, color, stopRoutes, lines),
+                ...transportInfo(poi, elevationM, color, stopRoutes, lines, options.units),
                 ...(busLines.length > 0 && { busLines }),
             }),
         };
@@ -481,7 +482,8 @@ function transportInfo(
     elevationM: number,
     color: HexColor,
     routes: readonly BusRoute[],
-    routeLines: readonly StopLine[]
+    routeLines: readonly StopLine[],
+    units: UnitSystem = DEFAULT_UNITS
 ): FeatureInfo {
     const category = transportCategory(poi);
     const spaces = poi.capacity !== undefined ? `${poi.capacity} ${poi.capacity === 1 ? 'space' : 'spaces'}` : undefined;
@@ -525,7 +527,7 @@ function transportInfo(
     add('wheelchair', 'Wheelchair', poi.wheelchair !== undefined ? WHEELCHAIR[poi.wheelchair] : undefined);
     add('operator', 'Operator', poi.operator);
     add('network', 'Network', network);
-    add('elevation', 'Elevation', `${Math.round(elevationM)} m`);
+    add('elevation', 'Elevation', formatElevation(elevationM, units));
     return {
         kind: 'transport',
         icon: ICONS[poi.kind as TransportKind],
