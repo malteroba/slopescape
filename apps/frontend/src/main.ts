@@ -65,6 +65,7 @@ import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
 import { ChangeSettingsUseCase } from '@/application/usecases/change-settings-use-case';
+import { FollowProfileUseCase } from '@/application/usecases/follow-profile-use-case';
 import { HighlightBusLineUseCase } from '@/application/usecases/highlight-bus-line-use-case';
 import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
@@ -157,12 +158,14 @@ const featureDetails = new DomFeatureDetailsView(byId('feature-details'), () => 
     onBusLine: (id) => highlightBusLine.execute(id),
     onStopHover: (targetId) => previewBusStop.execute(targetId),
     onStopSelect: (targetId, lineId) => selectBusStop.execute(targetId, lineId),
+    onProfileRead: (distanceM) => followProfile.execute(distanceM),
 });
 const selectFeature = new SelectFeatureUseCase({ renderer, details: featureDetails });
+const followProfile = new FollowProfileUseCase(renderer);
 const highlightBusLine = new HighlightBusLineUseCase(renderer);
 const previewBusStop = new PreviewBusStopUseCase(renderer);
 const selectBusStop = new SelectBusStopUseCase({ renderer, details: featureDetails });
-renderer.onFeatureSelect((info) => selectFeature.execute(info));
+renderer.onFeatureSelect((info, distanceM) => selectFeature.execute(info, distanceM));
 const status = new DomStatusView(byId('status'));
 const attributions = new DomAttributionView(byId('attribution'));
 const painter = new SurfacePainter(

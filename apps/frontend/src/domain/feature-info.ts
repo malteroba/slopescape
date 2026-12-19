@@ -1,6 +1,7 @@
 import type { BuildingOutline, LiftStationOutline } from './building-blocks';
 import { cableProfile } from './cable-profile';
-import { type ElevationProfile, elevationProfile } from './elevation-profile';
+import type { TrackPoint } from './descent-track';
+import { type ElevationProfile, distancesAlong, elevationProfile } from './elevation-profile';
 import { type Point2, cableLines, clipToBounds, densify, project, pylonLines, sampleSpacing } from './feature-layers';
 import { withTags, yesNoTag } from './feature-tags';
 import type { Vec3 } from './geo';
@@ -138,6 +139,8 @@ export interface FeatureTarget {
     growFrom?: Vec3;
     /** Fixed foot of the flag, wherever the target is hit (e.g. a restaurant's roof); else the picked point. */
     flagAnchor?: Vec3;
+    /** A run's longest descent on the map: where the places of its elevation profile are (FR-FEAT-021). */
+    track?: TrackPoint[];
 }
 
 /** The ways of one bus line (both directions) in the region, and where the pins of its stops stand. */
@@ -366,7 +369,9 @@ export function buildRunTargets(
         }
         if (lines.length === 0) return [];
         const runsOfGroup = members.map((member) => runs[member]!);
-        const info = runInfo(runsOfGroup, lines, model.verticalExaggeration, style.offset, style.colors, units);
+        const offset = style.offset + HIGHLIGHT_LIFT_M;
+        const profile = measureProfiles(lines, model.verticalExaggeration, offset);
+        const info = runInfo(runsOfGroup, profile, style.colors, units);
         return [
             {
                 id: `run-${index}`,
@@ -376,9 +381,16 @@ export function buildRunTargets(
                 pickLines: lines,
                 // the band drawn around a run (its estimated width), so hovering anywhere on it hits the run
                 pickHalfWidthM: style.estimatedWidth / 2,
+                ...(profile && { track: trackOf(profile.path, model.verticalExaggeration, offset) }),
             },
         ];
     });
+}
+
+/** The descent back in the local frame (`measureProfiles` the other way round), with the distances of its elevation profile. */
+function trackOf(path: readonly ProfilePoint[], exaggeration: number, offset: number): TrackPoint[] {
+    const distances = distancesAlong(path);
+    return path.map(({ x, z, h }, i) => ({ position: { x, y: h * exaggeration + offset, z }, distanceM: distances[i]! }));
 }
 
 /**
@@ -655,14 +667,7 @@ const ESTIMATE_NAMES: Readonly<Record<DifficultyEstimate, string>> = {
     gradient: 'the gradient',
 };
 
-function runInfo(
-    runs: readonly SkiRun[],
-    profiles: readonly Vec3[][],
-    exaggeration: number,
-    offset: number,
-    runColors: RunColors,
-    units: UnitSystem
-): FeatureInfo {
+function runInfo(runs: readonly SkiRun[], profile: Profile | undefined, runColors: RunColors, units: UnitSystem): FeatureInfo {
     const first = runs[0]!;
     const name = runs.find((run) => run.name !== undefined)?.name;
     const ref = runs.find((run) => run.ref !== undefined)?.ref;
@@ -681,7 +686,6 @@ function runInfo(
     const plainDifficulty = difficulties.length > 0 ? difficulties.map(difficultyName).join(' / ') : undefined;
     const title =
         name ?? (ref !== undefined ? `${use} ${ref}` : plainDifficulty !== undefined ? `${plainDifficulty} ${use.toLowerCase()}` : use);
-    const profile = measureProfiles(profiles, exaggeration, offset + HIGHLIGHT_LIFT_M);
     const grooming = runs.map((run) => run.grooming).find((g) => g !== undefined);
 
     const facts: FeatureFact[] = [];

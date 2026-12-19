@@ -105,6 +105,19 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
         expect(target!.pickHalfWidthM).toBe(runStyle.estimatedWidth / 2);
     });
 
+    it('has its longest descent on the map, as long as its elevation profile and on its lines (FR-FEAT-021)', () => {
+        const [target] = buildRunTargets([run({ lines: [middle] })], model, runStyle);
+
+        const track = target!.track!;
+        expect(track.at(-1)!.distanceM).toBeCloseTo(target!.info.elevationProfile!.points.at(-1)!.distanceM);
+        const ends = [target!.lines[0]!.at(0)!, target!.lines[0]!.at(-1)!].sort((a, b) => b.y - a.y);
+        [track[0]!, track.at(-1)!].forEach(({ position }, i) => {
+            expect(position.x).toBeCloseTo(ends[i]!.x);
+            expect(position.y).toBeCloseTo(ends[i]!.y);
+            expect(position.z).toBeCloseTo(ends[i]!.z);
+        });
+    });
+
     it('shows at most three colours', () => {
         const difficulties = ['novice', 'easy', 'intermediate', 'advanced'];
         const pieces = difficulties.map((difficulty, i) =>

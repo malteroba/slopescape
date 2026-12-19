@@ -14,10 +14,15 @@ const KEY_STEP = 0.02;
 
 /**
  * The elevation profile of a run as an area chart (FR-FEAT-021), from the top on the left to the bottom on the right.
- * Pointing at it, moving a finger across it or the arrow keys read height and gradient at a place, shown beside the title;
- * the place read by a finger stays marked after lifting it.
+ * Pointing at it, moving a finger across it or the arrow keys read height and gradient at a place, shown beside the title,
+ * and call `onRead` with its distance. The place stays marked, as the run's flag on the map stays there too. `distanceM`:
+ * the place marked at first (where the flag stands).
  */
-export function elevationProfileChart(doc: Document, profile: ElevationProfile): HTMLElement {
+export function elevationProfileChart(
+    doc: Document,
+    profile: ElevationProfile,
+    { distanceM: initialM, onRead }: { distanceM?: number | undefined; onRead?: (distanceM: number) => void } = {}
+): HTMLElement {
     const { points, units } = profile;
     const lengthM = points.at(-1)!.distanceM;
     const heights = points.map((point) => point.elevationM);
@@ -82,7 +87,7 @@ export function elevationProfileChart(doc: Document, profile: ElevationProfile):
     let share = 0;
     const heightThere = (): string => formatElevation(elevationAt(points, share * lengthM), units);
     const gradientThere = (): number => Math.round(gradientAt(points, share * lengthM) * 100);
-    const read = (at: number): void => {
+    const mark = (at: number): void => {
         share = Math.max(0, Math.min(1, at));
         const gradient = gradientThere();
         const arrow = gradient > 0 ? '↘ ' : gradient < 0 ? '↗ ' : '';
@@ -101,26 +106,19 @@ export function elevationProfileChart(doc: Document, profile: ElevationProfile):
             `${heightThere()}, ${Math.abs(gradient)} %${direction}, at ${formatLength(share * lengthM, units)}`
         );
     };
-    const clear = (): void => {
-        root.classList.remove('reading');
-        reading.textContent = '';
-    };
-    announce();
+    if (initialM !== undefined) mark(initialM / lengthM);
+    else announce();
 
-    let byTouch = false;
+    const read = (at: number): void => {
+        mark(at);
+        onRead?.(share * lengthM);
+    };
     const readPointer = (event: PointerEvent): void => {
-        byTouch = event.pointerType === 'touch';
         const box = plot.getBoundingClientRect();
         if (box.width > 0) read((event.clientX - box.left) / box.width);
     };
     plot.addEventListener('pointerdown', readPointer);
     plot.addEventListener('pointermove', readPointer);
-    // a lifted finger leaves too, but only then uncovers what it read
-    const clearUnlessTouched = (): void => {
-        if (!byTouch) clear();
-    };
-    plot.addEventListener('pointerleave', clearUnlessTouched);
-    plot.addEventListener('blur', clearUnlessTouched);
     plot.addEventListener('keydown', (event) => {
         const target = {
             ArrowRight: share + KEY_STEP,
@@ -134,7 +132,6 @@ export function elevationProfileChart(doc: Document, profile: ElevationProfile):
         // neither scrolls the panel nor moves the map
         event.preventDefault();
         event.stopPropagation();
-        byTouch = false;
         read(target);
     });
 

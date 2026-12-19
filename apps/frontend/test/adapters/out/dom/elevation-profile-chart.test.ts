@@ -14,8 +14,11 @@ const profile: ElevationProfile = {
 
 const texts = (root: HTMLElement, selector: string): (string | null)[] => [...root.querySelectorAll(selector)].map((e) => e.textContent);
 
-function setup(shown = profile): { root: HTMLElement; plot: HTMLElement; reading: () => string | null } {
-    const root = elevationProfileChart(document, shown);
+function setup(
+    shown = profile,
+    options?: Parameters<typeof elevationProfileChart>[2]
+): { root: HTMLElement; plot: HTMLElement; reading: () => string | null } {
+    const root = elevationProfileChart(document, shown, options);
     const plot = root.querySelector<HTMLElement>('.elevation-profile-plot')!;
     plot.getBoundingClientRect = () => new DOMRect(100, 0, 200, 80);
     return { root, plot, reading: () => root.querySelector('.elevation-profile-reading')!.textContent };
@@ -58,27 +61,27 @@ describe('elevationProfileChart (FR-FEAT-021)', () => {
         expect(texts(root, '.elevation-profile-height')).toEqual(['1020 m']);
     });
 
-    it('reads height and gradient under the pointer until it leaves', () => {
-        const { root, plot, reading } = setup();
-
-        plot.dispatchEvent(new PointerEvent('pointermove', { clientX: 250 }));
-        expect(reading()).toBe('1650 m · ↘ 31 %');
-        expect(root.classList.contains('reading')).toBe(true);
-
-        plot.dispatchEvent(new PointerEvent('pointerleave'));
-        expect(reading()).toBe('');
+    it.each(['mouse', 'touch'])('reads height and gradient under the pointer and keeps the place marked (%s)', (pointerType) => {
+        const read: number[] = [];
+        const { root, plot, reading } = setup(profile, { onRead: (distanceM) => read.push(distanceM) });
         expect(root.classList.contains('reading')).toBe(false);
-    });
 
-    it('keeps the place read by a finger after lifting it', () => {
-        const { root, plot, reading } = setup();
-
-        plot.dispatchEvent(new PointerEvent('pointermove', { clientX: 250, pointerType: 'touch' }));
-        plot.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'touch' }));
+        plot.dispatchEvent(new PointerEvent('pointermove', { clientX: 250, pointerType }));
+        plot.dispatchEvent(new PointerEvent('pointerleave', { pointerType }));
         plot.dispatchEvent(new FocusEvent('blur'));
 
         expect(reading()).toBe('1650 m · ↘ 31 %');
         expect(root.classList.contains('reading')).toBe(true);
+        expect(read).toEqual([1500]);
+    });
+
+    it('marks the place of the flag at first, without reporting it as read', () => {
+        const read: number[] = [];
+        const { root, reading } = setup(profile, { distanceM: 1500, onRead: (distanceM) => read.push(distanceM) });
+
+        expect(reading()).toBe('1650 m · ↘ 31 %');
+        expect(root.classList.contains('reading')).toBe(true);
+        expect(read).toEqual([]);
     });
 
     it('is read with the keyboard as a slider', () => {

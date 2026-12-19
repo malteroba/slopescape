@@ -24,10 +24,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
+import type { FeatureSelectListener, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { LiftStationOutline } from '@/domain/building-blocks';
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
 import { depthRange } from '@/domain/depth-range';
+import { distanceOnTrack, positionOnTrack } from '@/domain/descent-track';
 import type { DrapedSurface } from '@/domain/draped-surface';
 import { type FeatureInfo, type FeatureTarget, stationEdgesOf } from '@/domain/feature-info';
 import type { FeatureLayer } from '@/domain/feature-layers';
@@ -88,6 +89,8 @@ const HIGHLIGHT_CORE_PX = 4;
 const HIGHLIGHT_RENDER_ORDER = 10_000;
 /** Label layer of the stop pins of the shown bus line (FR-FEAT-020). */
 const BUS_LINE_PINS = 'bus-line';
+/** Label layer of the flag of the selected feature. */
+const SELECTION_LAYER = 'feature-selection';
 
 /** The pin of a stop of the shown bus line, in the colour of the selected stop; it belongs to the stop's target. */
 function busStopPin(stop: { targetId: string; position: Vec3 }, selected: FeatureTarget): Label {
@@ -157,7 +160,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     /** Last pointer position over the canvas while no button is pressed; picked once per frame. */
     private hoverPointer: { x: number; y: number } | undefined;
     private hoverDirty = false;
-    private readonly selectListeners: ((info: FeatureInfo | undefined) => void)[] = [];
+    private readonly selectListeners: FeatureSelectListener[] = [];
     private readonly stats: { overlay: RenderStatsOverlay; since: number; frames: number; renderMs: number } | undefined;
 
     /** Longest texture side the GPU accepts (WebGL2 guarantees 4096). */
@@ -474,8 +477,18 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.viewListeners.push(listener);
     }
 
-    onFeatureSelect(listener: (info: FeatureInfo | undefined) => void): void {
+    onFeatureSelect(listener: FeatureSelectListener): void {
         this.selectListeners.push(listener);
+    }
+
+    moveSelectionFlag(distanceM: number): void {
+        const pick = this.selection?.pick;
+        if (!this.selection || !pick?.target.track) return;
+        const point = positionOnTrack(pick.target.track, distanceM);
+        this.selection.pick = { ...pick, point };
+        this.labelView.move(SELECTION_LAYER, pick.target.id, point);
+        // flags are HTML over the canvas: the scene itself need not be drawn again
+        this.labelView.update(this.camera, this.container.clientWidth, this.container.clientHeight);
     }
 
     highlightBusLine(id: string | undefined): void {
@@ -572,7 +585,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const handOver = pick !== undefined && pick.target === this.hover?.pick.target;
         this.setSelection(pick, handOver);
         if (pick) this.setHover(undefined, handOver);
-        this.selectListeners.forEach((listener) => listener(pick?.target.info));
+        const distanceM = pick?.target.track && distanceOnTrack(pick.target.track, pick.point);
+        this.selectListeners.forEach((listener) => listener(pick?.target.info, distanceM));
     }
 
     private setHover(pick: Pick | undefined, instant = false): void {
@@ -591,7 +605,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
         this.busLine = undefined;
         this.selection = pick && { pick, highlight: this.addHighlight(pick.target, 1, !instant) };
-        this.labelView.show('feature-selection', pick ? [this.featureLabel(pick)] : [], { instant });
+        this.labelView.show(SELECTION_LAYER, pick ? [this.featureLabel(pick)] : [], { instant });
         this.render();
     }
 

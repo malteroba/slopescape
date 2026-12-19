@@ -149,6 +149,7 @@ slopescape/
 | `ChangeSettingsUseCase` | Change settings (appearance, quality, animations, units, exaggeration; FR-SET-001), keep them and apply them: build the region again or only the layers with texts | `DomSettingsDialog` |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
 | `PreviewBusStopUseCase` | Show the flag of a stop hovered in a bus line's stop list (FR-FEAT-020) | `DomFeatureDetailsView` (stop list) |
+| `FollowProfileUseCase` | Move the flag of the selected run to the place read in its elevation profile (FR-FEAT-021) | `DomFeatureDetailsView` (elevation profile) |
 | `SelectBusStopUseCase` | Select a stop clicked in a bus line's stop list, keeping the line, and show the line at it (FR-FEAT-020) | `DomFeatureDetailsView` (stop list) |
 | `HighlightBusLineUseCase` | Highlight the way of the bus line chosen in a stop's details panel, alone, or remove it (FR-FEAT-020) | `DomFeatureDetailsView` (line link) |
 | `SelectFeatureUseCase` | Show the details of the selected lift, run, restaurant or transport stop, or hide them and clear the selection (FR-FEAT-008) | `ThreeSceneRenderer` (`onFeatureSelect`), `DomFeatureDetailsView` (close), `DomBottomSheet` (pulled down) |

@@ -4,14 +4,14 @@ import type { FeatureInfo } from '@/domain/feature-info';
 
 /**
  * Shows the details of the lift, run or restaurant selected in the scene, or closes them (FR-FEAT-008): `undefined` when the
- * user clicks beside every feature or closes the panel.
+ * user clicks beside every feature or closes the panel. `distanceM`: where on its elevation profile a run was selected.
  */
 export class SelectFeatureUseCase {
     constructor(private readonly deps: { renderer: Pick<SceneRenderer, 'clearFeatureSelection'>; details: FeatureDetailsView }) {}
 
-    execute(info: FeatureInfo | undefined): void {
+    execute(info: FeatureInfo | undefined, distanceM?: number): void {
         if (info) {
-            this.deps.details.show(info);
+            this.deps.details.show(info, distanceM);
             return;
         }
         this.deps.details.hide();

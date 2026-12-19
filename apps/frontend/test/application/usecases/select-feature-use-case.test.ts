@@ -16,7 +16,7 @@ const info: FeatureInfo = {
 function setup(): { calls: string[]; useCase: SelectFeatureUseCase } {
     const calls: string[] = [];
     const details: FeatureDetailsView = {
-        show: (shown) => calls.push(`show ${shown.title}`),
+        show: (shown, distanceM) => calls.push(`show ${shown.title}${distanceM !== undefined ? ` at ${distanceM}` : ''}`),
         hide: () => calls.push('hide'),
         showBusLine: (shown, lineId) => calls.push(`line ${lineId} ${shown.title}`),
     };
@@ -31,6 +31,14 @@ describe('SelectFeatureUseCase (FR-FEAT-008)', () => {
         useCase.execute(info);
 
         expect(calls).toEqual(['show Uga']);
+    });
+
+    it('passes on where a run was selected (FR-FEAT-021)', () => {
+        const { calls, useCase } = setup();
+
+        useCase.execute(info, 1200);
+
+        expect(calls).toEqual(['show Uga at 1200']);
     });
 
     it('hides the details and clears the highlight when nothing is selected', () => {

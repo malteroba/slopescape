@@ -21,12 +21,9 @@ export interface ElevationProfilePoint {
 
 /** The profile along `path`, thinned out to evenly spaced points where it has more than `MAX_POINTS`. */
 export function elevationProfile(path: readonly ProfilePoint[], units: UnitSystem): ElevationProfile | undefined {
-    let distanceM = 0;
-    const points = path.map((p, i) => {
-        const q = path[i - 1];
-        if (q) distanceM += Math.hypot(p.x - q.x, p.z - q.z, p.h - q.h);
-        return { distanceM, elevationM: p.h };
-    });
+    const distances = distancesAlong(path);
+    const points = path.map((p, i) => ({ distanceM: distances[i]!, elevationM: p.h }));
+    const distanceM = distances.at(-1) ?? 0;
     if (points.length < 2 || distanceM <= 0) return undefined;
     if (points.length <= MAX_POINTS) return { points, units };
     const thinned = Array.from({ length: MAX_POINTS }, (_, i) => {
@@ -34,6 +31,16 @@ export function elevationProfile(path: readonly ProfilePoint[], units: UnitSyste
         return { distanceM: at, elevationM: elevationAt(points, at) };
     });
     return { points: thinned, units };
+}
+
+/** The distance of every point from the first, along the slope. */
+export function distancesAlong(path: readonly ProfilePoint[]): number[] {
+    let distanceM = 0;
+    return path.map((p, i) => {
+        const q = path[i - 1];
+        if (q) distanceM += Math.hypot(p.x - q.x, p.z - q.z, p.h - q.h);
+        return distanceM;
+    });
 }
 
 /** The height at a distance along the profile, linear between its points; beyond the ends the height of the end. */

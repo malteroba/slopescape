@@ -13,6 +13,8 @@ export type SurfaceAppearance =
     | { kind: 'facet-colors'; colors: Float32Array }
     | { kind: 'image'; image: Blob | ImageBitmap; facetColors?: Float32Array };
 
+export type FeatureSelectListener = (info: FeatureInfo | undefined, distanceM?: number) => void;
+
 export interface SceneRenderer {
     /** Replaces the displayed terrain (coloured with `model.colors`), removes all layers and moves the camera to `view`. */
     showTerrain(model: TerrainModel, view: ViewState): void;
@@ -28,8 +30,13 @@ export interface SceneRenderer {
     removeLayer(id: string): void;
     /** Registers a listener called with the camera view whenever the camera comes to rest after moving. */
     onViewChange(listener: (view: ViewState) => void): void;
-    /** Registers a listener called when the user selects a lift, run or restaurant, or clicks beside one (undefined). */
-    onFeatureSelect(listener: (info: FeatureInfo | undefined) => void): void;
+    /**
+     * Registers a listener called when the user selects a lift, run or restaurant, or clicks beside one (undefined); with
+     * the distance of the flag along a run's elevation profile, if it stands on that way (FR-FEAT-021).
+     */
+    onFeatureSelect(listener: FeatureSelectListener): void;
+    /** Moves the flag of the selected run to a distance along its elevation profile; does nothing for other features. */
+    moveSelectionFlag(distanceM: number): void;
     /** Removes the selection highlight and flag, without calling the listeners. */
     clearFeatureSelection(): void;
     /** Renders at most this many pixels per CSS pixel while the camera rests (FR-SET-002). */

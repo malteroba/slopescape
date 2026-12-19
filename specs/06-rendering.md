@@ -700,7 +700,7 @@ place, keeps the line and shows the line's panel at that stop in the same direct
 
 Yes/no properties whose default is no (heating, hood, detachable grip, lights of a run) show only when yes. Run measures follow
 the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are
-bridged), with the length along the slope and the mean gradient on that way; the max gradient is the steepest
+bridged, pieces meeting within 1 m share their junction, so the order of the pieces does not matter), with the length along the slope and the mean gradient on that way; the max gradient is the steepest
 30 m window of any piece.
 
 **Elevation profile** (FR-FEAT-021, `elevationProfileChart`): an area chart below the facts of a run, inline SVG without
@@ -710,7 +710,10 @@ as large as lengths, the same for every run, so steepness can be compared; the p
 10 rem (phones 12 rem): a steeper run is drawn narrower instead. An almost flat run gets room above it (the axis spans at
 least 10 % of the length). The place read (pointer, finger, arrow keys) is
 marked on the line, its height and gradient (mean over 30 m, ↘ down or ↗ up; the distance is on the axis) stand beside
-the title; on touch, up and down still scrolls the panel and the place stays marked after lifting the finger.
+the title; on touch, up and down still scrolls the panel. Chart and flag show the same place: selecting a run marks where
+its flag stands (if that is on the longest descent, not on another branch), and reading the chart moves the flag along the
+run (`FollowProfileUseCase` → `SceneRenderer.moveSelectionFlag`, by `FeatureTarget.track`); the camera stays. Both stay
+there when the pointer leaves or the finger is lifted.
 
 ## Water
 

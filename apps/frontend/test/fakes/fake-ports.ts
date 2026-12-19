@@ -107,6 +107,12 @@ export class FakeSceneRenderer implements SceneRenderer {
         this.selectListeners.push(listener);
     }
 
+    readonly flagDistances: number[] = [];
+
+    moveSelectionFlag(distanceM: number): void {
+        this.flagDistances.push(distanceM);
+    }
+
     clearFeatureSelection(): void {
         this.clearedSelections++;
     }

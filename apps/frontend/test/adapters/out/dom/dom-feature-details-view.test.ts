@@ -168,6 +168,7 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
             onBusLine: (id) => chosen.push(id),
             onStopHover: (targetId) => hovered.push(targetId),
             onStopSelect: (targetId, lineId) => selected.push(`${targetId} ${lineId}`),
+            onProfileRead: () => undefined,
         });
         const stop = (targetId: string, title: string): { targetId: string; title: string } => ({ targetId, title });
         view.show({

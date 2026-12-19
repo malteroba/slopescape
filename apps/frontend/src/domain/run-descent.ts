@@ -1,3 +1,6 @@
+/** Ends this close are the same place, not a gap to bridge. */
+const SAME_PLACE_M = 1;
+
 /** A point of a run with its true elevation (not exaggerated) in metres. */
 export interface ProfilePoint {
     x: number;
@@ -33,13 +36,13 @@ export function longestDescent(pieces: readonly (readonly ProfilePoint[])[], joi
 
     // positions along each line where it is split: vertex index + fraction of the following segment
     const splits = lines.map((line) => new Set<number>([0, line.length - 1]));
-    const joins: { from: { line: number; at: number }; to: { line: number; at: number } }[] = [];
+    const joins: { from: { line: number; at: number }; to: { line: number; at: number }; distance: number }[] = [];
     lines.forEach((line, l) => {
         for (const end of [0, line.length - 1]) {
             const nearest = nearestOnOtherLines(lines, l, line[end]!);
             if (!nearest || nearest.distance > joinM) continue;
             splits[nearest.line]!.add(nearest.at);
-            joins.push({ from: { line: l, at: end }, to: { line: nearest.line, at: nearest.at } });
+            joins.push({ from: { line: l, at: end }, to: { line: nearest.line, at: nearest.at }, distance: nearest.distance });
         }
     });
 
@@ -56,18 +59,39 @@ export function longestDescent(pieces: readonly (readonly ProfilePoint[])[], joi
         }
         return id;
     };
-    const edges: Edge[] = [];
-    lines.forEach((line, l) => {
+    const parts = lines.flatMap((line, l) => {
         const at = [...splits[l]!].sort((a, b) => a - b);
-        for (let i = 1; i < at.length; i++) {
-            edges.push(downhill(nodeAt(l, at[i - 1]!), nodeAt(l, at[i]!), nodes, subLine(line, at[i - 1]!, at[i]!)));
-        }
+        return at.slice(1).map((to, i) => {
+            const points = subLine(line, at[i]!, to);
+            return { a: nodeAt(l, at[i]!), b: nodeAt(l, to), points, slope: measure(points).slope };
+        });
     });
+    // pieces meeting at one place share its node: as two nodes of the same height, joined by an edge that leads one way only,
+    // they would cut the descent in half of the cases
+    const shared = nodes.map((_, i) => i);
+    const gaps: { a: number; b: number }[] = [];
     for (const join of joins) {
         const a = nodeAt(join.from.line, join.from.at);
         const b = nodeAt(join.to.line, join.to.at);
-        if (a !== b) edges.push(downhill(a, b, nodes, [nodes[a]!, nodes[b]!]));
+        const [placeA, placeB] = [shared[a]!, shared[b]!];
+        if (placeA === placeB) continue;
+        // the two ends of a loop stay apart, else it would lead nowhere
+        const closesLoop = parts.some(
+            (part) =>
+                part.slope > SAME_PLACE_M &&
+                ((shared[part.a] === placeA && shared[part.b] === placeB) || (shared[part.a] === placeB && shared[part.b] === placeA))
+        );
+        if (join.distance <= SAME_PLACE_M && !closesLoop) {
+            shared.forEach((place, i) => {
+                if (place === placeB) shared[i] = placeA;
+            });
+        } else {
+            gaps.push({ a, b });
+        }
     }
+    const edges: Edge[] = [...parts, ...gaps.map(({ a, b }) => ({ a, b, points: [nodes[a]!, nodes[b]!] }))]
+        .filter(({ a, b }) => shared[a] !== shared[b])
+        .map(({ a, b, points }) => downhill(shared[a]!, shared[b]!, nodes, points));
 
     // longest path, nodes from the highest down (ties by id, so the order is strict and the graph acyclic)
     const order = nodes.map((_, i) => i).sort((a, b) => nodes[b]!.h - nodes[a]!.h || a - b);
@@ -91,8 +115,8 @@ export function longestDescent(pieces: readonly (readonly ProfilePoint[])[], joi
     }
     const end = best.reduce((a, b) => (b.slope > a.slope ? b : a));
     if (end.slope <= 0) return undefined;
-    const parts: ProfilePoint[][] = [];
-    for (let edge = end.last; edge; edge = best[edge.from]!.last) parts.unshift(edge.points);
+    const way: ProfilePoint[][] = [];
+    for (let edge = end.last; edge; edge = best[edge.from]!.last) way.unshift(edge.points);
     return {
         slopeLengthM: end.slope,
         horizontalLengthM: end.horizontal,
@@ -100,7 +124,7 @@ export function longestDescent(pieces: readonly (readonly ProfilePoint[])[], joi
         topM: end.top,
         bottomM: end.bottom,
         // consecutive parts share their node
-        path: parts.flatMap((points, i) => (i === 0 ? points : points.slice(1))),
+        path: way.flatMap((points, i) => (i === 0 ? points : points.slice(1))),
     };
 }
 

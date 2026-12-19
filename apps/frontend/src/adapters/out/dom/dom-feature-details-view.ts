@@ -10,17 +10,24 @@ import { createIcon } from './icons';
 import { keyFigureList } from './key-figures';
 import { PIN_ICONS } from './pin-icons';
 
-/** What the panel of a bus line asks for (FR-FEAT-020). */
-export interface BusLineHandlers {
+/** What the panel of a bus line (FR-FEAT-020) and the elevation profile of a run (FR-FEAT-021) ask for. */
+export interface FeatureDetailsHandlers {
     /** A line was opened (its id) or left (`undefined`). */
     onBusLine: (id: string | undefined) => void;
     /** A stop of the list is hovered (its target id) or left (`undefined`). */
     onStopHover: (targetId: string | undefined) => void;
     /** A stop of the list was clicked: select it, keeping the line. */
     onStopSelect: (targetId: string, lineId: string) => void;
+    /** The user reads the elevation profile at this distance. */
+    onProfileRead: (distanceM: number) => void;
 }
 
-const NO_LINE_HANDLERS: BusLineHandlers = { onBusLine: () => undefined, onStopHover: () => undefined, onStopSelect: () => undefined };
+const NO_HANDLERS: FeatureDetailsHandlers = {
+    onBusLine: () => undefined,
+    onStopHover: () => undefined,
+    onStopSelect: () => undefined,
+    onProfileRead: () => undefined,
+};
 
 /**
  * The details of the selected lift, run or restaurant as a card: below the search field on wide screens, in the bottom sheet on
@@ -33,7 +40,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
     constructor(
         private readonly element: HTMLElement,
         private readonly onClose: () => void,
-        private readonly lines: BusLineHandlers = NO_LINE_HANDLERS
+        private readonly handlers: FeatureDetailsHandlers = NO_HANDLERS
     ) {
         element.hidden = true;
         element.ownerDocument.addEventListener('keydown', (event) => {
@@ -44,7 +51,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
     /** The bus line shown, with the destination of its shown direction. */
     private shownLine: { id: string; to: string | undefined } | undefined;
 
-    show(info: FeatureInfo): void {
+    show(info: FeatureInfo, distanceM?: number): void {
         this.shownLine = undefined;
         const doc = this.element.ownerDocument;
         const header = this.header(info, info.title, info.category, info.ref);
@@ -66,7 +73,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
                 link.append(label);
                 link.addEventListener('click', () => {
                     this.renderBusLine(info, line, 0);
-                    this.lines.onBusLine(line.id);
+                    this.handlers.onBusLine(line.id);
                 });
                 term.append(createIcon(doc, FACT_ICONS[fact.icon]), link);
             } else {
@@ -93,7 +100,9 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         const content: HTMLElement[] = [];
         if (info.tags) content.push(this.tagList(info.tags));
         if (info.facts.length > 0) content.push(facts);
-        if (info.elevationProfile) content.push(elevationProfileChart(doc, info.elevationProfile));
+        if (info.elevationProfile) {
+            content.push(elevationProfileChart(doc, info.elevationProfile, { distanceM, onRead: (at) => this.handlers.onProfileRead(at) }));
+        }
         // what matters most about a lift or run is in its header, so the sheet of phones need not cover the map
         this.element.toggleAttribute(START_IN_PEEK, info.kind === 'run' || info.kind === 'lift');
         this.element.replaceChildren(header, cardBody(doc, ...content));
@@ -130,7 +139,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         back.append(createIcon(doc, faArrowLeft));
         back.addEventListener('click', () => {
             this.show(info);
-            this.lines.onBusLine(undefined);
+            this.handlers.onBusLine(undefined);
         });
         header.prepend(back);
         const content: HTMLElement[] = [];
@@ -164,10 +173,11 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             const item = this.stopItem(stop.title, stop.targetId === line.stopTargetId ? 'current' : undefined);
             if (stop.targetId === line.stopTargetId) item.setAttribute('aria-current', 'location');
             // its flag on the map while hovered
-            item.addEventListener('mouseenter', () => this.lines.onStopHover(stop.targetId));
-            item.addEventListener('mouseleave', () => this.lines.onStopHover(undefined));
+            item.addEventListener('mouseenter', () => this.handlers.onStopHover(stop.targetId));
+            item.addEventListener('mouseleave', () => this.handlers.onStopHover(undefined));
             // another stop: selected, the line stays
-            if (stop.targetId !== line.stopTargetId) item.addEventListener('click', () => this.lines.onStopSelect(stop.targetId, line.id));
+            if (stop.targetId !== line.stopTargetId)
+                item.addEventListener('click', () => this.handlers.onStopSelect(stop.targetId, line.id));
             list.append(item);
         }
         if (shown?.to !== undefined && !listed(shown.to)) list.append(this.stopItem(`… ${shown.to}`, 'beyond'));

@@ -169,6 +169,8 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties).
 - `elevation-profile.ts`: `elevationProfile` – heights over the distance along that path, thinned out to 100 points;
   `elevationAt`, `gradientAt` – height and gradient at a distance (FR-FEAT-021).
+- `descent-track.ts`: `positionOnTrack`, `distanceOnTrack` – from a distance on the elevation profile to the place on the map
+  and back, by the run's `FeatureTarget.track`.
 - `feature-picking.ts`: `pickTarget` – the target under the pointer in screen space.
 - `building-blocks.ts`: `buildLiftStationOutlines` – roof ring and corner edges of the station blocks;
   `buildBuildingOutlines` – the same for any building, with id, roof height and corners.
