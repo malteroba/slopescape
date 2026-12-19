@@ -25,6 +25,11 @@ const configSchema = z.object({
     /** Downloaded OSM extracts and intermediate files of `npm run import:osm` (ADR-0020). */
     OSM_EXTRACT_DIR: z.string().min(1).default('.osm-extracts'),
     STATIC_DIR: z.string().min(1).optional(),
+    /** Directory of the operator's `legal-notice.md` and `privacy.md` (ADR-0034); missing files are no pages. */
+    LEGAL_DIR: z.string().min(1).default('.legal'),
+    /** Legal notice and privacy policy hosted elsewhere; they take precedence over the files in `LEGAL_DIR`. */
+    LEGAL_NOTICE_URL: z.url().optional(),
+    PRIVACY_URL: z.url().optional(),
     MAX_GRID_SIZE: z.coerce.number().int().min(16).max(4096).default(1024),
     MAX_TEXTURE_SIZE: z.coerce.number().int().min(256).max(8192).default(8192),
     TILE_USER_AGENT: z.string().min(1).default('SlopeScape/0.1 (+https://github.com/malteroba/slopescape)'),

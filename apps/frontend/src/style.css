@@ -200,16 +200,37 @@ body.welcome #layers {
     fill: currentColor;
 }
 
-/* magnifier inside the field */
-#search .search-icon {
+/* menu button at the left end of the field (FR-MENU-001), above the search field */
+#menu {
     position: absolute;
     top: 1.5rem;
-    left: 1rem;
-    z-index: 1;
-    font-size: 1.2rem;
-    color: var(--text-secondary);
+    left: 0.35rem;
+    z-index: 2;
     transform: translateY(-50%);
-    pointer-events: none;
+}
+
+body.welcome #menu {
+    top: 1.75rem;
+}
+
+.menu-button,
+.dialog-close {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    font-size: 1.15rem;
+    color: var(--text-secondary);
+    background: transparent;
+    cursor: pointer;
+}
+
+.menu-button:hover,
+.dialog-close:hover {
+    background: rgb(0 0 0 / 6%);
 }
 
 /* place pin, or a clock for recently viewed ski areas */
@@ -1280,4 +1301,152 @@ body:has(#search:focus-within) #sheet {
     .flag-feature.label-leaving {
         opacity: 0;
     }
+}
+
+/* --- app menu and About dialog (FR-MENU-001/002) ---------------------------------------------------- */
+
+.app-menu,
+.about-dialog {
+    padding: 0;
+    border: none;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.app-menu::backdrop,
+.about-dialog::backdrop {
+    background: rgb(0 0 0 / 30%);
+}
+
+/* full height at the left edge */
+.app-menu {
+    inset: 0 auto 0 0;
+    box-sizing: border-box;
+    width: min(20rem, 85vw);
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    overflow-y: auto;
+}
+
+.app-menu[open] {
+    animation: app-menu-in 0.2s ease-out;
+}
+
+@keyframes app-menu-in {
+    from {
+        transform: translateX(-100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-menu[open] {
+        animation: none;
+    }
+}
+
+.app-menu header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+    border-bottom: 1px solid rgb(0 0 0 / 10%);
+}
+
+.app-menu header img {
+    width: 2.5rem;
+}
+
+.app-menu-name {
+    flex: 1;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.app-menu ul {
+    margin: 0;
+    padding: 0.5rem 0;
+    list-style: none;
+}
+
+.app-menu li > a,
+.app-menu li > button {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.8rem 1.25rem;
+    border: none;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    color: var(--text);
+    background: none;
+    cursor: pointer;
+}
+
+.app-menu li > a:hover,
+.app-menu li > button:hover {
+    background: rgb(0 0 0 / 5%);
+}
+
+.app-menu li .icon {
+    color: var(--text-secondary);
+}
+
+/* a centred card */
+.about-dialog {
+    box-sizing: border-box;
+    width: min(28rem, calc(100vw - 2 * var(--gap)));
+    max-height: calc(100% - 2 * var(--gap));
+    padding: 1.25rem 1.5rem;
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.about-dialog .dialog-close {
+    float: right;
+    margin: -0.5rem -0.75rem 0 0;
+}
+
+.about-dialog h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+}
+
+.about-dialog h3 {
+    margin: 1rem 0 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.about-dialog p {
+    margin: 0;
+}
+
+.about-dialog ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.about-dialog li + li {
+    margin-top: 0.3rem;
+}
+
+.about-dialog .about-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgb(0 0 0 / 10%);
 }
