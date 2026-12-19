@@ -105,7 +105,8 @@ describe('DomBottomSheet (FR-SEARCH-013, FR-FEAT-008)', () => {
     });
 
     it('keeps its top edge in place when other contents change its height', async () => {
-        const { sheet, details } = setup();
+        const { sheet, details, bottomSheet } = setup();
+        expect(bottomSheet.coveredHeight).toBe(0);
         const PEEK = 100;
         let height = 400;
         const offset = (): number => Number(/translateY\((-?[\d.]+)px\)/.exec(sheet.style.transform)?.[1] ?? 0);
@@ -119,6 +120,7 @@ describe('DomBottomSheet (FR-SEARCH-013, FR-FEAT-008)', () => {
         show100('Run 1');
         await settle();
         expect(offset()).toBe(300);
+        expect(bottomSheet.coveredHeight).toBe(PEEK);
 
         const visible: number[] = [];
         const setTransform = new MutationObserver(() => undefined);

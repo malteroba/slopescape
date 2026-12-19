@@ -163,6 +163,13 @@ export class DomBottomSheet {
         return Math.max(0, this.elements.sheet.offsetHeight - this.peekHeight());
     }
 
+    /** Height of the screen the sheet covers once it has come to rest in its state, 0 while hidden. */
+    get coveredHeight(): number {
+        const { sheet } = this.elements;
+        if (!this.active || sheet.hidden) return 0;
+        return this.state === 'open' ? sheet.offsetHeight : sheet.offsetHeight - this.peekOffset();
+    }
+
     private layout(animate: boolean): void {
         if (!this.active || this.elements.sheet.hidden) return;
         this.elements.root.style.setProperty('--sheet-peek', `${Math.round(this.peekHeight())}px`);

@@ -81,6 +81,7 @@ import { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categori
 import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
 import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
+import type { VisibleArea } from '@/domain/centre-view';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import { type QualityProfile, defaultSettings, qualityProfile } from '@/domain/settings';
 import type { UnitSystem } from '@/domain/units';
@@ -150,6 +151,7 @@ const renderer = new ThreeSceneRenderer(byId('viewport'), {
     labels: style.labels,
     maxPixelRatio: quality().maxPixelRatio,
     reducedMotion: () => motion.reduced,
+    centreIn: () => visibleMapArea(),
     ...(showStats && { statsContainer: byId('top-right') }),
 });
 const rememberView = new RememberViewUseCase(state, views);
@@ -311,6 +313,12 @@ const bottomSheet = new DomBottomSheet(
     },
     () => selectFeature.execute(undefined)
 );
+/** Phones: the map between the search field and the bottom sheet, for the selected flag (FR-CAM-009); wide screens keep the view. */
+function visibleMapArea(): VisibleArea | undefined {
+    if (!compactLayout.matches) return undefined;
+    const { left, right, bottom } = byId('viewport').getBoundingClientRect();
+    return { left, right, top: byId('search').getBoundingClientRect().bottom, bottom: bottom - bottomSheet.coveredHeight };
+}
 bottomSheet.setActive(compactLayout.matches);
 compactLayout.addEventListener('change', (event) => bottomSheet.setActive(event.matches));
 const welcome = new DomWelcomeView(byId('welcome'), (area) => void urlSelector.selectSkiArea(area));

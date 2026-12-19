@@ -27,6 +27,7 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import type { FeatureSelectListener, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { LiftStationOutline } from '@/domain/building-blocks';
 import { flyView, isFlyInputIdle } from '@/domain/camera-fly';
+import { type VisibleArea, approach, centreShift } from '@/domain/centre-view';
 import { depthRange } from '@/domain/depth-range';
 import { distanceOnTrack, positionOnTrack } from '@/domain/descent-track';
 import type { DrapedSurface } from '@/domain/draped-surface';
@@ -91,6 +92,12 @@ const HIGHLIGHT_RENDER_ORDER = 10_000;
 const BUS_LINE_PINS = 'bus-line';
 /** Label layer of the flag of the selected feature. */
 const SELECTION_LAYER = 'feature-selection';
+/** The foot of a flag stands this far below the centre of the visible area, so that the flag itself is in the centre. */
+const FLAG_BELOW_CENTRE_PX = 50;
+/** Centring a flag takes it at most this many camera-target distances away: in a flat view it stays lower instead. */
+const CENTRE_REACH_FACTOR = 2;
+/** The flag is centred when less than this is left, per metre of camera distance (about half a pixel). */
+const CENTRED_PER_DISTANCE = 0.0005;
 
 /** The pin of a stop of the shown bus line, in the colour of the selected stop; it belongs to the stop's target. */
 function busStopPin(stop: { targetId: string; position: Vec3 }, selected: FeatureTarget): Label {
@@ -141,6 +148,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private grab: { point: Vec3; reachM: number; samples: PanSample[] } | undefined;
     /** Velocity of the glide after a pan, until it has slowed down. */
     private glideVelocity: GroundShift | undefined;
+    /** The view is moving the flag of the selection to the centre of the visible area (FR-CAM-009). */
+    private centring = false;
     /** The view was panned since the last frame. */
     private panned = false;
     /** The camera moved since the last view change was reported. */
@@ -156,6 +165,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     /** Highlights growing from a point (`FeatureTarget.growFrom`), with the time they started. */
     private growing: { lines: LineSegments2[]; from: Vec3; start: number }[] = [];
     private readonly reducedMotion: () => boolean;
+    private readonly centreIn: () => VisibleArea | undefined;
     private maxPixelRatio: number;
     /** Last pointer position over the canvas while no button is pressed; picked once per frame. */
     private hoverPointer: { x: number; y: number } | undefined;
@@ -171,6 +181,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     /**
      * `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device.
      * `reducedMotion`: asked before every animation (FR-SET-003).
+     * `centreIn`: the part of the canvas to centre the selected flag in (FR-CAM-009); undefined: the view stays.
      */
     constructor(
         private readonly container: HTMLElement,
@@ -180,10 +191,12 @@ export class ThreeSceneRenderer implements SceneRenderer {
             labels?: LabelStyle;
             maxPixelRatio?: number;
             reducedMotion?: () => boolean;
+            centreIn?: () => VisibleArea | undefined;
         } = {}
     ) {
         this.maxPixelRatio = options.maxPixelRatio ?? DEFAULT_MAX_PIXEL_RATIO;
         this.reducedMotion = options.reducedMotion ?? ((): boolean => false);
+        this.centreIn = options.centreIn ?? ((): undefined => undefined);
         this.creaseAngleDegrees = options.creaseAngleDegrees ?? DEFAULT_RENDERING_STYLE.terrain.creaseAngleDegrees;
         this.stats = options.statsContainer
             ? { overlay: new RenderStatsOverlay(options.statsContainer), since: 0, frames: 0, renderMs: 0 }
@@ -211,7 +224,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.controls.minDistance = 100;
         this.controls.addEventListener('change', () => this.render());
         this.controls.addEventListener('start', () => {
-            this.glideVelocity = undefined;
+            this.stopMoving();
             this.pivotOnTerrain();
         });
         this.showPanCursor(this.renderer.domElement);
@@ -243,6 +256,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
             }
             this.grow(time);
             const flew = this.fly(seconds);
+            if (flew) this.centring = false;
+            this.centreOn(seconds);
             const panned = this.glideOn(seconds) || this.panned;
             this.panned = false;
             if (this.controls.update() || flew || panned) {
@@ -466,6 +481,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     setView(view: ViewState): void {
+        this.centring = false;
         this.camera.position.set(view.cameraPosition.x, view.cameraPosition.y, view.cameraPosition.z);
         this.controls.target.set(view.target.x, view.target.y, view.target.z);
         this.controls.update();
@@ -487,6 +503,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const point = positionOnTrack(pick.target.track, distanceM);
         this.selection.pick = { ...pick, point };
         this.labelView.move(SELECTION_LAYER, pick.target.id, point);
+        this.startCentring();
         // flags are HTML over the canvas: the scene itself need not be drawn again
         this.labelView.update(this.camera, this.container.clientWidth, this.container.clientHeight);
     }
@@ -605,6 +622,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
         this.busLine = undefined;
         this.selection = pick && { pick, highlight: this.addHighlight(pick.target, 1, !instant) };
+        this.centring = false;
+        if (pick) this.startCentring();
         this.labelView.show(SELECTION_LAYER, pick ? [this.featureLabel(pick)] : [], { instant });
         this.render();
     }
@@ -868,7 +887,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
     /** Double tap and drag (FR-CAM-001): rotating pivots around the terrain in the screen centre; a glide stops. */
     private startTapRotate(): void {
-        this.glideVelocity = undefined;
+        this.stopMoving();
         this.pivotOnTerrain();
     }
 
@@ -882,7 +901,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
     /** Holds the terrain point under the pointer (FR-CAM-003); a running glide stops. */
     private startGrab(clientX: number, clientY: number, timeMs: number): void {
-        this.glideVelocity = undefined;
+        this.stopMoving();
         this.grab = undefined;
         const ray = this.pointerRay(clientX, clientY);
         const point = this.terrainModel && intersectTerrain(this.terrainModel, ray.origin, ray.direction);
@@ -924,6 +943,48 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const distance = this.camera.position.distanceTo(this.controls.target);
         this.glideVelocity = isGlideOver(step.velocity, distance) ? undefined : step.velocity;
         return true;
+    }
+
+    /** The user takes over: neither glide nor centring goes on. */
+    private stopMoving(): void {
+        this.glideVelocity = undefined;
+        this.centring = false;
+    }
+
+    private startCentring(): void {
+        if (!this.centreIn()) return;
+        this.glideVelocity = undefined;
+        this.centring = true;
+    }
+
+    /**
+     * One step of moving the selected flag to the centre of the visible area (FR-CAM-009). The area is asked for in every
+     * frame, as the bottom sheet takes its height only after the selection; the flag may move on meanwhile.
+     */
+    private centreOn(seconds: number): void {
+        const area = this.centring ? this.centreIn() : undefined;
+        if (!area || !this.selection) {
+            this.centring = false;
+            return;
+        }
+        if (seconds <= 0) return;
+        const { position } = this.camera;
+        const distance = position.distanceTo(this.controls.target);
+        const shift = centreShift(this.selection.pick.point, area, FLAG_BELOW_CENTRE_PX, CENTRE_REACH_FACTOR * distance, (x, y) =>
+            this.pointerRay(x, y)
+        );
+        if (!shift) {
+            this.centring = false;
+            return;
+        }
+        const { x, z } = position;
+        const step = this.reducedMotion() ? shift : approach(shift, seconds);
+        this.shiftView(step);
+        const left = Math.hypot(shift.x, shift.z);
+        const moved = Math.hypot(position.x - x, position.z - z);
+        // there, or held back by the edge of the terrain (FR-CAM-008)
+        if (this.reducedMotion() || left < CENTRED_PER_DISTANCE * distance || moved < Math.hypot(step.x, step.z) * 0.01)
+            this.centring = false;
     }
 
     /** Moves camera and target together on the ground plane, kept on the terrain (FR-CAM-008). */

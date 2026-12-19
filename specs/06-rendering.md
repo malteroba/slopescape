@@ -274,6 +274,12 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     100 ms (`releaseVelocity`), slowing down exponentially (time constant 0.3 s, `glide`), at most
     4 × camera-target distance per second, and ends below 1 % of that distance per second
     (`isGlideOver`). Any new drag, rotation or zoom stops it.
+  - centring (FR-CAM-009, phones): a selection and every move of its flag start shifting the view on the ground plane until
+    the flag is in the centre of the visible area (`centreShift`, domain; `centreIn` in `main.ts`: between the search field and the
+    height the bottom sheet comes to rest at). It covers the way in an exponential approach (time constant 0.15 s, with reduced
+    motion at once). In a flat view, where the centre looks at the sky or farther than 2 × the camera-target distance, the flag
+    goes to the next lower place. The limit of FR-CAM-008 holds, so near the edge of the region the flag may stay off the
+    centre. Any drag, rotation, zoom or key stops it. Opening or folding the sheet by hand does not move the view.
   - rotate: right drag (or Ctrl/Shift + left drag) / two-finger drag / double tap and drag with one finger.
     The one-finger variant (as in map apps): a tap (lifted within 300 ms, moved < 10 px) followed within
     300 ms by a second touch at most 40 px away rotates instead of panning while that finger is down;
@@ -712,7 +718,8 @@ least 10 % of the length). The place read (pointer, finger, arrow keys) is
 marked on the line, its height and gradient (mean over 30 m, ↘ down or ↗ up; the distance is on the axis) stand beside
 the title; on touch, up and down still scrolls the panel. Chart and flag show the same place: selecting a run marks where
 its flag stands (if that is on the longest descent, not on another branch), and reading the chart moves the flag along the
-run (`FollowProfileUseCase` → `SceneRenderer.moveSelectionFlag`, by `FeatureTarget.track`); the camera stays. Both stay
+run (`FollowProfileUseCase` → `SceneRenderer.moveSelectionFlag`, by `FeatureTarget.track`); the camera follows on phones only
+(FR-CAM-009). Both stay
 there when the pointer leaves or the finger is lifted.
 
 ## Water
