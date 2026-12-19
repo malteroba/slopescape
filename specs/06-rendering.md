@@ -90,9 +90,9 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 
 - Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only
-  the icons used are bundled. Used for the search field (magnifier), the suggestions (pin, clock for recently viewed),
+  the icons used are bundled. Used for the menu button (bars), the menu entries, the suggestions (pin, clock for recently viewed),
   the close button and the facts of the details panel. Layer previews, logo and favicon are own SVG drawings.
-- Top left: search field (pill, magnifier; the suggestions are a separate rounded card below it), below it the
+- Top left: search field (pill with the menu button at its left end, FR-MENU-001; the suggestions are a separate rounded card below it), below it the
   ski-area card. The field stays empty while a ski area is shown (the card or the bottom sheet names it); on phones
   it spans the width. Focusing the field clears it for a new search; leaving it without choosing a ski area shows
   the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is long enough to
@@ -145,6 +145,14 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
+- Menu (`DomAppMenu`, FR-MENU-001/002): the button at the left end of the search field opens a modal `<dialog>`
+  sliding in from the left (`min(20rem, 85vw)`, full height, dimmed backdrop; no slide with
+  `prefers-reduced-motion`) with logo, name, × and the entries `About & data sources`, `Legal notice`, `Privacy`
+  and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
+  `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the
+  data sources of the start screen (copied from `.welcome-sources`) and the same links. The legal notice and the
+  privacy policy are static pages in `public/` (`legal-notice.html`, `privacy.html`, German, FR-MENU-003); they and
+  GitHub open in a new tab.
 - Bottom right: attribution (FR-ATTR-001); on phones (≤ 768 px or touch) along the whole bottom
   edge, with the layer button above it.
 - Top centre: status / error message (on phones below the search field, which spans the width):

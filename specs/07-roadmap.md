@@ -318,6 +318,27 @@ Minor roads (2026-12-13): `residential`, `unclassified`, `service` from the `pat
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.
 
+## M9 – App Menu & Legal Pages `in-progress`
+
+A menu for everything around the map, starting with the pages a public instance needs (FR-MENU-001 to 003):
+
+- A menu button (Font Awesome `bars`) at the left end of the search field replaces the magnifier; it opens a menu
+  sliding in from the left (modal `<dialog>`: Escape, a click beside it or × close it), on the start screen too.
+- Menu entries: `About & data sources` (opens the About dialog), `Legal notice`, `Privacy`, `Source code on GitHub`;
+  the pages and GitHub open in a new tab, so the loaded ski area stays.
+- About dialog: short introduction and the data sources of the start screen, with the same links.
+- Legal notice (Impressum, § 5 DDG) and privacy policy (DSGVO) as static pages `legal-notice.html` and
+  `privacy.html` of the frontend, in German; the operator's details are placeholders until filled in.
+
+**Acceptance criteria**
+1. Desktop and phone: the menu button sits in the search field, opens the menu and closes it with ×, Escape and a
+   click beside it; keyboard focus moves into the menu and back to the button.
+2. `About & data sources` shows the About dialog with the data sources; the legal notice, the privacy policy and
+   GitHub open in a new tab.
+3. The menu is reachable on the start screen and with a ski area shown.
+
+Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
+
 ## Later Ideas
 
 - Further map layers (ADR-0011): power lines, protected areas.
@@ -327,3 +348,21 @@ triangle counts and mesh build times measured (desktop and phone); default `maxE
 - Export of the model as glTF.
 - Estimate the width of line runs from the forest gap around them (replaces the fixed estimate
   of ADR-0010).
+
+### App menu (from the M9 brainstorming, 2026-12-19)
+
+- **Explore**
+  - All ski areas: a view of the catalog as a map or a list by country (there is no such view yet).
+  - Recently viewed and favourites (the search already keeps the recent ski areas, FR-SEARCH-011).
+  - A random ski area.
+- **Settings**
+  - Show or hide 3D objects such as forests, rocks, buildings, water, roads and avalanche barriers (in the settings
+    or as a further group in the layer panel next to the labels; to be decided).
+  - Level of detail / graphics quality (tree density, texture resolution), for weaker phones.
+  - Units (m/ft, km/mi), language (German/English), vertical exaggeration of the terrain, reduced motion (no
+    camera flights).
+  - Share this view: a link with camera position and selected feature.
+- **Help & info** (beyond the M9 entries, to be refined)
+  - Controls: keyboard shortcuts and touch gestures.
+  - Report a data error: link to edit OpenStreetMap at the current position.
+  - What's new.
