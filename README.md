@@ -99,7 +99,7 @@ npm run import:osm -w apps/backend -- https://download.geofabrik.de/europe/norwa
 npm run import:osm -w apps/backend -- path/to/region.osm.pbf  # needs path/to/region.poly next to it
 ```
 
-To import many regions unattended, list them in `import.txt` in the repository
+To import many regions unattended, list them in `imports.txt` in the repository
 root (one Geofabrik region per line, e.g. `europe/norway`; not under version
 control) and run:
 

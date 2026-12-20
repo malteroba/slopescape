@@ -6,5 +6,5 @@ dist/
 .cache/
 .legal/
 .osm-extracts/
-/import.txt
+/imports.txt
 coverage/
