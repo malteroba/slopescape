@@ -75,6 +75,9 @@ Overpass responses are cached under `$CACHE_DIR/osm/`
 lifetimes are checked on read, so changing a variable also applies to entries
 already cached (ADR-0018).
 
+JSON entries and terrain grids are stored compressed as `<key>.zst` (read them
+with `zstdcat`); all other formats are compressed already (ADR-0036).
+
 ## OSM extract import
 
 Map layers query Overpass per z12 tile and cache the answers under

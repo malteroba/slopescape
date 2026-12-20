@@ -130,7 +130,7 @@ slopescape/
 | `OsmElementSource` | Run an OSM query (selectors of one map layer) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URLS`, one request at a time, slot check via `/api/status`, 429 pause ≥ 30 s, backoff, mirror fallback) |
 | `MapTileSource` | `readTile(z/x/y)`: one decoded Web Mercator raster tile, `undefined` if the provider has no imagery there; exposes coverage, max zoom, attribution | `XyzMapTileSource` (one instance per provider config, tiles cached via `BlobCache`, ≤ 2 parallel requests) |
 | `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
-| `BlobCache` | Get/put binary blobs by key; `put` records the creation time, `get` takes an optional max age ([ADR-0018](adr/0018-cache-age-checked-on-read.md)) | `FileSystemBlobCache` (`<key>.meta.json` with `createdAt`) |
+| `BlobCache` | Get/put binary blobs by key; `put` records the creation time, `get` takes an optional max age ([ADR-0018](adr/0018-cache-age-checked-on-read.md)) | `FileSystemBlobCache` (`<key>.meta.json` with `createdAt`; JSON and terrain grids compressed as `<key>.zst`, [ADR-0036](adr/0036-compressed-cache-entries.md)) |
 | `RegionCatalog` | Provide predefined regions | `StaticRegionCatalog` |
 | `OsmQueryMonitor` | `status()`: queued and running OSM queries, paused endpoints, completed/failed counts | `OverpassElementSource` |
 | `OsmExtractSource` | Open a regional OSM extract: boundary polygon + elements matching selectors (with geometry) | `OsmiumExtractSource` (osmium-tool `tags-filter` + `export`, Geofabrik downloads) |

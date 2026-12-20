@@ -2,6 +2,8 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-12
+- **Amended:** 2026-12-20 – entries may be compressed (`<key>.zst`), the sidecar keeps its name
+  ([ADR-0036](0036-compressed-cache-entries.md)).
 
 ## Context
 `FileSystemBlobCache` stored an `expiresAt` per entry, fixed by the TTL at write time. Changing a

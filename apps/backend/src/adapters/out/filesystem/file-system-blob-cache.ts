@@ -4,19 +4,26 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { promisify } from 'node:util';
+import { createZstdCompress, zstdDecompress } from 'node:zlib';
 import type { BlobCache, BlobGetOptions } from '@/application/ports/blob-cache';
 
 const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
+const RESERVED_SUFFIXES = ['.tmp', '.meta.json', '.zst'];
+const decompress = promisify(zstdDecompress);
 
 interface EntryMeta {
     /** Epoch milliseconds of the `put`. */
     createdAt: number;
 }
 
+/** Entries in formats that are not compressed themselves are stored compressed (ADR-0036). */
+const isCompressedEntry = (key: string): boolean => /\.(json|f32)$/.test(key);
+
 /**
  * Stores blobs as files below `rootDir`. Writes are atomic (temp file + rename); every entry gets a
- * `.meta.json` sidecar with its creation time. Returned blobs are file-backed, so large files are read
- * lazily.
+ * `.meta.json` sidecar with its creation time. JSON entries and terrain grids are compressed (ADR-0036); all other
+ * blobs are returned file-backed, so large files are read lazily.
  */
 export class FileSystemBlobCache implements BlobCache {
     private readonly rootDir: string;
@@ -30,7 +37,9 @@ export class FileSystemBlobCache implements BlobCache {
 
     async get(key: string, options: BlobGetOptions = {}): Promise<Blob | undefined> {
         const path = this.pathFor(key);
-        const modifiedAt = await modifiedAtMs(path);
+        const isCompressed = isCompressedEntry(key);
+        const file = isCompressed ? compressedPath(path) : path;
+        const modifiedAt = await modifiedAtMs(file);
         if (modifiedAt === undefined) {
             return undefined;
         }
@@ -41,18 +50,21 @@ export class FileSystemBlobCache implements BlobCache {
                 return undefined;
             }
         }
-        return openAsBlob(path);
+        return isCompressed ? new Blob([new Uint8Array(await decompress(await readFile(file)))]) : openAsBlob(file);
     }
 
     async put(key: string, data: Uint8Array | AsyncIterable<Uint8Array>): Promise<void> {
         const path = this.pathFor(key);
+        const isCompressed = isCompressedEntry(key);
         await mkdir(dirname(path), { recursive: true });
         const tempPath = `${path}.${randomUUID()}.tmp`;
         try {
-            await pipeline(data instanceof Uint8Array ? Readable.from([data]) : Readable.from(data), createWriteStream(tempPath));
+            const source = data instanceof Uint8Array ? Readable.from([data]) : Readable.from(data);
+            const target = createWriteStream(tempPath);
+            await (isCompressed ? pipeline(source, createZstdCompress(), target) : pipeline(source, target));
             const meta: EntryMeta = { createdAt: this.now() };
             await writeFile(metaPath(path), JSON.stringify(meta));
-            await rename(tempPath, path);
+            await rename(tempPath, isCompressed ? compressedPath(path) : path);
         } catch (error) {
             await rm(tempPath, { force: true });
             throw error;
@@ -61,7 +73,7 @@ export class FileSystemBlobCache implements BlobCache {
 
     private pathFor(key: string): string {
         const segments = key.split('/');
-        if (segments.some((s) => !SEGMENT.test(s) || s.endsWith('.tmp') || s.endsWith('.meta.json'))) {
+        if (segments.some((s) => !SEGMENT.test(s) || RESERVED_SUFFIXES.some((suffix) => s.endsWith(suffix)))) {
             throw new Error(`Invalid cache key: ${key}`);
         }
         return join(this.rootDir, ...segments);
@@ -69,6 +81,7 @@ export class FileSystemBlobCache implements BlobCache {
 }
 
 const metaPath = (path: string): string => `${path}.meta.json`;
+const compressedPath = (path: string): string => `${path}.zst`;
 
 /** Modification time of the file in epoch milliseconds, undefined if there is no such file. */
 async function modifiedAtMs(path: string): Promise<number | undefined> {

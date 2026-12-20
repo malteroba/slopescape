@@ -79,6 +79,27 @@ describe('FileSystemBlobCache', () => {
         await expect(cache.get('k', { maxAgeMs: 10_000 })).resolves.toBeUndefined();
     });
 
+    it('stores JSON compressed and other formats as they are (ADR-0036)', async () => {
+        const json = JSON.stringify(Array.from({ length: 500 }, () => 'the same'));
+        await cache.put('a.json', new TextEncoder().encode(json));
+        await cache.put('b.json', chunks(json.slice(0, 100), json.slice(100)));
+        await cache.put('c.png', chunks(json));
+
+        expect((await readdir(dir)).filter((name) => !name.endsWith('.meta.json')).sort()).toEqual(['a.json.zst', 'b.json.zst', 'c.png']);
+        expect((await readFile(join(dir, 'a.json.zst'))).length).toBeLessThan(json.length / 10);
+        expect(await text(await cache.get('a.json'))).toBe(json);
+        expect(await text(await cache.get('b.json'))).toBe(json);
+        expect((await cache.get('a.json'))?.size).toBe(json.length);
+    });
+
+    it('ages compressed entries', async () => {
+        await cache.put('a.json', new TextEncoder().encode('1'));
+        time += 1000;
+
+        await expect(cache.get('a.json', { maxAgeMs: 1001 })).resolves.toBeDefined();
+        await expect(cache.get('a.json', { maxAgeMs: 1000 })).resolves.toBeUndefined();
+    });
+
     it('leaves no partial file when the stream fails', async () => {
         async function* failing(): AsyncIterable<Uint8Array> {
             yield new Uint8Array([1]);
@@ -90,7 +111,10 @@ describe('FileSystemBlobCache', () => {
         expect(await readdir(dir)).toEqual([]);
     });
 
-    it.each(['../escape', 'a//b', '/abs', 'a/./b', 'x.tmp', 'k.meta.json', 'sp ace'])('rejects the invalid key %j', async (key) => {
-        await expect(cache.put(key, new Uint8Array([1]))).rejects.toThrow('Invalid cache key');
-    });
+    it.each(['../escape', 'a//b', '/abs', 'a/./b', 'x.tmp', 'k.meta.json', 'k.zst', 'sp ace'])(
+        'rejects the invalid key %j',
+        async (key) => {
+            await expect(cache.put(key, new Uint8Array([1]))).rejects.toThrow('Invalid cache key');
+        }
+    );
 });

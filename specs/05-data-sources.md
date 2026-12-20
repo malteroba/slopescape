@@ -92,6 +92,7 @@ Tinitaly / regional DTMs (Italy, South Tyrol).
 no-data fill, three bytes padding, then the Float32 samples. The cached grid of the first source in the priority
 order wins; a finer source is only cached when it covered the region. A new BEV mosaic (`BEV_ALS_DTM_URL`) is
 picked up once the cached grids expire, or after deleting `terrain/`.
+The file is stored compressed (`.f32.zst`, [ADR-0036](adr/0036-compressed-cache-entries.md)).
 
 ## 2. OpenStreetMap via Overpass API (huts, forests, peaks) — M4
 

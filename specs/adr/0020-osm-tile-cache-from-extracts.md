@@ -3,6 +3,8 @@
 - **Status:** accepted
 - **Date:** 2026-12-12
 - **Amended:** 2026-12-20 – only the tiles of ski areas in the catalog are written.
+- **Amended:** 2026-12-20 – cache entries are compressed ([ADR-0036](0036-compressed-cache-entries.md)); sizes below are
+  uncompressed.
 
 ## Context
 Map layers query Overpass per z12 tile (ADR-0019). A cold region costs one query per tile and layer, and
