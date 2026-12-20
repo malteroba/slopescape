@@ -1,16 +1,26 @@
 import type { Landmarks } from './landmark';
 
 /**
- * Kinds of flags and pins that can be shown or hidden one by one; restaurants, ski services (shops, rentals, schools), lift
- * stations, public transport (bus stops, train stations) and parking are pins (FR-FEAT-008).
+ * Kinds of flags and pins that can be shown or hidden one by one; restaurants, ski services (shops, rentals, schools),
+ * medical places (doctors, pharmacies, defibrillators, first aid, mountain rescue), lift stations, public transport (bus
+ * stops, train stations) and parking are pins (FR-FEAT-008).
  */
-export const LABEL_CATEGORIES = ['peaks', 'places', 'restaurants', 'ski-services', 'lift-stations', 'public-transport', 'parking'] as const;
+export const LABEL_CATEGORIES = [
+    'peaks',
+    'places',
+    'restaurants',
+    'ski-services',
+    'medical',
+    'lift-stations',
+    'public-transport',
+    'parking',
+] as const;
 export type LabelCategory = (typeof LABEL_CATEGORIES)[number];
 
 /** Hidden until the user chooses them: they would crowd the ski area. */
-const HIDDEN_BY_DEFAULT: ReadonlySet<LabelCategory> = new Set(['ski-services', 'public-transport', 'parking']);
+const HIDDEN_BY_DEFAULT: ReadonlySet<LabelCategory> = new Set(['ski-services', 'medical', 'public-transport', 'parking']);
 
-/** Shown until the user chooses: all but ski services, public transport and parking. */
+/** Shown until the user chooses: all but ski services, medical places, public transport and parking. */
 export const DEFAULT_LABEL_CATEGORIES: readonly LabelCategory[] = LABEL_CATEGORIES.filter((category) => !HIDDEN_BY_DEFAULT.has(category));
 
 /** The landmarks of the shown categories only. */

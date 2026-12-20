@@ -201,10 +201,10 @@ and `covered=yes` are dropped, since they do not run on the surface; bridges are
 terrain. Minor roads come from the `paths` layer (below); the frontend shows its `residential`,
 `unclassified` and `service` roads with the main roads. Obertauern (2026): 39 pieces, all `primary` (the Radstädter Tauern pass road).
 
-### Peaks, places, points of interest, paths (backend implemented, M6)
+### Peaks, places, points of interest, paths (M6)
 
-Prepared in the backend before the next extract import, so one import fills them all; the frontend
-follows.
+One extract import fills them all. The frontend shows peaks, places, points of interest and minor roads; tracks and
+paths are not shown yet.
 
 - `peaks` (FR-FEAT-015): nodes `natural=peak` / `saddle` with `name` and `ele` (metres; values in
   feet or above 9000 m are dropped).
@@ -235,11 +235,15 @@ follows.
   at `;`), `ski:repair`, `sport` (split at `;`) and `wheelchair`. In the OSM cache (Obertauern, 2026-12-17) only 6
   (4 ski schools, 1 shop, 1 rental): all with address, `contact:email`, `contact:phone` and `contact:website`, 3 with
   `contact:facebook`, 2 with `rental` and `ski:repair`, 2 with `opening_hours`.
+  Safety keeps opening hours, contact, address, `operator` and `wheelchair` like the ski services, and
+  `defibrillator:location`, `indoor` and `healthcare:speciality` (split at `;`). Of about 6,600 doctors and 7,000 pharmacies
+  in the OSM cache (2026-12-20), about a third have a phone number, a quarter a website; a third have no contact,
+  address or opening hours at all.
   Parking keeps `parking` as `parkingType` (lower case), a whole-number `capacity`, `fee=yes|no` as `fee`,
   `capacity:disabled`, `charge`, `opening_hours`, `access`, `park_ride` and `operator`. Bus stops and stations keep
   `operator`, `network:short` / `network`, `route_ref`, `shelter`, `bench`, `lit`, `departures_board` /
   `passenger_information_display` and `wheelchair` (of 585 bus stops: shelter 372, bench 354, lit 228, operator 150,
-  network 130, departures board 94, `route_ref` 1; lines are in route relations, not loaded yet).
+  network 130, departures board 94, `route_ref` 1; lines are in route relations, see the `bus-routes` layer).
   In the same cache: 585 bus stops (mostly one node per direction, 354 names), 3 train stations (Bezau, Langen,
   St. Anton), 616 parking lots, of them about 100 along the road (`parking=street_side`, …, left out by the
   frontend); of the others, 44 have a capacity and 185 a fee tag.

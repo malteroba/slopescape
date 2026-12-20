@@ -161,15 +161,17 @@ textures. Land cover from OSM replaces the textures as the default look:
 Verified 2026-12-12: automated tests; forest aisles in the texture checked in the browser by the
 maintainer.
 
-## M6 – Interactivity `in-progress`
+## M6 – Interactivity `done`
+
+Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info.
 
 - Labels for lifts (name, type) and huts/buildings (name). Done as hover flags and details panels (below).
 - 3D markers with labels: lift stations, huts, peaks (`natural=peak`, `ele`), services (ski
   rental, ski school, parking, first aid). Done: peaks and places (flags), lift stations, restaurants and huts,
-  ski services, bus stops, train stations and parking (pins). Open: safety (first aid, mountain rescue, …).
+  ski services, bus stops, train stations and parking, medical places (pins).
 - Data prepared (2026-12-13, backend only, FR-FEAT-015 to 018): map layers `peaks`, `places`, `pois`
   (gastronomy, ski services, transport, safety) and `paths` (minor roads, tracks, paths), so a single
-  extract import fills their tile cache. Frontend after that import.
+  extract import fills their tile cache.
 - Done (2026-12-13): runs carry OpenSkiData's `tunnel` flag (e.g. ski tunnels in Damüls); the frontend
   draws them as dashed lines on the surface instead of bands, and they cut no forest aisle.
 - Done (2026-12-18): lifts carry the `tunnel` flag too (import revision 7); surface lifts through tunnels are dashed
@@ -199,7 +201,7 @@ maintainer.
   - Done (2026-12-15), step 2 restaurants (FR-FEAT-008): huts, restaurants, cafés and bars from the `pois` layer
     (now with `cuisines`), hovered in a circle of 15 m around the location and on their house; flag with name and
     category (mountain hut, cuisine, else kind, else `Restaurant`); details panel with category and elevation;
-    icon pins (by kind, up to 3 km, switchable under Labels) so restaurants are found without hovering.
+    icon pins (by kind, visible up to 3 km, switchable under Labels) so restaurants are found without hovering.
   - Done (2026-12-16), restaurant details: opening hours, website (link, new tab), phone (`tel:` link), terrace,
     vegetarian and vegan dishes and wheelchair access from OSM in the restaurant's panel.
   - Done (2026-12-15), step 3 transport (FR-FEAT-008): bus stops, train stations and parking lots from the `pois`
@@ -217,15 +219,18 @@ maintainer.
   - Done (2026-12-17), step 5 ski services (FR-FEAT-008): ski shops, rentals and schools from the `pois` layer, like the
     restaurants (circle and house, flag with name and kind, purple pins by kind, label category `Ski services`, off by
     default); the panel shows all OSM details for now (contact, address, rental, repair, sports, brand, operator,
-    wheelchair), to be thinned out after a look in the browser. Pins in their own layer `SkiServiceLayer`, colour
+    wheelchair); kept as they are (2026-12-20). Pins in their own layer `SkiServiceLayer`, colour
     `skiServices.color` in `rendering-style.json`. Backend: no new import needed (the OSM tile cache keeps all tags),
     but cached `layers/pois/` features older than the change lack the new fields until they expire
     (`MAP_LAYER_CACHE_DAYS`) or are deleted.
-  - Next: other points of interest (safety; hover via their 3D building or an invisible marker); a
-    side sheet on desktop once there is longer content; see Q10.
+  - Done (2026-12-20), step 6 medical places (FR-FEAT-008): doctors, pharmacies, defibrillators, first-aid and
+    mountain-rescue posts from the `pois` layer, like the ski services (red pins, label category `Medical`, off by
+    default). No new import needed; cached `layers/pois/` features lack the details until they expire.
+  - Done (2026-12-20), visibility distance per label category (`labels.categoryMaxDistances` in `rendering-style.json`,
+    replaces `pinMaxDistance`): peaks, places and medical 25 km, lift stations 10 km, all others 3 km.
 - Layer toggles: each map layer individually switchable.
   - Done (2026-12-13 to 2026-12-17): label categories (FR-FEAT-019, FR-FEAT-008) as checkboxes under "Labels", kept in
-    `?labels=`: peaks, places, restaurants, lift stations (on by default), ski services, public transport, parking
+    `?labels=`: peaks, places, restaurants, lift stations (on by default), ski services, medical, public transport, parking
     (off by default).
   - Done (2026-12-13): run categories (FR-FEAT-013) as checkboxes in the layer panel, kept in `?runs=`,
     freeride (difficulty `freeride`/`extreme`) as its own category, off by default.
@@ -247,8 +252,7 @@ maintainer.
   lifts show right after the terrain and the other layers no longer wait for the runs; the status shows
   "Loading runs…" while they build. Durations of frontend jobs are logged to the console (`logDuration`).
   Damüls-Mellau in the desktop browser: terrain model 333 ms, mesh 375 ms, land-cover texture ≈ 0.86 s
-  (rasterising 655 ms, main thread), lifts 34 ms, forest 304 ms, rocks 426 ms, runs 919 ms. Open: faster run
-  build. Rasterising: see M8 (ADR-0024, ground no longer in the texture).
+  (rasterising 655 ms, main thread), lifts 34 ms, forest 304 ms, rocks 426 ms, runs 919 ms. Rasterising: see M8 (ADR-0024, ground no longer in the texture).
 
 ## M7 – Finer Elevation Data `done`
 
@@ -367,8 +371,20 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Further national elevation sources (swissALTI3D, DGM1 Bavaria, …) as `ElevationSource` adapters (ADR-0022).
 - Export of the model as glTF.
+- Version number for the cached map-layer features (`layers/`), so new fields show without waiting for
+  `MAP_LAYER_CACHE_DAYS` (next step after M6).
+- Faster run build (Damüls-Mellau 919 ms, 2026-12-13).
 - Estimate the width of line runs from the forest gap around them (replaces the fixed estimate
   of ADR-0010).
+
+### Feature info (left from M6, Q10)
+
+- Side sheet on desktop, once content gets long (lists of runs and lifts, huts); until then floating cards.
+- Run groups by number can join different runs sharing a short number nearby (e.g. "1" at the Sellaronda): also require
+  the same name where both have one?
+- Keep the selection in the URL (see also "Share this view" below).
+- Show contact details (phone, website) in a different form than the other facts; long opening hours and addresses are
+  cut off in the panel.
 
 ### App menu (from the M9 brainstorming, 2026-12-19)
 

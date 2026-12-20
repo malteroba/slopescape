@@ -184,11 +184,13 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `building-blocks.ts`: `buildLiftStationOutlines` – roof ring and corner edges of the station blocks;
   `buildBuildingOutlines` – the same for any building, with id, roof height and corners.
 - `poi-targets.ts`: `buildPoiTargets` – targets of points of interest (`PoiMarker`): a circle around the location
-  and the house it lies in, and a pin each where wanted; shared by restaurants, ski services and transport.
+  and the house it lies in, and a pin each where wanted; shared by restaurants, ski services, medical places and transport.
 - `restaurants.ts`: `isRestaurant` (gastronomy POIs except wilderness huts), `restaurantCategory` (name of the
   category from the OSM tags), `buildRestaurantTargets` / `buildRestaurants`.
 - `ski-services.ts`: `isSkiService` (`shop=ski`, `amenity=ski_rental`, `ski_school`), `skiServiceCategory`
   (`Ski shop`, `Ski rental`, `Ski school`), `skiServiceFacts`, `buildSkiServices`.
+- `medical.ts`: `isMedical` (POI category `safety`: mountain rescue, defibrillators, first aid, doctors, pharmacies),
+  `medicalFacts`, `buildMedical`.
 - `transport.ts`: `isTransport` (bus stops, train stations, parking lots except along the road and guest parking of
   hotels by name or operator, `namesAccommodation`; no fuel stations; parking in a building other than its own
   or a lift station is dropped in `buildTransport`),

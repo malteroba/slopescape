@@ -10,10 +10,12 @@ import { buildLiftStationPins, buildLiftTargets, buildRunTargets } from './featu
 import { buildLifts } from './feature-layers';
 import type { ForestClearings } from './forest-aisles';
 import { buildForest } from './forest-canopy';
-import { buildLabels } from './labels';
+import type { LabelCategory } from './label-category';
+import { type Label, buildLabels } from './labels';
 import type { LandCoverFeature } from './land-cover';
 import type { Landmarks } from './landmark';
 import { type LayerGeometry, layerGeometry } from './layer-geometry';
+import { buildMedical } from './medical';
 import { buildPistes } from './piste-surfaces';
 import type { Poi } from './poi';
 import type { RenderingStyle } from './rendering-style';
@@ -45,7 +47,7 @@ export type LayerBuild =
           /** Whether to show a pin on the station buildings. */
           stationPins: boolean;
           units?: UnitSystem;
-          style: Pick<RenderingStyle, 'lifts' | 'buildings'>;
+          style: Pick<RenderingStyle, 'lifts' | 'buildings' | 'labels'>;
       }
     | {
           kind: 'runs';
@@ -80,7 +82,7 @@ export type LayerBuild =
           /** Whether to show a pin on every restaurant. */
           pins: boolean;
           units?: UnitSystem;
-          style: Pick<RenderingStyle, 'buildings' | 'lifts'>;
+          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'labels'>;
       }
     | {
           kind: 'ski-services';
@@ -90,7 +92,17 @@ export type LayerBuild =
           /** Whether to show a pin on every ski service. */
           pins: boolean;
           units?: UnitSystem;
-          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'skiServices'>;
+          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'skiServices' | 'labels'>;
+      }
+    | {
+          kind: 'medical';
+          pois: readonly Poi[];
+          /** Their houses are found among these. */
+          buildings: readonly Building[];
+          /** Whether to show a pin on every medical place. */
+          pins: boolean;
+          units?: UnitSystem;
+          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'medical' | 'labels'>;
       }
     | {
           kind: 'transport';
@@ -104,13 +116,20 @@ export type LayerBuild =
           /** Lines at the stops, highlighted with them (FR-FEAT-020). */
           busRoutes: readonly BusRoute[];
           units?: UnitSystem;
-          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'transport'>;
+          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'transport' | 'labels'>;
       }
     | {
           kind: 'avalanche-barriers';
           barriers: readonly AvalancheBarrier[];
           style: Pick<RenderingStyle, 'avalancheBarriers' | 'smallObjects'>;
       };
+
+/** Flags and pins with the visibility distance of their label category. */
+const withDistance = (
+    labels: readonly Label[],
+    { categoryMaxDistances }: RenderingStyle['labels'],
+    categoryOf: (label: Label) => LabelCategory
+): Label[] => labels.map((label) => ({ ...label, maxDistance: categoryMaxDistances[categoryOf(label)] }));
 
 /** Places a layer on the terrain; boulders, single trees, buildings and avalanche barriers as small objects. */
 export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): LayerGeometry {
@@ -120,7 +139,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons] });
         }
         case 'lift-targets': {
-            const { lifts, buildings } = build.style;
+            const { lifts, buildings, labels } = build.style;
             const stationBuildings = build.buildings.filter((building) => building.category === 'lift-station');
             const outlines = buildBuildingOutlines(stationBuildings, model, buildings, lifts.cableHeight);
             const { targets, pins } = buildLiftStationPins(
@@ -129,7 +148,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 lifts.color,
                 build.stationPins
             );
-            return layerGeometry({ targets, labels: pins });
+            return layerGeometry({ targets, labels: withDistance(pins, labels, () => 'lift-stations') });
         }
         case 'water': {
             const { lakeColor, riverColor, riverWidth, offset } = build.style.water;
@@ -137,17 +156,21 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             return layerGeometry({ surfaces: [buildWater(build.landCover, model, paint)] });
         }
         case 'labels':
-            return layerGeometry({ labels: buildLabels(build.landmarks, model, build.style.labels, build.units) });
+            return layerGeometry({
+                labels: withDistance(buildLabels(build.landmarks, model, build.style.labels, build.units), build.style.labels, (label) =>
+                    label.kind === 'peak' ? 'peaks' : 'places'
+                ),
+            });
         case 'restaurants': {
-            const { buildings, lifts } = build.style;
+            const { buildings, lifts, labels } = build.style;
             const { targets, pins } = buildRestaurants(build.pois, build.buildings, model, buildings, lifts.cableHeight, {
                 pins: build.pins,
                 units: build.units,
             });
-            return layerGeometry({ targets, labels: pins });
+            return layerGeometry({ targets, labels: withDistance(pins, labels, () => 'restaurants') });
         }
         case 'ski-services': {
-            const { buildings, lifts, skiServices } = build.style;
+            const { buildings, lifts, skiServices, labels } = build.style;
             const { targets, pins } = buildSkiServices(
                 build.pois,
                 build.buildings,
@@ -160,10 +183,18 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                     units: build.units,
                 }
             );
-            return layerGeometry({ targets, labels: pins });
+            return layerGeometry({ targets, labels: withDistance(pins, labels, () => 'ski-services') });
+        }
+        case 'medical': {
+            const { buildings, lifts, medical, labels } = build.style;
+            const { targets, pins } = buildMedical(build.pois, build.buildings, model, buildings, lifts.cableHeight, medical.color, {
+                pins: build.pins,
+                units: build.units,
+            });
+            return layerGeometry({ targets, labels: withDistance(pins, labels, () => 'medical') });
         }
         case 'transport': {
-            const { buildings, lifts, transport } = build.style;
+            const { buildings, lifts, transport, labels } = build.style;
             const { targets, pins } = buildTransport(
                 build.pois,
                 build.buildings,
@@ -172,7 +203,10 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 { publicTransportPins: build.publicTransportPins, parkingPins: build.parkingPins, units: build.units },
                 build.busRoutes
             );
-            return layerGeometry({ targets, labels: pins });
+            return layerGeometry({
+                targets,
+                labels: withDistance(pins, labels, (pin) => (pin.icon === 'parking' ? 'parking' : 'public-transport')),
+            });
         }
         case 'roads':
             return layerGeometry({ surfaces: [buildRoads(build.roads, model, build.style.roads)] });

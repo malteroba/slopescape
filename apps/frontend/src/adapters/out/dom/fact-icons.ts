@@ -7,6 +7,7 @@ import {
     faClock,
     faCoins,
     faCouch,
+    faDoorOpen,
     faEnvelope,
     faFire,
     faGaugeHigh,
@@ -24,6 +25,7 @@ import {
     faRulerHorizontal,
     faSeedling,
     faSnowflake,
+    faStethoscope,
     faSun,
     faTableList,
     faTag,
@@ -69,5 +71,7 @@ export const FACT_ICONS: Readonly<Record<FactIcon, IconDefinition>> = {
     'repair': faWrench,
     'sports': faPersonSkiing,
     'brand': faTag,
+    'speciality': faStethoscope,
+    'indoor': faDoorOpen,
     'estimate': faCircleInfo,
 };

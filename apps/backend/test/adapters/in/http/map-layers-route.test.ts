@@ -44,6 +44,12 @@ describe('toPoiDto (FR-FEAT-017)', () => {
             ...details,
         });
     });
+
+    it('passes place and specialities of medical places', () => {
+        const details = { locationNote: 'Neben der Kassa', indoor: false, specialities: ['general'] };
+
+        expect(toPoiDto({ id: 'node/1', category: 'safety', kind: 'doctors', position: [9.88, 47.28], ...details })).toMatchObject(details);
+    });
 });
 
 describe('toBusRouteDto (FR-FEAT-020)', () => {

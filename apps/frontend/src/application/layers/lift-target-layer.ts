@@ -14,7 +14,7 @@ export class LiftTargetLayer implements MapLayer {
     readonly title = 'Lift info';
 
     constructor(
-        private readonly style: Pick<RenderingStyle, 'lifts' | 'buildings'> = DEFAULT_RENDERING_STYLE,
+        private readonly style: Pick<RenderingStyle, 'lifts' | 'buildings' | 'labels'> = DEFAULT_RENDERING_STYLE,
         private readonly shownLabels: () => ReadonlySet<LabelCategory> = () => new Set(DEFAULT_LABEL_CATEGORIES),
         private readonly units: () => UnitSystem = () => DEFAULT_UNITS
     ) {}
@@ -36,7 +36,7 @@ export class LiftTargetLayer implements MapLayer {
                 buildings,
                 stationPins: this.shownLabels().has('lift-stations'),
                 units: this.units(),
-                style: { lifts: this.style.lifts, buildings: this.style.buildings },
+                style: { lifts: this.style.lifts, buildings: this.style.buildings, labels: this.style.labels },
             },
         }));
     }

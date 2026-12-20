@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Building } from '@/domain/building';
 import type { GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { LABEL_CATEGORIES } from '@/domain/label-category';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import type { Poi } from '@/domain/poi';
 import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
@@ -32,6 +33,7 @@ describe('buildLayerGeometry', () => {
             },
             { kind: 'restaurants', pois: [poi('node/1', 'restaurant', 'gastronomy')], buildings: [], pins: true, units, style },
             { kind: 'ski-services', pois: [poi('node/2', 'ski_rental', 'ski-services')], buildings: [], pins: true, units, style },
+            { kind: 'medical', pois: [poi('node/5', 'pharmacy', 'safety')], buildings: [], pins: true, units, style },
             { kind: 'transport', pois: [poi('node/3', 'bus_stop', 'transport')], buildings: [], busRoutes: [], ...pins, units, style },
         ];
 
@@ -132,6 +134,42 @@ describe('buildLayerGeometry', () => {
         expect(tBar!.pickAreas).toBeUndefined();
         expect(runs.targets.map((target) => target.info.kind)).toEqual(['run']);
         expect(buildings.liftStations).toHaveLength(1);
+    });
+
+    it('gives the flags and pins of every label category their own distance (FR-FEAT-008)', () => {
+        const distances = { ...style.labels.categoryMaxDistances };
+        LABEL_CATEGORIES.forEach((category, i) => (distances[category] = 1000 + i));
+        const own = { ...style, labels: { ...style.labels, peakTopFraction: 1, categoryMaxDistances: distances } };
+        const position = line[0]!;
+        const poi = (kind: string, category: Poi['category'], id = 'node/1'): Poi => ({ id, kind, category, position });
+        const gondola = { kind: 'lift' as const, liftType: 'gondola', lines: [line] };
+        const station: Building = { id: 'node/2', category: 'lift-station', shape: { type: 'point', position } };
+        const shown = (build: LayerBuild): (number | undefined)[] =>
+            buildLayerGeometry(build, model).labels.map((label) => label.maxDistance);
+        const common = { buildings: [], pins: true, style: own };
+        const landmarks = {
+            peaks: [{ id: 'node/3', kind: 'peak' as const, name: 'Valluga', elevationM: 9000, position }],
+            places: [{ id: 'node/4', kind: 'village' as const, name: 'Lech', position }],
+            attribution: '',
+        };
+
+        expect(shown({ kind: 'labels', landmarks, style: own })).toEqual([distances.places, distances.peaks]);
+        expect(shown({ kind: 'restaurants', pois: [poi('restaurant', 'gastronomy')], ...common })).toEqual([distances.restaurants]);
+        expect(shown({ kind: 'ski-services', pois: [poi('ski', 'ski-services')], ...common })).toEqual([distances['ski-services']]);
+        expect(shown({ kind: 'medical', pois: [poi('doctors', 'safety')], ...common })).toEqual([distances.medical]);
+        expect(shown({ kind: 'lift-targets', features: [gondola], buildings: [station], stationPins: true, style: own })).toEqual([
+            distances['lift-stations'],
+        ]);
+        const transport = {
+            kind: 'transport' as const,
+            buildings: [],
+            busRoutes: [],
+            publicTransportPins: true,
+            parkingPins: true,
+            style: own,
+        };
+        expect(shown({ ...transport, pois: [poi('bus_stop', 'transport')] })).toEqual([distances['public-transport']]);
+        expect(shown({ ...transport, pois: [poi('parking', 'transport')] })).toEqual([distances.parking]);
     });
 
     it('survives structured cloning, like a message to a worker', () => {

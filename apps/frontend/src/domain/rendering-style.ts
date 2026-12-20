@@ -1,5 +1,6 @@
 import shippedStyle from '../../public/rendering-style.json';
 import { BUILDING_CATEGORIES, type BuildingCategory } from './building';
+import { LABEL_CATEGORIES, type LabelCategory } from './label-category';
 import { LAND_COVER_COLOR_KINDS, type LandCoverStyle, type RockThreshold } from './land-cover';
 import { ROAD_CLASSES, type RoadClass } from './road';
 
@@ -229,6 +230,12 @@ export interface SkiServiceStyle {
     color: HexColor;
 }
 
+/** Pins of doctors, pharmacies, defibrillators, first aid and mountain rescue (the `medical` layer, FR-FEAT-008). */
+export interface MedicalStyle {
+    /** Background of their pins. */
+    color: HexColor;
+}
+
 /** Flags naming peaks and places (the `labels` layer, ADR-0026). */
 export interface LabelStyle {
     /** Peaks get a flag only in this top fraction (0–1) of the terrain's elevation range. */
@@ -243,10 +250,10 @@ export interface LabelStyle {
     fullSizeDistance: number;
     /** Smallest scale (0–1) of a far flag. */
     minScale: number;
-    /** Flags farther from the camera are not shown, in metres. */
+    /** Flags of hovered and selected features and the stops of a shown bus line are not shown farther from the camera, in metres. */
     maxDistance: number;
-    /** Pins (restaurants, ski services, transport) farther from the camera are not shown, in metres (FR-FEAT-008). */
-    pinMaxDistance: number;
+    /** Flags and pins of each label category farther from the camera are not shown, in metres (FR-FEAT-008, FR-FEAT-019). */
+    categoryMaxDistances: Record<LabelCategory, number>;
 }
 
 /**
@@ -263,6 +270,7 @@ export interface RenderingStyle {
     labels: LabelStyle;
     transport: TransportStyle;
     skiServices: SkiServiceStyle;
+    medical: MedicalStyle;
     buildings: BuildingStyle;
     landCover: LandCoverStyle;
     forest: ForestStyle;
@@ -283,9 +291,10 @@ export interface RenderingStyleOverrides {
     water?: Partial<WaterStyle>;
     roads?: Partial<Omit<RoadStyle, 'widths'>> & { widths?: Partial<RoadStyle['widths']> };
     streams?: Partial<StreamStyle>;
-    labels?: Partial<LabelStyle>;
+    labels?: Partial<Omit<LabelStyle, 'categoryMaxDistances'>> & { categoryMaxDistances?: Partial<LabelStyle['categoryMaxDistances']> };
     transport?: Partial<TransportStyle>;
     skiServices?: Partial<SkiServiceStyle>;
+    medical?: Partial<MedicalStyle>;
     buildings?: Partial<Pick<BuildingStyle, 'levelHeight'>> & {
         liftStation?: Partial<BuildingStyle['liftStation']>;
         colors?: Partial<BuildingStyle['colors']>;
@@ -352,6 +361,7 @@ const STREAM_NUMBERS = { width: positive, opacity: fraction, maxViewDistance: po
 const STREAM_KEYS = [...Object.keys(STREAM_NUMBERS), 'color'];
 const TRANSPORT_KEYS = ['publicTransportColor', 'stationColor', 'parkingColor'] satisfies (keyof TransportStyle)[];
 const SKI_SERVICE_KEYS = ['color'] satisfies (keyof SkiServiceStyle)[];
+const MEDICAL_KEYS = ['color'] satisfies (keyof MedicalStyle)[];
 const LABEL_NUMBERS = {
     peakTopFraction: fraction,
     peakDominance: nonNegative,
@@ -360,8 +370,9 @@ const LABEL_NUMBERS = {
     fullSizeDistance: positive,
     minScale: fraction,
     maxDistance: positive,
-    pinMaxDistance: positive,
-} satisfies Record<keyof LabelStyle, Check>;
+} satisfies Record<Exclude<keyof LabelStyle, 'categoryMaxDistances'>, Check>;
+const LABEL_KEYS = [...Object.keys(LABEL_NUMBERS), 'categoryMaxDistances'];
+const LABEL_DISTANCES = Object.fromEntries(LABEL_CATEGORIES.map((category) => [category, positive])) as Record<LabelCategory, Check>;
 const ROAD_NUMBERS = { offset: nonNegative } satisfies Record<Exclude<keyof RoadStyle, 'color' | 'widths'>, Check>;
 const ROAD_KEYS = [...Object.keys(ROAD_NUMBERS), 'color', 'widths'];
 const ROAD_WIDTHS = Object.fromEntries(ROAD_CLASSES.map((roadClass) => [roadClass, positive])) as Record<RoadClass, Check>;
@@ -440,6 +451,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         'labels',
         'transport',
         'skiServices',
+        'medical',
         'buildings',
         'landCover',
         'forest',
@@ -501,7 +513,16 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         };
     }
     if (root.labels !== undefined) {
-        overrides.labels = numbers(section(root.labels, 'labels', Object.keys(LABEL_NUMBERS)), 'labels', LABEL_NUMBERS);
+        const labels = section(root.labels, 'labels', LABEL_KEYS);
+        overrides.labels = numbers(labels, 'labels', LABEL_NUMBERS);
+        if (labels.categoryMaxDistances !== undefined) {
+            const path = 'labels.categoryMaxDistances';
+            overrides.labels.categoryMaxDistances = numbers(
+                section(labels.categoryMaxDistances, path, LABEL_CATEGORIES),
+                path,
+                LABEL_DISTANCES
+            );
+        }
     }
     if (root.transport !== undefined) {
         const transport = section(root.transport, 'transport', TRANSPORT_KEYS);
@@ -517,6 +538,12 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         const skiServices = section(root.skiServices, 'skiServices', SKI_SERVICE_KEYS);
         overrides.skiServices = {
             ...(skiServices.color !== undefined && { color: color(skiServices.color, 'skiServices.color') }),
+        };
+    }
+    if (root.medical !== undefined) {
+        const medical = section(root.medical, 'medical', MEDICAL_KEYS);
+        overrides.medical = {
+            ...(medical.color !== undefined && { color: color(medical.color, 'medical.color') }),
         };
     }
     if (root.lifts !== undefined) {
@@ -614,9 +641,11 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('roads', overrides.roads, ROAD_KEYS),
         ...missingKeys('roads.widths', overrides.roads?.widths, ROAD_CLASSES),
         ...missingKeys('streams', overrides.streams, STREAM_KEYS),
-        ...missingKeys('labels', overrides.labels, Object.keys(LABEL_NUMBERS)),
+        ...missingKeys('labels', overrides.labels, LABEL_KEYS),
+        ...missingKeys('labels.categoryMaxDistances', overrides.labels?.categoryMaxDistances, LABEL_CATEGORIES),
         ...missingKeys('transport', overrides.transport, TRANSPORT_KEYS),
         ...missingKeys('skiServices', overrides.skiServices, SKI_SERVICE_KEYS),
+        ...missingKeys('medical', overrides.medical, MEDICAL_KEYS),
         ...missingKeys('buildings', overrides.buildings, BUILDING_KEYS),
         ...missingKeys('buildings.liftStation', overrides.buildings?.liftStation, Object.keys(LIFT_STATION_NUMBERS)),
         ...missingKeys('buildings.colors', overrides.buildings?.colors, BUILDING_CATEGORIES),
@@ -645,6 +674,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
     const { colors: landCoverColors, ...landCover } = overrides.landCover ?? {};
     const { colors: forestColors, ...forest } = overrides.forest ?? {};
     const { colors: treeColors, ...trees } = overrides.trees ?? {};
+    const { categoryMaxDistances, ...labels } = overrides.labels ?? {};
     const { widths: roadWidths, ...roads } = overrides.roads ?? {};
     return {
         terrain: { ...base.terrain, ...overrides.terrain },
@@ -661,9 +691,10 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
         water: { ...base.water, ...overrides.water },
         roads: { ...base.roads, ...roads, widths: { ...base.roads.widths, ...roadWidths } },
         streams: { ...base.streams, ...overrides.streams },
-        labels: { ...base.labels, ...overrides.labels },
+        labels: { ...base.labels, ...labels, categoryMaxDistances: { ...base.labels.categoryMaxDistances, ...categoryMaxDistances } },
         transport: { ...base.transport, ...overrides.transport },
         skiServices: { ...base.skiServices, ...overrides.skiServices },
+        medical: { ...base.medical, ...overrides.medical },
         buildings: {
             ...base.buildings,
             ...buildings,

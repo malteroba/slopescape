@@ -117,7 +117,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,
   `overscroll-behavior: contain`, a soft shadow below the header once scrolled). While details are shown, the
   ski-area card shrinks to its header and leaves them the rest. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
-  runs, huts; Q10).
+  runs, huts).
 - Phones (FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
   card header (for the ski area with its key figures, each in one line with its label to keep the peek low; the grabber has the header's colour); open: the whole
@@ -145,7 +145,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   more; ×, pulling the header down or a tap elsewhere closes it. Below the tiles the panel lists the run categories as switches (styled checkboxes, `role="switch"`)
   ("Runs", `DomRunCategoryToggles`, FR-FEAT-013): Pistes, Freeride, Snow park, Nordic, Ski touring, Sledding,
   Winter hiking, Other; Pistes and Snow park checked by default. Below them "Labels" (`DomLabelCategoryToggles`,
-  FR-FEAT-019): Peaks, Places, both checked by default, and "Objects" (`DomObjectCategoryToggles`, FR-FEAT-006): Forests,
+  FR-FEAT-019): Peaks, Places, Restaurants, Lift stations (on by default), Ski services, Medical, Public transport, Parking (off), and "Objects" (`DomObjectCategoryToggles`, FR-FEAT-006): Forests,
   Buildings, Water, Roads, Rocks, Avalanche barriers, all on by default. All groups use the generic `DomCategoryToggles`,
   in three columns, on phones in two (more in landscape); a panel too high for the window scrolls.
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
@@ -533,7 +533,9 @@ overlay over the canvas: a half-transparent white pole upright on the screen, st
 `poleHeightFactor` times as high as the panel and at least `minPoleHeight` rem; the panel (translucent, blurred
 backdrop, name and small elevation, the same for peaks and places) hangs at its top right. Up to `fullSizeDistance` from the camera a flag has its
 full size, farther ones shrink with the distance down to `minScale`. Flags behind the camera, out of view or farther
-than `maxDistance` are hidden. There is no occlusion by the terrain and no declutter: both made flags flicker while
+than the distance of their label category are hidden (`labels.categoryMaxDistances.<category>`: peaks, places and medical
+25 km, lift stations 10 km, restaurants, ski services, public transport and parking 3 km); `maxDistance` holds for hover and
+selection flags and the stops of a shown bus line. There is no occlusion by the terrain and no declutter: both made flags flicker while
 the camera moved; overlapping flags all show, nearer ones in front. Colours and type sizes are in `styles/labels.css` (rem). Peak and place flags carry a pin on their pole, centred on the title line (`Label.icon`: mountain for peaks, house
 for villages, city for towns and cities; slate and blue). Hover and selection flags are hoisted instead: the pole grows up from the foot (`clip-path`, 0.25 s) carrying the
 feature's pin at its top (`FeatureInfo.icon`: Temaki icons (CC0, `temaki-icons.ts`) for chair and combined lifts (chair), drag lifts, rope tows and magic carpets (pole), T-bars, J-bars and platters, Font Awesome's train for funiculars and railways, its cable car for other lifts, skier for runs, in the lift colour or the colour of
@@ -541,11 +543,11 @@ the run's highest piece; a restaurant raises its own pin instead), then the pane
 unrolls to the right (0.15 s); they are lowered when they go, and a hovered flag becomes the selection flag in place
 (`instant`). Other flags and pins fade in when shown
 and out (0.2 s, `LABEL_FADE_MS`) before they are removed, e.g. the hover flag moving to another feature; nothing
-fades while a flag passes `maxDistance` or leaves the view. Reduced motion (FR-SET-003) turns the fades off.
+fades while a flag passes its distance or leaves the view. Reduced motion (FR-SET-003) turns the fades off.
 
-Peaks, places, restaurant pins, ski service pins, lift station pins, public transport pins and parking pins (see Feature Info) are switched
-separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds the labels, restaurants, ski-services, transport and lift-targets layers) and kept as `?labels=<category,…>`
-(`UrlLabelCategoryStore`, left out for the default: all but ski services, public transport and parking, which are off until chosen;
+Peaks, places, restaurant pins, ski service pins, medical pins, lift station pins, public transport pins and parking pins (see Feature Info) are switched
+separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds the labels, restaurants, ski-services, medical, transport and lift-targets layers) and kept as `?labels=<category,…>`
+(`UrlLabelCategoryStore`, left out for the default: all but ski services, medical, public transport and parking, which are off until chosen;
 `?labels=` for none).
 
 ## Feature Info (M6)
@@ -609,7 +611,7 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   the lift end (bottom or top of its longest pick line) nearest to its footprint, within 40 m; each end takes its
   nearest building (`buildLiftStationPins`). The building is hit as part of the lift (`pickAreas`), and while the
   label category `lift-stations` is shown it carries a pin on its roof centre (cable car, lift colour, ids
-  `<lift>:bottom|top`, `targetId` the lift, always shown up to `labels.pinMaxDistance`; `pickPins`). Hovered on the
+  `<lift>:bottom|top`, `targetId` the lift, always shown up to `labels.categoryMaxDistances.lift-stations`, 10 km; `pickPins`). Hovered on the
   building or pin, the lift's flag stands on the pin, raises it and is titled by the building's OSM `name` (e.g.
   `Talstation Uga-Express`), else, or when that name only repeats the lift's name (or the `;`-separated names of the
   lifts sharing the station), `<lift> – Bottom station` / `– Top station` (`stationTitle`; 475 of 628 station buildings
@@ -620,7 +622,7 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   restaurant gets a pin (`Label` of kind `pin`, same id as its target): a round badge of 1.5 rem in the hut colour
   with a white Font Awesome icon by kind (utensils; house for mountain huts, mug for cafés, beer mug for bars, pubs
   and beer gardens, burger for fast food), centred on the roof centre or the location, no text. Scaled with the
-  distance like the flags, shown up to `labels.pinMaxDistance` (3 km; Ski Arlberg has several hundred restaurants).
+  distance like the flags, shown up to `labels.categoryMaxDistances.restaurants` (3 km; Ski Arlberg has several hundred restaurants).
   The pin is hit too (`pickPins`, within the tolerance plus the pin radius, 12 px) and stays shown while its restaurant
   shows the hover or selection flag: it then rides up with the top of the hoisted pole (0.25 s, same easing), centred on the title line, drawn in front of the
   flag (`pin-raised`, CSS `translate` transition), and back down when the flag goes.
@@ -631,9 +633,15 @@ carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLa
   operator, wheelchair and elevation, each only where mapped. Pins while the label category `ski-services` is shown (off
   by default), in `skiServices.color` (purple): shop, tags (rental), graduation cap (school); wins over transport when
   both are under the pointer.
+- Medical (`MedicalLayer`, `buildMedical`): doctors, pharmacies, defibrillators, first-aid and mountain-rescue posts (POI
+  category `safety`), hovered and selected like the restaurants, flag with name and kind; details with the place of a
+  defibrillator, opening hours, phone, website, Facebook, email, address, speciality, operator, indoors/outdoors, wheelchair
+  and elevation, each only where mapped. Pins while the label category `medical` is shown (off by default), in
+  `medical.color` (red): heart with pulse (defibrillator), first-aid kit, doctor, prescription bottle (pharmacy), ambulance
+  (mountain rescue). They show from far away, up to `labels.categoryMaxDistances.medical` (25 km, like peaks and places).
 - Transport pins: like the restaurant pins, while the label category `public-transport` (bus stops and train stations,
-  green: bus, train) or `parking` (blue: a white P) is shown; up to `labels.pinMaxDistance`.
-- A hidden label category (`restaurants`, `ski-services`, `public-transport`, `parking`) is not hovered or selected either: its layer
+  green: bus, train) or `parking` (blue: a white P) is shown; up to their `labels.categoryMaxDistances` (3 km each).
+- A hidden label category (`restaurants`, `ski-services`, `medical`, `public-transport`, `parking`) is not hovered or selected either: its layer
   carries no targets (lifts stay hoverable without their station pins).
   Pins at the same point (within 2 m, e.g. a restaurant in a lift station, or two lifts sharing a station) are fanned
   out side by side on the screen, 1.75 rem apart at full size (scaled like the pins), centred on the point and ordered
@@ -900,7 +908,7 @@ run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color
 `unclassified`, `service`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
-`maxDistance` m, `pinMaxDistance` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices` (`color`) and `buildings` (`levelHeight` m, `liftStation.length` /
+`maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock

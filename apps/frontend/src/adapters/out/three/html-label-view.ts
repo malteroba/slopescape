@@ -44,10 +44,10 @@ export const HOVER_LAYER = 'feature-hover';
  * translucent, blurred panel (`backdrop-filter`) at its top. Pole and panel are one element, so they stay together;
  * it is scaled around the foot, smaller with the distance.
  * The pole is `poleHeightFactor` times as high as the panel, at least `minPoleHeight` rem. Flags behind the camera,
- * out of view or farther than `maxDistance` are hidden; overlapping flags all show, the nearer ones in front (a
+ * out of view or farther than their own `maxDistance` (else the style's) are hidden; overlapping flags all show, the nearer ones in front (a
  * declutter step made flags flicker while the camera moved).
- * Pins (restaurants) are round icons centred on their point, shown up to `pinMaxDistance`; while their restaurant shows its flag,
- * the pin sits at the top of the pole. Pins at the same point (`SAME_POINT_M`) are fanned out side by side, centred on it, ordered
+ * Pins (restaurants) are round icons centred on their point, also up to their own
+ * distance; while their restaurant shows its flag, the pin sits at the top of the pole. Pins at the same point (`SAME_POINT_M`) are fanned out side by side, centred on it, ordered
  * by id; a flag raising one of them stands under it.
  */
 export class HtmlLabelView {
@@ -69,7 +69,7 @@ export class HtmlLabelView {
 
     constructor(
         container: HTMLElement,
-        private readonly style: Omit<LabelStyle, 'peakTopFraction' | 'peakDominance'>
+        private readonly style: Omit<LabelStyle, 'peakTopFraction' | 'peakDominance' | 'categoryMaxDistances'>
     ) {
         this.overlay = document.createElement('div');
         this.overlay.className = 'label-overlay';
@@ -295,8 +295,9 @@ export class HtmlLabelView {
         const { label } = entry;
         const { x, y, z } = label.position;
         const distance = camera.position.distanceTo(this.projected.set(x, y, z));
-        const pinOnly = label.kind === 'pin' && !this.focused.has(entry);
-        if (distance > (pinOnly ? this.style.pinMaxDistance : this.style.maxDistance)) return undefined;
+        // a focused pin (a stop of the shown bus line) shows as far as the flags of features
+        const ownDistance = this.focused.has(entry) ? undefined : label.maxDistance;
+        if (distance > (ownDistance ?? this.style.maxDistance)) return undefined;
         // farther flags are smaller, like objects in the scene, but stay readable
         // the flag of a hovered or selected feature is read up close, so it keeps its size
         const scale = label.kind === 'feature' ? 1 : Math.max(this.style.minScale, Math.min(1, this.style.fullSizeDistance / distance));

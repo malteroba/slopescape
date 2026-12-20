@@ -48,6 +48,7 @@ import { ForestLayer } from '@/application/layers/forest-layer';
 import { LabelLayer } from '@/application/layers/label-layer';
 import { LiftLayer } from '@/application/layers/lift-layer';
 import { LiftTargetLayer } from '@/application/layers/lift-target-layer';
+import { MedicalLayer } from '@/application/layers/medical-layer';
 import { RestaurantLayer } from '@/application/layers/restaurant-layer';
 import { RoadLayer } from '@/application/layers/road-layer';
 import { RockLayer } from '@/application/layers/rock-layer';
@@ -199,6 +200,7 @@ const runLayer = new RunLayer(style, () => state.runCategories, units);
 const labelLayer = new LabelLayer(style, () => state.labelCategories, units);
 const restaurantLayer = new RestaurantLayer(style, () => state.labelCategories, units);
 const skiServiceLayer = new SkiServiceLayer(style, () => state.labelCategories, units);
+const medicalLayer = new MedicalLayer(style, () => state.labelCategories, units);
 const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories, units);
 const transportLayer = new TransportLayer(style, () => state.labelCategories, units);
 const geometry = geometryBuilder();
@@ -212,6 +214,7 @@ const layers: readonly MapLayer[] = [
     new BuildingLayer(style),
     restaurantLayer,
     skiServiceLayer,
+    medicalLayer,
     transportLayer,
     liftTargetLayer,
     new ForestLayer(style),
@@ -273,6 +276,7 @@ layerPanel.addSection(
             labelLayer.id,
             restaurantLayer.id,
             skiServiceLayer.id,
+            medicalLayer.id,
             transportLayer.id,
             liftTargetLayer.id,
         ]),
@@ -340,7 +344,9 @@ const changeSettings = new ChangeSettingsUseCase({
     renderer,
     skiAreaView,
     quality,
-    layersWithUnits: [labelLayer, restaurantLayer, skiServiceLayer, transportLayer, liftTargetLayer, runLayer].map((layer) => layer.id),
+    layersWithUnits: [labelLayer, restaurantLayer, skiServiceLayer, medicalLayer, transportLayer, liftTargetLayer, runLayer].map(
+        (layer) => layer.id
+    ),
 });
 const settingsDialog = new DomSettingsDialog(document, changeSettings, state.settings, style.terrain.verticalExaggeration);
 // the menu (FR-MENU-001/002); the legal pages come from the operator's Markdown on the server (ADR-0034)

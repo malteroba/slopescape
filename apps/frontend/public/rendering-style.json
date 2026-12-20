@@ -152,7 +152,16 @@
     "fullSizeDistance": 2500,
     "minScale": 0.45,
     "maxDistance": 25000,
-    "pinMaxDistance": 3000
+    "categoryMaxDistances": {
+      "peaks": 25000,
+      "places": 25000,
+      "restaurants": 3000,
+      "ski-services": 3000,
+      "medical": 25000,
+      "lift-stations": 10000,
+      "public-transport": 3000,
+      "parking": 3000
+    }
   },
   "transport": {
     "publicTransportColor": "#2e7d4f",
@@ -161,6 +170,9 @@
   },
   "skiServices": {
     "color": "#7b4fa8"
+  },
+  "medical": {
+    "color": "#c62839"
   },
   "runs": {
     "areaOpacity": 0.2,

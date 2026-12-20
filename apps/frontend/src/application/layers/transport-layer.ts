@@ -17,7 +17,7 @@ export class TransportLayer implements MapLayer {
     readonly title = 'Transport';
 
     constructor(
-        private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'transport'> = DEFAULT_RENDERING_STYLE,
+        private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'transport' | 'labels'> = DEFAULT_RENDERING_STYLE,
         private readonly shownLabels: () => ReadonlySet<LabelCategory> = () => new Set(DEFAULT_LABEL_CATEGORIES),
         private readonly units: () => UnitSystem = () => DEFAULT_UNITS
     ) {}
@@ -61,7 +61,12 @@ export class TransportLayer implements MapLayer {
                 parkingPins: shown.has('parking'),
                 busRoutes,
                 units: this.units(),
-                style: { buildings: this.style.buildings, lifts: this.style.lifts, transport: this.style.transport },
+                style: {
+                    buildings: this.style.buildings,
+                    lifts: this.style.lifts,
+                    transport: this.style.transport,
+                    labels: this.style.labels,
+                },
             },
         };
     }

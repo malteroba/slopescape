@@ -118,6 +118,41 @@ describe('POIS_LAYER (FR-FEAT-017)', () => {
         ]);
     });
 
+    it('keeps contact, place and specialities of medical places (FR-FEAT-008)', () => {
+        expect(
+            build([
+                node(1, {
+                    'emergency': 'defibrillator',
+                    'defibrillator:location': ' Neben der Kassa ',
+                    'indoor': 'yes',
+                    'opening_hours': '24/7',
+                    'operator': 'Bergbahnen',
+                }),
+                node(2, { 'amenity': 'doctors', 'healthcare:speciality': 'General; orthopaedics', 'phone': '+43 1', 'addr:city': 'Lech' }),
+            ])
+        ).toEqual([
+            {
+                id: 'node/1',
+                category: 'safety',
+                kind: 'defibrillator',
+                position: [9.88, 47.28],
+                locationNote: 'Neben der Kassa',
+                indoor: true,
+                openingHours: '24/7',
+                operator: 'Bergbahnen',
+            },
+            {
+                id: 'node/2',
+                category: 'safety',
+                kind: 'doctors',
+                position: [9.88, 47.28],
+                specialities: ['general', 'orthopaedics'],
+                phone: '+43 1',
+                address: 'Lech',
+            },
+        ]);
+    });
+
     it('keeps access, disabled spaces, charge, opening hours and park and ride of parking lots', () => {
         expect(
             build([

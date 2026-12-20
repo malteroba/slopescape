@@ -4,7 +4,7 @@ import { DomLabelCategoryToggles } from '@/adapters/in/ui/dom-label-category-tog
 import type { LabelCategory } from '@/domain/label-category';
 
 describe('DomLabelCategoryToggles', () => {
-    it('lists peaks, places, restaurants, ski services, lift stations, public transport and parking under "Labels" and forwards the checked ones', () => {
+    it('lists peaks, places, restaurants, ski services, medical places, lift stations, public transport and parking under "Labels" and forwards the checked ones', () => {
         const chosen: LabelCategory[][] = [];
         const toggles = new DomLabelCategoryToggles(
             document,
@@ -19,6 +19,7 @@ describe('DomLabelCategoryToggles', () => {
             'Places',
             'Restaurants',
             'Ski services',
+            'Medical',
             'Lift stations',
             'Public transport',
             'Parking',

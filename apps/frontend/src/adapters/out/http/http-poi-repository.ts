@@ -36,6 +36,9 @@ const OPTIONAL_KEYS = [
     'rentals',
     'repair',
     'sports',
+    'locationNote',
+    'indoor',
+    'specialities',
 ] as const satisfies readonly (keyof PoiDto & keyof Poi)[];
 
 /** Points of interest from the `pois` map layer. */

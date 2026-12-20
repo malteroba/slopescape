@@ -15,7 +15,7 @@ export class RestaurantLayer implements MapLayer {
     readonly title = 'Restaurants';
 
     constructor(
-        private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts'> = DEFAULT_RENDERING_STYLE,
+        private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'labels'> = DEFAULT_RENDERING_STYLE,
         private readonly shownLabels: () => ReadonlySet<LabelCategory> = () => new Set(DEFAULT_LABEL_CATEGORIES),
         private readonly units: () => UnitSystem = () => DEFAULT_UNITS
     ) {}
@@ -38,7 +38,7 @@ export class RestaurantLayer implements MapLayer {
                 buildings,
                 pins: shown,
                 units: this.units(),
-                style: { buildings: this.style.buildings, lifts: this.style.lifts },
+                style: { buildings: this.style.buildings, lifts: this.style.lifts, labels: this.style.labels },
             },
         };
     }

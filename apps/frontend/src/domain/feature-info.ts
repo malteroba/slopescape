@@ -49,6 +49,8 @@ export type FactIcon =
     | 'repair'
     | 'sports'
     | 'brand'
+    | 'speciality'
+    | 'indoor'
     | 'estimate';
 
 /** One line of the details panel, e.g. `Length` – `1.8 km`. */
@@ -75,10 +77,10 @@ export interface FeatureTag {
 }
 
 /** Kinds of things to hover and select, in the order they win when several are under the pointer. */
-export const FEATURE_KINDS = ['restaurant', 'ski-service', 'transport', 'lift', 'run'] as const;
+export const FEATURE_KINDS = ['restaurant', 'ski-service', 'medical', 'transport', 'lift', 'run'] as const;
 export type FeatureKind = (typeof FEATURE_KINDS)[number];
 
-/** What the hover flag and the details panel show about a lift, a run, a restaurant, a ski service or a transport stop (FR-FEAT-008). */
+/** What the hover flag and the details panel show about a lift, a run, a restaurant, a ski service, a medical place or a transport stop (FR-FEAT-008). */
 export interface FeatureInfo {
     kind: FeatureKind;
     /** Symbol of the pin on its flag. */

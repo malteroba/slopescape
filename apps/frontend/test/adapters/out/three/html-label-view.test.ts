@@ -10,7 +10,6 @@ const style = {
     fullSizeDistance: 2500,
     minScale: 0.45,
     maxDistance: 25_000,
-    pinMaxDistance: 3000,
 };
 
 /** Camera at the origin looking north (−z), 800 × 600 px. */
@@ -115,6 +114,7 @@ describe('HtmlLabelView', () => {
             position: { x: 0, y: 0, z },
             title: id,
             priority: 0,
+            maxDistance: 3000,
         });
         view.show('restaurants', [pin('near', -1000), pin('far', -5000)]);
         view.update(camera(), 800, 600);
@@ -126,6 +126,16 @@ describe('HtmlLabelView', () => {
         expect(near!.style.background).toContain('#a0522d');
         expect(near!.style.visibility).toBe('visible');
         expect(far!.style.visibility).toBe('hidden');
+    });
+
+    it('shows a flag up to the distance of its category', () => {
+        const { flags } = setup([
+            { ...label('Near', -9000), maxDistance: 10_000 },
+            { ...label('Far', -11_000), maxDistance: 10_000 },
+        ]);
+
+        expect(flags.get('Near')!.style.visibility).toBe('visible');
+        expect(flags.get('Far')!.style.visibility).toBe('hidden');
     });
 
     it('makes the pins of a focused layer stand out, mutes the others and hides their twins (FR-FEAT-020)', () => {

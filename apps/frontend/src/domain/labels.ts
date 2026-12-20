@@ -15,6 +15,11 @@ export type PinIcon =
     | 'ski-shop'
     | 'ski-rental'
     | 'ski-school'
+    | 'mountain-rescue'
+    | 'defibrillator'
+    | 'first-aid'
+    | 'doctor'
+    | 'pharmacy'
     | 'bus'
     | 'train'
     | 'parking'
@@ -47,6 +52,8 @@ export interface Label {
     title: string;
     /** E.g. the elevation of a peak. */
     subtitle?: string;
+    /** Not shown farther from the camera, in metres (its category's, `labels.categoryMaxDistances`); `labels.maxDistance` if not given. */
+    maxDistance?: number;
     /** Higher first: where flags overlap, the one with the higher priority shows. */
     priority: number;
 }

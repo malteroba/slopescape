@@ -15,7 +15,7 @@ export class SkiServiceLayer implements MapLayer {
     readonly title = 'Ski services';
 
     constructor(
-        private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'skiServices'> = DEFAULT_RENDERING_STYLE,
+        private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'skiServices' | 'labels'> = DEFAULT_RENDERING_STYLE,
         private readonly shownLabels: () => ReadonlySet<LabelCategory> = () => new Set(DEFAULT_LABEL_CATEGORIES),
         private readonly units: () => UnitSystem = () => DEFAULT_UNITS
     ) {}
@@ -38,7 +38,12 @@ export class SkiServiceLayer implements MapLayer {
                 buildings,
                 pins: shown,
                 units: this.units(),
-                style: { buildings: this.style.buildings, lifts: this.style.lifts, skiServices: this.style.skiServices },
+                style: {
+                    buildings: this.style.buildings,
+                    lifts: this.style.lifts,
+                    skiServices: this.style.skiServices,
+                    labels: this.style.labels,
+                },
             },
         };
     }

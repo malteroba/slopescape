@@ -156,6 +156,9 @@ export function toPoiDto(poi: Poi): PoiDto {
         ...(poi.rentals !== undefined && { rentals: poi.rentals }),
         ...(poi.repair !== undefined && { repair: poi.repair }),
         ...(poi.sports !== undefined && { sports: poi.sports }),
+        ...(poi.locationNote !== undefined && { locationNote: poi.locationNote }),
+        ...(poi.indoor !== undefined && { indoor: poi.indoor }),
+        ...(poi.specialities !== undefined && { specialities: poi.specialities }),
     };
 }
 

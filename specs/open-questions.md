@@ -36,22 +36,12 @@ GLO-30 averages over ~30 m cells, so summits lie lower than in reality and look 
 Options: (a) raise the terrain locally with a pointed cone where an OSM `natural=peak` `ele` lies above the DEM
 (data-based; pistes, lifts and forest follow automatically), (b) a separate rock spike mesh like the cliff faces
 (terrain unchanged, may collide with pistes/lifts), (c) sharpen local maxima detected from the DEM shape alone
-(no extra data, but invented geometry). Open: approach, and whether peaks are loaded before the M6 peak markers.
+(no extra data, but invented geometry). Open: approach (peaks are loaded since M6).
 Largely answered by data where a finer source covers the region (ADR-0022, M7); revisit after M7 for GLO-30 regions.
 Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp crests and the low-poly mesh
 (ADR-0023) make ridges look sharper (Obertauern, checked by the maintainer).
 
-## Q10 Feature info, step 2 [M6]
-- Restaurants done (2026-12-15): a circle of 15 m around the location plus their house. Transport (bus stops,
-  stations, parking) done the same way (2026-12-15). Ski services (shops, rentals, schools) done the same way (2026-12-17), with every OSM detail for now; which to
-  keep is open. Open: other points of interest (safety); more facts
-  (opening hours, website; OSM has them for about a third)?
-- Side sheet on desktop: only once content gets long (lists of runs and lifts, huts); until then floating cards.
-- Bottom sheet: keep the selected lift or run visible above the open sheet (move the camera)?
-- Run groups by number can join different runs sharing a short number nearby (e.g. "1" at the Sellaronda) – refine
-  (e.g. also require the same name where both have one)?
-- Runs mapped only as an area (no centre line) cannot be selected.
-- Keep the selection in the URL?
+## Q10 ~~Feature info, step 2~~ → resolved (R26)
 
 ## Q11 ~~Runs without difficulty~~ → resolved (R25)
 
@@ -84,3 +74,4 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 | R23 | Load on OpenTopoMap? | One request at a time over all users, tiles cached for 30 days, full texture size kept (2026-12-20); a smaller texture would look washed out. |
 | R24 | Prefetching ski areas (Q6)? | Only the OSM tile cache is filled ahead, from Geofabrik extracts (ADR-0020, `imports.sh`). Layer features are built on demand, which is fast enough: the bottleneck was Overpass (2026-12-20). |
 | R25 | Runs without difficulty (Q11)? | The difficulty is estimated and marked as such in the details panel; map and ski-area card treat these runs like mapped ones (ADR-0032). |
+| R26 | Feature info, step 2 (Q10)? | All points of interest are done, medical places included. Ski service panels keep all OSM details; peaks stay flags without a panel; runs mapped only as an area stay unselectable (hovering would jump between area and centre line); phones centre the selection, no more needed (2026-12-20). The remaining ideas are in the [roadmap](07-roadmap.md), "Later Ideas" → Feature info. |
