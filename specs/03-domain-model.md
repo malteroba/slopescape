@@ -77,7 +77,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   OSM `piste:grooming`, `lit`)
 - Both have `neighbour?: 'shown' | 'cut'` if they belong to other ski areas only (ADR-0035).
 - OSM map layers (buildings, land cover, trees, peaks, places, POIs, …) are not entities: each layer is a
-  `MapLayerDefinition` (`domain/map-layer.ts`: `id`, OSM `selectors`, `toFeatures(elements, bbox)`) with its own
+  `MapLayerDefinition` (`domain/map-layer.ts`: `id`, `version`, OSM `selectors`, `toFeatures(elements, bbox)`) with its own
   feature type (ADR-0011).
 
 ### Domain Services (pure functions)

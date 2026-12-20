@@ -59,6 +59,7 @@ const SELECTORS: OsmSelector[] = [
 /** Areas such as forest, rock and water plus rivers and streams, clipped to the box (FR-FEAT-009). */
 export const LAND_COVER_LAYER: MapLayerDefinition<LandCover> = {
     id: 'landcover',
+    version: 1,
     selectors: SELECTORS,
     toFeatures: landCoverFrom,
 };

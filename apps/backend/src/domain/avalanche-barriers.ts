@@ -13,6 +13,7 @@ export interface AvalancheBarrier {
 /** Avalanche fences, snow bridges and snow nets in the box (ways only). */
 export const AVALANCHE_BARRIERS_LAYER: MapLayerDefinition<AvalancheBarrier> = {
     id: 'avalanche-barriers',
+    version: 1,
     selectors: [
         { types: ['way'], key: 'fence', value: 'avalanche' },
         { types: ['way'], key: 'man_made', value: 'avalanche_protection' },

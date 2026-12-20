@@ -14,12 +14,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const IDS_LAYER: MapLayerDefinition<string> = {
     id: 'ids',
+    version: 1,
     selectors: [{ types: ['way'], key: 'building' }],
     toFeatures: (elements) => elements.map((e) => `${e.type}/${e.id}`),
 };
 
 const TREES_LAYER: MapLayerDefinition<string> = {
     id: 'trees',
+    version: 1,
     selectors: [
         { types: ['node'], key: 'natural', value: 'tree' },
         { types: ['way'], key: 'building' },
@@ -90,14 +92,14 @@ describe('GetMapLayerUseCase', () => {
         expect(source.calls).toHaveLength(1);
         expect(cache.puts).toEqual([
             expect.stringMatching(/^osm\/ids-[0-9a-f]{8}\/12\/2160\/1436\.json$/),
-            'layers/ids/9.850000_47.250000_9.860000_47.260000.json',
+            'layers/ids-v1/9.850000_47.250000_9.860000_47.260000.json',
         ]);
     });
 
     it('reuses cached OSM elements after a restart', async () => {
         const { cache, useCase } = setup();
         await useCase.execute('ids', BBOX);
-        cache.entries.delete('layers/ids/9.850000_47.250000_9.860000_47.260000.json');
+        cache.entries.delete('layers/ids-v1/9.850000_47.250000_9.860000_47.260000.json');
 
         const { source, useCase: restarted } = setup(cache);
         const result = await restarted.execute('ids', BBOX);
@@ -112,7 +114,7 @@ describe('GetMapLayerUseCase', () => {
 
         const source = new FakeOsmElementSource([]);
         const changed = new GetMapLayerUseCase({ ids: { ...TREES_LAYER, id: 'ids' } }, source, cache, new RegionLimits(400));
-        cache.entries.delete('layers/ids/9.850000_47.250000_9.860000_47.260000.json');
+        cache.entries.delete('layers/ids-v1/9.850000_47.250000_9.860000_47.260000.json');
         await changed.execute('ids', BBOX);
 
         expect(source.calls).toHaveLength(1);
@@ -127,6 +129,20 @@ describe('GetMapLayerUseCase', () => {
 
         expect(result.features).toEqual(['way/1']);
         expect(source.calls).toHaveLength(1);
+    });
+
+    it('rebuilds features cached in another version of the layer from the cached OSM elements', async () => {
+        const { cache, useCase } = setup();
+        await useCase.execute('ids', BBOX);
+
+        const { source } = setup(cache);
+        const toFeatures = (elements: readonly OsmElement[]): string[] => elements.map((e) => `new:${e.id}`);
+        const changed = new GetMapLayerUseCase({ ids: { ...IDS_LAYER, version: 2, toFeatures } }, source, cache, new RegionLimits(400));
+
+        expect((await changed.execute('ids', BBOX)).features).toEqual(['new:1']);
+        expect((await changed.execute('ids', BBOX)).features).toEqual(['new:1']);
+        expect(source.calls).toHaveLength(0);
+        expect(cache.puts.filter((key) => key.startsWith('layers/'))).toHaveLength(2);
     });
 
     it('queries OSM again once the cached elements are a year old', async () => {
@@ -186,6 +202,7 @@ describe('GetMapLayerUseCase', () => {
             {
                 lines: {
                     id: 'lines',
+                    version: 1,
                     selectors: [{ types: ['relation'], key: 'route' }],
                     toFeatures: (elements) => elements.flatMap((e) => (e.type === 'relation' ? e.members.map((m) => m.geometry) : [])),
                 },

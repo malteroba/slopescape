@@ -119,6 +119,7 @@ export interface Poi {
 /** Points of interest mapped as nodes or ways; private parking lots are left out. */
 export const POIS_LAYER: MapLayerDefinition<Poi> = {
     id: 'pois',
+    version: 1,
     selectors: Object.values(POI_TAGS).flatMap((tags) => tags.map(([key, value]): OsmSelector => ({ types: ['node', 'way'], key, value }))),
     toFeatures: poisFrom,
 };

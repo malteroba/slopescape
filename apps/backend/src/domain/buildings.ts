@@ -80,6 +80,7 @@ export function parseLevels(value: string | undefined): number | undefined {
  */
 export const BUILDINGS_LAYER: MapLayerDefinition<Building> = {
     id: 'buildings',
+    version: 1,
     selectors: [
         { types: ['way', 'relation'], key: 'building' },
         { types: ['node', 'way'], key: 'aerialway', value: 'station' },

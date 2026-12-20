@@ -18,6 +18,7 @@ export interface Road {
 /** Main roads in the box (ways only), without tunnels and covered galleries, which do not run on the surface. */
 export const ROADS_LAYER: MapLayerDefinition<Road> = {
     id: 'roads',
+    version: 1,
     selectors: ROAD_CLASSES.flatMap((roadClass) => [
         { types: ['way'] as const, key: 'highway', value: roadClass },
         { types: ['way'] as const, key: 'highway', value: `${roadClass}_link` },

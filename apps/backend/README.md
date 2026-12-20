@@ -70,10 +70,12 @@ OpenTopoMap for `MAP_TILE_CACHE_DAYS`, imagery forever), rendered textures under
 `$CACHE_DIR/textures/` (`TEXTURE_CACHE_DAYS`), finished terrain grids (per
 source, box and grid size) under `$CACHE_DIR/terrain/` (`TERRAIN_CACHE_DAYS`).
 Overpass responses are cached under `$CACHE_DIR/osm/`
-(`OSM_ELEMENTS_CACHE_DAYS`), map-layer features under `$CACHE_DIR/layers/`
-(`MAP_LAYER_CACHE_DAYS`). Every entry has a `.meta.json` with its creation time;
-lifetimes are checked on read, so changing a variable also applies to entries
-already cached (ADR-0018).
+(`OSM_ELEMENTS_CACHE_DAYS`), map-layer features under
+`$CACHE_DIR/layers/<layer>-v<version>/` (`MAP_LAYER_CACHE_DAYS`); raising a
+layer's `version` in the code builds them again, folders of older versions can
+be deleted. Every entry has a `.meta.json` with its creation time; lifetimes are
+checked on read, so changing a variable also applies to entries already cached
+(ADR-0018).
 
 JSON entries and terrain grids are stored compressed as `<key>.zst` (read them
 with `zstdcat`); all other formats are compressed already (ADR-0036).

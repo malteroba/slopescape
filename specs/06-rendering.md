@@ -508,7 +508,7 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; soli
   this with a directed-edge check (every edge has a reverse partner), see
   `test/domain/forest-canopy.test.ts`.
 
-**Adding a layer:** backend – a `MapLayerDefinition` (Overpass selectors + `toFeatures`), a DTO in
+**Adding a layer:** backend – a `MapLayerDefinition` (Overpass selectors + `toFeatures`, and a `version` to raise whenever its features change), a DTO in
 `contracts/map-layers.ts` (`MapLayerFeatureDtos`, `MAP_LAYER_IDS`) and a `TO_DTO` entry in the
 route; frontend – a repository adapter (added to `RegionDataSources` and `RegionData`), a domain
 builder returning `LayerGeometry` parts with a `LayerBuild` kind in `buildLayerGeometry`, a style

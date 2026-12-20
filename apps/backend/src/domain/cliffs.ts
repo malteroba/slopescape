@@ -16,6 +16,7 @@ export interface Cliff {
 /** Cliffs in the box (ways only). */
 export const CLIFFS_LAYER: MapLayerDefinition<Cliff> = {
     id: 'cliffs',
+    version: 1,
     selectors: [{ types: ['way'], key: 'natural', value: 'cliff' }],
     toFeatures: cliffsFrom,
 };

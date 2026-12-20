@@ -7,6 +7,11 @@ import type { OsmElement, OsmSelector } from './osm-element';
  */
 export interface MapLayerDefinition<F = unknown> {
     readonly id: string;
+    /**
+     * Version of the features `toFeatures` returns; raise it whenever they change (new fields, other rules), so that
+     * they are built again: it is part of the cache folder (`layers/<id>-v<version>/`).
+     */
+    readonly version: number;
     /** The OSM elements the layer is built from. */
     readonly selectors: readonly OsmSelector[];
     /** @param bbox the requested box; elements may extend beyond it, layers may clip them. */

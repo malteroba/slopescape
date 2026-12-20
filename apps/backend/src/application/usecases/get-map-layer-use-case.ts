@@ -17,7 +17,7 @@ export interface MapLayerResult<F = unknown> {
 export interface GetMapLayerOptions {
     /** How long the raw OSM elements of a query stay cached (NFR-CACHE-002). */
     elementsCacheTtlMs?: number;
-    /** How long a layer's features stay cached; afterwards they are rebuilt from the cached elements. */
+    /** How long a layer's features stay cached, unless its version changes; afterwards they are rebuilt from the cached elements. */
     featuresCacheTtlMs?: number;
 }
 
@@ -58,7 +58,8 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
         this.limits.assertWithinLimits(bbox);
         const layer = this.layers[layerId];
         if (!layer) throw new LayerUnavailableError(`Unknown map layer "${layerId}".`);
-        const key = `layers/${layerId}/${boxKey(bbox)}.json`;
+        // the version is part of the key, so features of another version are built again
+        const key = `layers/${layerId}-v${layer.version}/${boxKey(bbox)}.json`;
         const features = await shared(this.inFlightFeatures, key, () => this.loadFeatures(key, layer, bbox));
         return { features: features as never[], attribution: this.source.attribution };
     }

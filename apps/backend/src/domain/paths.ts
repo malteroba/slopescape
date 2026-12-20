@@ -22,6 +22,7 @@ const MINOR_SERVICE = new Set(['parking_aisle', 'driveway']);
 /** Minor roads, tracks and paths in the box (ways only), without tunnels, galleries, parking aisles and driveways. */
 export const PATHS_LAYER: MapLayerDefinition<Path> = {
     id: 'paths',
+    version: 1,
     selectors: PATH_CLASSES.map((pathClass) => ({ types: ['way'] as const, key: 'highway', value: pathClass })),
     toFeatures: pathsFrom,
 };

@@ -18,11 +18,13 @@ import { skiArea } from '~/fakes/ski-area-fixtures';
 
 const IDS_LAYER: MapLayerDefinition<string> = {
     id: 'ids',
+    version: 1,
     selectors: [{ types: ['way'], key: 'building' }],
     toFeatures: (elements) => elements.map((e) => `${e.type}/${e.id}`),
 };
 const TREES_LAYER: MapLayerDefinition<string> = {
     id: 'trees',
+    version: 1,
     selectors: [{ types: ['node'], key: 'natural', value: 'tree' }],
     toFeatures: (elements) => elements.map((e) => `tree/${e.id}`),
 };
@@ -178,6 +180,7 @@ describe('ImportOsmExtractUseCase', () => {
         };
         const routes: MapLayerDefinition<string> = {
             id: 'routes',
+            version: 1,
             selectors: [{ types: ['relation'], key: 'route' }],
             toFeatures: () => [],
         };

@@ -220,12 +220,11 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
     restaurants (circle and house, flag with name and kind, purple pins by kind, label category `Ski services`, off by
     default); the panel shows all OSM details for now (contact, address, rental, repair, sports, brand, operator,
     wheelchair); kept as they are (2026-12-20). Pins in their own layer `SkiServiceLayer`, colour
-    `skiServices.color` in `rendering-style.json`. Backend: no new import needed (the OSM tile cache keeps all tags),
-    but cached `layers/pois/` features older than the change lack the new fields until they expire
-    (`MAP_LAYER_CACHE_DAYS`) or are deleted.
+    `skiServices.color` in `rendering-style.json`. Backend: no new import needed (the OSM tile cache keeps all tags).
   - Done (2026-12-20), step 6 medical places (FR-FEAT-008): doctors, pharmacies, defibrillators, first-aid and
     mountain-rescue posts from the `pois` layer, like the ski services (red pins, label category `Medical`, off by
-    default). No new import needed; cached `layers/pois/` features lack the details until they expire.
+    default). No new import needed; cached features are rebuilt with the new details, as every map
+    layer has a `version` in its cache folder, `layers/<id>-v<version>/` (NFR-CACHE-002).
   - Done (2026-12-20), visibility distance per label category (`labels.categoryMaxDistances` in `rendering-style.json`,
     replaces `pinMaxDistance`): peaks, places and medical 25 km, lift stations 10 km, all others 3 km.
 - Layer toggles: each map layer individually switchable.
@@ -235,7 +234,7 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
   - Done (2026-12-13): run categories (FR-FEAT-013) as checkboxes in the layer panel, kept in `?runs=`,
     freeride (difficulty `freeride`/`extreme`) as its own category, off by default.
   - Done (2026-12-19): objects (FR-FEAT-006) as switches under "Objects", kept in `?objects=`: forests, buildings, water,
-    roads, rocks, avalanche barriers (all on by default). Check by the maintainer open.
+    roads, rocks, avalanche barriers (all on by default). Checked by the maintainer.
 - Details panels of lifts and runs:
   - Done (2026-12-19): elevation profile of a run in the details panel (FR-FEAT-021).
   - Done (2026-12-20): key figures in the panel's header, yes/no properties as tags below them; on phones a lift or run
@@ -333,7 +332,7 @@ Minor roads (2026-12-13): `residential`, `unclassified`, `service` from the `pat
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.
 
-## M9 – App Menu & Legal Pages `in-progress`
+## M9 – App Menu & Legal Pages `done`
 
 A menu for everything around the map, starting with the pages a public instance needs (FR-MENU-001 to 003):
 
@@ -359,8 +358,8 @@ A menu for everything around the map, starting with the pages a public instance 
 5. Light and dark: menu, cards, layer panel, dialogs, start screen and map labels are readable in both, on desktop and
    phone.
 
-Settings dialog, light and dark mode and the new ski-area card implemented 2026-12-19 (automated tests); check by the
-maintainer open.
+Settings dialog, light and dark mode and the new ski-area card implemented 2026-12-19 (automated tests); checked by the
+maintainer (2026-12-20).
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
@@ -371,8 +370,6 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Further national elevation sources (swissALTI3D, DGM1 Bavaria, …) as `ElevationSource` adapters (ADR-0022).
 - Export of the model as glTF.
-- Version number for the cached map-layer features (`layers/`), so new fields show without waiting for
-  `MAP_LAYER_CACHE_DAYS` (next step after M6).
 - Faster run build (Damüls-Mellau 919 ms, 2026-12-13).
 - Estimate the width of line runs from the forest gap around them (replaces the fixed estimate
   of ADR-0010).

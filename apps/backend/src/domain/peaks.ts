@@ -31,6 +31,7 @@ export function parseElevation(value: string | undefined): number | undefined {
 /** Peaks (`natural=peak`) and saddles (`natural=saddle`) mapped as nodes in the box. */
 export const PEAKS_LAYER: MapLayerDefinition<Peak> = {
     id: 'peaks',
+    version: 1,
     selectors: PEAK_KINDS.map((kind) => ({ types: ['node'] as const, key: 'natural', value: kind })),
     toFeatures: peaksFrom,
 };

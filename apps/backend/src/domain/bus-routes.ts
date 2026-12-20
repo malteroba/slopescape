@@ -38,6 +38,7 @@ export interface BusRoute {
 /** Bus routes (one relation per direction) running through the box. */
 export const BUS_ROUTES_LAYER: MapLayerDefinition<BusRoute> = {
     id: 'bus-routes',
+    version: 1,
     selectors: [{ types: ['relation'], key: 'route', value: 'bus' }],
     toFeatures: busRoutesFrom,
 };

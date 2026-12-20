@@ -17,6 +17,7 @@ export interface Place {
 /** Named places mapped as nodes in the box; places without a name are left out. */
 export const PLACES_LAYER: MapLayerDefinition<Place> = {
     id: 'places',
+    version: 1,
     selectors: PLACE_KINDS.map((kind) => ({ types: ['node'] as const, key: 'place', value: kind })),
     toFeatures: placesFrom,
 };

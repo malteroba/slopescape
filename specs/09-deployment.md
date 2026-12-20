@@ -46,7 +46,10 @@ Target: own server, run with Docker Compose (example service in the root
   mount an own JSON over `/app/public/rendering-style.json`, e.g.
   `volumes: ['./rendering-style.json:/app/public/rendering-style.json:ro']`; a browser reload applies changes.
   Files from 1.1.0 or older: `runs.colors.difficulty` now has the keys `green`, `blue`, `red`, `black`, `orange`
-  instead of the difficulties; with the old keys the whole file is invalid and the defaults apply.
+  instead of the difficulties, and `labels.pinMaxDistance` is replaced by `labels.categoryMaxDistances.<category>`; with
+  an old key the whole file is invalid and the defaults apply.
+- Map-layer features are cached per layer version (`layers/<id>-v<version>/`). Folders of older versions, and those
+  without a version from 1.1.0 or older, are no longer read and can be deleted.
 
 ## Image
 

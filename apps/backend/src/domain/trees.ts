@@ -25,6 +25,7 @@ export function parseLeafType(value: string | undefined): LeafType | undefined {
 /** Single trees (`natural=tree`) and tree rows (`natural=tree_row`) in the box. */
 export const TREES_LAYER: MapLayerDefinition<Tree> = {
     id: 'trees',
+    version: 1,
     selectors: [
         { types: ['node'], key: 'natural', value: 'tree' },
         { types: ['way'], key: 'natural', value: 'tree_row' },
