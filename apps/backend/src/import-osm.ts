@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { BlobCacheSkiAreaCatalog } from '@/adapters/out/blobcache/blob-cache-ski-area-catalog';
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
 import { FileSystemElementSpool } from '@/adapters/out/filesystem/file-system-element-spool';
 import { ConsoleLogger } from '@/adapters/out/logging/console-logger';
@@ -11,7 +12,8 @@ import { MAP_LAYERS } from '@/map-layers';
 /**
  * Fills the OSM tile cache of the map layers from an extract (`npm run import:osm -- <input>`, ADR-0020).
  * `<input>`: a Geofabrik region (`europe/austria`), a Geofabrik `-latest.osm.pbf` URL, or a local
- * `.osm.pbf` with a `.poly` boundary next to it. Needs osmium-tool.
+ * `.osm.pbf` with a `.poly` boundary next to it. Writes only the tiles of the ski areas in the catalog
+ * (`npm run import:skidata`). Needs osmium-tool.
  */
 loadEnvFileIfExists(new URL('../.env', import.meta.url));
 const input = process.argv[2];
@@ -21,11 +23,13 @@ if (!input) {
     process.exit(1);
 }
 const config = loadConfig();
+const cache = new FileSystemBlobCache(config.CACHE_DIR);
 const importOsm = new ImportOsmExtractUseCase(
     MAP_LAYERS,
     new OsmiumExtractSource({ extractDir: config.OSM_EXTRACT_DIR, userAgent: config.TILE_USER_AGENT, log }),
+    new BlobCacheSkiAreaCatalog(cache),
     new FileSystemElementSpool(join(config.OSM_EXTRACT_DIR, 'spool')),
-    new FileSystemBlobCache(config.CACHE_DIR),
+    cache,
     log
 );
 

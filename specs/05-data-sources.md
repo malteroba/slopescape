@@ -277,7 +277,7 @@ run on a developer machine and copied to the server.
 | Updates | Geofabrik daily; we download on demand (file kept in `OSM_EXTRACT_DIR`, delete to refresh), monthly is enough |
 | Processing | osmium-tool: `tags-filter` with the layer selectors (keeps referenced objects for geometry), `export -f geojsonseq` with ways as lines and multipolygon relations as areas; mapped to Overpass-like elements (relation rings → `outer`/`inner` members). Selectors of relations alone (routes, e.g. `route=bus`) go through `tags-filter` and `add-locations-to-ways --keep-member-nodes -f opl` instead, read as relations with node and way members like Overpass `out geom` ([ADR-0031](adr/0031-route-relations-cut-to-tiles.md)) |
 | Progress | Every log line carries the time since the start (`[m:ss]`); logged: download every 10 % (every 200 MB without a size), end of filtering, every 500 000 elements read, and the writing per layer (`n/total`) |
-| Coverage | Only z12 tiles completely inside the `.poly` boundary are written (also empty ones); boundary tiles stay with Overpass |
+| Coverage | Only z12 tiles that a ski area of the catalog needs and that lie completely inside the `.poly` boundary are written (also empty ones); boundary tiles stay with Overpass |
 | Not covered | Relations that are neither multipolygons nor routes (e.g. `type=building`) are not exported by osmium and are missing compared to Overpass |
 
 ## 3. Map Texture — M2

@@ -117,7 +117,7 @@ slopescape/
 | `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox; one OSM query per layer and Web Mercator z12 tile, tile elements and region features cached; concurrent requests share one load ([ADR-0011](adr/0011-map-layers.md), [ADR-0016](adr/0016-one-overpass-query-per-layer.md), [ADR-0019](adr/0019-overpass-queries-on-a-tile-grid.md)) | HTTP route `GET /api/v1/layers/{layer}` |
 | `ListLegalPagesUseCase`, `GetLegalPageUseCase` | List the legal pages the operator has provided; get one: its configured URL, else its Markdown (FR-MENU-002/003, ADR-0034) | HTTP routes `GET /api/v1/legal`, `GET /legal/{id}` |
 | `GetStatusUseCase` | State of background work for monitoring: queued/running OSM queries, paused Overpass endpoints, counts since start (via `OsmQueryMonitor`) | HTTP route `GET /api/v1/status` |
-| `ImportOsmExtractUseCase` | Fill the OSM tile cache from a regional extract: every z12 tile inside the extract boundary × every layer selector set, same keys as Overpass answers (via `OsmTileCache`, [ADR-0020](adr/0020-osm-tile-cache-from-extracts.md)) | CLI script `npm run import:osm` |
+| `ImportOsmExtractUseCase` | Fill the OSM tile cache from a regional extract: every z12 tile of a ski area in the catalog inside the extract boundary × every map layer, same keys as Overpass answers (via `OsmTileCache`, [ADR-0020](adr/0020-osm-tile-cache-from-extracts.md)) | CLI script `npm run import:osm` |
 
 ## Backend Driven Ports
 

@@ -91,6 +91,10 @@ npm run import:osm -w apps/backend -- path/to/region.osm.pbf  # needs path/to/re
 - Downloads go to `OSM_EXTRACT_DIR` (default `apps/backend/.osm-extracts/`,
   gitignored) and are reused; delete a file there to download it again
   (Geofabrik updates daily, monthly is plenty for us).
+- Needs the ski-area catalog in the cache
+  (`npm run import:skidata -w apps/backend`, or start the server once): only
+  tiles that a ski area needs are written. Run the import again when ski areas
+  were added.
 - Only z12 tiles completely inside the extract boundary (`.poly`) are written,
   for every map layer and also when empty; tiles on the boundary stay with
   Overpass.

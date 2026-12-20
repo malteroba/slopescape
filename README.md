@@ -90,8 +90,9 @@ extract size in RAM and disk, see
 ```sh
 sudo apt install osmium-tool
 npm install
-npm run import:osm -w apps/backend -- europe/austria   # 780 MB, ~5 min, 2.8 GB cache
-npm run import:osm -w apps/backend -- europe/alps      # 2.3 GB, whole Alpine region
+npm run import:skidata -w apps/backend                  # ski-area catalog: decides which tiles are needed
+npm run import:osm -w apps/backend -- europe/austria   # 780 MB download
+npm run import:osm -w apps/backend -- europe/alps      # 2.3 GB download, whole Alpine region
 npm run import:osm -w apps/backend -- https://download.geofabrik.de/europe/norway-latest.osm.pbf
 npm run import:osm -w apps/backend -- path/to/region.osm.pbf  # needs path/to/region.poly next to it
 ```
@@ -107,9 +108,9 @@ ssh user@server 'sudo chown -R 1000:1000 /srv/slopescape/data/osm'
 
 - Run the import with the version that is deployed: the cache keys contain a
   hash of the layer definitions, newer or older layers ignore the files.
-- Only tiles completely inside the extract boundary are written; regions at its
-  edge still query Overpass for the rest. Several extracts can be imported one
-  after another (not in parallel).
+- Only tiles with ski areas and completely inside the extract boundary are
+  written; regions at its edge still query Overpass for the rest. Several
+  extracts can be imported one after another (not in parallel).
 - Downloads are kept in `apps/backend/.osm-extracts/`; delete a file there to
   download a newer extract. Details:
   [apps/backend/README.md](apps/backend/README.md#osm-extract-import).

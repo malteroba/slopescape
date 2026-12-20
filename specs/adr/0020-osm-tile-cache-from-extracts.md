@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-12
+- **Amended:** 2026-12-20 – only the tiles of ski areas in the catalog are written.
 
 ## Context
 Map layers query Overpass per z12 tile (ADR-0019). A cold region costs one query per tile and layer, and
@@ -20,9 +21,10 @@ many ski areas in advance through Overpass is not an option. Geofabrik offers da
   the selectors of all map layers, then `export -f geojsonseq` with ways as lines and multipolygon
   relations as areas, mapped to Overpass-like elements (rings → `outer`/`inner` members,
   `type=multipolygon` restored, records split at the RFC 8142 separator).
-- `ImportOsmExtractUseCase` writes, for every z12 tile **completely inside** the boundary and every layer
-  selector set, the entry an Overpass query would have produced (`OsmTileCache`, same keys), empty ones
-  included. Elements go to every tile their extent touches. Tiles on the boundary are left to Overpass.
+- `ImportOsmExtractUseCase` writes, for every z12 tile that the region of a **ski area in the catalog** needs and
+  that lies **completely inside** the boundary, and for every map layer, the entry an Overpass query would have
+  produced (`OsmTileCache`, same keys), empty ones included. Elements go to every tile their extent touches.
+  Tiles on the boundary are left to Overpass. The catalog (`import:skidata`) must be imported first.
 - Elements are grouped per tile in an on-disk spool (`ElementSpool`, NDJSON) because the export does
   not fit into memory.
 - `MAP_LAYERS` (`src/map-layers.ts`) is shared by the server and the import, so both use the same
@@ -38,6 +40,10 @@ many ski areas in advance through Overpass is not an option. Geofabrik offers da
   of Overpass). Layer features match Overpass within a few elements (data age).
 - Cached layer features (`layers/`) keep older data until they expire (`MAP_LAYER_CACHE_DAYS`).
 - Refreshing means downloading the extract again (delete the file) and re-running the import.
+- Only ski-area tiles (2026-12-20): of the 4 965 tiles cached for the Alps, 2 882 (9.4 of 15.6 GB) belonged to no
+  ski area, and large, sparsely mapped extracts would be impractical (Norway, Sweden, Finland: about 333 000 tiles,
+  over 7 million files, for about 1 400 needed ones). Ski areas added or changed later use Overpass for missing
+  tiles until the import runs again. Entries written before are kept.
 
 ## Alternatives Considered
 - **Bulk loading via Overpass**: violates its usage policy.

@@ -13,6 +13,8 @@ import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeElementSpool } from '~/fakes/fake-element-spool';
 import { FakeLogger } from '~/fakes/fake-logger';
 import { FakeOsmElementSource, squareWay } from '~/fakes/fake-osm-element-source';
+import { FakeSkiAreaCatalog } from '~/fakes/fake-ski-data';
+import { skiArea } from '~/fakes/ski-area-fixtures';
 
 const IDS_LAYER: MapLayerDefinition<string> = {
     id: 'ids',
@@ -47,7 +49,19 @@ const BARN = squareWay(2, { building: 'barn' }, [a.maxLon, 47.25], 0.002);
 const TREE: OsmElement = { type: 'node', id: 3, tags: { natural: 'tree' }, position: [9.95, 47.26] };
 const OUTSIDE = squareWay(4, { building: 'yes' }, [9.7, 47.25]);
 
-const setup = (): { cache: FakeBlobCache; useCase: ImportOsmExtractUseCase; requested: OsmSelector[][]; log: FakeLogger } => {
+/** A catalog with one ski area per region. */
+const catalogOf = (...regions: BoundingBox[]): FakeSkiAreaCatalog => {
+    const catalog = new FakeSkiAreaCatalog();
+    const areas = regions.map((region, i) => skiArea({ id: `osm-relation-${i}`, name: 'Ski area', region }));
+    catalog.stored = { version: 'v1', importedAt: new Date(0), areas };
+    return catalog;
+};
+/** Needs both tiles and the ones west and east of them, which the boundary cuts. */
+const BOTH_TILES = BoundingBox.create(a.minLon - 0.005, 47.24, b.maxLon + 0.005, 47.26);
+
+const setup = (
+    catalog = catalogOf(BOTH_TILES)
+): { cache: FakeBlobCache; useCase: ImportOsmExtractUseCase; requested: OsmSelector[][]; log: FakeLogger } => {
     const requested: OsmSelector[][] = [];
     const source: OsmExtractSource = {
         open: async (input) => ({
@@ -61,14 +75,14 @@ const setup = (): { cache: FakeBlobCache; useCase: ImportOsmExtractUseCase; requ
     };
     const cache = new FakeBlobCache();
     const log = new FakeLogger();
-    return { cache, requested, log, useCase: new ImportOsmExtractUseCase(LAYERS, source, new FakeElementSpool(), cache, log) };
+    return { cache, requested, log, useCase: new ImportOsmExtractUseCase(LAYERS, source, catalog, new FakeElementSpool(), cache, log) };
 };
 
 const cached = async (cache: FakeBlobCache, layer: MapLayerDefinition<string>, tile: typeof TILE_A): Promise<number[] | undefined> =>
     (await new OsmTileCache(cache).read({ layerId: layer.id, selectors: layer.selectors }, tile, Infinity))?.map((e) => e.id);
 
 describe('ImportOsmExtractUseCase', () => {
-    it('writes every tile inside the boundary for every selector set, empty ones included', async () => {
+    it('writes every ski-area tile inside the boundary for every selector set, empty ones included', async () => {
         const { cache, useCase } = setup();
 
         const result = await useCase.execute('austria');
@@ -106,7 +120,14 @@ describe('ImportOsmExtractUseCase', () => {
             }),
         };
         const copy = { ...IDS_LAYER, id: 'copy' };
-        const useCase = new ImportOsmExtractUseCase({ ids: IDS_LAYER, copy }, source, new FakeElementSpool(), cache, new FakeLogger());
+        const useCase = new ImportOsmExtractUseCase(
+            { ids: IDS_LAYER, copy },
+            source,
+            catalogOf(BOTH_TILES),
+            new FakeElementSpool(),
+            cache,
+            new FakeLogger()
+        );
 
         const result = await useCase.execute('austria');
 
@@ -129,7 +150,7 @@ describe('ImportOsmExtractUseCase', () => {
         await useCase.execute('austria');
 
         expect(log.messages('info')).toEqual([
-            'Importing austria: 2 z12 tiles inside the boundary, 2 selector sets',
+            'Importing austria: 2 z12 tiles of ski areas inside the boundary, 2 selector sets',
             'Read 4 elements of austria; writing 4 cache entries',
             'Writing 2 tiles of ids (1/2)',
             'Writing 2 tiles of trees (2/2)',
@@ -171,7 +192,14 @@ describe('ImportOsmExtractUseCase', () => {
             }),
         };
 
-        await new ImportOsmExtractUseCase({ routes }, source, new FakeElementSpool(), cache, new FakeLogger()).execute('austria');
+        await new ImportOsmExtractUseCase(
+            { routes },
+            source,
+            catalogOf(BOTH_TILES),
+            new FakeElementSpool(),
+            cache,
+            new FakeLogger()
+        ).execute('austria');
 
         const tiles = new OsmTileCache(cache);
         const query = { layerId: routes.id, selectors: routes.selectors };
@@ -206,6 +234,32 @@ describe('ImportOsmExtractUseCase', () => {
         await useCase.execute('austria');
 
         expect(cache.puts.every((key) => key.endsWith('/12/2160/1436.json') || key.endsWith('/12/2161/1436.json'))).toBe(true);
+    });
+
+    it('writes nothing for tiles without a ski area', async () => {
+        const { cache, useCase } = setup(
+            catalogOf(BoundingBox.create(9.85, 47.24, 9.87, 47.26), BoundingBox.create(9.86, 47.23, 9.9, 47.25))
+        );
+
+        expect(await useCase.execute('austria')).toMatchObject({ tiles: 1, written: 2 });
+
+        expect(await cached(cache, IDS_LAYER, TILE_A)).toEqual([1, 2]);
+        expect(await cached(cache, IDS_LAYER, TILE_B)).toBeUndefined();
+    });
+
+    it('does not read an extract without ski areas', async () => {
+        const { cache, requested, useCase } = setup(catalogOf(BoundingBox.create(134.52, 35.38, 134.57, 35.42)));
+
+        expect(await useCase.execute('austria')).toMatchObject({ tiles: 0, elements: 0, written: 0 });
+
+        expect(requested).toEqual([]);
+        expect(cache.puts).toEqual([]);
+    });
+
+    it('fails without a ski-area catalog', async () => {
+        const { useCase } = setup(new FakeSkiAreaCatalog());
+
+        await expect(useCase.execute('austria')).rejects.toThrow('No ski-area catalog');
     });
 
     it('fills the cache the map layers read, so they need no OSM query', async () => {
