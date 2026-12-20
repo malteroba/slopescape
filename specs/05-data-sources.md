@@ -408,9 +408,9 @@ which is how the import computes each area's extent.
 **Import pipeline** (`ImportSkiDataUseCase`):
 1. Fetch `metadata.json`; version = `run.finishedAt` + `+r<IMPORT_REVISION>`; skip if this
    version was already imported.
-2. Stream `ski_areas.geojson`; keep named, `operating` areas in the configured European country
-   list (`SKI_CATALOG_COUNTRIES`, default: AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR
-   HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA VA XK).
+2. Stream `ski_areas.geojson`; keep named, `operating` areas with a known country, worldwide by
+   default (import revision 9) or only those in `SKI_CATALOG_COUNTRIES`. Changing the list alone does
+   not trigger a re-import; it applies from the next build.
 3. Stream `lifts.geojson` and `runs.geojson`; for every feature referencing a kept area, extend
    that area's extent (lifts additionally: core extent, anchor, lift count). Per-area feature
    lists follow in M4.
@@ -452,6 +452,9 @@ Measured on the build of 2026-12-10: 3 108 catalog entries (named, operating, Eu
 import ≈ 1 min incl. download; search 2–10 ms. 45 entries exceed 400 km² (e.g. Dolomiti
 Superski, Ski amadé, Les 3 Vallées, Portes du Soleil) and are shown as an excerpt, usually
 around the lifts.
+
+Worldwide (build of 2026-12-19, cached raw files, same machine): 5 730 entries instead of 3 112; import
+30 s instead of 28 s, peak memory 412 MB instead of 352 MB, `skidata/` 172 MB instead of 111 MB.
 
 Known search limitation: digits do not match number words ("les 3 vallees" does not find
 "Les Trois Vallées"; "trois vallees" does).

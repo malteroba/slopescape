@@ -3,6 +3,8 @@
 - **Status:** accepted
 - **Date:** 2026-12-10
 - **Supersedes:** [ADR-0006](0006-leaflet-2d-map.md)
+- **Amended:** 2026-12-20 – the catalog is worldwide by default (FR-SEARCH-002); Europe stays the focus of
+  optimisation ([00-vision.md](../00-vision.md#geographic-scope)).
 
 ## Context
 M3 originally planned a 2D map (Leaflet) on which the user draws a rectangle. Users think in

@@ -24,7 +24,7 @@ applyTo: 'apps/backend/**'
   `domain/`, not in adapters.
 - OpenSkiData adapter: read the GeoJSON line by line (one feature per line;
   never `JSON.parse` the whole file), validate features with zod, skip invalid
-  ones with a counted warning. Europe filter, extent, `deriveRegionBox`, stable
+  ones with a counted warning. Country filter, extent, `deriveRegionBox`, stable
   IDs and search ranking are domain/application logic, not adapter logic.
 - External HTTP: timeouts + retry with exponential backoff and jitter on
   429/502/503/504 (NFR-RESIL-001).

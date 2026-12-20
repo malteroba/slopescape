@@ -30,6 +30,12 @@ forests and huts.
 - Real-time data (lift status, snow conditions, weather).
 - Commercial/proprietary data sources (Google, Mapbox paid tiers, etc.).
 
+## Geographic Scope
+
+Ski areas **worldwide** can be found and shown, but data sources, run colours and tuning are
+optimised for **European** ski areas. Elsewhere the quality may be lower (e.g. flat terrain where a
+GLO-30 tile is not public, European run colours in North America); that is accepted.
+
 ## Initial Target Region
 
 **Damüls-Mellau** (Vorarlberg, Austria) – hard-coded bounding box in the first
@@ -41,7 +47,7 @@ See [07-roadmap.md](07-roadmap.md) for details.
 
 1. **M1** – Hard-coded region, DEM terrain, orbit camera.
 2. **M2** – 2D map texture draped on the terrain.
-3. **M3** – Ski-area search (Europe): pick a ski area by name; its extent defines the region.
+3. **M3** – Ski-area search: pick a ski area by name; its extent defines the region.
 4. **M4** – OSM features in 3D: lifts (with pylons), pistes, buildings.
 5. **M5** – Low-poly land cover (forests, rock, water) and 3D trees.
 6. **M6** – Interactivity: labels, markers, feature info, layer toggles.

@@ -13,13 +13,13 @@ interface Setup {
     useCase: ImportSkiDataUseCase;
 }
 
-const setup = (): Setup => {
+const setup = (countries: readonly string[] = ['AT', 'CH']): Setup => {
     const source = new FakeSkiDataSource();
     const catalog = new FakeSkiAreaCatalog();
     const features = new FakeSkiFeatureStore();
     const index = new SkiAreaIndex();
     const useCase = new ImportSkiDataUseCase({ source, catalog, features, index }, new RegionLimits(), {
-        countries: ['AT', 'CH'],
+        countries,
         now: () => new Date('2026-01-01T00:00:00Z'),
     });
     return { source, catalog, features, index, useCase };
@@ -208,6 +208,23 @@ describe('ImportSkiDataUseCase', () => {
 
         expect(result).toMatchObject({ skiAreas: 1, skippedWithoutId: 1 });
         expect(index.current().entries).toHaveLength(1);
+    });
+
+    it('keeps the ski areas of all countries without a country list (FR-SEARCH-002)', async () => {
+        const { source, index, useCase } = setup([]);
+        source.skiAreaList = [
+            upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/1' }] }),
+            upstreamArea({
+                upstreamId: 'b',
+                sources: [{ type: 'openstreetmap', id: 'relation/2' }],
+                places: [{ countryCode: 'NZ', countryName: 'New Zealand' }],
+                geometryExtent: { minLon: 168.8, minLat: -45.05, maxLon: 168.82, maxLat: -45.03 },
+            }),
+        ];
+
+        await useCase.execute();
+
+        expect([...index.current().byId.values()].map((area) => area.countryCode)).toEqual(['AT', 'NZ']);
     });
 
     it('falls back to the viewport hint or a box around the point', async () => {

@@ -35,7 +35,7 @@ Predefined regions.
 
 ## `GET /api/v1/ski-areas` (M3)
 
-Search the ski-area catalog (Europe only).
+Search the ski-area catalog (worldwide unless limited by `SKI_CATALOG_COUNTRIES`).
 
 | Query param | Type | Required | Description |
 |-------------|------|----------|-------------|

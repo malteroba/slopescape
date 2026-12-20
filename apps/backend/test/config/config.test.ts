@@ -19,6 +19,16 @@ describe('loadConfig', () => {
     });
 });
 
+describe('ski catalog countries (FR-SEARCH-002)', () => {
+    it('are not limited by default', () => {
+        expect(loadConfig({}).SKI_CATALOG_COUNTRIES).toEqual([]);
+    });
+
+    it('can be limited to a list', () => {
+        expect(loadConfig({ SKI_CATALOG_COUNTRIES: 'at, CH de' }).SKI_CATALOG_COUNTRIES).toEqual(['AT', 'CH', 'DE']);
+    });
+});
+
 describe('legal pages (ADR-0034)', () => {
     it('defaults to the files in .legal without URLs', () => {
         const config = loadConfig({});

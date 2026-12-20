@@ -19,7 +19,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | ID | Requirement | MS |
 |----|-------------|----|
 | FR-SEARCH-001 | The user MUST be able to search ski areas by name (case-, accent- and typo-tolerant, prefix matches first) and get suggestions while typing. | M3 |
-| FR-SEARCH-002 | The catalog MUST contain only European ski areas (configurable ISO 3166-1 country list) that are named and `operating`; downhill areas are ranked before nordic-only ones. | M3 |
+| FR-SEARCH-002 | The catalog MUST contain only ski areas that are named and `operating`, worldwide by default; it can be limited to a configurable ISO 3166-1 country list. Downhill areas are ranked before nordic-only ones. | M3 |
 | FR-SEARCH-003 | Each result MUST show name, country and region/locality. | M3 |
 | FR-SEARCH-004 | Selecting a result MUST load and render its region; the region bbox is the extent of the ski area's lifts and runs plus a margin (default 1 km). | M3 |
 | FR-SEARCH-005 | If the derived bbox exceeds `RegionLimits`, it MUST be reduced to the lift extent plus margin or, if still too large, clipped to the maximum area centred on the lift centroid, and the UI MUST show that only an excerpt is displayed. | M3 |

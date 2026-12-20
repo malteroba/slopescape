@@ -18,7 +18,7 @@ import { deriveSkiAreaId } from '@/domain/ski-area-id';
 import { type SkiLift, type SkiRun, toPolyline } from '@/domain/ski-feature';
 
 export interface ImportSkiDataOptions {
-    /** ISO 3166-1 alpha-2 codes of the countries to keep (FR-SEARCH-002). */
+    /** ISO 3166-1 alpha-2 codes of the countries to keep; empty keeps all (FR-SEARCH-002). */
     countries: readonly string[];
     /** Margin around the lift/run extent in metres. */
     regionMarginM?: number;
@@ -30,7 +30,7 @@ export type ImportSkiDataResult =
     | { status: 'imported'; version: string; skiAreas: number; skippedWithoutId: number; duplicateIds: number };
 
 /** Bump when the derivation changes, so an unchanged upstream build is imported again. */
-export const IMPORT_REVISION = 8;
+export const IMPORT_REVISION = 9;
 
 /** Catalog version: upstream build plus import revision. */
 export const catalogVersion = (build: SkiDataBuild): string => `${build.version}+r${IMPORT_REVISION}`;
@@ -125,7 +125,7 @@ export class ImportSkiDataUseCase {
         const candidates = new Map<string, Candidate>();
         let skippedWithoutId = 0;
         for await (const upstream of this.deps.source.skiAreas(build)) {
-            const place = upstream.places.find((p) => this.countries.has(p.countryCode));
+            const place = upstream.places.find((p) => this.countries.size === 0 || this.countries.has(p.countryCode));
             if (!upstream.name?.trim() || upstream.status !== 'operating' || !place) continue;
             const id = deriveSkiAreaId(upstream.sources);
             if (!id) {

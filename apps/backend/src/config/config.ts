@@ -1,10 +1,6 @@
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
 
-/** European countries (FR-SEARCH-002). */
-const DEFAULT_SKI_CATALOG_COUNTRIES =
-    'AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA VA XK';
-
 export const ELEVATION_SOURCE_IDS = ['bev-als-dtm', 'copernicus-glo30'] as const;
 
 const configSchema = z.object({
@@ -40,9 +36,10 @@ const configSchema = z.object({
         .default('https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter')
         .transform((s) => s.split(/[\s,]+/).filter(Boolean))
         .pipe(z.array(z.url()).min(1)),
+    /** ISO 3166-1 alpha-2 codes of the countries in the ski-area catalog; empty for all (FR-SEARCH-002). */
     SKI_CATALOG_COUNTRIES: z
         .string()
-        .default(DEFAULT_SKI_CATALOG_COUNTRIES)
+        .default('')
         .transform((s) =>
             s
                 .split(/[\s,]+/)

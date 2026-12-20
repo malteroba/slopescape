@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-10
+- **Amended:** 2026-12-20 – the country filter is optional and empty by default (worldwide, FR-SEARCH-002).
 
 ## Context
 Ski-area search (ADR-0007) needs a catalog of ski areas with names, countries and extents.

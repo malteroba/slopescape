@@ -95,7 +95,8 @@ export class DomAppMenu implements LegalPagesView {
         this.menu.append(header, nav);
 
         const intro = doc.createElement('p');
-        intro.textContent = 'SlopeScape shows European ski areas as interactive 3D models, built from open elevation and map data.';
+        intro.textContent =
+            'SlopeScape shows ski areas in Europe and worldwide as interactive 3D models, built from open elevation and map data.';
         const sourcesTitle = doc.createElement('h3');
         sourcesTitle.textContent = 'Data sources';
         const links = doc.createElement('p');

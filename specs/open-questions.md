@@ -65,6 +65,11 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
   runs, else the gradient; ADR-0032, 06-rendering "Estimated difficulty") and the details panel marks it. The
   ski-area card counts them with their estimated difficulty; the map draws them like mapped runs (maintainer).
 
+## Q12 Run colours outside Europe [later]
+Runs are coloured by the European convention everywhere, so in North America `easy` is blue instead of green and
+`intermediate` red instead of blue. OpenSkiData has a `runConvention` per ski area (`europe`, `north_america`,
+`japan`). Open: whether to colour runs by it (map, card, details panel).
+
 ## Resolved
 
 | ID | Question | Decision |
@@ -80,7 +85,7 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 | R9 | 2D map library? | ~~Leaflet (ADR-0006)~~ – superseded by R11. |
 | R10 | Textures in M2? | Default `basemap-ortho` (inside Austria) else `s2cloudless-2016`, optional `opensnowmap` overlay (removed 2026-12-14, FR-TEX-005); generated `slope` and `hypsometric`. |
 | R11 | How does the user pick a region? | Ski-area search by name; no 2D map (ADR-0007). |
-| R12 | Search scope? | European ski areas only (configurable country list). |
+| R12 | Search scope? | Worldwide since 2026-12-20 (before: Europe only), optionally limited by a country list; optimised for European ski areas. |
 | R13 | Ski areas larger than the region limit? | Use the lift extent + margin; if still too large, clip to max area centred on the lift centroid; UI shows "excerpt" hint. |
 | R14 | Source of catalog, lifts and pistes? | OpenSkiData daily import (ADR-0008); Overpass only for huts/forests/peaks. |
 | R15 | Packaging for deployment? | One Docker image; the backend serves the frontend (ADR-0009, [09-deployment.md](09-deployment.md)). |
