@@ -20,6 +20,7 @@ import type { TextureImage, TextureRepository } from '@/application/ports/textur
 import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { ViewStore } from '@/application/ports/view-store';
 import { RegionData, type RegionDataSources } from '@/application/services/region-data';
+import type { Attributions } from '@/domain/attributions';
 import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
 import type { Buildings } from '@/domain/building';
 import type { BusRoutes } from '@/domain/bus-route';
@@ -382,9 +383,9 @@ export class FakeStatusView implements StatusView {
 }
 
 export class FakeAttributionView implements AttributionView {
-    readonly shown: string[][] = [];
+    readonly shown: Attributions[] = [];
 
-    showAttributions(attributions: string[]): void {
+    showAttributions(attributions: Attributions): void {
         this.shown.push(attributions);
     }
 }
@@ -412,7 +413,7 @@ export class FakeTextureRepository implements TextureRepository {
 }
 
 export function fakeTexture(style: string): TextureImage {
-    return { image: new Blob([style]), sources: [`${style}-source`], attributions: [`${style} attribution`] };
+    return { image: new Blob([style]), sources: [`${style}-source`], attributions: { onMap: [`${style} attribution`], about: [] } };
 }
 
 export class FakeSkiAreaView {

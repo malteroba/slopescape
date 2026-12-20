@@ -97,6 +97,20 @@
     margin-top: 0.3rem;
 }
 
+/* the sources of the current view, filled by the attribution view */
+.about-dialog section:has(ul:empty) {
+    display: none;
+}
+
+.about-dialog li a {
+    color: var(--link);
+    text-decoration: none;
+}
+
+.about-dialog li a:hover {
+    text-decoration: underline;
+}
+
 .about-dialog .about-links {
     display: flex;
     flex-wrap: wrap;
@@ -106,6 +120,6 @@
     border-top: 1px solid var(--divider);
 }
 
-.about-dialog a {
+.about-dialog .about-links a {
     color: var(--accent);
 }

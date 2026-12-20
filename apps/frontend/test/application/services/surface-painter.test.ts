@@ -74,7 +74,7 @@ describe('SurfacePainter', () => {
 
         expect(deps.textures.requests).toEqual([{ bbox, style: 'aerial', maxSize: 2048 }]);
         expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: expect.any(Blob) }]);
-        expect(deps.attributions.shown).toEqual([['terrain', 'aerial attribution']]);
+        expect(deps.attributions.shown).toEqual([{ onMap: ['aerial attribution'], about: ['terrain'] }]);
         expect(deps.status.events).toEqual(['loading:texture', 'done:texture']);
     });
 
@@ -87,12 +87,12 @@ describe('SurfacePainter', () => {
         expect(deps.textures.requests).toEqual([{ bbox, style: 'aerial', maxSize: 8192 }]);
     });
 
-    it.each(['topo', 'osm'] as const)('loads the %s map style from the backend', async (style) => {
-        const deps = setup(style);
+    it('loads the topo map style from the backend', async () => {
+        const deps = setup('topo');
 
         await deps.painter.paint();
 
-        expect(deps.textures.requests).toEqual([{ bbox, style, maxSize: 2048 }]);
+        expect(deps.textures.requests).toEqual([{ bbox, style: 'topo', maxSize: 2048 }]);
     });
 
     it('applies generated modes as vertex colours without a request', async () => {
@@ -108,7 +108,10 @@ describe('SurfacePainter', () => {
             { kind: 'vertex-colors', colors: slopeColors(model) },
             { kind: 'vertex-colors', colors: model.colors },
         ]);
-        expect(deps.attributions.shown).toEqual([['terrain'], ['terrain']]);
+        expect(deps.attributions.shown).toEqual([
+            { onMap: [], about: ['terrain'] },
+            { onMap: [], about: ['terrain'] },
+        ]);
     });
 
     it('draws the land cover in the browser and shows its attribution', async () => {
@@ -144,7 +147,7 @@ describe('SurfacePainter', () => {
         });
         expect(Math.max(deps.rasterizer.drawings[0]!.width, deps.rasterizer.drawings[0]!.height)).toBeLessThanOrEqual(2048);
         expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: deps.rasterizer.bitmaps[0] }]);
-        expect(deps.attributions.shown).toEqual([['terrain', 'land cover data']]);
+        expect(deps.attributions.shown).toEqual([{ onMap: ['land cover data'], about: ['terrain'] }]);
         expect(deps.status.events).toEqual(['loading:texture', 'done:texture']);
     });
 
@@ -271,7 +274,7 @@ describe('SurfacePainter', () => {
         await deps.painter.paint();
 
         expect(deps.renderer.surfaces).toEqual([{ kind: 'vertex-colors', colors: deps.state.terrain!.model.colors }]);
-        expect(deps.attributions.shown).toEqual([['terrain']]);
+        expect(deps.attributions.shown).toEqual([{ onMap: [], about: ['terrain'] }]);
         expect(deps.status.events).toEqual(['loading:texture', 'error:Texture unavailable: upstream down', 'done:texture']);
     });
 
@@ -286,7 +289,7 @@ describe('SurfacePainter', () => {
         await first;
 
         expect(deps.renderer.surfaces).toEqual([{ kind: 'vertex-colors', colors: expect.any(Float32Array) }]);
-        expect(deps.attributions.shown).toEqual([['terrain']]);
+        expect(deps.attributions.shown).toEqual([{ onMap: [], about: ['terrain'] }]);
     });
 
     it('ignores failures of superseded requests', async () => {

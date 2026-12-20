@@ -90,3 +90,5 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 | R19 | Tree rendering fidelity (Q5)? | No single trees: forests are one closed low-poly canopy mesh; edge trees were tried and dropped (ADR-0013). |
 | R20 | Shared region data (Q7)? | `RegionData` per selection, layers return serialisable `LayerBuild`s, geometry built in a Web Worker (ADR-0021). |
 | R21 | Run colours outside Europe? | By the run convention of the ski area from OpenSkiData; `rendering-style.json` defines only the colour values (FR-FEAT-003, 2026-12-20). |
+| R22 | OpenStreetMap standard tiles as a texture? | Removed (2026-12-20): not used in the UI, and loading whole regions conflicts with the tile usage policy. |
+| R23 | Load on OpenTopoMap? | One request at a time over all users, tiles cached for 30 days, full texture size kept (2026-12-20); a smaller texture would look washed out. |

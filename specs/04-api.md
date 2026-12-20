@@ -251,7 +251,7 @@ Query:
 | Param | Required | Description |
 |-------|----------|-------------|
 | `bbox` | yes | `minLon,minLat,maxLon,maxLat` (WGS84), same limits as `/terrain` |
-| `style` | no | `aerial` (default), `topo` (OpenTopoMap) or `osm` (OpenStreetMap standard) (contract: `TEXTURE_STYLES`) |
+| `style` | no | `aerial` (default) or `topo` (OpenTopoMap) (contract: `TEXTURE_STYLES`) |
 | `maxSize` | no | Longest side in px, 256–8192, capped at `MAX_TEXTURE_SIZE` (default 8192) |
 
 The backend chooses the providers (per pixel the first base source with imagery there, see
@@ -264,7 +264,7 @@ resolution of the chosen zoom level, scaled down to `maxSize`. Headers:
 | Header | Content |
 |--------|---------|
 | `X-SlopeScape-Texture-Sources` | Comma-separated source IDs actually used, base sources in order of preference, e.g. `basemap-ortho,bavaria-ortho` |
-| `X-SlopeScape-Attributions` | URI-encoded JSON `string[]` (codec `encodeAttributionsHeader` / `decodeAttributionsHeader`) |
+| `X-SlopeScape-Attributions` | URI-encoded JSON `{ "onMap": string[], "about": string[] }` (`TextureAttributionsDto`, codec `encodeAttributionsHeader` / `decodeAttributionsHeader`): attributions of the sources used, split by where they have to be shown (FR-ATTR-001); `about` ends with the note of the composition (aerial: that the imagery was changed) |
 | `Cache-Control` | `public, max-age=86400` |
 
 ## `GET /api/v1/status`

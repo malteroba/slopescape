@@ -6,6 +6,8 @@ import type { MapTileId } from '@/domain/web-mercator';
 export interface MapTileSource {
     readonly sourceId: string;
     readonly attribution: string;
+    /** The terms ask for the attribution on the map itself; otherwise the About dialog is enough (FR-ATTR-001). */
+    readonly attributionOnMap: boolean;
     /** Area the source has imagery for; regions outside are not requested from this source. */
     readonly coverage: BoundingBox;
     readonly maxZoom: number;

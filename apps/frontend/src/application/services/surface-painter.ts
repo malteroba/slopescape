@@ -5,6 +5,7 @@ import type { StatusView } from '@/application/ports/status-view';
 import type { TextureRepository } from '@/application/ports/texture-repository';
 import { logDuration } from '@/application/services/log-duration';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
+import { type Attributions, NO_ATTRIBUTIONS } from '@/domain/attributions';
 import { type ForestAisleStyle, forestAisles } from '@/domain/forest-aisles';
 import { type LandCoverStyle, landCoverDrawing, landCoverProjection } from '@/domain/land-cover';
 import { facetChannels, groundFacets, groundImage } from '@/domain/land-cover-ground';
@@ -24,7 +25,7 @@ export interface SurfacePainterDependencies {
 export interface SurfacePainterOptions {
     /** Longest side of the land-cover texture drawn in the browser, and of the backend textures unless set below. */
     maxTextureSize?: number;
-    /** Longest side of the textures from the backend (aerial, OpenTopoMap, OpenStreetMap); defaults to `maxTextureSize`. */
+    /** Longest side of the textures from the backend (aerial, OpenTopoMap); defaults to `maxTextureSize`. */
     maxRemoteTextureSize?: number;
     /** Defaults to the slope colours of the default rendering style. */
     slopePalette?: SlopePalette;
@@ -38,7 +39,7 @@ const DEFAULT_MAX_TEXTURE_SIZE = 4096;
 
 interface SurfaceImage {
     image: Blob | ImageBitmap;
-    attributions: string[];
+    attributions: Attributions;
     /** Ground below a transparent image, one colour per terrain triangle. */
     facetColors?: Float32Array;
 }
@@ -78,7 +79,7 @@ export class SurfacePainter {
                         ? logDuration('Slope colours computed', () => slopeColors(terrain.model, this.options.slopePalette))
                         : terrain.model.colors;
                 await setSurface({ kind: 'vertex-colors', colors });
-                state.setTextureAttributions([]);
+                state.setTextureAttributions(NO_ATTRIBUTIONS);
                 attributions.showAttributions(state.attributions);
                 return;
             }
@@ -107,7 +108,7 @@ export class SurfacePainter {
             } catch (error) {
                 if (!isCurrent()) return;
                 await setSurface({ kind: 'vertex-colors', colors: terrain.model.colors });
-                state.setTextureAttributions([]);
+                state.setTextureAttributions(NO_ATTRIBUTIONS);
                 attributions.showAttributions(state.attributions);
                 status.showError(`Texture unavailable: ${error instanceof Error ? error.message : String(error)}`);
             }
@@ -152,7 +153,7 @@ export class SurfacePainter {
             : { ...shapes, ground: logDuration('Land cover ground computed', () => groundImage(model, style)) };
         const image = await logDuration('Land cover texture rasterized', () => this.deps.rasterizer.rasterize(drawing));
         return facetColors
-            ? { image, attributions: [landCover.attribution], facetColors }
-            : { image, attributions: [landCover.attribution] };
+            ? { image, attributions: { onMap: [landCover.attribution], about: [] }, facetColors }
+            : { image, attributions: { onMap: [landCover.attribution], about: [] } };
     }
 }

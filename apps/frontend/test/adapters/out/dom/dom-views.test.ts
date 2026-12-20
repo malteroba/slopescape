@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 
@@ -46,11 +46,46 @@ describe('DomStatusView', () => {
 });
 
 describe('DomAttributionView', () => {
-    it('joins all attributions', () => {
-        const element = document.createElement('div');
+    let bar: HTMLElement;
+    let list: HTMLElement;
+    let opened: number;
+    let view: DomAttributionView;
 
-        new DomAttributionView(element).showAttributions(['A', 'B']);
+    beforeEach(() => {
+        bar = document.createElement('div');
+        list = document.createElement('ul');
+        opened = 0;
+        view = new DomAttributionView(bar, list, () => void opened++);
+    });
 
-        expect(element.textContent).toBe('A · B');
+    it('joins the attributions for the map and lists the others in the About dialog (FR-ATTR-001)', () => {
+        view.showAttributions({ onMap: ['A', 'B'], about: ['C', 'D'] });
+
+        expect(bar.textContent).toBe('A · B · More data sources');
+        expect([...list.children].map((item) => item.textContent)).toEqual(['C', 'D']);
+        bar.querySelector('button')!.click();
+        expect(opened).toBe(1);
+    });
+
+    it('is empty without attributions', () => {
+        view.showAttributions({ onMap: ['A'], about: ['C'] });
+        view.showAttributions({ onMap: [], about: [] });
+
+        expect(bar.childNodes).toHaveLength(0);
+        expect(list.childNodes).toHaveLength(0);
+    });
+
+    it('links URLs and the names whose terms ask for a link', () => {
+        view.showAttributions({
+            onMap: ['Datenquelle: https://basemap.at (CC BY 4.0)', '© OpenStreetMap contributors <b>x</b>'],
+            about: [],
+        });
+
+        expect(bar.textContent).toBe('Datenquelle: basemap.at (CC BY 4.0) · © OpenStreetMap contributors <b>x</b>');
+        expect([...bar.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+            ['basemap.at', 'https://basemap.at'],
+            ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+            ['OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'],
+        ]);
     });
 });

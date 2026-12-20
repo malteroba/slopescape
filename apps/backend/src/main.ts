@@ -11,16 +11,21 @@ import { OverpassElementSource } from '@/adapters/out/overpass/overpass-element-
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import {
+    BADEN_WUERTTEMBERG_ORTHO,
     BASEMAP_ORTHO,
     BAVARIA_ORTHO,
     CUZK_ORTHO,
+    GSI_ORTHO,
+    GUGIK_ORTHO,
     IGN_ORTHO,
     OPENTOPOMAP,
-    OSM_STANDARD,
     PNOA,
     S2CLOUDLESS_2016,
     SOUTH_TYROL_ORTHO,
     SWISSIMAGE,
+    USGS_IMAGERY,
+    USGS_IMAGERY_ALASKA,
+    ZBGIS_ORTHO,
 } from '@/adapters/out/xyz/map-tile-providers';
 import { XyzMapTileSource, type XyzProviderConfig } from '@/adapters/out/xyz/xyz-map-tile-source';
 import type { ElevationSource } from '@/application/ports/elevation-source';
@@ -59,12 +64,25 @@ const tileOptions = { userAgent: config.TILE_USER_AGENT, log };
 const withTileLifetime = (provider: XyzProviderConfig): XyzProviderConfig =>
     provider.cacheTtlMs === undefined ? provider : { ...provider, cacheTtlMs: daysToMs(config.MAP_TILE_CACHE_DAYS) };
 // every pixel from the first source with imagery there: national and regional orthophotos, then the global satellite
-// mosaic; SWISSIMAGE comes last of them because outside Switzerland it delivers coarse imagery instead of none
-const aerial = [BASEMAP_ORTHO, BAVARIA_ORTHO, SOUTH_TYROL_ORTHO, IGN_ORTHO, CUZK_ORTHO, PNOA, SWISSIMAGE, S2CLOUDLESS_2016].map(
-    (provider) => new XyzMapTileSource(withTileLifetime(provider), cache, tileOptions)
-);
+// mosaic; SWISSIMAGE comes last of them because outside Switzerland it delivers coarse imagery instead of none, and
+// Poland after its neighbours because its imagery ends in a black band beyond the border
+const aerial = [
+    BASEMAP_ORTHO,
+    BAVARIA_ORTHO,
+    BADEN_WUERTTEMBERG_ORTHO,
+    SOUTH_TYROL_ORTHO,
+    IGN_ORTHO,
+    CUZK_ORTHO,
+    ZBGIS_ORTHO,
+    GUGIK_ORTHO,
+    PNOA,
+    USGS_IMAGERY,
+    USGS_IMAGERY_ALASKA,
+    GSI_ORTHO,
+    SWISSIMAGE,
+    S2CLOUDLESS_2016,
+].map((provider) => new XyzMapTileSource(withTileLifetime(provider), cache, tileOptions));
 const topo = new XyzMapTileSource(withTileLifetime(OPENTOPOMAP), cache, tileOptions);
-const osm = new XyzMapTileSource(withTileLifetime(OSM_STANDARD), cache, tileOptions);
 const skiData = createSkiData(config, cache, limits, log);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
@@ -76,12 +94,11 @@ const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits, { cache, cacheTtlMs: daysToMs(config.TERRAIN_CACHE_DAYS) }),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
-        getAttributions: new GetAttributionsUseCase([...elevation, ...aerial, topo, osm, skiData.source, overpass]),
+        getAttributions: new GetAttributionsUseCase([...elevation, ...aerial, topo, skiData.source, overpass]),
         getTexture: new GetTextureUseCase(
             {
-                aerial: { base: aerial, overlays: [] },
+                aerial: { base: aerial, overlays: [], note: 'Aerial imagery reprojected and combined by SlopeScape' },
                 topo: { base: [topo], overlays: [] },
-                osm: { base: [osm], overlays: [] },
             },
             new SharpWebpEncoder(),
             cache,

@@ -1,3 +1,5 @@
+import type { Attributions } from '@/domain/attributions';
+
 export interface AttributionView {
-    showAttributions(attributions: string[]): void;
+    showAttributions(attributions: Attributions): void;
 }

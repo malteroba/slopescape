@@ -19,7 +19,7 @@ interface Setup {
     cache: FakeBlobCache;
 }
 
-const setup = (respond: () => Promise<Response>, emptyTileColor?: readonly [number, number, number]): Setup => {
+const setup = (respond: () => Promise<Response>, ...emptyTileColors: (readonly [number, number, number])[]): Setup => {
     const requests: { url: string; init?: RequestInit }[] = [];
     const fetchFn: FetchFn = async (url, init) => {
         requests.push({ url, init });
@@ -33,7 +33,7 @@ const setup = (respond: () => Promise<Response>, emptyTileColor?: readonly [numb
             attribution: '© test',
             coverage: BoundingBox.create(0, 0, 20, 50),
             maxZoom: 18,
-            ...(emptyTileColor && { emptyTileColor }),
+            emptyTileColors,
         },
         cache,
         { userAgent: 'SlopeScape-Test/1.0', fetchFn, log: new FakeLogger() }
@@ -98,6 +98,56 @@ describe('XyzMapTileSource', () => {
 
         expect([...image.data.subarray(0, 4)]).toEqual([0, 128, 0, 255]);
         expect(image.data[(255 * 256 + 255) * 4 + 3]).toBe(0);
+    });
+
+    it('clears several empty colours in one tile', async () => {
+        // a white corner and black around the imagery
+        const bands = await sharp({ create: { width: 256, height: 256, channels: 3, background: { r: 0, g: 0, b: 0 } } })
+            .composite([
+                { input: await png(255, 255, 255, 64), left: 0, top: 0 },
+                { input: await png(0, 128, 0, 128), left: 64, top: 64 },
+            ])
+            .png()
+            .toBuffer();
+        const { source } = setup(async () => new Response(new Uint8Array(bands)), [255, 255, 255], [0, 0, 0]);
+
+        const image = (await source.readTile(TILE))!;
+        const alphaAt = (x: number, y: number): number => image.data[(y * 256 + x) * 4 + 3]!;
+
+        expect(alphaAt(10, 10)).toBe(0);
+        expect(alphaAt(250, 250)).toBe(0);
+        expect(alphaAt(128, 128)).toBe(255);
+    });
+
+    it.each([
+        [undefined, 2],
+        [1, 1],
+    ])('with maxConcurrentRequests %s sends at most %i requests at the same time', async (maxConcurrentRequests, expected) => {
+        const tile = await png(0, 128, 0);
+        let running = 0;
+        let most = 0;
+        const fetchFn: FetchFn = async () => {
+            most = Math.max(most, ++running);
+            await new Promise((resolve) => setTimeout(resolve, 1));
+            running--;
+            return new Response(new Uint8Array(tile));
+        };
+        const source = new XyzMapTileSource(
+            {
+                sourceId: 'test',
+                urlTemplate: 'https://tiles.example/{z}/{x}/{y}.png',
+                attribution: '© test',
+                coverage: BoundingBox.create(0, 0, 20, 50),
+                maxZoom: 18,
+                ...(maxConcurrentRequests !== undefined && { maxConcurrentRequests }),
+            },
+            new FakeBlobCache(),
+            { userAgent: 'SlopeScape-Test/1.0', fetchFn, log: new FakeLogger() }
+        );
+
+        await Promise.all([0, 1, 2, 3, 4].map((x) => source.readTile({ z: 15, x, y: 0 })));
+
+        expect(most).toBe(expected);
     });
 
     it('reports upstream failures as TextureUnavailableError without caching them', async () => {

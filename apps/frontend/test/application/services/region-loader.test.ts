@@ -58,7 +58,7 @@ describe('RegionLoader', () => {
         expect(ticket()).toBe(true);
         expect(deps.renderer.clears).toBe(1);
         expect(deps.state.terrain).toBeUndefined();
-        expect(deps.attributions.shown.at(-1)).toEqual([]);
+        expect(deps.attributions.shown.at(-1)).toEqual({ onMap: [], about: [] });
     });
 
     it('loads terrain, renders it, stores the initial view and shows the attribution', async () => {
@@ -69,7 +69,7 @@ describe('RegionLoader', () => {
         expect(deps.terrain.requests).toEqual([{ bbox, maxSize: 256 }]);
         expect(deps.renderer.shown).toHaveLength(1);
         expect(deps.renderer.shown[0]!.view).toEqual(initialViewFor(deps.renderer.shown[0]!.model));
-        expect(deps.attributions.shown).toEqual([['fake attribution']]);
+        expect(deps.attributions.shown).toEqual([{ onMap: [], about: ['fake attribution'] }]);
         expect(deps.state.terrain).toMatchObject({ bbox, attribution: 'fake attribution' });
         expect(deps.status.events).toEqual(['loading:terrain', 'done:terrain']);
         expect(deps.painter.paints).toBe(1);
@@ -203,7 +203,7 @@ describe('RegionLoader', () => {
             { id: 'runs', geometry: deps.geometry.geometry },
             { id: 'buildings', geometry: deps.geometry.geometry },
         ]);
-        expect(deps.state.attributions).toEqual(['fake attribution', 'runs data', 'buildings data']);
+        expect(deps.state.attributions).toEqual({ onMap: ['runs data', 'buildings data'], about: ['fake attribution'] });
         expect(deps.attributions.shown.at(-1)).toEqual(deps.state.attributions);
     });
 
@@ -279,17 +279,17 @@ describe('RegionLoader', () => {
             const deps = { ...setup(), layers: [forest()] };
             const loader = new RegionLoader(deps);
             await loader.load({ bbox });
-            expect(deps.state.attributions).toContain('forest data');
+            expect(deps.state.attributions.onMap).toContain('forest data');
 
             deps.state.objectCategories = new Set();
             await loader.reloadLayer('forest');
             expect(deps.renderer.removedLayers).toEqual(['forest']);
-            expect(deps.state.attributions).not.toContain('forest data');
+            expect(deps.state.attributions.onMap).not.toContain('forest data');
 
             deps.state.objectCategories = new Set(['forests']);
             await loader.reloadLayer('forest');
             expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['forest', 'forest']);
-            expect(deps.state.attributions).toContain('forest data');
+            expect(deps.state.attributions.onMap).toContain('forest data');
         });
 
         it('drops a layer still loading when it is switched off', async () => {

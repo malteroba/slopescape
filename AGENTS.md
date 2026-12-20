@@ -164,8 +164,8 @@ If a change seems to require breaking these rules, stop and ask.
   check `metadata.json` first, stream-parse (files up to ~900 MB), validate with
   zod, never use `tiles.openskimap.org` vector tiles. Ski-area IDs must be the
   stable source-derived IDs.
-- Tile servers (OSM, OpenTopoMap): low volume only, always cache, always send
-  `User-Agent`.
+- Tile servers (OpenTopoMap, orthophotos): low volume only, always cache, always
+  send `User-Agent`.
 - Every data source in use must have its attribution displayed in the UI
   (`FR-ATTR-001`).
 - Do not add proprietary or key-based data sources (Google, Mapbox, …) without

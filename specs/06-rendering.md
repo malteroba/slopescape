@@ -156,7 +156,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   reduced motion) with logo, name, × and the entries `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
   `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the
-  data sources of the start screen (copied from `.welcome-sources`) and the same links. The legal notice and the
+  data sources of the start screen (copied from `.welcome-sources`), the further sources of the current view (kept up to date by
+  `DomAttributionView`) and the same links. The legal notice and the
   privacy policy are linked only if the operator provides them (`GET /api/v1/legal`, ADR-0034): at the operator's URL
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop);
@@ -180,7 +181,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   (light) or ice blue (dark), not the blue of the easy runs. The sky is the same in both, so text directly on it (start
   screen) has its own variables (`--on-sky`). Dots, bars and badges in run colours all get the same outline
   (`--run-outline`), which sets black runs off from dark surfaces and is invisible on light ones.
-- Bottom right: attribution (FR-ATTR-001); on phones (≤ 768 px or touch) along the whole bottom
+- Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
+  sources”, which opens the About dialog with the others; links in blue (`--link`), underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
   edge, with the layer button above it.
 - Top centre: status / error message (on phones below the search field, which spans the width):
   "Loading ski area / terrain / texture / runs…". Several can load at once (e.g. texture and
@@ -193,7 +195,6 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 | Land cover (default, shown as "Terrain") | `GET /layers/landcover`, drawn in the browser (`landCoverDrawing` → `CanvasLandCoverRasterizer`) | image texture |
 | Aerial | `GET /texture?style=aerial` | image texture |
 | OpenTopoMap | `GET /texture?style=topo` | image texture |
-| OpenStreetMap | `GET /texture?style=osm` | image texture |
 | Slope angle | computed in the domain (`slopeColors`) | vertex colours by slope class from `terrain.slopeColors` (default: 5° steps from 10° to 45°, light green → yellow → orange → red → purple); with `terrain.slopeGradient` blended linearly between the class bounds |
 | Elevation | `TerrainModel.colors` (hypsometric) | vertex colours |
 
@@ -317,7 +318,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   (from the second frame of a movement until it comes to rest; NFR-PERF-006).
 - On phones (`pointer: coarse`) the surface texture is at most 2048 px instead of 4096 px
   (16 MB instead of 64 MB of GPU memory).
-- Backend textures (aerial, OpenTopoMap, OpenStreetMap) are requested with up to 8192 px on desktops, capped at
+- Backend textures (aerial, OpenTopoMap) are requested with up to 8192 px on desktops, capped at
   the GPU's `MAX_TEXTURE_SIZE` (`maxRemoteTextureSize`): 4096 px over a region left the 0.3 m orthophoto at ~3 m/px,
   blurry close up and on steep slopes. At most 256 MB RGBA (Damüls 4660 × 7217 ≈ 135 MB); the land cover drawn in
   the browser stays at 4096 px.

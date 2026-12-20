@@ -139,9 +139,11 @@ covered by the code licence:
 - **Map data:** © OpenStreetMap contributors, ODbL 1.0.
 - **Ski areas, lifts, runs:** OpenSkiMap.org / OpenSkiData (derived from
   OpenStreetMap and Skimap.org), ODbL 1.0.
-- **Map tiles:** per provider, shown in the app (e.g. OpenTopoMap CC BY-SA,
-  basemap.at, Bayerische Vermessungsverwaltung, Provinz Bozen, PNOA, ČÚZK CC BY
-  4.0, IGN Licence Ouverte, swisstopo OGD).
+- **Map tiles:** per provider, shown in the app (OpenTopoMap CC BY-SA 3.0;
+  aerial imagery: basemap.at, Bayerische Vermessungsverwaltung, PNOA, ČÚZK,
+  GKÚ/NLC and EOxCloudless 2016 CC BY 4.0, LGL Baden-Württemberg dl-de/by-2-0,
+  Provinz Bozen CC0, IGN Licence Ouverte 2.0, swisstopo OGD, GUGiK free use,
+  USGS public domain, GSI Japan PDL 1.0).
 
 Details and usage policies:
 [specs/05-data-sources.md](specs/05-data-sources.md).

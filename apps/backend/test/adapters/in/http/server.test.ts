@@ -285,7 +285,7 @@ describe('GET /api/v1/texture', () => {
         expect(response.headers['content-type']).toBe('image/x-rgba');
         expect(response.headers['cache-control']).toBe('public, max-age=86400');
         expect(response.headers[TEXTURE_SOURCES_HEADER]).toBe('ortho');
-        expect(decodeAttributionsHeader(String(response.headers[TEXTURE_ATTRIBUTIONS_HEADER]))).toEqual(['© ortho']);
+        expect(decodeAttributionsHeader(String(response.headers[TEXTURE_ATTRIBUTIONS_HEADER]))).toEqual({ onMap: ['© ortho'], about: [] });
         expect(response.rawPayload.byteLength).toBeGreaterThan(0);
     });
 

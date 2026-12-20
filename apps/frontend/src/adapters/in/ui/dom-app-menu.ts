@@ -23,6 +23,8 @@ export interface AppMenuOptions {
     onSettings: () => void;
     /** The data sources to show in the About dialog; copied, so the start screen keeps its own. */
     sources?: Element | null;
+    /** List of further sources of the current view, kept up to date by the attribution view; its section hides while empty. */
+    viewSources?: HTMLElement;
 }
 
 /**
@@ -103,10 +105,20 @@ export class DomAppMenu implements LegalPagesView {
         links.className = 'about-links';
         links.append(this.legalLink('legal-notice'), this.legalLink('privacy'), this.link(sourceCodeUrl, 'Source code on GitHub'));
         const sources = this.options.sources?.cloneNode(true);
-        this.about.append(intro, sourcesTitle, ...(sources ? [sources] : []), links);
+        const viewSources = doc.createElement('section');
+        if (this.options.viewSources) {
+            const viewTitle = doc.createElement('h3');
+            viewTitle.textContent = 'Further sources of the current view';
+            viewSources.append(viewTitle, this.options.viewSources);
+        }
+        this.about.append(intro, sourcesTitle, ...(sources ? [sources] : []), ...(this.options.viewSources ? [viewSources] : []), links);
 
         menuDialog.attach();
         aboutDialog.attach();
+    }
+
+    openAbout(): void {
+        this.aboutDialog.open();
     }
 
     showLegalPages(pages: readonly LegalPageLink[]): void {

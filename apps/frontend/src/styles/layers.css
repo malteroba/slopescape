@@ -27,6 +27,25 @@
     display: none;
 }
 
+#attribution a,
+#attribution button {
+    color: var(--link);
+    text-decoration: none;
+}
+
+#attribution button {
+    padding: 0;
+    border: none;
+    font: inherit;
+    background: none;
+    cursor: pointer;
+}
+
+#attribution a:hover,
+#attribution button:hover {
+    text-decoration: underline;
+}
+
 #layers {
     position: relative;
     margin: 0 0 1.5rem var(--gap);
@@ -255,10 +274,6 @@
 
 [data-mode='topo'] .layer-preview {
     background-image: url('../assets/layers/topo.svg');
-}
-
-[data-mode='osm'] .layer-preview {
-    background-image: url('../assets/layers/osm.svg');
 }
 
 [data-mode='slope'] .layer-preview {

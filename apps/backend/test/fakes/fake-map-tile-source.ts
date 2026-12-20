@@ -21,7 +21,8 @@ export class FakeMapTileSource implements MapTileSource {
         private readonly color: Rgba,
         readonly coverage = BoundingBox.create(-180, -85, 180, 85),
         readonly maxZoom = 15,
-        readonly attribution = `© ${sourceId}`
+        readonly attribution = `© ${sourceId}`,
+        readonly attributionOnMap = true
     ) {}
 
     async readTile(tile: MapTileId): Promise<RasterImage | undefined> {

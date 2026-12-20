@@ -1,4 +1,5 @@
 import type { RegionData } from '@/application/services/region-data';
+import { type Attributions, NO_ATTRIBUTIONS, mergeAttributions } from '@/domain/attributions';
 import type { BBox } from '@/domain/geo';
 import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
 import { DEFAULT_OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/object-category';
@@ -18,7 +19,7 @@ export interface CurrentTerrain {
 /** In-memory state of the viewer, shared between use cases. */
 export class ViewerState {
     private current: CurrentTerrain | undefined;
-    private textureAttributions: string[] = [];
+    private textureAttributions = NO_ATTRIBUTIONS;
     private readonly layerAttributions = new Map<string, string[]>();
     textureMode: TextureMode;
     /** Run categories shown in the runs layer (FR-FEAT-013). */
@@ -45,18 +46,18 @@ export class ViewerState {
     /** Replaces the terrain; texture and layer attributions of the previous one are dropped. */
     setTerrain(terrain: CurrentTerrain): void {
         this.current = terrain;
-        this.textureAttributions = [];
+        this.textureAttributions = NO_ATTRIBUTIONS;
         this.layerAttributions.clear();
     }
 
     /** No terrain shown any more (start screen); its attributions are dropped. */
     clearTerrain(): void {
         this.current = undefined;
-        this.textureAttributions = [];
+        this.textureAttributions = NO_ATTRIBUTIONS;
         this.layerAttributions.clear();
     }
 
-    setTextureAttributions(attributions: string[]): void {
+    setTextureAttributions(attributions: Attributions): void {
         this.textureAttributions = attributions;
     }
 
@@ -64,10 +65,18 @@ export class ViewerState {
         this.layerAttributions.set(layerId, attributions);
     }
 
-    /** Attributions of everything currently shown, without duplicates. */
-    get attributions(): string[] {
-        if (!this.current) return [];
-        return [...new Set([this.current.attribution, ...this.textureAttributions, ...[...this.layerAttributions.values()].flat()])];
+    /**
+     * Attributions of everything currently shown. The layers come from OpenStreetMap data, which asks for the credit on
+     * the map; the terms of the elevation sources (Copernicus, BEV) name no place.
+     */
+    get attributions(): Attributions {
+        if (!this.current) return NO_ATTRIBUTIONS;
+        const layers = [...this.layerAttributions.values()].flat();
+        return mergeAttributions([
+            { onMap: [], about: [this.current.attribution] },
+            this.textureAttributions,
+            { onMap: layers, about: [] },
+        ]);
     }
 
     get terrain(): CurrentTerrain | undefined {

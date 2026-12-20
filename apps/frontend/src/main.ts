@@ -169,7 +169,8 @@ const previewBusStop = new PreviewBusStopUseCase(renderer);
 const selectBusStop = new SelectBusStopUseCase({ renderer, details: featureDetails });
 renderer.onFeatureSelect((info, distanceM) => selectFeature.execute(info, distanceM));
 const status = new DomStatusView(byId('status'));
-const attributions = new DomAttributionView(byId('attribution'));
+const viewSources = document.createElement('ul');
+const attributions = new DomAttributionView(byId('attribution'), viewSources, () => appMenu.openAbout());
 const painter = new SurfacePainter(
     {
         textures: new HttpTextureRepository(apiBaseUrl),
@@ -348,6 +349,7 @@ const appMenu = new DomAppMenu(byId('menu'), {
     sourceCodeUrl: 'https://github.com/malteroba/slopescape',
     onSettings: () => settingsDialog.open(),
     sources: document.querySelector('.welcome-sources ul'),
+    viewSources,
 });
 appMenu.start();
 void new ShowLegalPagesUseCase(new HttpLegalPageRepository(apiBaseUrl), appMenu).execute();

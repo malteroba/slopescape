@@ -12,7 +12,7 @@ describe('DomTextureModeSelector', () => {
         root = document.createElement('div');
         document.body.append(root);
         modes = [];
-        new DomTextureModeSelector(root, { execute: async (mode) => void modes.push(mode) }, 'osm').start();
+        new DomTextureModeSelector(root, { execute: async (mode) => void modes.push(mode) }, 'elevation').start();
     });
 
     const toggle = (): HTMLButtonElement => root.querySelector<HTMLButtonElement>('.layer-toggle')!;
@@ -21,7 +21,7 @@ describe('DomTextureModeSelector', () => {
 
     it('shows the current mode on a closed layer button', () => {
         expect(toggle().getAttribute('aria-expanded')).toBe('false');
-        expect(toggle().dataset['mode']).toBe('osm');
+        expect(toggle().dataset['mode']).toBe('elevation');
         expect(panel().hidden).toBe(true);
     });
 

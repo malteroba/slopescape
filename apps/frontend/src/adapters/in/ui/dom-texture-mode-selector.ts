@@ -8,15 +8,14 @@ export const TEXTURE_MODE_LABELS: Record<TextureMode, string> = {
     landcover: 'Terrain',
     aerial: 'Aerial',
     topo: 'OpenTopoMap',
-    osm: 'OpenStreetMap',
     slope: 'Slope angle',
     elevation: 'Elevation',
 };
 
 /**
  * Modes offered in the panel; aerial and OpenTopoMap help comparing the model with reality while it is developed.
- * OSM and the elevation colours (the placeholder while the land cover loads) stay reachable with `?texture=`
- * (FR-TEX-007), the button then shows that mode and no tile is checked.
+ * The elevation colours (the placeholder while the land cover loads) stay reachable with `?texture=` (FR-TEX-007), the
+ * button then shows that mode and no tile is checked.
  */
 export const SELECTABLE_TEXTURE_MODES: readonly TextureMode[] = ['landcover', 'aerial', 'topo', 'slope'];
 

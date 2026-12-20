@@ -23,13 +23,21 @@ import { TILE_SIZE, chooseZoom, mapTileKey, tileBounds, tileRangeCovering, tiles
 export interface TextureComposition {
     base: readonly MapTileSource[];
     overlays: readonly MapTileSource[];
+    /** Shown after the attributions, e.g. that the images were changed (required by CC BY, dl-de/by and PDL). */
+    note?: string;
+}
+
+/** Attributions by where they have to be shown (FR-ATTR-001). */
+export interface TextureAttributions {
+    onMap: string[];
+    about: string[];
 }
 
 export interface TextureResult {
     image: Uint8Array;
     contentType: string;
     sources: string[];
-    attributions: string[];
+    attributions: TextureAttributions;
 }
 
 export interface GetTextureOptions {
@@ -62,7 +70,12 @@ export class GetTextureUseCase {
         if (!rendered) {
             throw new TextureUnavailableError(`No texture source covers the region for style "${style}".`);
         }
-        return rendered;
+        return {
+            image: rendered.image,
+            contentType: this.encoder.contentType,
+            sources: rendered.sources.map((s) => s.sourceId),
+            attributions: attributionsOf(composition, rendered.sources),
+        };
     }
 
     private async render(
@@ -71,7 +84,7 @@ export class GetTextureUseCase {
         bbox: BoundingBox,
         maxSize: number,
         key: string
-    ): Promise<TextureResult | undefined> {
+    ): Promise<RenderedTexture | undefined> {
         if (bases.length === 0) {
             return undefined;
         }
@@ -103,7 +116,7 @@ export class GetTextureUseCase {
         const encoded = await this.encoder.encode(image);
         await this.cache.put(key, encoded);
         await this.cache.put(`${key}.json`, new TextEncoder().encode(JSON.stringify(sources)));
-        return this.result(encoded, sources);
+        return { image: encoded, sources };
     }
 
     /**
@@ -142,23 +155,14 @@ export class GetTextureUseCase {
         return tiles.size === 0 ? undefined : reprojectToBox(stitchTiles(range, tiles), range, bbox, size);
     }
 
-    private async fromCache(key: string): Promise<TextureResult | undefined> {
+    private async fromCache(key: string): Promise<RenderedTexture | undefined> {
         const options = { maxAgeMs: this.options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS };
         const [blob, meta] = await Promise.all([this.cache.get(key, options), this.cache.get(`${key}.json`, options)]);
         if (!blob || !meta) {
             return undefined;
         }
         const sources = JSON.parse(await meta.text()) as CachedSource[];
-        return this.result(new Uint8Array(await blob.arrayBuffer()), sources);
-    }
-
-    private result(image: Uint8Array, sources: readonly CachedSource[]): TextureResult {
-        return {
-            image,
-            contentType: this.encoder.contentType,
-            sources: sources.map((s) => s.sourceId),
-            attributions: [...new Set(sources.map((s) => s.attribution))],
-        };
+        return { image: new Uint8Array(await blob.arrayBuffer()), sources };
     }
 
     private cacheKey(sources: readonly MapTileSource[], bbox: BoundingBox, maxSize: number): string {
@@ -167,8 +171,29 @@ export class GetTextureUseCase {
     }
 }
 
+/**
+ * In the current wording: a cached texture may have been rendered before an attribution was corrected. Sources that are
+ * gone since then are attributed on the map.
+ */
+function attributionsOf(composition: TextureComposition, used: readonly CachedSource[]): TextureAttributions {
+    const configured = new Map([...composition.base, ...composition.overlays].map((s) => [s.sourceId, s]));
+    const onMap = new Set<string>();
+    const about = new Set<string>();
+    for (const { sourceId, attribution } of used) {
+        const source = configured.get(sourceId);
+        (source && !source.attributionOnMap ? about : onMap).add(source?.attribution ?? attribution);
+    }
+    if (composition.note) about.add(composition.note);
+    return { onMap: [...onMap], about: [...about] };
+}
+
 /** Source of a cached texture, stored next to it. */
 interface CachedSource {
     sourceId: string;
     attribution: string;
+}
+
+interface RenderedTexture {
+    image: Uint8Array;
+    sources: readonly CachedSource[];
 }

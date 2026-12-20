@@ -20,26 +20,30 @@ export interface XyzProviderConfig {
      */
     urlTemplate: string;
     attribution: string;
+    /** The terms ask for the attribution on the map itself; default: the About dialog is enough. */
+    attributionOnMap?: boolean;
     coverage: BoundingBox;
     maxZoom: number;
+    /** Requests to this provider at the same time, over all users; default 2. */
+    maxConcurrentRequests?: number;
     /** How long downloaded tiles stay cached; omitted = forever. */
     cacheTtlMs?: number;
     /**
-     * Areas of this colour at the tile edge mean "no imagery here" (some servers answer 200 with white outside their
-     * coverage): they become transparent, so another source fills them, and tiles consisting only of them count as
-     * missing.
+     * Areas of these colours at the tile edge mean "no imagery here" (some servers answer 200 with white or black
+     * outside their coverage): they become transparent, so another source fills them, and tiles consisting only of them
+     * count as missing.
      */
-    emptyTileColor?: readonly [number, number, number];
+    emptyTileColors?: readonly (readonly [number, number, number])[];
 }
 
 export interface XyzMapTileSourceOptions {
     userAgent: string;
-    maxConcurrentRequests?: number;
     fetchFn?: FetchFn;
     /** Tile requests. */
     log: Logger;
 }
 
+const DEFAULT_CONCURRENT_REQUESTS = 2;
 /** JPEG noise of the empty colour. */
 const EMPTY_TILE_TOLERANCE = 2;
 /** The imagery's last pixels before the empty colour are blurred into it by the JPEG compression (measured: 1–2 px). */
@@ -76,7 +80,7 @@ export class XyzMapTileSource implements MapTileSource {
         private readonly cache: BlobCache,
         private readonly options: XyzMapTileSourceOptions
     ) {
-        this.limiter = new ConcurrencyLimiter(options.maxConcurrentRequests ?? 2);
+        this.limiter = new ConcurrencyLimiter(config.maxConcurrentRequests ?? DEFAULT_CONCURRENT_REQUESTS);
         this.fetchFn = loggingFetch(
             options.fetchFn ?? ((input, init): Promise<Response> => fetch(input, init)),
             options.log,
@@ -90,6 +94,10 @@ export class XyzMapTileSource implements MapTileSource {
 
     get attribution(): string {
         return this.config.attribution;
+    }
+
+    get attributionOnMap(): boolean {
+        return this.config.attributionOnMap ?? false;
     }
 
     get coverage(): BoundingBox {
@@ -112,10 +120,17 @@ export class XyzMapTileSource implements MapTileSource {
                 return undefined;
             }
             const image = await decode(bytes);
-            const empty = this.config.emptyTileColor;
-            return empty && !image.clearColor(empty, { tolerance: EMPTY_TILE_TOLERANCE, grow: EMPTY_EDGE_PIXELS, minArea: EMPTY_MIN_AREA })
-                ? undefined
-                : image;
+            for (const empty of this.config.emptyTileColors ?? []) {
+                const visible = image.clearColor(empty, {
+                    tolerance: EMPTY_TILE_TOLERANCE,
+                    grow: EMPTY_EDGE_PIXELS,
+                    minArea: EMPTY_MIN_AREA,
+                });
+                if (!visible) {
+                    return undefined;
+                }
+            }
+            return image;
         } catch (error) {
             throw new TextureUnavailableError(
                 `Could not load tile ${mapTileKey(tile)} of ${this.config.sourceId}: ${(error as Error).message}`

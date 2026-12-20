@@ -14,7 +14,7 @@ describe('HttpTextureRepository', () => {
                 headers: {
                     'content-type': 'image/webp',
                     [TEXTURE_SOURCES_HEADER]: 'basemap-ortho,opensnowmap',
-                    [TEXTURE_ATTRIBUTIONS_HEADER]: encodeAttributionsHeader(['© basemap.at', 'Pistes: © OpenSnowMap.org']),
+                    [TEXTURE_ATTRIBUTIONS_HEADER]: encodeAttributionsHeader({ onMap: ['© basemap.at'], about: ['USGS'] }),
                 },
             });
         };
@@ -24,7 +24,7 @@ describe('HttpTextureRepository', () => {
         expect(urls).toEqual(['http://api.test/api/v1/texture?bbox=9.835%2C47.255%2C9.935%2C47.36&style=aerial&maxSize=2048']);
         expect(texture.image.size).toBe(3);
         expect(texture.sources).toEqual(['basemap-ortho', 'opensnowmap']);
-        expect(texture.attributions).toEqual(['© basemap.at', 'Pistes: © OpenSnowMap.org']);
+        expect(texture.attributions).toEqual({ onMap: ['© basemap.at'], about: ['USGS'] });
     });
 
     it('turns problem responses into errors', async () => {

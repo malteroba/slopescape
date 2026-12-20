@@ -68,8 +68,8 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 |----|-------------|----|
 | FR-TEX-001 | The system SHOULD drape a 2D map raster (e.g. OSM-based or topographic) over the terrain as a texture. | M2 |
 | FR-TEX-002 | The user SHOULD be able to toggle between hypsometric colouring and map texture. | M2 |
-| FR-TEX-003 | Required attributions of texture sources MUST be visible in the UI. | M2 |
-| FR-TEX-004 | The aerial texture MUST use, at every point, the highest-resolution open provider with imagery there (national and regional orthophotos: Austria, Bavaria, South Tyrol, France, Czechia, Spain, Switzerland; Sentinel-2 cloudless 2016 elsewhere), also for regions crossing a border (ADR-0033). Since M5 the default texture mode is the land cover (FR-FEAT-009). | M2 |
+| FR-TEX-003 | Required attributions of texture sources MUST be visible in the UI (place: FR-ATTR-001). | M2 |
+| FR-TEX-004 | The aerial texture MUST use, at every point, the highest-resolution open provider with imagery there (national and regional orthophotos: Austria, Bavaria, Baden-Württemberg, South Tyrol, France, Czechia, Slovakia, Poland, Spain, Switzerland, USA, Japan; Sentinel-2 cloudless 2016 elsewhere), also for regions crossing a border (ADR-0033). Since M5 the default texture mode is the land cover (FR-FEAT-009). | M2 |
 | ~~FR-TEX-005~~ | ~~The user SHOULD be able to add the OpenSnowMap piste overlay on top of the aerial texture.~~ Withdrawn (2026-12-14): runs and lifts are drawn as 3D vector geometry (FR-FEAT-003), the overlay was removed. | – |
 | FR-TEX-006 | The system SHOULD offer a slope-angle texture computed from the DEM (configurable slope classes). | M2 |
 | FR-TEX-007 | The chosen texture mode SHOULD be kept in the URL (`?texture=<mode>`, left out for the default) so that a link or a reload shows the same surface; switching does not add a history entry. | M5 |
@@ -123,7 +123,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 
 | ID | Requirement | MS |
 |----|-------------|----|
-| FR-ATTR-001 | The UI MUST permanently display attributions for all data sources in use (elevation source of the region, e.g. Copernicus or BEV; OSM, OpenSkiData, texture provider). | M1 |
+| FR-ATTR-001 | The UI MUST attribute all data sources in use. Sources whose terms ask for it (OSM, OpenSkiData, some texture providers) MUST be displayed permanently on the map; the others (e.g. Copernicus, BEV, most orthophotos) MAY be listed in the About dialog, which the permanent attribution bar MUST open. | M1 |
 
 ## Non-Functional Requirements
 

@@ -91,6 +91,23 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         expect(menu.menu.open).toBe(false);
     });
 
+    it('shows the live list of sources of the current view in the About dialog, opened from outside (FR-ATTR-001)', () => {
+        const viewSources = document.createElement('ul');
+        const withView = new DomAppMenu(document.createElement('div'), {
+            logoUrl: '/logo.svg',
+            sourceCodeUrl: 'https://github.com/x/y',
+            onSettings: () => undefined,
+            viewSources,
+        });
+        withView.start();
+        viewSources.innerHTML = '<li>USGS</li>';
+
+        withView.openAbout();
+
+        expect(withView.about.open).toBe(true);
+        expect(withView.about.querySelector('section')!.textContent).toBe('Further sources of the current viewUSGS');
+    });
+
     it('opens the About dialog with a copy of the data sources and the same links', () => {
         menu.showLegalPages(PAGES);
         menu.button.click();
@@ -104,6 +121,8 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         ]);
         const aboutLinks = Array.from(menu.about.querySelectorAll<HTMLElement>('.about-links a'));
         expect(aboutLinks.filter((a) => !a.hidden).map((a) => a.textContent)).toEqual(['Legal notice', 'Privacy', 'Source code on GitHub']);
+        // the list of the current view is optional
+        expect(menu.about.querySelector('section')).toBeNull();
         // the start screen keeps its own list
         expect(document.body.querySelectorAll(':scope > ul')).toHaveLength(1);
     });

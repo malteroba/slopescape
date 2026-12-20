@@ -60,7 +60,7 @@ describe('GetTextureUseCase', () => {
         const result = await useCase.execute(DAMUELS, 'aerial');
 
         expect(result.sources).toEqual(['ortho']);
-        expect(result.attributions).toEqual(['© ortho']);
+        expect(result.attributions).toEqual({ onMap: ['© ortho'], about: [] });
         expect(result.contentType).toBe('image/x-rgba');
         const image = encoder.images[0]!;
         expect(Math.max(image.width, image.height)).toBeLessThanOrEqual(512);
@@ -100,7 +100,7 @@ describe('GetTextureUseCase', () => {
         const result = await useCase.execute(DAMUELS, 'aerial');
 
         expect(result.sources).toEqual(['ortho', 'sentinel']);
-        expect(result.attributions).toEqual(['© ortho', '© sentinel']);
+        expect(result.attributions).toEqual({ onMap: ['© ortho', '© sentinel'], about: [] });
         expectOpaqueMixOfGreenAndBlue(colours(encoder));
         expect(sentinel.requests.length).toBeGreaterThan(0);
         expect(sentinel.requests.length).toBeLessThan(ortho.requests.length);
@@ -126,7 +126,7 @@ describe('GetTextureUseCase', () => {
         const result = await useCase.execute(DAMUELS, 'aerial-overlay');
 
         expect(result.sources).toEqual(['ortho', 'pistes']);
-        expect(result.attributions).toEqual(['© ortho', '© pistes']);
+        expect(result.attributions).toEqual({ onMap: ['© ortho', '© pistes'], about: [] });
         const found = colours(encoder);
         expect(found).toContain('255,0,0,255');
         expect(found).toContain('0,255,0,255');
@@ -157,6 +157,26 @@ describe('GetTextureUseCase', () => {
             'textures/ortho__sentinel/9.835000_47.255000_9.935000_47.360000_512.rgba',
             'textures/ortho__sentinel/9.835000_47.255000_9.935000_47.360000_512.rgba.json',
         ]);
+    });
+
+    it('separates attributions for the About dialog, with the note, in their current wording for cached textures (FR-ATTR-001)', async () => {
+        const { useCase, ortho, sentinel, encoder, cache } = setup();
+        await useCase.execute(DAMUELS, 'aerial');
+        const renamed = new FakeMapTileSource('ortho', [0, 255, 0, 255], AUSTRIA, 19, '© corrected', false);
+        const later = new GetTextureUseCase(
+            { aerial: { base: [renamed, sentinel], overlays: [], note: 'changed' } },
+            encoder,
+            cache,
+            new RegionLimits(),
+            { maxTextureSize: 512 }
+        );
+        const requests = ortho.requests.length;
+
+        const result = await later.execute(DAMUELS, 'aerial');
+
+        expect(result.attributions).toEqual({ onMap: [], about: ['© corrected', 'changed'] });
+        expect(renamed.requests).toHaveLength(0);
+        expect(ortho.requests).toHaveLength(requests);
     });
 
     it('rejects unknown styles, oversized regions and regions without any source', async () => {
