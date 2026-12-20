@@ -8,8 +8,9 @@ Options are documented in [05-data-sources.md §3](05-data-sources.md).
 
 ## Q2 ~~2D map library~~ → resolved (R9, superseded by R11: no 2D map)
 
-## Q3 Public operation [before public deployment]
-Hosting is decided (R16). Open: rate limiting for a public instance.
+## Q3 Public operation [once there is noticeable traffic]
+Hosting is decided (R16). Rate limiting for a public instance is postponed (2026-12-20): the server itself is expected to
+become the bottleneck first.
 Note: distributing the derived OpenSkiData catalog publicly triggers ODbL share-alike.
 
 ## Q4 Missing GLO-30 tiles [later]
@@ -21,12 +22,7 @@ region). Planned: the backend queues tile queries and answers before they are do
 or shows progress (`GET /api/v1/status` exists since 2026-12-12). Open: response while queued (202 with
 progress vs. partial results), priorities (user request before prefetch), persistence of the queue.
 
-## Q6 Prefetching ski areas [later]
-Loading the map layers of supported ski areas without user interaction. Overpass is unsuitable for bulk
-loading (usage policy ~10 000 queries/day, no bulk downloads). Partly answered by ADR-0020: the OSM tile
-cache is filled from Geofabrik extracts (Austria first) on a developer machine and copied to the server.
-Open: which further extracts (Alps 2.2 GB, other countries), and whether the import should also build
-the layer features (`layers/`) of the catalog's ski areas.
+## Q6 ~~Prefetching ski areas~~ → resolved (R24)
 
 ## Q7 ~~Shared region data~~ → resolved (R20)
 
@@ -57,13 +53,7 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 - Runs mapped only as an area (no centre line) cannot be selected.
 - Keep the selection in the URL?
 
-## Q11 Runs without difficulty [later]
-- OpenSkiData's `other` (downhill runs without `piste:difficulty`) is often missing data, sometimes routes such as
-  the Tauernrunde in Obertauern (16.6 km). The ski-area card (FR-SEARCH-013) leaves them out of the lengths and the
-  total for now. Show them (as "No difficulty"), estimate a difficulty, or drop routes along lifts first?
-- Since 2026-12-16 the map estimates a difficulty (from areas and centre lines, the run's other pieces, adjoining
-  runs, else the gradient; ADR-0032, 06-rendering "Estimated difficulty") and the details panel marks it. The
-  ski-area card counts them with their estimated difficulty; the map draws them like mapped runs (maintainer).
+## Q11 ~~Runs without difficulty~~ → resolved (R25)
 
 ## Resolved
 
@@ -92,3 +82,5 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 | R21 | Run colours outside Europe? | By the run convention of the ski area from OpenSkiData; `rendering-style.json` defines only the colour values (FR-FEAT-003, 2026-12-20). |
 | R22 | OpenStreetMap standard tiles as a texture? | Removed (2026-12-20): not used in the UI, and loading whole regions conflicts with the tile usage policy. |
 | R23 | Load on OpenTopoMap? | One request at a time over all users, tiles cached for 30 days, full texture size kept (2026-12-20); a smaller texture would look washed out. |
+| R24 | Prefetching ski areas (Q6)? | Only the OSM tile cache is filled ahead, from Geofabrik extracts (ADR-0020, `imports.sh`). Layer features are built on demand, which is fast enough: the bottleneck was Overpass (2026-12-20). |
+| R25 | Runs without difficulty (Q11)? | The difficulty is estimated and marked as such in the details panel; map and ski-area card treat these runs like mapped ones (ADR-0032). |
