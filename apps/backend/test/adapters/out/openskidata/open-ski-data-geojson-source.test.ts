@@ -162,7 +162,7 @@ describe('OpenSkiDataGeoJsonSource', () => {
         ]);
     });
 
-    it('parses lifts with their line', async () => {
+    it('parses lifts with their line and its elevations', async () => {
         const { fetchFn } = fakeUpstream({ lifts: featureCollection([liftLine('a')]) });
         const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
 
@@ -177,8 +177,8 @@ describe('OpenSkiDataGeoJsonSource', () => {
                 isArea: false,
                 lines: [
                     [
-                        { lon: 9.87, lat: 47.27 },
-                        { lon: 9.89, lat: 47.29 },
+                        { lon: 9.87, lat: 47.27, elevationM: 1500 },
+                        { lon: 9.89, lat: 47.29, elevationM: 1900 },
                     ],
                 ],
             },

@@ -29,6 +29,13 @@ describe('ski catalog countries (FR-SEARCH-002)', () => {
     });
 });
 
+describe('cut neighbouring ski areas (ADR-0035)', () => {
+    it('are hidden by default and can be shown', () => {
+        expect(loadConfig({}).SKI_HIDE_CUT_NEIGHBOURS).toBe(true);
+        expect(loadConfig({ SKI_HIDE_CUT_NEIGHBOURS: 'false' }).SKI_HIDE_CUT_NEIGHBOURS).toBe(false);
+    });
+});
+
 describe('legal pages (ADR-0034)', () => {
     it('defaults to the files in .legal without URLs', () => {
         const config = loadConfig({});

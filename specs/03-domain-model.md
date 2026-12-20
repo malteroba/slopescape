@@ -54,7 +54,8 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `runConvention?: 'europe' | 'north_america' | 'japan'` – how runs are coloured by difficulty (FR-FEAT-003); European
   if missing.
 - `anchor: GeoPoint` – centroid of lift coordinates (fallback: extent centre).
-- `region: BoundingBox` – result of `deriveRegionBox` (precomputed at import).
+- `region: BoundingBox` – result of `deriveRegionBox`, grown by connected ski areas (`withConnectedRegions`,
+  [ADR-0035](adr/0035-connected-ski-areas.md)); precomputed at import.
 - `isExcerpt: boolean` – true if `region` was clipped by `RegionLimits`.
 - `liftCount: number` – number of lifts assigned to the area (ranking tie-break, FR-SEARCH-013); the pieces of a
   funicular or railway of the same name count once.
@@ -74,6 +75,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `SkiRun`: `name?`, `ref?`, `uses` (OSM `piste:type` values), `difficulty?` (`piste:difficulty`), `tunnel?`,
   `isArea` (mapped as an area; `lines` are its outlines), `lines: Polyline[]`, `details?: RunDetails` (`grooming` =
   OSM `piste:grooming`, `lit`)
+- Both have `neighbour?: 'shown' | 'cut'` if they belong to other ski areas only (ADR-0035).
 - OSM map layers (buildings, land cover, trees, peaks, places, POIs, …) are not entities: each layer is a
   `MapLayerDefinition` (`domain/map-layer.ts`: `id`, OSM `selectors`, `toFeatures(elements, bbox)`) with its own
   feature type (ADR-0011).
@@ -86,6 +88,9 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
      centred on `anchor` → excerpt.
   Long cross-country trails or wrongly assigned runs often inflate the full extent; step 2
   keeps the excerpt on the lifts.
+- `SkiConnections` (`domain/ski-connections.ts`) – ski areas a skier can combine: shared lift or run, or a way of ≤ 100 m
+  without a climb in both directions; `connectedGroups` – also through others (ADR-0035).
+- `withConnectedRegions(region, connected, maxAreaKm2)` – the region grown by the connected ones that fit.
 - `normalizeSearchText(s)` – lower case, strip diacritics (`Damüls` → `damuls`), collapse
   punctuation/whitespace.
 - `rankSkiAreas(query, areas, limit)` – score: exact > prefix > word-prefix > substring >

@@ -414,7 +414,8 @@ which is how the import computes each area's extent.
 3. Stream `lifts.geojson` and `runs.geojson`; for every feature referencing a kept area, extend
    that area's extent (lifts additionally: core extent, anchor, lift count). Per-area feature
    lists follow in M4.
-4. Compute `region` with `deriveRegionBox` (full extent → lift core → anchor cut); assign stable
+4. Compute `region` with `deriveRegionBox` (full extent → lift core → anchor cut), grow it by connected
+   ski areas (import revision 11, [ADR-0035](adr/0035-connected-ski-areas.md)); assign stable
    IDs; write the catalog atomically via `BlobCache`; swap the in-memory index.
 
 **Implementation notes (M3a)**

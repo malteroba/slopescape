@@ -7,6 +7,7 @@ const FORMAT_VERSION = 1;
 
 /** Flat `[lon0, lat0, lon1, lat1, …]` in micro-degrees. */
 const storedLineSchema = z.array(z.number().int());
+const neighbourSchema = z.enum(['shown', 'cut']).optional();
 
 const storedFeaturesSchema = z.object({
     formatVersion: z.literal(FORMAT_VERSION),
@@ -26,6 +27,7 @@ const storedFeaturesSchema = z.object({
                     detachable: z.boolean().optional(),
                 })
                 .optional(),
+            neighbour: neighbourSchema,
             lines: z.array(storedLineSchema),
         })
     ),
@@ -37,6 +39,7 @@ const storedFeaturesSchema = z.object({
             difficulty: z.string().optional(),
             tunnel: z.literal(true).optional(),
             details: z.object({ grooming: z.string().optional(), lit: z.boolean().optional() }).optional(),
+            neighbour: neighbourSchema,
             isArea: z.boolean(),
             lines: z.array(storedLineSchema),
         })

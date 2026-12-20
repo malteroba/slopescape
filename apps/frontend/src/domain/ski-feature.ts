@@ -25,6 +25,8 @@ export interface SkiLift {
     heating?: boolean;
     bubble?: boolean;
     detachable?: boolean;
+    /** Belongs to other ski areas only, so it does not count for the shown one; only set when true. */
+    neighbour?: true;
     lines: SkiLine[];
 }
 
@@ -43,6 +45,8 @@ export interface SkiRun {
     /** OSM `piste:grooming`, e.g. `classic`, `mogul`, `backcountry`. */
     grooming?: string;
     lit?: boolean;
+    /** Belongs to other ski areas only, so it does not count for the shown one; only set when true. */
+    neighbour?: true;
     /** The run is mapped as an area; `lines` are its outline. */
     isArea: boolean;
     lines: SkiLine[];

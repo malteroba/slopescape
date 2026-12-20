@@ -29,6 +29,12 @@ export interface RunDetails {
     readonly lit?: boolean;
 }
 
+/**
+ * A lift or run of other ski areas only (ADR-0035): `cut` if none of them is connected with the shown one and all reach
+ * beyond its region, else `shown`.
+ */
+export type NeighbourKind = 'shown' | 'cut';
+
 export interface SkiLift {
     readonly name?: string;
     readonly ref?: string;
@@ -36,6 +42,7 @@ export interface SkiLift {
     /** Runs through a tunnel, below the surface; set only when true. */
     readonly tunnel?: true;
     readonly details?: LiftDetails;
+    readonly neighbour?: NeighbourKind;
     readonly lines: readonly Polyline[];
 }
 
@@ -47,6 +54,7 @@ export interface SkiRun {
     /** Runs through a tunnel, below the surface; set only when true. */
     readonly tunnel?: true;
     readonly details?: RunDetails;
+    readonly neighbour?: NeighbourKind;
     /** Mapped as an area; `lines` hold its outlines. */
     readonly isArea: boolean;
     readonly lines: readonly Polyline[];

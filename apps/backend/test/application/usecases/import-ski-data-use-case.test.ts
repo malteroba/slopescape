@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { UpstreamRun, UpstreamSkiArea } from '@/application/ports/ski-data-source';
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { ImportSkiDataUseCase, catalogVersion } from '@/application/usecases/import-ski-data-use-case';
 import { RegionLimits } from '@/domain/region-limits';
@@ -207,6 +208,34 @@ describe('ImportSkiDataUseCase', () => {
         expect(stored.lifts).toHaveLength(2);
         expect(stored.runs).toHaveLength(1);
         expect(index.current().byId.get('osm-relation-1')!.liftCount).toBe(1);
+    });
+
+    it('grows the region by a connected ski area and marks other neighbours cut by it (ADR-0035)', async () => {
+        const { source, features, index, useCase } = setup();
+        const area = (upstreamId: string, id: number): UpstreamSkiArea =>
+            upstreamArea({ upstreamId, name: upstreamId, sources: [{ type: 'openstreetmap', id: `relation/${id}` }] });
+        const downhill = (areaId: string, from: [number, number, number], to: [number, number, number]): UpstreamRun => ({
+            ...run(areaId, []),
+            name: areaId,
+            lines: [[from, to].map(([lon, lat, elevationM]) => ({ lon, lat, elevationM }))],
+        });
+        source.skiAreaList = [area('own', 1), area('connected', 2), area('behind the ridge', 3)];
+        source.runList = [
+            downhill('own', [9.88, 47.28, 2000], [9.88, 47.3, 1500]),
+            downhill('connected', [9.88, 47.3005, 1500], [9.88, 47.34, 1000]),
+            downhill('behind the ridge', [9.89, 47.28, 2800], [9.95, 47.28, 2000]),
+        ];
+
+        await useCase.execute();
+
+        const region = index.current().byId.get('osm-relation-1')!.region;
+        expect(region.maxLat).toBeGreaterThan(47.34);
+        expect(region.maxLon).toBeLessThan(9.95);
+        expect(features.stored.get('osm-relation-1')!.runs.map(({ name, neighbour }) => [name, neighbour])).toEqual([
+            ['own', undefined],
+            ['connected', 'shown'],
+            ['behind the ridge', 'cut'],
+        ]);
     });
 
     it('filters by name, status and country and counts missing IDs', async () => {

@@ -47,6 +47,24 @@ export function deriveRegionBox({ extent, core }: RegionExtents, anchor: GeoPoin
     return { bbox: excerpt, isExcerpt: true };
 }
 
+/**
+ * The region grown to contain the regions of connected ski areas, as many as fit into `maxAreaKm2` together
+ * (ADR-0035); the one adding the least comes first.
+ */
+export function withConnectedRegions(region: BoundingBox, connected: readonly BoundingBox[], maxAreaKm2: number): BoundingBox {
+    let result = region;
+    const remaining = [...connected];
+    while (remaining.length > 0) {
+        const unions = remaining.map((box) => result.union(box));
+        const areas = unions.map((box) => box.areaKm2());
+        const smallest = areas.indexOf(Math.min(...areas));
+        if (areas[smallest]! > maxAreaKm2) break;
+        result = unions[smallest]!;
+        remaining.splice(smallest, 1);
+    }
+    return result;
+}
+
 const clamp = (value: number, limit: number): number => Math.min(limit, Math.max(-limit, value));
 
 const toBox = (e: GeoExtent): BoundingBox =>

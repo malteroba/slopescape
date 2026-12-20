@@ -9,11 +9,17 @@ export interface SkiAreaFeaturesResult {
     readonly attribution: string;
 }
 
-/** Lifts and runs of a ski area (FR-FEAT-001/002), without runs that only follow lifts. */
+export interface GetSkiAreaFeaturesOptions {
+    /** Leaves out the lifts and runs of neighbouring ski areas that are not connected and cut by the region (ADR-0035). */
+    hideCutNeighbours: boolean;
+}
+
+/** Lifts and runs of a ski area and its neighbours (FR-FEAT-001/002), without runs that only follow lifts. */
 export class GetSkiAreaFeaturesUseCase {
     constructor(
         private readonly deps: { index: Pick<SkiAreaIndex, 'current'>; store: SkiFeatureStore },
-        private readonly attribution: string
+        private readonly attribution: string,
+        private readonly options: GetSkiAreaFeaturesOptions
     ) {}
 
     /**
@@ -22,7 +28,13 @@ export class GetSkiAreaFeaturesUseCase {
      */
     async execute(skiAreaId: string): Promise<SkiAreaFeaturesResult> {
         if (!this.deps.index.current().byId.has(skiAreaId)) throw new SkiAreaNotFoundError(skiAreaId);
-        const features = (await this.deps.store.load(skiAreaId)) ?? EMPTY_SKI_AREA_FEATURES;
+        const stored = (await this.deps.store.load(skiAreaId)) ?? EMPTY_SKI_AREA_FEATURES;
+        const features = this.options.hideCutNeighbours ? withoutCutNeighbours(stored) : stored;
         return { features: withoutRunsAlongLifts(features), attribution: this.attribution };
     }
 }
+
+const withoutCutNeighbours = ({ lifts, runs }: SkiAreaFeatures): SkiAreaFeatures => ({
+    lifts: lifts.filter((lift) => lift.neighbour !== 'cut'),
+    runs: runs.filter((run) => run.neighbour !== 'cut'),
+});

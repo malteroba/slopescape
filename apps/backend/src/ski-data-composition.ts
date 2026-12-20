@@ -31,6 +31,8 @@ export function createSkiData(config: AppConfig, cache: BlobCache, limits: Regio
         }),
         searchSkiAreas: new SearchSkiAreasUseCase(index),
         getSkiArea: new GetSkiAreaUseCase(index),
-        getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: features }, source.attribution),
+        getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: features }, source.attribution, {
+            hideCutNeighbours: config.SKI_HIDE_CUT_NEIGHBOURS,
+        }),
     };
 }

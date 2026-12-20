@@ -2,6 +2,7 @@ import type { GeoPoint } from '@/domain/bounding-box';
 import type { GeoExtent } from '@/domain/geo-extent';
 import type { SkiAreaStatistics } from '@/domain/ski-area';
 import type { SourceReference } from '@/domain/ski-area-id';
+import type { TrackPoint } from '@/domain/ski-connections';
 import type { LiftDetails, RunDetails } from '@/domain/ski-feature';
 
 /** One upstream data build; `version` changes with every daily build. */
@@ -51,7 +52,7 @@ export interface UpstreamSkiFeature {
     readonly name?: string;
     readonly ref?: string;
     /** Line geometry: one line per LineString, one closed line per polygon ring. */
-    readonly lines: readonly (readonly GeoPoint[])[];
+    readonly lines: readonly (readonly TrackPoint[])[];
     /** True for polygon geometries (e.g. pistes mapped as areas); `lines` then holds their outlines. */
     readonly isArea: boolean;
 }

@@ -63,6 +63,16 @@ export class BoundingBox {
         );
     }
 
+    /** Smallest box containing both. */
+    union(other: BoundingBox): BoundingBox {
+        return new BoundingBox(
+            Math.min(this.minLon, other.minLon),
+            Math.min(this.minLat, other.minLat),
+            Math.max(this.maxLon, other.maxLon),
+            Math.max(this.maxLat, other.maxLat)
+        );
+    }
+
     containsBox(other: BoundingBox): boolean {
         return other.minLon >= this.minLon && other.maxLon <= this.maxLon && other.minLat >= this.minLat && other.maxLat <= this.maxLat;
     }

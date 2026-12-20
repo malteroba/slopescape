@@ -138,6 +138,8 @@ type Properties =
       heating?: boolean; bubble?: boolean; detachable?: boolean }
   | { kind: 'run'; name?: string; ref?: string; uses: string[]; difficulty?: string; tunnel?: true;
       grooming?: string; lit?: boolean; isArea: boolean };
+                                   // both: `neighbour?: true` for lifts and runs of other ski areas only; those not
+                                   // connected and cut by the region are left out (SKI_HIDE_CUT_NEIGHBOURS, ADR-0035)
                                    // tunnel: OpenSkiData `tunnel`, only present when true
                                    // details (FR-FEAT-008): only present when mapped
 ```

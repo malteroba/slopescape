@@ -3,6 +3,8 @@
 - **Status:** accepted
 - **Date:** 2026-12-10
 - **Amended:** 2026-12-20 – the country filter is optional and empty by default (worldwide, FR-SEARCH-002).
+- **Amended:** 2026-12-20 – connected ski areas share a region, cut neighbours can be hidden
+  ([ADR-0035](0035-connected-ski-areas.md)).
 
 ## Context
 Ski-area search (ADR-0007) needs a catalog of ski areas with names, countries and extents.

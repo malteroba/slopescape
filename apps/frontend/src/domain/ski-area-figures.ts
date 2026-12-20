@@ -98,7 +98,7 @@ const hasRated = (lengths: Readonly<Record<string, number>>): boolean =>
  * Statistics computed from the loaded lifts and runs, for what OpenSkiData lacks (FR-SEARCH-013): the length of the
  * downhill runs mapped as lines along the slope by difficulty (estimated difficulties included and also summed on
  * their own), and the elevation range of the lifts and runs on the terrain. Only the part inside the terrain counts
- * (an excerpt of a large ski area).
+ * (an excerpt of a large ski area), and nothing of neighbouring ski areas.
  */
 export function computeSkiAreaStatistics(features: readonly SkiFeature[], model: TerrainModel): ComputedSkiAreaStatistics {
     const projection = new LocalProjection(model.origin);
@@ -109,6 +109,7 @@ export function computeSkiAreaStatistics(features: readonly SkiFeature[], model:
     let min = Infinity;
     let max = -Infinity;
     for (const feature of features) {
+        if (feature.neighbour) continue;
         if (feature.kind === 'run' && (feature.tunnel || !feature.uses.includes('downhill'))) continue;
         for (const piece of feature.lines.flatMap((line) => clipToBounds(project(line, projection), model.bounds))) {
             const points = densify(piece, spacing);

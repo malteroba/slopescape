@@ -164,7 +164,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
             ),
             searchSkiAreas: new SearchSkiAreasUseCase(index),
             getSkiArea: new GetSkiAreaUseCase(index),
-            getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: featureStore }, 'Fake ski data'),
+            getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: featureStore }, 'Fake ski data', { hideCutNeighbours: true }),
             getMapLayer: new GetMapLayerUseCase(
                 {
                     'buildings': BUILDINGS_LAYER,

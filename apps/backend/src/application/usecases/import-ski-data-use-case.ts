@@ -11,11 +11,12 @@ import type { SkiFeatureStore } from '@/application/ports/ski-feature-store';
 import type { SkiAreaIndex } from '@/application/services/ski-area-index';
 import type { BoundingBox, GeoPoint } from '@/domain/bounding-box';
 import { ExtentBuilder, type GeoExtent, extentAround, extentCenter } from '@/domain/geo-extent';
-import { deriveRegionBox } from '@/domain/region-box';
+import { deriveRegionBox, withConnectedRegions } from '@/domain/region-box';
 import type { RegionLimits } from '@/domain/region-limits';
 import { type SkiArea, isRunConvention, isSkiAreaActivity } from '@/domain/ski-area';
 import { deriveSkiAreaId } from '@/domain/ski-area-id';
-import { type SkiLift, type SkiRun, toPolyline } from '@/domain/ski-feature';
+import { SkiConnections, connectedGroups } from '@/domain/ski-connections';
+import { type NeighbourKind, type SkiLift, type SkiRun, toPolyline } from '@/domain/ski-feature';
 
 export interface ImportSkiDataOptions {
     /** ISO 3166-1 alpha-2 codes of the countries to keep; empty keeps all (FR-SEARCH-002). */
@@ -30,11 +31,13 @@ export type ImportSkiDataResult =
     | { status: 'imported'; version: string; skiAreas: number; skippedWithoutId: number; duplicateIds: number };
 
 /** Bump when the derivation changes, so an unchanged upstream build is imported again. */
-export const IMPORT_REVISION = 10;
+export const IMPORT_REVISION = 11;
 
 /** Catalog version: upstream build plus import revision. */
 export const catalogVersion = (build: SkiDataBuild): string => `${build.version}+r${IMPORT_REVISION}`;
 
+/** A region grows by connected ski areas up to this size (ADR-0035). */
+const MAX_CONNECTED_AREA_KM2 = 100;
 /** Fallback extent size for ski areas known only by a point. */
 const POINT_EXTENT_M = 4000;
 /** Cell size of the grid that finds the regions a lift or run touches. */
@@ -57,14 +60,21 @@ interface FeatureTarget {
     readonly region: BoundingBox;
     readonly lifts: SkiLift[];
     readonly runs: SkiRun[];
+    /** What a lift or run of these upstream ski areas is here; undefined for an own one and one without a ski area. */
+    readonly neighbourKind: (upstreamIds: readonly string[]) => NeighbourKind | undefined;
+}
+
+interface ImportedArea {
+    readonly area: SkiArea;
+    readonly candidate: Candidate;
 }
 
 /**
  * Imports the ski-area catalog (ADR-0008): restores the stored catalog on first use, skips builds that are
- * already imported, derives regions and stable IDs from the lifts and runs linked to each ski area, stores
- * every operating lift and run touching a region – linked or not, so neighbouring areas show up as well – and
- * replaces the stored and in-memory catalog only after a complete import – a failing import keeps the
- * previous catalog (FR-SEARCH-008).
+ * already imported, derives regions and stable IDs from the lifts and runs linked to each ski area, grows the
+ * regions by connected ski areas (ADR-0035), stores every operating lift and run touching a region – linked or
+ * not, so neighbouring areas show up as well – and replaces the stored and in-memory catalog only after a
+ * complete import – a failing import keeps the previous catalog (FR-SEARCH-008).
  */
 export class ImportSkiDataUseCase {
     private restored = false;
@@ -95,20 +105,21 @@ export class ImportSkiDataUseCase {
             return { status: 'up-to-date', version };
         }
         const { candidates, skippedWithoutId } = await this.collectSkiAreas(build);
-        await this.addExtents(this.deps.source.lifts(build), candidates, true);
-        await this.addExtents(this.deps.source.runs(build), candidates, false);
-        const { areas, duplicateIds } = this.toSkiAreas(candidates.values());
-        if (areas.length === 0) {
+        const connections = new SkiConnections();
+        await this.addExtents(this.deps.source.lifts(build), candidates, connections, true);
+        await this.addExtents(this.deps.source.runs(build), candidates, connections, false);
+        const { areas: ownAreas, duplicateIds } = this.toSkiAreas(candidates.values());
+        if (ownAreas.length === 0) {
             throw new Error(`Ski data build ${build.version} contains no matching ski areas.`);
         }
-        const targets = areas.map(({ area }): FeatureTarget => ({ region: area.region, lifts: [], runs: [] }));
+        const { areas, targets } = this.connectAreas(ownAreas, connections.find());
         const grid = new RegionGrid(targets);
         await this.addLifts(this.deps.source.lifts(build), grid);
         await this.addRuns(this.deps.source.runs(build), grid);
-        for (const [i, { area }] of areas.entries()) {
+        for (const [i, area] of areas.entries()) {
             await this.deps.features.save(area.id, { lifts: targets[i]!.lifts, runs: targets[i]!.runs });
         }
-        const snapshot: SkiAreaCatalogSnapshot = { version, importedAt: this.now(), areas: areas.map((a) => a.area) };
+        const snapshot: SkiAreaCatalogSnapshot = { version, importedAt: this.now(), areas };
         await this.deps.catalog.save(snapshot);
         this.deps.index.replace(snapshot);
         return { status: 'imported', version, skiAreas: areas.length, skippedWithoutId, duplicateIds };
@@ -145,15 +156,24 @@ export class ImportSkiDataUseCase {
         return { candidates, skippedWithoutId };
     }
 
-    /** First pass: the linked lifts and runs define the extent of each ski area. */
+    /** First pass: the linked lifts and runs define the extent of each ski area and the connections between them. */
     private async addExtents(
         features: AsyncIterable<UpstreamLift | UpstreamRun>,
         candidates: Map<string, Candidate>,
+        connections: SkiConnections,
         areLifts: boolean
     ): Promise<void> {
         for await (const upstream of features) {
             if (upstream.status !== 'operating' || upstream.lines.length === 0) continue;
-            for (const owner of upstream.skiAreaIds.flatMap((id) => candidates.get(id) ?? [])) {
+            const owners = upstream.skiAreaIds.flatMap((id) => candidates.get(id) ?? []);
+            if (areLifts || ('uses' in upstream && upstream.uses.includes('downhill'))) {
+                connections.add(
+                    owners.map((owner) => owner.upstream.upstreamId),
+                    areLifts,
+                    upstream.lines
+                );
+            }
+            for (const owner of owners) {
                 addExtent(owner.extent, upstream.lines);
                 if (areLifts) {
                     addExtent(owner.liftExtent, upstream.lines);
@@ -161,6 +181,42 @@ export class ImportSkiDataUseCase {
                 }
             }
         }
+    }
+
+    /** Grows the regions by directly connected ski areas and prepares them for the second pass (ADR-0035). */
+    private connectAreas(
+        own: readonly ImportedArea[],
+        connections: ReadonlyMap<string, ReadonlySet<string>>
+    ): { areas: SkiArea[]; targets: FeatureTarget[] } {
+        const byUpstreamId = new Map(own.map((entry) => [entry.candidate.upstream.upstreamId, entry]));
+        const groups = connectedGroups(connections);
+        const maxAreaKm2 = Math.min(MAX_CONNECTED_AREA_KM2, this.limits.maxAreaKm2);
+        const areas = own.map(({ area, candidate }): SkiArea => {
+            const connected = [...(connections.get(candidate.upstream.upstreamId) ?? [])]
+                .flatMap((id) => byUpstreamId.get(id)?.area ?? [])
+                .filter((other) => !other.isExcerpt);
+            if (area.isExcerpt || connected.length === 0) return area;
+            const regions = connected.map((other) => other.region);
+            return { ...area, region: withConnectedRegions(area.region, regions, maxAreaKm2) };
+        });
+        const targets = own.map(({ candidate }, i): FeatureTarget => {
+            const { region } = areas[i]!;
+            const ownId = candidate.upstream.upstreamId;
+            const group = groups.get(ownId);
+            const isCut = (other: Candidate): boolean => {
+                if (group !== undefined && groups.get(other.upstream.upstreamId) === group) return false;
+                const extent = other.extent.extent();
+                return extent !== undefined && !containsExtent(region, extent);
+            };
+            const neighbourKind = (upstreamIds: readonly string[]): NeighbourKind | undefined => {
+                if (upstreamIds.includes(ownId)) return undefined;
+                const owners = upstreamIds.flatMap((id) => byUpstreamId.get(id)?.candidate ?? []);
+                if (owners.length === 0) return undefined;
+                return owners.every(isCut) ? 'cut' : 'shown';
+            };
+            return { region, lifts: [], runs: [], neighbourKind };
+        });
+        return { areas, targets };
     }
 
     /** Second pass: every operating lift goes to all regions it touches. */
@@ -177,7 +233,7 @@ export class ImportSkiDataUseCase {
                 ...(upstream.details && { details: upstream.details }),
                 lines: upstream.lines.map(toPolyline),
             };
-            for (const target of targets) target.lifts.push(lift);
+            for (const target of targets) target.lifts.push(withNeighbourKind(lift, target.neighbourKind(upstream.skiAreaIds)));
         }
     }
 
@@ -196,12 +252,12 @@ export class ImportSkiDataUseCase {
                 isArea: upstream.isArea,
                 lines: upstream.lines.map(toPolyline),
             };
-            for (const target of targets) target.runs.push(run);
+            for (const target of targets) target.runs.push(withNeighbourKind(run, target.neighbourKind(upstream.skiAreaIds)));
         }
     }
 
-    private toSkiAreas(candidates: Iterable<Candidate>): { areas: { area: SkiArea }[]; duplicateIds: number } {
-        const byId = new Map<string, { area: SkiArea }>();
+    private toSkiAreas(candidates: Iterable<Candidate>): { areas: ImportedArea[]; duplicateIds: number } {
+        const byId = new Map<string, ImportedArea>();
         let duplicateIds = 0;
         for (const candidate of candidates) {
             const area = this.toSkiArea(candidate);
@@ -211,7 +267,7 @@ export class ImportSkiDataUseCase {
                 duplicateIds++;
                 if (existing.area.liftCount >= area.liftCount) continue;
             }
-            byId.set(area.id, { area });
+            byId.set(area.id, { area, candidate });
         }
         return { areas: [...byId.values()], duplicateIds };
     }
@@ -240,6 +296,12 @@ export class ImportSkiDataUseCase {
         };
     }
 }
+
+const withNeighbourKind = <T extends SkiLift | SkiRun>(feature: T, neighbour: NeighbourKind | undefined): T =>
+    neighbour ? { ...feature, neighbour } : feature;
+
+const containsExtent = (box: BoundingBox, extent: GeoExtent): boolean =>
+    extent.minLon >= box.minLon && extent.maxLon <= box.maxLon && extent.minLat >= box.minLat && extent.maxLat <= box.maxLat;
 
 /** False for a further piece of a lift on rails already counted for this ski area. */
 function isNewLift({ railLifts }: Candidate, upstream: UpstreamLift | UpstreamRun): boolean {

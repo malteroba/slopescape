@@ -20,6 +20,7 @@ import type { GeoPoint } from '@/domain/bounding-box';
 import { ExtentBuilder } from '@/domain/geo-extent';
 import { websiteOf } from '@/domain/pois';
 import type { SkiAreaStatistics } from '@/domain/ski-area';
+import type { TrackPoint } from '@/domain/ski-connections';
 import type { geometrySchema } from './open-ski-data-schemas';
 import {
     type LiftFeature,
@@ -268,7 +269,7 @@ function toSkiFeature({ properties: p, geometry }: LiftFeature | RunFeature): Up
 }
 
 /** Lines (≥ 2 points) of any (multi) line or polygon geometry; point geometries yield none. */
-function geometryLines(coordinates: unknown): GeoPoint[][] {
+function geometryLines(coordinates: unknown): TrackPoint[][] {
     if (!Array.isArray(coordinates) || typeof coordinates[0] === 'number') return [];
     if (Array.isArray(coordinates[0]) && typeof coordinates[0][0] === 'number') {
         const line = [...positions(coordinates)];
@@ -281,11 +282,12 @@ function* geometryPoints(geometry: z.infer<typeof geometrySchema>): Iterable<Geo
     if (geometry) yield* positions(geometry.coordinates);
 }
 
-function* positions(value: unknown): Iterable<GeoPoint> {
+function* positions(value: unknown): Iterable<TrackPoint> {
     if (!Array.isArray(value)) return;
     if (typeof value[0] === 'number') {
-        const [lon, lat] = value as number[];
-        if (Number.isFinite(lon) && Number.isFinite(lat)) yield { lon: lon!, lat: lat! };
+        const [lon, lat, elevationM] = value as number[];
+        if (!Number.isFinite(lon) || !Number.isFinite(lat)) return;
+        yield { lon: lon!, lat: lat!, ...(Number.isFinite(elevationM) && { elevationM: elevationM! }) };
         return;
     }
     for (const child of value) yield* positions(child);

@@ -46,6 +46,8 @@ const configSchema = z.object({
                 .filter(Boolean)
                 .map((c) => c.toUpperCase())
         ),
+    /** Leaves out neighbouring ski areas that are not connected and would be cut at the edge of the model (ADR-0035). */
+    SKI_HIDE_CUT_NEIGHBOURS: z.stringbool().default(true),
     SKI_IMPORT_ENABLED: z.stringbool().default(true),
     SKI_IMPORT_INTERVAL_HOURS: z.coerce.number().positive().default(6),
     /** Cache lifetimes, checked on read, so changes apply to cached entries too (ADR-0018). */

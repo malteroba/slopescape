@@ -95,6 +95,15 @@ describe('computeSkiAreaStatistics (FR-SEARCH-013)', () => {
         expect(statistics.minElevationM).toBeLessThan(statistics.maxElevationM!);
     });
 
+    it('leaves out lifts and runs of neighbouring ski areas (ADR-0035)', () => {
+        const features: SkiFeature[] = [
+            { kind: 'run', uses: ['downhill'], difficulty: 'easy', isArea: false, neighbour: true, lines: [line] },
+            { kind: 'lift', liftType: 'chair_lift', neighbour: true, lines: [line] },
+        ];
+
+        expect(computeSkiAreaStatistics(features, model)).toEqual({ runLengthKm: {}, estimatedRunLengthKm: {} });
+    });
+
     it('has no elevation without lifts and runs on the terrain', () => {
         expect(computeSkiAreaStatistics([], model)).toEqual({ runLengthKm: {}, estimatedRunLengthKm: {} });
     });

@@ -25,12 +25,14 @@ export class HttpSkiFeatureRepository implements SkiFeatureRepository {
                 const lines = toLines(geometry);
                 const name = properties.name !== undefined ? { name: properties.name } : {};
                 const ref = properties.ref !== undefined ? { ref: properties.ref } : {};
+                const neighbour = properties.neighbour === true ? { neighbour: true as const } : {};
                 if (properties.kind === 'lift') {
                     return {
                         kind: 'lift',
                         ...name,
                         ...ref,
                         ...(properties.liftType !== undefined && { liftType: properties.liftType }),
+                        ...neighbour,
                         ...(properties.tunnel === true && { tunnel: true as const }),
                         ...defined({
                             capacity: properties.capacity,
@@ -49,6 +51,7 @@ export class HttpSkiFeatureRepository implements SkiFeatureRepository {
                     ...ref,
                     uses: [...properties.uses],
                     ...(properties.difficulty !== undefined && { difficulty: properties.difficulty }),
+                    ...neighbour,
                     ...(properties.tunnel === true && { tunnel: true as const }),
                     ...defined({ grooming: properties.grooming, lit: properties.lit }),
                     isArea: properties.isArea,

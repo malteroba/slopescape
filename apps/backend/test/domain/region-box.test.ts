@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { BoundingBox } from '@/domain/bounding-box';
 import { ExtentBuilder, extentAround, metresPerDegreeLat, metresPerDegreeLon } from '@/domain/geo-extent';
-import { deriveRegionBox } from '@/domain/region-box';
+import { deriveRegionBox, withConnectedRegions } from '@/domain/region-box';
 import { RegionLimits } from '@/domain/region-limits';
 
 const limits = new RegionLimits(400);
@@ -59,6 +60,20 @@ describe('deriveRegionBox', () => {
         );
         expect(isExcerpt).toBe(false);
         expect(bbox.areaKm2()).toBeCloseTo(4, 1);
+    });
+});
+
+describe('withConnectedRegions (ADR-0035)', () => {
+    const own = BoundingBox.create(10, 47, 10.05, 47.05);
+    const near = BoundingBox.create(10.04, 47, 10.08, 47.05);
+    const far = BoundingBox.create(10.2, 47, 10.5, 47.2);
+
+    it('grows by the connected regions that fit, the nearest first', () => {
+        expect(withConnectedRegions(own, [far, near], 100)).toEqual(BoundingBox.create(10, 47, 10.08, 47.05));
+    });
+
+    it('stays as it is if none fits', () => {
+        expect(withConnectedRegions(own, [far], 100)).toBe(own);
     });
 });
 

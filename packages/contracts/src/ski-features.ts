@@ -11,6 +11,8 @@ export interface LiftPropertiesDto {
     liftType?: string;
     /** Runs through a tunnel, below the surface (OpenSkiData `tunnel`); only present when true. */
     tunnel?: true;
+    /** Belongs to other ski areas only; only present when true. */
+    neighbour?: true;
     /** Persons per hour. */
     capacity?: number;
     /** Persons per chair or cabin. */
@@ -35,6 +37,8 @@ export interface RunPropertiesDto {
     /** OSM `piste:grooming`, e.g. `classic`, `mogul`, `backcountry`. */
     grooming?: string;
     lit?: boolean;
+    /** Belongs to other ski areas only; only present when true. */
+    neighbour?: true;
     /** Mapped as an area; the geometry holds its outlines. */
     isArea: boolean;
 }
