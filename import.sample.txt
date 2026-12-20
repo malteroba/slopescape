@@ -1,0 +1,29 @@
+# This file will download and import all regions one after the other. Remove
+# the regions you don't need or mark them with a leading `* ` to skip them.
+europe/alps
+europe/slovakia
+europe/germany/baden-wuerttemberg
+europe/germany/bayern
+europe/bulgaria
+europe/bosnia-herzegovina
+europe/serbia
+europe/france/midi-pyrenees
+europe/romania
+europe/czech-republic
+europe/poland
+europe/switzerland
+europe/norway
+europe/sweden
+europe/finland
+asia/japan
+asia/china
+north-america/us-northeast
+north-america/us-midwest
+north-america/us-west
+north-america/canada/quebec
+north-america/canada/british-columbia
+north-america/canada/ontario
+north-america/canada/alberta
+south-america/chile
+south-america/argentina
+australia-oceania/new-zealand

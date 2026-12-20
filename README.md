@@ -97,6 +97,17 @@ npm run import:osm -w apps/backend -- https://download.geofabrik.de/europe/norwa
 npm run import:osm -w apps/backend -- path/to/region.osm.pbf  # needs path/to/region.poly next to it
 ```
 
+To import many regions unattended, list them in `import.txt` in the repository
+root (one Geofabrik region per line, e.g. `europe/norway`; not under version
+control) and run:
+
+```sh
+./imports.sh
+```
+
+It marks finished lines with `*`, skips them on the next run and deletes their
+downloads (except `europe/alps`, see `keep` in the script).
+
 The result is written to `apps/backend/.cache/osm/`, so a local `npm run dev`
 uses it right away. Then copy it into the `data` folder next to the server's
 `compose.yaml` (only new and changed files are transferred):
