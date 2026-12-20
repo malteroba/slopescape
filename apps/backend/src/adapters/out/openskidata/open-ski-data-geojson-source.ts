@@ -186,6 +186,7 @@ function toSkiArea({ properties: p, geometry }: SkiAreaFeature): UpstreamSkiArea
         ...(p.name && { name: p.name }),
         ...(p.status && { status: p.status }),
         activities: p.activities ?? [],
+        ...(p.runConvention && { runConvention: p.runConvention }),
         places: (p.places ?? []).flatMap((place): UpstreamPlace[] => {
             const { country, region, locality } = place.localized.en;
             if (!place.iso3166_1Alpha2 || !country) return [];

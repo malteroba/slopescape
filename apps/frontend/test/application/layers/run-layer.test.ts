@@ -50,6 +50,16 @@ describe('RunLayer', () => {
         expect(difficulties.requests[0]!.features).toEqual([downhill, unrated, nordic]);
     });
 
+    it('builds the runs in the convention of the ski area (FR-FEAT-003)', async () => {
+        const repository = new FakeSkiFeatureRepository();
+        repository.result = { attribution: 'ski data', features: [downhill] };
+        const request = { bbox, skiAreaId: 'osm-relation-1', runConvention: 'north_america' } as const;
+        const data = fakeRegionData(request, { skiFeatures: repository });
+        data.setTerrain(model);
+
+        expect((await new RunLayer().load(data)!).build).toMatchObject({ kind: 'runs', runConvention: 'north_america' });
+    });
+
     it('fails when the terrain fails', async () => {
         const repository = new FakeSkiFeatureRepository();
         repository.result = { attribution: 'ski data', features: [downhill] };

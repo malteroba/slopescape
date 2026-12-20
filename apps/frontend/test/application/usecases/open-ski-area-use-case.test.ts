@@ -98,6 +98,14 @@ describe('OpenSkiAreaUseCase', () => {
         expect(h.loader.loads).toEqual([{ request: { bbox: area.bbox, skiAreaId: 'osm-relation-6940815' }, current: true }]);
     });
 
+    it('loads the region with the run convention of the ski area (FR-FEAT-003)', async () => {
+        const h = setup(async () => ({ ...area, runConvention: 'north_america' }));
+
+        await h.useCase.execute('osm-relation-6940815');
+
+        expect(h.loader.loads[0]!.request).toMatchObject({ runConvention: 'north_america' });
+    });
+
     it('remembers a shown ski area as recent (FR-SEARCH-011)', async () => {
         const h = setup(async () => area);
 

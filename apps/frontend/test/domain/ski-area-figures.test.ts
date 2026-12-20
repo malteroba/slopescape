@@ -19,9 +19,15 @@ describe('skiAreaFigures (FR-SEARCH-013)', () => {
             ['Easy', 5],
             ['Advanced', 2],
         ]);
-        expect(figures.runLengths[0]!.color).toBe(colors.difficulty['easy']);
+        expect(figures.runLengths[0]!.color).toBe(colors.difficulty.blue);
         expect(figures.totalRunKm).toBe(7);
         expect(figures.minElevationM).toBeUndefined();
+    });
+
+    it('colours the run lengths in the convention of the ski area (FR-FEAT-003)', () => {
+        const figures = skiAreaFigures({ runLengthKm: { easy: 5, intermediate: 2 } }, colors, undefined, 'north_america');
+
+        expect(figures.runLengths.map((run) => run.color)).toEqual([colors.difficulty.green, colors.difficulty.blue]);
     });
 
     it('takes from the fallback only what the statistics lack', () => {

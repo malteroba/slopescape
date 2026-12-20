@@ -13,6 +13,7 @@ const result: SkiAreaSearchResultDto = {
             country: 'Austria',
             region: 'Vorarlberg',
             activities: ['downhill'],
+            runConvention: 'europe',
             bbox: { minLon: 9.8, minLat: 47.2, maxLon: 9.9, maxLat: 47.3 },
             isExcerpt: false,
             liftCount: 31,

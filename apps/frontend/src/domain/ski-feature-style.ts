@@ -1,4 +1,5 @@
-import { DEFAULT_RENDERING_STYLE, type HexColor, type RunColors } from './rendering-style';
+import { DEFAULT_RENDERING_STYLE, type DifficultyColor, type HexColor, type RunColors } from './rendering-style';
+import type { RunConvention } from './ski-area';
 import type { SkiRun } from './ski-feature';
 
 export type { HexColor } from './rendering-style';
@@ -8,9 +9,31 @@ export function hexToRgb(color: HexColor): [number, number, number] {
     return [((color >> 16) & 0xff) / 255, ((color >> 8) & 0xff) / 255, (color & 0xff) / 255];
 }
 
-export function runColor(run: SkiRun, colors: RunColors = DEFAULT_RENDERING_STYLE.runs.colors): HexColor {
-    if (run.uses.includes('downhill'))
-        return (run.difficulty !== undefined ? colors.difficulty[run.difficulty] : undefined) ?? colors.unknown;
+const EUROPE: Readonly<Record<string, DifficultyColor>> = {
+    novice: 'green',
+    easy: 'blue',
+    intermediate: 'red',
+    advanced: 'black',
+    expert: 'black',
+    extreme: 'black',
+    freeride: 'orange',
+};
+
+/** Colour of every OSM `piste:difficulty` on the signs of a convention; the colour values are in the rendering style. */
+const DIFFICULTY_COLORS: Readonly<Record<RunConvention, Readonly<Record<string, DifficultyColor>>>> = {
+    europe: EUROPE,
+    north_america: { ...EUROPE, easy: 'green', intermediate: 'blue' },
+    japan: { ...EUROPE, easy: 'green' },
+};
+
+/** Colour of a downhill run by its difficulty, in the convention of the ski area (FR-FEAT-003). */
+export function difficultyColor(difficulty: string | undefined, colors: RunColors, convention: RunConvention = 'europe'): HexColor {
+    const name = difficulty !== undefined ? DIFFICULTY_COLORS[convention][difficulty] : undefined;
+    return name !== undefined ? colors.difficulty[name] : colors.unknown;
+}
+
+export function runColor(run: SkiRun, colors: RunColors = DEFAULT_RENDERING_STYLE.runs.colors, convention?: RunConvention): HexColor {
+    if (run.uses.includes('downhill')) return difficultyColor(run.difficulty, colors, convention);
     for (const use of run.uses) {
         const color = colors.uses[use];
         if (color !== undefined) return color;

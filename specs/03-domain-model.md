@@ -51,6 +51,8 @@ Longitude first (`lon, lat`), matching GeoJSON order.
   OpenSkiData content-hash IDs are **not** used as identity (they change daily).
 - `name`, `countryCode` (ISO 3166-1 alpha-2), `countryName`, `regionName?`, `locality?`
 - `activities: ('downhill' | 'nordic')[]`
+- `runConvention?: 'europe' | 'north_america' | 'japan'` – how runs are coloured by difficulty (FR-FEAT-003); European
+  if missing.
 - `anchor: GeoPoint` – centroid of lift coordinates (fallback: extent centre).
 - `region: BoundingBox` – result of `deriveRegionBox` (precomputed at import).
 - `isExcerpt: boolean` – true if `region` was clipped by `RegionLimits`.

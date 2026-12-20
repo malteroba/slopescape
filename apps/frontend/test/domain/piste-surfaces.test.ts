@@ -100,7 +100,7 @@ describe('buildPistes', () => {
         const { surfaces } = buildPistes([area([outer, hole])], model, {
             ...style,
             offset: 1,
-            colors: { ...style.colors, difficulty: { easy: 0x1f6fd1 } },
+            colors: { ...style.colors, difficulty: { ...style.colors.difficulty, blue: 0x1f6fd1 } },
         });
         const [bands, areas] = surfaces;
         const splits = Array.from({ length: (size - 1) ** 2 }, (_, i) =>
@@ -179,8 +179,8 @@ describe('buildPistes', () => {
             Math.max(...xs(band.positions)),
         ]);
         expect(Math.max(...zs(outlines.positions)) - Math.min(...zs(outlines.positions))).toBeCloseTo(20, 3);
-        const { intermediate } = DEFAULT_RENDERING_STYLE.runs.colors.difficulty;
-        expect(Array.from(outlines.colors.slice(0, 3))).toEqual(channelsOf(onWhite(intermediate!, 0.5)));
+        const { red } = DEFAULT_RENDERING_STYLE.runs.colors.difficulty;
+        expect(Array.from(outlines.colors.slice(0, 3))).toEqual(channelsOf(onWhite(red, 0.5)));
     });
 
     it('shows a line run lying inside an area by the area alone', () => {
@@ -202,7 +202,7 @@ describe('buildPistes', () => {
 
         expect([outlines.opacity, outlines.width]).toEqual([1, 1]);
         expect(Array.from(outlines.colors.slice(0, 3))).toEqual(
-            channelsOf(onWhite(DEFAULT_RENDERING_STYLE.runs.colors.difficulty.easy!, 0.3))
+            channelsOf(onWhite(DEFAULT_RENDERING_STYLE.runs.colors.difficulty.blue, 0.3))
         );
     });
 
@@ -219,8 +219,8 @@ describe('buildPistes', () => {
 
         expect(centerLines.positions.length).toBeGreaterThan(0);
         expect([centerLines.opacity, centerLines.width]).toEqual([1, 3]);
-        const { intermediate } = DEFAULT_RENDERING_STYLE.runs.colors.difficulty;
-        expect(Array.from(centerLines.colors.slice(0, 3))).toEqual(channelsOf(onWhite(intermediate!, 0.8)));
+        const { red } = DEFAULT_RENDERING_STYLE.runs.colors.difficulty;
+        expect(Array.from(centerLines.colors.slice(0, 3))).toEqual(channelsOf(onWhite(red, 0.8)));
     });
 
     it('leaves parts with opacity 0 empty instead of drawing them white', () => {
@@ -252,9 +252,7 @@ describe('buildPistes', () => {
         const zs = band.positions.filter((_, i) => i % 3 === 2);
 
         expect(band.opacity).toBe(1);
-        expect(Array.from(band.colors.slice(0, 3))).toEqual(
-            channelsOf(onWhite(DEFAULT_RENDERING_STYLE.runs.colors.difficulty.intermediate!, 0.2))
-        );
+        expect(Array.from(band.colors.slice(0, 3))).toEqual(channelsOf(onWhite(DEFAULT_RENDERING_STYLE.runs.colors.difficulty.red, 0.2)));
         expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(20, 3);
         expect(projectedArea(band)).toBeCloseTo(length * 20, -2);
     });
@@ -306,9 +304,24 @@ describe('buildPistes', () => {
         const order = Array.from({ length: band!.indices.length / 3 }, (_, t) => colorOfTriangle(t).join());
 
         const first = (color: number): number => order.indexOf(channelsOf(onWhite(color, 0.5)).join());
-        expect(first(difficulty.easy!)).toBe(0);
-        expect(first(difficulty.intermediate!)).toBeGreaterThan(first(difficulty.easy!));
-        expect(first(difficulty.advanced!)).toBeGreaterThan(first(difficulty.intermediate!));
+        expect(first(difficulty.blue)).toBe(0);
+        expect(first(difficulty.red)).toBeGreaterThan(first(difficulty.blue));
+        expect(first(difficulty.black)).toBeGreaterThan(first(difficulty.red));
+    });
+
+    it('colours bands in the convention of the ski area (FR-FEAT-003)', () => {
+        const style = { ...DEFAULT_RENDERING_STYLE.runs, areaOpacity: 0.5 };
+        const easy: SkiRun = {
+            ...lineRun([
+                { lon: 9.86, lat: 47.3 },
+                { lon: 9.91, lat: 47.34 },
+            ]),
+            difficulty: 'easy',
+        };
+
+        const [band] = buildPistes([easy], model, style, 'north_america').surfaces;
+
+        expect(Array.from(band!.colors.slice(0, 3))).toEqual(channelsOf(onWhite(style.colors.difficulty.green, 0.5)));
     });
 
     it('leaves out the border between runs of the same colour, so they read as one run', () => {
@@ -373,8 +386,8 @@ describe('buildPistes', () => {
         expect(centerLines.positions).toHaveLength(0);
         expect(tunnels.positions.length).toBeGreaterThan(0);
         expect(tunnels.width).toBe(2);
-        const { intermediate } = DEFAULT_RENDERING_STYLE.runs.colors.difficulty;
-        expect(Array.from(tunnels.colors.slice(0, 3))).toEqual(channelsOf(onWhite(intermediate!, 0.4)));
+        const { red } = DEFAULT_RENDERING_STYLE.runs.colors.difficulty;
+        expect(Array.from(tunnels.colors.slice(0, 3))).toEqual(channelsOf(onWhite(red, 0.4)));
         // every dash lies on the terrain, raised by the offset
         for (let i = 0; i < tunnels.positions.length; i += 3) {
             const [x, y, z] = [tunnels.positions[i]!, tunnels.positions[i + 1]!, tunnels.positions[i + 2]!];

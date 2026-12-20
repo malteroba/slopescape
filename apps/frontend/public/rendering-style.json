@@ -174,13 +174,11 @@
     "coveredFraction": 1,
     "colors": {
       "difficulty": {
-        "novice": "#2e9e3e",
-        "easy": "#1f6fd1",
-        "intermediate": "#d62828",
-        "advanced": "#111111",
-        "expert": "#111111",
-        "extreme": "#111111",
-        "freeride": "#f28c28"
+        "green": "#2e9e3e",
+        "blue": "#1f6fd1",
+        "red": "#d62828",
+        "black": "#111111",
+        "orange": "#f28c28"
       },
       "uses": {
         "nordic": "#8e44ad",

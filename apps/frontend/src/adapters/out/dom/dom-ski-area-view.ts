@@ -71,7 +71,7 @@ export class DomSkiAreaView implements SkiAreaView {
         const { card, colors } = this.elements;
         const { units } = this;
         const doc = card.ownerDocument;
-        const figures = skiAreaFigures(area.statistics, colors, computed);
+        const figures = skiAreaFigures(area.statistics, colors, computed, area.runConvention);
 
         const title = doc.createElement('h2');
         title.textContent = area.name;

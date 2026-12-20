@@ -145,6 +145,21 @@ describe('ImportSkiDataUseCase', () => {
         expect(index.current().byId.get('osm-relation-1')!.liftCount).toBe(4);
     });
 
+    it('keeps a known run convention (FR-FEAT-003)', async () => {
+        const { source, catalog, useCase } = setup();
+        source.skiAreaList = ['north_america', 'mars', undefined].map((runConvention, i) =>
+            upstreamArea({
+                upstreamId: `area-${i}`,
+                sources: [{ type: 'openstreetmap', id: `relation/${i + 1}` }],
+                ...(runConvention && { runConvention }),
+            })
+        );
+
+        await useCase.execute();
+
+        expect(catalog.stored!.areas.map((area) => area.runConvention)).toEqual(['north_america', undefined, undefined]);
+    });
+
     it('keeps the website (FR-SEARCH-013)', async () => {
         const { source, catalog, useCase } = setup();
         source.skiAreaList = [

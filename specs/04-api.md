@@ -53,6 +53,7 @@ interface SkiAreaSummaryDto {
   region?: string;            // "Vorarlberg"
   locality?: string;          // "Damüls"
   activities: ('downhill' | 'nordic')[];
+  runConvention?: 'europe' | 'north_america' | 'japan'; // colours of the run difficulties, Europe if missing
   bbox: { minLon: number; minLat: number; maxLon: number; maxLat: number }; // render region
   isExcerpt: boolean;         // region clipped to RegionLimits
   liftCount: number;          // operating lifts

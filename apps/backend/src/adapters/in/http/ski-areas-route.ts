@@ -27,6 +27,7 @@ export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
         ...(area.regionName && { region: area.regionName }),
         ...(area.locality && { locality: area.locality }),
         activities: [...area.activities],
+        ...(area.runConvention && { runConvention: area.runConvention }),
         bbox: { minLon: region.minLon, minLat: region.minLat, maxLon: region.maxLon, maxLat: region.maxLat },
         isExcerpt: area.isExcerpt,
         liftCount: area.liftCount,

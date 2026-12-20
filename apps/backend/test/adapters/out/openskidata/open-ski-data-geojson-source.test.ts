@@ -95,6 +95,17 @@ describe('OpenSkiDataGeoJsonSource', () => {
         });
     });
 
+    it('keeps the run convention', async () => {
+        const { fetchFn } = fakeUpstream({
+            ski_areas: featureCollection([skiAreaLine('a', { runConvention: 'japan' }), skiAreaLine('b', { runConvention: null })]),
+        });
+        const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });
+
+        const areas = await collect(source.skiAreas(await source.latestBuild()));
+
+        expect(areas.map((area) => area.runConvention)).toEqual(['japan', undefined]);
+    });
+
     it('keeps the first valid website', async () => {
         const { fetchFn } = fakeUpstream({
             ski_areas: featureCollection([

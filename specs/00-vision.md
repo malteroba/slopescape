@@ -34,7 +34,7 @@ forests and huts.
 
 Ski areas **worldwide** can be found and shown, but data sources, run colours and tuning are
 optimised for **European** ski areas. Elsewhere the quality may be lower (e.g. flat terrain where a
-GLO-30 tile is not public, European run colours in North America); that is accepted.
+GLO-30 tile is not public, run difficulties estimated by European limits); that is accepted.
 
 ## Initial Target Region
 

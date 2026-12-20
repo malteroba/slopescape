@@ -13,7 +13,7 @@ import type { BoundingBox, GeoPoint } from '@/domain/bounding-box';
 import { ExtentBuilder, type GeoExtent, extentAround, extentCenter } from '@/domain/geo-extent';
 import { deriveRegionBox } from '@/domain/region-box';
 import type { RegionLimits } from '@/domain/region-limits';
-import { type SkiArea, isSkiAreaActivity } from '@/domain/ski-area';
+import { type SkiArea, isRunConvention, isSkiAreaActivity } from '@/domain/ski-area';
 import { deriveSkiAreaId } from '@/domain/ski-area-id';
 import { type SkiLift, type SkiRun, toPolyline } from '@/domain/ski-feature';
 
@@ -30,7 +30,7 @@ export type ImportSkiDataResult =
     | { status: 'imported'; version: string; skiAreas: number; skippedWithoutId: number; duplicateIds: number };
 
 /** Bump when the derivation changes, so an unchanged upstream build is imported again. */
-export const IMPORT_REVISION = 9;
+export const IMPORT_REVISION = 10;
 
 /** Catalog version: upstream build plus import revision. */
 export const catalogVersion = (build: SkiDataBuild): string => `${build.version}+r${IMPORT_REVISION}`;
@@ -230,6 +230,7 @@ export class ImportSkiDataUseCase {
             ...(place.region && { regionName: place.region }),
             ...(place.locality && { locality: place.locality }),
             activities: upstream.activities.filter(isSkiAreaActivity),
+            ...(isRunConvention(upstream.runConvention) && { runConvention: upstream.runConvention }),
             region: bbox,
             isExcerpt,
             anchor,

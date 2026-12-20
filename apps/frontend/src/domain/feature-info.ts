@@ -7,8 +7,9 @@ import { withTags, yesNoTag } from './feature-tags';
 import type { Vec3 } from './geo';
 import type { Label, PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
-import type { HexColor, LiftStyle, PisteStyle, RunColors } from './rendering-style';
+import type { HexColor, LiftStyle, PisteStyle } from './rendering-style';
 import { type ProfilePoint, longestDescent } from './run-descent';
+import type { RunConvention } from './ski-area';
 import { type DifficultyEstimate, type SkiFeature, type SkiLift, type SkiRun, isAerialLift } from './ski-feature';
 import { difficultyName, difficultyRank, runColor } from './ski-feature-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
@@ -349,7 +350,8 @@ export function buildRunTargets(
     features: readonly SkiFeature[],
     model: TerrainModel,
     style: PisteStyle,
-    units: UnitSystem = DEFAULT_UNITS
+    units: UnitSystem = DEFAULT_UNITS,
+    convention?: RunConvention
 ): FeatureTarget[] {
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
@@ -359,7 +361,7 @@ export function buildRunTargets(
         const lines: Vec3[][] = [];
         const lineColors: HexColor[] = [];
         for (const member of members) {
-            const color = runColor(runs[member]!, style.colors);
+            const color = runColor(runs[member]!, style.colors, convention);
             for (const points of projected[member]!) {
                 for (const piece of clipToBounds(points, model.bounds)) {
                     lines.push(drape(densify(piece, spacing * 2), model, style.offset));
@@ -371,7 +373,7 @@ export function buildRunTargets(
         const runsOfGroup = members.map((member) => runs[member]!);
         const offset = style.offset + HIGHLIGHT_LIFT_M;
         const profile = measureProfiles(lines, model.verticalExaggeration, offset);
-        const info = runInfo(runsOfGroup, profile, style.colors, units);
+        const info = runInfo(runsOfGroup, profile, (run) => runColor(run, style.colors, convention), units);
         return [
             {
                 id: `run-${index}`,
@@ -667,7 +669,12 @@ const ESTIMATE_NAMES: Readonly<Record<DifficultyEstimate, string>> = {
     gradient: 'the gradient',
 };
 
-function runInfo(runs: readonly SkiRun[], profile: Profile | undefined, runColors: RunColors, units: UnitSystem): FeatureInfo {
+function runInfo(
+    runs: readonly SkiRun[],
+    profile: Profile | undefined,
+    colorOf: (run: SkiRun) => HexColor,
+    units: UnitSystem
+): FeatureInfo {
     const first = runs[0]!;
     const name = runs.find((run) => run.name !== undefined)?.name;
     const ref = runs.find((run) => run.ref !== undefined)?.ref;
@@ -682,7 +689,7 @@ function runInfo(runs: readonly SkiRun[], profile: Profile | undefined, runColor
             ? difficulties.map((d) => `${difficultyName(d)}${estimated(d) ? ' (estimated)' : ''}`).join(' / ')
             : undefined;
     const estimates = [...new Set(runs.flatMap((run) => (run.difficultyEstimate !== undefined ? [run.difficultyEstimate] : [])))];
-    const colors = [...new Set(byDifficulty.map((run) => runColor(run, runColors)))];
+    const colors = [...new Set(byDifficulty.map(colorOf))];
     const plainDifficulty = difficulties.length > 0 ? difficulties.map(difficultyName).join(' / ') : undefined;
     const title =
         name ?? (ref !== undefined ? `${use} ${ref}` : plainDifficulty !== undefined ? `${plainDifficulty} ${use.toLowerCase()}` : use);

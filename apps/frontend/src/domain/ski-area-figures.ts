@@ -1,9 +1,9 @@
 import { type Point2, clipToBounds, densify, project, sampleSpacing } from './feature-layers';
 import { LocalProjection } from './local-projection';
 import type { HexColor, RunColors } from './rendering-style';
-import type { SkiAreaStatistics } from './ski-area';
+import type { RunConvention, SkiAreaStatistics } from './ski-area';
 import type { SkiFeature } from './ski-feature';
-import { DIFFICULTY_ORDER, difficultyName } from './ski-feature-style';
+import { DIFFICULTY_ORDER, difficultyColor, difficultyName } from './ski-feature-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Key for downhill runs without a difficulty, as in OpenSkiData's statistics. */
@@ -52,7 +52,8 @@ export function isCompleteStatistics(statistics: SkiAreaStatistics | undefined):
 export function skiAreaFigures(
     statistics: SkiAreaStatistics | undefined,
     colors: RunColors,
-    computed?: ComputedSkiAreaStatistics
+    computed?: ComputedSkiAreaStatistics,
+    convention?: RunConvention
 ): SkiAreaFigures {
     const lengths =
         statistics && hasRated(statistics.runLengthKm)
@@ -66,7 +67,7 @@ export function skiAreaFigures(
         .map(([difficulty, lengthKm]) => ({
             difficulty,
             label: difficultyName(difficulty),
-            color: colors.difficulty[difficulty] ?? colors.unknown,
+            color: difficultyColor(difficulty, colors, convention),
             lengthKm,
         }));
     const total = runLengths.reduce((sum, figure) => sum + figure.lengthKm, 0);

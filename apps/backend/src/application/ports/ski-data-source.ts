@@ -30,6 +30,8 @@ export interface UpstreamSkiArea {
     readonly name?: string;
     readonly status?: string;
     readonly activities: readonly string[];
+    /** E.g. `europe`, `north_america`, `japan`. */
+    readonly runConvention?: string;
     readonly places: readonly UpstreamPlace[];
     readonly sources: readonly SourceReference[];
     readonly viewportHint?: UpstreamViewportHint;

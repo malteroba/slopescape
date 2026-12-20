@@ -10,6 +10,7 @@ describe('BlobCacheSkiAreaCatalog', () => {
         const withStatistics = skiArea({
             id: 'osm-relation-2',
             name: 'Obertauern',
+            runConvention: 'europe',
             statistics: { runLengthKm: { easy: 12.5 }, minElevationM: 1430, maxElevationM: 2050 },
             website: 'https://www.obertauern.com/',
         });

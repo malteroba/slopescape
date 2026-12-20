@@ -18,6 +18,7 @@ describe('parseRenderingStyle', () => {
         [{ terrain: { verticalExaggeration: 0 } }, 'terrain.verticalExaggeration must be a number greater than 0'],
         [{ lifts: { color: 'red' } }, 'lifts.color must be a colour like "#1f6fd1"'],
         [{ runs: { colors: { uses: { sled: '#12345' } } } }, 'runs.colors.uses.sled must be a colour'],
+        [{ runs: { colors: { difficulty: { easy: '#1f6fd1' } } } }, 'Unknown key "runs.colors.difficulty.easy"'],
         [{ terrain: { slopeColors: { '10': '#ffffff' } } }, 'terrain.slopeColors must have a class starting at "0"'],
         [{ terrain: { slopeColors: { '0': '#ffffff', 'steep': '#ff0000' } } }, 'terrain.slopeColors.steep: key must be an angle'],
         [{ terrain: { slopeColors: { '0': '#ffffff', '90': '#ff0000' } } }, 'terrain.slopeColors.90: key must be an angle'],
@@ -78,9 +79,9 @@ describe('parseRenderingStyle', () => {
         expect(() => parseRenderingStyle(json)).toThrow(message);
     });
 
-    it('accepts colours for difficulties without a default', () => {
-        expect(parseRenderingStyle({ runs: { colors: { difficulty: { very_hard: '#000000' } } } })).toEqual({
-            runs: { colors: { difficulty: { very_hard: 0 } } },
+    it('accepts colours for other uses without a default', () => {
+        expect(parseRenderingStyle({ runs: { colors: { uses: { playground: '#000000' } } } })).toEqual({
+            runs: { colors: { uses: { playground: 0 } } },
         });
     });
 

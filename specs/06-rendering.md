@@ -394,7 +394,7 @@ of a piece without difficulty are grouped.
 
 Runs are vector geometry, sharp at any zoom and visible in every texture mode
 ([ADR-0010](adr/0010-vector-pistes.md)). Domain `buildPistes(features, model)` returns two
-surfaces (non-indexed triangles, sRGB vertex colours via `runColor`: downhill runs by difficulty, other runs by
+surfaces (non-indexed triangles, sRGB vertex colours via `runColor`: downhill runs by difficulty (see below), other runs by
 their use – `nordic`, `skitour`, `sled`, `snow_park`, `hike` –, anything else `unknown`) with their outlines
 and one line layer (centre lines). Areas and bands show the runs well enough, also from afar; the centre
 lines are optional and switched off with `centerLineOpacity` 0 (kept e.g. for debugging; decided by the
@@ -417,13 +417,22 @@ bends. Where a line gives no simple polygon (it crosses itself or turns back wit
 at a vertex until every piece gives one, and a disc closes each joint; the outline is the border of the
 union (the parts of every polygon not inside another one). Bands are outlined like the areas (both edges and both
   ends, outline style), so a band stands out from the ground and from lifts or runs crossing it.
+- The run convention of the ski area (OpenSkiData) gives every difficulty a colour (`difficultyColor`), on the map, in the
+  details panel and on the ski-area card; the estimate of missing difficulties is the same everywhere (Q11):
+
+  | Convention | `novice` | `easy` | `intermediate` | `advanced`, `expert`, `extreme` | `freeride` |
+  |------------|----------|--------|----------------|---------------------------------|------------|
+  | `europe` (default) | green | blue | red | black | orange |
+  | `north_america` | green | green | blue | black | orange |
+  | `japan` | green | green | red | black | orange |
+
 - Runs of the same colour (difficulty) read as one: an outline is left out where it lies inside another
   area or band of that colour or on its border (within 0.5 m, e.g. the shared edge of neighbouring areas).
   Runs of different colours keep their borders.
 - Drawing order: bands first, areas on top (areas are mapped, bands only estimated). Each surface carries
   its outline (`DrapedSurface.outline`), drawn right after it, so an area also covers the outlines of the
   bands below it.
-- Overlapping runs of one surface: the easier run shows (blue > red > black; `difficultyRank` by OSM
+- Overlapping runs of one surface: the easier run shows (in Europe blue > red > black; `difficultyRank` by OSM
   `piste:difficulty`, unknown last), since runs are added easiest first and the stencil keeps the first
   one drawn per pixel. Outlines are not ranked.
 - Everything is clipped to the terrain bounds.
@@ -882,7 +891,8 @@ order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections
 true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `runs` (`areaOpacity` for areas and bands,
 `outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
-`colors.difficulty` / `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
+`colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the
+run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
 `cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
 `roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `residential`,
@@ -912,7 +922,7 @@ and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClea
   the adapter uses that response and requests the file again only if that request failed.
   Changes apply after a browser reload, no rebuild needed.
 - Every key is optional; missing keys and colour-table entries come from the defaults. Colours are
-  `"#rrggbb"`. Colour tables may contain additional keys (e.g. other `piste:difficulty` values).
+  `"#rrggbb"`. `runs.colors.uses` may contain additional keys (other `piste:type` values).
 - Validation: unknown keys (typos), opacities/fractions outside 0–1, non-positive widths and
   negative heights are errors. A missing file (404) means the defaults; an invalid file logs a
   `console.warn` and falls back to the defaults.

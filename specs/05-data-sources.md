@@ -442,6 +442,8 @@ which is how the import computes each area's extent.
   `null` values are left out.
 - Number of lifts and website of the ski areas (FR-SEARCH-013, import revision 8): operating lifts assigned to the area,
   the pieces of a funicular or railway of the same name counted once; the first valid http(s) URL of `websites`.
+- Run convention (FR-FEAT-003, import revision 10): `properties.runConvention` (`europe`, `north_america`, `japan`); other
+  values are left out. Build of 2026-12-19: 3 440 / 1 763 / 530 named operating areas.
 - Ski-area statistics (FR-SEARCH-013, import revision 6): from `properties.statistics` the length of the
   downhill runs by difficulty (`runs.byActivity.downhill.byDifficulty.*.lengthInKm`, only > 0) and
   `minElevation`/`maxElevation` (only both). Counts are not used: OpenSkiData counts OSM pieces, not runs

@@ -48,7 +48,7 @@ export class OpenSkiAreaUseCase {
         this.deps.welcome?.hide();
         skiAreaView.showSkiArea(area);
         this.deps.recent?.add(area);
-        await loader.load({ bbox: area.bbox, skiAreaId: id }, isCurrent);
+        await loader.load({ bbox: area.bbox, skiAreaId: id, ...(area.runConvention && { runConvention: area.runConvention }) }, isCurrent);
         await this.computeStatistics(isCompleteStatistics(area.statistics), isCurrent);
         return true;
     }

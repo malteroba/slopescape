@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { BlobCache } from '@/application/ports/blob-cache';
 import type { SkiAreaCatalog, SkiAreaCatalogSnapshot } from '@/application/ports/ski-area-catalog';
 import { BoundingBox } from '@/domain/bounding-box';
-import { SKI_AREA_ACTIVITIES, type SkiArea } from '@/domain/ski-area';
+import { RUN_CONVENTIONS, SKI_AREA_ACTIVITIES, type SkiArea } from '@/domain/ski-area';
 
 const FORMAT_VERSION = 1;
 const KEY = 'skidata/catalog.json';
@@ -15,6 +15,7 @@ const storedAreaSchema = z.object({
     regionName: z.string().optional(),
     locality: z.string().optional(),
     activities: z.array(z.enum(SKI_AREA_ACTIVITIES)),
+    runConvention: z.enum(RUN_CONVENTIONS).optional(),
     /** `[minLon, minLat, maxLon, maxLat]` */
     region: z.tuple([z.number(), z.number(), z.number(), z.number()]),
     isExcerpt: z.boolean(),

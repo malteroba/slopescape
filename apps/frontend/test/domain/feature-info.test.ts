@@ -105,6 +105,15 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
         expect(target!.pickHalfWidthM).toBe(runStyle.estimatedWidth / 2);
     });
 
+    it('colours the run in the convention of the ski area (FR-FEAT-003)', () => {
+        const easy = run({ difficulty: 'easy', lines: [middle] });
+
+        const [target] = buildRunTargets([easy], model, runStyle, undefined, 'north_america');
+
+        expect(target!.info.colors).toEqual([runStyle.colors.difficulty.green]);
+        expect(target!.lineColors).toEqual([runStyle.colors.difficulty.green]);
+    });
+
     it('has its longest descent on the map, as long as its elevation profile and on its lines (FR-FEAT-021)', () => {
         const [target] = buildRunTargets([run({ lines: [middle] })], model, runStyle);
 

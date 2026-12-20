@@ -21,6 +21,7 @@ import { buildRestaurants } from './restaurants';
 import type { Road } from './road';
 import { buildRoads } from './road-surfaces';
 import { buildTrees } from './single-trees';
+import type { RunConvention } from './ski-area';
 import type { SkiFeature } from './ski-feature';
 import { buildSkiServices } from './ski-services';
 import { tileSolid } from './small-objects';
@@ -46,7 +47,13 @@ export type LayerBuild =
           units?: UnitSystem;
           style: Pick<RenderingStyle, 'lifts' | 'buildings'>;
       }
-    | { kind: 'runs'; features: readonly SkiFeature[]; units?: UnitSystem; style: Pick<RenderingStyle, 'runs'> }
+    | {
+          kind: 'runs';
+          features: readonly SkiFeature[];
+          runConvention?: RunConvention;
+          units?: UnitSystem;
+          style: Pick<RenderingStyle, 'runs'>;
+      }
     | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> }
     | {
           kind: 'forest';
@@ -172,11 +179,11 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'streams':
             return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });
         case 'runs': {
-            const pistes = buildPistes(build.features, model, build.style.runs);
+            const pistes = buildPistes(build.features, model, build.style.runs, build.runConvention);
             return layerGeometry({
                 lines: [pistes.centerLines, pistes.tunnels],
                 surfaces: pistes.surfaces,
-                targets: buildRunTargets(build.features, model, build.style.runs, build.units),
+                targets: buildRunTargets(build.features, model, build.style.runs, build.units, build.runConvention),
             });
         }
         case 'buildings': {

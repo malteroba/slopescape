@@ -45,6 +45,8 @@ Target: own server, run with Docker Compose (example service in the root
 - Rendering style (piste colours, opacities, widths, see [06 – Rendering](06-rendering.md#rendering-style)):
   mount an own JSON over `/app/public/rendering-style.json`, e.g.
   `volumes: ['./rendering-style.json:/app/public/rendering-style.json:ro']`; a browser reload applies changes.
+  Files from 1.1.0 or older: `runs.colors.difficulty` now has the keys `green`, `blue`, `red`, `black`, `orange`
+  instead of the difficulties; with the old keys the whole file is invalid and the defaults apply.
 
 ## Image
 

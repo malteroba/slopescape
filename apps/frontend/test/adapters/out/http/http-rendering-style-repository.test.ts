@@ -11,15 +11,15 @@ const respond =
 describe('HttpRenderingStyleRepository', () => {
     it('completes a partial style with the defaults and parses colours', async () => {
         const body = JSON.stringify({
-            runs: { areaOpacity: 0.5, colors: { difficulty: { easy: '#00FF00' } } },
+            runs: { areaOpacity: 0.5, colors: { difficulty: { blue: '#00FF00' } } },
             lifts: { color: '#ff0000' },
         });
         const style = await new HttpRenderingStyleRepository('/rendering-style.json', respond(body)).load();
 
         expect(style.runs.areaOpacity).toBe(0.5);
         expect(style.runs.outlineOpacity).toBe(DEFAULT_RENDERING_STYLE.runs.outlineOpacity);
-        expect(style.runs.colors.difficulty.easy).toBe(0x00ff00);
-        expect(style.runs.colors.difficulty.novice).toBe(DEFAULT_RENDERING_STYLE.runs.colors.difficulty.novice);
+        expect(style.runs.colors.difficulty.blue).toBe(0x00ff00);
+        expect(style.runs.colors.difficulty.green).toBe(DEFAULT_RENDERING_STYLE.runs.colors.difficulty.green);
         expect(style.lifts).toEqual({ ...DEFAULT_RENDERING_STYLE.lifts, color: 0xff0000 });
     });
 

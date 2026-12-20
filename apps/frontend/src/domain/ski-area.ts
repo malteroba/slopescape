@@ -2,6 +2,9 @@ import type { BBox } from '@/domain/geo';
 
 export type SkiAreaActivity = 'downhill' | 'nordic';
 
+/** How a ski area colours its runs by difficulty (FR-FEAT-003). */
+export type RunConvention = 'europe' | 'north_america' | 'japan';
+
 /** Key figures of a ski area (FR-SEARCH-013), from OpenSkiData or computed from its lifts and runs. */
 export interface SkiAreaStatistics {
     /** Length of the downhill runs in km by difficulty (`piste:difficulty`; `other` for runs without one). */
@@ -18,6 +21,8 @@ export interface SkiArea {
     region?: string;
     locality?: string;
     activities: SkiAreaActivity[];
+    /** Missing if unknown; then the European one applies. */
+    runConvention?: RunConvention;
     /** Render region of the ski area. */
     bbox: BBox;
     /** True if `bbox` is only an excerpt of a larger ski area. */

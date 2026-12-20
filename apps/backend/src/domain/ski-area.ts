@@ -5,6 +5,12 @@ export type SkiAreaActivity = (typeof SKI_AREA_ACTIVITIES)[number];
 
 export const isSkiAreaActivity = (value: string): value is SkiAreaActivity => (SKI_AREA_ACTIVITIES as readonly string[]).includes(value);
 
+/** How a ski area colours its runs by difficulty (FR-FEAT-003). */
+export const RUN_CONVENTIONS = ['europe', 'north_america', 'japan'] as const;
+export type RunConvention = (typeof RUN_CONVENTIONS)[number];
+
+export const isRunConvention = (value: unknown): value is RunConvention => (RUN_CONVENTIONS as readonly unknown[]).includes(value);
+
 /** Key figures of a ski area from OpenSkiData's statistics (FR-SEARCH-013); each only when known. */
 export interface SkiAreaStatistics {
     /** Length of the downhill runs in km by difficulty (`piste:difficulty`; `other` for runs without one). */
@@ -24,6 +30,8 @@ export interface SkiArea {
     readonly regionName?: string;
     readonly locality?: string;
     readonly activities: readonly SkiAreaActivity[];
+    /** Only when known. */
+    readonly runConvention?: RunConvention;
     /** Render region, see `deriveRegionBox`. */
     readonly region: BoundingBox;
     /** True if `region` was clipped to the region limits. */

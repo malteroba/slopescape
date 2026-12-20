@@ -4,6 +4,7 @@ import { type FeatureLayer, type Point2, SegmentBuilder, clipToBounds, dashes, d
 import { LocalProjection } from './local-projection';
 import { type Region, outsideRegions, pointInRegion, region } from './polygon-2d';
 import { DEFAULT_RENDERING_STYLE, type PisteStyle } from './rendering-style';
+import type { RunConvention } from './ski-area';
 import type { SkiFeature, SkiRun } from './ski-feature';
 import { type HexColor, difficultyRank, runColor } from './ski-feature-style';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
@@ -54,7 +55,8 @@ interface PendingOutline {
 export function buildPistes(
     features: readonly SkiFeature[],
     model: TerrainModel,
-    style: PisteStyle = DEFAULT_RENDERING_STYLE.runs
+    style: PisteStyle = DEFAULT_RENDERING_STYLE.runs,
+    convention?: RunConvention
 ): PisteScene {
     const { offset, estimatedWidth, coveredFraction } = style;
     const projection = new LocalProjection(model.origin);
@@ -87,7 +89,7 @@ export function buildPistes(
     let owner = 0;
 
     for (const run of runs.filter((r) => r.isArea)) {
-        const color = runColor(run, style.colors);
+        const color = runColor(run, style.colors, convention);
         const areaColor = onWhite(color, style.areaOpacity);
         const outlineColor = onWhite(color, style.outlineOpacity);
         const rings = run.lines.map((line) => openRing(project(line, projection))).filter((ring) => ring.length >= 3);
@@ -105,7 +107,7 @@ export function buildPistes(
     }
 
     for (const run of runs.filter((r) => !r.isArea)) {
-        const color = runColor(run, style.colors);
+        const color = runColor(run, style.colors, convention);
         const bandColor = onWhite(color, style.areaOpacity);
         const outlineColor = onWhite(color, style.outlineOpacity);
         const centerLineColor = onWhite(color, style.centerLineOpacity);
@@ -132,7 +134,7 @@ export function buildPistes(
     }
 
     for (const run of style.outlineOpacity > 0 ? allRuns.filter((r) => r.tunnel) : []) {
-        const outlineColor = onWhite(runColor(run, style.colors), style.outlineOpacity);
+        const outlineColor = onWhite(runColor(run, style.colors, convention), style.outlineOpacity);
         for (const line of run.lines) {
             for (const piece of clipToBounds(project(line, projection), model.bounds)) {
                 for (const dash of dashes(piece, style.tunnelDashM)) tunnels.addPolyline(densify(dash, spacing).map(drape), outlineColor);

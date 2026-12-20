@@ -26,6 +26,7 @@ export const skiAreaFeatureSchema = z.object({
         name: z.string().nullish(),
         status: z.string().nullish(),
         activities: z.array(z.string()).nullish(),
+        runConvention: z.string().nullish(),
         places: z.array(placeSchema).nullish(),
         sources: z.array(z.object({ type: z.string(), id: z.union([z.string(), z.number()]) })).nullish(),
         websites: z.array(z.string()).nullish(),

@@ -54,6 +54,7 @@ const readyIndex = (): SkiAreaIndex => {
             skiArea({
                 id: 'osm-relation-2',
                 name: 'Lech Zürs',
+                runConvention: 'europe',
                 statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
                 website: 'https://www.lechzuers.com/',
             }),
@@ -352,6 +353,7 @@ describe('GET /api/v1/ski-areas/{id}', () => {
         expect(response.json<{ id: string; name: string }>()).toMatchObject({
             id: 'osm-relation-2',
             name: 'Lech Zürs',
+            runConvention: 'europe',
             statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
             liftCount: 10,
             website: 'https://www.lechzuers.com/',

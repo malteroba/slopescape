@@ -65,11 +65,6 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
   runs, else the gradient; ADR-0032, 06-rendering "Estimated difficulty") and the details panel marks it. The
   ski-area card counts them with their estimated difficulty; the map draws them like mapped runs (maintainer).
 
-## Q12 Run colours outside Europe [later]
-Runs are coloured by the European convention everywhere, so in North America `easy` is blue instead of green and
-`intermediate` red instead of blue. OpenSkiData has a `runConvention` per ski area (`europe`, `north_america`,
-`japan`). Open: whether to colour runs by it (map, card, details panel).
-
 ## Resolved
 
 | ID | Question | Decision |
@@ -94,3 +89,4 @@ Runs are coloured by the European convention everywhere, so in North America `ea
 | R18 | Project name? | **SlopeScape** (working title “SkiMap” collides with the data source Skimap.org). GitHub, npm, `.com`/`.de` were free on 2026-12-11. |
 | R19 | Tree rendering fidelity (Q5)? | No single trees: forests are one closed low-poly canopy mesh; edge trees were tried and dropped (ADR-0013). |
 | R20 | Shared region data (Q7)? | `RegionData` per selection, layers return serialisable `LayerBuild`s, geometry built in a Web Worker (ADR-0021). |
+| R21 | Run colours outside Europe? | By the run convention of the ski area from OpenSkiData; `rendering-style.json` defines only the colour values (FR-FEAT-003, 2026-12-20). |

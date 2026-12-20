@@ -7,6 +7,7 @@ import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
 /**
  * Runs of a ski area as surfaces, outlines and centre lines (FR-FEAT-003); regions without a ski area have none. Only
  * the runs of the shown categories are drawn (FR-FEAT-013), with missing difficulties estimated on the terrain (Q11).
+ * Their colours follow the convention of the ski area.
  */
 export class RunLayer implements MapLayer {
     readonly id = 'runs';
@@ -27,6 +28,7 @@ export class RunLayer implements MapLayer {
                 kind: 'runs',
                 features: withRunCategories(features, this.shownRuns()).filter((feature) => feature.kind === 'run'),
                 units: this.units(),
+                ...(data.request.runConvention && { runConvention: data.request.runConvention }),
                 style: { runs: this.style.runs },
             },
         }));

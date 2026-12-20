@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { RunColors } from '@/domain/rendering-style';
 import type { SkiRun } from '@/domain/ski-feature';
-import { difficultyRank, runColor } from '@/domain/ski-feature-style';
+import { DIFFICULTY_ORDER, difficultyRank, runColor } from '@/domain/ski-feature-style';
 
 const UNKNOWN_RUN_COLOR = 0x8a8a8a;
 const colors: RunColors = {
-    difficulty: { novice: 0x2e9e3e, easy: 0x1f6fd1, intermediate: 0xd62828, expert: 0x111111 },
+    difficulty: { green: 0x2e9e3e, blue: 0x1f6fd1, red: 0xd62828, black: 0x111111, orange: 0xf28c28 },
     uses: { nordic: 0x8e44ad, sled: 0x8b5a2b },
     unknown: UNKNOWN_RUN_COLOR,
 };
@@ -28,6 +28,16 @@ describe('runColor', () => {
 
     it('prefers downhill over other uses', () => {
         expect(runColor(run(['nordic', 'downhill'], 'easy'), colors)).toBe(0x1f6fd1);
+    });
+
+    it.each([
+        ['europe', ['green', 'blue', 'red', 'black', 'black', 'orange', 'black']],
+        ['north_america', ['green', 'green', 'blue', 'black', 'black', 'orange', 'black']],
+        ['japan', ['green', 'green', 'red', 'black', 'black', 'orange', 'black']],
+    ] as const)('follows the convention of the ski area: %s (FR-FEAT-003)', (convention, names) => {
+        const actual = DIFFICULTY_ORDER.map((difficulty) => runColor(run(['downhill'], difficulty), colors, convention));
+
+        expect(actual).toEqual(names.map((name) => colors.difficulty[name]));
     });
 
     it('colours other uses by their first known use', () => {

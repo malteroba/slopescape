@@ -6,9 +6,13 @@ import { ROAD_CLASSES, type RoadClass } from './road';
 /** sRGB colour as `0xRRGGBB`. */
 export type HexColor = number;
 
+/** The colours of the piste signs. */
+export const DIFFICULTY_COLOR_NAMES = ['green', 'blue', 'red', 'black', 'orange'] as const;
+export type DifficultyColor = (typeof DIFFICULTY_COLOR_NAMES)[number];
+
 export interface RunColors {
-    /** Downhill runs by OSM `piste:difficulty`. */
-    difficulty: Record<string, HexColor>;
+    /** Downhill runs: the convention of the ski area gives every difficulty one of these (`difficultyColor`). */
+    difficulty: Record<DifficultyColor, HexColor>;
     /** Other runs by OSM `piste:type`, checked in the order of the run's uses. */
     uses: Record<string, HexColor>;
     unknown: HexColor;
@@ -272,7 +276,9 @@ export interface RenderingStyle {
 /** Changes to the default style; colour tables are merged per key. */
 export interface RenderingStyleOverrides {
     terrain?: Partial<TerrainStyle>;
-    runs?: Partial<Omit<PisteStyle, 'colors'>> & { colors?: Partial<RunColors> };
+    runs?: Partial<Omit<PisteStyle, 'colors'>> & {
+        colors?: Partial<Omit<RunColors, 'difficulty'>> & { difficulty?: Partial<RunColors['difficulty']> };
+    };
     lifts?: Partial<LiftStyle>;
     water?: Partial<WaterStyle>;
     roads?: Partial<Omit<RoadStyle, 'widths'>> & { widths?: Partial<RoadStyle['widths']> };
@@ -460,6 +466,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         overrides.runs = numbers(runs, 'runs', PISTE_NUMBERS);
         if (runs.colors !== undefined) {
             const colors = section(runs.colors, 'runs.colors', ['difficulty', 'uses', 'unknown']);
+            if (colors.difficulty !== undefined) section(colors.difficulty, 'runs.colors.difficulty', DIFFICULTY_COLOR_NAMES);
             overrides.runs.colors = {
                 ...(colors.difficulty !== undefined && { difficulty: colorTable(colors.difficulty, 'runs.colors.difficulty') }),
                 ...(colors.uses !== undefined && { uses: colorTable(colors.uses, 'runs.colors.uses') }),
@@ -601,6 +608,7 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('terrain', overrides.terrain, [...Object.keys(TERRAIN_NUMBERS), 'slopeColors', 'slopeGradient']),
         ...missingKeys('runs', overrides.runs, Object.keys(PISTE_NUMBERS)),
         ...missingKeys('runs.colors', overrides.runs?.colors, ['difficulty', 'uses', 'unknown']),
+        ...missingKeys('runs.colors.difficulty', overrides.runs?.colors?.difficulty, DIFFICULTY_COLOR_NAMES),
         ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), 'color']),
         ...missingKeys('water', overrides.water, WATER_KEYS),
         ...missingKeys('roads', overrides.roads, ROAD_KEYS),
