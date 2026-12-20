@@ -38,7 +38,7 @@ export interface OpenSkiDataOptions {
     baseUrl?: string;
     fetchFn?: FetchFn;
     retry?: RetryOptions;
-    /** Timeout until the response headers of a file download arrive. */
+    /** Longest time without any data during a file download. */
     downloadTimeoutMs?: number;
     /** Share of features that may fail validation before the file is rejected as incompatible. */
     maxInvalidShare?: number;
@@ -148,6 +148,7 @@ export class OpenSkiDataGeoJsonSource implements SkiDataSource {
                 const response = await fetchWithRetry(this.fetchFn, url, {
                     ...this.retry,
                     timeoutMs: this.options.downloadTimeoutMs ?? 60_000,
+                    streaming: true,
                 });
                 if (!response.ok || !response.body) throw new Error(`OpenSkiData ${file}.geojson: HTTP ${response.status}`);
                 const gzip = createGzip({ level: 1 });

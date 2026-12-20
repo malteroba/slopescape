@@ -162,6 +162,49 @@ describe('OpenSkiDataGeoJsonSource', () => {
         ]);
     });
 
+    describe('with a slow download', () => {
+        /** Sends the body in small chunks, `delayMs` apart, until the request is aborted. */
+        const slowly =
+            (fetchFn: FetchFn, delayMs: number): FetchFn =>
+            async (url, init) => {
+                const response = await fetchFn(url, init);
+                if (url.endsWith('/metadata.json')) return response;
+                const bytes = new Uint8Array(await response.arrayBuffer());
+                const size = Math.ceil(bytes.length / 8);
+                let offset = 0;
+                const body = new ReadableStream<Uint8Array>({
+                    async pull(controller): Promise<void> {
+                        await new Promise((resolve) => setTimeout(resolve, delayMs));
+                        if (init?.signal?.aborted) return controller.error(init.signal.reason);
+                        controller.enqueue(bytes.slice(offset, (offset += size)));
+                        if (offset >= bytes.length) controller.close();
+                    },
+                });
+                return new Response(body);
+            };
+        const sourceWith = (delayMs: number, downloadTimeoutMs: number): OpenSkiDataGeoJsonSource => {
+            const { fetchFn } = fakeUpstream({ lifts: featureCollection([liftLine('a')]) });
+            return new OpenSkiDataGeoJsonSource(new FakeBlobCache(), {
+                fetchFn: slowly(fetchFn, delayMs),
+                retry,
+                downloadTimeoutMs,
+                log: new FakeLogger(),
+            });
+        };
+
+        it('finishes as long as data arrives, even beyond the timeout', async () => {
+            const source = sourceWith(60, 300);
+
+            expect(await collect(source.lifts(await source.latestBuild()))).toHaveLength(1);
+        });
+
+        it('aborts when no data arrives any more', async () => {
+            const source = sourceWith(400, 50);
+
+            await expect(collect(source.lifts(await source.latestBuild()))).rejects.toThrow('no data received for 50 ms');
+        });
+    });
+
     it('parses lifts with their line and its elevations', async () => {
         const { fetchFn } = fakeUpstream({ lifts: featureCollection([liftLine('a')]) });
         const source = new OpenSkiDataGeoJsonSource(new FakeBlobCache(), { fetchFn, retry, log: new FakeLogger() });

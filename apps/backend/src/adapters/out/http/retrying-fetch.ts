@@ -7,8 +7,10 @@ export interface RetryOptions {
     /** Total attempts including the first one. */
     attempts?: number;
     baseDelayMs?: number;
-    /** Per-attempt timeout until the response headers arrive. */
+    /** Timeout of each attempt, including reading the body. */
     timeoutMs?: number;
+    /** For large downloads: the timeout starts again with every received chunk, so only a stalled transfer is aborted. */
+    streaming?: boolean;
     sleep?: (ms: number) => Promise<void>;
     random?: () => number;
     /** Receives a line before each retry. */
@@ -28,6 +30,7 @@ export async function fetchWithRetry(fetchFn: FetchFn, url: string, options: Ret
         attempts = 4,
         baseDelayMs = 1000,
         timeoutMs = 30_000,
+        streaming = false,
         sleep = (ms): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms)),
         random = Math.random,
         log,
@@ -37,7 +40,9 @@ export async function fetchWithRetry(fetchFn: FetchFn, url: string, options: Ret
         const isLast = attempt >= attempts;
         let reason: string;
         try {
-            const response = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
+            const response = streaming
+                ? await fetchStreaming(fetchFn, url, timeoutMs)
+                : await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
             if (isLast || !RETRYABLE_STATUS.has(response.status)) return response;
             await response.body?.cancel();
             reason = `answered ${response.status}`;
@@ -54,5 +59,32 @@ export async function fetchWithRetry(fetchFn: FetchFn, url: string, options: Ret
             delayMs,
         });
         await sleep(delayMs);
+    }
+}
+
+async function fetchStreaming(fetchFn: FetchFn, url: string, timeoutMs: number): Promise<Response> {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = setTimeout(() => controller.abort(new Error(`no data received for ${timeoutMs} ms`)), timeoutMs);
+    try {
+        const response = await fetchFn(url, { signal });
+        if (!response.body) {
+            clearTimeout(timer);
+            return response;
+        }
+        timer.refresh();
+        const watched = new TransformStream<Uint8Array, Uint8Array>({
+            transform(chunk, output): void {
+                timer.refresh();
+                output.enqueue(chunk);
+            },
+            flush(): void {
+                clearTimeout(timer);
+            },
+        });
+        return new Response(response.body.pipeThrough(watched, { signal }), response);
+    } catch (error) {
+        clearTimeout(timer);
+        throw error;
     }
 }
