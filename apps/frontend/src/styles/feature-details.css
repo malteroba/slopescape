@@ -90,9 +90,9 @@
 }
 
 /* the stops as a line with a dot per stop, dots and names below the header's back button and title; the stop of the panel
-   as a filled row with a filled dot */
+   as a filled row with a filled dot; the rows reach into the card's side padding, which gives the dot room on its left */
 .line-stops {
-    margin: 0.75rem 0 0;
+    margin: 0.75rem -0.5rem 0;
     padding: 0;
     list-style: none;
     font-size: 0.875rem;
@@ -101,7 +101,7 @@
 .line-stops li {
     --dot: 0.625rem;
     position: relative;
-    padding: 0.4rem 1rem 0.4rem 2.25rem;
+    padding: 0.4rem 1.5rem 0.4rem 2.75rem;
     border-radius: var(--corner-full);
 }
 
@@ -109,7 +109,7 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 0.6875rem;
+    left: 1.1875rem;
     width: 0.125rem;
     background: var(--outline);
     content: '';
@@ -118,7 +118,7 @@
 .line-stops li::after {
     position: absolute;
     top: calc(50% - var(--dot) / 2);
-    left: calc(0.75rem - var(--dot) / 2);
+    left: calc(1.25rem - var(--dot) / 2);
     box-sizing: border-box;
     width: var(--dot);
     height: var(--dot);
