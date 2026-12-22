@@ -15,6 +15,7 @@ import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength } from '@
 import { cardBody } from './card-body';
 import { createIcon } from './icons';
 import { keyFigureList } from './key-figures';
+import { cssColor, runLengthBar } from './run-length-bar';
 
 export const EXCERPT_HINT = 'Large ski area – only an excerpt around the lifts is shown.';
 export const APP_TITLE = 'SlopeScape';
@@ -168,20 +169,6 @@ function keyFiguresOf(area: SkiArea, figures: SkiAreaFigures, units: UnitSystem)
     ];
 }
 
-/** The share of each difficulty as one bar; the list below has the same figures as text. */
-function runLengthBar(doc: Document, runs: readonly RunLengthFigure[]): HTMLElement {
-    const bar = doc.createElement('div');
-    bar.className = 'run-length-bar';
-    bar.setAttribute('aria-hidden', 'true');
-    for (const run of runs) {
-        const part = doc.createElement('span');
-        part.style.flexGrow = String(run.lengthKm);
-        part.style.background = cssColor(run.color);
-        bar.append(part);
-    }
-    return bar;
-}
-
 function runLengthList(doc: Document, runs: readonly RunLengthFigure[], units: UnitSystem): HTMLElement {
     const list = doc.createElement('ul');
     list.className = 'run-lengths';
@@ -204,5 +191,3 @@ function textSpan(doc: Document, className: string, text: string): HTMLSpanEleme
     span.textContent = text;
     return span;
 }
-
-const cssColor = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;

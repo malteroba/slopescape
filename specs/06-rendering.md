@@ -88,6 +88,13 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   search field stays top left without a shadow, and the layer button is hidden. It hides once a ski area or `?bbox=`
   region shows.
 
+- List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view (`body.listing`) with
+  title, text field, preset chips and a table (50 rows, more on request). Below 840 px the vertical drop has no column,
+  below 600 px the rows are cards sorted by a select. The filters (`DomSkiAreaFilters`) are one `<dialog>`: modal as bottom
+  sheet (below 600 px, pulled down to close) or side sheet, not modal as a column from 1200 px on. The sliders
+  (`DomRangeSlider`) have two handles on steps of round values in the chosen units, below a histogram of the ski areas
+  passing the other filters.
+
 - Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only
   the icons used are bundled. Used for the menu button (bars), the menu entries, the suggestions (pin, clock for recently viewed),

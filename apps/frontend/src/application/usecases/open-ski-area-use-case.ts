@@ -1,5 +1,6 @@
 import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-store';
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
+import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { StatusView } from '@/application/ports/status-view';
 import type { WelcomeView } from '@/application/ports/welcome-view';
@@ -18,6 +19,8 @@ export interface OpenSkiAreaDependencies {
     recent?: Pick<RecentSkiAreaStore, 'add' | 'remove'>;
     /** Hidden once the ski area shows (FR-SEARCH-012). */
     welcome?: Pick<WelcomeView, 'hide'>;
+    /** The list of ski areas, hidden likewise (FR-SEARCH-015). */
+    skiAreaList?: Pick<SkiAreaListView, 'hide'>;
 }
 
 /**
@@ -46,6 +49,7 @@ export class OpenSkiAreaUseCase {
         // marks the start of a load in the browser console, before the duration logs of its jobs
         console.log(`Loading ski area ${area.name} (${id})`);
         this.deps.welcome?.hide();
+        this.deps.skiAreaList?.hide();
         skiAreaView.showSkiArea(area);
         this.deps.recent?.add(area);
         await loader.load({ bbox: area.bbox, skiAreaId: id, ...(area.runConvention && { runConvention: area.runConvention }) }, isCurrent);

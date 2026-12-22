@@ -1,0 +1,395 @@
+/* --- list of ski areas (FR-SEARCH-015) ------------------------------------------------------------- */
+
+/*
+ * Phones (below 600px): cards, filters in a bottom sheet; tablets: table, filters in a side sheet; from 1200px on the
+ * filters are a column of the page (`wideLayout` in main.ts).
+ */
+#ski-area-list {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+    padding: var(--gap) 1.5rem 0;
+    font-size: 0.875rem;
+    color: var(--on-surface);
+    background: var(--page);
+}
+
+#ski-area-list[hidden] {
+    display: none;
+}
+
+/* the page has a search field of its own; the menu button stays, at the left end of the header */
+body.listing #search {
+    display: none;
+}
+
+.list-header {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    min-height: 3.5rem;
+    /* the menu button */
+    padding-left: 2.75rem;
+}
+
+.list-header h1 {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.list-search {
+    position: relative;
+    flex: 0 1 35rem;
+    color: var(--on-surface-variant);
+}
+
+.list-search .icon {
+    position: absolute;
+    top: 50%;
+    left: 1.25rem;
+    font-size: 1.1rem;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.list-search input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 3.5rem;
+    padding: 0 1.25rem 0 3.5rem;
+    border: none;
+    border-radius: var(--corner-full);
+    outline: none;
+    appearance: none;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--on-surface);
+    background: var(--surface-container-highest);
+}
+
+.list-search input::placeholder {
+    color: var(--on-surface-variant);
+    opacity: 1;
+}
+
+.list-search input:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: -3px;
+}
+
+.list-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.5rem 0;
+}
+
+.list-presets {
+    display: flex;
+    flex: 1;
+    gap: 0.5rem;
+    min-width: 0;
+    /* room for the focus rings, which the scrolling would cut off */
+    padding: 0.375rem;
+    margin: 0 -0.375rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.list-filter-button {
+    flex: none;
+    margin-left: 0.5rem;
+}
+
+.list-sort {
+    display: none;
+}
+
+.list-results {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+    background: var(--page-card);
+}
+
+.list-results table {
+    width: 100%;
+    border-spacing: 0;
+}
+
+.list-results th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0;
+    border-bottom: 1px solid var(--outline-variant);
+    text-align: left;
+    background: var(--page-card);
+}
+
+.list-results th button {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 3.5rem;
+    padding: 0 1rem;
+    border: none;
+    font: inherit;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--on-surface-variant);
+    background: none;
+    cursor: pointer;
+}
+
+.list-results th button:hover,
+.list-results th[aria-sort] button {
+    color: var(--on-surface);
+}
+
+.list-results th button:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: -4px;
+}
+
+.list-results th .icon {
+    display: none;
+}
+
+.list-results th[aria-sort='ascending'] .icon.ascending,
+.list-results th[aria-sort='descending'] .icon.descending {
+    display: block;
+}
+
+.list-results td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--outline-variant);
+    white-space: nowrap;
+}
+
+.list-results :is(th:first-child button, td:first-child) {
+    padding-left: 1.5rem;
+}
+
+.list-results tbody tr {
+    cursor: pointer;
+}
+
+.list-results tbody tr:hover {
+    background: color-mix(in srgb, var(--on-surface) 6%, transparent);
+}
+
+.list-results td.list-name {
+    width: 40%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.list-name a {
+    font-size: 1rem;
+    text-decoration: none;
+    color: inherit;
+}
+
+.list-name a:focus-visible {
+    border-radius: 0.25rem;
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.list-location {
+    display: block;
+}
+
+.list-location,
+.list-unknown,
+.list-results footer {
+    color: var(--on-surface-variant);
+}
+
+.list-results :is(.run-length-bar, .elevation-bar) {
+    min-width: 8rem;
+    margin-top: 0.375rem;
+}
+
+.elevation-bar {
+    position: relative;
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--surface-container-highest);
+}
+
+.elevation-bar span {
+    position: absolute;
+    inset-block: 0;
+    min-width: 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--primary);
+}
+
+.list-results footer {
+    padding: 1rem 1.5rem 2rem;
+    text-align: center;
+}
+
+.list-results footer p {
+    margin: 0.75rem 0 0;
+}
+
+.list-results footer .list-sources {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+}
+
+@media (min-width: 1200px) {
+    #ski-area-list {
+        grid-template-columns: minmax(0, 1fr) 22.5rem;
+        padding-right: 0;
+    }
+
+    .list-header {
+        grid-column: 1 / -1;
+    }
+
+    .list-tools {
+        grid-column: 1;
+    }
+
+    .list-results {
+        grid-column: 1;
+    }
+
+    .list-filter-button {
+        display: none;
+    }
+}
+
+@media (max-width: 839px) {
+    .list-header h1 {
+        display: none;
+    }
+
+    .list-search {
+        flex: 1;
+    }
+
+    .list-vertical,
+    .list-results th:last-child {
+        display: none;
+    }
+}
+
+@media (max-width: 599px) {
+    #ski-area-list {
+        padding: var(--gap) 0 0;
+    }
+
+    /* like the search field of the other pages: the menu button lies in its left end */
+    .list-header {
+        padding: 0 var(--gap);
+    }
+
+    .list-search .icon {
+        display: none;
+    }
+
+    .list-tools {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0.25rem;
+        padding: 0.375rem var(--gap) 0.5rem;
+    }
+
+    .list-presets {
+        flex: 1 0 100%;
+        margin: 0 calc(-1 * var(--gap));
+        padding: 0.375rem var(--gap);
+    }
+
+    .list-filter-button {
+        margin: 0;
+        padding: 0 1.25rem 0 1rem;
+    }
+
+    .list-sort {
+        display: block;
+        min-height: 2.5rem;
+        padding: 0 0.5rem;
+        border: none;
+        border-radius: var(--corner-full);
+        font: inherit;
+        font-weight: 500;
+        text-align: right;
+        color: var(--primary);
+        background: none;
+    }
+
+    .list-sort option {
+        color: var(--on-surface);
+        background: var(--surface-container);
+    }
+
+    .list-sort:focus-visible {
+        outline: 3px solid var(--primary);
+    }
+
+    .list-results {
+        padding: 0 var(--gap);
+        border-radius: 0;
+        background: none;
+    }
+
+    .list-results :is(table, tbody) {
+        display: block;
+    }
+
+    /* the select above sorts */
+    .list-results thead {
+        display: none;
+    }
+
+    .list-results tbody tr {
+        display: grid;
+        grid-template-columns: 1.2fr 0.5fr 1.4fr;
+        gap: 0.75rem 1rem;
+        margin-bottom: 0.5rem;
+        padding: 1rem;
+        border-radius: var(--corner-medium);
+        background: var(--page-card);
+    }
+
+    .list-results tbody tr:hover {
+        background: color-mix(in srgb, var(--on-surface) 6%, var(--page-card));
+    }
+
+    .list-results td,
+    .list-results td.list-name:first-child {
+        min-width: 0;
+        padding: 0;
+        border: none;
+    }
+
+    .list-results td.list-name {
+        grid-column: 1 / -1;
+        width: auto;
+    }
+
+    .list-results td.list-vertical {
+        display: none;
+    }
+
+    .list-results td[data-label]::before {
+        display: block;
+        font-size: 0.75rem;
+        color: var(--on-surface-variant);
+        content: attr(data-label);
+    }
+
+    .list-results :is(.run-length-bar, .elevation-bar) {
+        min-width: 0;
+    }
+}

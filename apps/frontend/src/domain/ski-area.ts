@@ -38,7 +38,8 @@ export interface SkiArea {
 export const MIN_SEARCH_LENGTH = 2;
 
 /** Disambiguating location, e.g. `Vorarlberg, Austria`. */
-export const skiAreaLocation = (area: SkiArea): string => [area.region ?? area.locality, area.country].filter(Boolean).join(', ');
+export const skiAreaLocation = (area: Pick<SkiArea, 'region' | 'locality' | 'country'>): string =>
+    [area.region ?? area.locality, area.country].filter(Boolean).join(', ');
 
 /** Display label, e.g. `Damüls (Vorarlberg, Austria)`. */
 export const skiAreaLabel = (area: SkiArea): string => `${area.name} (${skiAreaLocation(area)})`;

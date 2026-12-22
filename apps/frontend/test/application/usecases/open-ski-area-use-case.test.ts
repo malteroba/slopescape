@@ -26,6 +26,7 @@ interface Harness {
     resolvers: ((area: SkiArea) => void)[];
     recent: SkiArea[];
     welcomeHides: true[];
+    listHides: true[];
     removed: string[];
 }
 
@@ -37,6 +38,7 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
     const resolvers: ((area: SkiArea) => void)[] = [];
     const recent: SkiArea[] = [];
     const welcomeHides: true[] = [];
+    const listHides: true[] = [];
     const removed: string[] = [];
     const catalog = {
         get: (id: string): Promise<SkiArea> => {
@@ -52,6 +54,7 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
             status,
             recent: { add: (shown) => void recent.push(shown), remove: (id) => void removed.push(id) },
             welcome: { hide: () => void welcomeHides.push(true) },
+            skiAreaList: { hide: () => void listHides.push(true) },
         }),
         loader,
         view,
@@ -60,6 +63,7 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
         resolvers,
         recent,
         welcomeHides,
+        listHides,
         removed,
     };
 };
@@ -113,6 +117,7 @@ describe('OpenSkiAreaUseCase', () => {
 
         expect(h.recent).toEqual([area]);
         expect(h.welcomeHides).toHaveLength(1);
+        expect(h.listHides).toHaveLength(1);
     });
 
     it('reports unknown ski areas without loading terrain', async () => {

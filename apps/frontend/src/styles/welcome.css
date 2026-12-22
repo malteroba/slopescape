@@ -94,6 +94,10 @@
     color: var(--on-surface-variant);
 }
 
+#welcome .welcome-browse {
+    margin-top: 1rem;
+}
+
 .welcome-sources ul {
     margin: 0;
     padding: 0;
@@ -108,7 +112,7 @@
 }
 
 /* the other elements while the start screen shows; the sky belongs to the 3D view */
-body.welcome #viewport {
+body:is(.welcome, .listing) #viewport {
     visibility: hidden;
 }
 
@@ -118,6 +122,6 @@ body.welcome #search input {
     box-shadow: none;
 }
 
-body.welcome #layers {
+body:is(.welcome, .listing) #layers {
     visibility: hidden;
 }

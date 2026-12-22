@@ -10,6 +10,7 @@ const PAGES = [
 describe('DomAppMenu (FR-MENU-001/002)', () => {
     let menu: DomAppMenu;
     let settingsOpened: number;
+    let explored: number;
 
     beforeEach(() => {
         document.body.replaceChildren();
@@ -18,9 +19,11 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         sources.innerHTML = '<li>Terrain: Copernicus</li><li>© OpenStreetMap contributors</li>';
         document.body.append(root, sources);
         settingsOpened = 0;
+        explored = 0;
         menu = new DomAppMenu(root, {
             logoUrl: '/logo.svg',
             sourceCodeUrl: 'https://github.com/x/y',
+            onExplore: () => void explored++,
             onSettings: () => void settingsOpened++,
             sources,
         });
@@ -42,10 +45,16 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
     const visible = (): HTMLElement[] => entries().filter((entry) => !entry.parentElement!.hidden);
 
     it('lists About and the source code, the legal pages only once provided', () => {
-        expect(visible().map((entry) => entry.textContent)).toEqual(['Settings', 'About & data sources', 'Source code on GitHub']);
+        expect(visible().map((entry) => entry.textContent)).toEqual([
+            'Browse ski areas',
+            'Settings',
+            'About & data sources',
+            'Source code on GitHub',
+        ]);
 
         menu.showLegalPages([{ id: 'privacy', url: '/legal/privacy' }]);
         expect(visible().map((entry) => entry.textContent)).toEqual([
+            'Browse ski areas',
             'Settings',
             'About & data sources',
             'Privacy',
@@ -55,22 +64,31 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
 
     it('closes and opens the settings (FR-SET-001)', () => {
         menu.button.click();
-        entries()[0]!.click();
+        entries()[1]!.click();
 
         expect(menu.menu.open).toBe(false);
         expect(settingsOpened).toBe(1);
     });
 
+    it('closes and opens the list of ski areas (FR-SEARCH-015)', () => {
+        menu.button.click();
+        entries()[0]!.click();
+
+        expect(menu.menu.open).toBe(false);
+        expect(explored).toBe(1);
+    });
+
     it('lists About, the legal pages and the source code, the pages opening in a new tab', () => {
         menu.showLegalPages(PAGES);
         expect(visible().map((entry) => entry.textContent)).toEqual([
+            'Browse ski areas',
             'Settings',
             'About & data sources',
             'Legal notice',
             'Privacy',
             'Source code on GitHub',
         ]);
-        const links = entries().slice(2) as HTMLAnchorElement[];
+        const links = entries().slice(3) as HTMLAnchorElement[];
         expect(links.map((link) => link.getAttribute('href'))).toEqual([
             'https://example.org/impressum',
             '/legal/privacy',
@@ -96,6 +114,7 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         const withView = new DomAppMenu(document.createElement('div'), {
             logoUrl: '/logo.svg',
             sourceCodeUrl: 'https://github.com/x/y',
+            onExplore: () => undefined,
             onSettings: () => undefined,
             viewSources,
         });
@@ -111,7 +130,7 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
     it('opens the About dialog with a copy of the data sources and the same links', () => {
         menu.showLegalPages(PAGES);
         menu.button.click();
-        entries()[1]!.click();
+        entries()[2]!.click();
 
         expect(menu.menu.open).toBe(false);
         expect(menu.about.open).toBe(true);

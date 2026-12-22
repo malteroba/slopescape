@@ -23,6 +23,7 @@ import { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case'
 import { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
+import { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
@@ -163,6 +164,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
                 { maxTextureSize: 512 }
             ),
             searchSkiAreas: new SearchSkiAreasUseCase(index),
+            listSkiAreas: new ListSkiAreasUseCase(index),
             getSkiArea: new GetSkiAreaUseCase(index),
             getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: featureStore }, 'Fake ski data', { hideCutNeighbours: true }),
             getMapLayer: new GetMapLayerUseCase(
@@ -341,6 +343,33 @@ describe('GET /api/v1/ski-areas', () => {
 
         expect(response.statusCode).toBe(503);
         expect(response.json<{ type: string }>().type).toContain('catalog-not-ready');
+    });
+});
+
+describe('GET /api/v1/ski-areas/list', () => {
+    it('returns what the list shows of every downhill ski area (FR-SEARCH-015)', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/ski-areas/list' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['cache-control']).toBe('public, max-age=3600');
+        const body = response.json<{ items: { id: string }[]; catalogVersion: string }>();
+        expect(body.catalogVersion).toBe('v1');
+        expect(body.items).toHaveLength(3);
+        expect(body.items[1]).toEqual({
+            id: 'osm-relation-2',
+            name: 'Lech Zürs',
+            countryCode: 'AT',
+            country: 'Austria',
+            runConvention: 'europe',
+            liftCount: 10,
+            statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
+        });
+    });
+
+    it('answers 503 before the first import', async () => {
+        const response = await (await createApp(new SkiAreaIndex())).inject({ url: '/api/v1/ski-areas/list' });
+
+        expect(response.statusCode).toBe(503);
     });
 });
 

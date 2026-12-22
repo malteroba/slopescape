@@ -1,7 +1,8 @@
-import type { SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@slopescape/contracts';
+import type { SkiAreaListDto, SkiAreaListItemDto, SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@slopescape/contracts';
 import { type FetchFn, problemMessage } from '@/adapters/out/http/http-support';
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
 import type { SkiArea } from '@/domain/ski-area';
+import type { SkiAreaOverview } from '@/domain/ski-area-list';
 
 const NOT_READY = 'Ski-area search is not ready yet – the catalog is still being imported.';
 
@@ -37,21 +38,28 @@ export class HttpSkiAreaCatalog implements SkiAreaCatalog {
         }
         return toSkiArea((await response.json()) as SkiAreaSummaryDto);
     }
+
+    async list(): Promise<SkiAreaOverview[]> {
+        const response = await this.fetchFn(`${this.baseUrl}/api/v1/ski-areas/list`);
+        if (response.status === 503) {
+            throw new Error(NOT_READY);
+        }
+        if (!response.ok) {
+            throw new Error(await problemMessage(response, 'Ski-area list'));
+        }
+        return ((await response.json()) as SkiAreaListDto).items.map(toOverview);
+    }
 }
 
-const toSkiArea = (dto: SkiAreaSummaryDto): SkiArea => ({
+const toOverview = (dto: SkiAreaListItemDto): SkiAreaOverview => ({
     id: dto.id,
     name: dto.name,
     countryCode: dto.countryCode,
     country: dto.country,
     ...(dto.region && { region: dto.region }),
     ...(dto.locality && { locality: dto.locality }),
-    activities: [...dto.activities],
     ...(dto.runConvention && { runConvention: dto.runConvention }),
-    bbox: { ...dto.bbox },
-    isExcerpt: dto.isExcerpt,
     liftCount: dto.liftCount,
-    ...(dto.website && { website: dto.website }),
     ...(dto.statistics && {
         statistics: {
             runLengthKm: { ...dto.statistics.runLengthKm },
@@ -59,4 +67,12 @@ const toSkiArea = (dto: SkiAreaSummaryDto): SkiArea => ({
             ...(dto.statistics.maxElevationM !== undefined && { maxElevationM: dto.statistics.maxElevationM }),
         },
     }),
+});
+
+const toSkiArea = (dto: SkiAreaSummaryDto): SkiArea => ({
+    ...toOverview(dto),
+    activities: [...dto.activities],
+    bbox: { ...dto.bbox },
+    isExcerpt: dto.isExcerpt,
+    ...(dto.website && { website: dto.website }),
 });

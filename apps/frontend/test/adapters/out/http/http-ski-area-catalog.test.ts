@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROBLEM_CONTENT_TYPE, type SkiAreaSearchResultDto } from '@slopescape/contracts';
+import { PROBLEM_CONTENT_TYPE, type SkiAreaListItemDto, type SkiAreaSearchResultDto } from '@slopescape/contracts';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
 import type { FetchFn } from '@/adapters/out/http/http-support';
 
@@ -54,6 +54,20 @@ describe('HttpSkiAreaCatalog', () => {
         const catalog = new HttpSkiAreaCatalog('', async () => problem(400, 'q too short'));
 
         await expect(catalog.search('d', 10)).rejects.toThrow('q too short');
+    });
+
+    it('lists the ski areas (FR-SEARCH-015)', async () => {
+        const urls: string[] = [];
+        const item: SkiAreaListItemDto = { id: 'osm-way-1', name: 'Lift', countryCode: 'AT', country: 'Austria', liftCount: 1 };
+        const catalog = new HttpSkiAreaCatalog('', async (url) => {
+            urls.push(url);
+            return Response.json({ items: [item], catalogVersion: 'v1' });
+        });
+
+        await expect(catalog.list()).resolves.toEqual([item]);
+        expect(urls).toEqual(['/api/v1/ski-areas/list']);
+        await expect(new HttpSkiAreaCatalog('', async () => problem(503, 'x')).list()).rejects.toThrow('not ready yet');
+        await expect(new HttpSkiAreaCatalog('', async () => problem(500, 'broken')).list()).rejects.toThrow('broken');
     });
 
     it('fetches a single ski area by id', async () => {
