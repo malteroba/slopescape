@@ -55,10 +55,17 @@ function isSkiArea(value: unknown): value is SkiArea {
         ['id', 'name', 'countryCode', 'country'].every((key) => typeof area[key] === 'string') &&
         optionalString('region') &&
         optionalString('locality') &&
+        (area['otherPlaces'] === undefined || (Array.isArray(area['otherPlaces']) && area['otherPlaces'].every(isPlace))) &&
         Array.isArray(area['activities']) &&
         typeof area['isExcerpt'] === 'boolean' &&
         typeof bbox === 'object' &&
         bbox !== null &&
         ['minLon', 'minLat', 'maxLon', 'maxLat'].every((key) => typeof bbox[key] === 'number')
     );
+}
+
+function isPlace(value: unknown): boolean {
+    if (typeof value !== 'object' || value === null) return false;
+    const { country, region } = value as Record<string, unknown>;
+    return typeof country === 'string' && (region === undefined || typeof region === 'string');
 }

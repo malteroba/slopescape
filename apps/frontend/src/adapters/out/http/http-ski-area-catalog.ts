@@ -58,6 +58,7 @@ const toOverview = (dto: SkiAreaListItemDto): SkiAreaOverview => ({
     country: dto.country,
     ...(dto.region && { region: dto.region }),
     ...(dto.locality && { locality: dto.locality }),
+    ...(dto.otherPlaces && { otherPlaces: dto.otherPlaces.map((place) => ({ ...place })) }),
     ...(dto.runConvention && { runConvention: dto.runConvention }),
     liftCount: dto.liftCount,
     ...(dto.statistics && {

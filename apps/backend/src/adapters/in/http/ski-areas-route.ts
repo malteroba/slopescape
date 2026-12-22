@@ -34,6 +34,13 @@ export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
         country: area.countryName,
         ...(area.regionName && { region: area.regionName }),
         ...(area.locality && { locality: area.locality }),
+        ...(area.otherPlaces && {
+            otherPlaces: area.otherPlaces.map(({ countryCode, countryName, regionName }) => ({
+                countryCode,
+                country: countryName,
+                ...(regionName && { region: regionName }),
+            })),
+        }),
         activities: [...area.activities],
         ...(area.runConvention && { runConvention: area.runConvention }),
         bbox: { minLon: region.minLon, minLat: region.minLat, maxLon: region.maxLon, maxLat: region.maxLat },
@@ -51,7 +58,8 @@ export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
 }
 
 export function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
-    const { id, name, countryCode, country, region, locality, runConvention, liftCount, statistics } = toSkiAreaSummaryDto(area);
+    const { id, name, countryCode, country, region, locality, otherPlaces, runConvention, liftCount, statistics } =
+        toSkiAreaSummaryDto(area);
     return {
         id,
         name,
@@ -59,6 +67,7 @@ export function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
         country,
         ...(region && { region }),
         ...(locality && { locality }),
+        ...(otherPlaces && { otherPlaces }),
         ...(runConvention && { runConvention }),
         liftCount,
         ...(statistics && { statistics }),

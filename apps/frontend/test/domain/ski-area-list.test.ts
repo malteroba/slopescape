@@ -114,6 +114,27 @@ describe('places', () => {
         expect(regionOptions(ALL, chosen).map(({ value }) => value)).toEqual(['AT:Tyrol', 'AT:Vorarlberg']);
     });
 
+    it('finds a ski area across a border in each of its countries and regions', () => {
+        const border = entry('Border', {
+            region: 'Tyrol',
+            otherPlaces: [
+                { countryCode: 'AT', country: 'Austria', region: 'Salzburg' },
+                { countryCode: 'CH', country: 'Switzerland', region: 'Grisons' },
+            ],
+        });
+        const passes = (overrides: Partial<SkiAreaFilter>): boolean => filterEntries([border], filter(overrides)).length === 1;
+        expect(passes({ countries: ['CH'] })).toBe(true);
+        expect(passes({ countries: ['AT'], regions: ['AT:Salzburg'] })).toBe(true);
+        expect(passes({ countries: ['AT'], regions: ['AT:Vorarlberg'] })).toBe(false);
+        expect(passes({ countries: ['IT'] })).toBe(false);
+        expect(passes({ text: 'grisons' })).toBe(true);
+        expect(countryOptions([border], NO_FILTER).map(({ name, count }) => [name, count])).toEqual([
+            ['Austria', 1],
+            ['Switzerland', 1],
+        ]);
+        expect(regionOptions([border], filter({ countries: ['AT'] })).map(({ name }) => name)).toEqual(['Salzburg', 'Tyrol']);
+    });
+
     it('removes a country with its regions', () => {
         const chosen = { ...withCountry(withCountry(NO_FILTER, 'AT'), 'CH'), regions: ['AT:Tyrol', 'CH:Grisons'] };
         expect(withoutCountry(chosen, 'AT')).toEqual(filter({ countries: ['CH'], regions: ['CH:Grisons'] }));

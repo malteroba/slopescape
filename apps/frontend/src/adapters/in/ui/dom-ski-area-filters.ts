@@ -2,6 +2,7 @@ import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { DomRangeSlider } from '@/adapters/in/ui/dom-range-slider';
 import { pullToClose } from '@/adapters/in/ui/pull-to-close';
 import { createIcon } from '@/adapters/out/dom/icons';
+import { skiAreaPlaces } from '@/domain/ski-area';
 import {
     LIST_FIGURES,
     type ListFigure,
@@ -143,7 +144,9 @@ export class DomSkiAreaFilters {
         fillPlaceSelect(this.countrySelect, 'Add country…', countries, filter.countries);
         this.regionSelect.hidden = filter.countries.length === 0;
         fillPlaceSelect(this.regionSelect, 'Add region…', regionOptions(entries, filter), filter.regions);
-        const countryNames = new Map(entries.map(({ area }) => [area.countryCode, area.country]));
+        const countryNames = new Map(
+            entries.flatMap(({ area }) => skiAreaPlaces(area).map(({ countryCode, country }) => [countryCode, country]))
+        );
         this.places.replaceChildren(
             ...filter.countries.map((code) =>
                 this.createPlaceChip(countryNames.get(code) ?? code, () => withoutCountry(this.filter, code))

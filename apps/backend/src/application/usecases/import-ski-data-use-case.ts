@@ -15,6 +15,7 @@ import { deriveRegionBox, withConnectedRegions } from '@/domain/region-box';
 import type { RegionLimits } from '@/domain/region-limits';
 import { type SkiArea, isRunConvention, isSkiAreaActivity } from '@/domain/ski-area';
 import { deriveSkiAreaId } from '@/domain/ski-area-id';
+import { RegionCountries } from '@/domain/ski-area-places';
 import { SkiConnections, connectedGroups } from '@/domain/ski-connections';
 import { type NeighbourKind, type SkiLift, type SkiRun, toPolyline } from '@/domain/ski-feature';
 
@@ -31,7 +32,7 @@ export type ImportSkiDataResult =
     | { status: 'imported'; version: string; skiAreas: number; skippedWithoutId: number; duplicateIds: number };
 
 /** Bump when the derivation changes, so an unchanged upstream build is imported again. */
-export const IMPORT_REVISION = 11;
+export const IMPORT_REVISION = 12;
 
 /** Catalog version: upstream build plus import revision. */
 export const catalogVersion = (build: SkiDataBuild): string => `${build.version}+r${IMPORT_REVISION}`;
@@ -47,7 +48,6 @@ const RAIL_LIFT_TYPES = new Set(['funicular', 'railway']);
 
 interface Candidate {
     readonly upstream: UpstreamSkiArea;
-    readonly place: UpstreamPlace;
     readonly id: string;
     readonly liftExtent: ExtentBuilder;
     readonly extent: ExtentBuilder;
@@ -104,11 +104,11 @@ export class ImportSkiDataUseCase {
         if (this.deps.index.version === version) {
             return { status: 'up-to-date', version };
         }
-        const { candidates, skippedWithoutId } = await this.collectSkiAreas(build);
+        const { candidates, regionCountries, skippedWithoutId } = await this.collectSkiAreas(build);
         const connections = new SkiConnections();
         await this.addExtents(this.deps.source.lifts(build), candidates, connections, true);
         await this.addExtents(this.deps.source.runs(build), candidates, connections, false);
-        const { areas: ownAreas, duplicateIds } = this.toSkiAreas(candidates.values());
+        const { areas: ownAreas, duplicateIds } = this.toSkiAreas(candidates.values(), regionCountries);
         if (ownAreas.length === 0) {
             throw new Error(`Ski data build ${build.version} contains no matching ski areas.`);
         }
@@ -132,12 +132,15 @@ export class ImportSkiDataUseCase {
         this.restored = true;
     }
 
-    private async collectSkiAreas(build: SkiDataBuild): Promise<{ candidates: Map<string, Candidate>; skippedWithoutId: number }> {
+    private async collectSkiAreas(
+        build: SkiDataBuild
+    ): Promise<{ candidates: Map<string, Candidate>; regionCountries: RegionCountries; skippedWithoutId: number }> {
+        const regionCountries = new RegionCountries();
         const candidates = new Map<string, Candidate>();
         let skippedWithoutId = 0;
         for await (const upstream of this.deps.source.skiAreas(build)) {
-            const place = upstream.places.find((p) => this.countries.size === 0 || this.countries.has(p.countryCode));
-            if (!upstream.name?.trim() || upstream.status !== 'operating' || !place) continue;
+            regionCountries.add(upstream.places);
+            if (!upstream.name?.trim() || upstream.status !== 'operating' || !upstream.places.some(this.isIncluded)) continue;
             const id = deriveSkiAreaId(upstream.sources);
             if (!id) {
                 skippedWithoutId++;
@@ -145,7 +148,6 @@ export class ImportSkiDataUseCase {
             }
             candidates.set(upstream.upstreamId, {
                 upstream,
-                place,
                 id,
                 liftExtent: new ExtentBuilder(),
                 extent: new ExtentBuilder(),
@@ -153,8 +155,10 @@ export class ImportSkiDataUseCase {
                 liftCount: 0,
             });
         }
-        return { candidates, skippedWithoutId };
+        return { candidates, regionCountries, skippedWithoutId };
     }
+
+    private readonly isIncluded = ({ countryCode }: UpstreamPlace): boolean => this.countries.size === 0 || this.countries.has(countryCode);
 
     /** First pass: the linked lifts and runs define the extent of each ski area and the connections between them. */
     private async addExtents(
@@ -256,11 +260,11 @@ export class ImportSkiDataUseCase {
         }
     }
 
-    private toSkiAreas(candidates: Iterable<Candidate>): { areas: ImportedArea[]; duplicateIds: number } {
+    private toSkiAreas(candidates: Iterable<Candidate>, regionCountries: RegionCountries): { areas: ImportedArea[]; duplicateIds: number } {
         const byId = new Map<string, ImportedArea>();
         let duplicateIds = 0;
         for (const candidate of candidates) {
-            const area = this.toSkiArea(candidate);
+            const area = this.toSkiArea(candidate, regionCountries);
             if (!area) continue;
             const existing = byId.get(area.id);
             if (existing) {
@@ -272,7 +276,14 @@ export class ImportSkiDataUseCase {
         return { areas: [...byId.values()], duplicateIds };
     }
 
-    private toSkiArea({ upstream, place, id, liftExtent, extent: featureExtent, liftCount }: Candidate): SkiArea | undefined {
+    private toSkiArea(
+        { upstream, id, liftExtent, extent: featureExtent, liftCount }: Candidate,
+        regionCountries: RegionCountries
+    ): SkiArea | undefined {
+        const places = regionCountries.distinct(upstream.places);
+        const place = places.find(this.isIncluded);
+        if (!place) return undefined;
+        const otherPlaces = places.filter((other) => other !== place);
         const extent = featureExtent.extent() ?? fallbackExtent(upstream);
         if (!extent) return undefined;
         const anchor = liftExtent.centroid() ?? extentCenter(extent);
@@ -285,6 +296,13 @@ export class ImportSkiDataUseCase {
             countryName: place.countryName,
             ...(place.region && { regionName: place.region }),
             ...(place.locality && { locality: place.locality }),
+            ...(otherPlaces.length > 0 && {
+                otherPlaces: otherPlaces.map(({ countryCode, countryName, region }) => ({
+                    countryCode,
+                    countryName,
+                    ...(region && { regionName: region }),
+                })),
+            }),
             activities: upstream.activities.filter(isSkiAreaActivity),
             ...(isRunConvention(upstream.runConvention) && { runConvention: upstream.runConvention }),
             region: bbox,

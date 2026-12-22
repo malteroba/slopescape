@@ -365,8 +365,7 @@ Material 3 look for the whole app (ADR-0037) implemented 2026-12-22: start scree
 cards, bottom sheets and legal pages; checked in the browser on desktop and phone sizes, light and dark.
 
 List of ski areas with filters and sorting (FR-SEARCH-015/016, ADR-0038) implemented 2026-12-22; checked in the browser on
-desktop, tablet and phone sizes, light and dark. Ideas for later: sort by distance, compare ski areas side by side, list
-ski areas across a border under each country (the catalog keeps one country per ski area).
+desktop, tablet and phone sizes, light and dark. Ideas for later: sort by distance, compare ski areas side by side.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 

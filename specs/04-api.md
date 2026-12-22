@@ -52,6 +52,7 @@ interface SkiAreaSummaryDto {
   country: string;            // "Austria"
   region?: string;            // "Vorarlberg"
   locality?: string;          // "Damüls"
+  otherPlaces?: { countryCode: string; country: string; region?: string }[]; // across a border: the places besides the one above
   activities: ('downhill' | 'nordic')[];
   runConvention?: 'europe' | 'north_america' | 'japan'; // colours of the run difficulties, Europe if missing
   bbox: { minLon: number; minLat: number; maxLon: number; maxLat: number }; // render region
@@ -82,7 +83,7 @@ Response `200` (`Cache-Control: public, max-age=3600`):
 
 ```ts
 type SkiAreaListItemDto = Pick<SkiAreaSummaryDto,
-  'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'runConvention' | 'liftCount' | 'statistics'>;
+  'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'>;
 interface SkiAreaListDto { items: SkiAreaListItemDto[]; catalogVersion: string }
 ```
 

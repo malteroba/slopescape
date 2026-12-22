@@ -1,11 +1,11 @@
-import type { SkiArea } from './ski-area';
+import { type SkiArea, skiAreaPlaces } from './ski-area';
 import { UNRATED_RUNS } from './ski-area-figures';
 import type { UnitSystem } from './units';
 
 /** What the list knows of a ski area (FR-SEARCH-015). */
 export type SkiAreaOverview = Pick<
     SkiArea,
-    'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'runConvention' | 'liftCount' | 'statistics'
+    'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'
 >;
 
 /** Figures to filter and sort by: length of the rated runs (km), lifts, highest point (m) and vertical drop (m). */
@@ -73,7 +73,7 @@ export function toListEntry(area: SkiAreaOverview): SkiAreaListEntry {
     const { minElevationM: min, maxElevationM: max } = area.statistics ?? {};
     return {
         area,
-        text: searchText([area.name, area.region, area.locality].filter(Boolean).join(' ')),
+        text: searchText([area.name, area.locality, ...skiAreaPlaces(area).map(({ region }) => region)].filter(Boolean).join(' ')),
         figures: {
             // no rated runs or no lifts mean missing data in OpenSkiData, not a ski area without them
             ...(runs > 0 && { runs }),
@@ -134,9 +134,13 @@ export function filterEntries(
 function placeFilter({ countries, regions }: SkiAreaFilter): (area: SkiAreaOverview) => boolean {
     if (countries.length === 0) return () => true;
     const narrowed = new Set(regions.map(countryOf));
-    return ({ countryCode, region }) =>
-        countries.includes(countryCode) &&
-        (!narrowed.has(countryCode) || (region !== undefined && regions.includes(regionKey(countryCode, region))));
+    // across a border, one of the places is enough
+    return (area) =>
+        skiAreaPlaces(area).some(
+            ({ countryCode, region }) =>
+                countries.includes(countryCode) &&
+                (!narrowed.has(countryCode) || (region !== undefined && regions.includes(regionKey(countryCode, region))))
+        );
 }
 
 const byName = new Intl.Collator('en');
@@ -161,14 +165,24 @@ export interface PlaceOption {
 }
 
 export function countryOptions(entries: readonly SkiAreaListEntry[], filter: SkiAreaFilter): PlaceOption[] {
-    return placeOptions(filterEntries(entries, filter, 'places').map(({ area }) => ({ value: area.countryCode, name: area.country })));
+    return placeOptions(
+        filterEntries(entries, filter, 'places').flatMap(({ area }) => {
+            // several regions of one country count once
+            const countries = new Map(skiAreaPlaces(area).map(({ countryCode, country }) => [countryCode, country]));
+            return [...countries].map(([value, name]) => ({ value, name }));
+        })
+    );
 }
 
 /** The regions of the chosen countries. */
 export function regionOptions(entries: readonly SkiAreaListEntry[], filter: SkiAreaFilter): PlaceOption[] {
     return placeOptions(
-        filterEntries(entries, filter, 'places').flatMap(({ area: { countryCode, region } }) =>
-            region !== undefined && filter.countries.includes(countryCode) ? [{ value: regionKey(countryCode, region), name: region }] : []
+        filterEntries(entries, filter, 'places').flatMap(({ area }) =>
+            skiAreaPlaces(area).flatMap(({ countryCode, region }) =>
+                region !== undefined && filter.countries.includes(countryCode)
+                    ? [{ value: regionKey(countryCode, region), name: region }]
+                    : []
+            )
         )
     );
 }
