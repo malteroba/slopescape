@@ -1,29 +1,29 @@
 /* --- ski-area card (FR-SEARCH-013) ----------------------------------------------------------------- */
 
-/* the coloured header fills the card's top, over its padding; the details panel keeps a plain one */
+/* the tonal header fills the card's top, over its padding; the details panel keeps a plain one */
 #ski-area-info header {
     row-gap: 1.25rem;
     margin: -0.75rem -1rem 0;
     padding: 1.25rem 1rem;
-    color: var(--on-header);
-    background: var(--header);
+    color: var(--on-secondary-container);
+    background: var(--secondary-container);
 }
 
 #ski-area-info .card-subtitle,
 #ski-area-info .card-close {
-    color: var(--on-header-secondary);
+    color: var(--on-secondary-container);
 }
 
 #ski-area-info .card-close:hover {
-    background: rgb(255 255 255 / 15%);
+    background: var(--state-hover);
 }
 
 #ski-area-info .card-close:focus-visible {
-    outline: 2px solid var(--on-header);
+    outline: 3px solid var(--on-secondary-container);
 }
 
 #ski-area-info .key-figure-label {
-    color: var(--on-header-secondary);
+    color: var(--on-secondary-container);
 }
 
 /* run lengths by difficulty: their shares as a bar, each framed by the outline, and the figures in two columns */
@@ -64,7 +64,7 @@
     margin: 1rem 0 0;
     padding: 0;
     list-style: none;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
 }
 
 .run-lengths li {
@@ -88,7 +88,7 @@
 }
 
 .run-length-value {
-    font-weight: 600;
+    font-weight: 500;
 }
 
 #ski-area-info dl {
@@ -98,20 +98,20 @@
 
 #ski-area-info .run-lengths + dl {
     padding-top: 1.25rem;
-    border-top: 1px solid var(--divider);
+    border-top: 1px solid var(--outline-variant);
 }
 
 .ski-area-excerpt {
     margin: 1.25rem 0 0;
     padding: 0.625rem 0.75rem;
-    border-radius: 0.6rem;
-    font-size: 0.8rem;
-    color: var(--hint-text);
-    background: var(--hint);
+    border-radius: var(--corner-medium);
+    font-size: 0.875rem;
+    color: var(--on-tertiary-container);
+    background: var(--tertiary-container);
 }
 
 .ski-area-empty {
     margin: 1.25rem 0 0;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
+    font-size: 0.875rem;
+    color: var(--on-surface-variant);
 }

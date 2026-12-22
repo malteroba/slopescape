@@ -14,15 +14,13 @@
 .settings-dialog p {
     margin-top: 0.35rem;
     font-size: 0.8rem;
-    color: var(--text-secondary);
+    color: var(--on-surface-variant);
 }
 
-/* the radio buttons of a setting as one bar of equal parts, the chosen one filled */
+/* the radio buttons of a setting as a connected button group, the chosen one filled and round */
 .settings-choices {
     display: flex;
-    padding: 0.2rem;
-    border-radius: 0.75rem;
-    background: var(--hover);
+    gap: 0.125rem;
 }
 
 .settings-choices label {
@@ -32,13 +30,31 @@
     place-items: center;
     min-height: 2.5rem;
     padding: 0 0.25rem;
-    border-radius: 0.55rem;
+    border-radius: var(--corner-small);
+    font-weight: 500;
+    color: var(--on-secondary-container);
+    background: var(--secondary-container);
+    transition: border-radius 0.2s ease;
     text-align: center;
     cursor: pointer;
 }
 
+.settings-choices label:first-child {
+    border-start-start-radius: 1.25rem;
+    border-end-start-radius: 1.25rem;
+}
+
+.settings-choices label:last-child {
+    border-start-end-radius: 1.25rem;
+    border-end-end-radius: 1.25rem;
+}
+
+:where([data-motion='reduced']) .settings-choices label {
+    transition-duration: 0.01s;
+}
+
 .settings-choices label:hover {
-    background: var(--hover-overlay);
+    background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container));
 }
 
 /* the native button is invisible but keeps the keyboard and screen reader support */
@@ -51,12 +67,12 @@
 }
 
 .settings-choices label:has(input:checked) {
-    font-weight: 500;
-    color: var(--on-accent);
-    background: var(--accent);
+    border-radius: 1.25rem;
+    color: var(--on-primary);
+    background: var(--primary);
 }
 
 .settings-choices label:has(input:focus-visible) {
-    outline: 2px solid var(--text);
-    outline-offset: 1px;
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
 }

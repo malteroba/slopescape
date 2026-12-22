@@ -19,7 +19,8 @@
 #attribution {
     max-width: 70ch;
     padding: 0.25rem 0.5rem;
-    font-size: 0.7rem;
+    border-start-start-radius: var(--corner-small);
+    font-size: 0.75rem;
     background: var(--surface-translucent);
 }
 
@@ -29,7 +30,7 @@
 
 #attribution a,
 #attribution button {
-    color: var(--link);
+    color: var(--primary);
     text-decoration: none;
 }
 
@@ -58,15 +59,15 @@
     height: 4.5rem;
     padding: 0;
     overflow: hidden;
-    border: 2px solid var(--surface);
-    border-radius: 0.875rem;
+    border: 2px solid var(--surface-container-high);
+    border-radius: var(--corner-large);
     font: inherit;
     cursor: pointer;
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-2);
 }
 
 .layer-toggle[aria-expanded='true'] {
-    border-color: var(--accent);
+    border-color: var(--primary);
 }
 
 .layer-toggle .layer-preview {
@@ -94,21 +95,21 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    width: 36rem;
+    width: 40rem;
     /* low windows: scrolls instead of leaving the screen */
     max-height: calc(100dvh - 1.5rem - var(--gap));
     overflow: hidden;
-    border-radius: 1rem;
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    border-radius: var(--corner-extra-large);
+    background: var(--surface-container-low);
+    box-shadow: var(--elevation-2);
 }
 
 .layer-content {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.75rem;
     min-height: 0;
-    padding: 0.75rem 1rem;
+    padding: 1rem 1.5rem 1.25rem;
     overflow-y: auto;
     overscroll-behavior: contain;
 }
@@ -137,16 +138,17 @@
     margin: 0;
     padding: 0.6rem 0 0;
     border: none;
-    border-top: 1px solid var(--divider);
-    font-size: 0.85rem;
-    color: var(--text);
+    border-top: 1px solid var(--outline-variant);
+    font-size: 0.875rem;
+    color: var(--on-surface);
 }
 
 .layer-categories legend {
     float: left;
     grid-column: 1 / -1;
     padding: 0 0 0.2rem;
-    font-weight: 600;
+    font-size: 0.875rem;
+    font-weight: 500;
 }
 
 .layer-categories label {
@@ -156,47 +158,55 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    min-height: 1.75rem;
-    white-space: nowrap;
+    min-height: 2.5rem;
+    line-height: 1.2;
     cursor: pointer;
 }
 
-/* a checkbox drawn as a switch */
+/* a checkbox drawn as a Material 3 switch: the handle grows when on */
 .layer-categories input {
     appearance: none;
     box-sizing: border-box;
     flex: none;
-    width: 2.125rem;
-    height: 1.25rem;
+    width: 3.25rem;
+    height: 2rem;
     margin: 0;
-    padding: 0.1875rem;
-    border-radius: 0.625rem;
-    background: var(--switch-off);
+    border: 0.125rem solid var(--outline);
+    border-radius: 1rem;
+    background: var(--surface-container-highest);
     cursor: pointer;
-    transition: background 0.15s ease;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
 }
 
 .layer-categories input::before {
     content: '';
     display: block;
-    width: 0.875rem;
-    height: 0.875rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0.125rem;
     border-radius: 50%;
-    background: var(--switch-knob);
-    transition: translate 0.15s ease;
+    background: var(--outline);
+    scale: 0.667;
+    transition:
+        translate 0.15s ease,
+        scale 0.15s ease;
 }
 
 .layer-categories input:checked {
-    background: var(--accent);
+    border-color: var(--primary);
+    background: var(--primary);
 }
 
 .layer-categories input:checked::before {
-    background: var(--on-accent);
-    translate: 0.875rem 0;
+    background: var(--on-primary);
+    scale: 1;
+    translate: 1.25rem 0;
 }
 
 .layer-categories input:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
 
@@ -222,40 +232,40 @@
     align-items: center;
     gap: 0.3rem;
     min-width: 0;
-    padding: 0.25rem 0;
+    padding: 0.5rem 0;
     border: none;
-    border-radius: 0.5rem;
+    border-radius: var(--corner-medium);
     font: inherit;
-    font-size: 0.7rem;
-    color: var(--text);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--on-surface-variant);
     background: none;
     cursor: pointer;
 }
 
 .layer-tile:hover {
-    background: var(--hover);
+    background: var(--state-hover);
 }
 
 .layer-tile .layer-preview {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 0.5rem;
-    outline: 1px solid var(--divider);
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--corner-medium);
+    outline: 1px solid var(--outline-variant);
 }
 
 .layer-tile[aria-checked='true'] {
-    color: var(--accent);
-    font-weight: 500;
+    color: var(--primary);
 }
 
 .layer-tile[aria-checked='true'] .layer-preview {
-    outline: 2px solid var(--accent);
+    outline: 3px solid var(--primary);
     outline-offset: 1px;
 }
 
 .layer-toggle:focus-visible,
 .layer-tile:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
 
@@ -300,6 +310,7 @@
     #attribution {
         position: relative;
         max-width: none;
+        border-radius: 0;
     }
 
     /* its background reaches down to the screen edge behind the sheet, so the rounded corners show no gaps */
@@ -324,7 +335,7 @@
         max-height: 80vh;
         /* the visible height, not the one behind the browser bars (iOS) */
         max-height: 80dvh;
-        border-radius: 1rem 1rem 0 0;
+        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
         box-shadow: 0 -2px 12px rgb(0 0 0 / 18%);
         transition:
             transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1),
@@ -356,7 +367,7 @@
         flex: none;
         grid-template-columns: 1fr auto;
         align-items: center;
-        padding: 0 0.5rem 0.25rem 1rem;
+        padding: 0 0.75rem 0.25rem 1.5rem;
         touch-action: none;
         user-select: none;
     }
@@ -367,12 +378,12 @@
 
     .layer-header h2 {
         margin: 0;
-        font-size: 1.1rem;
-        font-weight: 600;
+        font-size: 1.375rem;
+        font-weight: 400;
     }
 
     .layer-content {
-        padding: 0.25rem 1rem 0;
+        padding: 0.25rem 1.5rem 0;
     }
 
     /* content fades out at the lower edge while there is more to scroll to; at the end this is the space below it */
@@ -382,22 +393,19 @@
         bottom: 0;
         flex: none;
         height: 2.5rem;
-        background: linear-gradient(transparent, var(--surface));
+        background: linear-gradient(transparent, var(--surface-container-low));
         pointer-events: none;
     }
 
     /* larger targets for fingers */
     .layer-categories label {
-        min-height: 2.25rem;
-        /* long names take two lines on narrow screens */
-        line-height: 1.2;
-        white-space: normal;
+        min-height: 3rem;
     }
 
     .layer-categories {
         /* two columns on phones, more in landscape */
-        grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
         /* wider than the space between a name and its switch, so each pair reads as one */
-        column-gap: 1.75rem;
+        column-gap: 1.5rem;
     }
 }

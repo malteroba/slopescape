@@ -168,3 +168,7 @@ Code: [MIT](LICENSE) © 2026 Malte Schwitters.
 Icons: [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc. – icons
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT
 ([licence](https://fontawesome.com/license/free)).
+
+Font: [Roboto](https://github.com/googlefonts/roboto-classic), © 2011 The Roboto
+Project Authors,
+[SIL Open Font License 1.1](apps/frontend/src/assets/fonts/OFL.txt).

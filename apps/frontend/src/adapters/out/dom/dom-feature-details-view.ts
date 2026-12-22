@@ -54,7 +54,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
     show(info: FeatureInfo, distanceM?: number): void {
         this.shownLine = undefined;
         const doc = this.element.ownerDocument;
-        const header = this.header(info, info.title, info.category, info.ref);
+        const header = this.header(this.badges(info), info.title, info.category, info.ref);
         if (info.keyFigures) header.append(keyFigureList(doc, info.keyFigures));
         const facts = doc.createElement('dl');
         for (const fact of info.facts) {
@@ -131,17 +131,11 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
     private renderBusLine(info: FeatureInfo, line: BusLineInfo, direction: number): void {
         this.shownLine = { id: line.id, to: line.directions[direction]?.to };
         const doc = this.element.ownerDocument;
-        const header = this.header(info, line.label, `Bus line · ${info.title}`);
-        const back = doc.createElement('button');
-        back.type = 'button';
-        back.className = 'card-back';
-        back.setAttribute('aria-label', 'Back');
-        back.append(createIcon(doc, faArrowLeft));
-        back.addEventListener('click', () => {
+        const back = this.backButton(() => {
             this.show(info);
             this.handlers.onBusLine(undefined);
         });
-        header.prepend(back);
+        const header = this.header(back, line.label, `Bus line · ${info.title}`);
         const content: HTMLElement[] = [];
         if (line.directions.length > 1) {
             const switcher = doc.createElement('div');
@@ -205,11 +199,20 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         return item;
     }
 
-    /** Badges, title (after its number, if given), subtitle and the close button. */
-    private header(info: FeatureInfo, titleText: string, subtitle: string, ref?: string): HTMLElement {
+    private backButton(onBack: () => void): HTMLElement {
         const doc = this.element.ownerDocument;
-        const header = doc.createElement('header');
-        // one round badge per colour, e.g. a run that turns from blue to red; the first (on top) carries the feature's pin icon
+        const back = doc.createElement('button');
+        back.type = 'button';
+        back.className = 'card-back';
+        back.setAttribute('aria-label', 'Back');
+        back.append(createIcon(doc, faArrowLeft));
+        back.addEventListener('click', onBack);
+        return back;
+    }
+
+    /** One round badge per colour, e.g. a run that turns from blue to red; the first (on top) carries the feature's pin icon. */
+    private badges(info: FeatureInfo): HTMLElement {
+        const doc = this.element.ownerDocument;
         const swatch = doc.createElement('span');
         swatch.className = info.colors.length > 1 ? 'feature-swatches several' : 'feature-swatches';
         swatch.style.setProperty('--n', String(info.colors.length));
@@ -221,6 +224,13 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
             if (i === 0) dot.append(createIcon(doc, PIN_ICONS[info.icon]));
             swatch.appendChild(dot);
         });
+        return swatch;
+    }
+
+    /** The leading element (badges or the back button), title (after its number, if given), subtitle and the close button. */
+    private header(leading: HTMLElement, titleText: string, subtitle: string, ref?: string): HTMLElement {
+        const doc = this.element.ownerDocument;
+        const header = doc.createElement('header');
         const heading = doc.createElement('div');
         heading.className = 'card-heading';
         const title = doc.createElement('h2');
@@ -241,7 +251,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         close.setAttribute('aria-label', 'Close');
         close.append(createIcon(doc, faXmark));
         close.addEventListener('click', () => this.onClose());
-        header.append(swatch, heading, close);
+        header.append(leading, heading, close);
         return header;
     }
 

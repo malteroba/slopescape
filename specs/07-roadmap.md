@@ -361,6 +361,10 @@ A menu for everything around the map, starting with the pages a public instance 
 Settings dialog, light and dark mode and the new ski-area card implemented 2026-12-19 (automated tests); checked by the
 maintainer (2026-12-20).
 
+Material 3 look for the whole app (ADR-0037) implemented 2026-12-22: start screen, search, menu, dialogs, layer panel,
+cards, bottom sheets and legal pages; checked in the browser on desktop and phone sizes, light and dark. The list of ski
+areas (see "Later Ideas" → App menu → Explore) builds on it.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
