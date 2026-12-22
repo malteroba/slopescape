@@ -90,7 +90,7 @@
 }
 
 /* the stops as a line with a dot per stop, dots and names below the header's back button and title; the stop of the panel
-   as a filled row with a large dot */
+   as a filled row with a filled dot */
 .line-stops {
     margin: 0.75rem 0 0;
     padding: 0;
@@ -146,16 +146,14 @@
 }
 
 .line-stops li.current {
-    --dot: 1rem;
     font-weight: 700;
     color: var(--on-secondary-container);
     background: var(--secondary-container);
 }
 
 .line-stops li.current::after {
-    border: 0.1875rem solid var(--secondary-container);
+    border-color: var(--primary);
     background: var(--primary);
-    box-shadow: 0 0 0 0.125rem var(--primary);
 }
 
 .line-stops li.beyond {

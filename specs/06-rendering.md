@@ -715,7 +715,7 @@ directions, each once; routes without a number by their name), ordered by number
 routes share. The label of a line with a route is a link: choosing it shows the line's panel instead of the stop's
 (a back arrow in place of the badge returns to the stop): title `Line 40`, subtitle `Bus line · <stop>`, one button per direction (`→ Bezau`;
 just the text with one direction) and the stops of the chosen direction in the region in route order as a list with a
-dot per stop, the stop of the panel as a filled row, in bold with a large filled dot, and the route's `from` / `to` in italics before and after
+dot per stop, the stop of the panel as a filled row, in bold with a dot of the same size filled in the primary colour, and the route's `from` / `to` in italics before and after
 when they lie beyond the region (`Bezau …`, `… Damüls`). An end is left out when it names one of the stops listed (case, accents and punctuation aside, every word of the shorter name is in the longer one). A route stop belongs to the bus stop listing it as a platform,
 else to the nearest within 30 m; consecutive duplicates (stop position and platform) are one. The map shows that line's
 ways (both directions) like a selection, in the stop's colour, alone (`HighlightBusLineUseCase` →
