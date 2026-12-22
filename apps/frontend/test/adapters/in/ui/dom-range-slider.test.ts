@@ -47,9 +47,47 @@ describe('DomRangeSlider', () => {
         const { low, high, reported } = setup({ min: 10, max: 50 });
         drag(low, 4);
         drag(high, 0);
-        expect(reported).toEqual([
-            { min: 10, max: 50 },
-            { min: 10, max: 50 },
-        ]);
+        expect([low.value, high.value]).toEqual(['1', '2']);
+        // nothing has changed
+        expect(reported).toEqual([]);
+    });
+
+    describe('pointer anywhere on bars and track', () => {
+        const press = (slider: DomRangeSlider, type: string, clientX: number, pointerType: string): void => {
+            // 100 px per step
+            slider.element.querySelector<HTMLElement>('.range-slider-bars')!.getBoundingClientRect = () => new DOMRect(0, 0, 400, 10);
+            const event = new PointerEvent(type, { clientX, pointerId: 1, pointerType, button: 0 });
+            slider.element.querySelector('.range-slider-control')!.dispatchEvent(event);
+        };
+
+        it('moves the nearer handle with the mouse as soon as it is pressed', () => {
+            const { slider, reported } = setup();
+            press(slider, 'pointerdown', 110, 'mouse');
+            press(slider, 'pointermove', 190, 'mouse');
+            press(slider, 'pointerup', 190, 'mouse');
+            press(slider, 'pointerdown', 310, 'mouse');
+            expect(reported).toEqual([{ min: 10 }, { min: 50 }, { min: 50, max: 100 }]);
+        });
+
+        it('moves it with a finger once that moves sideways or taps', () => {
+            const { slider, reported } = setup();
+            press(slider, 'pointerdown', 110, 'touch');
+            press(slider, 'pointermove', 112, 'touch');
+            expect(reported).toEqual([]);
+            press(slider, 'pointerup', 112, 'touch');
+            expect(reported).toEqual([{ min: 10 }]);
+
+            press(slider, 'pointerdown', 290, 'touch');
+            press(slider, 'pointermove', 210, 'touch');
+            expect(reported.at(-1)).toEqual({ min: 10, max: 50 });
+        });
+
+        it('leaves the handles alone when the finger scrolls', () => {
+            const { slider, reported } = setup();
+            press(slider, 'pointerdown', 110, 'touch');
+            press(slider, 'pointercancel', 110, 'touch');
+            press(slider, 'pointermove', 300, 'touch');
+            expect(reported).toEqual([]);
+        });
     });
 });

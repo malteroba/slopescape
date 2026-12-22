@@ -5,13 +5,12 @@
     position: fixed;
     top: calc(var(--gap) + 4.5rem);
     bottom: var(--gap);
-    left: 50%;
-    box-sizing: border-box;
-    /* the padding leaves room for the focus rings of the tiles, which the scrolling would cut off */
-    width: min(48rem + 2 * var(--gap), 100vw);
-    padding: 0 var(--gap) var(--gap);
+    right: 0;
+    left: 0;
+    /* as wide as the window, so the scrollbar is at its edge; the content is a centred column. The padding leaves room for
+       the focus rings of the tiles, which the scrolling would cut off */
+    padding: 0 max(var(--gap), 50% - 24rem) var(--gap);
     overflow-y: auto;
-    transform: translateX(-50%);
     text-align: center;
     color: var(--on-surface);
 }
