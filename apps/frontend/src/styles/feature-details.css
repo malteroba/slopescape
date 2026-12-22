@@ -35,7 +35,7 @@
 
 /* the number of a run or lift before its name */
 .feature-ref {
-    color: var(--text-secondary);
+    color: var(--on-surface-variant);
 }
 
 /* properties without a value, e.g. a run's grooming and lights */
@@ -46,20 +46,19 @@
     margin: 0.75rem 0 0;
     padding: 0;
     list-style: none;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
 }
 
 .feature-tags li {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.2rem 0.7rem 0.2rem 0.5rem;
-    border-radius: 1rem;
-    background: var(--hover);
-}
-
-.feature-tags .icon {
-    color: var(--text-secondary);
+    gap: 0.375rem;
+    height: 2rem;
+    padding: 0 0.875rem 0 0.5rem;
+    border-radius: var(--corner-small);
+    font-weight: 500;
+    color: var(--on-secondary-container);
+    background: var(--secondary-container);
 }
 
 /* a bus line (FR-FEAT-020): its directions */
@@ -68,24 +67,26 @@
     flex-wrap: wrap;
     gap: 0.4rem;
     margin: 0.75rem 0 0;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
+    font-size: 0.875rem;
+    color: var(--on-surface-variant);
 }
 
 .line-directions button {
-    padding: 0.2rem 0.7rem;
-    border: 0.0625rem solid var(--text-secondary);
-    border-radius: 1rem;
+    min-height: 2rem;
+    padding: 0 1rem;
+    border: 0.0625rem solid var(--outline-variant);
+    border-radius: var(--corner-small);
     font: inherit;
-    color: var(--text-secondary);
+    font-weight: 500;
+    color: var(--on-surface-variant);
     background: none;
     cursor: pointer;
 }
 
 .line-directions button[aria-pressed='true'] {
-    border-color: var(--accent);
-    color: var(--on-accent);
-    background: var(--accent);
+    border-color: transparent;
+    color: var(--on-secondary-container);
+    background: var(--secondary-container);
 }
 
 /* the stops as a line with a dot per stop, the stop of the panel in bold */
@@ -93,7 +94,7 @@
     margin: 0.75rem 0 0;
     padding: 0;
     list-style: none;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
 }
 
 .line-stops li {
@@ -107,7 +108,7 @@
     bottom: 0;
     left: 0.5rem;
     width: 0.125rem;
-    background: var(--text-secondary);
+    background: var(--on-surface-variant);
     content: '';
 }
 
@@ -117,9 +118,9 @@
     left: 0.25rem;
     width: 0.375rem;
     height: 0.375rem;
-    border: 0.125rem solid var(--text-secondary);
+    border: 0.125rem solid var(--on-surface-variant);
     border-radius: 50%;
-    background: var(--surface);
+    background: var(--card-surface);
     content: '';
 }
 
@@ -132,7 +133,7 @@
 }
 
 .line-stops li:not(.beyond):hover {
-    color: var(--accent);
+    color: var(--primary);
 }
 
 /* another stop of the line: selected on click */
@@ -141,16 +142,16 @@
 }
 
 .line-stops li.current {
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .line-stops li.current::after {
-    border-color: var(--accent);
-    background: var(--accent);
+    border-color: var(--primary);
+    background: var(--primary);
 }
 
 .line-stops li.beyond {
-    color: var(--text-secondary);
+    color: var(--on-surface-variant);
     font-style: italic;
 }
 

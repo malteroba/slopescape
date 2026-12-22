@@ -9,9 +9,9 @@
     gap: 0 0.5rem;
     margin-top: 1rem;
     padding-top: 0.75rem;
-    border-top: 1px solid var(--divider);
+    border-top: 1px solid var(--outline-variant);
     font-size: 0.75rem;
-    color: var(--text-secondary);
+    color: var(--on-surface-variant);
     font-variant-numeric: tabular-nums;
 }
 
@@ -21,13 +21,13 @@
     justify-content: space-between;
     gap: 0.75rem;
     margin-bottom: 0.75rem;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
 }
 
 /* height and gradient at the place pointed at */
 .elevation-profile-reading {
-    font-weight: 600;
-    color: var(--text);
+    font-weight: 500;
+    color: var(--on-surface);
 }
 
 .elevation-profile-heights {
@@ -51,7 +51,7 @@
     position: relative;
     width: var(--plot-width);
     aspect-ratio: var(--ratio);
-    border-bottom: 1px solid var(--divider);
+    border-bottom: 1px solid var(--outline-variant);
     cursor: crosshair;
     /* a finger moving sideways reads the chart, up and down scrolls the panel */
     touch-action: pan-y;
@@ -59,7 +59,7 @@
 }
 
 .elevation-profile-plot:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--primary);
     outline-offset: 4px;
 }
 
@@ -71,13 +71,13 @@
 }
 
 .elevation-profile-area {
-    fill: var(--accent);
+    fill: var(--primary);
     fill-opacity: 0.15;
 }
 
 .elevation-profile-line {
     fill: none;
-    stroke: var(--accent);
+    stroke: var(--primary);
     stroke-width: 2px;
     stroke-linejoin: round;
     stroke-linecap: round;
@@ -99,7 +99,7 @@
     top: 0;
     bottom: 0;
     width: 1px;
-    background: var(--text-secondary);
+    background: var(--on-surface-variant);
     translate: -50% 0;
 }
 
@@ -107,8 +107,8 @@
     width: 0.625rem;
     height: 0.625rem;
     border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 0 2px var(--surface);
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--card-surface);
     translate: -50% -50%;
 }
 

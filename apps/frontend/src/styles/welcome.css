@@ -7,13 +7,13 @@
     bottom: var(--gap);
     left: 50%;
     box-sizing: border-box;
-    /* the padding leaves room for the shadows of the tiles, which the scrolling would cut off */
+    /* the padding leaves room for the focus rings of the tiles, which the scrolling would cut off */
     width: min(48rem + 2 * var(--gap), 100vw);
     padding: 0 var(--gap) var(--gap);
     overflow-y: auto;
     transform: translateX(-50%);
     text-align: center;
-    color: var(--on-sky);
+    color: var(--on-surface);
 }
 
 #welcome[hidden] {
@@ -26,34 +26,33 @@
 
 #welcome h1 {
     margin: 1rem 0 1.25rem;
-    font-size: 2rem;
-    font-weight: 600;
+    font-size: 2.25rem;
+    font-weight: 400;
+    line-height: 1.22;
 }
 
 #welcome p {
     margin: 0.6rem 0;
-    color: var(--on-sky-secondary);
+    color: var(--on-surface-variant);
     line-height: 1.5;
 }
 
 #welcome .welcome-lead {
     font-size: 1.15rem;
-    color: var(--on-sky);
+    color: var(--on-surface);
 }
 
 #welcome h2 {
     margin: 2.5rem 0 1rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--on-sky-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--on-surface);
 }
 
 .welcome-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-    gap: 1rem;
+    gap: 0.5rem;
     margin: 1.75rem 0 0;
     padding: 0;
     list-style: none;
@@ -69,21 +68,21 @@
     height: 100%;
     padding: 1rem 1.25rem;
     border: none;
-    border-radius: 0.75rem;
+    border-radius: var(--corner-medium);
     font: inherit;
     text-align: left;
-    color: var(--text);
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    color: var(--on-surface);
+    background: var(--page-card);
     cursor: pointer;
 }
 
 .welcome-list button:hover {
-    background: var(--hover);
+    background: color-mix(in srgb, var(--on-surface) 8%, var(--page-card));
 }
 
 .welcome-list button:focus-visible {
-    outline: 0.125rem solid var(--accent);
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .welcome-list .name {
@@ -92,7 +91,7 @@
 
 .welcome-list .location {
     font-size: 0.8rem;
-    color: var(--text-secondary);
+    color: var(--on-surface-variant);
 }
 
 .welcome-sources ul {
@@ -101,21 +100,22 @@
     list-style: none;
     font-size: 0.75rem;
     line-height: 1.5;
-    color: var(--on-sky-secondary);
+    color: var(--on-surface-variant);
 }
 
 .welcome-sources li + li {
     margin-top: 0.5rem;
 }
 
-/* the other elements while the start screen shows */
-body.welcome #search input {
-    height: 3.5rem;
-    font-size: 1.05rem;
+/* the other elements while the start screen shows; the sky belongs to the 3D view */
+body.welcome #viewport {
+    visibility: hidden;
 }
 
-body.welcome #menu {
-    top: 1.75rem;
+/* nothing to float over: filled like the search bar of a page */
+body.welcome #search input {
+    background: var(--surface-container-highest);
+    box-shadow: none;
 }
 
 body.welcome #layers {

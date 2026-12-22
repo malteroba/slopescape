@@ -85,7 +85,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   tiles in a grid (name and location; a fixed list in `domain/popular-ski-areas.ts`, looked up in the catalog, unknown
   IDs left out; a click opens the ski area like a search result) and, below, the data sources of the model
   (FR-ATTR-001; the attribution bar is empty without a region). While the start screen shows (`body.welcome`), the
-  search field stays top left but is larger, and the layer button is hidden. It hides once a ski area or `?bbox=`
+  search field stays top left without a shadow, and the layer button is hidden. It hides once a ski area or `?bbox=`
   region shows.
 
 - Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
@@ -152,7 +152,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
 - Menu (`DomAppMenu`, FR-MENU-001/002): the button at the left end of the search field opens a modal `<dialog>`
-  sliding in from the left (`min(20rem, 85vw)`, full height, dimmed backdrop; no slide with
+  sliding in from the left (`min(22.5rem, 85vw)`, full height, dimmed backdrop; no slide with
   reduced motion) with logo, name, × and the entries `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
   `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the
@@ -177,12 +177,16 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     (`reduced` or `full`) on the root element. Styles use `:where([data-motion='reduced'])` instead of the media query.
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
   are in its file.
-- Colours: every colour that differs between light and dark is a variable in `styles/base.css`. The accent is petrol
-  (light) or ice blue (dark), not the blue of the easy runs. The sky is the same in both, so text directly on it (start
-  screen) has its own variables (`--on-sky`). Dots, bars and badges in run colours all get the same outline
-  (`--run-outline`), which sets black runs off from dark surfaces and is invisible on light ones.
+- Look: Material 3 ([ADR-0037](adr/0037-material-3-design.md)), drawn with plain CSS. `styles/base.css` holds the design
+  tokens as variables; components use only these, no colours of their own (exceptions: pins and texts on images):
+  - Colour roles (`--primary`, `--surface-container-low`, `--on-surface`, …) from the seed colour petrol `#0b5566`, for
+    light and dark. `--page` and `--page-card` are for pages without the 3D view (start screen, legal pages).
+  - Corner radii (`--corner-*`), elevation (`--elevation-*`) and the state layer below the pointer (`--state-hover`).
+  - Dots, bars and badges in run colours all get the same outline (`--run-outline`), which sets black runs off from dark
+    surfaces and is invisible on light ones.
+- The sky belongs to the 3D view and is the same in light and dark; the start screen hides it and has a plain page colour.
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
-  sources”, which opens the About dialog with the others; links in blue (`--link`), underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
+  sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
   edge, with the layer button above it.
 - Top centre: status / error message (on phones below the search field, which spans the width):
   "Loading ski area / terrain / texture / runs…". Several can load at once (e.g. texture and
