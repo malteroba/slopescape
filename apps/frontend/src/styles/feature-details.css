@@ -89,7 +89,8 @@
     background: var(--secondary-container);
 }
 
-/* the stops as a line with a dot per stop, the stop of the panel in bold */
+/* the stops as a line with a dot per stop, dots and names below the header's back button and title; the stop of the panel
+   as a filled row with a large dot */
 .line-stops {
     margin: 0.75rem 0 0;
     padding: 0;
@@ -98,27 +99,30 @@
 }
 
 .line-stops li {
+    --dot: 0.625rem;
     position: relative;
-    padding: 0.2rem 0 0.2rem 1.5rem;
+    padding: 0.4rem 1rem 0.4rem 2.25rem;
+    border-radius: var(--corner-full);
 }
 
 .line-stops li::before {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 0.5rem;
+    left: 0.6875rem;
     width: 0.125rem;
-    background: var(--on-surface-variant);
+    background: var(--outline);
     content: '';
 }
 
 .line-stops li::after {
     position: absolute;
-    top: calc(50% - 0.3125rem);
-    left: 0.25rem;
-    width: 0.375rem;
-    height: 0.375rem;
-    border: 0.125rem solid var(--on-surface-variant);
+    top: calc(50% - var(--dot) / 2);
+    left: calc(0.75rem - var(--dot) / 2);
+    box-sizing: border-box;
+    width: var(--dot);
+    height: var(--dot);
+    border: 0.125rem solid var(--outline);
     border-radius: 50%;
     background: var(--card-surface);
     content: '';
@@ -132,22 +136,26 @@
     bottom: 50%;
 }
 
-.line-stops li:not(.beyond):hover {
-    color: var(--primary);
-}
-
 /* another stop of the line: selected on click */
 .line-stops li:not(.beyond, .current) {
     cursor: pointer;
 }
 
+.line-stops li:not(.beyond, .current):hover {
+    background: var(--state-hover);
+}
+
 .line-stops li.current {
-    font-weight: 500;
+    --dot: 1rem;
+    font-weight: 700;
+    color: var(--on-secondary-container);
+    background: var(--secondary-container);
 }
 
 .line-stops li.current::after {
-    border-color: var(--primary);
+    border: 0.1875rem solid var(--secondary-container);
     background: var(--primary);
+    box-shadow: 0 0 0 0.125rem var(--primary);
 }
 
 .line-stops li.beyond {

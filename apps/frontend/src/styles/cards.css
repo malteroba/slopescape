@@ -37,10 +37,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     /* a soft shadow below the header once the body is scrolled: the cover scrolls with the content and hides the shadow
-       while the body is at its top */
+       while the body is at its top; 1px lower than the cover, or a hairline shows at fractional positions */
     background:
         linear-gradient(var(--card-surface) 50%, transparent) top / 100% 1rem no-repeat local,
-        linear-gradient(rgb(0 0 0 / 12%), transparent) top / 100% 0.4rem no-repeat scroll,
+        linear-gradient(rgb(0 0 0 / 12%), transparent) 0 1px / 100% 0.4rem no-repeat scroll,
         var(--card-surface);
 }
 
@@ -91,7 +91,8 @@
     flex: none;
     width: 2rem;
     height: 2rem;
-    margin-left: -0.5rem;
+    /* takes the room of the badges it replaces, so the title stays in place */
+    margin: -0.125rem -0.25rem 0;
     padding: 0;
     border: 0;
     border-radius: 50%;

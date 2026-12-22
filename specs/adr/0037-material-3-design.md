@@ -16,6 +16,9 @@ existing interface is changed over first, new features build on it.
   not a dependency; to change the seed, all roles are generated again.
 - Own HTML and CSS, no component library. The markup and its behaviour stay as they are.
 - The sky is the background of the 3D view only. Pages without it have a plain page colour.
+- The font Roboto (SIL Open Font License) is a copy in `src/assets/fonts`, one variable font file per script (Latin, Latin
+  extended, Cyrillic, Greek): no dependency, and no request to Google Fonts. Other scripts and the legal pages, served
+  without the app's files, use the system font.
 - What shows map content keeps its own colours: runs, pins, layer previews. Icons stay Font Awesome
   ([ADR-0029](0029-font-awesome-icons.md)).
 
@@ -23,7 +26,6 @@ existing interface is changed over first, new features build on it.
 - + One set of variables for all components; light and dark stay consistent, with tones made for readable text.
 - + No new dependency, no larger bundle.
 - − New Material components are drawn by hand and do not follow later changes of Material by themselves.
-- − The font Roboto is used only where the system has it (Android); others show their system font.
 
 ## Alternatives Considered
 - **`@material/web`**: official web components, but in maintenance mode, without side sheets, search bar or tables, and
