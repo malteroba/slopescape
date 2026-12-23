@@ -13,6 +13,13 @@ export interface SkiAreaStatisticsDto {
     maxElevationM?: number;
 }
 
+/** A further country or region of a ski area across a border. */
+export interface SkiAreaPlaceDto {
+    countryCode: string;
+    country: string;
+    region?: string;
+}
+
 /** Element of `GET /api/v1/ski-areas` and response of `GET /api/v1/ski-areas/{id}`. */
 export interface SkiAreaSummaryDto {
     /** Stable ID, e.g. `osm-relation-6940815`. */
@@ -22,6 +29,8 @@ export interface SkiAreaSummaryDto {
     country: string;
     region?: string;
     locality?: string;
+    /** Places besides the one above; missing if there is none. */
+    otherPlaces?: SkiAreaPlaceDto[];
     activities: SkiAreaActivityDto[];
     /** Missing if unknown; then the European one applies. */
     runConvention?: RunConventionDto;
@@ -34,6 +43,18 @@ export interface SkiAreaSummaryDto {
     statistics?: SkiAreaStatisticsDto;
     /** An http(s) URL. */
     website?: string;
+}
+
+/** Element of `GET /api/v1/ski-areas/list`: what the list of ski areas shows, filters and sorts by (FR-SEARCH-015). */
+export type SkiAreaListItemDto = Pick<
+    SkiAreaSummaryDto,
+    'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'
+>;
+
+/** Response of `GET /api/v1/ski-areas/list`. */
+export interface SkiAreaListDto {
+    items: SkiAreaListItemDto[];
+    catalogVersion: string;
 }
 
 /** Response of `GET /api/v1/ski-areas?q=`. */

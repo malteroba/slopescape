@@ -5,13 +5,12 @@
     position: fixed;
     top: calc(var(--gap) + 4.5rem);
     bottom: var(--gap);
-    left: 50%;
-    box-sizing: border-box;
-    /* the padding leaves room for the focus rings of the tiles, which the scrolling would cut off */
-    width: min(48rem + 2 * var(--gap), 100vw);
-    padding: 0 var(--gap) var(--gap);
+    right: 0;
+    left: 0;
+    /* as wide as the window, so the scrollbar is at its edge; the content is a centred column. The padding leaves room for
+       the focus rings of the tiles, which the scrolling would cut off */
+    padding: 0 max(var(--gap), 50% - 24rem) var(--gap);
     overflow-y: auto;
-    transform: translateX(-50%);
     text-align: center;
     color: var(--on-surface);
 }
@@ -94,6 +93,10 @@
     color: var(--on-surface-variant);
 }
 
+#welcome .welcome-browse {
+    margin-top: 1rem;
+}
+
 .welcome-sources ul {
     margin: 0;
     padding: 0;
@@ -108,7 +111,7 @@
 }
 
 /* the other elements while the start screen shows; the sky belongs to the 3D view */
-body.welcome #viewport {
+body:is(.welcome, .listing) #viewport {
     visibility: hidden;
 }
 
@@ -118,6 +121,6 @@ body.welcome #search input {
     box-shadow: none;
 }
 
-body.welcome #layers {
+body:is(.welcome, .listing) #layers {
     visibility: hidden;
 }

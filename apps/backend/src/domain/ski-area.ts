@@ -19,6 +19,14 @@ export interface SkiAreaStatistics {
     readonly maxElevationM?: number;
 }
 
+/** A further country or region of a ski area. */
+export interface SkiAreaPlace {
+    /** ISO 3166-1 alpha-2. */
+    readonly countryCode: string;
+    readonly countryName: string;
+    readonly regionName?: string;
+}
+
 /** A searchable ski area of the catalog (see specs/03-domain-model.md). */
 export interface SkiArea {
     /** Stable ID derived from upstream sources, e.g. `osm-relation-6940815`. */
@@ -29,6 +37,8 @@ export interface SkiArea {
     readonly countryName: string;
     readonly regionName?: string;
     readonly locality?: string;
+    /** For a ski area across a border: its places besides the one above. */
+    readonly otherPlaces?: readonly SkiAreaPlace[];
     readonly activities: readonly SkiAreaActivity[];
     /** Only when known. */
     readonly runConvention?: RunConvention;

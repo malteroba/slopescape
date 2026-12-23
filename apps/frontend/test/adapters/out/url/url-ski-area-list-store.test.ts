@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { UrlSkiAreaListStore } from '@/adapters/out/url/url-ski-area-list-store';
+import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery } from '@/domain/ski-area-list';
+import { FakeUrlWindow } from '~/fakes/fake-url-window';
+
+const store = (href: string): { store: UrlSkiAreaListStore; window: FakeUrlWindow } => {
+    const window = new FakeUrlWindow(href);
+    return { store: new UrlSkiAreaListStore(window.asWindow), window };
+};
+
+const FULL: SkiAreaListQuery = {
+    filter: {
+        text: 'ski & fun',
+        countries: ['AT', 'CH'],
+        regions: ['AT:Tyrol', 'CH:Valais, upper'],
+        ranges: { runs: { min: 50 }, lifts: { max: 20 }, elevation: { min: 762, max: 2500 }, vertical: { min: 152.4 } },
+        slopes: 'easy',
+    },
+    sort: { key: 'name', descending: false },
+};
+
+describe('UrlSkiAreaListStore (FR-SEARCH-016)', () => {
+    it('reads the defaults from a URL without filters', () => {
+        expect(store('https://example.test/?view=ski-areas').store.load()).toEqual({ filter: NO_FILTER, sort: DEFAULT_SORT });
+    });
+
+    it('reads back what it has written, replacing the history entry and keeping other parameters', () => {
+        const { store: urlStore, window } = store('https://example.test/?view=ski-areas&runs=pistes');
+
+        urlStore.save(FULL);
+
+        expect(window.replaced).toHaveLength(1);
+        const params = new URL(window.location.href).searchParams;
+        expect(params.get('view')).toBe('ski-areas');
+        expect(params.get('runs')).toBe('pistes');
+        expect(params.get('runLength')).toBe('50..');
+        expect(urlStore.load()).toEqual(FULL);
+    });
+
+    it('leaves defaults out of the URL', () => {
+        const { store: urlStore, window } = store('https://example.test/?view=ski-areas&q=a&lifts=3..&sort=name&slopes=easy');
+
+        urlStore.save({ filter: NO_FILTER, sort: DEFAULT_SORT });
+
+        expect(window.location.href).toBe('https://example.test/?view=ski-areas');
+    });
+
+    it('ignores invalid values and regions of other countries', () => {
+        const url = 'https://example.test/?country=AT,xx,AT&region=FR:Savoie&lifts=9..3&highest=..&runLength=a..b&slopes=flat&sort=-size';
+
+        expect(store(url).store.load()).toEqual({ filter: { ...NO_FILTER, countries: ['AT'] }, sort: DEFAULT_SORT });
+    });
+});

@@ -1,5 +1,7 @@
+import { LIST_PARAMS, LIST_VIEW, VIEW_PARAM } from '@/adapters/out/url/url-ski-area-list-store';
 import type { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
 import type { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
+import type { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
 import type { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
 import type { BBox } from '@/domain/geo';
 import type { SkiArea } from '@/domain/ski-area';
@@ -11,14 +13,16 @@ export interface UrlRegionSelectorDependencies {
     openSkiArea: Pick<OpenSkiAreaUseCase, 'execute'>;
     selectRegion: Pick<SelectRegionUseCase, 'execute'>;
     showWelcome: Pick<ShowWelcomeUseCase, 'execute'>;
+    showSkiAreaList: Pick<ShowSkiAreaListUseCase, 'execute'>;
 }
 
 export type BrowserWindow = Pick<Window, 'location' | 'history' | 'addEventListener'>;
 
 /**
  * Keeps the shown region in the URL (FR-SEARCH-006): `?skiArea=<id>` opens a ski area, `?bbox=minLon,minLat,maxLon,maxLat`
- * a raw region (development), otherwise the start screen is shown (FR-SEARCH-012). Selections push a history entry, so the
- * browser's back/forward buttons switch between ski areas.
+ * a raw region (development), `?view=ski-areas` the list of ski areas (FR-SEARCH-015), otherwise the start screen is shown
+ * (FR-SEARCH-012). Selections push a history entry, so the browser's back/forward buttons switch between ski areas and
+ * return to the list as it was filtered.
  */
 export class UrlRegionSelector {
     constructor(
@@ -32,18 +36,29 @@ export class UrlRegionSelector {
     }
 
     /** Puts the ski area into the URL and shows it. */
-    selectSkiArea(area: SkiArea): Promise<void> {
+    selectSkiArea(area: Pick<SkiArea, 'id'>): Promise<void> {
         const url = new URL(this.window.location.href);
         if (url.searchParams.get(SKI_AREA_PARAM) !== area.id) {
-            url.searchParams.delete(BBOX_PARAM);
+            for (const param of [BBOX_PARAM, VIEW_PARAM, ...LIST_PARAMS]) url.searchParams.delete(param);
             url.searchParams.set(SKI_AREA_PARAM, area.id);
             this.window.history.pushState(null, '', url);
         }
         return this.deps.openSkiArea.execute(area.id).then(() => undefined);
     }
 
+    /** Puts the unfiltered list of ski areas into the URL and shows it; does nothing while it shows. */
+    async selectList(): Promise<void> {
+        const url = new URL(this.window.location.href);
+        if (isListUrl(url)) return;
+        for (const param of [SKI_AREA_PARAM, BBOX_PARAM, ...LIST_PARAMS]) url.searchParams.delete(param);
+        url.searchParams.set(VIEW_PARAM, LIST_VIEW);
+        this.window.history.pushState(null, '', url);
+        return this.deps.showSkiAreaList.execute();
+    }
+
     private async applyUrl(): Promise<void> {
-        const params = new URL(this.window.location.href).searchParams;
+        const url = new URL(this.window.location.href);
+        const params = url.searchParams;
         const skiAreaId = params.get(SKI_AREA_PARAM)?.trim();
         if (skiAreaId) {
             await this.deps.openSkiArea.execute(skiAreaId);
@@ -51,9 +66,16 @@ export class UrlRegionSelector {
         }
         const bbox = parseBBoxParam(params.get(BBOX_PARAM));
         if (bbox) return this.deps.selectRegion.execute(bbox);
+        if (isListUrl(url)) return this.deps.showSkiAreaList.execute();
         await this.deps.showWelcome.execute();
     }
 }
+
+/** A ski area or region in the URL wins over the list. */
+const isListUrl = ({ searchParams }: URL): boolean =>
+    searchParams.get(VIEW_PARAM) === LIST_VIEW &&
+    !searchParams.get(SKI_AREA_PARAM)?.trim() &&
+    !parseBBoxParam(searchParams.get(BBOX_PARAM));
 
 /** Parses `minLon,minLat,maxLon,maxLat`; `undefined` for missing or malformed values. */
 export function parseBBoxParam(value: string | null): BBox | undefined {

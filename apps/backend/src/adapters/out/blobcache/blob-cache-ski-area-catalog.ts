@@ -14,6 +14,7 @@ const storedAreaSchema = z.object({
     countryName: z.string(),
     regionName: z.string().optional(),
     locality: z.string().optional(),
+    otherPlaces: z.array(z.object({ countryCode: z.string(), countryName: z.string(), regionName: z.string().optional() })).optional(),
     activities: z.array(z.enum(SKI_AREA_ACTIVITIES)),
     runConvention: z.enum(RUN_CONVENTIONS).optional(),
     /** `[minLon, minLat, maxLon, maxLat]` */
@@ -74,9 +75,10 @@ function parseJson(text: string): unknown {
 }
 
 function toStored(area: SkiArea): StoredArea {
-    const { region, anchor, ...rest } = area;
+    const { region, anchor, otherPlaces, ...rest } = area;
     return {
         ...rest,
+        ...(otherPlaces && { otherPlaces: [...otherPlaces] }),
         activities: [...rest.activities],
         region: [region.minLon, region.minLat, region.maxLon, region.maxLat],
         anchor: [anchor.lon, anchor.lat],

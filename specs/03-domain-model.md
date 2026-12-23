@@ -50,6 +50,7 @@ Longitude first (`lon, lat`), matching GeoJSON order.
   OSM relation → OSM way → Skimap.org (`osm-relation-6940815`, `osm-way-123`, `skimap-2700`).
   OpenSkiData content-hash IDs are **not** used as identity (they change daily).
 - `name`, `countryCode` (ISO 3166-1 alpha-2), `countryName`, `regionName?`, `locality?`
+- `otherPlaces?` – further countries and regions of a ski area across a border (FR-SEARCH-015).
 - `activities: ('downhill' | 'nordic')[]`
 - `runConvention?: 'europe' | 'north_america' | 'japan'` – how runs are coloured by difficulty (FR-FEAT-003); European
   if missing.

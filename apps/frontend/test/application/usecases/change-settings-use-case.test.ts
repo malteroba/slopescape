@@ -15,6 +15,7 @@ function setup(): { useCase: ChangeSettingsUseCase; state: ViewerState; saved: S
         motion: { setMotion: (preference) => void calls.push(`motion ${preference}`) },
         renderer: { setMaxPixelRatio: (ratio) => void calls.push(`pixels ${ratio}`) },
         skiAreaView: { setUnits: (units) => void calls.push(`units ${units}`) },
+        skiAreaList: { setUnits: (units) => void calls.push(`list ${units}`) },
         quality: () => qualityProfile(state.settings.quality, false),
         layersWithUnits: ['labels', 'runs'],
     });
@@ -34,11 +35,11 @@ describe('ChangeSettingsUseCase (FR-SET-001)', () => {
     it.each<[Partial<Settings>, string[]]>([
         [{ appearance: 'dark' }, ['appearance dark']],
         [{ motion: 'reduced' }, ['motion reduced']],
-        [{ units: 'imperial' }, ['units imperial', 'layer labels', 'layer runs']],
+        [{ units: 'imperial' }, ['units imperial', 'list imperial', 'layer labels', 'layer runs']],
         [{ verticalExaggeration: 1.5 }, ['reload']],
         [{ quality: 'low' }, ['pixels 1', 'reload']],
         // the region built again has the new units already
-        [{ units: 'imperial', verticalExaggeration: 2 }, ['units imperial', 'reload']],
+        [{ units: 'imperial', verticalExaggeration: 2 }, ['units imperial', 'list imperial', 'reload']],
     ])('applies %j with no more work than needed', async (change, expected) => {
         const { useCase, calls } = setup();
 

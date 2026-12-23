@@ -80,13 +80,29 @@ left out for the default pistes + snow park, `?runs=` for none, unknown values i
 Floating white cards with a soft shadow over the full-screen view, in the style of common map apps:
 
 - Start screen (FR-SEARCH-012, `DomWelcomeView`, `#welcome` in `index.html`): without a selection the viewport stays
-  empty (sky background, no terrain loaded). Below the search, scrolling if needed: logo, name, a short introduction
+  empty (plain page colour, no terrain loaded). Below the search, scrolling if needed: logo, name, a short introduction
   (static text with the rounded catalog size, "more than 3,000", to be updated by hand), six popular ski areas as
   tiles in a grid (name and location; a fixed list in `domain/popular-ski-areas.ts`, looked up in the catalog, unknown
-  IDs left out; a click opens the ski area like a search result) and, below, the data sources of the model
+  IDs left out; a click opens the ski area like a search result), a button to the list of all ski areas and, below, the data
+  sources of the model
   (FR-ATTR-001; the attribution bar is empty without a region). While the start screen shows (`body.welcome`), the
   search field stays top left without a shadow, and the layer button is hidden. It hides once a ski area or `?bbox=`
   region shows.
+
+- List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view
+  (`body.listing`), opened from the menu or the start screen.
+  - Above the list: title, text field and a row with the number of ski areas and the filter button (without a background,
+    with the number of active filters).
+  - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
+    (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other; the plain numbers
+    come last. Below 840 px the vertical drop has no column. Below 600 px the rows are cards, sorted by a select in place
+    of the number of ski areas, with the lifts at the right end of the name's line.
+  - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
+    sheet, not modal as a column from 1200 px on, where the filter button is hidden. The ready-made filters are chips at
+    the top.
+  - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
+    areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
+    vertical swipe scrolls the filters.
 
 - Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only
@@ -110,8 +126,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`). Its header is coloured
   (`--header`), only this card's: name, location and the key figures (length of all runs, lifts, vertical; runs without
   difficulty are left out, Q11). Below it the excerpt hint, the run lengths by difficulty as a bar of their shares and a
-  list in two columns (dot in the run colour), the elevation range and the website (link in a new tab); × closes it until
-  the next ski area.
+  list in two columns (dot in the run colour), the elevation range with a bar on a scale from 0 to 4000 m (`elevationBar`)
+  and the website (link in a new tab); × closes it until the next ski area.
 - Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
   `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
   height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,
@@ -183,9 +199,13 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     light and dark. `--page` and `--page-card` are for pages without the 3D view (start screen, legal pages).
   - Roboto from `src/assets/fonts` (`styles/fonts.css`), loaded per script as needed.
   - Corner radii (`--corner-*`), elevation (`--elevation-*`) and the state layer below the pointer (`--state-hover`).
+  - Badges in run colours all get the same outline (`--run-outline`), which sets black runs off from dark
+    surfaces and is invisible on light ones. The bar and the dots of run lengths have no
+    outline but softer colours, mixed with white (`--run-strength`, less of the run colour on dark surfaces), so black runs
+    are lighter than a dark surface.
   - Dots, bars and badges in run colours all get the same outline (`--run-outline`), which sets black runs off from dark
     surfaces and is invisible on light ones.
-- Loading screen (FR-SEARCH-015, `styles/loading.css`): drawn like a basic dialog (`--surface-container-high`, extra-large
+- Loading screen (FR-SEARCH-017, `styles/loading.css`): drawn like a basic dialog (`--surface-container-high`, extra-large
   corners, level 3) with a tonal icon, a linear progress indicator (active indicator, gap, track, stop indicator), the
   steps as list items with a leading icon in a circle and a circular progress indicator for the running one; over the
   sky at the start, over a scrim (32 % black, as behind dialogs) when another ski area loads.

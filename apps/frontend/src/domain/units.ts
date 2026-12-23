@@ -24,6 +24,10 @@ export function formatElevation(metres: number, units: UnitSystem = DEFAULT_UNIT
     return units === 'imperial' ? `${grouped(metres * FEET_PER_METRE)} ft` : `${Math.round(metres)} m`;
 }
 
+/** The lowest and the highest elevation: `1234 – 2345 m`. */
+export const formatElevationRange = (minM: number, maxM: number, units: UnitSystem = DEFAULT_UNITS): string =>
+    `${formatElevation(minM, units).replace(/ \S+$/, '')} – ${formatElevation(maxM, units)}`;
+
 /** The speed of a lift: `5.0 m/s` or, as usual for lifts in the US, `984 ft/min`. */
 export function formatSpeed(metresPerSecond: number, units: UnitSystem = DEFAULT_UNITS): string {
     return units === 'imperial'

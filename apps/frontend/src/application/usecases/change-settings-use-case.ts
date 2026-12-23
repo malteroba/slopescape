@@ -2,6 +2,7 @@ import type { AppearanceView } from '@/application/ports/appearance-view';
 import type { MotionView } from '@/application/ports/motion-view';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { SettingsStore } from '@/application/ports/settings-store';
+import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
@@ -15,6 +16,7 @@ export interface ChangeSettingsDependencies {
     motion: MotionView;
     renderer: Pick<SceneRenderer, 'setMaxPixelRatio'>;
     skiAreaView: Pick<SkiAreaView, 'setUnits'>;
+    skiAreaList?: Pick<SkiAreaListView, 'setUnits'>;
     /** The profile of the current settings on this device. */
     quality: () => QualityProfile;
     /** Layers showing lengths or elevations, built again for other units. */
@@ -38,7 +40,10 @@ export class ChangeSettingsUseCase {
         store.save(next);
         if (changed('appearance')) appearance.setAppearance(next.appearance);
         if (changed('motion')) motion.setMotion(next.motion);
-        if (changed('units')) skiAreaView.setUnits(next.units);
+        if (changed('units')) {
+            skiAreaView.setUnits(next.units);
+            this.deps.skiAreaList?.setUnits(next.units);
+        }
         if (changed('quality')) renderer.setMaxPixelRatio(this.deps.quality().maxPixelRatio);
         if (changed('quality') || changed('verticalExaggeration')) await loader.reload();
         else if (changed('units')) await Promise.all(this.deps.layersWithUnits.map((id) => loader.reloadLayer(id)));

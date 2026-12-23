@@ -3,6 +3,7 @@ import { DomLabelCategoryToggles } from '@/adapters/in/ui/dom-label-category-tog
 import { DomObjectCategoryToggles } from '@/adapters/in/ui/dom-object-category-toggles';
 import { DomRunCategoryToggles } from '@/adapters/in/ui/dom-run-category-toggles';
 import { DomSettingsDialog } from '@/adapters/in/ui/dom-settings-dialog';
+import { DomSkiAreaList } from '@/adapters/in/ui/dom-ski-area-list';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
 import { lockPagePanning } from '@/adapters/in/ui/page-panning-lock';
@@ -41,6 +42,7 @@ import { LazySceneRenderer } from '@/adapters/out/three/lazy-scene-renderer';
 import { UrlLabelCategoryStore } from '@/adapters/out/url/url-label-category-store';
 import { UrlObjectCategoryStore } from '@/adapters/out/url/url-object-category-store';
 import { UrlRunCategoryStore } from '@/adapters/out/url/url-run-category-store';
+import { UrlSkiAreaListStore } from '@/adapters/out/url/url-ski-area-list-store';
 import { UrlTextureModeStore } from '@/adapters/out/url/url-texture-mode-store';
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
 import { WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
@@ -83,6 +85,7 @@ import { SetObjectCategoriesUseCase } from '@/application/usecases/set-object-ca
 import { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
 import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
+import { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
 import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
 import type { VisibleArea } from '@/domain/centre-view';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
@@ -333,28 +336,25 @@ function visibleMapArea(): VisibleArea | undefined {
 }
 bottomSheet.setActive(compactLayout.matches);
 compactLayout.addEventListener('change', (event) => bottomSheet.setActive(event.matches));
-const welcome = new DomWelcomeView(byId('welcome'), (area) => void urlSelector.selectSkiArea(area));
+const welcome = new DomWelcomeView(
+    byId('welcome'),
+    (area) => void urlSelector.selectSkiArea(area),
+    () => void urlSelector.selectList()
+);
+const listStore = new UrlSkiAreaListStore(window);
+const skiAreaList = new DomSkiAreaList(byId('ski-area-list'), {
+    colors: style.runs.colors,
+    units: units(),
+    wideLayout: window.matchMedia('(min-width: 1200px)'),
+    onSelect: (area) => void urlSelector.selectSkiArea(area),
+    onQueryChange: (query) => listStore.save(query),
+});
 const urlSelector = new UrlRegionSelector(
     {
-        openSkiArea: new OpenSkiAreaUseCase({
-            catalog,
-            loader,
-            // the loading screen names the ski area being opened (FR-SEARCH-015)
-            skiAreaView: {
-                showSkiArea: (area) => {
-                    skiAreaView.showSkiArea(area);
-                    loadingScreen.showSkiArea(area);
-                },
-                showComputedStatistics: (statistics) => skiAreaView.showComputedStatistics(statistics),
-                setUnits: (units) => skiAreaView.setUnits(units),
-            },
-            status,
-            recent: recentSkiAreas,
-            welcome,
-            state,
-        }),
-        selectRegion: new SelectRegionUseCase(loader, skiAreaView, welcome),
-        showWelcome: new ShowWelcomeUseCase({ loader, skiAreaView, welcome, catalog }),
+        openSkiArea: new OpenSkiAreaUseCase({ catalog, loader, skiAreaView, status, recent: recentSkiAreas, welcome, skiAreaList, state }),
+        selectRegion: new SelectRegionUseCase(loader, skiAreaView, welcome, skiAreaList),
+        showWelcome: new ShowWelcomeUseCase({ loader, skiAreaView, welcome, catalog, skiAreaList }),
+        showSkiAreaList: new ShowSkiAreaListUseCase({ loader, skiAreaView, welcome, skiAreaList, catalog, store: listStore }),
     },
     window
 );
@@ -366,6 +366,7 @@ const changeSettings = new ChangeSettingsUseCase({
     motion,
     renderer,
     skiAreaView,
+    skiAreaList,
     quality,
     layersWithUnits: [labelLayer, restaurantLayer, skiServiceLayer, medicalLayer, transportLayer, liftTargetLayer, runLayer].map(
         (layer) => layer.id
@@ -376,6 +377,7 @@ const settingsDialog = new DomSettingsDialog(document, changeSettings, state.set
 const appMenu = new DomAppMenu(byId('menu'), {
     logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
     sourceCodeUrl: 'https://github.com/malteroba/slopescape',
+    onExplore: () => void urlSelector.selectList(),
     onSettings: () => settingsDialog.open(),
     sources: document.querySelector('.welcome-sources ul'),
     viewSources,

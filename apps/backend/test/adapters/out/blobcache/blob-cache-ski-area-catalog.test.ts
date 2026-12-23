@@ -6,7 +6,12 @@ import { skiArea } from '~/fakes/ski-area-fixtures';
 describe('BlobCacheSkiAreaCatalog', () => {
     it('round-trips a snapshot', async () => {
         const catalog = new BlobCacheSkiAreaCatalog(new FakeBlobCache());
-        const area = skiArea({ name: 'Damüls', regionName: 'Vorarlberg', isExcerpt: true });
+        const area = skiArea({
+            name: 'Damüls',
+            regionName: 'Vorarlberg',
+            isExcerpt: true,
+            otherPlaces: [{ countryCode: 'DE', countryName: 'Germany' }],
+        });
         const withStatistics = skiArea({
             id: 'osm-relation-2',
             name: 'Obertauern',

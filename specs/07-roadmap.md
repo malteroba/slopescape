@@ -368,8 +368,12 @@ Settings dialog, light and dark mode and the new ski-area card implemented 2026-
 maintainer (2026-12-20).
 
 Material 3 look for the whole app (ADR-0037) implemented 2026-12-22: start screen, search, menu, dialogs, layer panel,
-cards, bottom sheets and legal pages; checked in the browser on desktop and phone sizes, light and dark. The list of ski
-areas (see "Later Ideas" → App menu → Explore) builds on it.
+cards, bottom sheets and legal pages; checked in the browser on desktop and phone sizes, light and dark.
+
+List of ski areas with filters and sorting (FR-SEARCH-015/016, ADR-0038) implemented 2026-12-22; checked in the browser on
+desktop, tablet and phone sizes, light and dark. Next:
+a map with pins on the same page, as a second tab next to the list, with the same filters and the bottom sheet of the 3D view
+for the details. Ideas for later: sort by distance, compare ski areas side by side.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
@@ -396,7 +400,7 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 ### App menu (from the M9 brainstorming, 2026-12-19)
 
 - **Explore**
-  - All ski areas: a view of the catalog as a map or a list by country (there is no such view yet).
+  - All ski areas on a map: planned as a second tab of the list (FR-SEARCH-015).
   - Recently viewed and favourites (the search already keeps the recent ski areas, FR-SEARCH-011).
   - A random ski area.
 - **Settings**

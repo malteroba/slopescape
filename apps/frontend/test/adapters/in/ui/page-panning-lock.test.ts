@@ -28,6 +28,20 @@ describe('canScroll (page panning lock)', () => {
         expect(canScroll(list(500, 200, 300).item, 10)).toBe(false);
     });
 
+    it('lets a sideways swipe through where a row can scroll sideways', () => {
+        const row = document.createElement('div');
+        row.style.overflowX = 'auto';
+        const chip = document.createElement('button');
+        row.append(chip);
+        document.body.replaceChildren(row);
+        Object.defineProperty(row, 'scrollWidth', { value: 500 });
+        Object.defineProperty(row, 'clientWidth', { value: 200 });
+
+        expect(canScroll(chip, 2, 10)).toBe(true);
+        expect(canScroll(chip, 10, 2)).toBe(false);
+        expect(canScroll(document.body, 2, 10)).toBe(false);
+    });
+
     it('stops it on a list too short to scroll and outside of lists', () => {
         expect(canScroll(list(150, 200, 0).item, 10)).toBe(false);
         expect(canScroll(document.body, 10)).toBe(false);
