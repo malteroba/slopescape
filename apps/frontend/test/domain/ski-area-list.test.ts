@@ -8,7 +8,6 @@ import {
     criteriaCount,
     figureSteps,
     filterEntries,
-    formatMapLength,
     formatRange,
     histogram,
     isPresetActive,
@@ -190,14 +189,5 @@ describe('presets', () => {
                 }
             }
         }
-    });
-});
-
-describe('formatMapLength', () => {
-    it('is short: decimals only below 10', () => {
-        expect(formatMapLength(237.8, 'metric')).toBe('238 km');
-        expect(formatMapLength(4.26, 'metric')).toBe('4.3 km');
-        expect(formatMapLength(0.4, 'metric')).toBe('400 m');
-        expect(formatMapLength(160.9, 'imperial')).toBe('100 mi');
     });
 });

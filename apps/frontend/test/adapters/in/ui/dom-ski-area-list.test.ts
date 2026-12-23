@@ -52,7 +52,6 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             setCoveredTop: () => undefined,
             reveal: () => undefined,
             resize: () => undefined,
-            setUnits: () => undefined,
         };
         list = new DomSkiAreaList(element, {
             map: new DomSkiAreaMapPanel(document, {

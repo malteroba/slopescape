@@ -50,7 +50,6 @@
     left: 0;
     box-sizing: border-box;
     display: flex;
-    gap: 0.25rem;
     max-width: 190px;
     height: 26px;
     padding: 0 10px;
@@ -97,10 +96,6 @@
     color: var(--on-surface);
     background: var(--surface);
     box-shadow: var(--elevation-2);
-}
-
-.map-tooltip b {
-    margin-right: 0.25rem;
 }
 
 .list-map .map-canvas .map-tooltip::before {

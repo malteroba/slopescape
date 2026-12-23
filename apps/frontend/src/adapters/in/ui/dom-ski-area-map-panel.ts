@@ -22,7 +22,6 @@ export interface SkiAreaMap {
     reveal(id: string, covered: { left: number; bottom: number }): void;
     /** To be called when the map is shown again. */
     resize(): void;
-    setUnits(units: UnitSystem): void;
 }
 
 export interface DomSkiAreaMapPanelOptions {
@@ -30,7 +29,7 @@ export interface DomSkiAreaMapPanelOptions {
     units: UnitSystem;
     /** Phones, where the details are in a bottom sheet (same query as in `styles/`). */
     compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
-    createMap: (container: HTMLElement, units: UnitSystem, onSelect: (id: string | undefined) => void) => Promise<SkiAreaMap>;
+    createMap: (container: HTMLElement, onSelect: (id: string | undefined) => void) => Promise<SkiAreaMap>;
     onOpen: (area: SkiAreaOverview) => void;
 }
 
@@ -116,7 +115,6 @@ export class DomSkiAreaMapPanel {
 
     setUnits(units: UnitSystem): void {
         this.units = units;
-        this.map?.setUnits(units);
         this.renderCard();
     }
 
@@ -125,8 +123,7 @@ export class DomSkiAreaMapPanel {
         if (this.loading) return;
         this.loading = true;
         try {
-            this.map = await this.options.createMap(this.container, this.units, (id) => this.select(id));
-            this.map.setUnits(this.units);
+            this.map = await this.options.createMap(this.container, (id) => this.select(id));
             this.update();
         } catch (error) {
             console.error(error);

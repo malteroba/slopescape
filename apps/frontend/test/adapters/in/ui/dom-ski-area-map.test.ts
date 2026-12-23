@@ -29,7 +29,6 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
         selected = [];
         map = new DomSkiAreaMap(container, {
             tileUrl: '/api/v1/base-map/{z}/{x}/{y}.jpg',
-            units: 'metric',
             reducedMotion: () => true,
             onSelect: (id) => selected.push(id),
         });
@@ -53,9 +52,8 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
     });
 
     it('names the largest ski areas where names would overlap', () => {
-        expect(labels().map((label) => label.getAttribute('aria-label'))).toEqual(['Large, 200 km', 'Far, 90 km']);
-        map.setUnits('imperial');
-        expect(labels()[0]!.textContent).toBe('Large124 mi');
+        expect(labels().map((label) => label.getAttribute('aria-label'))).toEqual(['Large', 'Far']);
+        expect(labels()[0]!.textContent).toBe('Large');
     });
 
     it('always names the selected ski area', () => {
@@ -109,6 +107,6 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
     it('moves to most of the results if they are on several continents', () => {
         map.showEntries([entry('Whistler', 338, -122.95, 50.1), entry('Niseko', 50, 140.7, 42.86), entry('Rusutsu', 40, 140.6, 42.75)]);
         map.fitEntries();
-        expect(labels().map((label) => label.getAttribute('aria-label'))).toEqual(['Niseko, 50 km', 'Rusutsu, 40 km']);
+        expect(labels().map((label) => label.getAttribute('aria-label'))).toEqual(['Niseko', 'Rusutsu']);
     });
 });

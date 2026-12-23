@@ -1,7 +1,7 @@
 import type { GeoPoint } from './geo';
 import { type SkiArea, skiAreaPlaces } from './ski-area';
 import { UNRATED_RUNS } from './ski-area-figures';
-import { type UnitSystem, formatLength } from './units';
+import type { UnitSystem } from './units';
 
 /** What the list and the map know of a ski area (FR-SEARCH-015, FR-SEARCH-017). */
 export interface SkiAreaOverview extends Pick<
@@ -257,12 +257,6 @@ const UNIT_NAMES: Readonly<Record<UnitSystem, Readonly<Record<ListFigure, string
 export const figureSteps = (figure: ListFigure, units: UnitSystem): number[] =>
     // one decimal is exact for feet and precise enough for miles; it keeps the links short
     STEPS[units][figure].map((step) => Math.round(step * unitSize(figure, units) * 10) / 10);
-
-/** A run length on the map, as short as possible: `238 km`, below 10 km with a decimal. */
-export function formatMapLength(km: number, units: UnitSystem): string {
-    const value = km / unitSize('runs', units);
-    return value < 10 ? formatLength(km * 1000, units) : `${Math.round(value).toLocaleString('en-GB')}${UNIT_NAMES[units].runs}`;
-}
 
 /** `Any`, `10–50 km`, `100+ km` or `Up to 5 km`. */
 export function formatRange(figure: ListFigure, range: FigureRange | undefined, units: UnitSystem): string {

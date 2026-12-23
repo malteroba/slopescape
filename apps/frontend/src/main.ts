@@ -342,14 +342,13 @@ const skiAreaMap = new DomSkiAreaMapPanel(document, {
     units: units(),
     compactLayout,
     // the map library is only loaded for the map (ADR-0039)
-    createMap: async (container, mapUnits, onSelect) => {
+    createMap: async (container, onSelect) => {
         const [{ DomSkiAreaMap }, tileUrl] = await Promise.all([
             import('@/adapters/in/ui/dom-ski-area-map'),
             new HttpBaseMap(apiBaseUrl).tileUrl(new URLSearchParams(window.location.search).get(BASE_MAP_PARAM)),
         ]);
         return new DomSkiAreaMap(container, {
             tileUrl,
-            units: mapUnits,
             reducedMotion: () => motion.reduced,
             onSelect,
         });

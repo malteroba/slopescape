@@ -39,9 +39,6 @@ class FakeMap implements SkiAreaMap {
     resize(): void {
         this.calls.push('resize');
     }
-    setUnits(units: string): void {
-        this.calls.push(units);
-    }
 }
 
 describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
@@ -56,7 +53,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',
             compactLayout: { matches: compact, addEventListener: () => undefined },
-            createMap: (_container, _units, onSelect) => {
+            createMap: (_container, onSelect) => {
                 choose = onSelect;
                 return createMap();
             },
@@ -87,7 +84,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         panel.show(ENTRIES, QUERY);
         await settle();
         expect(status().hidden).toBe(true);
-        expect(map.calls).toEqual(['metric', 'show 2']);
+        expect(map.calls).toEqual(['show 2']);
         expect(map.coveredTop).toBe(0);
 
         panel.hide();
@@ -180,6 +177,5 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         choose('a');
         panel.setUnits('imperial');
         expect(card().textContent).toContain('7.5 mi');
-        expect(map.calls).toContain('imperial');
     });
 });

@@ -1,7 +1,7 @@
 import { Canvas, CircleMarker, DivIcon, LatLngBounds, LayerGroup, Map as LeafletMap, Marker, TileLayer, Tooltip, control } from 'leaflet';
 import type { SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import type { BBox, GeoPoint } from '@/domain/geo';
-import { type SkiAreaListEntry, formatMapLength } from '@/domain/ski-area-list';
+import type { SkiAreaListEntry } from '@/domain/ski-area-list';
 import {
     FIRST_MAP_EXTENT,
     areasToName,
@@ -12,13 +12,11 @@ import {
     nearestPoint,
     placeLabels,
 } from '@/domain/ski-area-map';
-import type { UnitSystem } from '@/domain/units';
 import 'leaflet/dist/leaflet.css';
 
 export interface DomSkiAreaMapOptions {
     /** With `{z}`, `{x}` and `{y}`. */
     tileUrl: string;
-    units: UnitSystem;
     reducedMotion: () => boolean;
     /** The user has chosen a ski area, or the empty map (`undefined`). */
     onSelect: (id: string | undefined) => void;
@@ -55,8 +53,8 @@ const LABEL = { height: 26, offset: 10, padding: 22, charWidth: 6.4, maxWidth: 1
 const LABEL_MARGIN = 0.3;
 
 /**
- * The map of ski areas (FR-SEARCH-017, ADR-0039), drawn by Leaflet: a dot for every ski area, and a label with name and run
- * length for as many as fit, the largest first. This module and Leaflet are loaded when the map is first shown.
+ * The map of ski areas (FR-SEARCH-017, ADR-0039), drawn by Leaflet: a dot for every ski area, and the names of as many
+ * as fit, the largest first. This module and Leaflet are loaded when the map is first shown.
  */
 export class DomSkiAreaMap implements SkiAreaMap {
     private readonly map: LeafletMap;
@@ -70,13 +68,11 @@ export class DomSkiAreaMap implements SkiAreaMap {
     private dotScale: number;
     /** Height of the search field and the tabs over the map. */
     private coveredTop = 0;
-    private units: UnitSystem;
 
     constructor(
         private readonly container: HTMLElement,
         private readonly options: DomSkiAreaMapOptions
     ) {
-        this.units = options.units;
         focusWithoutScrolling(container);
         this.map = new LeafletMap(container, {
             renderer: new Canvas({ padding: 0.3 }),
@@ -185,12 +181,6 @@ export class DomSkiAreaMap implements SkiAreaMap {
         this.map.invalidateSize({ animate: false, pan: false });
     }
 
-    setUnits(units: UnitSystem): void {
-        this.units = units;
-        this.clearLabels();
-        this.renderLabels();
-    }
-
     private fit(extent: BBox, animate: boolean): void {
         this.map.fitBounds(toBounds(extent), {
             paddingTopLeft: [FIT_PADDING[0], FIT_PADDING[1] + this.coveredTop],
@@ -281,24 +271,17 @@ export class DomSkiAreaMap implements SkiAreaMap {
     }
 
     private labelWidth(entry: SkiAreaListEntry): number {
-        const characters = entry.area.name.length + 1 + this.lengthText(entry).length;
-        return Math.min(LABEL.maxWidth, LABEL.padding + characters * LABEL.charWidth);
-    }
-
-    private clearLabels(): void {
-        for (const label of this.labels.values()) label.remove();
-        this.labels.clear();
+        return Math.min(LABEL.maxWidth, LABEL.padding + entry.area.name.length * LABEL.charWidth);
     }
 
     private createLabel(entry: SkiAreaListEntry): Marker {
         const { id, name, location } = entry.area;
-        const text = `${name}, ${this.lengthText(entry)}`;
         const label = new Marker(toLatLng(location), {
             icon: new DivIcon({ className: 'map-label', html: this.labelContent(entry), iconSize: undefined }),
-            title: text,
-            alt: text,
+            title: name,
+            alt: name,
         });
-        label.on('add', () => label.getElement()?.setAttribute('aria-label', text));
+        label.on('add', () => label.getElement()?.setAttribute('aria-label', name));
         label.on('click', () => this.options.onSelect(id));
         label.on('keydown', ({ originalEvent }) => {
             if (originalEvent.key !== 'Enter' && originalEvent.key !== ' ') return;
@@ -313,14 +296,8 @@ export class DomSkiAreaMap implements SkiAreaMap {
         const content = doc.createElement('span');
         const name = doc.createElement('b');
         name.textContent = entry.area.name;
-        const length = doc.createElement('span');
-        length.textContent = this.lengthText(entry);
-        content.append(name, length);
+        content.append(name);
         return content;
-    }
-
-    private lengthText({ figures }: SkiAreaListEntry): string {
-        return figures.runs === undefined ? '' : formatMapLength(figures.runs, this.units);
     }
 
     private entryAt(position: { x: number; y: number }, maxDistance: number): SkiAreaListEntry | undefined {
