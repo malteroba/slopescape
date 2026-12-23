@@ -55,6 +55,8 @@ export class DomSkiAreaMap implements SkiAreaMap {
     private entries: readonly SkiAreaListEntry[] = [];
     private selectedId: string | undefined;
     private dotScale: number;
+    /** Height of the search field and the tabs over the map. */
+    private coveredTop = 0;
     private units: UnitSystem;
 
     constructor(
@@ -126,7 +128,8 @@ export class DomSkiAreaMap implements SkiAreaMap {
     }
 
     get anyVisible(): boolean {
-        const bounds = this.map.getBounds();
+        const { x, y } = this.map.getSize();
+        const bounds = new LatLngBounds(this.map.containerPointToLatLng([0, y]), this.map.containerPointToLatLng([x, this.coveredTop]));
         return this.entries.some(({ area }) => bounds.contains(toLatLng(area.location)));
     }
 
@@ -135,12 +138,19 @@ export class DomSkiAreaMap implements SkiAreaMap {
         if (extent) this.fit(extent, !this.options.reducedMotion());
     }
 
+    /** The middle of the shown part stays in the middle of the part that is not covered. */
+    setCoveredTop(height: number): void {
+        if (height === this.coveredTop) return;
+        this.map.panBy([0, (this.coveredTop - height) / 2], { animate: false });
+        this.coveredTop = height;
+    }
+
     reveal(id: string, covered: { left: number; bottom: number }): void {
         const entry = this.entries.find(({ area }) => area.id === id);
         if (!entry) return;
         const side = this.labelWidth(entry) / 2 + 8;
         this.map.panInside(toLatLng(entry.area.location), {
-            paddingTopLeft: [covered.left + side, LABEL.height + LABEL.offset + 8],
+            paddingTopLeft: [covered.left + side, this.coveredTop + LABEL.height + LABEL.offset + 8],
             paddingBottomRight: [side, covered.bottom + 24],
             animate: !this.options.reducedMotion(),
         });
@@ -157,7 +167,12 @@ export class DomSkiAreaMap implements SkiAreaMap {
     }
 
     private fit(extent: BBox, animate: boolean): void {
-        this.map.fitBounds(toBounds(extent), { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, animate });
+        this.map.fitBounds(toBounds(extent), {
+            paddingTopLeft: [FIT_PADDING[0], FIT_PADDING[1] + this.coveredTop],
+            paddingBottomRight: FIT_PADDING,
+            maxZoom: FIT_MAX_ZOOM,
+            animate,
+        });
     }
 
     /** The world fills the map: beyond its edges there is nothing. */

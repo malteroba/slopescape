@@ -106,7 +106,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   - Map (FR-SEARCH-017, `DomSkiAreaMapPanel` with `DomSkiAreaMap`, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)): dots on a
     canvas in the primary colour, smaller at low zoom; names as pills above them, placed again whenever the map has come to
     rest. The first view shows the Alps, at zoom 6 or more. A mouse over a dot shows its name; a click or tap takes the
-    nearest dot. Details: a card of 18 rem over the map, without the list of run lengths, or below 768 px and on touch
+    nearest dot. Below 1200 px the map takes the whole page, and search field and tabs lie over its darkened top
+    (`--map-covered-top`); the map keeps that part free when it moves to results. Details: a card of 18 rem over the map, without the list of run lengths, or below 768 px and on touch
     screens a bottom sheet that starts in the peek with the button “Open in 3D”; × or pulling it down closes it. The map
     moves if card or sheet would hide the chosen ski area. In dark mode a CSS filter inverts the map images.
 

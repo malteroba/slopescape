@@ -107,11 +107,18 @@
     display: none;
 }
 
+/* what lies over the map, below the search field and the tabs where they cover it (`--map-covered-top`) */
+.map-free {
+    position: absolute;
+    inset: var(--map-covered-top, 0) 0 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
 .map-status {
     position: absolute;
     top: 1rem;
     left: 50%;
-    z-index: 1;
     width: max-content;
     max-width: calc(100% - 4rem);
     margin: 0;
@@ -131,12 +138,10 @@
     position: absolute;
     top: 1rem;
     left: 1rem;
-    z-index: 1;
     display: flex;
     flex-direction: column;
     width: 18rem;
     max-height: calc(100% - 2rem);
-    pointer-events: none;
 }
 
 .map-cards .card {
@@ -166,14 +171,21 @@
     --label-column: fit-content(50%);
 }
 
+/* set off from the key figures, and no wider than its text: the header is small in the peek of the sheet */
 .map-open {
-    box-sizing: border-box;
-    flex: 1 0 100%;
+    min-height: 2.25rem;
+    margin-top: 0.25rem;
+    padding: 0 1rem;
     text-decoration: none;
+}
+
+.bottom-sheet .map-open {
+    margin-top: 0.5rem;
 }
 
 /* attribution and zoom buttons */
 .list-map .map-canvas .leaflet-control-attribution {
+    position: relative;
     padding: 0.125rem 0.5rem;
     font-size: 0.6875rem;
     color: var(--on-surface-variant);
@@ -212,9 +224,65 @@
     opacity: 0.6;
 }
 
-@media (max-width: 599px) {
+/*
+ * Below the width that has the filters beside it, the map takes the whole page; search field and tabs lie over its darkened
+ * top, with white texts in both themes.
+ */
+@media (max-width: 1199px) {
+    #ski-area-list[data-tab='map'] {
+        --map-covered-top: calc(var(--gap) + 7rem);
+    }
+
     .list-map {
+        position: absolute;
+        inset: 0;
         border-radius: 0;
+    }
+
+    .list-map::before {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 1;
+        height: calc(var(--map-covered-top) + 1.5rem);
+        background: linear-gradient(rgb(0 0 0 / 65%) calc(100% - 1.75rem), transparent);
+        pointer-events: none;
+        content: '';
+    }
+
+    [data-tab='map'] :is(.list-header, .list-tools) {
+        position: relative;
+        z-index: 1;
+    }
+
+    [data-tab='map'] :is(.list-header h1, .list-tabs button, .list-count, .list-filter-button) {
+        color: white;
+    }
+
+    [data-tab='map'] .list-tabs button[aria-selected='true']::after {
+        background: white;
+    }
+
+    [data-tab='map'] :is(.list-tabs button, .list-filter-button):focus-visible {
+        outline-color: white;
+    }
+}
+
+/* the menu button lies beside the search field, not in it */
+@media (min-width: 600px) and (max-width: 1199px) {
+    body.listing:has([data-tab='map']) #menu > button {
+        color: white;
+    }
+}
+
+@media (max-width: 599px) {
+    #ski-area-list[data-tab='map'] {
+        --map-covered-top: calc(var(--gap) + 6.75rem);
+    }
+
+    /* over the whole width, so no piece of the map is left beside it */
+    .list-map .map-canvas .leaflet-control-attribution {
+        box-sizing: border-box;
+        width: 100vw;
     }
 }
 
@@ -223,6 +291,15 @@
     .list-map .leaflet-bottom {
         bottom: var(--sheet-peek, 0px);
         transition: bottom 0.2s ease;
+    }
+
+    /* its background goes on below the round corners of the sheet */
+    .list-map .map-canvas .leaflet-control-attribution::after {
+        position: absolute;
+        inset: 100% 0 auto;
+        height: var(--sheet-peek, 0px);
+        background: inherit;
+        content: '';
     }
 }
 

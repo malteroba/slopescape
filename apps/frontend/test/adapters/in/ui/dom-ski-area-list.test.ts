@@ -49,6 +49,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             showEntries: (entries) => void mapShows.push(entries.map((entry) => entry.area.name)),
             select: () => undefined,
             fitEntries: () => undefined,
+            setCoveredTop: () => undefined,
             reveal: () => undefined,
             resize: () => undefined,
             setUnits: () => undefined,

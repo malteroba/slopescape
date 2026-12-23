@@ -1,5 +1,7 @@
+import { faCube } from '@fortawesome/free-solid-svg-icons';
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { DomBottomSheet, START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
+import { createIcon } from '@/adapters/out/dom/icons';
 import { renderSkiAreaCard } from '@/adapters/out/dom/ski-area-card';
 import type { RunColors } from '@/domain/rendering-style';
 import type { SkiAreaListEntry, SkiAreaListQuery, SkiAreaOverview } from '@/domain/ski-area-list';
@@ -14,6 +16,8 @@ export interface SkiAreaMap {
     /** Highlights a ski area. */
     select(id: string | undefined): void;
     fitEntries(): void;
+    /** The search field and the tabs lie over the map down to this height. */
+    setCoveredTop(height: number): void;
     /** Moves the map, if necessary, so that the parts covered by the card or the sheet do not hide the ski area. */
     reveal(id: string, covered: { left: number; bottom: number }): void;
     /** To be called when the map is shown again. */
@@ -41,6 +45,8 @@ export class DomSkiAreaMapPanel {
     readonly element: HTMLElement;
     private readonly container: HTMLElement;
     private readonly status: HTMLElement;
+    /** The part of the map below the search field and the tabs. */
+    private readonly free: HTMLElement;
     private readonly card: HTMLElement;
     private readonly sheet: DomBottomSheet;
     private map: SkiAreaMap | undefined;
@@ -66,6 +72,7 @@ export class DomSkiAreaMapPanel {
         this.container.setAttribute('role', 'region');
         this.status = create('p', 'map-status');
         this.status.setAttribute('role', 'status');
+        this.free = create('div', 'map-free');
         const cards = create('div', 'map-cards');
         this.card = create('section', 'card ski-area-card');
         this.card.hidden = true;
@@ -76,7 +83,8 @@ export class DomSkiAreaMapPanel {
         const grabber = create('div', 'sheet-grabber');
         grabber.setAttribute('aria-hidden', 'true');
         sheet.append(grabber, create('div', 'sheet-body'));
-        this.element.append(this.container, this.status, cards, sheet);
+        this.free.append(this.status, cards);
+        this.element.append(this.container, this.free, sheet);
 
         this.sheet = new DomBottomSheet({ sheet, home: cards, detailsCard: this.card, root: this.element }, () => this.select(undefined));
         const { compactLayout } = options;
@@ -132,10 +140,15 @@ export class DomSkiAreaMapPanel {
         const { map, entries, query } = this;
         this.renderStatus();
         if (!map || !entries || !query) return;
+        this.measureCoveredTop();
         map.showEntries(entries);
         if (this.selected && !entries.some(({ area }) => area.id === this.selected!.id)) this.select(undefined);
         if (shouldFitResults(query, this.placedFor, map.anyVisible)) map.fitEntries();
         this.placedFor = query;
+    }
+
+    private measureCoveredTop(): void {
+        this.map?.setCoveredTop(this.free.getBoundingClientRect().top - this.element.getBoundingClientRect().top);
     }
 
     private renderStatus(): void {
@@ -155,6 +168,7 @@ export class DomSkiAreaMapPanel {
 
     private reveal(): void {
         if (!this.selected || this.element.hidden) return;
+        this.measureCoveredTop();
         const isCompact = this.options.compactLayout.matches;
         const left = isCompact ? 0 : this.card.getBoundingClientRect().right - this.element.getBoundingClientRect().left;
         this.map?.reveal(this.selected.id, { left, bottom: this.sheet.coveredHeight });
@@ -170,7 +184,7 @@ export class DomSkiAreaMapPanel {
         const open = doc.createElement('a');
         open.className = 'filled-button map-open';
         open.href = `?${new URLSearchParams({ [SKI_AREA_PARAM]: selected.id }).toString()}`;
-        open.textContent = 'Open in 3D';
+        open.append(createIcon(doc, faCube), 'Open in 3D');
         open.addEventListener('click', (event) => {
             if (event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();

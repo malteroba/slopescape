@@ -81,6 +81,16 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
         expect(selected).toEqual(['Large', undefined]);
     });
 
+    it('does not count what lies below the search field and the tabs as visible', () => {
+        map.showEntries([entry('North', 20, 10, 48.3)]);
+        expect(map.anyVisible).toBe(true);
+        map.setCoveredTop(200);
+        map.showEntries([entry('North', 20, 10, 48.8)]);
+        expect(map.anyVisible).toBe(false);
+        map.fitEntries();
+        expect(map.anyVisible).toBe(true);
+    });
+
     it('moves to results elsewhere', () => {
         expect(map.anyVisible).toBe(true);
         map.showEntries([entry('Whistler', 338, -122.95, 50.1)]);
