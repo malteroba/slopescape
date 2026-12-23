@@ -80,22 +80,29 @@ left out for the default pistes + snow park, `?runs=` for none, unknown values i
 Floating white cards with a soft shadow over the full-screen view, in the style of common map apps:
 
 - Start screen (FR-SEARCH-012, `DomWelcomeView`, `#welcome` in `index.html`): without a selection the viewport stays
-  empty (sky background, no terrain loaded). Below the search, scrolling if needed: logo, name, a short introduction
+  empty (plain page colour, no terrain loaded). Below the search, scrolling if needed: logo, name, a short introduction
   (static text with the rounded catalog size, "more than 3,000", to be updated by hand), six popular ski areas as
   tiles in a grid (name and location; a fixed list in `domain/popular-ski-areas.ts`, looked up in the catalog, unknown
-  IDs left out; a click opens the ski area like a search result) and, below, the data sources of the model
+  IDs left out; a click opens the ski area like a search result), a button to the list of all ski areas and, below, the data
+  sources of the model
   (FR-ATTR-001; the attribution bar is empty without a region). While the start screen shows (`body.welcome`), the
   search field stays top left without a shadow, and the layer button is hidden. It hides once a ski area or `?bbox=`
   region shows.
 
-- List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view (`body.listing`) with
-  title, text field, a row with the number of ski areas and the filter button and a table (50 rows, more on request). Below 840 px the vertical drop has no column,
-  below 600 px the rows are cards sorted by a select in place of the number, with the lifts at the right end of the name's line. The run lengths
-  and the elevation range have a bar each, equally thick and next to each other; the plain numbers come last. The filters (`DomSkiAreaFilters`) are one `<dialog>`: modal as bottom
-  sheet (below 600 px, pulled down to close) or side sheet, not modal as a column from 1200 px on; its ready-made filters are chips at the top. The sliders
-  (`DomRangeSlider`) have two handles on steps of round values in the chosen units, below a histogram of the ski areas
-  passing the other filters; pressing or dragging anywhere on histogram and track moves the nearer handle, a vertical swipe
-  scrolls the filters.
+- List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view
+  (`body.listing`), opened from the menu or the start screen.
+  - Above the list: title, text field and a row with the number of ski areas and the filter button (without a background,
+    with the number of active filters).
+  - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
+    (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other; the plain numbers
+    come last. Below 840 px the vertical drop has no column. Below 600 px the rows are cards, sorted by a select in place
+    of the number of ski areas, with the lifts at the right end of the name's line.
+  - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
+    sheet, not modal as a column from 1200 px on, where the filter button is hidden. The ready-made filters are chips at
+    the top.
+  - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
+    areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
+    vertical swipe scrolls the filters.
 
 - Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only

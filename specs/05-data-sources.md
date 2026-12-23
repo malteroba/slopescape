@@ -470,10 +470,12 @@ which is how the import computes each area's extent.
   `null` values are left out.
 - Number of lifts and website of the ski areas (FR-SEARCH-013, import revision 8): operating lifts assigned to the area,
   the pieces of a funicular or railway of the same name counted once; the first valid http(s) URL of `websites`.
-- Places (FR-SEARCH-015, import revision 12): OpenSkiData repeats places; the one named most often (in an imported country) is
-  the main one, the others are kept as `otherPlaces`. At borders OpenSkiData also combines a country with the region of the other one (`Bavaria, Austria`); of two
-  countries with the same region in one ski area, the one that has it more often in the whole build is right
-  (`RegionCountries`).
+- Places (FR-SEARCH-015, import revision 12): OpenSkiData repeats places; the one named most often (in an imported
+  country) is the main one, the others are kept as `otherPlaces`. At borders OpenSkiData also combines a country with the
+  region of the other one (`Bavaria, Austria`); of two countries with the same region in one ski area, the one that has
+  it more often in the whole build is right (`RegionCountries`).
+- Downhill ski areas without any run length (build of 2026-12-22: about 760 of 4,950 operating ones, e.g. sightseeing
+  gondolas or places without mapped runs) are not in the list of ski areas (FR-SEARCH-015); the search finds them.
 - Run convention (FR-FEAT-003, import revision 10): `properties.runConvention` (`europe`, `north_america`, `japan`); other
   values are left out. Build of 2026-12-19: 3 440 / 1 763 / 530 named operating areas.
 - Ski-area statistics (FR-SEARCH-013, import revision 6): from `properties.statistics` the length of the

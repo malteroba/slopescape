@@ -23,6 +23,11 @@
     background: var(--primary);
 }
 
+/* `display` above would win over the attribute */
+:is(.filled-button, .tonal-button, .text-button)[hidden] {
+    display: none;
+}
+
 .tonal-button {
     color: var(--on-secondary-container);
     background: var(--secondary-container);
