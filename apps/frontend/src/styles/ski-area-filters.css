@@ -157,6 +157,13 @@
     clear: both;
 }
 
+.filter-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+}
+
 .filter-sheet output {
     color: var(--primary);
 }

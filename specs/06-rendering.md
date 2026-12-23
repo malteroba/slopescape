@@ -89,10 +89,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   region shows.
 
 - List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view (`body.listing`) with
-  title, text field, preset chips and a table (50 rows, more on request). Below 840 px the vertical drop has no column,
-  below 600 px the rows are cards sorted by a select, with the lifts at the right end of the name's line. The run lengths
+  title, text field, a row with the number of ski areas and the filter button and a table (50 rows, more on request). Below 840 px the vertical drop has no column,
+  below 600 px the rows are cards sorted by a select in place of the number, with the lifts at the right end of the name's line. The run lengths
   and the elevation range have a bar each, equally thick and next to each other; the plain numbers come last. The filters (`DomSkiAreaFilters`) are one `<dialog>`: modal as bottom
-  sheet (below 600 px, pulled down to close) or side sheet, not modal as a column from 1200 px on. The sliders
+  sheet (below 600 px, pulled down to close) or side sheet, not modal as a column from 1200 px on; its ready-made filters are chips at the top. The sliders
   (`DomRangeSlider`) have two handles on steps of round values in the chosen units, below a histogram of the ski areas
   passing the other filters; pressing or dragging anywhere on histogram and track moves the nearer handle, a vertical swipe
   scrolls the filters.

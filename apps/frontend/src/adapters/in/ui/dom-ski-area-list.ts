@@ -1,4 +1,4 @@
-import { faArrowDown, faArrowUp, faCheck, faMagnifyingGlass, faSliders } from '@fortawesome/free-solid-svg-icons';
+import { faArrowDown, faArrowUp, faMagnifyingGlass, faSliders } from '@fortawesome/free-solid-svg-icons';
 import { DomSkiAreaFilters } from '@/adapters/in/ui/dom-ski-area-filters';
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { APP_TITLE } from '@/adapters/out/dom/dom-ski-area-view';
@@ -11,7 +11,6 @@ import { skiAreaLocation } from '@/domain/ski-area';
 import { skiAreaFigures } from '@/domain/ski-area-figures';
 import {
     DEFAULT_SORT,
-    type ListPreset,
     type ListSort,
     NO_FILTER,
     SORT_KEYS,
@@ -23,12 +22,9 @@ import {
     criteriaCount,
     defaultDirection,
     filterEntries,
-    isPresetActive,
-    listPresets,
     sameQuery,
     sortEntries,
     toListEntry,
-    togglePreset,
 } from '@/domain/ski-area-list';
 import { type UnitSystem, formatElevation, formatElevationRange, formatLength } from '@/domain/units';
 
@@ -67,13 +63,13 @@ export interface DomSkiAreaListOptions {
 }
 
 /**
- * The page listing the ski areas (FR-SEARCH-015): a text field, presets, the filters (`DomSkiAreaFilters`) and a table
+ * The page listing the ski areas (FR-SEARCH-015): a text field, the filters (`DomSkiAreaFilters`) and a table
  * with sortable columns, which CSS turns into cards on phones, sorted by a select there. Filters and sorts in the browser.
  */
 export class DomSkiAreaList implements SkiAreaListView {
     private readonly doc: Document;
     private readonly searchField: HTMLInputElement;
-    private readonly presets: HTMLElement;
+    private readonly count: HTMLElement;
     private readonly filterButtonLabel: HTMLElement;
     private readonly sortSelect: HTMLSelectElement;
     private readonly results: HTMLElement;
@@ -112,10 +108,8 @@ export class DomSkiAreaList implements SkiAreaListView {
         header.append(title, search);
 
         const tools = create('div', 'list-tools');
-        this.presets = create('div', 'list-presets');
-        this.presets.setAttribute('role', 'group');
-        this.presets.setAttribute('aria-label', 'Suggested filters');
-        const filterButton = create('button', 'tonal-button list-filter-button');
+        this.count = create('span', 'list-count');
+        const filterButton = create('button', 'text-button list-filter-button');
         filterButton.type = 'button';
         filterButton.setAttribute('aria-haspopup', 'dialog');
         this.filterButtonLabel = doc.createElement('span');
@@ -126,7 +120,7 @@ export class DomSkiAreaList implements SkiAreaListView {
             const [key, direction] = this.sortSelect.value.split(' ');
             this.change({ ...this.query, sort: { key: key as SortKey, descending: direction === 'descending' } });
         });
-        tools.append(this.presets, filterButton, this.sortSelect);
+        tools.append(this.count, this.sortSelect, filterButton);
 
         this.results = create('div', 'list-results');
         const table = doc.createElement('table');
@@ -229,29 +223,11 @@ export class DomSkiAreaList implements SkiAreaListView {
         const { filter, sort } = this.query;
         const entries = this.entries ?? [];
         this.shown = sortEntries(filterEntries(entries, filter), sort);
-        this.renderPresets(filter);
         this.renderSort(sort);
         const criteria = criteriaCount(filter);
         this.filterButtonLabel.textContent = criteria > 0 ? `Filters (${criteria})` : 'Filters';
         this.filters.update({ entries, filter, units: this.units, resultCount: this.shown.length });
         this.renderRows();
-    }
-
-    private renderPresets(filter: SkiAreaFilter): void {
-        const presets = listPresets(this.units);
-        // kept while the labels stay, so the focus stays too
-        if (this.presets.children.length !== presets.length || this.presets.textContent !== presets.map(({ label }) => label).join('')) {
-            this.presets.replaceChildren(...presets.map((preset) => this.createPreset(preset)));
-        }
-        presets.forEach((preset, i) => this.presets.children[i]!.setAttribute('aria-pressed', String(isPresetActive(filter, preset))));
-    }
-
-    private createPreset(preset: ListPreset): HTMLButtonElement {
-        const chip = this.doc.createElement('button');
-        Object.assign(chip, { type: 'button', className: 'filter-chip' });
-        chip.append(createIcon(this.doc, faCheck), preset.label);
-        chip.addEventListener('click', () => this.changeFilter(togglePreset(this.query.filter, preset)));
-        return chip;
     }
 
     private createHeader(key: SortKey): HTMLTableCellElement {
@@ -294,6 +270,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.rows.replaceChildren(...shown.slice(0, limit).map((entry) => this.createRow(entry)));
         this.moreButton.hidden = shown.length <= limit;
         this.summary.textContent = this.summaryText();
+        this.count.textContent = this.entries && this.error === undefined ? countText(shown.length) : '';
     }
 
     private summaryText(): string {
@@ -301,10 +278,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         if (!this.entries) return 'Loading ski areas…';
         const total = this.shown.length;
         if (total === 0) return 'No ski area matches. Remove a filter to see more.';
-        const count = (value: number): string => value.toLocaleString('en-GB');
-        return total > this.limit
-            ? `${count(this.limit)} of ${count(total)} ski areas`
-            : `${count(total)} ski ${total === 1 ? 'area' : 'areas'}`;
+        return total > this.limit ? `${this.limit} of ${countText(total)}` : countText(total);
     }
 
     private createRow({ area, figures }: SkiAreaListEntry): HTMLTableRowElement {
@@ -353,5 +327,6 @@ export class DomSkiAreaList implements SkiAreaListView {
     }
 }
 
+const countText = (count: number): string => `${count.toLocaleString('en-GB')} ski ${count === 1 ? 'area' : 'areas'}`;
 const directionName = ({ descending }: ListSort): 'ascending' | 'descending' => (descending ? 'descending' : 'ascending');
 const sortValue = (sort: ListSort): string => `${sort.key} ${directionName(sort)}`;

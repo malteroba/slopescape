@@ -83,26 +83,19 @@ body.listing #search {
 .list-tools {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
-    min-width: 0;
+    min-height: 2.5rem;
     padding: 0.5rem 0;
 }
 
-.list-presets {
-    display: flex;
-    flex: 1;
-    gap: 0.5rem;
-    min-width: 0;
-    /* room for the focus rings, which the scrolling would cut off */
-    padding: 0.375rem;
-    margin: 0 -0.375rem;
-    overflow-x: auto;
-    scrollbar-width: none;
+.list-count {
+    color: var(--on-surface-variant);
 }
 
+/* the text of the button lines up with the edge of the table */
 .list-filter-button {
-    flex: none;
-    margin-left: 0.5rem;
+    margin-right: -0.75rem;
 }
 
 .list-sort {
@@ -306,21 +299,16 @@ body.listing #search {
     }
 
     .list-tools {
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 0.25rem;
-        padding: 0.375rem var(--gap) 0.5rem;
-    }
-
-    .list-presets {
-        flex: 1 0 100%;
-        margin: 0 calc(-1 * var(--gap));
         padding: 0.375rem var(--gap);
     }
 
+    /* the sorting takes its place */
+    .list-count {
+        display: none;
+    }
+
     .list-filter-button {
-        margin: 0;
-        padding: 0 1.25rem 0 1rem;
+        margin-right: 0;
     }
 
     .list-sort {
@@ -331,7 +319,6 @@ body.listing #search {
         border-radius: var(--corner-full);
         font: inherit;
         font-weight: 500;
-        text-align: right;
         color: var(--primary);
         background: none;
     }
@@ -382,7 +369,7 @@ body.listing #search {
         border: none;
     }
 
-    .list-results td.list-name {
+    .list-results td.list-name:first-child {
         grid-column: 1 / -1;
         width: auto;
         /* the lifts */

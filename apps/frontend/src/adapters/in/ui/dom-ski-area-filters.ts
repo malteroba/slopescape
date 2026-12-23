@@ -1,4 +1,4 @@
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { DomRangeSlider } from '@/adapters/in/ui/dom-range-slider';
 import { pullToClose } from '@/adapters/in/ui/pull-to-close';
 import { createIcon } from '@/adapters/out/dom/icons';
@@ -6,6 +6,7 @@ import { skiAreaPlaces } from '@/domain/ski-area';
 import {
     LIST_FIGURES,
     type ListFigure,
+    type ListPreset,
     NO_FILTER,
     type PlaceOption,
     type SkiAreaFilter,
@@ -16,8 +17,11 @@ import {
     filterEntries,
     formatRange,
     histogram,
+    isPresetActive,
+    listPresets,
     regionName,
     regionOptions,
+    togglePreset,
     withCountry,
     withRange,
     withSlopes,
@@ -53,6 +57,7 @@ export interface SkiAreaFiltersState {
  */
 export class DomSkiAreaFilters {
     readonly element: HTMLDialogElement;
+    private readonly presets: HTMLElement;
     private readonly countrySelect: HTMLSelectElement;
     private readonly regionSelect: HTMLSelectElement;
     private readonly places: HTMLElement;
@@ -88,6 +93,9 @@ export class DomSkiAreaFilters {
         );
         pullToClose(this.element, header, () => this.close());
 
+        this.presets = doc.createElement('div');
+        this.presets.className = 'filter-presets';
+
         this.countrySelect = this.createPlaceSelect('Add country', (code) => this.onChange(withCountry(this.filter, code)));
         this.regionSelect = this.createPlaceSelect('Add region', (key) =>
             this.onChange({ ...this.filter, regions: [...this.filter.regions, key] })
@@ -110,7 +118,12 @@ export class DomSkiAreaFilters {
 
         const body = doc.createElement('div');
         body.className = 'filter-sheet-body';
-        body.append(placeFields, ...[...this.sliders.values()].map((slider) => slider.element), this.createFieldset('Slopes', slopes));
+        body.append(
+            this.createFieldset('Suggestions', this.presets),
+            placeFields,
+            ...[...this.sliders.values()].map((slider) => slider.element),
+            this.createFieldset('Slopes', slopes)
+        );
 
         const actions = doc.createElement('footer');
         this.applyButton = this.createButton('filled-button', '', () => this.close());
@@ -140,6 +153,7 @@ export class DomSkiAreaFilters {
 
     update({ entries, filter, units, resultCount }: SkiAreaFiltersState): void {
         this.filter = filter;
+        this.updatePresets(filter, units);
         const countries = countryOptions(entries, filter);
         fillPlaceSelect(this.countrySelect, 'Add country…', countries, filter.countries);
         this.regionSelect.hidden = filter.countries.length === 0;
@@ -166,6 +180,21 @@ export class DomSkiAreaFilters {
         }
         this.slopeButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(SLOPE_CHOICES[i]!.value === filter.slopes)));
         this.applyButton.textContent = `Show ${resultCount.toLocaleString('en-GB')} ski ${resultCount === 1 ? 'area' : 'areas'}`;
+    }
+
+    private updatePresets(filter: SkiAreaFilter, units: UnitSystem): void {
+        const presets = listPresets(units);
+        // kept while the labels stay, so the focus stays too
+        if (this.presets.textContent !== presets.map(({ label }) => label).join('')) {
+            this.presets.replaceChildren(...presets.map((preset) => this.createPresetChip(preset)));
+        }
+        presets.forEach((preset, i) => this.presets.children[i]!.setAttribute('aria-pressed', String(isPresetActive(filter, preset))));
+    }
+
+    private createPresetChip(preset: ListPreset): HTMLButtonElement {
+        const chip = this.createButton('filter-chip', preset.label, () => this.onChange(togglePreset(this.filter, preset)));
+        chip.prepend(createIcon(this.doc, faCheck));
+        return chip;
     }
 
     /** The text has its own field outside the panel and stays. */
