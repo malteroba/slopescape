@@ -179,8 +179,8 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
  * EOX Terrain Light, relief map from OSM and elevation data, global: the map behind the ski areas (FR-SEARCH-017). Free to
- * use with attribution in the lower right corner of the map. `maxZoom` is our limit: enough to tell neighbouring ski areas
- * apart, and it bounds the cached tiles.
+ * use with attribution in the lower right corner of the map. `maxZoom` is our limit: the map enlarges the tiles beyond it,
+ * and it bounds the cached tiles (≈ 0.6 GB on disk around all ski areas, ≈ 15 GB for the whole world).
  */
 export const TERRAIN_LIGHT: XyzProviderConfig = {
     sourceId: 'eox-terrain-light',
@@ -188,7 +188,7 @@ export const TERRAIN_LIGHT: XyzProviderConfig = {
     attribution: 'Terrain Light: Data © OpenStreetMap contributors and others, Rendering © EOX (https://maps.eox.at)',
     attributionOnMap: true,
     coverage: WORLD,
-    maxZoom: 11,
+    maxZoom: 10,
     // visitors wait for a whole screen of tiles
     maxConcurrentRequests: 6,
     cacheTtlMs: THIRTY_DAYS_MS,

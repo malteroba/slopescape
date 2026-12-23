@@ -22,8 +22,8 @@ const ATTRIBUTION = [
     `Ski areas: ${link('https://openskimap.org', 'OpenSkiMap.org')}`,
 ].join(' | ');
 
-/** Highest zoom of the tiles (`TERRAIN_LIGHT` in the backend); the map enlarges them for one more level. */
-const TILE_MAX_ZOOM = 11;
+/** Highest zoom of the tiles (`TERRAIN_LIGHT` in the backend); the map enlarges them for two more levels. */
+const TILE_MAX_ZOOM = 10;
 const MAX_ZOOM = 12;
 /** Fitting a single ski area still shows its surroundings. */
 const FIT_MAX_ZOOM = 10;
