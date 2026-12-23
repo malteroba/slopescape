@@ -15,9 +15,9 @@ medical places (doctors, pharmacies, defibrillators, mountain rescue), bus
 stops, train stations and parking. Hover or tap a lift, run, restaurant, ski
 service, medical place or stop for its details, e.g. a run's elevation profile
 or a bus stop's lines. Rotate, zoom and fly the camera with mouse, touch or
-keyboard. To find a ski area, browse the list of all of them, filtered and sorted
-by country, run length, lifts or elevation. Light and dark mode, units, terrain
-height and graphics quality are in the settings.
+keyboard. To find a ski area, browse the list of all of them, filtered and
+sorted by country, run length, lifts or elevation. Light and dark mode, units,
+terrain height and graphics quality are in the settings.
 
 [![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
 [![Docker](https://github.com/malteroba/slopescape/actions/workflows/docker.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/docker.yml)
