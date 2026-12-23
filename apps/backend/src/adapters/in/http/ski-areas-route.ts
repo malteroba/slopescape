@@ -23,6 +23,9 @@ const searchQuerySchema = z.object({
 
 const idParamsSchema = z.object({ id: z.string().min(1).max(100) });
 
+/** About 10 m: enough for a pin, and it keeps the list small. */
+const LOCATION_DECIMALS = 4;
+
 const CACHE_CONTROL = 'public, max-age=3600';
 
 export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
@@ -70,9 +73,12 @@ export function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
         ...(otherPlaces && { otherPlaces }),
         ...(runConvention && { runConvention }),
         liftCount,
+        location: [roundDegrees(area.anchor.lon), roundDegrees(area.anchor.lat)],
         ...(statistics && { statistics }),
     };
 }
+
+const roundDegrees = (degrees: number): number => Number(degrees.toFixed(LOCATION_DECIMALS));
 
 export function toSkiFeatureCollectionDto({ features, attribution }: SkiAreaFeaturesResult): SkiFeatureCollectionDto {
     return {

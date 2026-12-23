@@ -6,6 +6,7 @@ export type ProblemTypeSuffix =
     | 'region-too-large'
     | 'region-not-found'
     | 'ski-area-not-found'
+    | 'map-tile-not-found'
     | 'catalog-not-ready'
     | 'elevation-unavailable'
     | 'texture-unavailable'

@@ -8,6 +8,7 @@ import {
     criteriaCount,
     figureSteps,
     filterEntries,
+    formatMapLength,
     formatRange,
     histogram,
     isPresetActive,
@@ -22,7 +23,7 @@ import {
 } from '@/domain/ski-area-list';
 
 const entry = (name: string, overrides: Partial<SkiAreaOverview> = {}): SkiAreaListEntry =>
-    toListEntry({ id: name, name, countryCode: 'AT', country: 'Austria', ...overrides });
+    toListEntry({ id: name, name, countryCode: 'AT', country: 'Austria', location: { lon: 11, lat: 47 }, ...overrides });
 
 const runs = (runLengthKm: Record<string, number>, minElevationM?: number, maxElevationM?: number): Partial<SkiAreaOverview> => ({
     statistics: {
@@ -189,5 +190,14 @@ describe('presets', () => {
                 }
             }
         }
+    });
+});
+
+describe('formatMapLength', () => {
+    it('is short: decimals only below 10', () => {
+        expect(formatMapLength(237.8, 'metric')).toBe('238 km');
+        expect(formatMapLength(4.26, 'metric')).toBe('4.3 km');
+        expect(formatMapLength(0.4, 'metric')).toBe('400 m');
+        expect(formatMapLength(160.9, 'imperial')).toBe('100 mi');
     });
 });

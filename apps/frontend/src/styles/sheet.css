@@ -1,12 +1,12 @@
 /* --- bottom sheet on phones (FR-SEARCH-014, ADR-0030) ---------------------------------------------- */
 
 /* the details of a lift, run or restaurant take the place of the ski-area card in the bottom sheet */
-.sheet-body:has(#feature-details:not([hidden])) #ski-area-info {
+.sheet-body:has(#feature-details:not([hidden])) .ski-area-card {
     display: none;
 }
 
 /* phones: one card at a time in a bottom sheet (DomBottomSheet), peek = grabber and card header */
-#sheet {
+.bottom-sheet {
     position: fixed;
     right: 0;
     bottom: 0;
@@ -24,12 +24,12 @@
     will-change: transform;
 }
 
-#sheet[hidden] {
+.bottom-sheet[hidden] {
     display: none;
 }
 
 /* fills the gap below the sheet while it is pulled above its open state */
-#sheet::after {
+.bottom-sheet::after {
     content: '';
     position: absolute;
     top: 100%;
@@ -39,20 +39,20 @@
     background: var(--surface-container-low);
 }
 
-#sheet.sheet-animate {
+.bottom-sheet.sheet-animate {
     transition:
         transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1),
         opacity 0.15s ease,
         visibility 0.15s;
 }
 
-:where([data-motion='reduced']) #sheet.sheet-animate {
+:where([data-motion='reduced']) .bottom-sheet.sheet-animate {
     transition-duration: 0.01s;
 }
 
 /* drag handles: the browser must not scroll or zoom while the finger moves the sheet */
 .sheet-grabber,
-#sheet header {
+.bottom-sheet header {
     touch-action: none;
     user-select: none;
 }
@@ -75,12 +75,12 @@
 }
 
 /* more room between the grabber and the title of the details; the ski area's header stays low */
-#sheet:has(#feature-details:not([hidden])) .sheet-grabber {
+.bottom-sheet:has(#feature-details:not([hidden])) .sheet-grabber {
     height: 1.625rem;
 }
 
 /* with the ski area shown, the grabber belongs to its coloured header */
-#sheet:has(#feature-details[hidden]) .sheet-grabber {
+.bottom-sheet:not(:has(#feature-details:not([hidden]))) .sheet-grabber {
     position: relative;
     border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
     background: var(--secondary-container);
@@ -88,12 +88,12 @@
     box-shadow: 0 1px 0 var(--secondary-container);
 }
 
-#sheet:has(#feature-details[hidden]) .sheet-grabber::before {
+.bottom-sheet:not(:has(#feature-details:not([hidden]))) .sheet-grabber::before {
     background: var(--on-secondary-container);
 }
 
 /* the sheet's card has no padding at its top */
-#sheet #ski-area-info header {
+.bottom-sheet .ski-area-card header {
     row-gap: 0.5rem;
     margin-top: 0;
     padding-top: 0.125rem;
@@ -101,23 +101,23 @@
 }
 
 /* the header is all that shows in the peek, so it stays low: each key figure in one line with its label */
-#sheet #ski-area-info .key-figures {
+.bottom-sheet .ski-area-card .key-figures {
     flex-wrap: wrap;
     gap: 0 0.5rem;
 }
 
-#sheet #ski-area-info .key-figures li {
+.bottom-sheet .ski-area-card .key-figures li {
     display: flex;
     align-items: baseline;
     gap: 0.25rem;
 }
 
-#sheet #ski-area-info .key-figure-value {
+.bottom-sheet .ski-area-card .key-figure-value {
     font-size: 1rem;
 }
 
 /* room between the last facts and the screen's edge */
-#sheet #ski-area-info .card-body {
+.bottom-sheet .ski-area-card .card-body {
     padding-bottom: 2rem;
 }
 
@@ -129,7 +129,7 @@
     min-height: 0;
 }
 
-#sheet .card {
+.bottom-sheet .card {
     flex: 0 1 auto;
     margin: 0;
     padding-top: 0;
@@ -140,26 +140,26 @@
 
 /* the badge's outline and the close button reach above the header's content: the card, which clips, starts a bit higher
    (over the grabber's empty bottom) and its header, a drag handle too, fills that room */
-#sheet #feature-details {
+.bottom-sheet #feature-details {
     margin-top: -0.25rem;
 }
 
 /* smaller figures, as they show in the peek too */
-#sheet #feature-details .key-figure-value {
+.bottom-sheet #feature-details .key-figure-value {
     font-size: 1.1rem;
 }
 
-#sheet #feature-details header {
+.bottom-sheet #feature-details header {
     padding-top: 0.25rem;
 }
 
 /* one card at a time, so no other table to line up with: the labels take the room they need */
-#sheet .card dl {
+.bottom-sheet .card dl {
     --label-column: fit-content(60%);
 }
 
 /* the ski-area card stays in the sheet; it shrinks to its peek instead of closing */
-#sheet #ski-area-info .card-close {
+#sheet .ski-area-card .card-close {
     display: none;
 }
 
@@ -171,7 +171,7 @@ body:has(#search:focus-within) #sheet {
 }
 
 #cards,
-#sheet,
+.bottom-sheet,
 #layers {
     transition:
         opacity 0.15s ease,

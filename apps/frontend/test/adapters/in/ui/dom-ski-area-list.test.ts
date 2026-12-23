@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomSkiAreaList, LIST_CLASS, LIST_TITLE } from '@/adapters/in/ui/dom-ski-area-list';
+import { DomSkiAreaMapPanel, type SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery, type SkiAreaOverview } from '@/domain/ski-area-list';
 
-const QUERY: SkiAreaListQuery = { filter: NO_FILTER, sort: DEFAULT_SORT };
+const QUERY: SkiAreaListQuery = { tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT };
 
 const area = (name: string, easyKm: number, overrides: Partial<SkiAreaOverview> = {}): SkiAreaOverview => ({
     id: `id-${name}`,
@@ -13,6 +14,7 @@ const area = (name: string, easyKm: number, overrides: Partial<SkiAreaOverview> 
     country: 'Austria',
     region: 'Tyrol',
     liftCount: 5,
+    location: { lon: 11, lat: 47 },
     statistics: { runLengthKm: { easy: easyKm }, minElevationM: 1000, maxElevationM: 2000 },
     ...overrides,
 });
@@ -21,7 +23,7 @@ const AREAS = [
     area('Small', 3),
     area('Large', 120, { liftCount: 40 }),
     area('Swiss', 30, { countryCode: 'CH', country: 'Switzerland', region: 'Valais' }),
-    { id: 'id-Unknown', name: 'Unknown', countryCode: 'CH', country: 'Switzerland' },
+    { id: 'id-Unknown', name: 'Unknown', countryCode: 'CH', country: 'Switzerland', location: { lon: 8, lat: 46 } },
 ];
 
 describe('DomSkiAreaList (FR-SEARCH-015)', () => {
@@ -30,6 +32,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
     let selected: string[];
     let saved: SkiAreaListQuery[];
     let wide: { matches: boolean; addEventListener: (type: string, listener: () => void) => void };
+    let mapShows: string[][];
     let layoutChanged: () => void;
 
     beforeEach(() => {
@@ -40,7 +43,24 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         selected = [];
         saved = [];
         wide = { matches: false, addEventListener: (_type, listener) => void (layoutChanged = listener) };
+        mapShows = [];
+        const map: SkiAreaMap = {
+            anyVisible: true,
+            showEntries: (entries) => void mapShows.push(entries.map((entry) => entry.area.name)),
+            select: () => undefined,
+            fitEntries: () => undefined,
+            reveal: () => undefined,
+            resize: () => undefined,
+            setUnits: () => undefined,
+        };
         list = new DomSkiAreaList(element, {
+            map: new DomSkiAreaMapPanel(document, {
+                colors: DEFAULT_RENDERING_STYLE.runs.colors,
+                units: 'metric',
+                compactLayout: wide as unknown as MediaQueryList,
+                createMap: async () => map,
+                onOpen: () => undefined,
+            }),
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',
             wideLayout: wide as unknown as MediaQueryList,
@@ -83,6 +103,27 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(element.querySelector('tbody tr:last-child .list-runs')!.textContent).toBe('unknown');
     });
 
+    it('shows the filtered ski areas on the map in the second tab (FR-SEARCH-017)', async () => {
+        showAll();
+        const [listTab, mapTab] = Array.from(element.querySelectorAll<HTMLElement>('[role="tab"]'));
+        mapTab!.click();
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(mapTab!.getAttribute('aria-selected')).toBe('true');
+        expect(query('.list-results').hidden).toBe(true);
+        expect(query('.list-map').hidden).toBe(false);
+        expect(saved.at(-1)!.tab).toBe('map');
+
+        choose('Add country', 'CH');
+        expect(mapShows.at(-1)).toEqual(['Swiss', 'Unknown']);
+        expect(query('.list-count').textContent).toBe('2 ski areas');
+
+        mapTab!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+        expect(document.activeElement).toBe(listTab);
+        expect(query('.list-map').hidden).toBe(true);
+        expect(names()).toEqual(['Swiss', 'Unknown']);
+    });
+
     it('shows a failure', () => {
         list.show(QUERY);
         list.showError('not ready yet');
@@ -90,7 +131,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
     });
 
     it('starts with the filters it is given', () => {
-        list.show({ filter: { ...NO_FILTER, text: 'swiss' }, sort: DEFAULT_SORT });
+        list.show({ tab: 'list', filter: { ...NO_FILTER, text: 'swiss' }, sort: DEFAULT_SORT });
         list.showAreas(AREAS);
         expect(query<HTMLInputElement>('.list-search input').value).toBe('swiss');
         expect(names()).toEqual(['Swiss']);
@@ -154,11 +195,11 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
     });
 
     it('resets the filters but not the text', () => {
-        list.show({ filter: { ...NO_FILTER, text: 's', slopes: 'easy', countries: ['AT'] }, sort: DEFAULT_SORT });
+        list.show({ tab: 'list', filter: { ...NO_FILTER, text: 's', slopes: 'easy', countries: ['AT'] }, sort: DEFAULT_SORT });
         list.showAreas(AREAS);
         button('Reset').click();
         vi.runAllTimers();
-        expect(saved).toEqual([{ filter: { ...NO_FILTER, text: 's' }, sort: DEFAULT_SORT }]);
+        expect(saved).toEqual([{ tab: 'list', filter: { ...NO_FILTER, text: 's' }, sort: DEFAULT_SORT }]);
     });
 
     it('shows long lists in parts', () => {

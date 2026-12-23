@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import type { BaseMapSource, EncodedTile } from '@/application/ports/base-map-source';
 import type { BlobCache } from '@/application/ports/blob-cache';
 import type { Logger } from '@/application/ports/logger';
 import type { MapTileSource } from '@/application/ports/map-tile-source';
@@ -24,6 +25,8 @@ export interface XyzProviderConfig {
     attributionOnMap?: boolean;
     coverage: BoundingBox;
     maxZoom: number;
+    /** Type of the images, for those shown as they are; default `image/jpeg`. */
+    contentType?: string;
     /** Requests to this provider at the same time, over all users; default 2. */
     maxConcurrentRequests?: number;
     /** How long downloaded tiles stay cached; omitted = forever. */
@@ -44,6 +47,7 @@ export interface XyzMapTileSourceOptions {
 }
 
 const DEFAULT_CONCURRENT_REQUESTS = 2;
+const DEFAULT_CONTENT_TYPE = 'image/jpeg';
 /** JPEG noise of the empty colour. */
 const EMPTY_TILE_TOLERANCE = 2;
 /** The imagery's last pixels before the empty colour are blurred into it by the JPEG compression (measured: 1–2 px). */
@@ -71,7 +75,7 @@ export function tileUrl(template: string, tile: MapTileId): string {
  * Generic XYZ/WMTS raster tile provider. Tiles are cached in the `BlobCache`; tiles that do not exist
  * upstream (404) are remembered as empty entries. Requests per provider are limited (tile usage policies).
  */
-export class XyzMapTileSource implements MapTileSource {
+export class XyzMapTileSource implements MapTileSource, BaseMapSource {
     private readonly limiter: ConcurrencyLimiter;
     private readonly fetchFn: FetchFn;
 
@@ -109,13 +113,8 @@ export class XyzMapTileSource implements MapTileSource {
     }
 
     async readTile(tile: MapTileId): Promise<RasterImage | undefined> {
-        const key = `map-tiles/${this.config.sourceId}/${mapTileKey(tile)}`;
         try {
-            let bytes = await this.cachedBytes(key);
-            if (!bytes) {
-                bytes = await this.limiter.run(() => this.download(tile));
-                await this.cache.put(key, bytes);
-            }
+            const bytes = await this.loadBytes(tile);
             if (bytes.byteLength === 0) {
                 return undefined;
             }
@@ -132,10 +131,38 @@ export class XyzMapTileSource implements MapTileSource {
             }
             return image;
         } catch (error) {
-            throw new TextureUnavailableError(
-                `Could not load tile ${mapTileKey(tile)} of ${this.config.sourceId}: ${(error as Error).message}`
-            );
+            throw this.unavailable(tile, error);
         }
+    }
+
+    async readEncodedTile(tile: MapTileId): Promise<EncodedTile | undefined> {
+        try {
+            const bytes = await this.loadBytes(tile);
+            if (bytes.byteLength === 0) {
+                return undefined;
+            }
+            return { bytes, contentType: this.config.contentType ?? DEFAULT_CONTENT_TYPE };
+        } catch (error) {
+            throw this.unavailable(tile, error);
+        }
+    }
+
+    private unavailable(tile: MapTileId, error: unknown): TextureUnavailableError {
+        return new TextureUnavailableError(
+            `Could not load tile ${mapTileKey(tile)} of ${this.config.sourceId}: ${(error as Error).message}`
+        );
+    }
+
+    /** From the cache or the provider; empty if the provider has no such tile. */
+    private async loadBytes(tile: MapTileId): Promise<Uint8Array> {
+        const key = `map-tiles/${this.config.sourceId}/${mapTileKey(tile)}`;
+        const cached = await this.cachedBytes(key);
+        if (cached) {
+            return cached;
+        }
+        const bytes = await this.limiter.run(() => this.download(tile));
+        await this.cache.put(key, bytes);
+        return bytes;
     }
 
     private async cachedBytes(key: string): Promise<Uint8Array | undefined> {

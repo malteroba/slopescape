@@ -15,8 +15,8 @@ medical places (doctors, pharmacies, defibrillators, mountain rescue), bus
 stops, train stations and parking. Hover or tap a lift, run, restaurant, ski
 service, medical place or stop for its details, e.g. a run's elevation profile
 or a bus stop's lines. Rotate, zoom and fly the camera with mouse, touch or
-keyboard. To find a ski area, browse the list of all of them, filtered and
-sorted by country, run length, lifts or elevation. Light and dark mode, units,
+keyboard. To find a ski area, browse all of them as a list or on a map,
+filtered and sorted by country, run length, lifts or elevation. Light and dark mode, units,
 terrain height and graphics quality are in the settings.
 
 [![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
@@ -153,6 +153,9 @@ covered by the code licence:
 - **Map data:** © OpenStreetMap contributors, ODbL 1.0.
 - **Ski areas, lifts, runs:** OpenSkiMap.org / OpenSkiData (derived from
   OpenStreetMap and Skimap.org), ODbL 1.0.
+- **Map of ski areas:** [Terrain Light](https://maps.eox.at) { Data ©
+  OpenStreetMap contributors and others, Rendering © [EOX](https://eox.at) },
+  drawn with [Leaflet](https://leafletjs.com) (BSD-2-Clause).
 - **Map tiles:** per provider, shown in the app (OpenTopoMap CC BY-SA 3.0;
   aerial imagery: basemap.at, Bayerische Vermessungsverwaltung, PNOA, ČÚZK,
   GKÚ/NLC and EOxCloudless 2016 CC BY 4.0, LGL Baden-Württemberg dl-de/by-2-0,

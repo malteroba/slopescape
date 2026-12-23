@@ -1,0 +1,310 @@
+import { Canvas, CircleMarker, DivIcon, LatLngBounds, LayerGroup, Map as LeafletMap, Marker, TileLayer, Tooltip, control } from 'leaflet';
+import type { SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
+import type { BBox, GeoPoint } from '@/domain/geo';
+import { type SkiAreaListEntry, formatMapLength } from '@/domain/ski-area-list';
+import { FIRST_MAP_EXTENT, areasToName, dotScale, extentOf, isLargeArea, nearestPoint, placeLabels } from '@/domain/ski-area-map';
+import type { UnitSystem } from '@/domain/units';
+import 'leaflet/dist/leaflet.css';
+
+export interface DomSkiAreaMapOptions {
+    /** With `{z}`, `{x}` and `{y}`. */
+    tileUrl: string;
+    units: UnitSystem;
+    reducedMotion: () => boolean;
+    /** The user has chosen a ski area, or the empty map (`undefined`). */
+    onSelect: (id: string | undefined) => void;
+}
+
+/** Required by EOX for its Terrain Light tiles, in this place and with these links. */
+const link = (href: string, text: string): string => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+const ATTRIBUTION = [
+    `${link('https://maps.eox.at', 'Terrain Light')} { Data © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap')} contributors and ${link('https://maps.eox.at/#data', 'others')}, Rendering © ${link('https://eox.at', 'EOX')} }`,
+    `Ski areas: ${link('https://openskimap.org', 'OpenSkiMap.org')}`,
+].join(' | ');
+
+/** Highest zoom of the tiles (`TERRAIN_LIGHT` in the backend); the map enlarges them for one more level. */
+const TILE_MAX_ZOOM = 11;
+const MAX_ZOOM = 12;
+/** Fitting a single ski area still shows its surroundings. */
+const FIT_MAX_ZOOM = 10;
+/** On narrow screens the first view shows a part of the Alps rather than a crowd of dots. */
+const FIRST_MIN_ZOOM = 6;
+const FIT_PADDING: [number, number] = [32, 48];
+const MAX_LATITUDE = 85;
+const TILE_SIZE = 256;
+
+const DOT_RADIUS = { small: 3.5, large: 6, selected: 8 };
+/** How far from a dot a click or tap still selects it. */
+const HIT_DISTANCE = { mouse: 10, touch: 24 };
+/** Size of the labels in pixels, to place them before they exist (`.map-label` in `ski-area-map.css`). */
+const LABEL = { height: 26, offset: 10, padding: 22, charWidth: 6.4, maxWidth: 190 };
+/** Labels are placed this far beyond the edges (share of the map's size), so they are there when the map is moved. */
+const LABEL_MARGIN = 0.3;
+
+/**
+ * The map of ski areas (FR-SEARCH-017, ADR-0039), drawn by Leaflet: a dot for every ski area, and a label with name and run
+ * length for as many as fit, the largest first. This module and Leaflet are loaded when the map is first shown.
+ */
+export class DomSkiAreaMap implements SkiAreaMap {
+    private readonly map: LeafletMap;
+    private readonly dots = new LayerGroup();
+    private readonly dotsById = new Map<string, CircleMarker>();
+    private readonly labels = new Map<string, Marker>();
+    private readonly tooltip = new Tooltip({ className: 'map-tooltip', direction: 'top', offset: [0, -6] });
+    /** The largest first. */
+    private entries: readonly SkiAreaListEntry[] = [];
+    private selectedId: string | undefined;
+    private dotScale: number;
+    private units: UnitSystem;
+
+    constructor(
+        private readonly container: HTMLElement,
+        private readonly options: DomSkiAreaMapOptions
+    ) {
+        this.units = options.units;
+        this.map = new LeafletMap(container, {
+            renderer: new Canvas({ padding: 0.3 }),
+            // stops where the fingers or the wheel stop
+            zoomSnap: 0,
+            maxZoom: MAX_ZOOM,
+            maxBounds: [
+                [-MAX_LATITUDE, -180],
+                [MAX_LATITUDE, 180],
+            ],
+            maxBoundsViscosity: 1,
+            zoomControl: false,
+        });
+        this.map.attributionControl.setPrefix(false);
+        control.zoom({ position: 'bottomright' }).addTo(this.map);
+        // sharp screens get the tiles of the next zoom level at half their size
+        const sharp = (container.ownerDocument.defaultView?.devicePixelRatio ?? 1) > 1;
+        const tileSize = sharp ? TILE_SIZE / 2 : TILE_SIZE;
+        const tiles = new TileLayer(options.tileUrl, {
+            attribution: ATTRIBUTION,
+            noWrap: true,
+            maxZoom: MAX_ZOOM,
+            ...(sharp ? { tileSize, zoomOffset: 1, maxNativeZoom: TILE_MAX_ZOOM - 1 } : { maxNativeZoom: TILE_MAX_ZOOM }),
+        });
+        // tiles overlap by a pixel: between two zoom levels there would be fine lines between them
+        tiles.on('tileloadstart', ({ tile }) => Object.assign(tile.style, { width: `${tileSize + 1}px`, height: `${tileSize + 1}px` }));
+        tiles.addTo(this.map);
+        this.dots.addTo(this.map);
+        this.updateMinZoom();
+        const first = toBounds(FIRST_MAP_EXTENT);
+        this.map.setView(first.getCenter(), Math.max(FIRST_MIN_ZOOM, this.map.getBoundsZoom(first)), { animate: false });
+        this.dotScale = dotScale(this.map.getZoom());
+
+        this.map.on('moveend', () => this.renderLabels());
+        this.map.on('zoomend', () => this.scaleDots());
+        this.map.on('resize', () => this.updateMinZoom());
+        this.map.on('click', ({ containerPoint, originalEvent }) =>
+            options.onSelect(this.entryAt(containerPoint, HIT_DISTANCE[isTouch(originalEvent) ? 'touch' : 'mouse'])?.area.id)
+        );
+        if (container.ownerDocument.defaultView?.matchMedia('(hover: hover)').matches) this.showNamesOnHover();
+        // the canvas takes its colours from the theme
+        new MutationObserver(() => this.renderDots()).observe(container.ownerDocument.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-theme'],
+        });
+    }
+
+    showEntries(entries: readonly SkiAreaListEntry[]): void {
+        this.entries = entries.toSorted((a, b) => (b.figures.runs ?? 0) - (a.figures.runs ?? 0));
+        this.renderDots();
+        this.renderLabels();
+    }
+
+    select(id: string | undefined): void {
+        if (id === this.selectedId) return;
+        const previous = this.selectedId;
+        this.selectedId = id;
+        for (const entry of this.entries) {
+            if (entry.area.id === previous || entry.area.id === id) this.styleDot(entry);
+        }
+        if (id !== undefined) this.dotsById.get(id)?.bringToFront();
+        this.renderLabels();
+    }
+
+    get anyVisible(): boolean {
+        const bounds = this.map.getBounds();
+        return this.entries.some(({ area }) => bounds.contains(toLatLng(area.location)));
+    }
+
+    fitEntries(): void {
+        const extent = extentOf(this.entries.map(({ area }) => area.location));
+        if (extent) this.fit(extent, !this.options.reducedMotion());
+    }
+
+    reveal(id: string, covered: { left: number; bottom: number }): void {
+        const entry = this.entries.find(({ area }) => area.id === id);
+        if (!entry) return;
+        const side = this.labelWidth(entry) / 2 + 8;
+        this.map.panInside(toLatLng(entry.area.location), {
+            paddingTopLeft: [covered.left + side, LABEL.height + LABEL.offset + 8],
+            paddingBottomRight: [side, covered.bottom + 24],
+            animate: !this.options.reducedMotion(),
+        });
+    }
+
+    resize(): void {
+        this.map.invalidateSize({ animate: false, pan: false });
+    }
+
+    setUnits(units: UnitSystem): void {
+        this.units = units;
+        this.clearLabels();
+        this.renderLabels();
+    }
+
+    private fit(extent: BBox, animate: boolean): void {
+        this.map.fitBounds(toBounds(extent), { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, animate });
+    }
+
+    /** The world fills the map: beyond its edges there is nothing. */
+    private updateMinZoom(): void {
+        const { x, y } = this.map.getSize();
+        this.map.setMinZoom(Math.max(1, Math.log2(Math.max(x, y) / TILE_SIZE)));
+    }
+
+    private scaleDots(): void {
+        const scale = dotScale(this.map.getZoom());
+        if (scale === this.dotScale) return;
+        this.dotScale = scale;
+        for (const entry of this.entries) this.dotsById.get(entry.area.id)?.setRadius(this.dotRadius(entry));
+    }
+
+    private dotRadius(entry: SkiAreaListEntry): number {
+        if (entry.area.id === this.selectedId) return DOT_RADIUS.selected;
+        return this.dotScale * (isLargeArea(entry) ? DOT_RADIUS.large : DOT_RADIUS.small);
+    }
+
+    private renderDots(): void {
+        this.dots.clearLayers();
+        this.dotsById.clear();
+        // the largest last, so they lie on top
+        for (const entry of this.entries.toReversed()) {
+            const { area } = entry;
+            // the map finds the dot below the pointer itself, as they are too small to hit
+            const dot = new CircleMarker(toLatLng(area.location), { interactive: false });
+            this.dotsById.set(area.id, dot);
+            this.styleDot(entry);
+            this.dots.addLayer(dot);
+        }
+        if (this.selectedId !== undefined) this.dotsById.get(this.selectedId)?.bringToFront();
+    }
+
+    private styleDot(entry: SkiAreaListEntry): void {
+        const isSelected = entry.area.id === this.selectedId;
+        const dot = this.dotsById.get(entry.area.id);
+        const style = getComputedStyle(this.container);
+        dot?.setRadius(this.dotRadius(entry));
+        dot?.setStyle({
+            color: style.getPropertyValue('--map-dot-outline').trim() || 'white',
+            fillColor: style.getPropertyValue('--map-dot').trim() || 'black',
+            weight: isSelected ? 2.5 : 1.25,
+            fillOpacity: 1,
+        });
+    }
+
+    private renderLabels(): void {
+        const zoom = this.map.getZoom();
+        const shown = this.map.getBounds().pad(LABEL_MARGIN);
+        const selected = this.entries.find(({ area }) => area.id === this.selectedId);
+        const named = areasToName(this.entries.filter(({ area }) => shown.contains(toLatLng(area.location))));
+        const candidates = [...(selected ? [selected] : []), ...named.filter((entry) => entry !== selected)].map((entry) => {
+            const { x, y } = this.map.project(toLatLng(entry.area.location), zoom);
+            return {
+                entry,
+                x,
+                y: y - LABEL.offset,
+                width: this.labelWidth(entry),
+                height: LABEL.height,
+            };
+        });
+        const placed = new Map(placeLabels(candidates).map(({ entry }) => [entry.area.id, entry]));
+        // labels that stay keep their element, and with it the focus
+        for (const [id, label] of this.labels) {
+            if (placed.has(id)) continue;
+            label.remove();
+            this.labels.delete(id);
+        }
+        for (const [id, entry] of placed) {
+            let label = this.labels.get(id);
+            if (!label) {
+                label = this.createLabel(entry).addTo(this.map);
+                this.labels.set(id, label);
+            }
+            label.getElement()?.classList.toggle('selected', id === this.selectedId);
+            label.setZIndexOffset(id === this.selectedId ? 100_000 : 0);
+        }
+        this.tooltip.remove();
+    }
+
+    private labelWidth(entry: SkiAreaListEntry): number {
+        const characters = entry.area.name.length + 1 + this.lengthText(entry).length;
+        return Math.min(LABEL.maxWidth, LABEL.padding + characters * LABEL.charWidth);
+    }
+
+    private clearLabels(): void {
+        for (const label of this.labels.values()) label.remove();
+        this.labels.clear();
+    }
+
+    private createLabel(entry: SkiAreaListEntry): Marker {
+        const { id, name, location } = entry.area;
+        const text = `${name}, ${this.lengthText(entry)}`;
+        const label = new Marker(toLatLng(location), {
+            icon: new DivIcon({ className: 'map-label', html: this.labelContent(entry), iconSize: undefined }),
+            title: text,
+            alt: text,
+        });
+        label.on('add', () => label.getElement()?.setAttribute('aria-label', text));
+        label.on('click', () => this.options.onSelect(id));
+        label.on('keydown', ({ originalEvent }) => {
+            if (originalEvent.key !== 'Enter' && originalEvent.key !== ' ') return;
+            originalEvent.preventDefault();
+            this.options.onSelect(id);
+        });
+        return label;
+    }
+
+    private labelContent(entry: SkiAreaListEntry): HTMLElement {
+        const doc = this.container.ownerDocument;
+        const content = doc.createElement('span');
+        const name = doc.createElement('b');
+        name.textContent = entry.area.name;
+        const length = doc.createElement('span');
+        length.textContent = this.lengthText(entry);
+        content.append(name, length);
+        return content;
+    }
+
+    private lengthText({ figures }: SkiAreaListEntry): string {
+        return figures.runs === undefined ? '' : formatMapLength(figures.runs, this.units);
+    }
+
+    private entryAt(position: { x: number; y: number }, maxDistance: number): SkiAreaListEntry | undefined {
+        const points = this.entries.map((entry) => {
+            const { x, y } = this.map.latLngToContainerPoint(toLatLng(entry.area.location));
+            return { entry, x, y };
+        });
+        return nearestPoint(points, position, maxDistance)?.entry;
+    }
+
+    private showNamesOnHover(): void {
+        this.map.on('mousemove', ({ containerPoint, originalEvent }) => {
+            const isOnMap = !(originalEvent.target as Element).closest('.map-label, .leaflet-control');
+            const entry = isOnMap ? this.entryAt(containerPoint, HIT_DISTANCE.mouse) : undefined;
+            this.container.classList.toggle('over-dot', entry !== undefined);
+            if (!entry || this.labels.has(entry.area.id)) this.tooltip.remove();
+            else this.tooltip.setLatLng(toLatLng(entry.area.location)).setContent(this.labelContent(entry)).addTo(this.map);
+        });
+        this.map.on('mouseout', () => this.tooltip.remove());
+    }
+}
+
+const toBounds = ({ minLon, minLat, maxLon, maxLat }: BBox): LatLngBounds => new LatLngBounds([minLat, minLon], [maxLat, maxLon]);
+const toLatLng = ({ lon, lat }: GeoPoint): [lat: number, lon: number] => [lat, lon];
+
+/** Clicks are pointer events in current browsers. */
+const isTouch = (event: MouseEvent): boolean => 'pointerType' in event && event.pointerType === 'touch';

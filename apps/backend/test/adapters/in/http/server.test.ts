@@ -16,6 +16,7 @@ import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/stati
 import type { OsmQueryStatus } from '@/application/ports/osm-query-monitor';
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
+import { GetBaseMapTileUseCase } from '@/application/usecases/get-base-map-tile-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetSkiAreaFeaturesUseCase } from '@/application/usecases/get-ski-area-features-use-case';
@@ -186,6 +187,11 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
                 new FakeBlobCache(),
                 new RegionLimits()
             ),
+            getBaseMapTile: new GetBaseMapTileUseCase({
+                attribution: '© base map',
+                maxZoom: 11,
+                readEncodedTile: async ({ z }) => (z === 0 ? undefined : { bytes: Uint8Array.of(0xff, 0xd8), contentType: 'image/jpeg' }),
+            }),
             getStatus: new GetStatusUseCase({ status: () => OSM_STATUS }),
         },
         { staticDir }
@@ -364,6 +370,7 @@ describe('GET /api/v1/ski-areas/list', () => {
             otherPlaces: [{ countryCode: 'CH', country: 'Switzerland', region: 'Grisons' }],
             runConvention: 'europe',
             liftCount: 10,
+            location: [9.85, 47.25],
             statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
         });
     });
@@ -372,6 +379,28 @@ describe('GET /api/v1/ski-areas/list', () => {
         const response = await (await createApp(new SkiAreaIndex())).inject({ url: '/api/v1/ski-areas/list' });
 
         expect(response.statusCode).toBe(503);
+    });
+});
+
+describe('GET /api/v1/base-map/{z}/{x}/{y}', () => {
+    it('returns the image as the provider delivers it (FR-SEARCH-017)', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/base-map/6/34/22' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['content-type']).toBe('image/jpeg');
+        expect(response.headers['cache-control']).toBe('public, max-age=604800');
+        expect([...response.rawPayload]).toEqual([0xff, 0xd8]);
+    });
+
+    it.each(['0/0/0', '12/0/0', '1/2/0'])('answers 404 for %s, which the map does not have', async (tile) => {
+        const response = await (await createApp()).inject({ url: `/api/v1/base-map/${tile}` });
+
+        expect(response.statusCode).toBe(404);
+        expect(response.headers['content-type']).toContain(PROBLEM_CONTENT_TYPE);
+    });
+
+    it.each(['a/0/0', '1/-1/0', '1/0.5/0'])('answers 400 for %s', async (tile) => {
+        expect((await (await createApp()).inject({ url: `/api/v1/base-map/${tile}` })).statusCode).toBe(400);
     });
 });
 

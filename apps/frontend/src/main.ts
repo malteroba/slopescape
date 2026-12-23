@@ -4,6 +4,7 @@ import { DomObjectCategoryToggles } from '@/adapters/in/ui/dom-object-category-t
 import { DomRunCategoryToggles } from '@/adapters/in/ui/dom-run-category-toggles';
 import { DomSettingsDialog } from '@/adapters/in/ui/dom-settings-dialog';
 import { DomSkiAreaList } from '@/adapters/in/ui/dom-ski-area-list';
+import { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
 import { lockPagePanning } from '@/adapters/in/ui/page-panning-lock';
@@ -335,7 +336,24 @@ const welcome = new DomWelcomeView(
     () => void urlSelector.selectList()
 );
 const listStore = new UrlSkiAreaListStore(window);
+const skiAreaMap = new DomSkiAreaMapPanel(document, {
+    colors: style.runs.colors,
+    units: units(),
+    compactLayout,
+    // the map library is only loaded for the map (ADR-0039)
+    createMap: async (container, mapUnits, onSelect) => {
+        const { DomSkiAreaMap } = await import('@/adapters/in/ui/dom-ski-area-map');
+        return new DomSkiAreaMap(container, {
+            tileUrl: `${apiBaseUrl}/api/v1/base-map/{z}/{x}/{y}`,
+            units: mapUnits,
+            reducedMotion: () => motion.reduced,
+            onSelect,
+        });
+    },
+    onOpen: (area) => skiAreaList.select(area),
+});
 const skiAreaList = new DomSkiAreaList(byId('ski-area-list'), {
+    map: skiAreaMap,
     colors: style.runs.colors,
     units: units(),
     wideLayout: window.matchMedia('(min-width: 1200px)'),

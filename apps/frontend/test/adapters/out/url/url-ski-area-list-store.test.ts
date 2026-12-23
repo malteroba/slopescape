@@ -9,6 +9,7 @@ const store = (href: string): { store: UrlSkiAreaListStore; window: FakeUrlWindo
 };
 
 const FULL: SkiAreaListQuery = {
+    tab: 'map',
     filter: {
         text: 'ski & fun',
         countries: ['AT', 'CH'],
@@ -21,7 +22,7 @@ const FULL: SkiAreaListQuery = {
 
 describe('UrlSkiAreaListStore (FR-SEARCH-016)', () => {
     it('reads the defaults from a URL without filters', () => {
-        expect(store('https://example.test/?view=ski-areas').store.load()).toEqual({ filter: NO_FILTER, sort: DEFAULT_SORT });
+        expect(store('https://example.test/?view=ski-areas').store.load()).toEqual({ tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT });
     });
 
     it('reads back what it has written, replacing the history entry and keeping other parameters', () => {
@@ -33,21 +34,23 @@ describe('UrlSkiAreaListStore (FR-SEARCH-016)', () => {
         const params = new URL(window.location.href).searchParams;
         expect(params.get('view')).toBe('ski-areas');
         expect(params.get('runs')).toBe('pistes');
+        expect(params.get('tab')).toBe('map');
         expect(params.get('runLength')).toBe('50..');
         expect(urlStore.load()).toEqual(FULL);
     });
 
     it('leaves defaults out of the URL', () => {
-        const { store: urlStore, window } = store('https://example.test/?view=ski-areas&q=a&lifts=3..&sort=name&slopes=easy');
+        const { store: urlStore, window } = store('https://example.test/?view=ski-areas&tab=map&q=a&lifts=3..&sort=name&slopes=easy');
 
-        urlStore.save({ filter: NO_FILTER, sort: DEFAULT_SORT });
+        urlStore.save({ tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT });
 
         expect(window.location.href).toBe('https://example.test/?view=ski-areas');
     });
 
     it('ignores invalid values and regions of other countries', () => {
-        const url = 'https://example.test/?country=AT,xx,AT&region=FR:Savoie&lifts=9..3&highest=..&runLength=a..b&slopes=flat&sort=-size';
+        const url =
+            'https://example.test/?country=AT,xx,AT&region=FR:Savoie&lifts=9..3&highest=..&runLength=a..b&slopes=flat&sort=-size&tab=globe';
 
-        expect(store(url).store.load()).toEqual({ filter: { ...NO_FILTER, countries: ['AT'] }, sort: DEFAULT_SORT });
+        expect(store(url).store.load()).toEqual({ tab: 'list', filter: { ...NO_FILTER, countries: ['AT'] }, sort: DEFAULT_SORT });
     });
 });

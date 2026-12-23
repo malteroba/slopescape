@@ -1,12 +1,16 @@
+import type { GeoPoint } from './geo';
 import { type SkiArea, skiAreaPlaces } from './ski-area';
 import { UNRATED_RUNS } from './ski-area-figures';
-import type { UnitSystem } from './units';
+import { type UnitSystem, formatLength } from './units';
 
-/** What the list knows of a ski area (FR-SEARCH-015). */
-export type SkiAreaOverview = Pick<
+/** What the list and the map know of a ski area (FR-SEARCH-015, FR-SEARCH-017). */
+export interface SkiAreaOverview extends Pick<
     SkiArea,
     'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'
->;
+> {
+    /** Centre of its lifts. */
+    readonly location: GeoPoint;
+}
 
 /** Figures to filter and sort by: length of the rated runs (km), lifts, highest point (m) and vertical drop (m). */
 export const LIST_FIGURES = ['runs', 'lifts', 'elevation', 'vertical'] as const;
@@ -41,7 +45,13 @@ export interface SkiAreaFilter {
     readonly slopes?: SlopeCharacter;
 }
 
+/** The results as a list or as pins on a map (FR-SEARCH-017). */
+export const LIST_TABS = ['list', 'map'] as const;
+export type ListTab = (typeof LIST_TABS)[number];
+export const DEFAULT_TAB: ListTab = 'list';
+
 export interface SkiAreaListQuery {
+    readonly tab: ListTab;
     readonly filter: SkiAreaFilter;
     readonly sort: ListSort;
 }
@@ -248,6 +258,12 @@ export const figureSteps = (figure: ListFigure, units: UnitSystem): number[] =>
     // one decimal is exact for feet and precise enough for miles; it keeps the links short
     STEPS[units][figure].map((step) => Math.round(step * unitSize(figure, units) * 10) / 10);
 
+/** A run length on the map, as short as possible: `238 km`, below 10 km with a decimal. */
+export function formatMapLength(km: number, units: UnitSystem): string {
+    const value = km / unitSize('runs', units);
+    return value < 10 ? formatLength(km * 1000, units) : `${Math.round(value).toLocaleString('en-GB')}${UNIT_NAMES[units].runs}`;
+}
+
 /** `Any`, `10–50 km`, `100+ km` or `Up to 5 km`. */
 export function formatRange(figure: ListFigure, range: FigureRange | undefined, units: UnitSystem): string {
     const value = (figureValue: number): string => Math.round(figureValue / unitSize(figure, units)).toLocaleString('en-GB');
@@ -320,6 +336,7 @@ export const criteriaCount = (filter: SkiAreaFilter): number =>
     filter.countries.length + filter.regions.length + Object.keys(filter.ranges).length + (filter.slopes ? 1 : 0);
 
 export const sameQuery = (a: SkiAreaListQuery, b: SkiAreaListQuery): boolean =>
+    a.tab === b.tab &&
     a.sort.key === b.sort.key &&
     a.sort.descending === b.sort.descending &&
     a.filter.text === b.filter.text &&

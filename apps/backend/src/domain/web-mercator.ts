@@ -99,6 +99,10 @@ export function tilesIn(range: TileRange): MapTileId[] {
 
 export const mapTileKey = (tile: MapTileId): string => `${tile.z}/${tile.x}/${tile.y}`;
 
+/** True if the tile is part of the XYZ scheme down to `maxZoom`. */
+export const tileExists = ({ z, x, y }: MapTileId, maxZoom: number): boolean =>
+    [z, x, y].every((value) => Number.isInteger(value) && value >= 0) && z <= maxZoom && x < 2 ** z && y < 2 ** z;
+
 /** Longitude of the west edge of tile column `x` at zoom `z`. */
 const tileLon = (x: number, z: number): number => (x / 2 ** z) * 360 - 180;
 

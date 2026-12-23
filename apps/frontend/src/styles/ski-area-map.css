@@ -1,0 +1,233 @@
+/* --- map of ski areas (FR-SEARCH-017): Leaflet map, labels, details over the map --------------------- */
+
+.list-map {
+    --map-dot: var(--primary);
+    --map-dot-outline: var(--surface);
+    position: relative;
+    /* its layers stay below the menu */
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+    background: var(--page-card);
+}
+
+.list-map[hidden] {
+    display: none;
+}
+
+/* Leaflet's stylesheet is loaded after this one, hence the longer selectors */
+.list-map .map-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    font: inherit;
+    font-size: 0.8125rem;
+    background: var(--page-card);
+}
+
+.list-map .map-canvas:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: -3px;
+}
+
+.list-map .map-canvas.over-dot {
+    cursor: pointer;
+}
+
+/* overlapping tiles (DomSkiAreaMap) must not add up */
+.list-map .map-canvas img.leaflet-tile {
+    mix-blend-mode: normal;
+}
+
+/* the light relief map turned dark, with its hues kept */
+[data-theme='dark'] .list-map .leaflet-tile-pane {
+    filter: brightness(0.9) invert(1) hue-rotate(180deg) brightness(1.05);
+}
+
+.map-label > span {
+    position: absolute;
+    bottom: 10px;
+    left: 0;
+    box-sizing: border-box;
+    display: flex;
+    gap: 0.25rem;
+    max-width: 190px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--corner-full);
+    font-size: 0.75rem;
+    line-height: 26px;
+    white-space: nowrap;
+    color: var(--on-surface);
+    background: var(--surface);
+    box-shadow: var(--elevation-2);
+    transform: translateX(-50%);
+}
+
+.map-label b,
+.map-tooltip b {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+}
+
+.map-label:hover > span {
+    background: color-mix(in srgb, var(--on-surface) 8%, var(--surface));
+}
+
+.map-label:focus-visible {
+    outline: none;
+}
+
+.map-label:focus-visible > span {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.map-label.selected > span {
+    color: var(--on-primary);
+    background: var(--primary);
+}
+
+.list-map .map-canvas .map-tooltip {
+    padding: 0.25rem 0.625rem;
+    border: none;
+    border-radius: var(--corner-small);
+    font-size: 0.75rem;
+    color: var(--on-surface);
+    background: var(--surface);
+    box-shadow: var(--elevation-2);
+}
+
+.map-tooltip b {
+    margin-right: 0.25rem;
+}
+
+.list-map .map-canvas .map-tooltip::before {
+    display: none;
+}
+
+.map-status {
+    position: absolute;
+    top: 1rem;
+    left: 50%;
+    z-index: 1;
+    width: max-content;
+    max-width: calc(100% - 4rem);
+    margin: 0;
+    padding: 0.625rem 1rem;
+    border-radius: var(--corner-small);
+    background: var(--surface-container-high);
+    box-shadow: var(--elevation-2);
+    transform: translateX(-50%);
+}
+
+.map-status[hidden] {
+    display: none;
+}
+
+/* the details: narrow, so the map stays the main thing */
+.map-cards {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: 18rem;
+    max-height: calc(100% - 2rem);
+    pointer-events: none;
+}
+
+.map-cards .card {
+    margin: 0;
+    pointer-events: auto;
+}
+
+.map-cards .card h2 {
+    font-size: 1.125rem;
+}
+
+.map-cards .key-figure-value {
+    font-size: 1.125rem;
+}
+
+/* the bar shows the shares; the sheet has the room for the figures too */
+.map-cards .run-lengths {
+    display: none;
+}
+
+.map-cards .run-length-bar + .run-lengths + dl {
+    padding-top: 0;
+    border-top: none;
+}
+
+.map-cards .card dl {
+    --label-column: fit-content(50%);
+}
+
+.map-open {
+    box-sizing: border-box;
+    flex: 1 0 100%;
+    text-decoration: none;
+}
+
+/* attribution and zoom buttons */
+.list-map .map-canvas .leaflet-control-attribution {
+    padding: 0.125rem 0.5rem;
+    font-size: 0.6875rem;
+    color: var(--on-surface-variant);
+    background: var(--surface-translucent);
+}
+
+.list-map .map-canvas .leaflet-control-attribution a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.list-map .map-canvas .leaflet-control-zoom {
+    margin: 0 1rem 1rem 0;
+    overflow: hidden;
+    border: none;
+    border-radius: var(--corner-medium);
+    box-shadow: var(--elevation-2);
+}
+
+.list-map .map-canvas .leaflet-control-zoom a {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-color: var(--outline-variant);
+    font: inherit;
+    font-size: 1.25rem;
+    line-height: 2.5rem;
+    color: var(--on-surface-variant);
+    background: var(--surface);
+}
+
+.list-map .map-canvas .leaflet-control-zoom a:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--on-surface) 8%, var(--surface));
+}
+
+.list-map .map-canvas .leaflet-control-zoom a.leaflet-disabled {
+    opacity: 0.6;
+}
+
+@media (max-width: 599px) {
+    .list-map {
+        border-radius: 0;
+    }
+}
+
+/* phones and tablets: two fingers zoom; the attribution stays above the peek of the sheet */
+@media (max-width: 768px), (pointer: coarse) {
+    .list-map .leaflet-bottom {
+        bottom: var(--sheet-peek, 0px);
+        transition: bottom 0.2s ease;
+    }
+}
+
+@media (pointer: coarse) {
+    .list-map .map-canvas .leaflet-control-zoom {
+        display: none;
+    }
+}

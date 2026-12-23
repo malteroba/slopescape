@@ -83,11 +83,20 @@ Response `200` (`Cache-Control: public, max-age=3600`):
 
 ```ts
 type SkiAreaListItemDto = Pick<SkiAreaSummaryDto,
-  'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'>;
+  'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'>
+  & { location: [lon: number, lat: number] };  // centre of the lifts, 4 decimals
 interface SkiAreaListDto { items: SkiAreaListItemDto[]; catalogVersion: string }
 ```
 
 Errors: `503 catalog-not-ready`.
+
+## `GET /api/v1/base-map/{z}/{x}/{y}` (M9)
+
+An image (256 px, Web Mercator XYZ) of the map behind the ski areas (FR-SEARCH-017,
+[ADR-0039](adr/0039-ski-area-map-with-leaflet.md)), as EOX delivers it: `image/jpeg`, `Cache-Control: public, max-age=604800`.
+
+Errors: `400` for numbers that are not whole or negative, `404 map-tile-not-found` outside the scheme or above zoom 11,
+`502 texture-unavailable` if EOX does not answer.
 
 ## `GET /api/v1/ski-areas/{id}` (M3)
 
