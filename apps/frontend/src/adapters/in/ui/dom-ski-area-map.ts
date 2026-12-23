@@ -34,14 +34,14 @@ const TILE_MAX_ZOOM = 9;
 /** An overview of the region (a phone shows about 40 km in the Alps); the 3D view has the details. */
 const MAX_ZOOM = 10;
 /** Zoomed out, the map shows about a continent: on phones by this zoom, on wide screens at most this share of the world. */
-const MIN_ZOOM = 3;
+const MIN_ZOOM = 3.75;
 const MAX_WORLD_SHARE = 1 / 3;
 /** Fitting a single ski area still shows its surroundings. */
 const FIT_MAX_ZOOM = 9;
 /** On narrow screens the first view shows a part of the Alps rather than a crowd of dots. */
 const FIRST_MIN_ZOOM = 6;
 const FIT_PADDING: [number, number] = [32, 48];
-const MAX_LATITUDE = 85;
+const MAX_LATITUDE = 75;
 const TILE_SIZE = 256;
 
 const DOT_RADIUS = { small: 3.5, large: 6, selected: 8 };
