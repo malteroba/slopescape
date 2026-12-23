@@ -31,7 +31,7 @@ describe('OnScreenKeyboard', () => {
     });
 
     const keyboard = (): OnScreenKeyboard =>
-        new OnScreenKeyboard({ document, visualViewport: viewport, innerHeight: 800 } as unknown as Window, () => isTouch);
+        new OnScreenKeyboard({ document, visualViewport: viewport, innerWidth: 400, innerHeight: 800 } as unknown as Window, () => isTouch);
 
     it('does not wait without a keyboard', () => {
         keyboard().whenClosed(done);
@@ -57,11 +57,29 @@ describe('OnScreenKeyboard', () => {
         viewport.resize(700);
         vi.advanceTimersByTime(60);
         viewport.resize(800);
-        vi.advanceTimersByTime(100);
+        vi.advanceTimersByTime(240);
         expect(done).not.toHaveBeenCalled();
-        vi.advanceTimersByTime(30);
+        vi.advanceTimersByTime(10);
         expect(done).toHaveBeenCalledTimes(1);
         vi.advanceTimersByTime(2000);
+        expect(done).toHaveBeenCalledTimes(1);
+    });
+
+    it('notices the keyboard in browsers that shrink the window too', () => {
+        const view = { document, visualViewport: viewport, innerWidth: 400, innerHeight: 800 };
+        const resize = (height: number): void => {
+            view.innerHeight = height;
+            viewport.resize(height);
+        };
+        const sut = new OnScreenKeyboard(view as unknown as Window, () => isTouch);
+        field.focus();
+        resize(450);
+        sut.whenClosed(done);
+        // the keyboard starts to close late
+        vi.advanceTimersByTime(400);
+        expect(done).not.toHaveBeenCalled();
+        resize(800);
+        vi.advanceTimersByTime(250);
         expect(done).toHaveBeenCalledTimes(1);
     });
 
@@ -69,7 +87,7 @@ describe('OnScreenKeyboard', () => {
         const sut = keyboard();
         viewport.height = 450;
         sut.whenClosed(done);
-        vi.advanceTimersByTime(699);
+        vi.advanceTimersByTime(899);
         expect(done).not.toHaveBeenCalled();
         vi.advanceTimersByTime(1);
         expect(done).toHaveBeenCalledTimes(1);
