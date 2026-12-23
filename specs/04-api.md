@@ -101,7 +101,7 @@ them whatever the setting. `Cache-Control: no-cache`. Errors: `400` for another 
 An image (256 px, Web Mercator XYZ) of the map behind the ski areas (FR-SEARCH-017,
 [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)), as EOX delivers it: `image/jpeg`, `Cache-Control: public, max-age=604800`.
 
-Errors: `400` for numbers that are not whole or negative, `404 map-tile-not-found` outside the scheme or above zoom 10,
+Errors: `400` for numbers that are not whole or negative, `404 map-tile-not-found` outside the scheme or above zoom 9,
 `502 texture-unavailable` if EOX does not answer.
 
 ## `GET /api/v1/ski-areas/{id}` (M3)

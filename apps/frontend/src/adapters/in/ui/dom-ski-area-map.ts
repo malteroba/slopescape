@@ -22,11 +22,12 @@ const ATTRIBUTION = [
     `Ski areas: ${link('https://openskimap.org', 'OpenSkiMap.org')}`,
 ].join(' | ');
 
-/** Highest zoom of the tiles (`TERRAIN_LIGHT` in the backend); the map enlarges them for two more levels. */
-const TILE_MAX_ZOOM = 10;
-const MAX_ZOOM = 12;
+/** Highest zoom of the tiles (`TERRAIN_LIGHT` in the backend); the map enlarges them for one more level. */
+const TILE_MAX_ZOOM = 9;
+/** An overview of the region (a phone shows about 40 km in the Alps); the 3D view has the details. */
+const MAX_ZOOM = 10;
 /** Fitting a single ski area still shows its surroundings. */
-const FIT_MAX_ZOOM = 10;
+const FIT_MAX_ZOOM = 9;
 /** On narrow screens the first view shows a part of the Alps rather than a crowd of dots. */
 const FIRST_MIN_ZOOM = 6;
 const FIT_PADDING: [number, number] = [32, 48];

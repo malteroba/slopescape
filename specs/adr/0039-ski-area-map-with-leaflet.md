@@ -28,9 +28,10 @@ and zoomed by mouse, touch and keyboard, with names for as many ski areas as fit
 - − About 45 kB (gzip) of code and 6 kB of styles for the map; `leaflet` and `@types/leaflet` have to be kept up to date.
   Leaflet 2 is in beta; the API used here also exists there as classes.
 - − Images not yet cached anywhere take the detour browser, backend, EOX.
-- − Map tiles cost disk space in the cache; the maximum zoom of 10 limits them to ≈ 0.6 GB around all
-  ski areas and ≈ 15 GB for the whole world (estimated from samples; zoom 11: ≈ 1.2 GB and ≈ 55 GB). Beyond zoom 10 the
-  map enlarges the tiles, so it is softer close up.
+- − Map tiles cost disk space in the cache; the maximum zoom of 9 limits them to ≈ 0.3 GB around all
+  ski areas and ≈ 3.5 GB for the whole world (estimated from samples; zoom 11: ≈ 1.2 GB and ≈ 55 GB). At its
+  closest zoom of 10 the map enlarges the tiles, so it is a little softer there. About 7 % of the ski areas are then still
+  less than 12 px from a neighbour; list and search tell them apart.
 
 ## Alternatives Considered
 - **An own map** of tiles, canvas and pointer events: no dependency, but gestures, inertia, zoom animation and keyboard would
