@@ -174,9 +174,14 @@ export class DomSkiAreaSearchBox {
         this.onSelect(area);
     }
 
-    private showRecent(): void {
+    /** The recently shown ski areas except the shown one, also listed in the menu (FR-SEARCH-011, FR-MENU-004). */
+    recentSkiAreas(): SkiArea[] {
         const recent = this.options.recent?.execute() ?? [];
-        this.showItems(recent.filter((area) => area.id !== this.shownId).slice(0, MAX_RECENT_SHOWN), 'Recently viewed');
+        return recent.filter((area) => area.id !== this.shownId).slice(0, MAX_RECENT_SHOWN);
+    }
+
+    private showRecent(): void {
+        this.showItems(this.recentSkiAreas(), 'Recently viewed');
     }
 
     /** `heading`: a caption above the items, not selectable. */
