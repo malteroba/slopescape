@@ -85,6 +85,8 @@ export class DomSkiAreaMap implements SkiAreaMap {
         const tiles = new TileLayer(options.tileUrl, {
             attribution: ATTRIBUTION,
             noWrap: true,
+            // on touch screens Leaflet would otherwise wait for the end of the gesture
+            updateWhenIdle: false,
             maxZoom: MAX_ZOOM,
             ...(sharp ? { tileSize, zoomOffset: 1, maxNativeZoom: TILE_MAX_ZOOM - 1 } : { maxNativeZoom: TILE_MAX_ZOOM }),
         });
