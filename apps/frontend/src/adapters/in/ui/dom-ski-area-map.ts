@@ -2,7 +2,16 @@ import { Canvas, CircleMarker, DivIcon, LatLngBounds, LayerGroup, Map as Leaflet
 import type { SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import type { BBox, GeoPoint } from '@/domain/geo';
 import { type SkiAreaListEntry, formatMapLength } from '@/domain/ski-area-list';
-import { FIRST_MAP_EXTENT, areasToName, dotScale, extentOf, isLargeArea, nearestPoint, placeLabels } from '@/domain/ski-area-map';
+import {
+    FIRST_MAP_EXTENT,
+    areasToName,
+    densestPart,
+    dotScale,
+    extentOf,
+    isLargeArea,
+    nearestPoint,
+    placeLabels,
+} from '@/domain/ski-area-map';
 import type { UnitSystem } from '@/domain/units';
 import 'leaflet/dist/leaflet.css';
 
@@ -26,6 +35,9 @@ const ATTRIBUTION = [
 const TILE_MAX_ZOOM = 9;
 /** An overview of the region (a phone shows about 40 km in the Alps); the 3D view has the details. */
 const MAX_ZOOM = 10;
+/** Zoomed out, the map shows about a continent: on phones by this zoom, on wide screens at most this share of the world. */
+const MIN_ZOOM = 3;
+const MAX_WORLD_SHARE = 1 / 3;
 /** Fitting a single ski area still shows its surroundings. */
 const FIT_MAX_ZOOM = 9;
 /** On narrow screens the first view shows a part of the Alps rather than a crowd of dots. */
@@ -138,7 +150,15 @@ export class DomSkiAreaMap implements SkiAreaMap {
     }
 
     fitEntries(): void {
-        const extent = extentOf(this.entries.map(({ area }) => area.location));
+        // results on several continents do not fit: then where most of them are
+        const { x, y } = this.map.getSize();
+        const zoom = this.map.getMinZoom();
+        const points = this.entries.map(({ area: { location } }) => {
+            const position = this.map.project(toLatLng(location), zoom);
+            return { x: position.x, y: position.y, location };
+        });
+        const part = densestPart(points, x - 2 * FIT_PADDING[0], y - this.coveredTop - 2 * FIT_PADDING[1]);
+        const extent = extentOf(part.map(({ location }) => location));
         if (extent) this.fit(extent, !this.options.reducedMotion());
     }
 
@@ -179,10 +199,10 @@ export class DomSkiAreaMap implements SkiAreaMap {
         });
     }
 
-    /** The world fills the map: beyond its edges there is nothing. */
+    /** About a continent, and never beyond the upper and lower edge of the world. */
     private updateMinZoom(): void {
         const { x, y } = this.map.getSize();
-        this.map.setMinZoom(Math.max(1, Math.log2(Math.max(x, y) / TILE_SIZE)));
+        this.map.setMinZoom(Math.max(MIN_ZOOM, Math.log2(Math.max(x / MAX_WORLD_SHARE, y) / TILE_SIZE)));
     }
 
     private scaleDots(): void {

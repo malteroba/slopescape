@@ -72,6 +72,26 @@ export function placeLabels<T extends LabelCandidate>(candidates: readonly T[]):
     return placed;
 }
 
+/** The points in the part of this size that has the most of them: all if they fit. */
+export function densestPart<T extends ScreenPoint>(points: readonly T[], width: number, height: number): readonly T[] {
+    return densestRange(
+        densestRange(points, ({ x }) => x, width),
+        ({ y }) => y,
+        height
+    );
+}
+
+function densestRange<T>(points: readonly T[], valueOf: (point: T) => number, length: number): readonly T[] {
+    const sorted = [...points].sort((a, b) => valueOf(a) - valueOf(b));
+    let best = { start: 0, end: 0 };
+    let start = 0;
+    for (let end = 1; end <= sorted.length; end++) {
+        while (valueOf(sorted[end - 1]!) - valueOf(sorted[start]!) > length) start++;
+        if (end - start > best.end - best.start) best = { start, end };
+    }
+    return sorted.slice(best.start, best.end);
+}
+
 /** The point nearest to `position`, at most `maxDistance` away. */
 export function nearestPoint<T extends ScreenPoint>(points: Iterable<T>, position: ScreenPoint, maxDistance: number): T | undefined {
     let nearest: T | undefined;

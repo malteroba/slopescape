@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SORT, NO_FILTER, type SkiAreaListEntry, type SkiAreaListQuery, toListEntry } from '@/domain/ski-area-list';
-import { areasToName, dotScale, extentOf, nearestPoint, placeLabels, shouldFitResults } from '@/domain/ski-area-map';
+import { areasToName, densestPart, dotScale, extentOf, nearestPoint, placeLabels, shouldFitResults } from '@/domain/ski-area-map';
 
 const query = (countries: string[], regions: string[] = [], text = ''): SkiAreaListQuery => ({
     tab: 'map',
@@ -38,6 +38,19 @@ describe('map of ski areas (FR-SEARCH-017)', () => {
         expect(shouldFitResults(query(['AT'], [], 'a'), query(['AT']), true)).toBe(false);
         expect(shouldFitResults(query([]), query(['AT']), true)).toBe(false);
         expect(shouldFitResults(query([], [], 'a'), query([]), false)).toBe(true);
+    });
+
+    it('finds the part with the most ski areas where not all fit', () => {
+        const points = [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+            { x: 105, y: 5 },
+            { x: 110, y: 80 },
+        ];
+        expect(densestPart([], 10, 10)).toEqual([]);
+        expect(densestPart(points, 200, 100)).toHaveLength(4);
+        expect(densestPart(points, 20, 100)).toEqual(points.slice(1));
+        expect(densestPart(points, 20, 20)).toEqual(points.slice(1, 3));
     });
 
     it('names all large ski areas, and small ones where there are few', () => {
