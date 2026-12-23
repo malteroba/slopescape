@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
+    type BaseMapDelivery,
     PROBLEM_CONTENT_TYPE,
     TERRAIN_CONTENT_TYPE,
     TEXTURE_ATTRIBUTIONS_HEADER,
@@ -148,7 +149,12 @@ const osm = new FakeOsmElementSource([
     },
 ]);
 
-const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSource = osm): Promise<FastifyInstance> => {
+const createApp = (
+    index: SkiAreaIndex = readyIndex(),
+    staticDir?: string,
+    osmSource = osm,
+    delivery: BaseMapDelivery = 'backend'
+): Promise<FastifyInstance> => {
     const elevation = new FakeElevationSource();
     return buildServer(
         {
@@ -189,7 +195,7 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
             ),
             baseMap: {
                 providerUrl: 'https://tiles.example/{z}/{y}/{x}.jpg',
-                delivery: 'backend',
+                delivery,
                 getTile: new GetBaseMapTileUseCase({
                     urlTemplate: 'https://tiles.example/{z}/{y}/{x}.jpg',
                     attribution: '© base map',
@@ -389,14 +395,13 @@ describe('GET /api/v1/ski-areas/list', () => {
 });
 
 describe('GET /api/v1/base-map', () => {
-    it('names the address of the images: the configured one, or the one asked for', async () => {
-        const app = await createApp();
-        const tileUrl = async (query = ''): Promise<string> =>
-            (await app.inject({ url: `/api/v1/base-map${query}` })).json<{ tileUrl: string }>().tileUrl;
-
-        expect(await tileUrl()).toBe('/api/v1/base-map/{z}/{x}/{y}.jpg');
-        expect(await tileUrl('?delivery=direct')).toBe('https://tiles.example/{z}/{y}/{x}.jpg');
-        expect((await app.inject({ url: '/api/v1/base-map?delivery=mail' })).statusCode).toBe(400);
+    it('names the configured address of the images', async () => {
+        const tileUrl = async (delivery: BaseMapDelivery): Promise<string> => {
+            const app = await createApp(undefined, undefined, undefined, delivery);
+            return (await app.inject({ url: '/api/v1/base-map' })).json<{ tileUrl: string }>().tileUrl;
+        };
+        expect(await tileUrl('backend')).toBe('/api/v1/base-map/{z}/{x}/{y}.jpg');
+        expect(await tileUrl('direct')).toBe('https://tiles.example/{z}/{y}/{x}.jpg');
     });
 });
 

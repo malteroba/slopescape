@@ -20,7 +20,7 @@ import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
 import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanche-barrier-repository';
-import { BASE_MAP_PARAM, HttpBaseMap } from '@/adapters/out/http/http-base-map';
+import { HttpBaseMap } from '@/adapters/out/http/http-base-map';
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
 import { HttpBusRouteRepository } from '@/adapters/out/http/http-bus-route-repository';
 import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
@@ -345,7 +345,7 @@ const skiAreaMap = new DomSkiAreaMapPanel(document, {
     createMap: async (container, onSelect) => {
         const [{ DomSkiAreaMap }, tileUrl] = await Promise.all([
             import('@/adapters/in/ui/dom-ski-area-map'),
-            new HttpBaseMap(apiBaseUrl).tileUrl(new URLSearchParams(window.location.search).get(BASE_MAP_PARAM)),
+            new HttpBaseMap(apiBaseUrl).tileUrl(),
         ]);
         return new DomSkiAreaMap(container, {
             tileUrl,

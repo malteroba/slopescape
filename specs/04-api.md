@@ -93,8 +93,7 @@ Errors: `503 catalog-not-ready`.
 ## `GET /api/v1/base-map` (M9)
 
 Where the images of the map of ski areas come from: `{ "tileUrl": string }` with the placeholders `{z}`, `{x}` and `{y}`, either
-the path below or, with `BASE_MAP_DELIVERY=direct`, the address at EOX. `?delivery=backend` or `?delivery=direct` asks for one of
-them whatever the setting. `Cache-Control: no-cache`. Errors: `400` for another `delivery`.
+the path below or, with `BASE_MAP_DELIVERY=direct`, the address at EOX. `Cache-Control: no-cache`.
 
 ## `GET /api/v1/base-map/{z}/{x}/{y}.jpg` (M9)
 
