@@ -110,8 +110,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`). Its header is coloured
   (`--header`), only this card's: name, location and the key figures (length of all runs, lifts, vertical; runs without
   difficulty are left out, Q11). Below it the excerpt hint, the run lengths by difficulty as a bar of their shares and a
-  list in two columns (dot in the run colour), the elevation range and the website (link in a new tab); × closes it until
-  the next ski area.
+  list in two columns (dot in the run colour), the elevation range with a bar on a scale from 0 to 4000 m (`elevationBar`)
+  and the website (link in a new tab); × closes it until the next ski area.
 - Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
   `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
   height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,
@@ -183,8 +183,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     light and dark. `--page` and `--page-card` are for pages without the 3D view (start screen, legal pages).
   - Roboto from `src/assets/fonts` (`styles/fonts.css`), loaded per script as needed.
   - Corner radii (`--corner-*`), elevation (`--elevation-*`) and the state layer below the pointer (`--state-hover`).
-  - Dots, bars and badges in run colours all get the same outline (`--run-outline`), which sets black runs off from dark
-    surfaces and is invisible on light ones.
+  - Dots and badges in run colours all get the same outline (`--run-outline`), which sets black runs off from dark
+    surfaces and is invisible on light ones. In the bar of run lengths only black runs get a thin one, on dark surfaces.
 - The sky belongs to the 3D view and is the same in light and dark; the start screen hides it and has a plain page colour.
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
   sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
