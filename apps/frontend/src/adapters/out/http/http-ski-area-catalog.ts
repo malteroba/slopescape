@@ -52,6 +52,11 @@ export class HttpSkiAreaCatalog implements SkiAreaCatalog {
 }
 
 const toOverview = (dto: SkiAreaListItemDto): SkiAreaOverview => ({
+    ...commonFields(dto),
+    location: { lon: dto.location[0], lat: dto.location[1] },
+});
+
+const commonFields = (dto: Omit<SkiAreaListItemDto, 'location'>): Omit<SkiAreaOverview, 'location'> => ({
     id: dto.id,
     name: dto.name,
     countryCode: dto.countryCode,
@@ -71,7 +76,7 @@ const toOverview = (dto: SkiAreaListItemDto): SkiAreaOverview => ({
 });
 
 const toSkiArea = (dto: SkiAreaSummaryDto): SkiArea => ({
-    ...toOverview(dto),
+    ...commonFields(dto),
     activities: [...dto.activities],
     bbox: { ...dto.bbox },
     isExcerpt: dto.isExcerpt,

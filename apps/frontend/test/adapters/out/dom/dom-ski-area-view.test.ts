@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { APP_TITLE, DomSkiAreaView, EXCERPT_HINT } from '@/adapters/out/dom/dom-ski-area-view';
+import { APP_TITLE, DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
+import { EXCERPT_HINT } from '@/adapters/out/dom/ski-area-card';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiArea, SkiAreaStatistics } from '@/domain/ski-area';
 

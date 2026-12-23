@@ -1,3 +1,5 @@
+import { type MapTileId, mapTileKey } from './web-mercator';
+
 export abstract class DomainError extends Error {
     protected constructor(message: string) {
         super(message);
@@ -41,6 +43,12 @@ export class LayerUnavailableError extends DomainError {
 export class SkiAreaNotFoundError extends DomainError {
     constructor(readonly skiAreaId: string) {
         super(`Ski area ${skiAreaId} not found.`);
+    }
+}
+
+export class MapTileNotFoundError extends DomainError {
+    constructor(tile: MapTileId) {
+        super(`Map tile ${mapTileKey(tile)} not found.`);
     }
 }
 

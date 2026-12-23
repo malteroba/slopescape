@@ -4,6 +4,7 @@ import {
     ElevationDataUnavailableError,
     InvalidBoundingBoxError,
     LayerUnavailableError,
+    MapTileNotFoundError,
     RegionTooLargeError,
     SkiAreaNotFoundError,
     TextureUnavailableError,
@@ -36,6 +37,9 @@ export function toProblem(error: unknown): ProblemDto {
     }
     if (error instanceof SkiAreaNotFoundError) {
         return problem('ski-area-not-found', 'Ski area not found', 404, error.message);
+    }
+    if (error instanceof MapTileNotFoundError) {
+        return problem('map-tile-not-found', 'Map tile not found', 404, error.message);
     }
     if (error instanceof CatalogNotReadyError) {
         return problem('catalog-not-ready', 'Ski-area catalog not ready', 503, error.message);

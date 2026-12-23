@@ -23,6 +23,7 @@ import {
     S2CLOUDLESS_2016,
     SOUTH_TYROL_ORTHO,
     SWISSIMAGE,
+    TERRAIN_LIGHT,
     USGS_IMAGERY,
     USGS_IMAGERY_ALASKA,
     ZBGIS_ORTHO,
@@ -30,6 +31,7 @@ import {
 import { XyzMapTileSource, type XyzProviderConfig } from '@/adapters/out/xyz/xyz-map-tile-source';
 import type { ElevationSource } from '@/application/ports/elevation-source';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
+import { GetBaseMapTileUseCase } from '@/application/usecases/get-base-map-tile-use-case';
 import { GetLegalPageUseCase } from '@/application/usecases/get-legal-page-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
@@ -83,6 +85,7 @@ const aerial = [
     S2CLOUDLESS_2016,
 ].map((provider) => new XyzMapTileSource(withTileLifetime(provider), cache, tileOptions));
 const topo = new XyzMapTileSource(withTileLifetime(OPENTOPOMAP), cache, tileOptions);
+const baseMap = new XyzMapTileSource(withTileLifetime(TERRAIN_LIGHT), cache, tileOptions);
 const skiData = createSkiData(config, cache, limits, log);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
@@ -94,7 +97,7 @@ const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits, { cache, cacheTtlMs: daysToMs(config.TERRAIN_CACHE_DAYS) }),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
-        getAttributions: new GetAttributionsUseCase([...elevation, ...aerial, topo, skiData.source, overpass]),
+        getAttributions: new GetAttributionsUseCase([...elevation, ...aerial, topo, baseMap, skiData.source, overpass]),
         getTexture: new GetTextureUseCase(
             {
                 aerial: { base: aerial, overlays: [], note: 'Aerial imagery reprojected and combined by SlopeScape' },
@@ -113,6 +116,11 @@ const app = await buildServer(
             elementsCacheTtlMs: daysToMs(config.OSM_ELEMENTS_CACHE_DAYS),
             featuresCacheTtlMs: daysToMs(config.MAP_LAYER_CACHE_DAYS),
         }),
+        baseMap: {
+            getTile: new GetBaseMapTileUseCase(baseMap),
+            providerUrl: baseMap.urlTemplate,
+            delivery: config.BASE_MAP_DELIVERY,
+        },
         getStatus: new GetStatusUseCase(overpass),
         legalPages: { list: new ListLegalPagesUseCase(getLegalPage), get: getLegalPage },
     },

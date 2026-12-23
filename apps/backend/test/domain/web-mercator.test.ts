@@ -5,6 +5,7 @@ import {
     mapTileKey,
     pixelExtent,
     tileBounds,
+    tileExists,
     tileRangeCovering,
     tileRangeTouching,
     tilesIn,
@@ -15,6 +16,13 @@ import {
 const DAMUELS = BoundingBox.create(9.835, 47.255, 9.935, 47.36);
 
 describe('web mercator', () => {
+    it('knows which tiles exist', () => {
+        expect(tileExists({ z: 2, x: 3, y: 0 }, 2)).toBe(true);
+        expect(tileExists({ z: 2, x: 4, y: 0 }, 2)).toBe(false);
+        expect(tileExists({ z: 2, x: 0, y: -1 }, 2)).toBe(false);
+        expect(tileExists({ z: 3, x: 0, y: 0 }, 2)).toBe(false);
+    });
+
     it('maps lon/lat to global pixels', () => {
         expect(worldX(-180, 0)).toBe(0);
         expect(worldX(0, 0)).toBe(128);

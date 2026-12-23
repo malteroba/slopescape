@@ -50,13 +50,10 @@
 .filter-sheet footer {
     display: flex;
     flex: none;
+    justify-content: flex-end;
     gap: 0.5rem;
     padding: 1rem 1.5rem 1.5rem;
     border-top: 1px solid var(--outline-variant);
-}
-
-.filter-sheet footer .filled-button {
-    flex: 1;
 }
 
 /* the column has no close button and no footer, the sheets reset in the footer */

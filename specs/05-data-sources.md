@@ -303,6 +303,7 @@ configs in `adapters/out/xyz/map-tile-providers.ts`) covers all of them.
 | ~~`opensnowmap`~~ | `https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png` | Transparent piste + lift overlay | z ≤ 18 | CC BY-SA (OSM data) | **Removed** (FR-TEX-005 withdrawn): runs and lifts are 3D vector geometry |
 | ~~`opensnowmap` base~~ | `https://tiles.opensnowmap.org/base_snow_map/…` | White winter base map | – | **Not usable**: only served with an `opensnowmap.org` referer (otherwise redirect to an "access denied" tile) | – |
 | `s2cloudless-2016` | `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg` | Sentinel-2 satellite mosaic (summer) | ~10 m (z ≤ 15 useful) | **CC BY 4.0** (2016 vintage); 2018+ vintages CC BY-NC-SA | global |
+| `eox-terrain-light` | `https://tiles.maps.eox.at/wmts/1.0.0/terrain-light_3857/default/g/{z}/{y}/{x}.jpg` | Light relief map from OpenStreetMap and elevation data, without names; **only for the map of ski areas** (FR-SEARCH-017), not a texture | z ≤ 9 used | Free with attribution in the lower right corner of the map: “Terrain Light { Data © OpenStreetMap contributors and others, Rendering © EOX }” with links ([capabilities](https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml), read 2026-12-23); no guaranteed availability | global |
 | `basemap-ortho` | `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg` | Orthophoto (aerial, summer) | **~0.3 m** (z ≤ 19) | CC BY 4.0, “Datenquelle: basemap.at” as a link to basemap.at | **Austria only** |
 | `bavaria-ortho` | `https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/{z}/{x}/{y}` (WMTS `by_dop`, tile matrix set `smerc`) | Orthophoto (aerial) of the Bayerische Vermessungsverwaltung | 20–40 cm (z ≤ 19) | CC BY 4.0, “© Datenquellen: Bayerische Vermessungsverwaltung, Europäische Union, enthält Copernicus Sentinel-2 Daten 2018, verarbeitet durch das Bundesamt für Kartographie und Geodäsie (BKG)” ([usage notes](https://www.geodaten.bayern.de/odd/m/3/pdf/WMTS_Nutzungshinweise.pdf), free, embedding allowed) | **Bavaria only** |
 | `south-tyrol-ortho` | WMS `https://geoservices.buergernetz.bz.it/mapproxy/p_bz-Orthoimagery/wms`, layer `Aerial-2023-RGB` | Orthophoto 2023, Autonomous Province of Bolzano | 20 cm | CC0 (data.civis.bz.it) | **South Tyrol only** (white outside) |
@@ -330,7 +331,7 @@ Notes:
   is not readily available as tiles.
 - Maps with baked-in hillshade (OpenTopoMap) look doubly shaded under 3D lighting; reduce
   light intensity or prefer maps without hillshade.
-- OpenTopoMap tiles are cached for 30 days (`MAP_TILE_CACHE_DAYS`), the other providers forever.
+- OpenTopoMap and EOX Terrain Light tiles are cached for 30 days (`MAP_TILE_CACHE_DAYS`), the other providers forever.
 
 **Licence check (2026-12-20).** The terms of every provider in use were read at the source. All orthophoto providers and
 Sentinel-2 cloudless 2016 allow caching, processing and commercial use. What the terms ask for:
@@ -340,7 +341,7 @@ Sentinel-2 cloudless 2016 allow caching, processing and commercial use. What the
 - Notice of changes (CC BY, dl-de/by, PDL): the aerial composition carries the note “Aerial imagery reprojected and
   combined by SlopeScape”, sent with the attributions.
 - Moderate use: swisstopo (fair use) and OpenTopoMap (no mass downloads); hence the cache and ≤ 2
-  parallel requests per provider over all users, for OpenTopoMap one at a time (`maxConcurrentRequests`; measured
+  parallel requests per provider over all users, for OpenTopoMap one at a time, for EOX Terrain Light 6, as visitors wait for them (`maxConcurrentRequests`; measured
   2026-12-20: about 40 ms per tile, so a cold region of 500 tiles takes about 20 s).
 - Place of the credit (`attributionOnMap` per provider, FR-ATTR-001): on the map for OpenTopoMap (“clearly visible”),
   Bavaria (“with every display on screen”), swisstopo (“attached to digital representations”) and basemap.at, and for

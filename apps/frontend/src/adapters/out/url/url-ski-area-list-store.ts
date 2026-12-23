@@ -2,8 +2,10 @@ import type { UrlWindow } from '@/adapters/out/url/url-param';
 import type { SkiAreaListStore } from '@/application/ports/ski-area-list-store';
 import {
     DEFAULT_SORT,
+    DEFAULT_TAB,
     type FigureRange,
     LIST_FIGURES,
+    LIST_TABS,
     type ListFigure,
     type ListSort,
     SLOPE_CHARACTERS,
@@ -27,8 +29,9 @@ const COUNTRY_PARAM = 'country';
 const REGION_PARAM = 'region';
 const SLOPES_PARAM = 'slopes';
 const SORT_PARAM = 'sort';
+const TAB_PARAM = 'tab';
 
-/** The parameters of the filters and the sorting. */
+/** The parameters of the tab, the filters and the sorting. */
 export const LIST_PARAMS: readonly string[] = [
     TEXT_PARAM,
     COUNTRY_PARAM,
@@ -36,11 +39,12 @@ export const LIST_PARAMS: readonly string[] = [
     ...Object.values(RANGE_PARAMS),
     SLOPES_PARAM,
     SORT_PARAM,
+    TAB_PARAM,
 ];
 
 /**
- * Keeps filters and sorting of the list in the URL (FR-SEARCH-016), in km and metres whatever the units:
- * `?country=AT,CH&region=AT:Tyrol&runLength=50..&lifts=..20&slopes=easy&sort=-runs`. Defaults are left out, invalid values
+ * Keeps tab, filters and sorting of the list in the URL (FR-SEARCH-016), in km and metres whatever the units:
+ * `?tab=map&country=AT,CH&region=AT:Tyrol&runLength=50..&lifts=..20&slopes=easy&sort=-runs`. Defaults are left out, invalid values
  * ignored. Changes replace the history entry.
  */
 export class UrlSkiAreaListStore implements SkiAreaListStore {
@@ -64,14 +68,16 @@ export class UrlSkiAreaListStore implements SkiAreaListStore {
                 ranges,
                 ...(slopes && { slopes }),
             },
+            tab: LIST_TABS.find((tab) => tab === params.get(TAB_PARAM)) ?? DEFAULT_TAB,
             sort: parseSort(params.get(SORT_PARAM)),
         };
     }
 
-    save({ filter, sort }: SkiAreaListQuery): void {
+    save({ tab, filter, sort }: SkiAreaListQuery): void {
         const url = new URL(this.window.location.href);
         const params = url.searchParams;
         for (const param of LIST_PARAMS) params.delete(param);
+        if (tab !== DEFAULT_TAB) params.set(TAB_PARAM, tab);
         if (filter.text.trim() !== '') params.set(TEXT_PARAM, filter.text.trim());
         if (filter.countries.length > 0) params.set(COUNTRY_PARAM, filter.countries.join(','));
         for (const region of filter.regions) params.append(REGION_PARAM, region);

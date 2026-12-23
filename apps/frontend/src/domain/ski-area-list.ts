@@ -1,12 +1,16 @@
+import type { GeoPoint } from './geo';
 import { type SkiArea, skiAreaPlaces } from './ski-area';
 import { UNRATED_RUNS } from './ski-area-figures';
 import type { UnitSystem } from './units';
 
-/** What the list knows of a ski area (FR-SEARCH-015). */
-export type SkiAreaOverview = Pick<
+/** What the list and the map know of a ski area (FR-SEARCH-015, FR-SEARCH-017). */
+export interface SkiAreaOverview extends Pick<
     SkiArea,
     'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'
->;
+> {
+    /** Centre of its lifts. */
+    readonly location: GeoPoint;
+}
 
 /** Figures to filter and sort by: length of the rated runs (km), lifts, highest point (m) and vertical drop (m). */
 export const LIST_FIGURES = ['runs', 'lifts', 'elevation', 'vertical'] as const;
@@ -41,7 +45,13 @@ export interface SkiAreaFilter {
     readonly slopes?: SlopeCharacter;
 }
 
+/** The results as a list or as pins on a map (FR-SEARCH-017). */
+export const LIST_TABS = ['list', 'map'] as const;
+export type ListTab = (typeof LIST_TABS)[number];
+export const DEFAULT_TAB: ListTab = 'list';
+
 export interface SkiAreaListQuery {
+    readonly tab: ListTab;
     readonly filter: SkiAreaFilter;
     readonly sort: ListSort;
 }
@@ -320,6 +330,7 @@ export const criteriaCount = (filter: SkiAreaFilter): number =>
     filter.countries.length + filter.regions.length + Object.keys(filter.ranges).length + (filter.slopes ? 1 : 0);
 
 export const sameQuery = (a: SkiAreaListQuery, b: SkiAreaListQuery): boolean =>
+    a.tab === b.tab &&
     a.sort.key === b.sort.key &&
     a.sort.descending === b.sort.descending &&
     a.filter.text === b.filter.text &&

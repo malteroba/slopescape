@@ -130,6 +130,7 @@ slopescape/
 | `SkiFeatureStore` | Load the per-ski-area lifts and runs written by the import | M4: `BlobCacheSkiFeatureStore` |
 | `OsmElementSource` | Run an OSM query (selectors of one map layer) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URLS`, one request at a time, slot check via `/api/status`, 429 pause ≥ 30 s, backoff, mirror fallback) |
 | `MapTileSource` | `readTile(z/x/y)`: one decoded Web Mercator raster tile, `undefined` if the provider has no imagery there; exposes coverage, max zoom, attribution | `XyzMapTileSource` (one instance per provider config, tiles cached via `BlobCache`, ≤ 2 parallel requests) |
+| `BaseMapSource` | `readEncodedTile(z/x/y)`: a map image as the provider delivers it, for the map of ski areas (FR-SEARCH-017) | `XyzMapTileSource` (`TERRAIN_LIGHT`) |
 | `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
 | `BlobCache` | Get/put binary blobs by key; `put` records the creation time, `get` takes an optional max age ([ADR-0018](adr/0018-cache-age-checked-on-read.md)) | `FileSystemBlobCache` (`<key>.meta.json` with `createdAt`; JSON and terrain grids compressed as `<key>.zst`, [ADR-0036](adr/0036-compressed-cache-entries.md)) |
 | `RegionCatalog` | Provide predefined regions | `StaticRegionCatalog` |
@@ -205,8 +206,8 @@ Shared services:
 | `AppearanceView` | Switch between light and dark (FR-SET-006) | `DomAppearanceView` (`data-theme` on the root element) |
 | `RecentSkiAreaStore` | Keep the recently shown ski areas, most recent first (FR-SEARCH-011); a ski area that is no longer found is forgotten | `LocalStorageRecentSkiAreaStore` (`localStorage` key `slopescape.recentSkiAreas`, up to 6 entries with name and location: 5 listed plus the shown one) |
 | `WelcomeView` | Show/hide the start screen (logo, introduction; FR-SEARCH-012) | `DomWelcomeView` (`#welcome`) |
-| `SkiAreaListView` | Show/hide the list of ski areas with its filters (FR-SEARCH-015) | `DomSkiAreaList` (`#ski-area-list`, an inbound adapter too: it filters and sorts by `domain/ski-area-list.ts`) |
-| `SkiAreaListStore` | Keep filters and sorting of the list (FR-SEARCH-016) | `UrlSkiAreaListStore` (`?q=`, `country`, `region`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `sort`; defaults left out, `replaceState`) |
+| `SkiAreaListView` | Show/hide the list of ski areas with its filters (FR-SEARCH-015) | `DomSkiAreaList` (`#ski-area-list`, an inbound adapter too: it filters and sorts by `domain/ski-area-list.ts`), with the map tab `DomSkiAreaMapPanel` and, loaded on demand, `DomSkiAreaMap` (Leaflet, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
+| `SkiAreaListStore` | Keep tab, filters and sorting of the list (FR-SEARCH-016) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `region`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `sort`; defaults left out, `replaceState`) |
 | `TextureModeStore` | Keep the chosen texture mode (FR-TEX-007) | `UrlTextureModeStore` (`?texture=<mode>`, default left out, `replaceState`) |
 | `RunCategoryStore` | Keep the shown run categories (FR-FEAT-013); a `CategoryStore<RunCategory>` | `UrlRunCategoryStore` (`?runs=<category,…>`, default left out, `replaceState`) |
 | `CategoryStore<LabelCategory>` | Keep the shown label categories (FR-FEAT-019) | `UrlLabelCategoryStore` (`?labels=<category,…>`) |
@@ -228,6 +229,7 @@ Shared services:
   validated config object (zod). Frontend uses Vite `import.meta.env` (`VITE_API_BASE_URL`).
   An optional, gitignored `apps/backend/.env` is loaded into `process.env` on start
   (`process.loadEnvFile`); real environment variables win. Template: `apps/backend/.env.example`.
+  All variables: [10 – Configuration](10-configuration.md).
 - **Errors:** domain errors are typed classes (`InvalidBoundingBoxError`,
   `RegionTooLargeError`, `ElevationDataUnavailableError`). The HTTP adapter maps
   them to RFC 9457 problem+json responses.

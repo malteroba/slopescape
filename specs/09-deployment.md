@@ -67,17 +67,7 @@ Target: own server, run with Docker Compose (example service in the root
 
 ## Configuration
 
-All backend variables from [apps/backend/README.md](../apps/backend/README.md) apply. The image
-sets:
-
-| Variable | Value in image |
-|----------|----------------|
-| `NODE_ENV` | `production` |
-| `HOST` | `0.0.0.0` |
-| `PORT` | `3000` |
-| `CACHE_DIR` | `/data` |
-| `LEGAL_DIR` | `/data/legal` |
-| `STATIC_DIR` | `/app/public` |
+All environment variables, and the values the image sets: [10 – Configuration](10-configuration.md).
 
 ## HTTP Caching
 
