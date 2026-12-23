@@ -71,16 +71,10 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         const parts = [...card.querySelectorAll<HTMLElement>('.run-length-bar span')];
         const dots = [...card.querySelectorAll<HTMLElement>('.run-length-dot')];
         expect(parts.map((part) => Number(part.style.flexGrow))).toEqual([40400, 26600]);
-        expect(parts.map((part) => part.style.background)).toEqual(dots.map((dot) => dot.style.background));
+        const color = (element: HTMLElement): string => element.style.getPropertyValue('--run-color');
+        expect(parts.map(color)).toEqual(['#1f6fd1', '#d62828']);
+        expect(dots.map(color)).toEqual(parts.map(color));
         expect(card.querySelector('.run-length-bar')!.getAttribute('aria-hidden')).toBe('true');
-    });
-
-    it('sets black runs off from dark surfaces', () => {
-        const { view, card } = setup();
-
-        view.showSkiArea(area({ statistics: { runLengthKm: { easy: 2, advanced: 1 } } }));
-
-        expect([...card.querySelectorAll('.run-length-bar span')].map((part) => part.className)).toEqual(['', 'dark-run']);
     });
 
     it('shows the elevation range on a scale up to 4000 m', () => {

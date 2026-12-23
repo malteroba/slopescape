@@ -182,7 +182,7 @@ function runLengthList(doc: Document, runs: readonly RunLengthFigure[], units: U
     for (const run of runs) {
         const item = doc.createElement('li');
         const dot = textSpan(doc, 'run-length-dot', '');
-        dot.style.background = cssColor(run.color);
+        dot.style.setProperty('--run-color', cssColor(run.color));
         const value = formatLength(run.lengthKm * 1000, units);
         item.append(dot, textSpan(doc, 'run-length-name', run.label), ' ', textSpan(doc, 'run-length-value', value));
         list.append(item);
