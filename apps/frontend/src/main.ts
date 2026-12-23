@@ -14,7 +14,7 @@ import { DomAppearanceView } from '@/adapters/out/dom/dom-appearance-view';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomBottomSheet } from '@/adapters/out/dom/dom-bottom-sheet';
 import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-view';
-import { DomLoadingScreen } from '@/adapters/out/dom/dom-loading-screen';
+import { DomLoadingProgress } from '@/adapters/out/dom/dom-loading-progress';
 import { DomMotionView } from '@/adapters/out/dom/dom-motion-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
@@ -178,8 +178,11 @@ const highlightBusLine = new HighlightBusLineUseCase(renderer);
 const previewBusStop = new PreviewBusStopUseCase(renderer);
 const selectBusStop = new SelectBusStopUseCase({ renderer, details: featureDetails });
 renderer.onFeatureSelect((info, distanceM) => selectFeature.execute(info, distanceM));
-const loadingScreen = new DomLoadingScreen(byId('loading'));
-const status = new StatusViews(new DomStatusView(byId('status')), loadingScreen);
+// the ski-area card shows the progress of opening a ski area or region (FR-SEARCH-015); loads start once all is wired
+const loadingProgress = new DomLoadingProgress(document, (kind) =>
+    skiAreaView.showLoading(kind && { kind, progress: loadingProgress.element })
+);
+const status = new StatusViews(new DomStatusView(byId('status')), loadingProgress);
 const viewSources = document.createElement('ul');
 const attributions = new DomAttributionView(byId('attribution'), viewSources, () => appMenu.openAbout());
 const painter = new SurfacePainter(
@@ -386,5 +389,3 @@ appMenu.start();
 void new ShowLegalPagesUseCase(new HttpLegalPageRepository(apiBaseUrl), appMenu).execute();
 searchBox.start();
 void urlSelector.start();
-// a ski area or region in the URL has started loading by now and keeps the loading screen
-loadingScreen.started();

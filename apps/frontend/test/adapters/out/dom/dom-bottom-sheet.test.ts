@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { DomBottomSheet, START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
+import { DomBottomSheet, IN_PEEK, START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
 
 interface Harness {
     sheet: HTMLElement;
@@ -135,6 +135,20 @@ describe('DomBottomSheet (FR-SEARCH-013, FR-FEAT-008)', () => {
         }
 
         expect(new Set(visible)).toEqual(new Set([PEEK]));
+    });
+
+    it('shows what the card marks for the peek below its header, such as the progress of a load (FR-SEARCH-017)', async () => {
+        const { sheet, skiArea, bottomSheet } = setup();
+        Object.defineProperty(sheet, 'offsetHeight', { get: () => 400 });
+        sheet.getBoundingClientRect = () => new DOMRect(0, 0, 300, 400);
+        skiArea.innerHTML = `<header><h2>Obertauern</h2></header><div class="card-body"><div ${IN_PEEK}>steps</div></div>`;
+        skiArea.querySelector('header')!.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
+        skiArea.querySelector(`[${IN_PEEK}]`)!.getBoundingClientRect = () => new DOMRect(0, 100, 300, 200);
+        skiArea.hidden = false;
+        await settle();
+
+        expect(sheet.dataset['state']).toBe('peek');
+        expect(bottomSheet.coveredHeight).toBe(312);
     });
 
     it('toggles with a tap on the header, but not on its buttons', async () => {

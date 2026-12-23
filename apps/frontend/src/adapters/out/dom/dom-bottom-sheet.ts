@@ -11,6 +11,8 @@ type SheetState = 'peek' | 'open';
 
 /** Attribute of a details card that is first shown in the peek state instead of open. */
 export const START_IN_PEEK = 'data-start-in-peek';
+/** Attribute of a part of a card that the peek state shows below the header, such as the progress of a load. */
+export const IN_PEEK = 'data-in-peek';
 
 export interface DomBottomSheetElements {
     /** The sheet: a grabber (`.sheet-grabber`) and a body (`.sheet-body`) taking the cards. */
@@ -149,13 +151,16 @@ export class DomBottomSheet {
         this.layout(animate && this.drag === undefined);
     }
 
-    /** Height of the sheet that stays visible in the peek state: grabber and card header. */
+    /** Height of the sheet that stays visible in the peek state: grabber and card header, and what is marked `IN_PEEK`. */
     private peekHeight(): number {
         const header = this.shown?.querySelector('header');
         if (!header) return 0;
+        const top = this.elements.sheet.getBoundingClientRect().top;
+        const inPeek = this.shown?.querySelector(`[${IN_PEEK}]`);
+        if (inPeek) return inPeek.getBoundingClientRect().bottom - top + PEEK_PADDING;
         const padding = parseFloat(getComputedStyle(header).paddingBottom) || 0;
         const space = Math.max(0, PEEK_PADDING - padding);
-        return header.getBoundingClientRect().bottom - this.elements.sheet.getBoundingClientRect().top + space;
+        return header.getBoundingClientRect().bottom - top + space;
     }
 
     /** Offset of the sheet below its open position in the peek state. */

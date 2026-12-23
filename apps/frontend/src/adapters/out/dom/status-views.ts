@@ -1,6 +1,6 @@
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
 
-/** Passes every status to all views, e.g. the status line and the loading screen. */
+/** Passes every status to all views, e.g. the status line and the progress in the ski-area card. */
 export class StatusViews implements StatusView {
     private readonly views: readonly StatusView[];
 

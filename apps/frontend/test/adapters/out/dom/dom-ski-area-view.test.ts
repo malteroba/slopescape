@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
+import { IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
 import { APP_TITLE, DomSkiAreaView, EXCERPT_HINT } from '@/adapters/out/dom/dom-ski-area-view';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiArea, SkiAreaStatistics } from '@/domain/ski-area';
@@ -101,7 +102,7 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         const { view, card } = setup();
         view.showSkiArea(area({ statistics: { runLengthKm: {} } }));
         view.showComputedStatistics({ runLengthKm: { easy: 10 }, estimatedRunLengthKm: {}, minElevationM: 1000, maxElevationM: 2000 });
-        card.hidden = true;
+        card.querySelector<HTMLButtonElement>('.card-close')!.click();
 
         view.setUnits('imperial');
 
@@ -184,5 +185,75 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         expect(card.hidden).toBe(true);
         expect(card.children).toHaveLength(0);
         expect(page.title).toBe(APP_TITLE);
+    });
+});
+
+describe('DomSkiAreaView while loading (FR-SEARCH-017)', () => {
+    const progress = (): HTMLElement => {
+        const element = document.createElement('div');
+        element.className = 'loading-progress';
+        return element;
+    };
+
+    it('shows the progress until the ski area is known, under a heading that says so', () => {
+        const { view, card } = setup();
+        const element = progress();
+
+        view.showLoading({ kind: 'ski-area', progress: element });
+
+        expect(card.hidden).toBe(false);
+        expect(card.getAttribute('aria-busy')).toBe('true');
+        expect(card.querySelector('h2')!.textContent).toBe('Ski area');
+        expect(card.querySelector('.card-subtitle')!.textContent).toBe('Looking it up…');
+        expect(card.querySelector('.card-body')!.firstElementChild).toBe(element);
+        expect(element.hasAttribute(IN_PEEK)).toBe(true);
+    });
+
+    it('shows name and key figures with the progress instead of the details, which come once the load has ended', () => {
+        const { view, card } = setup();
+        const element = progress();
+        view.showLoading({ kind: 'ski-area', progress: element });
+
+        view.showSkiArea(area({ statistics: STATISTICS, website: 'https://www.obertauern.com' }));
+
+        expect(card.querySelector('h2')!.textContent).toBe('Obertauern');
+        expect(keyFigures(card)).toEqual(['67.0 km Runs', '669 m Vertical']);
+        expect(card.querySelector('.card-body')!.children).toHaveLength(1);
+        expect(card.querySelector('.card-body')!.firstElementChild).toBe(element);
+        expect(card.classList.contains('ski-area-loading')).toBe(true);
+
+        view.showLoading(undefined);
+
+        expect(card.contains(element)).toBe(false);
+        expect(card.classList.contains('ski-area-loading')).toBe(false);
+        expect(card.getAttribute('aria-busy')).toBe('false');
+        expect(runs(card)).not.toHaveLength(0);
+        expect(rows(card)).toContain('Website obertauern.com');
+    });
+
+    it('names a region without ski area and hides once it has loaded', () => {
+        const { view, card } = setup();
+        view.showLoading({ kind: 'region', progress: progress() });
+        view.showSkiArea(undefined);
+
+        expect(card.querySelector('h2')!.textContent).toBe('Region');
+
+        view.showLoading(undefined);
+
+        expect(card.hidden).toBe(true);
+    });
+
+    it('stays closed by its × until the next load', () => {
+        const { view, card } = setup();
+        view.showLoading({ kind: 'ski-area', progress: progress() });
+        view.showSkiArea(area());
+        card.querySelector<HTMLButtonElement>('.card-close')!.click();
+        expect(card.hidden).toBe(true);
+
+        view.showLoading(undefined);
+        expect(card.hidden).toBe(true);
+
+        view.showLoading({ kind: 'ski-area', progress: progress() });
+        expect(card.hidden).toBe(false);
     });
 });

@@ -12,8 +12,8 @@ and run before the app could start. Only the adapters in `adapters/out/three/` i
 `main.ts` loads `ThreeSceneRenderer` with `import()` and hands it to `LazySceneRenderer`, an adapter of the
 `SceneRenderer` port that starts loading at once (in parallel with the page start and the first data requests) and
 passes calls made before the renderer is there on in their order. `SceneRenderer.showTerrain` may return a promise
-that resolves once the terrain is shown; `RegionLoader` awaits it before it ends the `terrain` status, so the loading
-screen (FR-SEARCH-015) stays until the terrain is really visible, and a renderer that cannot be loaded (e.g. no WebGL)
+that resolves once the terrain is shown; `RegionLoader` awaits it before it ends the `terrain` status, so the progress
+of the load (FR-SEARCH-017) stays until the terrain is really visible, and a renderer that cannot be loaded (e.g. no WebGL)
 is reported like a failed terrain load.
 
 ## Consequences
