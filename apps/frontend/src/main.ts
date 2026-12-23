@@ -7,6 +7,7 @@ import { DomSkiAreaList } from '@/adapters/in/ui/dom-ski-area-list';
 import { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
+import { OnScreenKeyboard } from '@/adapters/in/ui/on-screen-keyboard';
 import { lockPagePanning } from '@/adapters/in/ui/page-panning-lock';
 import { trackVisualViewportHeight } from '@/adapters/in/ui/visual-viewport-height';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
@@ -340,6 +341,7 @@ const skiAreaMap = new DomSkiAreaMapPanel(document, {
     colors: style.runs.colors,
     units: units(),
     compactLayout,
+    keyboard: new OnScreenKeyboard(window, () => window.matchMedia('(pointer: coarse)').matches),
     // the map library is only loaded for the map (ADR-0039)
     createMap: async (container, mapUnits, onSelect) => {
         const { DomSkiAreaMap } = await import('@/adapters/in/ui/dom-ski-area-map');

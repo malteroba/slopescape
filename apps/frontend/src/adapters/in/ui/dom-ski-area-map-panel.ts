@@ -1,4 +1,5 @@
 import { faCube } from '@fortawesome/free-solid-svg-icons';
+import type { OnScreenKeyboard } from '@/adapters/in/ui/on-screen-keyboard';
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { DomBottomSheet, START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
 import { createIcon } from '@/adapters/out/dom/icons';
@@ -30,6 +31,7 @@ export interface DomSkiAreaMapPanelOptions {
     units: UnitSystem;
     /** Phones, where the details are in a bottom sheet (same query as in `styles/`). */
     compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
+    keyboard: Pick<OnScreenKeyboard, 'whenClosed'>;
     createMap: (container: HTMLElement, units: UnitSystem, onSelect: (id: string | undefined) => void) => Promise<SkiAreaMap>;
     onOpen: (area: SkiAreaOverview) => void;
 }
@@ -159,11 +161,20 @@ export class DomSkiAreaMapPanel {
     }
 
     private select(id: string | undefined): void {
-        this.selected = this.entries?.find(({ area }) => area.id === id)?.area;
-        this.map?.select(this.selected?.id);
-        this.renderCard();
-        // the sheet takes the card after the current task
-        if (this.selected) setTimeout(() => this.reveal());
+        const selected = this.entries?.find(({ area }) => area.id === id)?.area;
+        this.selected = selected;
+        this.map?.select(selected?.id);
+        if (!selected) {
+            this.renderCard();
+            return;
+        }
+        // the pin is highlighted at once, the sheet and the map move after the keyboard
+        this.options.keyboard.whenClosed(() => {
+            if (this.selected !== selected) return;
+            this.renderCard();
+            // the sheet takes the card after the current task
+            setTimeout(() => this.reveal());
+        });
     }
 
     private reveal(): void {

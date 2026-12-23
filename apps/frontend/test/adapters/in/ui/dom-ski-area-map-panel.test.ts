@@ -50,12 +50,15 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
     let choose: (id: string | undefined) => void;
     let opened: string[];
     let compact: boolean;
+    let keyboardOpen: boolean;
+    let waiting: (() => void)[];
 
     const setup = (): DomSkiAreaMapPanel => {
         const panel = new DomSkiAreaMapPanel(document, {
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',
             compactLayout: { matches: compact, addEventListener: () => undefined },
+            keyboard: { whenClosed: (callback) => (keyboardOpen ? waiting.push(callback) : callback()) },
             createMap: (_container, _units, onSelect) => {
                 choose = onSelect;
                 return createMap();
@@ -74,6 +77,8 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         createMap = async () => map;
         opened = [];
         compact = false;
+        keyboardOpen = false;
+        waiting = [];
     });
 
     it('loads the map once, when it is first shown', async () => {
@@ -171,6 +176,22 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         expect(sheet.contains(card())).toBe(true);
         expect(sheet.hidden).toBe(false);
         expect(sheet.getAttribute('data-state')).toBe('peek');
+    });
+
+    it('highlights the pin at once but shows the details after the keyboard has closed', async () => {
+        const panel = setup();
+        panel.show(ENTRIES, QUERY);
+        await settle();
+        keyboardOpen = true;
+        choose('a');
+        choose('b');
+        expect(map.calls.at(-1)).toBe('select b');
+        expect(card().hidden).toBe(true);
+
+        waiting[0]!();
+        expect(card().hidden).toBe(true);
+        waiting[1]!();
+        expect(card().querySelector('h2')!.textContent).toBe('Area b');
     });
 
     it('shows the figures in the chosen units', async () => {

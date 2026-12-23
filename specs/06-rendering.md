@@ -109,7 +109,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     nearest dot. Below 1200 px the map takes the whole page, and search field and tabs lie over its darkened top
     (`--map-covered-top`); the map keeps that part free when it moves to results. Details: a card of 18 rem over the map, without the list of run lengths, or below 768 px and on touch
     screens a bottom sheet that starts in the peek with the button “Open in 3D”; × or pulling it down closes it. The map
-    moves if card or sheet would hide the chosen ski area. In dark mode a CSS filter inverts the map images.
+    moves if card or sheet would hide the chosen ski area. With the on-screen keyboard open, the pin is highlighted at once,
+    but sheet and map wait until the keyboard has closed (`OnScreenKeyboard`, at most 0.7 s). In dark mode a CSS filter inverts the map images.
 
 - Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only

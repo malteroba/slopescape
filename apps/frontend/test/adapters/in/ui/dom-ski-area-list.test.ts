@@ -59,6 +59,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
                 colors: DEFAULT_RENDERING_STYLE.runs.colors,
                 units: 'metric',
                 compactLayout: wide as unknown as MediaQueryList,
+                keyboard: { whenClosed: (callback) => callback() },
                 createMap: async () => map,
                 onOpen: () => undefined,
             }),
