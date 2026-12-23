@@ -62,6 +62,9 @@ const configSchema = z.object({
     BASE_MAP_DELIVERY: z.enum(BASE_MAP_DELIVERIES).default('backend'),
 });
 
+/** The names of all variables; `specs/10-configuration.md` lists them. */
+export const CONFIG_VARIABLES: readonly string[] = Object.keys(configSchema.shape);
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Days from the configuration in milliseconds. */

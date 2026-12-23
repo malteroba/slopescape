@@ -368,7 +368,7 @@ List of ski areas with filters and sorting (FR-SEARCH-015/016, ADR-0038) impleme
 desktop, tablet and phone sizes, light and dark.
 
 Map of ski areas as a second tab of the list (FR-SEARCH-017, ADR-0039) implemented 2026-12-23; checked in the browser (Chromium)
-on desktop, tablet and phone sizes, light and dark, with emulated touch gestures. Ideas for later: sort by distance, compare ski areas side by side.
+on desktop, tablet and phone sizes, light and dark, with emulated touch gestures, and by the maintainer in Firefox on Android. Ideas for later: sort by distance, compare ski areas side by side.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 

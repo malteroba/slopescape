@@ -50,6 +50,9 @@ services:
 The container runs as user `node` (uid 1000), so create the folder for it first:
 `mkdir data && sudo chown 1000:1000 data`.
 
+All settings are environment variables with defaults, listed in
+[specs/10-configuration.md](specs/10-configuration.md).
+
 Colours, sizes and other rendering parameters (terrain, land cover, runs, lifts,
 …) can be changed without a rebuild: copy
 [`apps/frontend/public/rendering-style.json`](apps/frontend/public/rendering-style.json),

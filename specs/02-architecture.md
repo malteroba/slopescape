@@ -229,6 +229,7 @@ Shared services:
   validated config object (zod). Frontend uses Vite `import.meta.env` (`VITE_API_BASE_URL`).
   An optional, gitignored `apps/backend/.env` is loaded into `process.env` on start
   (`process.loadEnvFile`); real environment variables win. Template: `apps/backend/.env.example`.
+  All variables: [10 – Configuration](10-configuration.md).
 - **Errors:** domain errors are typed classes (`InvalidBoundingBoxError`,
   `RegionTooLargeError`, `ElevationDataUnavailableError`). The HTTP adapter maps
   them to RFC 9457 problem+json responses.

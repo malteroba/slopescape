@@ -29,35 +29,8 @@ For local overrides and secrets (e.g. Overpass URLs containing an API key), copy
 `.env.example` to `apps/backend/.env`. The file is gitignored and loaded on
 start if present; variables set in the real environment take precedence.
 
-| Variable                    | Default                                                     | Description                                                                                                                                                                                        |
-| --------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                      | `3000`                                                      | HTTP port                                                                                                                                                                                          |
-| `HOST`                      | `127.0.0.1`                                                 | Bind address (`0.0.0.0` in containers)                                                                                                                                                             |
-| `COPERNICUS_BASE_URL`       | `https://copernicus-dem-30m.s3.amazonaws.com`               | Base URL of the Copernicus GLO-30 COG bucket                                                                                                                                                       |
-| `ELEVATION_SOURCES`         | `bev-als-dtm,copernicus-glo30`                              | Elevation sources in priority order (finest first); the first one covering the whole region is used, `copernicus-glo30` must be last (ADR-0022)                                                    |
-| `BEV_ALS_DTM_URL`           | `https://data.bev.gv.at/download/ALS/DTM/20250915/`         | Folder of the BEV ALS-DTM mosaic (Austria, 1 m); the path names the yearly reference date, update it for a new mosaic                                                                              |
-| `CACHE_DIR`                 | `.cache`                                                    | Directory for cached DEM tiles, map tiles and textures (relative to the working directory)                                                                                                         |
-| `LEGAL_DIR`                 | `.legal`                                                    | Directory of the operator's `legal-notice.md` and `privacy.md`, served at `/legal/<id>` and linked in the menu only if present (ADR-0034; `/data/legal` in the Docker image)                       |
-| `LEGAL_NOTICE_URL`          | –                                                           | URL of a legal notice hosted elsewhere; linked in the menu instead of `LEGAL_DIR/legal-notice.md`, `/legal/legal-notice` redirects there (ADR-0034)                                                |
-| `PRIVACY_URL`               | –                                                           | URL of a privacy policy hosted elsewhere; linked instead of `LEGAL_DIR/privacy.md` (ADR-0034)                                                                                                      |
-| `STATIC_DIR`                | –                                                           | Directory of the built frontend; if set, it is served under `/` (set to `/app/public` in the Docker image)                                                                                         |
-| `MAX_REGION_AREA_KM2`       | `400`                                                       | Largest accepted bbox; larger requests return 422                                                                                                                                                  |
-| `MAX_GRID_SIZE`             | `1024`                                                      | Upper limit for the terrain grid per axis (16–4096)                                                                                                                                                |
-| `MAX_TEXTURE_SIZE`          | `8192`                                                      | Upper limit for the longer texture side in px (256–8192)                                                                                                                                           |
-| `TILE_USER_AGENT`           | `SlopeScape/0.1 (+https://github.com/malteroba/slopescape)` | User-Agent for map tile requests (required by tile usage policies)                                                                                                                                 |
-| `OPENSKIDATA_BASE_URL`      | `https://tiles.openskimap.org`                              | Source of the OpenSkiData GeoJSON exports                                                                                                                                                          |
-| `OVERPASS_URLS`             | `overpass-api.de`, then `overpass.private.coffee`           | Overpass endpoints (comma list, tried in order) for the map layers (`/api/v1/layers/*`); one request at a time, waits for a free slot (`/api/status`), 429 pauses an endpoint ≥ 30 s               |
-| `SKI_CATALOG_COUNTRIES`     | – (all countries)                                           | Limits the ski-area catalog to these ISO country codes (comma/space separated); applies from the next imported build                                                                               |
-| `SKI_HIDE_CUT_NEIGHBOURS`   | `true`                                                      | Hides neighbouring ski areas that are not connected on skis and would be cut at the edge of the model; a restart applies it                                                                        |
-| `SKI_IMPORT_ENABLED`        | `true`                                                      | Run the catalog import on start and periodically                                                                                                                                                   |
-| `SKI_IMPORT_INTERVAL_HOURS` | `6`                                                         | Interval of the periodic catalog import                                                                                                                                                            |
-| `OSM_ELEMENTS_CACHE_DAYS`   | `365`                                                       | Lifetime of cached raw Overpass responses (`osm/`)                                                                                                                                                 |
-| `MAP_LAYER_CACHE_DAYS`      | `14`                                                        | Lifetime of cached map-layer features (`layers/`); expired ones are rebuilt from the cached Overpass responses                                                                                     |
-| `OSM_EXTRACT_DIR`           | `.osm-extracts`                                             | Downloads and intermediate files of `npm run import:osm`                                                                                                                                           |
-| `TERRAIN_CACHE_DAYS`        | `30`                                                        | Lifetime of finished terrain grids (`terrain/`)                                                                                                                                                    |
-| `TEXTURE_CACHE_DAYS`        | `30`                                                        | Lifetime of rendered textures (`textures/`)                                                                                                                                                        |
-| `MAP_TILE_CACHE_DAYS`       | `30`                                                        | Lifetime of OSM and OpenTopoMap tiles (`map-tiles/`); imagery tiles never expire                                                                                                                   |
-| `BASE_MAP_DELIVERY`         | `backend`                                                   | Images of the map of ski areas: `backend` loads and caches them here, `direct` lets the browsers load them from EOX, which then sees the visitors' IP addresses (mention it in the privacy policy) |
+All variables with their defaults:
+[`specs/10-configuration.md`](../../specs/10-configuration.md).
 
 ## Cache
 
@@ -66,11 +39,11 @@ DEM tiles are downloaded once (~20–50 MB each) and stored under
 markers. Cached regions work offline; delete the directory to force a cold
 start.
 
-Map tiles are cached under `$CACHE_DIR/map-tiles/{sourceId}/` (OSM and
-OpenTopoMap for `MAP_TILE_CACHE_DAYS`, imagery forever), rendered textures under
-`$CACHE_DIR/textures/` (`TEXTURE_CACHE_DAYS`), finished terrain grids (per
-source, box and grid size) under `$CACHE_DIR/terrain/` (`TERRAIN_CACHE_DAYS`).
-Overpass responses are cached under `$CACHE_DIR/osm/`
+Map tiles are cached under `$CACHE_DIR/map-tiles/{sourceId}/` (OSM, OpenTopoMap
+and the map of ski areas for `MAP_TILE_CACHE_DAYS`, imagery forever), rendered
+textures under `$CACHE_DIR/textures/` (`TEXTURE_CACHE_DAYS`), finished terrain
+grids (per source, box and grid size) under `$CACHE_DIR/terrain/`
+(`TERRAIN_CACHE_DAYS`). Overpass responses are cached under `$CACHE_DIR/osm/`
 (`OSM_ELEMENTS_CACHE_DAYS`), map-layer features under
 `$CACHE_DIR/layers/<layer>-v<version>/` (`MAP_LAYER_CACHE_DAYS`); raising a
 layer's `version` in the code builds them again, folders of older versions can
