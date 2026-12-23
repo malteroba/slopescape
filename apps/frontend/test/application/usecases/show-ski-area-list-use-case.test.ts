@@ -4,8 +4,8 @@ import { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-lis
 import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery, type SkiAreaOverview } from '@/domain/ski-area-list';
 import { FakeSkiAreaView } from '~/fakes/fake-ports';
 
-const QUERY: SkiAreaListQuery = { filter: { ...NO_FILTER, countries: ['AT'] }, sort: DEFAULT_SORT };
-const AREAS: SkiAreaOverview[] = [{ id: 'a', name: 'A', countryCode: 'AT', country: 'Austria' }];
+const QUERY: SkiAreaListQuery = { tab: 'list', filter: { ...NO_FILTER, countries: ['AT'] }, sort: DEFAULT_SORT };
+const AREAS: SkiAreaOverview[] = [{ id: 'a', name: 'A', countryCode: 'AT', country: 'Austria', location: { lon: 11, lat: 47 } }];
 
 function setup(list: () => Promise<SkiAreaOverview[]>): { useCase: ShowSkiAreaListUseCase; calls: unknown[][]; view: FakeSkiAreaView } {
     const calls: unknown[][] = [];

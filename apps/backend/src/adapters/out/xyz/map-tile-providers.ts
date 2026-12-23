@@ -177,6 +177,23 @@ export const S2CLOUDLESS_2016: XyzProviderConfig = {
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
+/**
+ * EOX Terrain Light, relief map from OSM and elevation data, global: the map behind the ski areas (FR-SEARCH-017). Free to
+ * use with attribution in the lower right corner of the map. `maxZoom` is our limit: the map enlarges the tiles beyond it,
+ * and it bounds the cached tiles (≈ 0.3 GB on disk around all ski areas, ≈ 3.5 GB for the whole world).
+ */
+export const TERRAIN_LIGHT: XyzProviderConfig = {
+    sourceId: 'eox-terrain-light',
+    urlTemplate: 'https://tiles.maps.eox.at/wmts/1.0.0/terrain-light_3857/default/g/{z}/{y}/{x}.jpg',
+    attribution: 'Terrain Light: Data © OpenStreetMap contributors and others, Rendering © EOX (https://maps.eox.at)',
+    attributionOnMap: true,
+    coverage: WORLD,
+    maxZoom: 9,
+    // visitors wait for a whole screen of tiles
+    maxConcurrentRequests: 6,
+    cacheTtlMs: THIRTY_DAYS_MS,
+};
+
 /** OpenTopoMap, topographic map rendered from OSM + SRTM, global. Run by volunteers, who ask not to strain the server: one request at a time. */
 export const OPENTOPOMAP: XyzProviderConfig = {
     sourceId: 'opentopomap',

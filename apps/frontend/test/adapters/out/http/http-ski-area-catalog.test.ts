@@ -59,13 +59,14 @@ describe('HttpSkiAreaCatalog', () => {
 
     it('lists the ski areas (FR-SEARCH-015)', async () => {
         const urls: string[] = [];
-        const item: SkiAreaListItemDto = { id: 'osm-way-1', name: 'Lift', countryCode: 'AT', country: 'Austria', liftCount: 1 };
+        const item = { id: 'osm-way-1', name: 'Lift', countryCode: 'AT', country: 'Austria', liftCount: 1 };
+        const dto: SkiAreaListItemDto = { ...item, location: [11.5, 47.2] };
         const catalog = new HttpSkiAreaCatalog('', async (url) => {
             urls.push(url);
-            return Response.json({ items: [item], catalogVersion: 'v1' });
+            return Response.json({ items: [dto], catalogVersion: 'v1' });
         });
 
-        await expect(catalog.list()).resolves.toEqual([item]);
+        await expect(catalog.list()).resolves.toEqual([{ ...item, location: { lon: 11.5, lat: 47.2 } }]);
         expect(urls).toEqual(['/api/v1/ski-areas/list']);
         await expect(new HttpSkiAreaCatalog('', async () => problem(503, 'x')).list()).rejects.toThrow('not ready yet');
         await expect(new HttpSkiAreaCatalog('', async () => problem(500, 'broken')).list()).rejects.toThrow('broken');

@@ -22,7 +22,7 @@ import {
 } from '@/domain/ski-area-list';
 
 const entry = (name: string, overrides: Partial<SkiAreaOverview> = {}): SkiAreaListEntry =>
-    toListEntry({ id: name, name, countryCode: 'AT', country: 'Austria', ...overrides });
+    toListEntry({ id: name, name, countryCode: 'AT', country: 'Austria', location: { lon: 11, lat: 47 }, ...overrides });
 
 const runs = (runLengthKm: Record<string, number>, minElevationM?: number, maxElevationM?: number): Partial<SkiAreaOverview> => ({
     statistics: {

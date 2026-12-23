@@ -137,7 +137,7 @@ describe('DomBottomSheet (FR-SEARCH-013, FR-FEAT-008)', () => {
         expect(new Set(visible)).toEqual(new Set([PEEK]));
     });
 
-    it('shows what the card marks for the peek below its header, such as the progress of a load (FR-SEARCH-017)', async () => {
+    it('shows what the card marks for the peek below its header, such as the progress of a load (FR-SEARCH-018)', async () => {
         const { sheet, skiArea, bottomSheet } = setup();
         Object.defineProperty(sheet, 'offsetHeight', { get: () => 400 });
         sheet.getBoundingClientRect = () => new DOMRect(0, 0, 300, 400);

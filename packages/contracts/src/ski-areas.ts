@@ -45,11 +45,17 @@ export interface SkiAreaSummaryDto {
     website?: string;
 }
 
-/** Element of `GET /api/v1/ski-areas/list`: what the list of ski areas shows, filters and sorts by (FR-SEARCH-015). */
-export type SkiAreaListItemDto = Pick<
+/**
+ * Element of `GET /api/v1/ski-areas/list`: what the list and the map of ski areas show, filter and sort by (FR-SEARCH-015,
+ * FR-SEARCH-017).
+ */
+export interface SkiAreaListItemDto extends Pick<
     SkiAreaSummaryDto,
     'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'
->;
+> {
+    /** Position on the map (centre of the lifts): `[lon, lat]` in WGS84 degrees. */
+    location: [lon: number, lat: number];
+}
 
 /** Response of `GET /api/v1/ski-areas/list`. */
 export interface SkiAreaListDto {

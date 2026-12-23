@@ -1,0 +1,110 @@
+# 10 – Configuration
+
+All settings are environment variables. None is required: without any, the app runs with the defaults below.
+
+- **Backend:** read once at the start and validated in `apps/backend/src/config/` (zod), so a change needs a restart and an
+  invalid value stops the start with a message. A test keeps the tables complete.
+- **Docker:** set them in `environment` of the `compose.yaml` (example in the [README](../README.md#quick-start)). The image
+  brings some values of its own, see [Docker image](#docker-image).
+- **Development:** copy `apps/backend/.env.example` to `apps/backend/.env` (gitignored). Variables of the real environment win.
+- **Secrets:** only `OVERPASS_URLS` can contain one (an API key in the path). Never commit it.
+- Lists are separated by commas or spaces. Booleans take `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`.
+
+What most instances set: `TILE_USER_AGENT`, and for a public one the legal pages (files in `LEGAL_DIR`, or
+`LEGAL_NOTICE_URL` and `PRIVACY_URL`), see [09 – Deployment](09-deployment.md).
+
+## Backend
+
+### Server
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HOST` | `127.0.0.1` | Bind address; `0.0.0.0` makes the server reachable from outside |
+| `PORT` | `3000` | HTTP port |
+| `STATIC_DIR` | – | Folder of the built frontend, served under `/`; without it only the API is served |
+
+### Legal pages
+
+[ADR-0034](adr/0034-operator-legal-pages.md)
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `LEGAL_DIR` | `.legal` | Folder of the operator's `legal-notice.md` and `privacy.md`, served at `/legal/<id>`; the menu links a page only if its file exists |
+| `LEGAL_NOTICE_URL` | – | Legal notice hosted elsewhere; wins over the file, and `/legal/legal-notice` redirects there |
+| `PRIVACY_URL` | – | Privacy policy hosted elsewhere; wins over the file, and `/legal/privacy` redirects there |
+
+### Limits
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `MAX_REGION_AREA_KM2` | `400` | Largest region a request may ask for; larger ones get a `422` |
+| `MAX_GRID_SIZE` | `1024` | Most points of the terrain grid per axis (16–4096) |
+| `MAX_TEXTURE_SIZE` | `8192` | Longest side of a texture in pixels (256–8192) |
+
+### Data sources
+
+[05 – Data Sources](05-data-sources.md)
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `TILE_USER_AGENT` | `SlopeScape/0.1 (+https://github.com/malteroba/slopescape)` | User-Agent of the requests for map tiles, OpenStreetMap data and the Austrian elevation model; usage policies ask for one that names your instance (URL or contact) |
+| `ELEVATION_SOURCES` | `bev-als-dtm,copernicus-glo30` | Elevation sources, finest first; the first one that covers the whole region is used, and `copernicus-glo30` must be the last ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)) |
+| `BEV_ALS_DTM_URL` | `https://data.bev.gv.at/download/ALS/DTM/20250915/` | Folder of the Austrian 1 m elevation model; the path names the yearly reference date, change it for a newer one |
+| `COPERNICUS_BASE_URL` | `https://copernicus-dem-30m.s3.amazonaws.com` | Copernicus GLO-30 bucket |
+| `OVERPASS_URLS` | `https://overpass-api.de/api/interpreter,`<br>`https://overpass.private.coffee/api/interpreter` | Overpass endpoints for the map layers, tried in order; one request at a time, and an endpoint that answers `429` pauses for at least 30 s |
+| `BASE_MAP_DELIVERY` | `backend` | Images of the map of ski areas: `backend` loads and caches them on this server. `direct` lets the browsers load them from EOX, which saves upload and disk space, but EOX then sees the visitors' IP addresses: mention it in the privacy policy ([ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
+
+### Ski-area catalog
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OPENSKIDATA_BASE_URL` | `https://tiles.openskimap.org` | Source of the OpenSkiData exports |
+| `SKI_IMPORT_ENABLED` | `true` | Import the catalog at the start and then periodically |
+| `SKI_IMPORT_INTERVAL_HOURS` | `6` | Time between two imports |
+| `SKI_CATALOG_COUNTRIES` | – (all) | Only ski areas of these countries (ISO codes, e.g. `AT,CH`); applies from the next imported build on |
+| `SKI_HIDE_CUT_NEIGHBOURS` | `true` | Leave out neighbouring ski areas that are not connected on skis and would be cut at the edge of the model ([ADR-0035](adr/0035-connected-ski-areas.md)) |
+
+### Cache
+
+The lifetimes are in days, fractions are allowed. They are checked when an entry is read, so a change also applies to what is
+already cached; expired files are replaced when they are needed again, not deleted by themselves
+([ADR-0018](adr/0018-cache-age-checked-on-read.md)). Layout of the folder: [backend README](../apps/backend/README.md#cache).
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `CACHE_DIR` | `.cache` | Folder of everything downloaded or computed; keep it across updates |
+| `TERRAIN_CACHE_DAYS` | `30` | Finished terrain grids (`terrain/`) |
+| `TEXTURE_CACHE_DAYS` | `30` | Finished textures (`textures/`) |
+| `MAP_TILE_CACHE_DAYS` | `30` | Tiles of OpenStreetMap, OpenTopoMap and the map of ski areas (`map-tiles/`); aerial images never expire |
+| `MAP_LAYER_CACHE_DAYS` | `14` | Features of the map layers (`layers/`); expired ones are built again from the cached Overpass answers |
+| `OSM_ELEMENTS_CACHE_DAYS` | `365` | Raw Overpass answers (`osm/`) |
+| `OSM_EXTRACT_DIR` | `.osm-extracts` | Downloads and intermediate files of `npm run import:osm`; not used by the server |
+
+Relative folders start at the working directory, which is `apps/backend` for the npm scripts.
+
+## Docker image
+
+The image sets these, other defaults stay as above:
+
+| Variable | Value in the image |
+|----------|--------------------|
+| `NODE_ENV` | `production` |
+| `HOST` | `0.0.0.0` |
+| `PORT` | `3000` |
+| `CACHE_DIR` | `/data` |
+| `LEGAL_DIR` | `/data/legal` |
+| `STATIC_DIR` | `/app/public` |
+
+## Frontend
+
+Only for development and own builds; the Docker image needs none of them. Vite reads them from the environment or from
+`apps/frontend/.env`.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `FRONTEND_PORT` | `5173` | Port of the development server |
+| `API_PROXY_TARGET` | `http://localhost:3000` | Backend to which the development server passes `/api/` and `/legal/` |
+| `VITE_API_BASE_URL` | – (same origin) | Address of the backend, fixed at build time; an address on another origin needs a proxy that allows it (CORS), the backend does not |
+
+Colours, sizes and other rendering parameters are not variables but a JSON file, see
+[06 – Rendering](06-rendering.md#rendering-style).

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
-import { APP_TITLE, DomSkiAreaView, EXCERPT_HINT } from '@/adapters/out/dom/dom-ski-area-view';
+import { APP_TITLE, DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
+import { EXCERPT_HINT } from '@/adapters/out/dom/ski-area-card';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiArea, SkiAreaStatistics } from '@/domain/ski-area';
 
@@ -188,7 +189,7 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
     });
 });
 
-describe('DomSkiAreaView while loading (FR-SEARCH-017)', () => {
+describe('DomSkiAreaView while loading (FR-SEARCH-018)', () => {
     const progress = (): HTMLElement => {
         const element = document.createElement('div');
         element.className = 'loading-progress';

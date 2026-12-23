@@ -80,6 +80,21 @@ describe('XyzMapTileSource', () => {
         expect(requests).toHaveLength(1);
     });
 
+    it('delivers tiles as they are, from the same cache', async () => {
+        const { source, requests } = setup(async () => new Response(Uint8Array.of(1, 2, 3)));
+
+        expect(await source.readEncodedTile(TILE)).toEqual({ bytes: Uint8Array.of(1, 2, 3), contentType: 'image/jpeg' });
+        await source.readEncodedTile(TILE);
+        expect(requests).toHaveLength(1);
+    });
+
+    it('has no encoded tile where the provider has none, and reports failures', async () => {
+        expect(await setup(async () => new Response(null, { status: 404 })).source.readEncodedTile(TILE)).toBeUndefined();
+        await expect(setup(async () => new Response(null, { status: 500 })).source.readEncodedTile(TILE)).rejects.toThrow(
+            TextureUnavailableError
+        );
+    });
+
     it('treats uniform tiles of the empty colour as missing imagery', async () => {
         const white = await png(255, 255, 255);
         const { source } = setup(async () => new Response(new Uint8Array(white)), [255, 255, 255]);

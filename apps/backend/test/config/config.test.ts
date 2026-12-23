@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, loadEnvFileIfExists } from '@/config/config';
+import { CONFIG_VARIABLES, loadConfig, loadEnvFileIfExists } from '@/config/config';
 
 const KEYS = ['SLOPESCAPE_TEST_FROM_FILE', 'SLOPESCAPE_TEST_FROM_ENV'];
 
@@ -76,6 +76,7 @@ describe('cache lifetimes', () => {
             MAP_LAYER_CACHE_DAYS: 14,
             TEXTURE_CACHE_DAYS: 30,
             MAP_TILE_CACHE_DAYS: 30,
+            BASE_MAP_DELIVERY: 'backend',
         });
     });
 
@@ -106,5 +107,23 @@ describe('loadEnvFileIfExists', () => {
         expect(process.env.SLOPESCAPE_TEST_FROM_ENV).toBe('env');
 
         rmSync(dir, { recursive: true, force: true });
+    });
+});
+
+describe('specs/10-configuration.md', () => {
+    const spec = readFileSync(new URL('../../../../specs/10-configuration.md', import.meta.url), 'utf8');
+    const backend = spec.slice(spec.indexOf('## Backend'), spec.indexOf('## Docker image'));
+    const documented = new Map([...backend.matchAll(/^\| `([A-Z\d_]+)` \| (.*?) \|/gm)].map(([, name, value]) => [name!, value!]));
+
+    it('lists every variable of the backend', () => {
+        expect([...documented.keys()].toSorted()).toEqual([...CONFIG_VARIABLES].toSorted());
+    });
+
+    it('names the defaults', () => {
+        const defaults = new Map(Object.entries(loadConfig({})).map(([name, value]) => [name, String(value)]));
+        for (const [name, value] of documented) {
+            const text = value.startsWith('–') ? '' : value.replaceAll(/`|<br>/g, '');
+            expect(text, name).toBe(defaults.get(name) ?? '');
+        }
     });
 });

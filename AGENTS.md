@@ -137,8 +137,8 @@ If a change seems to require breaking these rules, stop and ask.
   `south,west,north,east` – convert only inside the Overpass adapter.
 - Prefer pure functions; keep functions small. Comment only non-obvious math/geo
   logic.
-- Configuration only via env vars parsed in `config/` (zod) with documented
-  defaults.
+- Configuration only via env vars parsed in `config/` (zod) with defaults;
+  document every variable in `specs/10-configuration.md`.
 
 ## Testing (Vitest only)
 

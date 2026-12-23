@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
 
+/** `BaseMapDelivery` of the contracts, which the configuration may not import. */
+const BASE_MAP_DELIVERIES = ['backend', 'direct'] as const;
 export const ELEVATION_SOURCE_IDS = ['bev-als-dtm', 'copernicus-glo30'] as const;
 
 const configSchema = z.object({
@@ -56,7 +58,12 @@ const configSchema = z.object({
     TERRAIN_CACHE_DAYS: z.coerce.number().positive().default(30),
     TEXTURE_CACHE_DAYS: z.coerce.number().positive().default(30),
     MAP_TILE_CACHE_DAYS: z.coerce.number().positive().default(30),
+    /** Images of the map of ski areas: through this server, or `direct` from EOX to the browsers (ADR-0039). */
+    BASE_MAP_DELIVERY: z.enum(BASE_MAP_DELIVERIES).default('backend'),
 });
+
+/** The names of all variables; `specs/10-configuration.md` lists them. */
+export const CONFIG_VARIABLES: readonly string[] = Object.keys(configSchema.shape);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

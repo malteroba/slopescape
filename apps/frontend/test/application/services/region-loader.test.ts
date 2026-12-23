@@ -159,7 +159,7 @@ describe('RegionLoader', () => {
         expect(deps.painter.paints).toBe(0);
     });
 
-    it('builds the 3D model as a step of its own, ended only once a renderer that is still loading shows the terrain (FR-SEARCH-017)', async () => {
+    it('builds the 3D model as a step of its own, ended only once a renderer that is still loading shows the terrain (FR-SEARCH-018)', async () => {
         const deps = setup();
         let show: () => void = () => undefined;
         deps.renderer.showTerrain = (model, view): Promise<void> =>

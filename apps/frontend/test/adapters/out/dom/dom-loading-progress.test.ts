@@ -21,7 +21,7 @@ const steps = (element: HTMLElement): string[] =>
     );
 const text = (element: HTMLElement, selector: string): string | null => element.querySelector(selector)!.textContent;
 
-describe('DomLoadingProgress (FR-SEARCH-017)', () => {
+describe('DomLoadingProgress (FR-SEARCH-018)', () => {
     it('reports a ski area from its look-up until its terrain shows, without a gap between ski area and terrain', async () => {
         const { view, changes } = progress();
         view.showLoading('ski-area');

@@ -1,7 +1,7 @@
 /* --- ski-area card (FR-SEARCH-013) ----------------------------------------------------------------- */
 
 /* the tonal header fills the card's top, over its padding; the details panel keeps a plain one */
-#ski-area-info header {
+.ski-area-card header {
     row-gap: 1.25rem;
     margin: -0.75rem -1rem 0;
     padding: 1.25rem 1rem;
@@ -9,20 +9,20 @@
     background: var(--secondary-container);
 }
 
-#ski-area-info .card-subtitle,
-#ski-area-info .card-close {
+.ski-area-card .card-subtitle,
+.ski-area-card .card-close {
     color: var(--on-secondary-container);
 }
 
-#ski-area-info .card-close:hover {
+.ski-area-card .card-close:hover {
     background: var(--state-hover);
 }
 
-#ski-area-info .card-close:focus-visible {
+.ski-area-card .card-close:focus-visible {
     outline: 3px solid var(--on-secondary-container);
 }
 
-#ski-area-info .key-figure-label {
+.ski-area-card .key-figure-label {
     color: var(--on-secondary-container);
 }
 
@@ -108,17 +108,17 @@
     background: var(--primary);
 }
 
-#ski-area-info .elevation-scale {
+.ski-area-card .elevation-scale {
     grid-column: 1 / -1;
     margin-bottom: 0.25rem;
 }
 
-#ski-area-info dl {
+.ski-area-card dl {
     row-gap: 0.625rem;
     margin-top: 1.25rem;
 }
 
-#ski-area-info .run-lengths + dl {
+.ski-area-card .run-lengths + dl {
     padding-top: 1.25rem;
     border-top: 1px solid var(--outline-variant);
 }

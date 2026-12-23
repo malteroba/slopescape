@@ -13,9 +13,11 @@
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@slopescape/contracts": "^0.1.0",
     "earcut": "^3.2.5",
+    "leaflet": "^1.9.4",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.23",
     "@types/three": "^0.187.0",
     "happy-dom": "^21.0.4",
     "vite": "^8.4.4"

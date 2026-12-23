@@ -19,9 +19,9 @@ export interface DomBottomSheetElements {
     sheet: HTMLElement;
     /** Where the cards live on wide screens. */
     home: HTMLElement;
-    /** The ski-area card (FR-SEARCH-013), shown in the sheet while nothing is selected. */
-    skiAreaCard: HTMLElement;
-    /** The details of the selected lift, run or restaurant (FR-FEAT-008); takes the sheet while shown. */
+    /** The ski-area card (FR-SEARCH-013), shown in the sheet while nothing is selected; none on the map of ski areas. */
+    skiAreaCard?: HTMLElement;
+    /** The details of the selected lift, run or restaurant (FR-FEAT-008) or the ski area chosen on the map (FR-SEARCH-017); takes the sheet while shown. */
     detailsCard: HTMLElement;
     /** Gets `--sheet-peek`, the height the sheet covers in the peek state, to keep layers and attribution above it. */
     root: HTMLElement;
@@ -70,7 +70,7 @@ export class DomBottomSheet {
         sheet.addEventListener('pointerup', (event) => this.onPointerUp(event));
         sheet.addEventListener('pointercancel', (event) => this.onPointerUp(event, true));
         this.observer = new MutationObserver((records) => this.onCardsChanged(records));
-        for (const card of [skiAreaCard, detailsCard]) {
+        for (const card of skiAreaCard ? [skiAreaCard, detailsCard] : [detailsCard]) {
             this.observer.observe(card, { attributes: true, attributeFilter: ['hidden'], childList: true });
         }
         sheet.ownerDocument.defaultView?.addEventListener('resize', () => this.layout(false));
@@ -104,7 +104,7 @@ export class DomBottomSheet {
         if (active === this.active) return;
         this.active = active;
         const { sheet, home, skiAreaCard, detailsCard } = this.elements;
-        (active ? this.body : home).append(skiAreaCard, detailsCard);
+        (active ? this.body : home).append(...(skiAreaCard ? [skiAreaCard] : []), detailsCard);
         this.state = this.initialState();
         this.shown = undefined;
         if (!active) {
@@ -134,9 +134,9 @@ export class DomBottomSheet {
     private update(animate: boolean): void {
         if (!this.active) return;
         const { sheet, skiAreaCard, detailsCard } = this.elements;
-        const card = !detailsCard.hidden ? detailsCard : !skiAreaCard.hidden ? skiAreaCard : undefined;
+        const card = !detailsCard.hidden ? detailsCard : skiAreaCard?.hidden === false ? skiAreaCard : undefined;
         if (card !== this.shown) {
-            if (card === skiAreaCard && this.shown === undefined) this.state = 'peek';
+            if (card !== undefined && card === skiAreaCard && this.shown === undefined) this.state = 'peek';
             this.shown = card;
             // the card's body scrolls, its header stays as the handle
             const scroller = card?.querySelector<HTMLElement>('.card-body');

@@ -91,18 +91,30 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 
 - List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view
   (`body.listing`), opened from the menu or the start screen.
-  - Above the list: title, text field and a row with the number of ski areas and the filter button (without a background,
-    with the number of active filters).
+  - Above the list: title, text field and a row with the tabs List and Map, the number of ski areas
+    and the filter button (without a background, with the number of active filters), which keeps its place in both tabs.
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
     (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other; the plain numbers
-    come last. Below 840 px the vertical drop has no column. Below 600 px the rows are cards, sorted by a select in place
-    of the number of ski areas, with the lifts at the right end of the name's line.
+    come last. Below 840 px the vertical drop has no column. Below 600 px the rows are cards, below a row with the
+    number of ski areas and a select for the sorting, with the lifts at the right end of the name's line.
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
     sheet, not modal as a column from 1200 px on, where the filter button is hidden. The ready-made filters are chips at
     the top.
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
     vertical swipe scrolls the filters.
+  - Map (FR-SEARCH-017, `DomSkiAreaMapPanel` with `DomSkiAreaMap`, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)):
+    dots on a canvas in the primary colour, smaller at low zoom; names as pills above them, placed again whenever the
+    map has come to rest. The first view shows the Alps, at zoom 6 or more. The closest zoom is 10 (a phone shows about
+    40 km): the map is an overview of the region, the 3D view has the details. Zoomed out it shows about a continent
+    (zoom 3, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
+    mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,
+    and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
+    free when it moves to results. Details: a card of 18 rem over the map, without the list of run lengths, or below 768
+    px and on touch screens a bottom sheet that starts in the peek with the button “Open in 3D”; × or pulling it down
+    closes it. The map moves if card or sheet would hide the chosen ski area. The map takes the focus without scrolling:
+    Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a
+    CSS filter inverts the map images.
 
 - Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only
@@ -205,7 +217,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     are lighter than a dark surface.
   - Dots, bars and badges in run colours all get the same outline (`--run-outline`), which sets black runs off from dark
     surfaces and is invisible on light ones.
-- Progress of a load in the ski-area card (FR-SEARCH-017, `styles/loading.css`): a linear progress indicator (active
+- Progress of a load in the ski-area card (FR-SEARCH-018, `styles/loading.css`): a linear progress indicator (active
   indicator, gap, track, stop indicator), the steps as list items with a leading icon in a circle and a circular
   progress indicator for the running one, in the card's body below its tonal header.
 - The sky belongs to the 3D view and is the same in light and dark; the start screen hides it and has a plain page colour.
