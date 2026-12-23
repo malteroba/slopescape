@@ -91,7 +91,7 @@
     font-weight: 500;
 }
 
-/* the elevation range on a scale from sea level, as thick as the bar of the runs; also in the list of ski areas */
+/* the elevation range on a scale from sea level, as thick as the bar of the runs */
 .elevation-bar {
     position: relative;
     height: 0.5rem;
