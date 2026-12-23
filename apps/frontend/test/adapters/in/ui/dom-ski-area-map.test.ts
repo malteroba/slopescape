@@ -72,6 +72,13 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
         expect(selected).toEqual(['Large', 'Far']);
     });
 
+    it('takes the focus on a press without scrolling to the map', () => {
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        container.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+        expect(document.activeElement).toBe(container);
+    });
+
     it('selects the dot near a click, or nothing on the empty map', () => {
         const click = (clientX: number, clientY: number): boolean =>
             container.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY }));

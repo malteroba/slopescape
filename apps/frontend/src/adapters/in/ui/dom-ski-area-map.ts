@@ -65,6 +65,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
         private readonly options: DomSkiAreaMapOptions
     ) {
         this.units = options.units;
+        focusWithoutScrolling(container);
         this.map = new LeafletMap(container, {
             renderer: new Canvas({ padding: 0.3 }),
             // stops where the fingers or the wheel stop
@@ -326,3 +327,11 @@ const toLatLng = ({ lon, lat }: GeoPoint): [lat: number, lon: number] => [lat, l
 
 /** Clicks are pointer events in current browsers. */
 const isTouch = (event: MouseEvent): boolean => 'pointerType' in event && event.pointerType === 'touch';
+
+/**
+ * Leaflet focuses the map on every press. While the on-screen keyboard is open, Firefox for Android then scrolls to the map,
+ * which is taller than the free part of the screen: search field and tabs would leave the screen until the keyboard closes.
+ */
+function focusWithoutScrolling(container: HTMLElement): void {
+    container.focus = (options) => HTMLElement.prototype.focus.call(container, { ...options, preventScroll: true });
+}

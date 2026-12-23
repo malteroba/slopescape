@@ -250,15 +250,6 @@
         position: relative;
         z-index: 1;
     }
-
-    /*
-     * Layers of their own: else the browser puts them into one with what else lies over the map and draws that anew
-     * whenever the sheet opens or the keyboard closes; until then they can be missing on phones.
-     */
-    .list-map::before,
-    [data-tab='map'] :is(.list-header, .list-tools) {
-        will-change: transform;
-    }
 }
 
 @media (max-width: 599px) {
