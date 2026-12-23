@@ -1,4 +1,4 @@
-import { type IconDefinition, faCableCar, faCube, faLocationDot, faMountain } from '@fortawesome/free-solid-svg-icons';
+import { type IconDefinition, faCableCar, faCheck, faCube, faLocationDot, faMountain } from '@fortawesome/free-solid-svg-icons';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
@@ -49,7 +49,7 @@ export class DomLoadingScreen implements StatusView, Pick<SkiAreaView, 'showSkiA
         this.subtitle = make('span', 'loading-subtitle');
         this.bar = make('div', 'loading-bar-fill');
         this.count = make('span', 'loading-count');
-        this.progress = make('div', 'loading-progress', make('div', 'loading-bar', this.bar), this.count);
+        this.progress = make('div', 'loading-progress', make('div', 'loading-bar', this.bar, make('div', 'loading-bar-track')), this.count);
         this.list = make('ol', 'loading-steps');
         const card = element.querySelector('.loading-card') ?? element.appendChild(make('div', 'loading-card'));
         card.replaceChildren(
@@ -142,6 +142,7 @@ export class DomLoadingScreen implements StatusView, Pick<SkiAreaView, 'showSkiA
         const states = all.map((step) => (this.running.includes(step) ? 'now' : this.steps.includes(step) ? 'done' : 'todo'));
         const finished = states.filter((state) => state === 'done').length;
         const now = states.filter((state) => state === 'now').length;
+        // the active indicator, the gap and the track share the bar (Material 3 linear progress indicator)
         this.bar.style.width = `${(((finished + now / 2) / all.length) * 100).toFixed(1)}%`;
         this.count.textContent = `Step ${Math.min(finished + 1, all.length)} of ${all.length}`;
         const doc = this.element.ownerDocument;
@@ -163,8 +164,10 @@ export class DomLoadingScreen implements StatusView, Pick<SkiAreaView, 'showSkiA
                     const spinner = doc.createElement('span');
                     spinner.className = 'loading-spinner';
                     mark.append(spinner);
+                } else if (state === 'done') {
+                    mark.append(createIcon(doc, faCheck), 'Done');
                 } else {
-                    mark.textContent = state === 'done' ? 'Done' : i === firstTodo ? 'Next' : '';
+                    mark.textContent = i === firstTodo ? 'Next' : '';
                 }
                 item.append(icon, label, mark);
                 return item;

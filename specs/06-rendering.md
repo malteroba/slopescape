@@ -185,6 +185,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   - Corner radii (`--corner-*`), elevation (`--elevation-*`) and the state layer below the pointer (`--state-hover`).
   - Dots, bars and badges in run colours all get the same outline (`--run-outline`), which sets black runs off from dark
     surfaces and is invisible on light ones.
+- Loading screen (FR-SEARCH-015, `styles/loading.css`): drawn like a basic dialog (`--surface-container-high`, extra-large
+  corners, level 3) with a tonal icon, a linear progress indicator (active indicator, gap, track, stop indicator), the
+  steps as list items with a leading icon in a circle and a circular progress indicator for the running one; over the
+  sky at the start, over a scrim (32 % black, as behind dialogs) when another ski area loads.
 - The sky belongs to the 3D view and is the same in light and dark; the start screen hides it and has a plain page colour.
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
   sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
