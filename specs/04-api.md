@@ -90,7 +90,7 @@ interface SkiAreaListDto { items: SkiAreaListItemDto[]; catalogVersion: string }
 
 Errors: `503 catalog-not-ready`.
 
-## `GET /api/v1/base-map/{z}/{x}/{y}` (M9)
+## `GET /api/v1/base-map/{z}/{x}/{y}.jpg` (M9)
 
 An image (256 px, Web Mercator XYZ) of the map behind the ski areas (FR-SEARCH-017,
 [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)), as EOX delivers it: `image/jpeg`, `Cache-Control: public, max-age=604800`.

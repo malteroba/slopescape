@@ -28,7 +28,7 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
         document.body.replaceChildren(container);
         selected = [];
         map = new DomSkiAreaMap(container, {
-            tileUrl: '/api/v1/base-map/{z}/{x}/{y}',
+            tileUrl: '/api/v1/base-map/{z}/{x}/{y}.jpg',
             units: 'metric',
             reducedMotion: () => true,
             onSelect: (id) => selected.push(id),
@@ -49,7 +49,7 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
     });
 
     it('loads its images from the backend', () => {
-        expect(container.querySelector('img.leaflet-tile')!.getAttribute('src')).toMatch(/^\/api\/v1\/base-map\/\d+\/\d+\/\d+$/);
+        expect(container.querySelector('img.leaflet-tile')!.getAttribute('src')).toMatch(/^\/api\/v1\/base-map\/\d+\/\d+\/\d+\.jpg$/);
     });
 
     it('names the largest ski areas where names would overlap', () => {

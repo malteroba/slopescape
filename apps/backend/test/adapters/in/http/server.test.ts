@@ -382,9 +382,9 @@ describe('GET /api/v1/ski-areas/list', () => {
     });
 });
 
-describe('GET /api/v1/base-map/{z}/{x}/{y}', () => {
+describe('GET /api/v1/base-map/{z}/{x}/{y}.jpg', () => {
     it('returns the image as the provider delivers it (FR-SEARCH-017)', async () => {
-        const response = await (await createApp()).inject({ url: '/api/v1/base-map/6/34/22' });
+        const response = await (await createApp()).inject({ url: '/api/v1/base-map/6/34/22.jpg' });
 
         expect(response.statusCode).toBe(200);
         expect(response.headers['content-type']).toBe('image/jpeg');
@@ -393,14 +393,14 @@ describe('GET /api/v1/base-map/{z}/{x}/{y}', () => {
     });
 
     it.each(['0/0/0', '12/0/0', '1/2/0'])('answers 404 for %s, which the map does not have', async (tile) => {
-        const response = await (await createApp()).inject({ url: `/api/v1/base-map/${tile}` });
+        const response = await (await createApp()).inject({ url: `/api/v1/base-map/${tile}.jpg` });
 
         expect(response.statusCode).toBe(404);
         expect(response.headers['content-type']).toContain(PROBLEM_CONTENT_TYPE);
     });
 
     it.each(['a/0/0', '1/-1/0', '1/0.5/0'])('answers 400 for %s', async (tile) => {
-        expect((await (await createApp()).inject({ url: `/api/v1/base-map/${tile}` })).statusCode).toBe(400);
+        expect((await (await createApp()).inject({ url: `/api/v1/base-map/${tile}.jpg` })).statusCode).toBe(400);
     });
 });
 

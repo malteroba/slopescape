@@ -346,7 +346,7 @@ const skiAreaMap = new DomSkiAreaMapPanel(document, {
     createMap: async (container, mapUnits, onSelect) => {
         const { DomSkiAreaMap } = await import('@/adapters/in/ui/dom-ski-area-map');
         return new DomSkiAreaMap(container, {
-            tileUrl: `${apiBaseUrl}/api/v1/base-map/{z}/{x}/{y}`,
+            tileUrl: `${apiBaseUrl}/api/v1/base-map/{z}/{x}/{y}.jpg`,
             units: mapUnits,
             reducedMotion: () => motion.reduced,
             onSelect,

@@ -15,8 +15,9 @@ and zoomed by mouse, touch and keyboard, with names for as many ski areas as fit
 - The dots are drawn on a canvas and are not interactive; a click selects the nearest dot within reach, which suits fingers.
   Names are DOM markers, so they can have the focus. Which of them fit is decided by `domain/ski-area-map.ts`, not by a plugin.
 - Map images: **EOX Terrain Light** (OpenStreetMap and elevation data), a quiet relief map without names. They go **through the
-  backend** (`GET /api/v1/base-map/{z}/{x}/{y}`), cached like the other tiles: the visitors' browsers contact no third party
-  (as with fonts and textures), and EOX gets each request once. Dark mode inverts the images by a CSS filter.
+  backend** (`GET /api/v1/base-map/{z}/{x}/{y}.jpg`), cached like the other tiles: the visitors' browsers contact no third party
+  (as with fonts and textures), and EOX gets each request once. The
+  address ends in `.jpg`, so a CDN that caches by file name (e.g. Cloudflare) can keep the images and spare the server's upload. Dark mode inverts the images by a CSS filter.
 - Details of the chosen ski area use the card and the bottom sheet of the 3D view (`renderSkiAreaCard`, `DomBottomSheet`), in
   instances of their own.
 
@@ -24,6 +25,7 @@ and zoomed by mouse, touch and keyboard, with names for as many ski areas as fit
 - + Gestures and tile handling are proven code; the start screen and the 3D view load nothing more.
 - − About 45 kB (gzip) of code and 6 kB of styles for the map; `leaflet` and `@types/leaflet` have to be kept up to date.
   Leaflet 2 is in beta; the API used here also exists there as classes.
+- − Images not yet cached anywhere take the detour browser, backend, EOX.
 - − Map tiles cost disk space in the cache; the maximum zoom of 11 limits them.
 
 ## Alternatives Considered
