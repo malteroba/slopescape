@@ -83,6 +83,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
             // stops where the fingers or the wheel stop
             zoomSnap: 0,
             maxZoom: MAX_ZOOM,
+            bounceAtZoomLimits: false,
             maxBounds: [
                 [-MAX_LATITUDE, -180],
                 [MAX_LATITUDE, 180],
