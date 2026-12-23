@@ -224,10 +224,7 @@
     opacity: 0.6;
 }
 
-/*
- * Below the width that has the filters beside it, the map takes the whole page; search field and tabs lie over its darkened
- * top, with white texts in both themes.
- */
+/* below the width that has the filters beside it, the map takes the whole page; search field and tabs lie over its top */
 @media (max-width: 1199px) {
     #ski-area-list[data-tab='map'] {
         --map-covered-top: calc(var(--gap) + 7rem);
@@ -243,8 +240,8 @@
         position: absolute;
         inset: 0 0 auto;
         z-index: 1;
-        height: calc(var(--map-covered-top) + 1.5rem);
-        background: linear-gradient(rgb(0 0 0 / 65%) calc(100% - 1.75rem), transparent);
+        height: var(--map-covered-top);
+        background: color-mix(in srgb, var(--page) 85%, transparent);
         pointer-events: none;
         content: '';
     }
@@ -252,25 +249,6 @@
     [data-tab='map'] :is(.list-header, .list-tools) {
         position: relative;
         z-index: 1;
-    }
-
-    [data-tab='map'] :is(.list-header h1, .list-tabs button, .list-count, .list-filter-button) {
-        color: white;
-    }
-
-    [data-tab='map'] .list-tabs button[aria-selected='true']::after {
-        background: white;
-    }
-
-    [data-tab='map'] :is(.list-tabs button, .list-filter-button):focus-visible {
-        outline-color: white;
-    }
-}
-
-/* the menu button lies beside the search field, not in it */
-@media (min-width: 600px) and (max-width: 1199px) {
-    body.listing:has([data-tab='map']) #menu > button {
-        color: white;
     }
 }
 
