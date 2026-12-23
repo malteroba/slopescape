@@ -370,6 +370,8 @@ desktop, tablet and phone sizes, light and dark.
 Map of ski areas as a second tab of the list (FR-SEARCH-017, ADR-0039) implemented 2026-12-23; checked in the browser (Chromium)
 on desktop, tablet and phone sizes, light and dark, with emulated touch gestures, and by the maintainer in Firefox on Android. Ideas for later: sort by distance, compare ski areas side by side.
 
+Recently viewed ski areas in the menu (FR-MENU-004) implemented 2026-12-23.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
@@ -395,7 +397,7 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 ### App menu (from the M9 brainstorming, 2026-12-19)
 
 - **Explore**
-  - Recently viewed and favourites (the search already keeps the recent ski areas, FR-SEARCH-011).
+  - Favourites (the recently viewed ski areas are in the menu, FR-MENU-004).
   - A random ski area.
 - **Settings**
   - Show or hide 3D objects: done as a group of the layer panel (FR-FEAT-006).

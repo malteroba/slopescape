@@ -181,8 +181,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
 - Menu (`DomAppMenu`, FR-MENU-001/002): the button at the left end of the search field opens a modal `<dialog>`
   sliding in from the left (`min(22.5rem, 85vw)`, full height, dimmed backdrop; no slide with
-  reduced motion) with logo, name, × and the entries `Settings`, `About & data sources`, `Legal notice`, `Privacy`
+  reduced motion) with logo, name, × and the entries `Browse ski areas`, `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
+  Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
+  location under a "Recently viewed" caption; read each time the menu opens, left out without any.
   `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the
   data sources of the start screen (copied from `.welcome-sources`), the further sources of the current view (kept up to date by
   `DomAttributionView`) and the same links. The legal notice and the

@@ -1,16 +1,30 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
+import type { SkiArea } from '@/domain/ski-area';
 
 const PAGES = [
     { id: 'legal-notice', url: 'https://example.org/impressum' },
     { id: 'privacy', url: '/legal/privacy' },
 ] as const;
 
+const skiArea = (id: string, name: string): SkiArea => ({
+    id,
+    name,
+    countryCode: 'AT',
+    country: 'Austria',
+    region: 'Vorarlberg',
+    activities: ['downhill'],
+    bbox: { minLon: 9.8, minLat: 47.2, maxLon: 9.9, maxLat: 47.3 },
+    isExcerpt: false,
+});
+
 describe('DomAppMenu (FR-MENU-001/002)', () => {
     let menu: DomAppMenu;
     let settingsOpened: number;
     let explored: number;
+    let recent: SkiArea[];
+    let chosen: SkiArea[];
 
     beforeEach(() => {
         document.body.replaceChildren();
@@ -20,17 +34,21 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         document.body.append(root, sources);
         settingsOpened = 0;
         explored = 0;
+        recent = [];
+        chosen = [];
         menu = new DomAppMenu(root, {
             logoUrl: '/logo.svg',
             sourceCodeUrl: 'https://github.com/x/y',
             onExplore: () => void explored++,
             onSettings: () => void settingsOpened++,
+            recentSkiAreas: () => recent,
+            onSkiArea: (area) => chosen.push(area),
             sources,
         });
         menu.start();
     });
 
-    const entries = (): HTMLElement[] => Array.from(menu.menu.querySelectorAll<HTMLElement>('nav li > *'));
+    const entries = (): HTMLElement[] => Array.from(menu.menu.querySelectorAll<HTMLElement>('nav li > :is(a, button)'));
 
     it('renders a menu button that opens the menu', () => {
         expect(menu.button.getAttribute('aria-label')).toBe('Menu');
@@ -95,6 +113,47 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
             'https://github.com/x/y',
         ]);
         expect(links.every((link) => link.target === '_blank' && link.rel === 'noopener')).toBe(true);
+    });
+
+    describe('recently viewed ski areas (FR-MENU-004)', () => {
+        const group = (): HTMLElement => menu.menu.querySelector<HTMLElement>('.app-menu-recent')!;
+
+        it('lists them with their location below `Browse ski areas`', () => {
+            recent = [skiArea('a', 'Damüls'), skiArea('b', 'Warth')];
+            menu.button.click();
+
+            expect(group().hidden).toBe(false);
+            expect(group().querySelector('h2')!.textContent).toBe('Recently viewed');
+            expect(
+                visible()
+                    .slice(0, 4)
+                    .map((entry) => entry.textContent)
+            ).toEqual(['Browse ski areas', 'DamülsVorarlberg, Austria', 'WarthVorarlberg, Austria', 'Settings']);
+        });
+
+        it('closes the menu and opens the chosen one', () => {
+            recent = [skiArea('a', 'Damüls'), skiArea('b', 'Warth')];
+            menu.button.click();
+            group().querySelectorAll('button')[1]!.click();
+
+            expect(menu.menu.open).toBe(false);
+            expect(chosen.map((area) => area.id)).toEqual(['b']);
+        });
+
+        it('hides the group without any, and updates it each time the menu opens', () => {
+            menu.button.click();
+            expect(group().hidden).toBe(true);
+            menu.menu.close();
+
+            recent = [skiArea('a', 'Damüls')];
+            menu.button.click();
+            expect(group().hidden).toBe(false);
+            menu.menu.close();
+
+            recent = [skiArea('b', 'Warth')];
+            menu.button.click();
+            expect(Array.from(group().querySelectorAll('.name'), (name) => name.textContent)).toEqual(['Warth']);
+        });
     });
 
     it('closes with × and with a click on the backdrop, not with a click into the menu', () => {
