@@ -1,0 +1,131 @@
+/* --- progress of a load in the ski-area card (FR-SEARCH-018, design F2 in Material 3, ADR-0037) ------ */
+
+/* label medium below a linear progress indicator, then the steps */
+.loading-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+    letter-spacing: 0.03em;
+    color: var(--on-surface-variant);
+}
+
+/* linear progress indicator: active indicator, a gap, the track and the stop indicator at its end */
+.loading-bar {
+    display: flex;
+    gap: 0.25rem;
+    height: 0.25rem;
+}
+
+.loading-bar-fill {
+    flex: none;
+    width: 0;
+    border-radius: var(--corner-full);
+    background: var(--primary);
+    transition: width 0.3s ease-out;
+}
+
+.loading-bar-track {
+    flex: 1;
+    border-radius: var(--corner-full);
+    background: var(--secondary-container)
+        radial-gradient(circle at calc(100% - 0.125rem) 50%, var(--primary) 0.125rem, transparent 0.125rem);
+}
+
+.loading-steps {
+    display: flex;
+    flex-direction: column;
+    margin: 0 -0.5rem;
+    color: var(--on-surface);
+    padding: 0;
+    list-style: none;
+}
+
+/* list item: leading icon, headline (body large), trailing supporting text (label small) */
+.loading-step {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3rem;
+    padding: 0 0.5rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+
+.loading-step-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    font-size: 0.9375rem;
+}
+
+.loading-step-state {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1rem;
+    letter-spacing: 0.045em;
+    color: var(--on-surface-variant);
+}
+
+.loading-step-done .loading-step-icon {
+    color: var(--on-secondary-container);
+    background: var(--secondary-container);
+}
+
+.loading-step-done .loading-step-state {
+    color: var(--primary);
+}
+
+.loading-step-now .loading-step-icon {
+    color: var(--on-primary);
+    background: var(--primary);
+}
+
+.loading-step-now .loading-step-label {
+    font-weight: 500;
+}
+
+.loading-step-todo {
+    color: var(--on-surface-variant);
+}
+
+.loading-step-todo .loading-step-icon {
+    color: var(--on-surface-variant);
+    background: var(--surface-container-highest);
+}
+
+/* circular progress indicator: active indicator on its track */
+.loading-spinner {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    box-sizing: border-box;
+    border: 0.25rem solid var(--secondary-container);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: loading-spin 0.8s linear infinite;
+}
+
+@keyframes loading-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+:where([data-motion='reduced']) .loading-bar-fill {
+    transition-duration: 0.01s;
+}
+
+:where([data-motion='reduced']) .loading-spinner {
+    animation-duration: 2.4s;
+}

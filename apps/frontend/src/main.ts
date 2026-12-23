@@ -15,10 +15,12 @@ import { DomAppearanceView } from '@/adapters/out/dom/dom-appearance-view';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomBottomSheet } from '@/adapters/out/dom/dom-bottom-sheet';
 import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-view';
+import { DomLoadingProgress } from '@/adapters/out/dom/dom-loading-progress';
 import { DomMotionView } from '@/adapters/out/dom/dom-motion-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
+import { StatusViews } from '@/adapters/out/dom/status-views';
 import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanche-barrier-repository';
 import { HttpBaseMap } from '@/adapters/out/http/http-base-map';
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
@@ -38,7 +40,7 @@ import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
 import { LocalStorageRecentSkiAreaStore } from '@/adapters/out/storage/local-storage-recent-ski-area-store';
 import { LocalStorageSettingsStore } from '@/adapters/out/storage/local-storage-settings-store';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
-import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
+import { LazySceneRenderer } from '@/adapters/out/three/lazy-scene-renderer';
 import { UrlLabelCategoryStore } from '@/adapters/out/url/url-label-category-store';
 import { UrlObjectCategoryStore } from '@/adapters/out/url/url-object-category-store';
 import { UrlRunCategoryStore } from '@/adapters/out/url/url-run-category-store';
@@ -152,13 +154,17 @@ const appearance = new DomAppearanceView(
 const motion = new DomMotionView(document.documentElement, window.matchMedia('(prefers-reduced-motion: reduce)'), state.settings.motion);
 // `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
 const showStats = new URLSearchParams(window.location.search).has('stats');
-const renderer = new ThreeSceneRenderer(byId('viewport'), {
-    creaseAngleDegrees: style.terrain.creaseAngleDegrees,
-    labels: style.labels,
-    maxPixelRatio: quality().maxPixelRatio,
-    reducedMotion: () => motion.reduced,
-    centreIn: () => visibleMapArea(),
-    ...(showStats && { statsContainer: byId('top-right') }),
+// Three.js is a chunk of its own, loaded while the page starts and the data loads (NFR-PERF-007)
+const renderer = new LazySceneRenderer(async () => {
+    const { ThreeSceneRenderer } = await import('@/adapters/out/three/three-scene-renderer');
+    return new ThreeSceneRenderer(byId('viewport'), {
+        creaseAngleDegrees: style.terrain.creaseAngleDegrees,
+        labels: style.labels,
+        maxPixelRatio: quality().maxPixelRatio,
+        reducedMotion: () => motion.reduced,
+        centreIn: () => visibleMapArea(),
+        ...(showStats && { statsContainer: byId('top-right') }),
+    });
 });
 const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));
@@ -174,7 +180,11 @@ const highlightBusLine = new HighlightBusLineUseCase(renderer);
 const previewBusStop = new PreviewBusStopUseCase(renderer);
 const selectBusStop = new SelectBusStopUseCase({ renderer, details: featureDetails });
 renderer.onFeatureSelect((info, distanceM) => selectFeature.execute(info, distanceM));
-const status = new DomStatusView(byId('status'));
+// the ski-area card shows the progress of opening a ski area or region (FR-SEARCH-015); loads start once all is wired
+const loadingProgress = new DomLoadingProgress(document, (kind) =>
+    skiAreaView.showLoading(kind && { kind, progress: loadingProgress.element })
+);
+const status = new StatusViews(new DomStatusView(byId('status')), loadingProgress);
 const viewSources = document.createElement('ul');
 const attributions = new DomAttributionView(byId('attribution'), viewSources, () => appMenu.openAbout());
 const painter = new SurfacePainter(
@@ -190,9 +200,9 @@ const painter = new SurfacePainter(
         get maxTextureSize() {
             return quality().maxTextureSize;
         },
-        // as far as the GPU accepts it
+        // as far as the GPU accepts it; the renderer is loaded once a terrain is shown, before any texture
         get maxRemoteTextureSize() {
-            return Math.min(quality().maxRemoteTextureSize, renderer.maxTextureSize);
+            return Math.min(quality().maxRemoteTextureSize, renderer.current?.maxTextureSize ?? Infinity);
         },
         slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient },
         landCoverStyle: style.landCover,

@@ -16,8 +16,11 @@ export type SurfaceAppearance =
 export type FeatureSelectListener = (info: FeatureInfo | undefined, distanceM?: number) => void;
 
 export interface SceneRenderer {
-    /** Replaces the displayed terrain (coloured with `model.colors`), removes all layers and moves the camera to `view`. */
-    showTerrain(model: TerrainModel, view: ViewState): void;
+    /**
+     * Replaces the displayed terrain (coloured with `model.colors`), removes all layers and moves the camera to `view`;
+     * a renderer that is still loading resolves once the terrain is shown.
+     */
+    showTerrain(model: TerrainModel, view: ViewState): void | Promise<void>;
     /** Removes the terrain and all layers (start screen). */
     clear(): void;
     /** Moves the camera without changing the scene content. */

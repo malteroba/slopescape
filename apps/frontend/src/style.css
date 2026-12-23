@@ -2,6 +2,7 @@
 @import './styles/fonts.css';
 @import './styles/base.css';
 @import './styles/buttons.css';
+@import './styles/loading.css';
 @import './styles/dialog.css';
 @import './styles/welcome.css';
 @import './styles/search.css';
