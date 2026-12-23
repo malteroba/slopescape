@@ -1,4 +1,5 @@
 /* One file per component. The order matters where rules of equal weight meet: shared rules before the components using them. */
+@import './styles/fonts.css';
 @import './styles/base.css';
 @import './styles/dialog.css';
 @import './styles/welcome.css';

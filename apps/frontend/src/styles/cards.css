@@ -2,11 +2,12 @@
 
 /* the ski area (FR-SEARCH-013) and the selected lift, run or restaurant (FR-FEAT-008) */
 .card {
+    --card-surface: var(--surface-container-low);
     margin-top: 0.5rem;
     padding: 0.75rem 1rem 1rem;
-    border-radius: 1rem;
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    border-radius: var(--corner-extra-large);
+    background: var(--card-surface);
+    box-shadow: var(--elevation-2);
     /* the header stays in place, the body below it scrolls when the card is longer than its room (#cards, #sheet) */
     display: flex;
     flex-direction: column;
@@ -36,11 +37,11 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     /* a soft shadow below the header once the body is scrolled: the cover scrolls with the content and hides the shadow
-       while the body is at its top */
+       while the body is at its top; 1px lower than the cover, or a hairline shows at fractional positions */
     background:
-        linear-gradient(var(--surface) 40%, transparent) top / 100% 1rem no-repeat local,
-        linear-gradient(rgb(0 0 0 / 12%), transparent) top / 100% 0.4rem no-repeat scroll,
-        var(--surface);
+        linear-gradient(var(--card-surface) 50%, transparent) top / 100% 1rem no-repeat local,
+        linear-gradient(rgb(0 0 0 / 12%), transparent) 0 1px / 100% 0.4rem no-repeat scroll,
+        var(--card-surface);
 }
 
 .card-heading {
@@ -50,14 +51,14 @@
 
 .card h2 {
     margin: 0;
-    font-size: 1.1rem;
-    font-weight: 600;
-    line-height: 1.3;
+    font-size: 1.375rem;
+    font-weight: 400;
+    line-height: 1.27;
 }
 
 .card-subtitle {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
+    font-size: 0.875rem;
+    color: var(--on-surface-variant);
 }
 
 .card-close {
@@ -72,12 +73,16 @@
     place-items: center;
     font: inherit;
     font-size: 1.1rem;
-    color: var(--text-secondary);
+    color: var(--on-surface-variant);
     cursor: pointer;
 }
 
 .card-close:hover {
-    background: var(--hover);
+    background: var(--state-hover);
+}
+
+:is(.card-close, .card-back):focus-visible {
+    outline: 3px solid var(--primary);
 }
 
 .card-back {
@@ -86,17 +91,18 @@
     flex: none;
     width: 2rem;
     height: 2rem;
-    margin-left: -0.5rem;
+    /* takes the room of the badges it replaces, so the title stays in place */
+    margin: -0.125rem -0.25rem 0;
     padding: 0;
     border: 0;
     border-radius: 50%;
-    color: var(--text-secondary);
+    color: var(--on-surface-variant);
     background: none;
     cursor: pointer;
 }
 
 .card-back:hover {
-    background: var(--hover);
+    background: var(--state-hover);
 }
 
 /* the main figures side by side: of the ski area, a lift or a run, in the header below name and × */
@@ -117,14 +123,14 @@
 }
 
 .key-figure-value {
-    font-size: 1.3rem;
-    font-weight: 700;
-    line-height: 1.2;
+    font-size: 1.375rem;
+    font-weight: 500;
+    line-height: 1.27;
 }
 
 .key-figure-label {
     font-size: 0.8rem;
-    color: var(--text-secondary);
+    color: var(--on-surface-variant);
 }
 
 .card dl {
@@ -135,9 +141,9 @@
     display: grid;
     grid-template-columns: var(--label-column) minmax(0, 1fr);
     align-items: center;
-    gap: 0.35rem 0.75rem;
+    gap: 0.5rem 0.75rem;
     margin: 0.75rem 0 0;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
 }
 
 .card dt {
@@ -146,7 +152,7 @@
     align-items: center;
     /* as the gap after the title's badge, so labels and title start in one line */
     gap: 0.75rem;
-    color: var(--text-secondary);
+    color: var(--on-surface-variant);
 }
 
 .card dt .icon {
@@ -175,7 +181,7 @@
     padding: 0;
     border: 0;
     font: inherit;
-    color: var(--accent);
+    color: var(--primary);
     background: none;
     cursor: pointer;
     text-decoration: underline;
@@ -184,7 +190,7 @@
 
 /* a restaurant's website (new tab) or phone number (FR-FEAT-008) */
 .fact-value-link {
-    color: var(--accent);
+    color: var(--primary);
     text-decoration: underline;
     text-underline-offset: 0.15em;
 }
@@ -194,8 +200,8 @@
 #cards {
     display: flex;
     flex-direction: column;
-    max-height: calc(100vh - 3.5rem - 7rem);
-    max-height: calc(100dvh - 3.5rem - 7rem);
+    max-height: calc(100vh - 4rem - 7rem);
+    max-height: calc(100dvh - 4rem - 7rem);
 }
 
 #cards .card {

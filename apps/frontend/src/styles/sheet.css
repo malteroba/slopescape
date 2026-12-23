@@ -17,8 +17,8 @@
     max-height: 70vh;
     /* the visible height, not the one behind the browser bars (iOS) */
     max-height: 70dvh;
-    border-radius: 1rem 1rem 0 0;
-    background: var(--surface);
+    border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+    background: var(--surface-container-low);
     box-shadow: 0 -2px 12px rgb(0 0 0 / 18%);
     transform: translateY(100%);
     will-change: transform;
@@ -36,7 +36,7 @@
     right: 0;
     left: 0;
     height: 100vh;
-    background: var(--surface);
+    background: var(--surface-container-low);
 }
 
 #sheet.sheet-animate {
@@ -66,11 +66,12 @@
 .sheet-grabber::before {
     content: '';
     display: block;
-    width: 2.5rem;
-    height: 0.3rem;
-    margin: 0.5rem auto 0;
-    border-radius: 0.15rem;
-    background: var(--grabber);
+    width: 2rem;
+    height: 0.25rem;
+    margin: 0.625rem auto 0;
+    border-radius: 0.125rem;
+    background: var(--on-surface-variant);
+    opacity: 0.4;
 }
 
 /* more room between the grabber and the title of the details; the ski area's header stays low */
@@ -81,14 +82,14 @@
 /* with the ski area shown, the grabber belongs to its coloured header */
 #sheet:has(#feature-details[hidden]) .sheet-grabber {
     position: relative;
-    border-radius: 1rem 1rem 0 0;
-    background: var(--header);
+    border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+    background: var(--secondary-container);
     /* closes the hairline between both at fractional positions */
-    box-shadow: 0 1px 0 var(--header);
+    box-shadow: 0 1px 0 var(--secondary-container);
 }
 
 #sheet:has(#feature-details[hidden]) .sheet-grabber::before {
-    background: var(--on-header-secondary);
+    background: var(--on-secondary-container);
 }
 
 /* the sheet's card has no padding at its top */

@@ -70,9 +70,26 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
 
         const parts = [...card.querySelectorAll<HTMLElement>('.run-length-bar span')];
         const dots = [...card.querySelectorAll<HTMLElement>('.run-length-dot')];
-        expect(parts.map((part) => Number(part.style.flexGrow))).toEqual([40.4, 26.6]);
+        expect(parts.map((part) => Number(part.style.flexGrow))).toEqual([40400, 26600]);
         expect(parts.map((part) => part.style.background)).toEqual(dots.map((dot) => dot.style.background));
         expect(card.querySelector('.run-length-bar')!.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('sets black runs off from dark surfaces', () => {
+        const { view, card } = setup();
+
+        view.showSkiArea(area({ statistics: { runLengthKm: { easy: 2, advanced: 1 } } }));
+
+        expect([...card.querySelectorAll('.run-length-bar span')].map((part) => part.className)).toEqual(['', 'dark-run']);
+    });
+
+    it('shows the elevation range on a scale up to 4000 m', () => {
+        const { view, card } = setup();
+
+        view.showSkiArea(area({ statistics: { runLengthKm: {}, minElevationM: 1000, maxElevationM: 3000 } }));
+
+        const range = card.querySelector<HTMLElement>('.elevation-bar span')!;
+        expect([range.style.left, range.style.right]).toEqual(['25%', '25%']);
     });
 
     it('keeps the header apart from the body, which scrolls on its own', () => {

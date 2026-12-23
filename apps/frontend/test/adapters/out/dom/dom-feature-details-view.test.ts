@@ -204,6 +204,9 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
 
         expect(element.querySelector('h2')!.textContent).toBe('Line 40');
         expect(element.querySelector('.card-subtitle')!.textContent).toBe('Bus line · Damüls Kirche');
+        // the back button takes the place of the stop's badge
+        expect(element.querySelector('header')!.firstElementChild!.className).toBe('card-back');
+        expect(element.querySelector('.feature-swatches')).toBeNull();
         const items = (): string[] => [...element.querySelectorAll('.line-stops li')].map((li) => `${li.className}:${li.textContent}`);
         // the route begins and ends at stops shown, named a little differently: no `Damüls …`, no `… Faschina`
         expect(items()).toEqual([':Uga', 'current:Damüls Kirche', ':Faschina, Passhöhe']);
@@ -225,6 +228,8 @@ describe('DomFeatureDetailsView (FR-FEAT-008)', () => {
 
         element.querySelector<HTMLButtonElement>('.card-back')!.click();
         expect(element.querySelector('h2')!.textContent).toBe('Damüls Kirche');
+        expect(element.querySelector('.card-back')).toBeNull();
+        expect(element.querySelector('.feature-swatches')).not.toBeNull();
         expect(chosen).toEqual(['line:40', undefined]);
     });
 

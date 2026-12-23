@@ -85,7 +85,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   tiles in a grid (name and location; a fixed list in `domain/popular-ski-areas.ts`, looked up in the catalog, unknown
   IDs left out; a click opens the ski area like a search result) and, below, the data sources of the model
   (FR-ATTR-001; the attribution bar is empty without a region). While the start screen shows (`body.welcome`), the
-  search field stays top left but is larger, and the layer button is hidden. It hides once a ski area or `?bbox=`
+  search field stays top left without a shadow, and the layer button is hidden. It hides once a ski area or `?bbox=`
   region shows.
 
 - Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
@@ -110,8 +110,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`). Its header is coloured
   (`--header`), only this card's: name, location and the key figures (length of all runs, lifts, vertical; runs without
   difficulty are left out, Q11). Below it the excerpt hint, the run lengths by difficulty as a bar of their shares and a
-  list in two columns (dot in the run colour), the elevation range and the website (link in a new tab); × closes it until
-  the next ski area.
+  list in two columns (dot in the run colour), the elevation range with a bar on a scale from 0 to 4000 m (`elevationBar`)
+  and the website (link in a new tab); × closes it until the next ski area.
 - Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
   `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
   height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,
@@ -152,7 +152,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
 - Menu (`DomAppMenu`, FR-MENU-001/002): the button at the left end of the search field opens a modal `<dialog>`
-  sliding in from the left (`min(20rem, 85vw)`, full height, dimmed backdrop; no slide with
+  sliding in from the left (`min(22.5rem, 85vw)`, full height, dimmed backdrop; no slide with
   reduced motion) with logo, name, × and the entries `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
   `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the
@@ -177,12 +177,17 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     (`reduced` or `full`) on the root element. Styles use `:where([data-motion='reduced'])` instead of the media query.
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
   are in its file.
-- Colours: every colour that differs between light and dark is a variable in `styles/base.css`. The accent is petrol
-  (light) or ice blue (dark), not the blue of the easy runs. The sky is the same in both, so text directly on it (start
-  screen) has its own variables (`--on-sky`). Dots, bars and badges in run colours all get the same outline
-  (`--run-outline`), which sets black runs off from dark surfaces and is invisible on light ones.
+- Look: Material 3 ([ADR-0037](adr/0037-material-3-design.md)), drawn with plain CSS. `styles/base.css` holds the design
+  tokens as variables; components use only these, no colours of their own (exceptions: pins and texts on images):
+  - Colour roles (`--primary`, `--surface-container-low`, `--on-surface`, …) from the seed colour petrol `#0b5566`, for
+    light and dark. `--page` and `--page-card` are for pages without the 3D view (start screen, legal pages).
+  - Roboto from `src/assets/fonts` (`styles/fonts.css`), loaded per script as needed.
+  - Corner radii (`--corner-*`), elevation (`--elevation-*`) and the state layer below the pointer (`--state-hover`).
+  - Dots and badges in run colours all get the same outline (`--run-outline`), which sets black runs off from dark
+    surfaces and is invisible on light ones. In the bar of run lengths only black runs get a thin one, on dark surfaces.
+- The sky belongs to the 3D view and is the same in light and dark; the start screen hides it and has a plain page colour.
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
-  sources”, which opens the About dialog with the others; links in blue (`--link`), underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
+  sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
   edge, with the layer button above it.
 - Top centre: status / error message (on phones below the search field, which spans the width):
   "Loading ski area / terrain / texture / runs…". Several can load at once (e.g. texture and
@@ -708,9 +713,9 @@ list only the stop position on the road). One fact per line number, `Line 40` �
 directions, each once; routes without a number by their name), ordered by number (`2` before `10`); lines in
 `route_ref` without a route follow as `Other lines`. Without a network of its own the stop takes the one all its
 routes share. The label of a line with a route is a link: choosing it shows the line's panel instead of the stop's
-(back arrow returns to the stop): title `Line 40`, subtitle `Bus line · <stop>`, one button per direction (`→ Bezau`;
+(a back arrow in place of the badge returns to the stop): title `Line 40`, subtitle `Bus line · <stop>`, one button per direction (`→ Bezau`;
 just the text with one direction) and the stops of the chosen direction in the region in route order as a list with a
-dot per stop, the stop of the panel in bold with a filled dot, and the route's `from` / `to` in italics before and after
+dot per stop, the stop of the panel as a filled row, in bold with a large, ringed dot in the primary colour, and the route's `from` / `to` in italics before and after
 when they lie beyond the region (`Bezau …`, `… Damüls`). An end is left out when it names one of the stops listed (case, accents and punctuation aside, every word of the shorter name is in the longer one). A route stop belongs to the bus stop listing it as a platform,
 else to the nearest within 30 m; consecutive duplicates (stop position and platform) are one. The map shows that line's
 ways (both directions) like a selection, in the stop's colour, alone (`HighlightBusLineUseCase` →

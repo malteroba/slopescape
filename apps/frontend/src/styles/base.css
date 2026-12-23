@@ -1,71 +1,81 @@
 /* --- variables, page, viewport, status and shared elements ------------------------------------------ */
 
-/* light; `data-theme` is set by DomAppearanceView (FR-SET-006) */
+/*
+ * Material 3 colour roles (ADR-0037): tonal-spot scheme of the seed colour petrol #0b5566, light and dark. Regenerate all
+ * of them together (Material Theme Builder or @material/material-color-utilities), do not tune single ones.
+ * `data-theme` is set by DomAppearanceView (FR-SET-006).
+ */
 :root {
     color-scheme: light;
-    --surface: #fff;
-    --surface-translucent: rgb(255 255 255 / 80%);
-    --text: #10222e;
-    --text-secondary: #526570;
-    --accent: #0b5566;
-    --link: #0b57d0;
-    --on-accent: #fff;
-    --divider: #dfe7eb;
-    --hover: #eef4f6;
-    /* on a surface of any colour */
-    --hover-overlay: rgb(0 0 0 / 6%);
-    /* header of the ski-area card */
-    --header: #0b5566;
-    --on-header: #fff;
-    --on-header-secondary: #c5dde3;
-    --switch-off: #8699a3;
-    --switch-knob: #fff;
-    --grabber: #c4c8cc;
-    --error: #c5221f;
-    --hint-text: #6b4a00;
-    --hint: #fef7e0;
+    --primary: #00677c;
+    --on-primary: #ffffff;
+    --secondary-container: #cee7f0;
+    --on-secondary-container: #344a52;
+    --surface: #f5fafd;
+    --on-surface: #171c1e;
+    --on-surface-variant: #40484b;
+    --surface-container-low: #eff4f7;
+    --surface-container: #eaeff1;
+    --surface-container-high: #e4e9eb;
+    --surface-container-highest: #dee3e6;
+    --outline: #70787c;
+    --outline-variant: #bfc8cc;
+    --tertiary-container: #dfe0ff;
+    --on-tertiary-container: #414465;
+    --error-container: #ffdad6;
+    --on-error-container: #93000a;
+    /* pages without the 3D view, and the cards on them: the cards are the lighter ones in both themes */
+    --page: var(--surface-container);
+    --page-card: var(--surface);
     /* around everything in a run colour: invisible on light surfaces, sets black runs off from dark ones */
-    --run-outline: var(--surface);
+    --run-outline: var(--surface-container-low);
+    --run-bar-outline: transparent;
     /* flags on the map */
-    --flag: rgb(255 255 255 / 65%);
-    --flag-pole: rgb(255 255 255 / 45%);
-    --flag-text: #1f2328;
-    --flag-text-secondary: #57606a;
-    /* text directly on the sky, which is the same in both themes */
-    --on-sky: #10222e;
-    --on-sky-secondary: #3a4c58;
-    /* elevation of floating cards and buttons */
-    --shadow: 0 1px 3px rgb(16 34 46 / 16%), 0 4px 16px rgb(16 34 46 / 18%);
+    --flag: rgb(245 250 253 / 70%);
+    --flag-pole: rgb(245 250 253 / 50%);
+    /* over the map: attribution, render statistics */
+    --surface-translucent: rgb(245 250 253 / 80%);
+
+    /* state layer below the pointer, on a surface of any colour */
+    --state-hover: color-mix(in srgb, currentColor 8%, transparent);
+    /* elevation of what floats over the map */
+    --elevation-2: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 6px 2px rgb(0 0 0 / 15%);
+    --elevation-3: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%);
+    /* corner radii */
+    --corner-small: 0.5rem;
+    --corner-medium: 0.75rem;
+    --corner-large: 1rem;
+    --corner-extra-large: 1.75rem;
+    --corner-full: 100vmax;
     --gap: 1rem;
 }
 
 :root[data-theme='dark'] {
     color-scheme: dark;
-    --surface: #18222f;
-    --surface-translucent: rgb(24 34 47 / 85%);
-    --text: #f1f6fb;
-    --text-secondary: #a9b8c8;
-    --accent: #a6dcff;
-    --link: #8ab4f8;
-    --on-accent: #0c1c2b;
-    --divider: #324152;
-    --hover: #243243;
-    --hover-overlay: rgb(255 255 255 / 10%);
-    --header: #0f4a5c;
-    --on-header: #f1f6fb;
-    --on-header-secondary: #b5d5e0;
-    --switch-off: #5d6f82;
-    --switch-knob: #f1f6fb;
-    --grabber: #5d6f82;
-    --error: #ff9a90;
-    --hint-text: #ffe2a0;
-    --hint: #40351a;
-    --run-outline: #a9b8c8;
-    --flag: rgb(24 34 47 / 80%);
-    --flag-pole: rgb(24 34 47 / 60%);
-    --flag-text: #f1f6fb;
-    --flag-text-secondary: #b9c6d4;
-    --shadow: 0 1px 3px rgb(8 14 22 / 40%), 0 4px 18px rgb(8 14 22 / 40%);
+    --primary: #86d1e9;
+    --on-primary: #003642;
+    --secondary-container: #344a52;
+    --on-secondary-container: #cee7f0;
+    --surface: #0f1416;
+    --on-surface: #dee3e6;
+    --on-surface-variant: #bfc8cc;
+    --surface-container-low: #171c1e;
+    --surface-container: #1b2022;
+    --surface-container-high: #252b2d;
+    --surface-container-highest: #303638;
+    --outline: #899296;
+    --outline-variant: #40484b;
+    --tertiary-container: #414465;
+    --on-tertiary-container: #dfe0ff;
+    --error-container: #93000a;
+    --on-error-container: #ffdad6;
+    --page: var(--surface);
+    --page-card: var(--surface-container);
+    --run-outline: var(--outline);
+    --run-bar-outline: var(--outline);
+    --flag: rgb(15 20 22 / 80%);
+    --flag-pole: rgb(15 20 22 / 60%);
+    --surface-translucent: rgb(15 20 22 / 85%);
 }
 
 html,
@@ -77,7 +87,9 @@ body {
     overscroll-behavior: none;
     font-family: Roboto, system-ui, sans-serif;
     font-size: 16px;
-    color: var(--text);
+    line-height: 1.5;
+    color: var(--on-surface);
+    background: var(--page);
 }
 
 #viewport {
@@ -92,15 +104,16 @@ body {
     top: var(--gap);
     left: 50%;
     transform: translateX(-50%);
-    padding: 0.5rem 1rem;
-    border-radius: 1.25rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: var(--corner-full);
     font-size: 0.875rem;
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    background: var(--surface-container-high);
+    box-shadow: var(--elevation-2);
 }
 
 #status.error {
-    color: var(--error);
+    color: var(--on-error-container);
+    background: var(--error-container);
 }
 
 #top-right {
@@ -113,7 +126,7 @@ body {
     width: fit-content;
     margin: 0;
     padding: 0.3rem 0.8rem;
-    border-radius: 0.5rem;
+    border-radius: var(--corner-small);
     font-size: 0.7rem;
     pointer-events: none;
     background: var(--surface-translucent);
@@ -137,13 +150,17 @@ body {
     border: none;
     border-radius: 50%;
     font-size: 1.15rem;
-    color: var(--text-secondary);
+    color: var(--on-surface-variant);
     background: transparent;
     cursor: pointer;
 }
 
 .icon-button:hover {
-    background: var(--hover-overlay);
+    background: var(--state-hover);
+}
+
+.icon-button:focus-visible {
+    outline: 3px solid var(--primary);
 }
 
 /* phones (also in landscape) */
@@ -155,6 +172,6 @@ body {
     /* below the search field, which spans the width */
     #top-right,
     #status {
-        top: calc(var(--gap) + 3.5rem);
+        top: calc(var(--gap) + 4rem);
     }
 }

@@ -13,40 +13,38 @@ export interface LegalPages {
 const FALLBACK_TITLES: Record<LegalPageId, string> = { 'legal-notice': 'Legal notice', 'privacy': 'Privacy' };
 
 /**
- * The colours of the app (`apps/frontend/src/styles/base.css`). Without scripts the page cannot know the app's appearance
+ * The Material 3 colour roles of the app (`apps/frontend/src/styles/base.css`). Without scripts the page cannot know the app's appearance
  * setting (FR-SET-006), so it follows the system.
  */
 const STYLE = `
 :root {
     color-scheme: light dark;
-    --surface: #fff; --background: #eef4f6; --text: #10222e; --text-secondary: #526570; --accent: #0b5566; --divider: #dfe7eb;
-    --shadow: 0 1px 3px rgb(16 34 46 / 16%), 0 4px 16px rgb(16 34 46 / 18%);
+    --page: #eaeff1; --page-card: #f5fafd; --on-surface: #171c1e; --on-surface-variant: #40484b; --primary: #00677c; --outline-variant: #bfc8cc;
 }
 @media (prefers-color-scheme: dark) {
     :root {
-        --surface: #18222f; --background: #0f1721; --text: #f1f6fb; --text-secondary: #a9b8c8; --accent: #a6dcff; --divider: #324152;
-        --shadow: 0 1px 3px rgb(8 14 22 / 40%), 0 4px 18px rgb(8 14 22 / 40%);
+        --page: #0f1416; --page-card: #1b2022; --on-surface: #dee3e6; --on-surface-variant: #bfc8cc; --primary: #86d1e9; --outline-variant: #40484b;
     }
 }
 body {
     margin: 0; padding: 1rem; font-family: Roboto, system-ui, sans-serif; line-height: 1.6; overflow-wrap: break-word;
-    color: var(--text); background: var(--background);
+    color: var(--on-surface); background: var(--page);
 }
-header, main { box-sizing: border-box; max-width: 46rem; margin: 0 auto; border-radius: 1rem; background: var(--surface); box-shadow: var(--shadow); }
-header a { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 1.25rem; border-radius: 1rem; font-weight: 600; text-decoration: none; color: var(--text); }
+header, main { box-sizing: border-box; max-width: 46rem; margin: 0 auto; border-radius: 1.75rem; background: var(--page-card); }
+header a { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 1.25rem; border-radius: 1.75rem; font-weight: 500; text-decoration: none; color: var(--on-surface); }
 header img { width: 2.25rem; height: 2.25rem; }
-header span { margin-left: auto; font-size: 0.9rem; font-weight: 400; color: var(--accent); }
+header span { margin-left: auto; font-size: 0.9rem; font-weight: 400; color: var(--primary); }
 main { margin-top: 0.5rem; padding: 1.5rem clamp(1.25rem, 5vw, 2.5rem) 2.5rem; }
-h1 { margin: 0 0 1rem; font-size: clamp(1.5rem, 6vw, 1.9rem); line-height: 1.25; }
-h2 { margin: 1.75rem 0 0.5rem; padding-top: 1.25rem; border-top: 1px solid var(--divider); font-size: 1.15rem; line-height: 1.35; }
+h1 { margin: 0 0 1rem; font-weight: 400; font-size: clamp(1.5rem, 6vw, 1.9rem); line-height: 1.25; }
+h2 { margin: 1.75rem 0 0.5rem; padding-top: 1.25rem; border-top: 1px solid var(--outline-variant); font-size: 1.375rem; font-weight: 400; line-height: 1.27; }
 h1 + h2 { margin-top: 0; }
-h3 { margin: 1.5rem 0 0.5rem; font-size: 1rem; }
+h3 { margin: 1.5rem 0 0.5rem; font-size: 1rem; font-weight: 500; }
 p, ul, ol { margin: 0.5rem 0; }
 ul, ol { padding-left: 1.4rem; }
-a { color: var(--accent); text-underline-offset: 0.15em; }
-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-code { padding: 0.1em 0.35em; border-radius: 0.35rem; font-size: 0.9em; background: var(--background); }
-blockquote { margin: 1rem 0; padding: 0.1rem 1rem; border-radius: 0.75rem; color: var(--text-secondary); background: var(--background); }`;
+a { color: var(--primary); text-underline-offset: 0.15em; }
+a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+code { padding: 0.1em 0.35em; border-radius: 0.35rem; font-size: 0.9em; background: var(--page); }
+blockquote { margin: 1rem 0; padding: 0.1rem 1rem; border-radius: 0.75rem; color: var(--on-surface-variant); background: var(--page); }`;
 
 const escapeHtml = (text: string): string =>
     text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
