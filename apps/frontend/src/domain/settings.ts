@@ -20,6 +20,8 @@ export interface Settings {
     units: UnitSystem;
     /** Elevation scale factor (1 = true proportions). */
     verticalExaggeration: number;
+    /** The panel with frame rate, triangles and memory on the map (FR-SET-007). */
+    showStats: boolean;
 }
 
 /** The settings until the user changes them; the exaggeration is the one of the rendering style. */
@@ -29,6 +31,7 @@ export const defaultSettings = (verticalExaggeration = 1): Settings => ({
     motion: 'system',
     units: DEFAULT_UNITS,
     verticalExaggeration,
+    showStats: false,
 });
 
 const EXAGGERATIONS = [1, 1.25, 1.5, 2];

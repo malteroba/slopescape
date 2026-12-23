@@ -171,7 +171,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private hoverPointer: { x: number; y: number } | undefined;
     private hoverDirty = false;
     private readonly selectListeners: FeatureSelectListener[] = [];
-    private readonly stats: { overlay: RenderStatsOverlay; since: number; frames: number; renderMs: number } | undefined;
+    private readonly statsContainer: HTMLElement | undefined;
+    private readonly statsVisible: () => boolean;
+    private stats: { overlay: RenderStatsOverlay; since: number; frames: number; renderMs: number } | undefined;
 
     /** Longest texture side the GPU accepts (WebGL2 guarantees 4096). */
     get maxTextureSize(): number {
@@ -179,7 +181,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     /**
-     * `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device.
+     * `statsContainer`: shows frame rate, draw calls, triangles and memory there while `showStats` says so (FR-SET-007).
      * `reducedMotion`: asked before every animation (FR-SET-003).
      * `centreIn`: the part of the canvas to centre the selected flag in (FR-CAM-009); undefined: the view stays.
      */
@@ -187,6 +189,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         private readonly container: HTMLElement,
         options: {
             statsContainer?: HTMLElement;
+            showStats?: () => boolean;
             creaseAngleDegrees?: number;
             labels?: LabelStyle;
             maxPixelRatio?: number;
@@ -198,9 +201,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.reducedMotion = options.reducedMotion ?? ((): boolean => false);
         this.centreIn = options.centreIn ?? ((): undefined => undefined);
         this.creaseAngleDegrees = options.creaseAngleDegrees ?? DEFAULT_RENDERING_STYLE.terrain.creaseAngleDegrees;
-        this.stats = options.statsContainer
-            ? { overlay: new RenderStatsOverlay(options.statsContainer), since: 0, frames: 0, renderMs: 0 }
-            : undefined;
+        this.statsContainer = options.statsContainer;
+        this.statsVisible = options.showStats ?? ((): boolean => false);
         // the stencil buffer keeps overlapping piste triangles from darkening each other; transparent, so the sky
         // gradient of the page shows behind the terrain
         this.renderer = new WebGLRenderer({ antialias: true, stencil: true, alpha: true });
@@ -247,6 +249,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         new ResizeObserver(() => this.resize()).observe(container);
         this.resize();
         this.renderer.setAnimationLoop((time) => {
+            this.toggleStats();
             this.showStats(time);
             const seconds = this.lastFrameTime === undefined ? 0 : Math.min((time - this.lastFrameTime) / 1000, MAX_FRAME_SECONDS);
             this.lastFrameTime = time;
@@ -1089,6 +1092,17 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.camera.near = near;
         this.camera.far = far;
         this.camera.updateProjectionMatrix();
+    }
+
+    /** Adds or removes the stats panel when the setting has changed; nothing is measured without it. */
+    private toggleStats(): void {
+        const visible = this.statsVisible();
+        if (visible === (this.stats !== undefined)) return;
+        this.stats?.overlay.remove();
+        this.stats =
+            visible && this.statsContainer
+                ? { overlay: new RenderStatsOverlay(this.statsContainer), since: 0, frames: 0, renderMs: 0 }
+                : undefined;
     }
 
     private showStats(time: number): void {

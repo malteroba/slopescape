@@ -28,6 +28,7 @@ export class LocalStorageSettingsStore implements SettingsStore {
             units: oneOf(UNIT_SYSTEMS, saved.units) ?? defaults.units,
             verticalExaggeration:
                 oneOf(exaggerationOptions(defaults.verticalExaggeration), saved.verticalExaggeration) ?? defaults.verticalExaggeration,
+            showStats: oneOf([true, false], saved.showStats) ?? defaults.showStats,
         };
     }
 

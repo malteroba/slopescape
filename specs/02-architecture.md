@@ -149,7 +149,7 @@ slopescape/
 | `ShowSkiAreaListUseCase` | Show the list of ski areas (FR-SEARCH-015) with the filters of the URL: stop loads, remove the terrain, hide the start screen, load the ski areas the first time | `UrlRegionSelector` (`?view=ski-areas`, menu, start screen) |
 | `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, ski-area card) and load its region; with incomplete statistics, compute the missing figures from the loaded lifts and runs (FR-SEARCH-013); resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, start screen tiles); remembers a shown ski area in `RecentSkiAreaStore` |
 | `ShowLegalPagesUseCase` | Link the legal pages the operator has provided, none if the server cannot tell (FR-MENU-002) | `main.ts` at start |
-| `ChangeSettingsUseCase` | Change settings (appearance, quality, animations, units, exaggeration; FR-SET-001), keep them and apply them: build the region again or only the layers with texts | `DomSettingsDialog` |
+| `ChangeSettingsUseCase` | Change settings (appearance, quality, animations, units, exaggeration, stats panel; FR-SET-001), keep them and apply them: build the region again or only the layers with texts | `DomSettingsDialog` |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
 | `PreviewBusStopUseCase` | Show the flag of a stop hovered in a bus line's stop list (FR-FEAT-020) | `DomFeatureDetailsView` (stop list) |
 | `FollowProfileUseCase` | Move the flag of the selected run to the place read in its elevation profile (FR-FEAT-021) | `DomFeatureDetailsView` (elevation profile) |

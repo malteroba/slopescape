@@ -23,6 +23,7 @@ describe('LocalStorageSettingsStore (FR-SET-001)', () => {
             motion: 'reduced',
             units: 'imperial',
             verticalExaggeration: 1.5,
+            showStats: true,
         };
 
         new LocalStorageSettingsStore(storage, defaults).save(settings);
@@ -47,7 +48,7 @@ describe('LocalStorageSettingsStore (FR-SET-001)', () => {
         'not json',
         'null',
         '[]',
-        '{"appearance":"pink","quality":"ultra","motion":1,"units":null,"verticalExaggeration":-3}',
+        '{"appearance":"pink","quality":"ultra","motion":1,"units":null,"verticalExaggeration":-3,"showStats":"yes"}',
     ])('falls back to the defaults for %s', (raw) => {
         expect(new LocalStorageSettingsStore(memoryStorage(raw), defaults).load()).toEqual(defaults);
     });

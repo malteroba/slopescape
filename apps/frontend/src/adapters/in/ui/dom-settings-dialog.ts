@@ -25,7 +25,7 @@ interface Choice<K extends keyof Settings> {
 }
 
 /**
- * The settings (FR-SET-001 to 006) as a dialog: one row of radio buttons per setting. Every choice applies at once, so
+ * The settings (FR-SET-001 to 007) as a dialog: one row of radio buttons per setting. Every choice applies at once, so
  * there is nothing to save.
  */
 export class DomSettingsDialog {
@@ -66,6 +66,15 @@ export class DomSettingsDialog {
                 key: 'motion',
                 title: 'Animations',
                 options: MOTION_PREFERENCES.map((value) => ({ value, name: MOTION_NAMES[value] })),
+            }),
+            this.group(settings, {
+                key: 'showStats',
+                title: 'Performance stats',
+                hint: 'Shows frame rate, triangles and memory use on the map.',
+                options: [
+                    { value: false, name: 'Off' },
+                    { value: true, name: 'On' },
+                ],
             })
         );
         this.dialog.attach();
