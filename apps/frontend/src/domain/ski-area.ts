@@ -13,6 +13,14 @@ export interface SkiAreaStatistics {
     maxElevationM?: number;
 }
 
+/** A country with a region in it, as far as known. */
+export interface SkiAreaPlace {
+    /** ISO 3166-1 alpha-2. */
+    countryCode: string;
+    country: string;
+    region?: string;
+}
+
 export interface SkiArea {
     id: string;
     name: string;
@@ -20,6 +28,8 @@ export interface SkiArea {
     country: string;
     region?: string;
     locality?: string;
+    /** For a ski area across a border: its places besides the one above. */
+    otherPlaces?: readonly SkiAreaPlace[];
     activities: SkiAreaActivity[];
     /** Missing if unknown; then the European one applies. */
     runConvention?: RunConvention;
@@ -37,8 +47,26 @@ export interface SkiArea {
 /** Minimum query length of the ski-area search (FR-SEARCH-001). */
 export const MIN_SEARCH_LENGTH = 2;
 
-/** Disambiguating location, e.g. `Vorarlberg, Austria`. */
-export const skiAreaLocation = (area: SkiArea): string => [area.region ?? area.locality, area.country].filter(Boolean).join(', ');
+/** All countries and regions of a ski area, the main one first. */
+export const skiAreaPlaces = ({
+    countryCode,
+    country,
+    region,
+    otherPlaces,
+}: Pick<SkiArea, 'countryCode' | 'country' | 'region' | 'otherPlaces'>): SkiAreaPlace[] => [
+    { countryCode, country, ...(region !== undefined && { region }) },
+    ...(otherPlaces ?? []),
+];
+
+/** Disambiguating location, e.g. `Vorarlberg, Austria`; across a border `Valais, Switzerland / Valle D'Aosta, Italy`. */
+export function skiAreaLocation(area: Pick<SkiArea, 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces'>): string {
+    const regions = new Map<string, string[]>();
+    for (const { country, region } of skiAreaPlaces(area)) {
+        regions.set(country, [...(regions.get(country) ?? []), ...(region ? [region] : [])]);
+    }
+    if (area.region === undefined && area.locality) regions.get(area.country)!.unshift(area.locality);
+    return [...regions].map(([country, names]) => [...names, country].join(', ')).join(' / ');
+}
 
 /** Display label, e.g. `Damüls (Vorarlberg, Austria)`. */
 export const skiAreaLabel = (area: SkiArea): string => `${area.name} (${skiAreaLocation(area)})`;

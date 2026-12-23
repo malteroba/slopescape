@@ -4,6 +4,7 @@ import {
     faCircleInfo,
     faCode,
     faGear,
+    faList,
     faScaleBalanced,
     faShieldHalved,
 } from '@fortawesome/free-solid-svg-icons';
@@ -19,6 +20,8 @@ export interface AppMenuOptions {
     logoUrl: string;
     /** URL of the source code. */
     sourceCodeUrl: string;
+    /** Opens the list of ski areas (FR-SEARCH-015). */
+    onExplore: () => void;
     /** Opens the settings (FR-SET-001). */
     onSettings: () => void;
     /** The data sources to show in the About dialog; copied, so the start screen keeps its own. */
@@ -29,7 +32,7 @@ export interface AppMenuOptions {
 
 /**
  * The app menu (FR-MENU-001/002): a button at the left end of the search field opens a modal `<dialog>` sliding in
- * from the left with `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
+ * from the left with `Browse ski areas`, `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
  * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */
@@ -81,6 +84,7 @@ export class DomAppMenu implements LegalPagesView {
         const { sourceCodeUrl } = this.options;
         const list = doc.createElement('ul');
         for (const entry of [
+            this.dialogEntry('Browse ski areas', faList, this.options.onExplore),
             this.dialogEntry('Settings', faGear, this.options.onSettings),
             this.dialogEntry('About & data sources', faCircleInfo, () => aboutDialog.open()),
             this.legalLink('legal-notice', faScaleBalanced),

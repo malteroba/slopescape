@@ -1,4 +1,5 @@
 import type { SkiArea } from '@/domain/ski-area';
+import type { SkiAreaOverview } from '@/domain/ski-area-list';
 
 /** Searchable catalog of ski areas (backend `GET /api/v1/ski-areas`). */
 export interface SkiAreaCatalog {
@@ -6,4 +7,6 @@ export interface SkiAreaCatalog {
     search(query: string, limit: number, signal?: AbortSignal): Promise<SkiArea[]>;
     /** Ski area by stable ID; rejects with a user-facing message if it is unknown. */
     get(id: string): Promise<SkiArea>;
+    /** All downhill ski areas; rejects with a user-facing message. */
+    list(): Promise<SkiAreaOverview[]>;
 }

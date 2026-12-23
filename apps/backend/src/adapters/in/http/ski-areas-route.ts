@@ -1,8 +1,16 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { SkiAreaSearchResultDto, SkiAreaSummaryDto, SkiFeatureCollectionDto, SkiLineGeometryDto } from '@slopescape/contracts';
+import type {
+    SkiAreaListDto,
+    SkiAreaListItemDto,
+    SkiAreaSearchResultDto,
+    SkiAreaSummaryDto,
+    SkiFeatureCollectionDto,
+    SkiLineGeometryDto,
+} from '@slopescape/contracts';
 import type { GetSkiAreaFeaturesUseCase, SkiAreaFeaturesResult } from '@/application/usecases/get-ski-area-features-use-case';
 import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
+import type { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import type { SkiArea } from '@/domain/ski-area';
 import { type Polyline, polylineCoordinates } from '@/domain/ski-feature';
@@ -26,6 +34,13 @@ export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
         country: area.countryName,
         ...(area.regionName && { region: area.regionName }),
         ...(area.locality && { locality: area.locality }),
+        ...(area.otherPlaces && {
+            otherPlaces: area.otherPlaces.map(({ countryCode, countryName, regionName }) => ({
+                countryCode,
+                country: countryName,
+                ...(regionName && { region: regionName }),
+            })),
+        }),
         activities: [...area.activities],
         ...(area.runConvention && { runConvention: area.runConvention }),
         bbox: { minLon: region.minLon, minLat: region.minLat, maxLon: region.maxLon, maxLat: region.maxLat },
@@ -39,6 +54,23 @@ export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
                 ...(area.statistics.maxElevationM !== undefined && { maxElevationM: area.statistics.maxElevationM }),
             },
         }),
+    };
+}
+
+export function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
+    const { id, name, countryCode, country, region, locality, otherPlaces, runConvention, liftCount, statistics } =
+        toSkiAreaSummaryDto(area);
+    return {
+        id,
+        name,
+        countryCode,
+        country,
+        ...(region && { region }),
+        ...(locality && { locality }),
+        ...(otherPlaces && { otherPlaces }),
+        ...(runConvention && { runConvention }),
+        liftCount,
+        ...(statistics && { statistics }),
     };
 }
 
@@ -87,11 +119,15 @@ function toGeometry(lines: readonly Polyline[]): SkiLineGeometryDto {
 
 export interface SkiAreaUseCases {
     searchSkiAreas: SearchSkiAreasUseCase;
+    listSkiAreas: ListSkiAreasUseCase;
     getSkiArea: GetSkiAreaUseCase;
     getSkiAreaFeatures: GetSkiAreaFeaturesUseCase;
 }
 
-export function registerSkiAreasRoute(app: FastifyInstance, { searchSkiAreas, getSkiArea, getSkiAreaFeatures }: SkiAreaUseCases): void {
+export function registerSkiAreasRoute(
+    app: FastifyInstance,
+    { searchSkiAreas, listSkiAreas, getSkiArea, getSkiAreaFeatures }: SkiAreaUseCases
+): void {
     app.get('/api/v1/ski-areas', async (request, reply): Promise<SkiAreaSearchResultDto> => {
         const parsed = searchQuerySchema.safeParse(request.query);
         if (!parsed.success) {
@@ -100,6 +136,12 @@ export function registerSkiAreasRoute(app: FastifyInstance, { searchSkiAreas, ge
         const result = searchSkiAreas.execute(parsed.data.q, parsed.data.limit);
         void reply.header('Cache-Control', CACHE_CONTROL);
         return { items: result.items.map(toSkiAreaSummaryDto), catalogVersion: result.catalogVersion };
+    });
+
+    app.get('/api/v1/ski-areas/list', async (_request, reply): Promise<SkiAreaListDto> => {
+        const { items, catalogVersion } = listSkiAreas.execute();
+        void reply.header('Cache-Control', CACHE_CONTROL);
+        return { items: items.map(toSkiAreaListItemDto), catalogVersion };
     });
 
     app.get('/api/v1/ski-areas/:id', async (request, reply): Promise<SkiAreaSummaryDto> => {

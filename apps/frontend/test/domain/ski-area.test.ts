@@ -16,6 +16,15 @@ describe('skiAreaLabel', () => {
         [{ region: 'Vorarlberg', locality: 'Damüls' }, 'Damüls (Vorarlberg, Austria)'],
         [{ locality: 'Damüls' }, 'Damüls (Damüls, Austria)'],
         [{}, 'Damüls (Austria)'],
+        [
+            { region: 'Tyrol', otherPlaces: [{ countryCode: 'CH', country: 'Switzerland', region: 'Grisons' }] },
+            'Damüls (Tyrol, Austria / Grisons, Switzerland)',
+        ],
+        [
+            { region: 'Tyrol', otherPlaces: [{ countryCode: 'AT', country: 'Austria', region: 'Salzburg' }] },
+            'Damüls (Tyrol, Salzburg, Austria)',
+        ],
+        [{ locality: 'Ort', otherPlaces: [{ countryCode: 'DE', country: 'Germany' }] }, 'Damüls (Ort, Austria / Germany)'],
     ])('labels %o as %s', (overrides, label) => {
         expect(skiAreaLabel({ ...area, ...overrides })).toBe(label);
     });

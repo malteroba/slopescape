@@ -52,6 +52,7 @@ interface SkiAreaSummaryDto {
   country: string;            // "Austria"
   region?: string;            // "Vorarlberg"
   locality?: string;          // "Damüls"
+  otherPlaces?: { countryCode: string; country: string; region?: string }[]; // across a border: the places besides the one above
   activities: ('downhill' | 'nordic')[];
   runConvention?: 'europe' | 'north_america' | 'japan'; // colours of the run difficulties, Europe if missing
   bbox: { minLon: number; minLat: number; maxLon: number; maxLat: number }; // render region
@@ -72,6 +73,21 @@ interface SkiAreaSearchResultDto { items: SkiAreaSummaryDto[]; catalogVersion: s
   triggers a re-import).
 - Errors: `400 invalid-bbox` for invalid `q`/`limit` (shared validation problem type),
   `503 catalog-not-ready` while no catalog has been imported yet.
+
+## `GET /api/v1/ski-areas/list` (M9)
+
+All downhill ski areas of the catalog that have runs, for the list that the frontend filters and sorts itself (FR-SEARCH-015,
+[ADR-0038](adr/0038-ski-area-list-filtered-in-the-browser.md)). No parameters.
+
+Response `200` (`Cache-Control: public, max-age=3600`):
+
+```ts
+type SkiAreaListItemDto = Pick<SkiAreaSummaryDto,
+  'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'>;
+interface SkiAreaListDto { items: SkiAreaListItemDto[]; catalogVersion: string }
+```
+
+Errors: `503 catalog-not-ready`.
 
 ## `GET /api/v1/ski-areas/{id}` (M3)
 

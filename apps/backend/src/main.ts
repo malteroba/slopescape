@@ -106,6 +106,7 @@ const app = await buildServer(
             { maxTextureSize: config.MAX_TEXTURE_SIZE, cacheTtlMs: daysToMs(config.TEXTURE_CACHE_DAYS) }
         ),
         searchSkiAreas: skiData.searchSkiAreas,
+        listSkiAreas: skiData.listSkiAreas,
         getSkiArea: skiData.getSkiArea,
         getSkiAreaFeatures: skiData.getSkiAreaFeatures,
         getMapLayer: new GetMapLayerUseCase(MAP_LAYERS, overpass, cache, limits, {

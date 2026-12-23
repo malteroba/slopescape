@@ -39,8 +39,10 @@
     min-width: 0.3rem;
 }
 
-.run-length-bar .dark-run {
-    box-shadow: inset 0 0 0 1px var(--run-bar-outline);
+/* as if slightly transparent on white: softer than on the map, and black runs show on dark surfaces */
+.run-length-bar span,
+.run-length-dot {
+    background: color-mix(in srgb, var(--run-color) var(--run-strength), white);
 }
 
 .run-length-bar span:first-child {
@@ -80,7 +82,6 @@
     height: 0.6rem;
     margin: 0 0.1rem;
     border-radius: 50%;
-    box-shadow: 0 0 0 0.1rem var(--run-outline);
 }
 
 .run-length-name {

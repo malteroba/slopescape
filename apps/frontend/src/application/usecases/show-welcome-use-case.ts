@@ -1,4 +1,5 @@
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
+import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { WelcomeView } from '@/application/ports/welcome-view';
 import type { RegionLoader } from '@/application/services/region-loader';
@@ -10,6 +11,7 @@ export interface ShowWelcomeDependencies {
     skiAreaView: SkiAreaView;
     welcome: WelcomeView;
     catalog: Pick<SkiAreaCatalog, 'get'>;
+    skiAreaList?: Pick<SkiAreaListView, 'hide'>;
 }
 
 /**
@@ -23,9 +25,10 @@ export class ShowWelcomeUseCase {
     ) {}
 
     async execute(): Promise<void> {
-        const { loader, skiAreaView, welcome, catalog } = this.deps;
+        const { loader, skiAreaView, welcome, catalog, skiAreaList } = this.deps;
         const isCurrent = loader.clear();
         skiAreaView.showSkiArea(undefined);
+        skiAreaList?.hide();
         welcome.show({ popular: [] });
         const found = await Promise.allSettled(this.popularIds.map((id) => catalog.get(id)));
         const popular = found.flatMap((result): SkiArea[] => (result.status === 'fulfilled' ? [result.value] : []));

@@ -1,0 +1,103 @@
+import type { UrlWindow } from '@/adapters/out/url/url-param';
+import type { SkiAreaListStore } from '@/application/ports/ski-area-list-store';
+import {
+    DEFAULT_SORT,
+    type FigureRange,
+    LIST_FIGURES,
+    type ListFigure,
+    type ListSort,
+    SLOPE_CHARACTERS,
+    SORT_KEYS,
+    type SkiAreaListQuery,
+} from '@/domain/ski-area-list';
+
+/** `?view=ski-areas` shows the list of ski areas (FR-SEARCH-015). */
+export const VIEW_PARAM = 'view';
+export const LIST_VIEW = 'ski-areas';
+
+// `runs` is taken by the shown run categories (FR-FEAT-013)
+const RANGE_PARAMS: Readonly<Record<ListFigure, string>> = {
+    runs: 'runLength',
+    lifts: 'lifts',
+    elevation: 'highest',
+    vertical: 'vertical',
+};
+const TEXT_PARAM = 'q';
+const COUNTRY_PARAM = 'country';
+const REGION_PARAM = 'region';
+const SLOPES_PARAM = 'slopes';
+const SORT_PARAM = 'sort';
+
+/** The parameters of the filters and the sorting. */
+export const LIST_PARAMS: readonly string[] = [
+    TEXT_PARAM,
+    COUNTRY_PARAM,
+    REGION_PARAM,
+    ...Object.values(RANGE_PARAMS),
+    SLOPES_PARAM,
+    SORT_PARAM,
+];
+
+/**
+ * Keeps filters and sorting of the list in the URL (FR-SEARCH-016), in km and metres whatever the units:
+ * `?country=AT,CH&region=AT:Tyrol&runLength=50..&lifts=..20&slopes=easy&sort=-runs`. Defaults are left out, invalid values
+ * ignored. Changes replace the history entry.
+ */
+export class UrlSkiAreaListStore implements SkiAreaListStore {
+    constructor(private readonly window: UrlWindow) {}
+
+    load(): SkiAreaListQuery {
+        const params = new URL(this.window.location.href).searchParams;
+        const countries = [...new Set((params.get(COUNTRY_PARAM) ?? '').split(',').filter((code) => /^[A-Z]{2}$/.test(code)))];
+        const slopes = SLOPE_CHARACTERS.find((character) => character === params.get(SLOPES_PARAM));
+        const ranges: Partial<Record<ListFigure, FigureRange>> = {};
+        for (const figure of LIST_FIGURES) {
+            const range = parseRange(params.get(RANGE_PARAMS[figure]));
+            if (range) ranges[figure] = range;
+        }
+        return {
+            filter: {
+                text: params.get(TEXT_PARAM) ?? '',
+                countries,
+                // one parameter each, as names can contain commas
+                regions: [...new Set(params.getAll(REGION_PARAM))].filter((key) => countries.includes(key.split(':', 1)[0]!)),
+                ranges,
+                ...(slopes && { slopes }),
+            },
+            sort: parseSort(params.get(SORT_PARAM)),
+        };
+    }
+
+    save({ filter, sort }: SkiAreaListQuery): void {
+        const url = new URL(this.window.location.href);
+        const params = url.searchParams;
+        for (const param of LIST_PARAMS) params.delete(param);
+        if (filter.text.trim() !== '') params.set(TEXT_PARAM, filter.text.trim());
+        if (filter.countries.length > 0) params.set(COUNTRY_PARAM, filter.countries.join(','));
+        for (const region of filter.regions) params.append(REGION_PARAM, region);
+        for (const figure of LIST_FIGURES) {
+            const range = filter.ranges[figure];
+            if (range) params.set(RANGE_PARAMS[figure], `${range.min ?? ''}..${range.max ?? ''}`);
+        }
+        if (filter.slopes) params.set(SLOPES_PARAM, filter.slopes);
+        if (sort.key !== DEFAULT_SORT.key || sort.descending !== DEFAULT_SORT.descending) params.set(SORT_PARAM, formatSort(sort));
+        if (url.href !== this.window.location.href) this.window.history.replaceState(this.window.history.state, '', url);
+    }
+}
+
+function parseRange(value: string | null): FigureRange | undefined {
+    const match = /^(\d+(?:\.\d+)?)?\.\.(\d+(?:\.\d+)?)?$/.exec(value ?? '');
+    if (!match) return undefined;
+    const [min, max] = [match[1], match[2]].map((end) => (end === undefined ? undefined : Number(end)));
+    if (min === undefined && max === undefined) return undefined;
+    if (min !== undefined && max !== undefined && min > max) return undefined;
+    return { ...(min !== undefined && { min }), ...(max !== undefined && { max }) };
+}
+
+/** `name`, or `-name` for the descending order. */
+const formatSort = ({ key, descending }: ListSort): string => `${descending ? '-' : ''}${key}`;
+
+function parseSort(value: string | null): ListSort {
+    const key = SORT_KEYS.find((candidate) => candidate === value?.replace(/^-/, ''));
+    return key ? { key, descending: value!.startsWith('-') } : DEFAULT_SORT;
+}

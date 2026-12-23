@@ -56,3 +56,20 @@ describe('DomWelcomeView (FR-SEARCH-012)', () => {
         expect(element.querySelector('.welcome-tiles')!.children).toHaveLength(0);
     });
 });
+
+describe('DomWelcomeView button to the list (FR-SEARCH-015)', () => {
+    it('opens the list of all ski areas', () => {
+        const element = document.createElement('div');
+        element.innerHTML = '<div class="welcome-tiles"></div><button class="welcome-browse">Browse</button>';
+        let opened = 0;
+        new DomWelcomeView(
+            element,
+            () => undefined,
+            () => void opened++
+        );
+
+        element.querySelector('button')!.click();
+
+        expect(opened).toBe(1);
+    });
+});

@@ -19,6 +19,8 @@ interface Harness {
     selected: BBox[];
     /** How often the start screen was shown. */
     welcomes: number;
+    /** How often the list of ski areas was shown. */
+    lists: number;
     pushed: string[];
     replaced: string[];
     /** Ids of the remembered ski areas, most recent first. */
@@ -34,6 +36,7 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
     const opened: string[] = [];
     const selected: BBox[] = [];
     let welcomes = 0;
+    let lists = 0;
     const pushed: string[] = [];
     const replaced: string[] = [];
     const listeners: (() => void)[] = [];
@@ -64,6 +67,7 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
             },
             selectRegion: { execute: async (bbox) => void selected.push(bbox) },
             showWelcome: { execute: async () => void welcomes++ },
+            showSkiAreaList: { execute: async () => void lists++ },
         },
         fakeWindow
     );
@@ -73,6 +77,9 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
         selected,
         get welcomes() {
             return welcomes;
+        },
+        get lists() {
+            return lists;
         },
         pushed,
         replaced,
@@ -115,6 +122,44 @@ describe('UrlRegionSelector', () => {
 
             expect(h.welcomes).toBe(2);
             expect(h.replaced).toEqual([]);
+        });
+    });
+
+    describe('list of ski areas (FR-SEARCH-015)', () => {
+        it('shows the list of ?view=ski-areas', async () => {
+            const h = setup('http://app.test/?view=ski-areas&country=AT');
+            await h.selector.start();
+            expect(h.lists).toBe(1);
+            expect(h.welcomes).toBe(0);
+        });
+
+        it('opens the list from a ski area, once', async () => {
+            const h = setup('http://app.test/?skiArea=a&texture=slope');
+            await h.selector.start();
+
+            await h.selector.selectList();
+            await h.selector.selectList();
+
+            expect(h.pushed).toEqual(['http://app.test/?texture=slope&view=ski-areas']);
+            expect(h.lists).toBe(1);
+        });
+
+        it('leaves the filters behind with the list, so going back restores them', async () => {
+            const h = setup('http://app.test/?view=ski-areas&country=AT&lifts=3..&sort=name');
+            await h.selector.start();
+
+            await h.selector.selectSkiArea(area('a'));
+            expect(h.pushed).toEqual(['http://app.test/?skiArea=a']);
+
+            await h.navigate('http://app.test/?view=ski-areas&country=AT&lifts=3..&sort=name');
+            expect(h.lists).toBe(2);
+        });
+
+        it('prefers a ski area in the URL', async () => {
+            const h = setup('http://app.test/?view=ski-areas&skiArea=a');
+            await h.selector.start();
+            expect(h.opened).toEqual(['a']);
+            expect(h.lists).toBe(0);
         });
     });
 

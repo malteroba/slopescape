@@ -27,9 +27,10 @@
     /* pages without the 3D view, and the cards on them: the cards are the lighter ones in both themes */
     --page: var(--surface-container);
     --page-card: var(--surface);
-    /* around everything in a run colour: invisible on light surfaces, sets black runs off from dark ones */
+    /* around badges in a run colour: invisible on light surfaces, sets black runs off from dark ones */
     --run-outline: var(--surface-container-low);
-    --run-bar-outline: transparent;
+    /* share of the run colour in bars and dots of run lengths, the rest is white */
+    --run-strength: 80%;
     /* flags on the map */
     --flag: rgb(245 250 253 / 70%);
     --flag-pole: rgb(245 250 253 / 50%);
@@ -72,7 +73,7 @@
     --page: var(--surface);
     --page-card: var(--surface-container);
     --run-outline: var(--outline);
-    --run-bar-outline: var(--outline);
+    --run-strength: 65%;
     --flag: rgb(15 20 22 / 80%);
     --flag-pole: rgb(15 20 22 / 60%);
     --surface-translucent: rgb(15 20 22 / 85%);

@@ -271,6 +271,29 @@ describe('ImportSkiDataUseCase', () => {
         expect([...index.current().byId.values()].map((area) => area.countryCode)).toEqual(['AT', 'NZ']);
     });
 
+    it('keeps the further places of a ski area across a border (FR-SEARCH-015)', async () => {
+        const { source, index, useCase } = setup(['AT']);
+        source.skiAreaList = [
+            upstreamArea({
+                upstreamId: 'a',
+                places: [
+                    { countryCode: 'CH', countryName: 'Switzerland', region: 'Graubunden' },
+                    { countryCode: 'AT', countryName: 'Austria', region: 'Tyrol', locality: 'Ischgl' },
+                ],
+            }),
+        ];
+
+        await useCase.execute();
+
+        // the main place is one of the imported countries
+        expect([...index.current().byId.values()][0]).toMatchObject({
+            countryCode: 'AT',
+            regionName: 'Tyrol',
+            locality: 'Ischgl',
+            otherPlaces: [{ countryCode: 'CH', countryName: 'Switzerland', regionName: 'Graubunden' }],
+        });
+    });
+
     it('falls back to the viewport hint or a box around the point', async () => {
         const { source, index, useCase } = setup();
         source.skiAreaList = [

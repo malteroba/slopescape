@@ -1,0 +1,105 @@
+/* --- buttons with a text (Material 3: filled, tonal, text) and chips ------------------------------- */
+
+.filled-button,
+.tonal-button,
+.text-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 1.5rem;
+    border: none;
+    border-radius: var(--corner-full);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.filled-button {
+    color: var(--on-primary);
+    background: var(--primary);
+}
+
+/* `display` above would win over the attribute */
+:is(.filled-button, .tonal-button, .text-button)[hidden] {
+    display: none;
+}
+
+.tonal-button {
+    color: var(--on-secondary-container);
+    background: var(--secondary-container);
+}
+
+.text-button {
+    padding: 0 0.75rem;
+    color: var(--primary);
+    background: none;
+}
+
+.filled-button:hover {
+    background: color-mix(in srgb, var(--on-primary) 8%, var(--primary));
+}
+
+.tonal-button:hover {
+    background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container));
+}
+
+.text-button:hover {
+    background: var(--state-hover);
+}
+
+/* switches something on (filter chip) or stands for a chosen value that it removes (input chip) */
+.filter-chip,
+.input-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2rem;
+    padding: 0 1rem;
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--corner-small);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--on-surface-variant);
+    background: none;
+    cursor: pointer;
+}
+
+.filter-chip:hover {
+    background: var(--state-hover);
+}
+
+.filter-chip .icon {
+    display: none;
+    margin-left: -0.5rem;
+}
+
+.filter-chip[aria-pressed='true'] .icon {
+    display: block;
+}
+
+.filter-chip[aria-pressed='true'],
+.input-chip {
+    border-color: transparent;
+    color: var(--on-secondary-container);
+    background: var(--secondary-container);
+}
+
+.input-chip {
+    padding: 0 0.5rem 0 0.75rem;
+}
+
+:is(.filter-chip[aria-pressed='true'], .input-chip):hover {
+    background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container));
+}
+
+:is(.filled-button, .tonal-button, .text-button, .filter-chip, .input-chip):focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+}

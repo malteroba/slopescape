@@ -7,7 +7,7 @@ import { DIFFICULTY_ORDER, difficultyColor, difficultyName } from './ski-feature
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Key for downhill runs without a difficulty, as in OpenSkiData's statistics. */
-const OTHER = 'other';
+export const UNRATED_RUNS = 'other';
 
 /** One line of the run lengths in the ski-area panel. */
 export interface RunLengthFigure {
@@ -62,7 +62,7 @@ export function skiAreaFigures(
     const hasElevation = statistics?.minElevationM !== undefined && statistics.maxElevationM !== undefined;
     const elevation = hasElevation ? statistics : computed;
     const runLengths = Object.entries(lengths)
-        .filter(([difficulty, km]) => difficulty !== OTHER && km > 0)
+        .filter(([difficulty, km]) => difficulty !== UNRATED_RUNS && km > 0)
         .sort(([a], [b]) => rank(a) - rank(b))
         .map(([difficulty, lengthKm]) => ({
             difficulty,
@@ -92,7 +92,7 @@ const rank = (difficulty: string): number => {
 
 /** True if there are lengths of runs with a difficulty. */
 const hasRated = (lengths: Readonly<Record<string, number>>): boolean =>
-    Object.entries(lengths).some(([difficulty, km]) => difficulty !== OTHER && km > 0);
+    Object.entries(lengths).some(([difficulty, km]) => difficulty !== UNRATED_RUNS && km > 0);
 
 /**
  * Statistics computed from the loaded lifts and runs, for what OpenSkiData lacks (FR-SEARCH-013): the length of the
@@ -123,7 +123,7 @@ export function computeSkiAreaStatistics(features: readonly SkiFeature[], model:
             for (let i = 1; i < points.length; i++) {
                 length += Math.hypot(points[i]!.x - points[i - 1]!.x, heights[i]! - heights[i - 1]!, points[i]!.z - points[i - 1]!.z);
             }
-            const difficulty = feature.difficulty ?? OTHER;
+            const difficulty = feature.difficulty ?? UNRATED_RUNS;
             lengthsM.set(difficulty, (lengthsM.get(difficulty) ?? 0) + length);
             if (feature.difficultyEstimate !== undefined) estimatedM.set(difficulty, (estimatedM.get(difficulty) ?? 0) + length);
         }

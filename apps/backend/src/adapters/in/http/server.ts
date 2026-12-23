@@ -9,6 +9,7 @@ import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-
 import type { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import type { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
+import type { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { registerAttributionsRoute } from './attributions-route';
 import { type LegalPages, registerLegalRoutes } from './legal-route';
@@ -33,6 +34,7 @@ export interface ServerDependencies {
     getAttributions: GetAttributionsUseCase;
     getTexture: GetTextureUseCase;
     searchSkiAreas: SearchSkiAreasUseCase;
+    listSkiAreas: ListSkiAreasUseCase;
     getSkiArea: GetSkiAreaUseCase;
     getSkiAreaFeatures: GetSkiAreaFeaturesUseCase;
     getMapLayer: GetMapLayerUseCase<MapLayers>;

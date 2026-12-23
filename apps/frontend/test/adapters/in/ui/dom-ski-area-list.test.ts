@@ -1,0 +1,230 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DomSkiAreaList, LIST_CLASS, LIST_TITLE } from '@/adapters/in/ui/dom-ski-area-list';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery, type SkiAreaOverview } from '@/domain/ski-area-list';
+
+const QUERY: SkiAreaListQuery = { filter: NO_FILTER, sort: DEFAULT_SORT };
+
+const area = (name: string, easyKm: number, overrides: Partial<SkiAreaOverview> = {}): SkiAreaOverview => ({
+    id: `id-${name}`,
+    name,
+    countryCode: 'AT',
+    country: 'Austria',
+    region: 'Tyrol',
+    liftCount: 5,
+    statistics: { runLengthKm: { easy: easyKm }, minElevationM: 1000, maxElevationM: 2000 },
+    ...overrides,
+});
+
+const AREAS = [
+    area('Small', 3),
+    area('Large', 120, { liftCount: 40 }),
+    area('Swiss', 30, { countryCode: 'CH', country: 'Switzerland', region: 'Valais' }),
+    { id: 'id-Unknown', name: 'Unknown', countryCode: 'CH', country: 'Switzerland' },
+];
+
+describe('DomSkiAreaList (FR-SEARCH-015)', () => {
+    let element: HTMLElement;
+    let list: DomSkiAreaList;
+    let selected: string[];
+    let saved: SkiAreaListQuery[];
+    let wide: { matches: boolean; addEventListener: (type: string, listener: () => void) => void };
+    let layoutChanged: () => void;
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        element = document.createElement('main');
+        element.hidden = true;
+        document.body.replaceChildren(element);
+        selected = [];
+        saved = [];
+        wide = { matches: false, addEventListener: (_type, listener) => void (layoutChanged = listener) };
+        list = new DomSkiAreaList(element, {
+            colors: DEFAULT_RENDERING_STYLE.runs.colors,
+            units: 'metric',
+            wideLayout: wide as unknown as MediaQueryList,
+            onSelect: (chosen) => selected.push(chosen.id),
+            onQueryChange: (query) => saved.push(query),
+        });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const query = <T extends Element = HTMLElement>(selector: string): T => element.querySelector<T>(selector)!;
+    const names = (): (string | null)[] => Array.from(element.querySelectorAll('td.list-name a')).map((link) => link.textContent);
+    const summary = (): string | null => query('.list-results footer p').textContent;
+    const button = (text: string): HTMLButtonElement =>
+        Array.from(element.querySelectorAll('button')).find((candidate) => candidate.textContent.startsWith(text))!;
+    const choose = (label: string, value: string): void => {
+        const select = query<HTMLSelectElement>(`select[aria-label="${label}"]`);
+        select.value = value;
+        select.dispatchEvent(new Event('change'));
+    };
+    const showAll = (): void => {
+        list.show(QUERY);
+        list.showAreas(AREAS);
+    };
+
+    it('shows the page while the ski areas load, then the largest first', () => {
+        list.show(QUERY);
+        expect(element.hidden).toBe(false);
+        expect(document.body.classList.contains(LIST_CLASS)).toBe(true);
+        expect(document.title).toBe(LIST_TITLE);
+        expect(summary()).toBe('Loading ski areas…');
+
+        list.showAreas(AREAS);
+        expect(names()).toEqual(['Large', 'Swiss', 'Small', 'Unknown']);
+        expect(summary()).toBe('4 ski areas');
+        const cells = Array.from(query('tbody tr').children).map((cell) => cell.textContent);
+        expect(cells).toEqual(['LargeTyrol, Austria', '120.0 km', '1000 – 2000 m', '1000 m', '40']);
+        expect(element.querySelector('tbody tr:last-child .list-runs')!.textContent).toBe('unknown');
+    });
+
+    it('shows a failure', () => {
+        list.show(QUERY);
+        list.showError('not ready yet');
+        expect(summary()).toBe('not ready yet');
+    });
+
+    it('starts with the filters it is given', () => {
+        list.show({ filter: { ...NO_FILTER, text: 'swiss' }, sort: DEFAULT_SORT });
+        list.showAreas(AREAS);
+        expect(query<HTMLInputElement>('.list-search input').value).toBe('swiss');
+        expect(names()).toEqual(['Swiss']);
+    });
+
+    it('sorts by a column, and in the other direction with a second click', () => {
+        showAll();
+        const header = button('Ski area').closest('th')!;
+
+        button('Ski area').click();
+        expect(names()).toEqual(['Large', 'Small', 'Swiss', 'Unknown']);
+        expect(header.getAttribute('aria-sort')).toBe('ascending');
+
+        button('Ski area').click();
+        expect(names()[0]).toBe('Unknown');
+        expect(header.getAttribute('aria-sort')).toBe('descending');
+        expect(query<HTMLSelectElement>('.list-sort').value).toBe('name descending');
+    });
+
+    it('sorts by the select of the cards', () => {
+        showAll();
+        choose('Sort by', 'name ascending');
+        expect(names()[0]).toBe('Large');
+    });
+
+    it('filters by country and region and removes them by their chips', () => {
+        showAll();
+        choose('Add country', 'CH');
+        expect(names()).toEqual(['Swiss', 'Unknown']);
+        choose('Add region', 'CH:Valais');
+        expect(names()).toEqual(['Swiss']);
+        expect(button('Filters').textContent).toBe('Filters (2)');
+
+        query<HTMLButtonElement>('[aria-label="Remove Switzerland"]').click();
+        expect(names()).toHaveLength(4);
+    });
+
+    it('filters by the character of the slopes', () => {
+        showAll();
+        button('Challenging').click();
+        expect(names()).toEqual([]);
+        button('All').click();
+        expect(names()).toHaveLength(4);
+    });
+
+    it('applies a preset and takes it back', () => {
+        showAll();
+        button('Large, 100+ km').click();
+        expect(names()).toEqual(['Large']);
+        expect(button('Large, 100+ km').getAttribute('aria-pressed')).toBe('true');
+        button('Large, 100+ km').click();
+        expect(names()).toHaveLength(4);
+    });
+
+    it('says so when nothing matches', () => {
+        showAll();
+        const field = query<HTMLInputElement>('.list-search input');
+        field.value = 'nowhere';
+        field.dispatchEvent(new Event('input'));
+        expect(summary()).toContain('No ski area matches');
+    });
+
+    it('resets the filters but not the text', () => {
+        list.show({ filter: { ...NO_FILTER, text: 's', slopes: 'easy', countries: ['AT'] }, sort: DEFAULT_SORT });
+        list.showAreas(AREAS);
+        button('Reset').click();
+        vi.runAllTimers();
+        expect(saved).toEqual([{ filter: { ...NO_FILTER, text: 's' }, sort: DEFAULT_SORT }]);
+    });
+
+    it('shows long lists in parts', () => {
+        list.show(QUERY);
+        list.showAreas(Array.from({ length: 70 }, (_, i) => area(`Area ${i}`, i + 1)));
+        expect(names()).toHaveLength(50);
+        expect(summary()).toBe('50 of 70 ski areas');
+        button('Show more').click();
+        expect(names()).toHaveLength(70);
+        expect(button('Show more').hidden).toBe(true);
+    });
+
+    it('keeps the filters once they have settled (FR-SEARCH-016)', () => {
+        showAll();
+        button('For beginners').click();
+        button('Lifts').click();
+        expect(saved).toEqual([]);
+        vi.runAllTimers();
+        expect(saved).toHaveLength(1);
+        expect(saved[0]!.sort).toEqual({ key: 'lifts', descending: true });
+    });
+
+    it('keeps pending filters before opening a ski area, and drops them when left otherwise', () => {
+        showAll();
+        button('For beginners').click();
+        query('tbody tr').click();
+        expect(saved).toHaveLength(1);
+        expect(selected).toEqual(['id-Large']);
+
+        button('For beginners').click();
+        list.hide();
+        vi.runAllTimers();
+        expect(saved).toHaveLength(1);
+        expect(element.hidden).toBe(true);
+        expect(document.body.classList.contains(LIST_CLASS)).toBe(false);
+    });
+
+    it('links the ski areas and leaves a click for a new tab to the browser', () => {
+        showAll();
+        const link = query<HTMLAnchorElement>('td.list-name a');
+        expect(link.getAttribute('href')).toBe('?skiArea=id-Large');
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+        expect(selected).toEqual([]);
+    });
+
+    it('changes the units', () => {
+        showAll();
+        list.setUnits('imperial');
+        expect(query('td.list-runs span').textContent).toBe('74.6 mi');
+        expect(button('Large, 50+ mi')).toBeDefined();
+    });
+
+    it('opens the filters as a dialog, on wide screens they stay open', () => {
+        showAll();
+        const dialog = query<HTMLDialogElement>('dialog');
+        expect(dialog.open).toBe(false);
+        button('Filters').click();
+        expect(dialog.open).toBe(true);
+        button('Show 4 ski areas').click();
+        expect(dialog.open).toBe(false);
+
+        wide.matches = true;
+        layoutChanged();
+        expect(dialog.open).toBe(true);
+        dialog.click();
+        list.hide();
+        expect(dialog.open).toBe(true);
+    });
+});
