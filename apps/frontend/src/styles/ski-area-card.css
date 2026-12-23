@@ -26,16 +26,12 @@
     color: var(--on-secondary-container);
 }
 
-/* run lengths by difficulty: their shares as a bar, each framed by the outline, and the figures in two columns */
+/* run lengths by difficulty: their shares as a bar and the figures in two columns */
 .run-length-bar {
     display: flex;
-    gap: 0.1rem;
-    height: 0.625rem;
+    gap: 0.125rem;
+    height: 0.5rem;
     margin: 1.25rem 0 0;
-    padding: 0.1rem;
-    overflow: hidden;
-    border-radius: 0.5rem;
-    background: var(--run-outline);
 }
 
 .run-length-bar span {
@@ -43,16 +39,20 @@
     min-width: 0.3rem;
 }
 
+.run-length-bar .dark-run {
+    box-shadow: inset 0 0 0 1px var(--run-bar-outline);
+}
+
 .run-length-bar span:first-child {
-    border-radius: 0.4rem 0 0 0.4rem;
+    border-radius: 0.25rem 0 0 0.25rem;
 }
 
 .run-length-bar span:last-child {
-    border-radius: 0 0.4rem 0.4rem 0;
+    border-radius: 0 0.25rem 0.25rem 0;
 }
 
 .run-length-bar span:only-child {
-    border-radius: 0.4rem;
+    border-radius: 0.25rem;
 }
 
 .run-lengths {
@@ -89,6 +89,27 @@
 
 .run-length-value {
     font-weight: 500;
+}
+
+/* the elevation range on a scale from sea level, as thick as the bar of the runs; also in the list of ski areas */
+.elevation-bar {
+    position: relative;
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--surface-container-highest);
+}
+
+.elevation-bar span {
+    position: absolute;
+    inset-block: 0;
+    min-width: 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--primary);
+}
+
+#ski-area-info .elevation-scale {
+    grid-column: 1 / -1;
+    margin-bottom: 0.25rem;
 }
 
 #ski-area-info dl {

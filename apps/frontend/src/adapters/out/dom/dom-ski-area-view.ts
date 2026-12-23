@@ -13,6 +13,7 @@ import {
 } from '@/domain/ski-area-figures';
 import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength } from '@/domain/units';
 import { cardBody } from './card-body';
+import { elevationBar } from './elevation-bar';
 import { createIcon } from './icons';
 import { keyFigureList } from './key-figures';
 import { cssColor, runLengthBar } from './run-length-bar';
@@ -32,7 +33,7 @@ export interface DomSkiAreaViewElements {
 /**
  * Shows the ski area: its name as tab title (FR-SEARCH-010) and a card below the search field (FR-SEARCH-013). Its
  * coloured header has the name, the location and the key figures (length of all runs, lifts, vertical), its body the
- * excerpt hint (FR-SEARCH-005), the run lengths by difficulty, the elevation range and the website.
+ * excerpt hint (FR-SEARCH-005), the run lengths by difficulty, the elevation range, also on a scale, and the website.
  * The card opens with every ski area and its × closes it until the next one. On phones it is the content of the
  * bottom sheet (`DomBottomSheet`), whose peek state shows its header.
  */
@@ -127,6 +128,10 @@ export class DomSkiAreaView implements SkiAreaView {
         const { minElevationM: min, maxElevationM: max } = figures;
         if (min !== undefined && max !== undefined) {
             add(labelled(createIcon(doc, faMountain), 'Elevation'), `${groupedElevation(min, units)} – ${groupedElevation(max, units)}`);
+            const scale = doc.createElement('dd');
+            scale.className = 'elevation-scale';
+            scale.append(elevationBar(doc, min, max));
+            list.append(scale);
         }
         if (area.website !== undefined) {
             add(labelled(createIcon(doc, faGlobe), 'Website'), websiteName(area.website), area.website);

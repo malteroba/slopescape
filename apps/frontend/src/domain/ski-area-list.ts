@@ -12,7 +12,8 @@ export type SkiAreaOverview = Pick<
 export const LIST_FIGURES = ['runs', 'lifts', 'elevation', 'vertical'] as const;
 export type ListFigure = (typeof LIST_FIGURES)[number];
 
-export const SORT_KEYS = ['name', ...LIST_FIGURES] as const;
+/** In the order of the columns: the figures drawn as bars side by side, the plain numbers last. */
+export const SORT_KEYS = ['name', 'runs', 'elevation', 'vertical', 'lifts'] as const satisfies readonly ('name' | ListFigure)[];
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export interface ListSort {

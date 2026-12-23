@@ -2,6 +2,7 @@ import { faArrowDown, faArrowUp, faCheck, faMagnifyingGlass, faSliders } from '@
 import { DomSkiAreaFilters } from '@/adapters/in/ui/dom-ski-area-filters';
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { APP_TITLE } from '@/adapters/out/dom/dom-ski-area-view';
+import { elevationBar } from '@/adapters/out/dom/elevation-bar';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { runLengthBar } from '@/adapters/out/dom/run-length-bar';
 import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
@@ -29,7 +30,7 @@ import {
     toListEntry,
     togglePreset,
 } from '@/domain/ski-area-list';
-import { type UnitSystem, formatElevation, formatLength } from '@/domain/units';
+import { type UnitSystem, formatElevation, formatElevationRange, formatLength } from '@/domain/units';
 
 /** Class on `<body>` while the list shows: hides the 3D view with its search and controls. */
 export const LIST_CLASS = 'listing';
@@ -39,8 +40,6 @@ export const LIST_TITLE = `Browse ski areas – ${APP_TITLE}`;
 const PAGE_SIZE = 50;
 /** Typing and dragging change the filters many times a second; browsers limit how often the URL may change. */
 const SAVE_DELAY_MS = 300;
-/** Upper end of the elevation bars. */
-const ELEVATION_SCALE_M = 4000;
 
 const COLUMN_TITLES: Readonly<Record<SortKey, string>> = {
     name: 'Ski area',
@@ -258,6 +257,7 @@ export class DomSkiAreaList implements SkiAreaListView {
     private createHeader(key: SortKey): HTMLTableCellElement {
         const header = this.doc.createElement('th');
         header.scope = 'col';
+        header.className = `list-${key}`;
         const button = this.doc.createElement('button');
         button.type = 'button';
         button.append(COLUMN_TITLES[key], createIcon(this.doc, faArrowUp, 'ascending'), createIcon(this.doc, faArrowDown, 'descending'));
@@ -342,25 +342,14 @@ export class DomSkiAreaList implements SkiAreaListView {
         } = skiAreaFigures(area.statistics, this.options.colors, undefined, area.runConvention);
         const { runs, lifts, vertical } = figures;
         cell('runs', runs === undefined ? undefined : formatLength(runs * 1000, units), runLengthBar(doc, runLengths));
-        cell('lifts', lifts?.toLocaleString('en-GB'));
         if (min !== undefined && max !== undefined) {
-            cell('elevation', `${formatElevation(min, units)} – ${formatElevation(max, units)}`, this.elevationBar(min, max));
+            cell('elevation', formatElevationRange(min, max, units), elevationBar(doc, min, max));
         } else cell('elevation', max === undefined ? undefined : formatElevation(max, units));
         cell('vertical', vertical === undefined ? undefined : formatElevation(vertical, units));
+        cell('lifts', lifts?.toLocaleString('en-GB'));
+        // cards show the number without its label
+        if (lifts !== undefined) row.lastElementChild!.setAttribute('data-unit', lifts === 1 ? 'lift' : 'lifts');
         return row;
-    }
-
-    /** The elevation range on a scale shared by all rows. */
-    private elevationBar(min: number, max: number): HTMLElement {
-        const share = (elevation: number): number => Math.min(1, Math.max(0, elevation / ELEVATION_SCALE_M)) * 100;
-        const bar = this.doc.createElement('div');
-        bar.className = 'elevation-bar';
-        bar.setAttribute('aria-hidden', 'true');
-        const range = this.doc.createElement('span');
-        range.style.left = `${share(min)}%`;
-        range.style.right = `${100 - share(max)}%`;
-        bar.append(range);
-        return bar;
     }
 }
 

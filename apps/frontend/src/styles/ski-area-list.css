@@ -216,6 +216,15 @@ body.listing #search {
     margin-top: 0.375rem;
 }
 
+.list-results footer {
+    color: var(--on-surface-variant);
+}
+
+.list-results :is(.run-length-bar, .elevation-bar) {
+    min-width: 8rem;
+    margin-top: 0.375rem;
+}
+
 .elevation-bar {
     position: relative;
     height: 0.5rem;
@@ -277,8 +286,7 @@ body.listing #search {
         flex: 1;
     }
 
-    .list-vertical,
-    .list-results th:last-child {
+    .list-results .list-vertical {
         display: none;
     }
 }
@@ -354,8 +362,9 @@ body.listing #search {
 
     .list-results tbody tr {
         display: grid;
-        grid-template-columns: 1.2fr 0.5fr 1.4fr;
-        gap: 0.75rem 1rem;
+        position: relative;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem 1.25rem;
         margin-bottom: 0.5rem;
         padding: 1rem;
         border-radius: var(--corner-medium);
@@ -376,13 +385,27 @@ body.listing #search {
     .list-results td.list-name {
         grid-column: 1 / -1;
         width: auto;
+        /* the lifts */
+        padding-right: 4.5rem;
     }
 
-    .list-results td.list-vertical {
+    /* at the right end of the name's line, so the two figures with a bar are next to each other */
+    .list-results td.list-lifts {
+        position: absolute;
+        top: 1.125rem;
+        right: 1rem;
+        color: var(--on-surface-variant);
+    }
+
+    .list-results td.list-lifts:not([data-unit]) {
         display: none;
     }
 
-    .list-results td[data-label]::before {
+    .list-results td.list-lifts::after {
+        content: ' ' attr(data-unit);
+    }
+
+    .list-results td[data-label]:not(.list-lifts)::before {
         display: block;
         font-size: 0.75rem;
         color: var(--on-surface-variant);

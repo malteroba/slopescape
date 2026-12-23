@@ -79,7 +79,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(names()).toEqual(['Large', 'Swiss', 'Small', 'Unknown']);
         expect(summary()).toBe('4 ski areas');
         const cells = Array.from(query('tbody tr').children).map((cell) => cell.textContent);
-        expect(cells).toEqual(['LargeTyrol, Austria', '120.0 km', '40', '1000 m – 2000 m', '1000 m']);
+        expect(cells).toEqual(['LargeTyrol, Austria', '120.0 km', '1000 – 2000 m', '1000 m', '40']);
         expect(element.querySelector('tbody tr:last-child .list-runs')!.textContent).toBe('unknown');
     });
 
