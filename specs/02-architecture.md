@@ -110,7 +110,7 @@ slopescape/
 | `GetRegionsUseCase` | List predefined regions | HTTP route `GET /api/v1/regions` |
 | `GetAttributionsUseCase` | List the attributions of all configured sources | HTTP route `GET /api/v1/attributions` |
 | `SearchSkiAreasUseCase` | M3: Search the ski-area catalog by name | HTTP route `GET /api/v1/ski-areas?q=` |
-| `ListSkiAreasUseCase` | List all downhill ski areas of the catalog (FR-SEARCH-015) | HTTP route `GET /api/v1/ski-areas/list` |
+| `ListSkiAreasUseCase` | List all downhill ski areas with runs of the catalog (FR-SEARCH-015) | HTTP route `GET /api/v1/ski-areas/list` |
 | `GetSkiAreaUseCase` | Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
 | `ImportSkiDataUseCase` | M3: Rebuild the catalog (M4: per-area lifts/runs) from OpenSkiData | `PeriodicImportScheduler`, CLI script |
 | `GetTextureUseCase` | M2: Pick a base source by coverage (fallback on missing imagery), stitch + reproject tiles, composite overlays, encode and cache the texture | HTTP route `GET /api/v1/texture` |

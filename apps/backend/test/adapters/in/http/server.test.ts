@@ -348,15 +348,15 @@ describe('GET /api/v1/ski-areas', () => {
 });
 
 describe('GET /api/v1/ski-areas/list', () => {
-    it('returns what the list shows of every downhill ski area (FR-SEARCH-015)', async () => {
+    it('returns what the list shows of every downhill ski area with runs (FR-SEARCH-015)', async () => {
         const response = await (await createApp()).inject({ url: '/api/v1/ski-areas/list' });
 
         expect(response.statusCode).toBe(200);
         expect(response.headers['cache-control']).toBe('public, max-age=3600');
         const body = response.json<{ items: { id: string }[]; catalogVersion: string }>();
         expect(body.catalogVersion).toBe('v1');
-        expect(body.items).toHaveLength(3);
-        expect(body.items[1]).toEqual({
+        expect(body.items).toHaveLength(1);
+        expect(body.items[0]).toEqual({
             id: 'osm-relation-2',
             name: 'Lech Zürs',
             countryCode: 'AT',

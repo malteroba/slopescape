@@ -76,7 +76,7 @@ interface SkiAreaSearchResultDto { items: SkiAreaSummaryDto[]; catalogVersion: s
 
 ## `GET /api/v1/ski-areas/list` (M9)
 
-All downhill ski areas of the catalog, for the list that the frontend filters and sorts itself (FR-SEARCH-015,
+All downhill ski areas of the catalog that have runs, for the list that the frontend filters and sorts itself (FR-SEARCH-015,
 [ADR-0038](adr/0038-ski-area-list-filtered-in-the-browser.md)). No parameters.
 
 Response `200` (`Cache-Control: public, max-age=3600`):

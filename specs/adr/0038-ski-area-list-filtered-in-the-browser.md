@@ -8,7 +8,7 @@ The list of ski areas (FR-SEARCH-015) filters about 5,000 entries by several cri
 every slider how the remaining ski areas are spread over its values. All of this changes while a slider is dragged.
 
 ## Decision
-- The backend delivers all downhill ski areas at once (`GET /api/v1/ski-areas/list`), reduced to what the list shows. The
+- The backend delivers all downhill ski areas with runs at once (`GET /api/v1/ski-areas/list`), reduced to what the list shows. The
   frontend loads them when the list is first opened and filters, sorts and counts in the browser
   (`domain/ski-area-list.ts`).
 - The list is a view of the single page (`?view=ski-areas`), not a second HTML page: opening a ski area and going back needs
