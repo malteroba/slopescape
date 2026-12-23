@@ -112,6 +112,10 @@ export class XyzMapTileSource implements MapTileSource, BaseMapSource {
         return this.config.maxZoom;
     }
 
+    get urlTemplate(): string {
+        return this.config.urlTemplate;
+    }
+
     async readTile(tile: MapTileId): Promise<RasterImage | undefined> {
         try {
             const bytes = await this.loadBytes(tile);

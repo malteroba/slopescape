@@ -187,11 +187,17 @@ const createApp = (index: SkiAreaIndex = readyIndex(), staticDir?: string, osmSo
                 new FakeBlobCache(),
                 new RegionLimits()
             ),
-            getBaseMapTile: new GetBaseMapTileUseCase({
-                attribution: '© base map',
-                maxZoom: 11,
-                readEncodedTile: async ({ z }) => (z === 0 ? undefined : { bytes: Uint8Array.of(0xff, 0xd8), contentType: 'image/jpeg' }),
-            }),
+            baseMap: {
+                providerUrl: 'https://tiles.example/{z}/{y}/{x}.jpg',
+                delivery: 'backend',
+                getTile: new GetBaseMapTileUseCase({
+                    urlTemplate: 'https://tiles.example/{z}/{y}/{x}.jpg',
+                    attribution: '© base map',
+                    maxZoom: 11,
+                    readEncodedTile: async ({ z }) =>
+                        z === 0 ? undefined : { bytes: Uint8Array.of(0xff, 0xd8), contentType: 'image/jpeg' },
+                }),
+            },
             getStatus: new GetStatusUseCase({ status: () => OSM_STATUS }),
         },
         { staticDir }
@@ -379,6 +385,18 @@ describe('GET /api/v1/ski-areas/list', () => {
         const response = await (await createApp(new SkiAreaIndex())).inject({ url: '/api/v1/ski-areas/list' });
 
         expect(response.statusCode).toBe(503);
+    });
+});
+
+describe('GET /api/v1/base-map', () => {
+    it('names the address of the images: the configured one, or the one asked for', async () => {
+        const app = await createApp();
+        const tileUrl = async (query = ''): Promise<string> =>
+            (await app.inject({ url: `/api/v1/base-map${query}` })).json<{ tileUrl: string }>().tileUrl;
+
+        expect(await tileUrl()).toBe('/api/v1/base-map/{z}/{x}/{y}.jpg');
+        expect(await tileUrl('?delivery=direct')).toBe('https://tiles.example/{z}/{y}/{x}.jpg');
+        expect((await app.inject({ url: '/api/v1/base-map?delivery=mail' })).statusCode).toBe(400);
     });
 });
 

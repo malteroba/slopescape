@@ -17,7 +17,9 @@ and zoomed by mouse, touch and keyboard, with names for as many ski areas as fit
 - Map images: **EOX Terrain Light** (OpenStreetMap and elevation data), a quiet relief map without names. They go **through the
   backend** (`GET /api/v1/base-map/{z}/{x}/{y}.jpg`), cached like the other tiles: the visitors' browsers contact no third party
   (as with fonts and textures), and EOX gets each request once. The
-  address ends in `.jpg`, so a CDN that caches by file name (e.g. Cloudflare) can keep the images and spare the server's upload. Dark mode inverts the images by a CSS filter.
+  address ends in `.jpg`, so a CDN that caches by file name (e.g. Cloudflare) can keep the images and spare the server's upload. `BASE_MAP_DELIVERY=direct`
+  makes the browsers load them from EOX instead; `?baseMap=direct` or `=backend` in the page's address overrides the setting, to
+  compare both. Dark mode inverts the images by a CSS filter.
 - Details of the chosen ski area use the card and the bottom sheet of the 3D view (`renderSkiAreaCard`, `DomBottomSheet`), in
   instances of their own.
 
@@ -33,4 +35,5 @@ and zoomed by mouse, touch and keyboard, with names for as many ski areas as fit
   have to be written and tested on many devices.
 - **MapLibre GL**: made for vector tiles, several times the size and a second WebGL context next to the 3D view.
 - **Clusters of pins** (plugin): hide where the ski areas are; dots with the names of the largest ones show it at a glance.
-- **Tiles directly from EOX**: less load for the backend, but passes on the visitors' IP addresses.
+- **Tiles directly from EOX**: less load for the backend, but passes on the visitors' IP addresses; therefore
+  a setting, not the default.

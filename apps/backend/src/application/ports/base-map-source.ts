@@ -10,6 +10,8 @@ export interface EncodedTile {
 export interface BaseMapSource {
     readonly attribution: string;
     readonly maxZoom: number;
+    /** The provider's address of an image, with `{z}`, `{x}` and `{y}`. */
+    readonly urlTemplate: string;
 
     /** Resolves to `undefined` if the source has no image for this tile. */
     readEncodedTile(tile: MapTileId): Promise<EncodedTile | undefined>;

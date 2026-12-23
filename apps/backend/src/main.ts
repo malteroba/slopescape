@@ -116,7 +116,11 @@ const app = await buildServer(
             elementsCacheTtlMs: daysToMs(config.OSM_ELEMENTS_CACHE_DAYS),
             featuresCacheTtlMs: daysToMs(config.MAP_LAYER_CACHE_DAYS),
         }),
-        getBaseMapTile: new GetBaseMapTileUseCase(baseMap),
+        baseMap: {
+            getTile: new GetBaseMapTileUseCase(baseMap),
+            providerUrl: baseMap.urlTemplate,
+            delivery: config.BASE_MAP_DELIVERY,
+        },
         getStatus: new GetStatusUseCase(overpass),
         legalPages: { list: new ListLegalPagesUseCase(getLegalPage), get: getLegalPage },
     },

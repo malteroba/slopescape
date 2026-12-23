@@ -76,6 +76,7 @@ describe('cache lifetimes', () => {
             MAP_LAYER_CACHE_DAYS: 14,
             TEXTURE_CACHE_DAYS: 30,
             MAP_TILE_CACHE_DAYS: 30,
+            BASE_MAP_DELIVERY: 'backend',
         });
     });
 
