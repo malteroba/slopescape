@@ -27,6 +27,7 @@ import type { RunConvention } from './ski-area';
 import type { SkiFeature } from './ski-feature';
 import { buildSkiServices } from './ski-services';
 import { tileSolid } from './small-objects';
+import { withSnow } from './snow';
 import type { TerrainModel } from './terrain-model';
 import { buildTransport } from './transport';
 import type { Tree } from './tree';
@@ -56,18 +57,22 @@ export type LayerBuild =
           units?: UnitSystem;
           style: Pick<RenderingStyle, 'runs'>;
       }
-    | { kind: 'buildings'; buildings: readonly Building[]; style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects'> }
+    | {
+          kind: 'buildings';
+          buildings: readonly Building[];
+          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects' | 'landCover'>;
+      }
     | {
           kind: 'forest';
           landCover: readonly LandCoverFeature[];
           clearings: ForestClearings;
-          style: Pick<RenderingStyle, 'forest' | 'runs' | 'buildings'>;
+          style: Pick<RenderingStyle, 'forest' | 'runs' | 'buildings' | 'landCover'>;
       }
     | {
           kind: 'rocks';
           landCover: readonly LandCoverFeature[];
           cliffs: readonly Cliff[];
-          style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'smallObjects'>;
+          style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'smallObjects' | 'landCover'>;
       }
     | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
     | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
@@ -223,16 +228,25 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'buildings': {
             const { buildings, lifts, smallObjects } = build.style;
             const blocks = buildBuildingBlocks(build.buildings, model, buildings, lifts.cableHeight);
+            const snowy = withSnow(blocks, buildings.snowCover, build.style.landCover.background);
             return layerGeometry({
-                smallObjects: tileSolid(blocks, smallObjects.tileSize, { distancePerMetre: smallObjects.buildingDistancePerMetre }),
+                smallObjects: tileSolid(snowy, smallObjects.tileSize, { distancePerMetre: smallObjects.buildingDistancePerMetre }),
                 liftStations: buildLiftStationOutlines(build.buildings, model, buildings, lifts.cableHeight),
             });
         }
         case 'forest':
-            return layerGeometry({ solids: [buildForest(build.landCover, build.clearings, model, build.style)] });
+            return layerGeometry({
+                solids: [
+                    withSnow(
+                        buildForest(build.landCover, build.clearings, model, build.style),
+                        build.style.forest.snowCover,
+                        build.style.landCover.background
+                    ),
+                ],
+            });
         case 'rocks': {
             const { rocks, cliffs, smallObjects } = build.style;
-            const boulders = buildBoulders(build.landCover, model, rocks);
+            const boulders = withSnow(buildBoulders(build.landCover, model, rocks), rocks.snowCover, build.style.landCover.background);
             return layerGeometry({
                 // rock faces shape the view from afar, so they are not small objects
                 solids: [buildCliffFaces(build.cliffs, model, cliffs)],

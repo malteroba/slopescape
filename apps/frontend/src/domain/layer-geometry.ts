@@ -4,6 +4,7 @@ import type { FeatureTarget } from './feature-info';
 import type { FeatureLayer } from './feature-layers';
 import type { Vec3 } from './geo';
 import type { Label } from './labels';
+import type { SnowCover } from './snow';
 
 /** Opaque, flat-shaded triangles, e.g. building blocks. */
 export interface SolidMesh {
@@ -18,6 +19,8 @@ export interface SolidMesh {
      * then holds every point once. Not combined with `objectStarts`.
      */
     indices?: Uint32Array;
+    /** Snow on the upward faces (winter look). */
+    snow?: SnowCover;
 }
 
 /** Small objects of one tile; hidden while the camera is farther than `maxDistance` from `min`–`max`. */

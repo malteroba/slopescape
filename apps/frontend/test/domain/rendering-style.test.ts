@@ -150,6 +150,7 @@ describe('resolveRenderingStyle', () => {
 
         expect(style.buildings).toEqual({
             levelHeight: 2.5,
+            snowCover: defaults.snowCover,
             liftStation: { ...defaults.liftStation, height: 12 },
             colors: { ...defaults.colors, hut: 0x123456 },
             defaultHeights: { ...defaults.defaultHeights, religious: 25 },

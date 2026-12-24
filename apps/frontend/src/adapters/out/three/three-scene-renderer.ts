@@ -50,6 +50,7 @@ import { withGroundUnderMap } from './ground-under-map';
 import { HOVER_LAYER, HtmlLabelView } from './html-label-view';
 import { KeyboardFlyInput } from './keyboard-fly-input';
 import { RenderStatsOverlay } from './render-stats-overlay';
+import { applySnowShading } from './snow-shading';
 
 /** Haze at the horizon: the fog colour and the lower end of the sky gradient behind the canvas (`#viewport` in CSS). */
 const HORIZON_COLOR = 0xe6eef4;
@@ -413,7 +414,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
         geometry.setAttribute('color', new BufferAttribute(toLinear(solid.colors, new Color()), 3));
         if (solid.indices) geometry.setIndex(new BufferAttribute(solid.indices, 1));
         // flat shading takes the normal of each triangle in the shader; vertex normals would only cost memory
-        return new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+        const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+        if (solid.snow) applySnowShading(material, solid.snow);
+        return new Mesh(geometry, material);
     }
 
     /**
