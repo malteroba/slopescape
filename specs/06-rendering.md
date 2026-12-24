@@ -862,7 +862,8 @@ of ≈ 150 ms for Obertauern. The layer comes after the water, so the parts of s
 half its width, becomes a band of its class width (`bandShape`, style `roads.widths`) and is triangulated and cut
 along the terrain triangles (`addDrapedPolygon`), as one opaque `DrapedSurface` in `roads.color`, a cleared-road
 grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. Tunnels are
-not drawn as bands, so pass roads do not run over the mountain; `Roads` keeps them apart from the roads on the surface.
+not drawn as bands, so pass roads do not run over the mountain; `Roads` keeps them apart from the roads on the surface,
+so they cut no forest aisle either.
 
 ### Tunnels and galleries (FR-FEAT-022)
 
