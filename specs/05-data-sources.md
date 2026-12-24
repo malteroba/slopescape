@@ -27,7 +27,9 @@ Only free and openly licensed data is used (NFR-DATA-001).
   `ElevationDataUnavailableError` (optionally fall back to GLO-90 later, see open questions).
 - The east and south shared rows/columns were removed in the COG version. The adapter
   MUST derive pixel geometry from the GeoTIFF's geo-transform (`ModelTiepoint` /
-  `ModelPixelScale`, raster type) instead of hard-coding it.
+  `ModelPixelScale`, raster type) instead of hard-coding it. The tiles are `RasterPixelIsPoint`: the tie point is
+  the **centre** of the north-west pixel, so a tile reaches half a pixel (≈ 10 m × 15 m in the Alps) west and
+  north of its degree square and ends as much short of its east and south edges, where the neighbouring tile takes over.
 - Cache: whole-tile download is ~20–50 MB. M1 decision: cache **full tiles** on disk via
   `BlobCache` (simple, region-independent, small number of tiles per resort; enables
   offline restarts). Missing tiles (404/403) are cached as an **empty marker** so they
@@ -88,7 +90,8 @@ Tinitaly / regional DTMs (Italy, South Tyrol).
 ### Finished terrain grids (all elevation sources)
 
 `GetTerrainUseCase` caches each finished grid (after reading, reprojecting and resampling) under
-`terrain/<source id>/<bbox>_<width>x<height>.f32` for `TERRAIN_CACHE_DAYS` (default 30, ADR-0018): one byte
+`terrain/v<version>/<source id>/<bbox>_<width>x<height>.f32` for `TERRAIN_CACHE_DAYS` (default 30, ADR-0018); the
+version (`GRID_VERSION`) goes up when a source yields other heights than before. Content: one byte
 no-data fill, three bytes padding, then the Float32 samples. The cached grid of the first source in the priority
 order wins; a finer source is only cached when it covered the region. A new BEV mosaic (`BEV_ALS_DTM_URL`) is
 picked up once the cached grids expire, or after deleting `terrain/`.

@@ -69,7 +69,9 @@ describe('GetTerrainUseCase', () => {
             const second = await useCase.execute(bbox, 32);
 
             expect(source.requests).toHaveLength(1);
-            expect(cache.puts).toEqual([expect.stringMatching(/^terrain\/fake\/9\.835000_47\.255000_9\.935000_47\.360000_\d+x32\.f32$/)]);
+            expect(cache.puts).toEqual([
+                expect.stringMatching(/^terrain\/v2\/fake\/9\.835000_47\.255000_9\.935000_47\.360000_\d+x32\.f32$/),
+            ]);
             expect(second.grid.spec).toEqual(first.grid.spec);
             expect(second.grid.values).toEqual(first.grid.values);
             expect(second.grid.noDataFill).toBe(first.grid.noDataFill);

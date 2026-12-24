@@ -15,17 +15,26 @@ import { FakeLogger } from '~/fakes/fake-logger';
 const TILE = new DemTileId(47, 9);
 const SIZE = 36; // synthetic tile: 36×36 pixels of 100″ covering N47 E009
 
-/** Elevation = 1000 + 10·col + row, so every pixel is identifiable. */
-function syntheticTile(): Uint8Array {
-    const values = Float32Array.from({ length: SIZE * SIZE }, (_, i) => 1000 + 10 * (i % SIZE) + Math.floor(i / SIZE));
+const PIXEL_IS_AREA = 1;
+const PIXEL_IS_POINT = 2;
+
+/** Elevation = 1000 + 10·col + row by default, so every pixel is identifiable. */
+function syntheticTile({
+    size = SIZE,
+    rasterType = PIXEL_IS_AREA,
+    west = 9,
+    north = 48,
+    elevation = (col: number, row: number): number => 1000 + 10 * col + row,
+} = {}): Uint8Array {
+    const values = Float32Array.from({ length: size * size }, (_, i) => elevation(i % size, Math.floor(i / size)));
     const buffer = writeArrayBuffer(values, {
-        width: SIZE,
-        height: SIZE,
-        ModelPixelScale: [1 / SIZE, 1 / SIZE, 0],
-        ModelTiepoint: [0, 0, 0, 9, 48, 0],
+        width: size,
+        height: size,
+        ModelPixelScale: [1 / size, 1 / size, 0],
+        ModelTiepoint: [0, 0, 0, west, north, 0],
         GeographicTypeGeoKey: 4326,
         GTModelTypeGeoKey: 2,
-        GTRasterTypeGeoKey: 1,
+        GTRasterTypeGeoKey: rasterType,
         SampleFormat: [3],
         BitsPerSample: [32],
     });
@@ -144,6 +153,38 @@ describe('CopernicusElevationSource', () => {
         expect(grid.values[0]).toBeGreaterThan(1300);
         expect(grid.values[3]).toBe(0);
         expect(grid.noDataFill).toBe('zero');
+    });
+
+    it('takes the tie point of a pixel-is-point tile as the centre of its first pixel', async () => {
+        const fetch = new FakeFetch(() => new Response(syntheticTile({ rasterType: PIXEL_IS_POINT })));
+        const source = new CopernicusElevationSource('https://dem.test', new FakeBlobCache(), new FakeLogger(), fetch.fn);
+        // one target sample exactly on the tie point plus 18 columns and 18 rows
+        const bbox = BoundingBox.create(9.49, 47.49, 9.51, 47.51);
+
+        const grid = await source.readRegion(bbox, { bbox, width: 1, height: 1 });
+
+        expect(grid.values[0]).toBeCloseTo(1000 + 10 * 18 + 18, 2);
+    });
+
+    it('reads the half pixel at the east and south edge of a pixel-is-point tile from the neighbouring tiles', async () => {
+        const size = 720; // 5″ pixels: the tiles end 2.5″ before the full degree
+        const flat = (west: number, north: number, height: number): Uint8Array =>
+            syntheticTile({ size, rasterType: PIXEL_IS_POINT, west, north, elevation: () => height });
+        const fetch = new FakeFetch((url) => {
+            if (url.includes('N47_00_E009')) return new Response(flat(9, 48, 100));
+            if (url.includes('N47_00_E010')) return new Response(flat(10, 48, 200));
+            if (url.includes('N46_00_E009')) return new Response(flat(9, 47, 300));
+            return new Response(null, { status: 404 });
+        });
+        const source = new CopernicusElevationSource('https://dem.test', new FakeBlobCache(), new FakeLogger(), fetch.fn);
+        const read = async (minLon: number, minLat: number): Promise<number | undefined> => {
+            const bbox = BoundingBox.create(minLon, minLat, minLon + 1 / 3600, minLat + 1 / 3600);
+            return (await source.readRegion(bbox, { bbox, width: 1, height: 1 })).values[0];
+        };
+
+        expect(await read(9.5, 47.5)).toBe(100);
+        expect(await read(10 - 1 / 3600, 47.5)).toBe(200);
+        expect(await read(9.5, 47)).toBe(300);
     });
 
     it('describes itself as the GLO-30 source', () => {
