@@ -588,9 +588,22 @@ export function liftTypeName(liftType: string | undefined): string {
     return LIFT_TYPE_NAMES[liftType] ?? capitalise(liftType.replace(/[_-]/g, ' '));
 }
 
+function sameText(a: string, b: string | undefined): boolean {
+    return a.trim().toLowerCase() === b?.trim().toLowerCase();
+}
+
+/** Whether the name already has the number as a word of its own: `5 Familienabfahrt` has 5, `Bahn A1` does not have 1. */
+function containsNumber(name: string, ref: string): boolean {
+    const number = ref.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?<![\\p{L}\\p{N}])${number}(?![\\p{L}\\p{N}])`, 'iu').test(name);
+}
+
 function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number, color: HexColor, units: UnitSystem): FeatureInfo {
     const type = liftTypeName(lift.liftType);
-    const title = lift.name ?? (lift.ref !== undefined ? `${type} ${lift.ref}` : type);
+    const { ref } = lift;
+    // a name that is only the number says nothing more than the number
+    const name = lift.name !== undefined && !sameText(lift.name, ref) ? lift.name : undefined;
+    const title = name ?? (ref !== undefined ? `${type} ${ref}` : type);
     // the longest line is the lift itself; others are rare extra pieces
     const line = [...ground].sort((a, b) => horizontalLength(b) - horizontalLength(a))[0] ?? [];
     const first = line[0];
@@ -625,7 +638,7 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
         kind: 'lift',
         icon: LIFT_ICONS[lift.liftType ?? ''] ?? 'lift',
         title,
-        ...(lift.ref !== undefined && lift.name !== undefined && { ref: lift.ref }),
+        ...(ref !== undefined && name !== undefined && !containsNumber(name, ref) && { ref }),
         subtitle: [type, seats, duration].filter((part) => part !== undefined).join(' · '),
         category: type,
         colors: [color],
@@ -670,16 +683,6 @@ const ESTIMATE_NAMES: Readonly<Record<DifficultyEstimate, string>> = {
     neighbours: 'the adjoining runs',
     gradient: 'the gradient',
 };
-
-function sameText(a: string, b: string | undefined): boolean {
-    return a.trim().toLowerCase() === b?.trim().toLowerCase();
-}
-
-/** Whether the name already has the number as a word of its own: `5 Familienabfahrt` has 5, `Bahn A1` does not have 1. */
-function containsNumber(name: string, ref: string): boolean {
-    const number = ref.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(?<![\\p{L}\\p{N}])${number}(?![\\p{L}\\p{N}])`, 'iu').test(name);
-}
 
 function runInfo(
     runs: readonly SkiRun[],
