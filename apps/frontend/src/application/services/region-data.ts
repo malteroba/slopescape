@@ -144,12 +144,12 @@ export class RegionData {
     }
 
     /**
-     * What cuts aisles into the forests: the ski area's lifts and runs and the buildings. Never fails: a part that
+     * What cuts aisles into the forests: the ski area's lifts and runs, the buildings, roads and water. Never fails: a part that
      * is missing or failed to load is empty, and the forests stay uncut there.
      */
     forestClearings(): Promise<ForestClearings> {
         return this.once('forestClearings', async () => {
-            const [skiFeatures, buildings] = await Promise.all([
+            const [skiFeatures, buildings, roads, water] = await Promise.all([
                 this.skiFeatures()?.then(
                     ({ features }) => features,
                     () => []
@@ -158,8 +158,16 @@ export class RegionData {
                     (result) => result.buildings,
                     () => []
                 ),
+                this.roads().then(
+                    (result) => result.roads,
+                    () => []
+                ),
+                this.landCover().then(
+                    ({ features }) => features.filter(({ kind }) => kind === 'water' || kind === 'river' || kind === 'stream'),
+                    () => []
+                ),
             ]);
-            return { skiFeatures, buildings };
+            return { skiFeatures, buildings, roads, water };
         });
     }
 

@@ -51,11 +51,11 @@ const MIN_RIDGE_M = 1;
 const RIDGE_WIDTH_M = 10;
 /** Step at which the ground below an edge is checked. */
 const GROUND_STEP_M = 15;
-type ForestRenderingStyle = Pick<RenderingStyle, 'forest' | 'runs' | 'buildings'>;
+type ForestRenderingStyle = Pick<RenderingStyle, 'forest' | 'runs' | 'buildings' | 'roads' | 'water'>;
 
 /**
  * Forests as one low-poly solid (FR-FEAT-005): a closed canopy following the terrain, with walls down to the ground
- * along the edges. Runs, lifts and buildings cut clearings. The forest areas are rasterised to a
+ * along the edges. Runs, lifts, buildings, roads and water cut clearings. The forest areas are rasterised to a
  * mask, smoothed, and traced at `ISO` with marching squares. Heights are true metres above the (exaggerated)
  * terrain; the result is deterministic.
  */

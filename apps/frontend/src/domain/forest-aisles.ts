@@ -1,8 +1,10 @@
 import type { Building } from './building';
 import { buildingFootprint } from './building-blocks';
 import type { Point2 } from './feature-layers';
+import type { LandCoverFeature } from './land-cover';
 import type { LocalProjection } from './local-projection';
 import type { RenderingStyle } from './rendering-style';
+import type { Road } from './road';
 import { type SkiFeature, isUndergroundLift } from './ski-feature';
 
 /** Runs along natural terrain that do not cut aisles into forests. */
@@ -11,16 +13,19 @@ const NO_AISLE_USES = new Set(['skitour', 'hike']);
 export interface ForestClearings {
     skiFeatures: readonly SkiFeature[];
     buildings: readonly Building[];
+    roads: readonly Road[];
+    /** Water areas, rivers and streams; other land cover is ignored. */
+    water: readonly LandCoverFeature[];
 }
 
-export type ForestAisleStyle = Pick<RenderingStyle, 'forest' | 'runs' | 'buildings'>;
+export type ForestAisleStyle = Pick<RenderingStyle, 'forest' | 'runs' | 'buildings' | 'roads' | 'water'>;
 
 /** Open ground cut into forests, in local metres: filled areas (even-odd) and bands of `halfWidthM` along lines. */
 export type ForestAisle = { type: 'area'; rings: Point2[][] } | { type: 'band'; line: Point2[]; halfWidthM: number; closed: boolean };
 
 /**
- * Aisles and clearings that lifts (except underground ones), runs (except ski tours, hikes and tunnels) and buildings cut
- * into forests. Shared by the forest canopy and the land-cover texture, so the ground under the gaps in the canopy is not
+ * Aisles and clearings that lifts (except underground ones), runs (except ski tours, hikes and tunnels), buildings, roads
+ * and water cut into forests. Roads and waterways in tunnels are not part of the data, so the forest above them stays. Shared by the forest canopy and the land-cover texture, so the ground under the gaps in the canopy is not
  * drawn as forest.
  */
 export function forestAisles(clearings: ForestClearings, projection: LocalProjection, style: ForestAisleStyle): ForestAisle[] {
@@ -45,6 +50,23 @@ export function forestAisles(clearings: ForestClearings, projection: LocalProjec
         if (footprint.length < 3) continue;
         aisles.push({ type: 'area', rings: [footprint] });
         aisles.push({ type: 'band', line: footprint, halfWidthM: style.forest.buildingClearing, closed: true });
+    }
+    const { wayClearing, streamClearingWidth } = style.forest;
+    for (const road of clearings.roads) {
+        aisles.push({
+            type: 'band',
+            line: toLocal(road.line),
+            halfWidthM: style.roads.widths[road.roadClass] / 2 + wayClearing,
+            closed: false,
+        });
+    }
+    for (const feature of clearings.water) {
+        if (feature.type === 'area') {
+            if (feature.kind === 'water') aisles.push({ type: 'area', rings: feature.rings.map(toLocal) });
+        } else {
+            const halfWidthM = feature.kind === 'river' ? style.water.riverWidth / 2 + wayClearing : streamClearingWidth / 2;
+            if (halfWidthM > 0) aisles.push({ type: 'band', line: toLocal(feature.line), halfWidthM, closed: false });
+        }
     }
     return aisles;
 }

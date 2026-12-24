@@ -63,7 +63,7 @@ describe('buildLayerGeometry', () => {
                 buildings: [{ id: 'node/1', category: 'hut', shape: { type: 'point', position: line[0]! } }],
                 style,
             },
-            { kind: 'forest', landCover: [], clearings: { skiFeatures: [], buildings: [] }, style },
+            { kind: 'forest', landCover: [], clearings: { skiFeatures: [], buildings: [], roads: [], water: [] }, style },
             { kind: 'rocks', landCover: [], cliffs: [{ id: 'way/1', line }], style },
             { kind: 'trees', trees: [{ id: 'node/2', type: 'tree', position: line[0]! }], style },
             { kind: 'avalanche-barriers', barriers: [{ id: 'way/2', line }], style },
@@ -79,7 +79,10 @@ describe('buildLayerGeometry', () => {
     });
 
     it('puts snow on the roofs, the forest canopy and the boulders, but not on the cliffs and trees', () => {
-        const forest = buildLayerGeometry({ kind: 'forest', landCover: [], clearings: { skiFeatures: [], buildings: [] }, style }, model);
+        const forest = buildLayerGeometry(
+            { kind: 'forest', landCover: [], clearings: { skiFeatures: [], buildings: [], roads: [], water: [] }, style },
+            model
+        );
         const buildings = buildLayerGeometry(
             { kind: 'buildings', buildings: [{ id: 'node/1', category: 'hut', shape: { type: 'point', position: line[0]! } }], style },
             model

@@ -108,6 +108,8 @@
     "heightVariation": 0.25,
     "liftClearingWidth": 16,
     "buildingClearing": 5,
+    "wayClearing": 3,
+    "streamClearingWidth": 8,
     "minPatchAreaM2": 500,
     "snowCover": 0.25,
     "colors": {
