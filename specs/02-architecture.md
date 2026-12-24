@@ -259,7 +259,8 @@ Shared services:
 | Runtime | Node.js 26 |
 | Language | TypeScript (strict), ESM only |
 | Backend HTTP | Fastify |
-| GeoTIFF reading | `geotiff` (geotiff.js) – supports COG range requests |
+| GeoTIFF reading | `geotiff` (geotiff.js), for the GLO-30 tiles |
+| Image decoding and encoding | `sharp`: map tiles, textures and the Mapterhorn elevation tiles |
 | Validation | zod |
 | Frontend build | Vite |
 | 3D | Three.js (`OrbitControls`) |

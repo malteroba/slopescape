@@ -113,7 +113,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `computeTargetGridSpec(bbox, resolution: NativeResolution, limits, maxSize?): GridSpec`
   (`domain/grid-spec.ts`) – native resolution (`{ arcSec }` per axis, or `{ metres }` converted at
   the bbox's mid latitude) capped to `maxGridSize` (or the smaller requested `maxSize`) per axis, preserving
-  aspect. Computed per elevation source (ADR-0022).
+  aspect. Computed per elevation source (ADR-0022); a source with coarser data returns fewer samples (ADR-0046).
 - Projections (`domain/projections/`, M7): interface `Projection` (`epsg`, `forward(GeoPoint): {x, y}`);
   `WEB_MERCATOR` (EPSG:3857). Further CRS are added as further projections.
 - `sampleSpacing(spec)` – distance between neighbouring samples in metres; `coarsenGridSpec(spec, spacingM)` – the same

@@ -41,6 +41,17 @@ and blends the seams (see [05-data-sources.md §1a](../05-data-sources.md)). Com
   known as "national height systems".
 - − New national data arrives only when Mapterhorn takes it over.
 - − During an outage a new region waits up to about 20 s for the attempts before GLO-30 answers.
+- Measured 2026-12-24 for a larger grid (Node, 4-core server, empty cache; Damüls 10 × 12 km / Arlberg 17 × 21 km), which stays at
+  1024 (512 on phones):
+
+  | Grid | Spacing | Mapterhorn tiles | Grid read | Download (gzip) | Model and mesh in the browser | Triangles |
+  |---|---|---|---|---|---|---|
+  | 512 | 24 / 42 m | 1.3 / 3.1 MB | 0.4 / 0.3 s | 0.7 / 0.7 MB | 0.7 / 1.1 s | 91 k / 194 k |
+  | 1024 | 12 / 21 m | 2.4 / 3.1 MB | 0.3 / 0.3 s | 2.9 / 2.8 MB | 1.7 / 2.4 s | 157 k / 330 k |
+  | 2048 | 6 / 10 m | 8.6 / 7.6 MB | 3.6 / 0.8 s | 11.6 / 11.2 MB | 4.1 / 6.5 s | 234 k / 553 k |
+  | 4096 | 3 / 5 m | 29 / 23 MB | 11 / 3.8 s | 46 / 45 MB | 8.1 s / – | 307 k / – |
+
+  The mesh may deviate from the grid by 4 m (`terrain.maxErrorM`), which limits the accuracy more than the grid does.
 
 ## Alternatives Considered
 - **One adapter per country** (swissALTI3D, RGE ALTI, DGM1 Bavaria, …): full control and the newest data, but much more code, and

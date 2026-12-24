@@ -20,7 +20,8 @@ were already cached, so the longer lifetime only paid off after all old entries 
 - Lifetimes are configurable in days: raw Overpass elements `OSM_ELEMENTS_CACHE_DAYS` (365), map-layer
   features `MAP_LAYER_CACHE_DAYS` (14), rendered textures `TEXTURE_CACHE_DAYS` (30),
   finished terrain grids `TERRAIN_CACHE_DAYS` (30), OSM/OpenTopoMap
-  tiles `MAP_TILE_CACHE_DAYS` (30); imagery tiles and DEM tiles never expire.
+  tiles `MAP_TILE_CACHE_DAYS` (30); imagery tiles and DEM tiles never expire (Mapterhorn tiles do,
+  [ADR-0046](0046-mapterhorn-elevation.md)).
 
 ## Consequences
 - A changed lifetime applies to existing entries at once, in both directions.

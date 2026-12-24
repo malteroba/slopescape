@@ -48,7 +48,8 @@ Map tiles are cached under `$CACHE_DIR/map-tiles/{sourceId}/` (OpenTopoMap and
 the map of ski areas for `MAP_TILE_CACHE_DAYS`, imagery forever), rendered
 textures under `$CACHE_DIR/textures/` (`TEXTURE_CACHE_DAYS`), finished terrain
 grids (per source, box and grid size) under `$CACHE_DIR/terrain/`
-(`TERRAIN_CACHE_DAYS`). Overpass responses are cached under `$CACHE_DIR/osm/`
+(`TERRAIN_CACHE_DAYS`; under `provisional/` for 10 minutes while Mapterhorn
+cannot be read). Overpass responses are cached under `$CACHE_DIR/osm/`
 (`OSM_ELEMENTS_CACHE_DAYS`), map-layer features under
 `$CACHE_DIR/layers/<layer>-v<version>/` (`MAP_LAYER_CACHE_DAYS`); raising a
 layer's `version` in the code builds them again, folders of older versions can
