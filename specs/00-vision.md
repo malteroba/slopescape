@@ -14,11 +14,11 @@ points of interest; a list and a map of all ski areas help to find one.
 
 ## Goals
 
-1. Render a 3D terrain of a geographic region from open elevation data (Copernicus GLO-30, finer regional
-   sources where available).
+1. Render a 3D terrain of a geographic region from open elevation data (Mapterhorn, which merges
+   national models, with Copernicus GLO-30 as the fallback).
 2. Render only a **defined region** (bounding box) for good performance.
 3. Interactive camera: rotate, zoom, pan/move.
-4. Use only publicly accessible, freely licensed data (Copernicus DEM, OpenStreetMap, …).
+4. Use only publicly accessible, freely licensed data (Mapterhorn, Copernicus DEM, OpenStreetMap, …).
 5. Clean, testable code base following **hexagonal architecture** so that data
    sources, renderers and region selection can be swapped independently.
 
@@ -35,8 +35,8 @@ points of interest; a list and a map of all ski areas help to find one.
 ## Geographic Scope
 
 Ski areas **worldwide** can be found and shown, but data sources, run colours and tuning are
-optimised for **European** ski areas. Elsewhere the quality may be lower (e.g. flat terrain where a
-GLO-30 tile is not public, run difficulties estimated by European limits); that is accepted.
+optimised for **European** ski areas. Elsewhere the quality may be lower (e.g. rounder peaks where
+only 30 m elevation data exists, run difficulties estimated by European limits); that is accepted.
 
 ## Initial Target Region
 

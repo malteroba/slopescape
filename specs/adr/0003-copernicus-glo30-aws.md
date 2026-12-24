@@ -1,6 +1,6 @@
 # ADR-0003: Copernicus DEM GLO-30 from AWS Open Data
 
-- **Status:** accepted
+- **Status:** accepted; only the fallback since [ADR-0046](0046-mapterhorn-elevation.md)
 - **Date:** 2026-12-10
 
 ## Context

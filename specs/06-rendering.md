@@ -27,7 +27,8 @@
   zigzagging; ties (planar cells) split NE–SW. `cellSplitsNorthWestToSouthEast(model, col, row)` reads the
   split from the indices; `terrainHeightAt` and the piste surfaces follow it.
 - Grid size requested from `/terrain` (`maxSize`): 1024 per axis on desktop, 512 on touch devices, unless the
-  graphics quality is set (FR-SET-002; M7, [ADR-0022](adr/0022-finer-regional-elevation-sources.md)). Finer sources only pay off up to this limit.
+  graphics quality is set (FR-SET-002; M7, [ADR-0022](adr/0022-finer-regional-elevation-sources.md)). Finer sources only pay off up to this limit;
+  what a larger grid would cost is measured in the [roadmap](07-roadmap.md) (M7).
 - Vertex normals computed (`computeVertexNormals`) in the adapter.
 - UVs at the cell centres: `u = (col + 0.5)/w`, `v = 1 - (row + 0.5)/h`, so a texture
   covering exactly the bbox (backend `/texture`, pixel centres at `(i + 0.5)/size`) lines

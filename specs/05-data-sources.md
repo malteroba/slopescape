@@ -547,5 +547,4 @@ export const DAMUELS_MELLAU = {
 ```
 
 - Approx. 7.5 km × 11.7 km ≈ 88 km², elevation ~690 m (Mellau) to ~2,090 m (Damülser Mittagsspitze).
-- Single DEM tile: `N47_00_E009_00`.
-- Native grid ≈ 360 × 378 samples (1″ spacing).
+- GLO-30: single tile `N47_00_E009_00`, native grid ≈ 360 × 378 samples (1″ spacing).

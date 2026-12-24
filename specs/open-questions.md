@@ -14,7 +14,8 @@ become the bottleneck first.
 Note: distributing the derived OpenSkiData catalog publicly triggers ODbL share-alike.
 
 ## Q4 Missing GLO-30 tiles [later]
-Fall back to GLO-90 automatically, or fail with an error? (Not relevant for Austria.)
+Fall back to GLO-90 automatically, or fail with an error? Since ADR-0046 only relevant
+while Mapterhorn cannot be read, and in Japan.
 
 ## Q5 Non-blocking map layers [next step]
 Map-layer requests wait until all Overpass tile queries of the region are done (minutes for a cold, large
@@ -60,7 +61,7 @@ asked. With a permission: add the operator to `AvalancheReportSnowDepthSource` a
 | R2 | Tech stack? | TypeScript everywhere: Fastify backend, Vite frontend, npm workspaces (ADR-0002). |
 | R3 | Hexagonal scope? | Both backend and frontend (ADR-0001). |
 | R4 | Initial region? | Damüls-Mellau, AT. |
-| R5 | DEM source? | Copernicus GLO-30 via AWS Open Data (ADR-0003). |
+| R5 | DEM source? | Mapterhorn (ADR-0046), as a fallback Copernicus GLO-30 via AWS Open Data (ADR-0003). |
 | R6 | Caching? | File-system cache on disk. |
 | R7 | Tests? | Vitest only. |
 | R8 | Documentation language? | English. |
@@ -72,7 +73,7 @@ asked. With a permission: add the operator to `AvalancheReportSnowDepthSource` a
 | R14 | Source of catalog, lifts and pistes? | OpenSkiData daily import (ADR-0008); Overpass for all other map layers (buildings, land cover, roads, peaks, points of interest, …), its cache filled from extracts (ADR-0020). |
 | R15 | Packaging for deployment? | One Docker image; the backend serves the frontend (ADR-0009, [09-deployment.md](09-deployment.md)). |
 | R16 | Hosting? | Own server, Docker Compose (example in README), TLS via existing reverse proxy (Traefik/nginx). |
-| R17 | Code licence? | MIT (`LICENSE`). Data keeps its own licences (ODbL, Copernicus). |
+| R17 | Code licence? | MIT (`LICENSE`). Data keeps its own licences (ODbL, Copernicus, those of the national elevation models). |
 | R18 | Project name? | **SlopeScape** (working title “SkiMap” collides with the data source Skimap.org). GitHub, npm, `.com`/`.de` were free on 2026-12-11. |
 | R19 | Tree rendering fidelity (Q5)? | Forests are one closed low-poly canopy mesh (ADR-0013, ADR-0041); edge trees were tried and dropped. Only trees mapped one by one in OSM are drawn as single trees (FR-FEAT-010). |
 | R20 | Shared region data (Q7)? | `RegionData` per selection, layers return serialisable `LayerBuild`s, geometry built in a Web Worker (ADR-0021). |

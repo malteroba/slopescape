@@ -10,5 +10,7 @@ Key reminders:
   is pure TypeScript.
 - Read the relevant spec before implementing; ask when unclear; update specs
   with behaviour changes.
+- Every pull request updates the docs: do the "Docs Check Before Every Pull
+  Request" in `AGENTS.md`.
 - Tests with Vitest, no network access in tests.
 - Path-specific rules: `.github/instructions/*.instructions.md`.
