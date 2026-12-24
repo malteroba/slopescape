@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BoundingBox } from '@/domain/bounding-box';
 import { ElevationGrid } from '@/domain/elevation-grid';
-import { fillNoData, mosaic, resampleGrid, sampleBilinear } from '@/domain/grid-operations';
+import { fillNoData, mosaic, sampleBilinear } from '@/domain/grid-operations';
 
 /** 2×2 grid over [0,2]×[0,2]: sample centres at lon 0.5/1.5, lat 1.5 (row 0) / 0.5 (row 1). */
 const square = (values: number[], bbox = BoundingBox.create(0, 0, 2, 2)): ElevationGrid =>
@@ -45,17 +45,9 @@ describe('mosaic', () => {
         expect(Array.from(grid.values)).toEqual([10, 0]);
         expect(grid.noDataFill).toBe('zero');
     });
-});
 
-describe('resampleGrid', () => {
-    it('reproduces the source when the target has the same spec', () => {
-        const source = square([1, 2, 3, 4]);
-
-        expect(Array.from(resampleGrid(source, source.spec).values)).toEqual([1, 2, 3, 4]);
-    });
-
-    it('downsamples by interpolation', () => {
-        const grid = resampleGrid(square([0, 100, 200, 300]), { bbox: BoundingBox.create(0, 0, 2, 2), width: 1, height: 1 });
+    it('interpolates samples between those of the window', () => {
+        const grid = mosaic([square([0, 100, 200, 300])], { bbox: BoundingBox.create(0, 0, 2, 2), width: 1, height: 1 });
 
         expect(Array.from(grid.values)).toEqual([150]);
     });

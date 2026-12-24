@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildBoulders, insideEdges, insideRings, rowBands } from '@/domain/boulders';
+import { buildBoulders, insideEdges, rowBands } from '@/domain/boulders';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { LandCoverFeature } from '@/domain/land-cover';
 import { LocalProjection } from '@/domain/local-projection';
+import { pointInRing } from '@/domain/polygon-2d';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain-model';
 
@@ -94,27 +95,6 @@ describe('buildBoulders (FR-FEAT-012)', () => {
     });
 });
 
-describe('insideRings', () => {
-    const outer = [
-        { x: 0, z: 0 },
-        { x: 10, z: 0 },
-        { x: 10, z: 10 },
-        { x: 0, z: 10 },
-    ];
-    const hole = [
-        { x: 4, z: 4 },
-        { x: 6, z: 4 },
-        { x: 6, z: 6 },
-        { x: 4, z: 6 },
-    ];
-
-    it('uses the even-odd rule', () => {
-        expect(insideRings({ x: 2, z: 2 }, [outer, hole])).toBe(true);
-        expect(insideRings({ x: 5, z: 5 }, [outer, hole])).toBe(false);
-        expect(insideRings({ x: 12, z: 5 }, [outer, hole])).toBe(false);
-    });
-});
-
 describe('rowBands / insideEdges', () => {
     // concave, with a hole and a vertex exactly on a row border
     const star = [
@@ -131,13 +111,13 @@ describe('rowBands / insideEdges', () => {
         { x: 7, z: 9 },
     ];
 
-    it('decide like insideRings for every point of every row', () => {
+    it('decide by the even-odd rule over all rings for every point of every row', () => {
         const spacing = 3;
         const bands = rowBands([star, hole], -1, 11, spacing);
         for (let z = -2; z < 33; z += 0.37) {
             for (let x = -2; x < 33; x += 0.41) {
                 const band = bands[Math.floor(z / spacing) + 1]!;
-                expect(insideEdges({ x, z }, band.edges), `${x}, ${z}`).toBe(insideRings({ x, z }, [star, hole]));
+                expect(insideEdges({ x, z }, band.edges), `${x}, ${z}`).toBe(pointInRing({ x, z }, star) !== pointInRing({ x, z }, hole));
             }
         }
     });

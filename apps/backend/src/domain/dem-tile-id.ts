@@ -1,4 +1,4 @@
-import { BoundingBox } from './bounding-box';
+import type { BoundingBox } from './bounding-box';
 
 /** A 1° × 1° DEM tile, identified by its south-west integer corner. */
 export class DemTileId {
@@ -17,13 +17,5 @@ export class DemTileId {
             }
         }
         return tiles;
-    }
-
-    bounds(): BoundingBox {
-        return BoundingBox.create(this.lonFloor, this.latFloor, this.lonFloor + 1, this.latFloor + 1);
-    }
-
-    equals(other: DemTileId): boolean {
-        return this.latFloor === other.latFloor && this.lonFloor === other.lonFloor;
     }
 }

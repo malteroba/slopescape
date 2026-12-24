@@ -12,8 +12,8 @@ import type { SkiFeature } from '@/domain/ski-feature';
 import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import {
     buildTransport,
+    groupBusStops,
     isTransport,
-    mergeBusStops,
     namesAccommodation,
     routesServing,
     sameStopName,
@@ -127,9 +127,9 @@ describe('transportCategory (FR-FEAT-008)', () => {
     });
 });
 
-describe('mergeBusStops (FR-FEAT-008)', () => {
+describe('groupBusStops (FR-FEAT-008)', () => {
     it('merges stops of one name on both sides of the road into one at their middle', () => {
-        const merged = mergeBusStops(
+        const groups = groupBusStops(
             [
                 poi({ id: 'node/1', name: 'Damüls Uga-Lift', position: { lon: 9.885, lat: 47.3 } }),
                 poi({ id: 'node/2', kind: 'parking', position: { lon: 9.886, lat: 47.3 } }),
@@ -139,12 +139,13 @@ describe('mergeBusStops (FR-FEAT-008)', () => {
             model.origin
         );
 
-        expect(merged.map((p) => p.id)).toEqual(['node/1', 'node/2']);
-        expect(merged[0]!.position.lat).toBeCloseTo(47.3001, 6);
+        expect(groups.map(({ poi: stop }) => stop.id)).toEqual(['node/1', 'node/2']);
+        expect(groups[0]!.poi.position.lat).toBeCloseTo(47.3001, 6);
+        expect(groups[0]!.platforms.map((p) => p.id)).toEqual(['node/1', 'node/3']);
     });
 
     it('merges the facts of the platforms of one stop', () => {
-        const [stop] = mergeBusStops(
+        const [group] = groupBusStops(
             [
                 poi({ id: 'node/1', name: 'Kirche', routeRefs: ['40'], shelter: false, departuresBoard: 'timetable', wheelchair: 'no' }),
                 poi({
@@ -161,7 +162,7 @@ describe('mergeBusStops (FR-FEAT-008)', () => {
             model.origin
         );
 
-        expect(stop).toMatchObject({
+        expect(group!.poi).toMatchObject({
             id: 'node/1',
             routeRefs: ['40', '41'],
             shelter: true,
@@ -170,11 +171,11 @@ describe('mergeBusStops (FR-FEAT-008)', () => {
             wheelchair: 'no',
             operator: 'Postbus',
         });
-        expect(stop!.lit).toBeUndefined();
+        expect(group!.poi.lit).toBeUndefined();
     });
 
     it('keeps stops apart that are far from each other, differently named or unnamed', () => {
-        const merged = mergeBusStops(
+        const groups = groupBusStops(
             [
                 poi({ id: 'node/1', name: 'Kirche' }),
                 // about 1.1 km north
@@ -186,7 +187,7 @@ describe('mergeBusStops (FR-FEAT-008)', () => {
             model.origin
         );
 
-        expect(merged.map((p) => p.id)).toEqual(['node/1', 'node/2', 'node/3', 'node/4', 'node/5']);
+        expect(groups.map(({ poi: stop }) => stop.id)).toEqual(['node/1', 'node/2', 'node/3', 'node/4', 'node/5']);
     });
 });
 

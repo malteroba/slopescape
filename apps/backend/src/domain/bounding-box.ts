@@ -50,19 +50,6 @@ export class BoundingBox {
         return this.minLon < other.maxLon && this.maxLon > other.minLon && this.minLat < other.maxLat && this.maxLat > other.minLat;
     }
 
-    /** Overlapping part of both boxes, or `undefined` if they do not overlap with a positive area. */
-    intersection(other: BoundingBox): BoundingBox | undefined {
-        if (!this.intersects(other)) {
-            return undefined;
-        }
-        return new BoundingBox(
-            Math.max(this.minLon, other.minLon),
-            Math.max(this.minLat, other.minLat),
-            Math.min(this.maxLon, other.maxLon),
-            Math.min(this.maxLat, other.maxLat)
-        );
-    }
-
     /** Smallest box containing both. */
     union(other: BoundingBox): BoundingBox {
         return new BoundingBox(
@@ -71,10 +58,6 @@ export class BoundingBox {
             Math.max(this.maxLon, other.maxLon),
             Math.max(this.maxLat, other.maxLat)
         );
-    }
-
-    containsBox(other: BoundingBox): boolean {
-        return other.minLon >= this.minLon && other.maxLon <= this.maxLon && other.minLat >= this.minLat && other.maxLat <= this.maxLat;
     }
 
     contains(point: GeoPoint): boolean {
