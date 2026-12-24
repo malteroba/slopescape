@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { type Point2 } from '@/domain/feature-layers';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import { LocalProjection } from '@/domain/local-projection';
+import { pointInRing } from '@/domain/polygon-2d';
 import type { RoadStyle } from '@/domain/rendering-style';
 import type { Road } from '@/domain/road';
 import { buildRoads } from '@/domain/road-surfaces';
@@ -62,5 +64,35 @@ describe('buildRoads (FR-FEAT-014)', () => {
             expect(positions[i + 1]! - terrainHeightAt(model, positions[i]!, positions[i + 2]!)).toBeCloseTo(0.75, 3);
         }
         expect(Array.from(colors.subarray(0, 3)).map((c) => Math.round(c * 255))).toEqual([0x6f, 0x73, 0x78]);
+    });
+
+    /** Whether the roads cover the point `x`/`z` metres east/south of `node`. */
+    const covers = (roads: Road[], x: number, z: number): boolean => {
+        const { positions, indices } = buildRoads(roads, model, style);
+        const centre = projection.toLocal(node, 0);
+        const p = { x: centre.x + x, z: centre.z + z };
+        const corner = (k: number): Point2 => ({ x: positions[indices[k]! * 3]!, z: positions[indices[k]! * 3 + 2]! });
+        for (let k = 0; k < indices.length; k += 3) if (pointInRing(p, [corner(k), corner(k + 1), corner(k + 2)])) return true;
+        return false;
+    };
+    const node = { lon: 9.88, lat: 47.3 };
+    const west: Road = { id: 'way/1', roadClass: 'primary', line: [{ lon: 9.879, lat: 47.3 }, node] };
+    const southEast: Road = { id: 'way/2', roadClass: 'primary', line: [node, { lon: 9.881, lat: 47.2995 }] };
+
+    it('closes the outer side of a bend where OSM splits the road into two ways', () => {
+        expect(covers([west, southEast], 1, -4)).toBe(true);
+        // whatever the directions of the ways
+        expect(covers([west, { ...southEast, line: [...southEast.line].reverse() }], 1, -4)).toBe(true);
+        // and between roads of different width
+        expect(covers([west, { ...southEast, roadClass: 'secondary' }], 1, -4)).toBe(true);
+    });
+
+    it('keeps the flat end of a road that no other one continues', () => {
+        expect(covers([west], 1, 0)).toBe(false);
+    });
+
+    it('keeps the flat ends of roads side by side that end at the same point, e.g. at a tunnel portal', () => {
+        const beside: Road = { id: 'way/3', roadClass: 'primary', line: [{ lon: 9.879, lat: 47.30005 }, node] };
+        expect(covers([west, beside], 2, 0)).toBe(false);
     });
 });

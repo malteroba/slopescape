@@ -863,7 +863,9 @@ of ≈ 150 ms for Obertauern. The layer comes after the water, so the parts of s
 half its width, becomes a band of its class width (`bandShape`, style `roads.widths`) and is triangulated and cut
 along the terrain triangles (`addDrapedPolygon`), as one opaque `DrapedSurface` in `roads.color`, a cleared-road
 grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. The backend
-leaves out tunnels and galleries, so pass roads do not run over the mountain.
+leaves out tunnels and galleries, so pass roads do not run over the mountain. OSM splits a road into ways wherever a tag
+changes (speed limit, bridge, …) and every band ends flat, so a bend at such a point would stay open on its outer side:
+`bandJoints` closes it with a wedge, also between roads of different width.
 
 ## Buildings (M4)
 

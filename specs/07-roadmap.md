@@ -410,6 +410,9 @@ implemented 2026-12-24.
 Forest aisles for roads, rivers and lakes (FR-FEAT-005), implemented 2026-12-24; checked in the browser (Chromium) on
 Damüls-Mellau and Ski Arlberg.
 
+Roads without gaps at bends where OSM splits them into ways (FR-FEAT-014), implemented 2026-12-24; checked in the browser
+(Chromium) on Damüls-Mellau.
+
 Details and filters of the map of ski areas as side sheets that share one place, beside or over the map
 (FR-SEARCH-015/017), implemented 2026-12-24. Later: a stage of its own for the weather in the bottom
 sheet, and the side sheet in the 3D view (see "Later Ideas").

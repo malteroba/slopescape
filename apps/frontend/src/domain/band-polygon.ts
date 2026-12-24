@@ -4,6 +4,18 @@ import { distanceToSegment, outsideRegions, region, ringArea, segmentCrossing } 
 /** Angle between the points of a round outer corner. */
 const ARC_STEP_RAD = Math.PI / 12;
 
+/** Lines meeting at an end within this distance share that end (one OSM node). */
+const SAME_END_M = 0.01;
+
+/** Bends of less than this angle open no visible gap. */
+const MIN_JOINT_RAD = 1e-3;
+
+/** How far a wedge reaches into the bands beside it: surfaces only touching each other let single pixels through. */
+const JOINT_OVERLAP_M = 0.25;
+
+/** Bands turning back further than this run side by side (e.g. carriageways merging at a portal): they keep flat ends. */
+const MAX_JOINT_RAD = (150 * Math.PI) / 180;
+
 /** A band split into simple polygons to fill (they may overlap) and the polylines of its border. */
 export interface BandShape {
     fills: Point2[][];
@@ -43,6 +55,52 @@ export function bandShape(points: readonly Point2[], width: number): BandShape {
         )
     );
     return { fills, outlines };
+}
+
+/**
+ * Wedges closing the gaps between bands that end at the same point: OSM splits a road wherever one of its tags changes,
+ * and as every band ends flat, a bend at such a point stays open on its outer side. Bands around a point leave ground
+ * uncovered only where two neighbouring ones are more than 180° apart; the wedge there runs round from the edge of the
+ * one to the edge of the other, also between different widths. A point where only one band ends keeps its flat end.
+ */
+export function bandJoints(bands: readonly { points: readonly Point2[]; width: number }[]): Point2[][] {
+    const ends = new Map<string, { centre: Point2; arms: { angle: number; half: number }[] }>();
+    for (const { points, width } of bands) {
+        const line = withoutDuplicates(points);
+        if (line.length < 2 || width <= 0) continue;
+        for (const [end, next] of [
+            [line[0]!, line[1]!],
+            [line.at(-1)!, line.at(-2)!],
+        ] as const) {
+            const key = `${Math.round(end.x / SAME_END_M)},${Math.round(end.z / SAME_END_M)}`;
+            const joint = ends.get(key) ?? { centre: end, arms: [] };
+            joint.arms.push({ angle: Math.atan2(next.z - end.z, next.x - end.x), half: width / 2 });
+            ends.set(key, joint);
+        }
+    }
+    const wedges: Point2[][] = [];
+    for (const { centre, arms } of ends.values()) {
+        if (arms.length < 2) continue;
+        arms.sort((a, b) => a.angle - b.angle);
+        for (const [i, arm] of arms.entries()) {
+            const next = arms[i + 1] ?? { ...arms[0]!, angle: arms[0]!.angle + 2 * Math.PI };
+            const sweep = next.angle - arm.angle - Math.PI;
+            if (sweep < MIN_JOINT_RAD || sweep > MAX_JOINT_RAD) continue;
+            const steps = Math.ceil(sweep / ARC_STEP_RAD);
+            const from = arm.angle + Math.PI / 2;
+            const at = (angle: number, radius: number, origin = centre): Point2 => ({
+                x: origin.x + Math.cos(angle) * radius,
+                z: origin.z + Math.sin(angle) * radius,
+            });
+            const wedge = [at(from + sweep / 2 + Math.PI, JOINT_OVERLAP_M), at(from, arm.half, at(arm.angle, JOINT_OVERLAP_M))];
+            for (let k = 0; k <= steps; k++) {
+                wedge.push(at(from + (sweep * k) / steps, arm.half + ((next.half - arm.half) * k) / steps));
+            }
+            wedge.push(at(from + sweep, next.half, at(next.angle, JOINT_OVERLAP_M)));
+            wedges.push(wedge);
+        }
+    }
+    return wedges;
 }
 
 /**
