@@ -1,8 +1,8 @@
 import type { SkiAreaListDto, SkiAreaListItemDto, SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@slopescape/contracts';
 import { type FetchFn, readJson } from '@/adapters/out/http/http-support';
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
-import type { SkiArea } from '@/domain/ski-area';
-import type { SkiAreaOverview } from '@/domain/ski-area-list';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
+import type { SkiAreaOverview } from '@/domain/ski-areas/ski-area-list';
 
 const NOT_READY = 'Ski-area search is not ready yet – the catalog is still being imported.';
 

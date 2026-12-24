@@ -1,6 +1,6 @@
 import { DomCategoryToggles } from '@/adapters/in/ui/dom-category-toggles';
 import type { SetObjectCategoriesUseCase } from '@/application/usecases/set-object-categories-use-case';
-import { OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/object-category';
+import { OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/settings/object-category';
 
 export const OBJECT_CATEGORY_NAMES: Record<ObjectCategory, string> = {
     'forests': 'Forests',

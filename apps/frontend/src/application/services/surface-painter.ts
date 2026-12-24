@@ -5,12 +5,12 @@ import type { SurfaceBuilder } from '@/application/ports/surface-builder';
 import type { TextureRepository } from '@/application/ports/texture-repository';
 import { logDuration } from '@/application/services/log-duration';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
-import { type Attributions, NO_ATTRIBUTIONS } from '@/domain/attributions';
-import type { ForestAisleStyle } from '@/domain/forest-aisles';
-import type { LandCoverStyle } from '@/domain/land-cover';
-import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
-import { type SlopePalette, slopeColors } from '@/domain/slope';
-import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/texture-mode';
+import { type Attributions, NO_ATTRIBUTIONS } from '@/domain/legal/attributions';
+import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { ForestAisleStyle } from '@/domain/map-features/forest-aisles';
+import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/settings/texture-mode';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
+import { type SlopePalette, slopeColors } from '@/domain/style/slope';
 
 export interface SurfacePainterDependencies {
     textures: TextureRepository;

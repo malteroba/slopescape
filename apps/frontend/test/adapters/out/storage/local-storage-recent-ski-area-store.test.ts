@@ -4,7 +4,7 @@ import {
     RECENT_SKI_AREAS_KEY,
     type RecentStorage,
 } from '@/adapters/out/storage/local-storage-recent-ski-area-store';
-import type { SkiArea } from '@/domain/ski-area';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
 const area = (id: string): SkiArea => ({
     id,

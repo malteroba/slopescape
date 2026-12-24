@@ -11,7 +11,7 @@ import {
     SLOPE_CHARACTERS,
     SORT_KEYS,
     type SkiAreaListQuery,
-} from '@/domain/ski-area-list';
+} from '@/domain/ski-areas/ski-area-list';
 
 /** `?view=ski-areas` shows the list of ski areas (FR-SEARCH-015). */
 export const VIEW_PARAM = 'view';

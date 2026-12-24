@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CategoryStore } from '@/application/ports/category-store';
 import { ViewerState } from '@/application/services/viewer-state';
 import { SetLabelCategoriesUseCase } from '@/application/usecases/set-label-categories-use-case';
-import type { LabelCategory } from '@/domain/label-category';
+import type { LabelCategory } from '@/domain/map-data/label-category';
 
 class FakeLabelCategoryStore implements CategoryStore<LabelCategory> {
     readonly saved: LabelCategory[][] = [];

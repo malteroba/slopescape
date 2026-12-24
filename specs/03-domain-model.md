@@ -68,7 +68,7 @@ Longitude first (`lon, lat`), matching GeoJSON order.
   ignored); last resort: geometry point ± 2 km. The lift extent alone is the **core**.
 
 #### Map features (M4+)
-Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiData import, `SkiAreaFeatures` =
+Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data/ski-feature.ts`), written by the OpenSkiData import, `SkiAreaFeatures` =
 `{ lifts, runs }`. Coordinates are stored compactly as `Polyline` (`Int32Array` of micro-degrees, `toPolyline`).
 - `SkiLift`: `name?`, `ref?`, `liftType?` (OSM `aerialway`/`railway` value: `chair_lift`, `gondola`, `t-bar`,
   `funicular`, …), `tunnel?`, `lines: Polyline[]`, `details?: LiftDetails` (`capacity` persons/h, `occupancy` per chair or cabin,
@@ -126,6 +126,26 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 
 ## Frontend Domain
 
+`apps/frontend/src/domain/` is split into folders by topic. Neither files nor folders depend on each other in a
+circle: a folder only imports from folders above it in this table. Types used in many places have small files of their own
+(`shared/point.ts`, `shared/color.ts`, `geometry/solid-mesh.ts`, `geometry/line-segments.ts`).
+
+| Folder | Content |
+|---|---|
+| `shared/` | `GeoPoint`, `BBox`, `Vec3`, `Point2`, `HexColor`, `Rgb`, units, hashes, noise |
+| `map-data/` | What the API delivers for a region: buildings, roads, land cover, points of interest, lifts and runs, … |
+| `geometry/` | Polylines, polygons, masks and mesh builders, `LocalProjection` |
+| `terrain/` | `TerrainModel` with mesh, light and relief; draping on it |
+| `style/` | `RenderingStyle`, slope colours |
+| `feature-info/` | What can be hovered and selected, its facts, labels and elevation profile |
+| `map-features/` | Geometry and targets of the map layers except lifts and runs |
+| `ski/` | Lifts and runs: geometry, targets, colours, difficulty estimate |
+| `ski-areas/` | Ski areas: search result, list, map, figures, weather |
+| `layers/` | `LayerBuild` → `LayerGeometry`, for all layers |
+| `view/` | Camera and view state |
+| `settings/` | Settings, object categories, texture modes |
+| `legal/` | Attributions, legal pages |
+
 #### `LocalProjection`
 - Built from a bbox centre (`origin: GeoPoint`).
 - `toLocal(p: GeoPoint, elevation): Vec3` → metres in a local ENU tangent plane,
@@ -150,25 +170,25 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   close the surface into a solid block.
 
 #### Plane geometry and runs
-- `polygon-2d.ts`: shared plane-polygon helpers in local x/z metres – `Region` (outer ring, holes,
+- `geometry/polygon-2d.ts`: shared plane-polygon helpers in local x/z metres – `Region` (outer ring, holes,
   bounding box), area, point in ring/region, segment crossing and distance, `outsideRegions` (the parts of a
   polyline outside given regions, with a border tolerance), `simplifyPolyline` (Douglas–Peucker). Used by pistes,
   bands, water, masks and boulders.
-- `draped-surface.ts`: `DrapedSurface` and `DrapedSurfaceBuilder`, `addDrapedPolygon` (triangulate a polygon and cut
+- `terrain/draped-surface.ts`: `DrapedSurface` and `DrapedSurfaceBuilder`, `addDrapedPolygon` (triangulate a polygon and cut
   it along the terrain triangles), `groupRings`; shared by the runs and the water (ADR-0025).
-- `water-surfaces.ts`: `buildWater` – water areas and waterway bands as one draped surface.
-- `band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
+- `map-features/water-surfaces.ts`: `buildWater` – water areas and waterway bands as one draped surface.
+- `geometry/band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
   (see 06-rendering, Pistes); `bandJoints` closes the gaps between bands ending at the same point (roads).
-- `tunnel-structures.ts`: `buildRoadStructures`, `buildRunPortals` – portals, ramps, galleries and added ground of tunnels;
+- `map-features/tunnel-structures.ts`: `buildRoadStructures`, `buildRunPortals` – portals, ramps, galleries and added ground of tunnels;
   `shortenRunsToPortals` cuts the runs at them, `withoutBuildingsInPortals` leaves out buildings in front of them
   (FR-FEAT-022, see 06-rendering, Roads). `Roads` holds `roads` (galleries marked) and `tunnels` apart.
-- `run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
-- `difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
+- `ski/run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
+- `ski/difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
   without one, marked in the frontend `SkiRun.difficultyEstimate` (`area` | `run` | `neighbours` | `gradient`; Q11,
   ADR-0032, see 06-rendering).
 
 #### Ski-area figures (FR-SEARCH-013)
-- `ski-area-figures.ts`: `skiAreaFigures` – rows for the ski-area card (run lengths from the easiest to the hardest,
+- `ski-areas/ski-area-figures.ts`: `skiAreaFigures` – rows for the ski-area card (run lengths from the easiest to the hardest,
   without `other`, see Q11; colours of the run style; their sum; elevation range), taking from a computed
   fallback only what the statistics lack, adding the lengths of runs with an estimated difficulty (Q11);
   `isCompleteStatistics`; `computeSkiAreaStatistics` – slope length of the downhill runs mapped as lines (no tunnels)
@@ -176,47 +196,47 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   of lifts and runs, both only inside the terrain.
 
 #### Weather (FR-WEATHER-001/002)
-- `weather.ts`: `WeatherForecast`, `SnowMeasurement`; `skyOf` – the sky of a day (`snow` from 1 cm at either elevation, else
+- `ski-areas/weather.ts`: `WeatherForecast`, `SnowMeasurement`; `skyOf` – the sky of a day (`snow` from 1 cm at either elevation, else
   `sunny` below 30 % clouds, `partly cloudy` below 70 %, `cloudy`); `totalSnowfallCm`; `describeTimes`.
 
 #### Feature info (FR-FEAT-008, [ADR-0028](adr/0028-feature-picking-in-screen-space.md))
-- `feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`,
+- `feature-info/feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`,
   optional `pickAreas`: solids hit inside the screen hull of their corners, the flag on their `anchor`; optional `flagAnchor`, a
   fixed foot of the flag wherever the target is hit; a run's `track`, its longest descent on the map) and
-  `FeatureInfo` (title, number `ref`, flag subtitle, panel category, colours, `keyFigures`, `tags`, a run's `elevationProfile`, `facts` with a `FactIcon`, the icon's meaning, mapped to a Font Awesome icon in the DOM adapter). `buildLiftTargets`: one
-  per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
-- `run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins
+  `FeatureInfo` (title, number `ref`, flag subtitle, panel category, colours, `keyFigures`, `tags`, a run's `elevationProfile`, `facts` with a `FactIcon`, the icon's meaning, mapped to a Font Awesome icon in the DOM adapter).
+- `ski/ski-targets.ts`: `buildLiftTargets`: one per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
+- `ski/run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins
   up to 150 m, pieces meeting within 1 m share a node, edges directed downhill, longest path in one pass from the highest node), with its measures and its `path`.
-- `feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties); `factList`
+- `feature-info/feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties); `factList`
   – collects its facts, leaving out those without a value.
-- `elevation-profile.ts`: `elevationProfile` – heights over the distance along that path, thinned out to 100 points;
+- `feature-info/elevation-profile.ts`: `elevationProfile` – heights over the distance along that path, thinned out to 100 points;
   `elevationAt`, `gradientAt` – height and gradient at a distance (FR-FEAT-021).
-- `descent-track.ts`: `positionOnTrack`, `distanceOnTrack` – from a distance on the elevation profile to the place on the map
+- `feature-info/descent-track.ts`: `positionOnTrack`, `distanceOnTrack` – from a distance on the elevation profile to the place on the map
   and back, by the run's `FeatureTarget.track`.
-- `centre-view.ts`: `centreShift`, `approach` – the shift of the view that brings a flag to the centre of the visible map, and
+- `view/centre-view.ts`: `centreShift`, `approach` – the shift of the view that brings a flag to the centre of the visible map, and
   its part per frame (FR-CAM-009).
-- `feature-picking.ts`: `pickTarget` – the target under the pointer in screen space.
-- `building-blocks.ts`: `buildLiftStationOutlines` – roof ring and corner edges of the station blocks;
+- `feature-info/feature-picking.ts`: `pickTarget` – the target under the pointer in screen space.
+- `map-features/building-blocks.ts`: `buildLiftStationOutlines` – roof ring and corner edges of the station blocks;
   `buildBuildingOutlines` – the same for any building, with id, roof height and corners.
-- `poi-targets.ts`: `buildPoiTargets` – targets of points of interest (`PoiMarker`): a circle around the location
+- `map-features/poi-targets.ts`: `buildPoiTargets` – targets of points of interest (`PoiMarker`): a circle around the location
   and the house it lies in, and a pin each where wanted; shared by restaurants, ski services, medical places and transport.
-- `restaurants.ts`: `isRestaurant` (gastronomy POIs except wilderness huts), `restaurantCategory` (name of the
+- `map-features/restaurants.ts`: `isRestaurant` (gastronomy POIs except wilderness huts), `restaurantCategory` (name of the
   category from the OSM tags), `buildRestaurants`.
-- `ski-services.ts`: `isSkiService` (`shop=ski`, `amenity=ski_rental`, `ski_school`), `skiServiceCategory`
+- `map-features/ski-services.ts`: `isSkiService` (`shop=ski`, `amenity=ski_rental`, `ski_school`), `skiServiceCategory`
   (`Ski shop`, `Ski rental`, `Ski school`), `skiServiceFacts`, `buildSkiServices`.
-- `medical.ts`: `isMedical` (POI category `safety`: mountain rescue, defibrillators, first aid, doctors, pharmacies),
+- `map-features/medical.ts`: `isMedical` (POI category `safety`: mountain rescue, defibrillators, first aid, doctors, pharmacies),
   `medicalFacts`, `buildMedical`.
-- `transport.ts`: `isTransport` (bus stops, train stations, parking lots except along the road and guest parking of
+- `map-features/transport.ts`: `isTransport` (bus stops, train stations, parking lots except along the road and guest parking of
   hotels by name or operator, `namesAccommodation`; no fuel stations; parking in a building other than its own
   or a lift station is dropped in `buildTransport`),
   `transportCategory`, `groupBusStops` (stops of one name within 80 m are one), `withReachableParking`
   (parking by a road and within 1 km of a lift), `routesServing` (the bus routes listing a platform of a stop or
   stopping within 30 m of one), `stopLines` (one line per number with its destinations), `buildTransport`.
-- `bus-route.ts`: `BusRoute` (`id`, `ref?`, `name?`, `from?`, `to?`, `operator?`, `network?`, `colour?`, `stops`,
+- `map-data/bus-route.ts`: `BusRoute` (`id`, `ref?`, `name?`, `from?`, `to?`, `operator?`, `network?`, `colour?`, `stops`,
   `lines`), one direction of a bus line as far as it runs through the region (FR-FEAT-020).
-- `poi.ts`: `Poi` (`category`, `kind`, `position`, `name?`, `cuisines?`, `website?`, `phone?`, `outdoorSeating?`,
+- `map-data/poi.ts`: `Poi` (`category`, `kind`, `position`, `name?`, `cuisines?`, `website?`, `phone?`, `outdoorSeating?`,
   `vegetarian?`, `vegan?`, `parkingType?`, `capacity?`, `fee?`, `openingHours?`, `operator?`, `wheelchair?`, …).
-- `feature-layers.ts`: `cableLines`, `pylonLines` – the cables and pylons as drawn, shared by drawing and highlight.
+- `ski/lifts.ts`: `buildLifts`; `cableLines`, `pylonLines` – the cables and pylons as drawn, shared by drawing and highlight.
 
 #### `HypsometricPalette`
 - Ordered colour stops by elevation (e.g. valley green → rock grey → snow white).

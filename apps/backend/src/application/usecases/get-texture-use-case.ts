@@ -3,6 +3,7 @@ import type { ImageEncoder } from '@/application/ports/image-encoder';
 import type { MapTileSource } from '@/application/ports/map-tile-source';
 import { BoundingBox } from '@/domain/bounding-box';
 import { TextureUnavailableError } from '@/domain/errors';
+import { mapTileKey } from '@/domain/map-tile-id';
 import type { RasterImage } from '@/domain/raster-image';
 import type { RegionLimits } from '@/domain/region-limits';
 import {
@@ -14,7 +15,7 @@ import {
     stitchTiles,
     textureSizeFor,
 } from '@/domain/texture-rendering';
-import { TILE_SIZE, chooseZoom, mapTileKey, tileBounds, tileRangeCovering, tilesIn } from '@/domain/web-mercator';
+import { TILE_SIZE, chooseZoom, tileBounds, tileRangeCovering, tilesIn } from '@/domain/web-mercator';
 
 /**
  * Base sources in order of preference plus overlays drawn on top. Every pixel comes from the first base source with

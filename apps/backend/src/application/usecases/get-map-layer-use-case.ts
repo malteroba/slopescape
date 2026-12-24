@@ -4,10 +4,11 @@ import { OSM_QUERY_ZOOM, OsmTileCache, type OsmTileQuery } from '@/application/s
 import type { BoundingBox } from '@/domain/bounding-box';
 import { LayerUnavailableError } from '@/domain/errors';
 import type { MapLayerDefinition } from '@/domain/map-layer';
+import { type MapTileId } from '@/domain/map-tile-id';
 import { type OsmElement, mergeElements, overlapsBox } from '@/domain/osm-element';
 import { clipRouteToBox } from '@/domain/osm-geometry';
 import type { RegionLimits } from '@/domain/region-limits';
-import { type MapTileId, tileBounds, tileRangeCovering, tilesIn } from '@/domain/web-mercator';
+import { tileBounds, tileRangeCovering, tilesIn } from '@/domain/web-mercator';
 
 export interface MapLayerResult<F = unknown> {
     features: F[];

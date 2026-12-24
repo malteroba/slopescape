@@ -1,5 +1,5 @@
-import type { BBox } from '@/domain/geo';
-import type { Roads } from '@/domain/road';
+import type { Roads } from '@/domain/map-data/road';
+import type { BBox } from '@/domain/shared/geo';
 
 export interface RoadRepository {
     /** Main and minor roads in the bounding box. */

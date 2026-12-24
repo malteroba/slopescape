@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PerspectiveCamera } from 'three';
 import { HOVER_LAYER, HtmlLabelView, LABEL_FADE_MS } from '@/adapters/out/three/html-label-view';
-import type { Label } from '@/domain/labels';
+import type { Label } from '@/domain/feature-info/labels';
 
 const style = {
     poleHeightFactor: 2.5,

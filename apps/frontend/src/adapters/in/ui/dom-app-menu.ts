@@ -12,8 +12,8 @@ import {
 import { ModalDialog, createCardDialog } from '@/adapters/in/ui/modal-dialog';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { LegalPagesView } from '@/application/ports/legal-pages-view';
-import type { LegalPageId, LegalPageLink } from '@/domain/legal-page';
-import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
+import type { LegalPageId, LegalPageLink } from '@/domain/legal/legal-page';
+import { type SkiArea, skiAreaLocation } from '@/domain/ski-areas/ski-area';
 
 const LEGAL_PAGE_TITLES: Record<LegalPageId, string> = { 'legal-notice': 'Legal notice', 'privacy': 'Privacy' };
 

@@ -1,7 +1,7 @@
 import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-barrier-repository';
-import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
-import type { BBox } from '@/domain/geo';
+import type { AvalancheBarriers } from '@/domain/map-data/avalanche-barrier';
+import type { BBox } from '@/domain/shared/geo';
 
 export class HttpAvalancheBarrierRepository implements AvalancheBarrierRepository {
     constructor(

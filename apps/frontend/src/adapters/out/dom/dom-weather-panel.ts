@@ -1,5 +1,5 @@
 import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
-import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength, snowAmount, snowUnit } from '@/domain/units';
+import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength, snowAmount, snowUnit } from '@/domain/shared/units';
 import {
     type ForecastDay,
     type SnowMeasurement,
@@ -9,7 +9,7 @@ import {
     describeTimes,
     skyOf,
     totalSnowfallCm,
-} from '@/domain/weather';
+} from '@/domain/ski-areas/weather';
 import type { SkiAreaWeather } from './dom-ski-area-view';
 import { createIcon } from './icons';
 import { weatherIcon } from './weather-icons';

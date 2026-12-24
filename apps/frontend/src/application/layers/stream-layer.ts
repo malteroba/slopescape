@@ -1,6 +1,6 @@
 import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
-import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
+import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
 
 /**
  * Streams as thin lines on the terrain (FR-FEAT-009, ADR-0025): many small features with a small visual effect, so

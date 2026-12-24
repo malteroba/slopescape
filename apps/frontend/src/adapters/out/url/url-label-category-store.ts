@@ -1,6 +1,6 @@
 import { UrlCategoryStore } from '@/adapters/out/url/url-category-store';
 import type { UrlWindow } from '@/adapters/out/url/url-param';
-import { DEFAULT_LABEL_CATEGORIES, LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
+import { DEFAULT_LABEL_CATEGORIES, LABEL_CATEGORIES, type LabelCategory } from '@/domain/map-data/label-category';
 
 export const LABELS_PARAM = 'labels';
 

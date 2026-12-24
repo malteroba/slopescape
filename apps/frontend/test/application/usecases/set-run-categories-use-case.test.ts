@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RunCategoryStore } from '@/application/ports/run-category-store';
 import { ViewerState } from '@/application/services/viewer-state';
 import { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
-import type { RunCategory } from '@/domain/run-category';
+import type { RunCategory } from '@/domain/ski/run-category';
 
 class FakeRunCategoryStore implements RunCategoryStore {
     readonly saved: RunCategory[][] = [];

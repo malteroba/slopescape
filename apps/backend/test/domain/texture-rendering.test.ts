@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BoundingBox } from '@/domain/bounding-box';
+import { mapTileKey } from '@/domain/map-tile-id';
 import { RasterImage } from '@/domain/raster-image';
 import { compositeOver, reprojectToBox, stitchTiles, textureSizeFor } from '@/domain/texture-rendering';
-import { TILE_SIZE, type TileRange, mapTileKey, tileRangeCovering, worldX, worldY } from '@/domain/web-mercator';
+import { TILE_SIZE, type TileRange, tileRangeCovering, worldX, worldY } from '@/domain/web-mercator';
 import { type Rgba, solidTile } from '~/fakes/fake-map-tile-source';
 
 const RED: Rgba = [255, 0, 0, 255];

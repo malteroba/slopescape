@@ -1,15 +1,10 @@
 import { BoundingBox } from './bounding-box';
 import type { GeoExtent } from './geo-extent';
+import type { MapTileId } from './map-tile-id';
 
 /** Edge length of a Web Mercator (XYZ) tile in pixels. */
 export const TILE_SIZE = 256;
 const MAX_LATITUDE = 85.0511287798;
-
-export interface MapTileId {
-    z: number;
-    x: number;
-    y: number;
-}
 
 /** Inclusive range of tiles at zoom `z`. */
 export interface TileRange {
@@ -96,8 +91,6 @@ export function tilesIn(range: TileRange): MapTileId[] {
     }
     return tiles;
 }
-
-export const mapTileKey = (tile: MapTileId): string => `${tile.z}/${tile.x}/${tile.y}`;
 
 /** True if the tile is part of the XYZ scheme down to `maxZoom`. */
 export const tileExists = ({ z, x, y }: MapTileId, maxZoom: number): boolean =>

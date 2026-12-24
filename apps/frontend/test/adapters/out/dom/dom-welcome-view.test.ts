@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { DomWelcomeView, WELCOME_CLASS } from '@/adapters/out/dom/dom-welcome-view';
-import type { SkiArea } from '@/domain/ski-area';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
 const area = (id: string, name: string): SkiArea => ({
     id,

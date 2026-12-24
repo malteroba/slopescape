@@ -1,6 +1,6 @@
-import type { Attributions } from '@/domain/attributions';
-import type { BBox } from '@/domain/geo';
-import type { RemoteTextureStyle } from '@/domain/texture-mode';
+import type { Attributions } from '@/domain/legal/attributions';
+import type { RemoteTextureStyle } from '@/domain/settings/texture-mode';
+import type { BBox } from '@/domain/shared/geo';
 
 export interface TextureImage {
     /** Encoded image, equirectangular, exactly covering the bbox, north up. */

@@ -1,7 +1,7 @@
 import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { CliffRepository } from '@/application/ports/cliff-repository';
-import type { Cliffs } from '@/domain/cliff';
-import type { BBox } from '@/domain/geo';
+import type { Cliffs } from '@/domain/map-data/cliff';
+import type { BBox } from '@/domain/shared/geo';
 
 export class HttpCliffRepository implements CliffRepository {
     constructor(

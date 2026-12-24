@@ -1,4 +1,4 @@
-import type { FigureRange } from '@/domain/ski-area-list';
+import type { FigureRange } from '@/domain/ski-areas/ski-area-list';
 
 export interface RangeSliderState {
     range: FigureRange | undefined;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ViewerState } from '@/application/services/viewer-state';
 import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
-import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
+import { buildTerrainModel } from '@/domain/terrain/terrain-model';
 import { FakeViewStore, fakeRegionData, rampGrid } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };

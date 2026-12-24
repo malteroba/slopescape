@@ -2,7 +2,8 @@ import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { DomRangeSlider } from '@/adapters/in/ui/dom-range-slider';
 import { pullToClose } from '@/adapters/in/ui/pull-to-close';
 import { createIcon } from '@/adapters/out/dom/icons';
-import { skiAreaPlaces } from '@/domain/ski-area';
+import type { UnitSystem } from '@/domain/shared/units';
+import { skiAreaPlaces } from '@/domain/ski-areas/ski-area';
 import {
     LIST_FIGURES,
     type ListFigure,
@@ -26,8 +27,7 @@ import {
     withRange,
     withSlopes,
     withoutCountry,
-} from '@/domain/ski-area-list';
-import type { UnitSystem } from '@/domain/units';
+} from '@/domain/ski-areas/ski-area-list';
 
 const FIGURE_LABELS: Readonly<Record<ListFigure, string>> = {
     runs: 'Run length',

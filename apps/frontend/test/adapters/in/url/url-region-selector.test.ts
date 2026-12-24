@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type BrowserWindow, UrlRegionSelector, parseBBoxParam } from '@/adapters/in/url/url-region-selector';
-import type { BBox } from '@/domain/geo';
-import type { SkiArea } from '@/domain/ski-area';
+import type { BBox } from '@/domain/shared/geo';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
 const area = (id: string): SkiArea => ({
     id,

@@ -3,8 +3,8 @@ import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { WelcomeView } from '@/application/ports/welcome-view';
 import type { RegionLoader } from '@/application/services/region-loader';
-import { POPULAR_SKI_AREA_IDS } from '@/domain/popular-ski-areas';
-import type { SkiArea } from '@/domain/ski-area';
+import { POPULAR_SKI_AREA_IDS } from '@/domain/ski-areas/popular-ski-areas';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
 export interface ShowWelcomeDependencies {
     loader: Pick<RegionLoader, 'clear'>;

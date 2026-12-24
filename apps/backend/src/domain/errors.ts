@@ -1,4 +1,4 @@
-import { type MapTileId, mapTileKey } from './web-mercator';
+import { type MapTileId, mapTileKey } from './map-tile-id';
 
 export abstract class DomainError extends Error {
     protected constructor(message: string) {

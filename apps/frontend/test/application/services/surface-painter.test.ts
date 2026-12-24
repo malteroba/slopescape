@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
-import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { slopeColors } from '@/domain/slope';
-import { buildTerrainMesh } from '@/domain/terrain-mesh';
-import { buildTerrainModel, simplifyTerrainModel } from '@/domain/terrain-model';
-import type { TextureMode } from '@/domain/texture-mode';
+import type { TextureMode } from '@/domain/settings/texture-mode';
+import { slopeColors } from '@/domain/style/slope';
+import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
+import { buildTerrainMesh } from '@/domain/terrain/terrain-mesh';
+import { buildTerrainModel, simplifyTerrainModel } from '@/domain/terrain/terrain-model';
 import {
     FakeAttributionView,
     FakeBuildingRepository,

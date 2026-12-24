@@ -15,9 +15,9 @@ import { elevationBar } from '@/adapters/out/dom/elevation-bar';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { runLengthBar } from '@/adapters/out/dom/run-length-bar';
 import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
-import type { RunColors } from '@/domain/rendering-style';
-import { skiAreaLocation } from '@/domain/ski-area';
-import { skiAreaFigures } from '@/domain/ski-area-figures';
+import { type UnitSystem, formatElevation, formatElevationRange, formatLength } from '@/domain/shared/units';
+import { skiAreaLocation } from '@/domain/ski-areas/ski-area';
+import { skiAreaFigures } from '@/domain/ski-areas/ski-area-figures';
 import {
     DEFAULT_SORT,
     DEFAULT_TAB,
@@ -37,8 +37,8 @@ import {
     sameQuery,
     sortEntries,
     toListEntry,
-} from '@/domain/ski-area-list';
-import { type UnitSystem, formatElevation, formatElevationRange, formatLength } from '@/domain/units';
+} from '@/domain/ski-areas/ski-area-list';
+import type { RunColors } from '@/domain/style/rendering-style';
 
 /** Class on `<body>` while the list shows: hides the 3D view with its search and controls. */
 export const LIST_CLASS = 'listing';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
-import type { LegalPageLink } from '@/domain/legal-page';
+import type { LegalPageLink } from '@/domain/legal/legal-page';
 
 describe('ShowLegalPagesUseCase (FR-MENU-002)', () => {
     const view = (): { shown: (readonly LegalPageLink[])[]; showLegalPages(pages: readonly LegalPageLink[]): void } => ({

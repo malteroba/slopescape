@@ -1,8 +1,8 @@
 import type { MapLayerDto, MapLayerId, RoadDto } from '@slopescape/contracts';
 import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { RoadRepository } from '@/application/ports/road-repository';
-import type { BBox } from '@/domain/geo';
-import { ROAD_CLASSES, type Road, type RoadClass, type Roads } from '@/domain/road';
+import { ROAD_CLASSES, type Road, type RoadClass, type Roads } from '@/domain/map-data/road';
+import type { BBox } from '@/domain/shared/geo';
 
 /** Main roads from the `roads` layer and minor roads from the `paths` layer (whose tracks and paths are left out). */
 export class HttpRoadRepository implements RoadRepository {

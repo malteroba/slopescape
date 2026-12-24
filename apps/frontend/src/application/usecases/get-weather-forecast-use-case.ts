@@ -1,5 +1,5 @@
 import type { WeatherRepository } from '@/application/ports/weather-repository';
-import type { WeatherForecast } from '@/domain/weather';
+import type { WeatherForecast } from '@/domain/ski-areas/weather';
 
 /** The weather forecast of a ski area (FR-WEATHER-001). */
 export class GetWeatherForecastUseCase {

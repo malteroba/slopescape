@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SelectBusStopUseCase } from '@/application/usecases/select-bus-stop-use-case';
-import type { FeatureInfo } from '@/domain/feature-info';
+import type { FeatureInfo } from '@/domain/feature-info/feature-info';
 import { FakeSceneRenderer } from '~/fakes/fake-ports';
 
 const info: FeatureInfo = {

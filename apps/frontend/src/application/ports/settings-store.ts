@@ -1,4 +1,4 @@
-import type { Settings } from '@/domain/settings';
+import type { Settings } from '@/domain/settings/settings';
 
 /** Keeps the settings of this device across reloads (FR-SET-001). */
 export interface SettingsStore {

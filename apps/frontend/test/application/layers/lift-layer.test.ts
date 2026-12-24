@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LiftLayer } from '@/application/layers/lift-layer';
-import type { SkiFeature } from '@/domain/ski-feature';
+import type { SkiFeature } from '@/domain/map-data/ski-feature';
 import { FakeSkiFeatureRepository, fakeRegionData } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };

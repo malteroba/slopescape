@@ -1,8 +1,8 @@
 import { TEXTURE_ATTRIBUTIONS_HEADER, TEXTURE_SOURCES_HEADER, decodeAttributionsHeader } from '@slopescape/contracts';
 import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
 import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
-import type { BBox } from '@/domain/geo';
-import type { RemoteTextureStyle } from '@/domain/texture-mode';
+import type { RemoteTextureStyle } from '@/domain/settings/texture-mode';
+import type { BBox } from '@/domain/shared/geo';
 
 export class HttpTextureRepository implements TextureRepository {
     constructor(

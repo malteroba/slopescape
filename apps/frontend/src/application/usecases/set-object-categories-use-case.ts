@@ -2,8 +2,8 @@ import type { CategoryStore } from '@/application/ports/category-store';
 import type { MapLayer } from '@/application/ports/map-layer';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
-import { inOrder } from '@/domain/category-order';
-import { OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/object-category';
+import { OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/settings/object-category';
+import { inOrder } from '@/domain/shared/category-order';
 
 /** Shows the objects of the chosen categories (forests, buildings, …; FR-FEAT-006): keeps them and updates the layers of the changed ones. */
 export class SetObjectCategoriesUseCase {

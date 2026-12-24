@@ -1,4 +1,4 @@
-import type { RunLengthFigure } from '@/domain/ski-area-figures';
+import type { RunLengthFigure } from '@/domain/ski-areas/ski-area-figures';
 
 /** The share of each difficulty as one bar (styles in `ski-area-card.css`); decorative, the figures are given as text. */
 export function runLengthBar(doc: Document, runs: readonly RunLengthFigure[]): HTMLElement {

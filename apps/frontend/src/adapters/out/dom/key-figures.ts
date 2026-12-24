@@ -1,4 +1,4 @@
-import type { KeyFigure } from '@/domain/feature-info';
+import type { KeyFigure } from '@/domain/feature-info/feature-info';
 
 /** Large figures with their labels below, side by side (the ski-area card and the details of a lift or run). */
 export function keyFigureList(doc: Document, figures: readonly KeyFigure[]): HTMLElement {

@@ -1,6 +1,6 @@
 import type { SettingsStore } from '@/application/ports/settings-store';
-import { APPEARANCES, GRAPHICS_QUALITIES, MOTION_PREFERENCES, type Settings, exaggerationOptions } from '@/domain/settings';
-import { UNIT_SYSTEMS } from '@/domain/units';
+import { APPEARANCES, GRAPHICS_QUALITIES, MOTION_PREFERENCES, type Settings, exaggerationOptions } from '@/domain/settings/settings';
+import { UNIT_SYSTEMS } from '@/domain/shared/units';
 
 /** `localStorage` key of the settings. */
 export const SETTINGS_KEY = 'slopescape.settings';

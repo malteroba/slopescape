@@ -1,7 +1,7 @@
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
-import type { TextureMode } from '@/domain/texture-mode';
+import type { TextureMode } from '@/domain/settings/texture-mode';
 import { pullToClose } from './pull-to-close';
 
 export const TEXTURE_MODE_LABELS: Record<TextureMode, string> = {

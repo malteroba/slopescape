@@ -1,8 +1,8 @@
 import type { PoiDto } from '@slopescape/contracts';
 import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { PoiRepository } from '@/application/ports/poi-repository';
-import type { BBox } from '@/domain/geo';
-import type { Poi, Pois } from '@/domain/poi';
+import type { Poi, Pois } from '@/domain/map-data/poi';
+import type { BBox } from '@/domain/shared/geo';
 
 /** Fields of a point of interest sent only where mapped; the same in the DTO and the domain. */
 const OPTIONAL_KEYS = [

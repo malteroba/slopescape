@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TextureModeStore } from '@/application/ports/texture-mode-store';
 import { ViewerState } from '@/application/services/viewer-state';
 import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-use-case';
-import type { TextureMode } from '@/domain/texture-mode';
+import type { TextureMode } from '@/domain/settings/texture-mode';
 
 class FakeTextureModeStore implements TextureModeStore {
     readonly saved: TextureMode[] = [];

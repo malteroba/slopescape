@@ -1,5 +1,5 @@
 import type { WeatherRepository } from '@/application/ports/weather-repository';
-import type { SnowMeasurement } from '@/domain/weather';
+import type { SnowMeasurement } from '@/domain/ski-areas/weather';
 
 /** The snow depth measured near a ski area (FR-WEATHER-002). */
 export class GetSnowDepthUseCase {

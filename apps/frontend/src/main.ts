@@ -92,10 +92,10 @@ import { SetTextureModeUseCase } from '@/application/usecases/set-texture-mode-u
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
 import { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
 import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
-import type { VisibleArea } from '@/domain/centre-view';
-import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
-import { type QualityProfile, defaultSettings, qualityProfile } from '@/domain/settings';
-import type { UnitSystem } from '@/domain/units';
+import { type QualityProfile, defaultSettings, qualityProfile } from '@/domain/settings/settings';
+import type { UnitSystem } from '@/domain/shared/units';
+import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
+import type { VisibleArea } from '@/domain/view/centre-view';
 import './style.css';
 
 function byId<T extends HTMLElement = HTMLElement>(id: string): T {

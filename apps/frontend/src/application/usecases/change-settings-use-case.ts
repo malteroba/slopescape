@@ -6,7 +6,7 @@ import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
-import { type QualityProfile, type Settings } from '@/domain/settings';
+import type { QualityProfile, Settings } from '@/domain/settings/settings';
 
 export interface ChangeSettingsDependencies {
     state: ViewerState;

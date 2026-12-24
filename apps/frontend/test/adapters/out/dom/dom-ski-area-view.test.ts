@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { APP_TITLE, DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { EXCERPT_HINT } from '@/adapters/out/dom/ski-area-card';
-import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
-import type { SkiArea, SkiAreaStatistics } from '@/domain/ski-area';
+import type { SkiArea, SkiAreaStatistics } from '@/domain/ski-areas/ski-area';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const area = (extra: Partial<SkiArea> = {}): SkiArea => ({

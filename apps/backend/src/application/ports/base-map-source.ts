@@ -1,4 +1,4 @@
-import type { MapTileId } from '@/domain/web-mercator';
+import type { MapTileId } from '@/domain/map-tile-id';
 
 /** An encoded image as the provider delivers it. */
 export interface EncodedTile {

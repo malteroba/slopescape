@@ -1,5 +1,5 @@
 import type { MotionView } from '@/application/ports/motion-view';
-import type { MotionPreference } from '@/domain/settings';
+import type { MotionPreference } from '@/domain/settings/settings';
 
 export type MotionQuery = Pick<MediaQueryList, 'matches' | 'addEventListener'>;
 

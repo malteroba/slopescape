@@ -1,5 +1,5 @@
-import type { SkiFeature } from '@/domain/ski-feature';
-import type { TerrainModel } from '@/domain/terrain-model';
+import type { SkiFeature } from '@/domain/map-data/ski-feature';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
 export interface RunDifficultyEstimateOptions {
     /** Aborted when the estimate is no longer needed (a newer selection); the result then rejects. */
