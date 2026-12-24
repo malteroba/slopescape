@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import type { FeatureLayer } from '@/domain/feature-layers';
+import type { ElevationGrid, GeoPoint } from '@/domain/geo';
+import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import type { SolidMesh } from '@/domain/layer-geometry';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import type { Road } from '@/domain/road';
+import type { SkiRun } from '@/domain/ski-feature';
+import { buildTerrainModel } from '@/domain/terrain-model';
+import { buildRoadStructures, buildRunPortals } from '@/domain/tunnel-structures';
+
+const GROUND_M = 1500;
+const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const grid: ElevationGrid = {
+    bbox,
+    width: 3,
+    height: 3,
+    values: new Float32Array(9).fill(GROUND_M),
+    minElevation: GROUND_M,
+    maxElevation: GROUND_M,
+};
+const model = buildTerrainModel(grid, new HypsometricPalette());
+const style = DEFAULT_RENDERING_STYLE.roads;
+const at = (lon: number): GeoPoint => ({ lon, lat: 47.3 });
+const road = (from: number, to: number, extra: Partial<Road> = {}): Road => ({
+    id: `way/${from}`,
+    roadClass: 'primary',
+    line: [at(from), at(to)],
+    ...extra,
+});
+const vertices = (roads: Road[], tunnels: Road[]): number => buildRoadStructures(roads, tunnels, model, style).solids.positions.length;
+/** Tunnel with a road on the surface at its western end only. */
+const onePortal = vertices([road(9.85, 9.86)], [road(9.86, 9.88)]);
+
+function drawnLength({ positions }: FeatureLayer): number {
+    let sum = 0;
+    for (let i = 0; i < positions.length; i += 6) {
+        sum += Math.hypot(positions[i + 3]! - positions[i]!, positions[i + 5]! - positions[i + 2]!);
+    }
+    return sum;
+}
+
+/** Area of the faces pointing up, as drawn (back faces are culled). */
+function areaFacingUp({ positions }: SolidMesh): number {
+    let sum = 0;
+    for (let i = 0; i < positions.length; i += 9) {
+        const [ax, , az, bx, , bz, cx, , cz] = positions.subarray(i, i + 9) as unknown as number[];
+        sum += Math.max((bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!), 0) / 2;
+    }
+    return sum;
+}
+
+describe('buildRoadStructures (FR-FEAT-022)', () => {
+    it('puts a portal at each end that meets a road on the surface', () => {
+        expect(onePortal).toBeGreaterThan(0);
+        expect(vertices([road(9.85, 9.86), road(9.88, 9.89)], [road(9.86, 9.88)])).toBe(2 * onePortal);
+        // e.g. cut off at the edge of the region
+        expect(vertices([], [road(9.86, 9.88)])).toBe(0);
+    });
+
+    it('takes the pieces of a tunnel as one, whichever way they are drawn', () => {
+        const surface = [road(9.85, 9.86), road(9.88, 9.89)];
+        const pieces = [road(9.866, 9.872), road(9.866, 9.86), road(9.88, 9.872)];
+        const joined = buildRoadStructures(surface, pieces, model, style);
+
+        expect(joined.solids.positions.length).toBe(2 * onePortal);
+        const whole = buildRoadStructures(surface, [road(9.86, 9.88)], model, style);
+        expect(drawnLength(joined.lines)).toBeCloseTo(drawnLength(whole.lines), 0);
+    });
+
+    it('keeps two tunnels apart where a road on the surface lies between them', () => {
+        const surface = [road(9.85, 9.86), road(9.87, 9.8701), road(9.88, 9.89)];
+        expect(vertices(surface, [road(9.86, 9.87), road(9.8701, 9.88)])).toBe(4 * onePortal);
+        expect(vertices(surface, [road(9.86, 9.87), road(9.87, 9.88)])).toBe(4 * onePortal);
+    });
+
+    it('draws a dashed line on the ground above the tunnel, hidden from afar', () => {
+        const { lines } = buildRoadStructures([], [road(9.86, 9.88)], model, style);
+        for (let i = 1; i < lines.positions.length; i += 3) expect(lines.positions[i]).toBeGreaterThan(GROUND_M + style.offset);
+        const length = 0.02 * 111_195 * Math.cos((47.3 * Math.PI) / 180);
+        expect(drawnLength(lines) / length).toBeCloseTo(0.5, 1);
+        expect(lines.maxViewDistance).toBe(style.tunnelMaxViewDistance);
+    });
+
+    it('covers a gallery with a roof that is visible from above, without a dashed line', () => {
+        const { solids, lines } = buildRoadStructures([road(9.86, 9.87, { gallery: true })], [], model, style);
+        const length = 0.01 * 111_195 * Math.cos((47.3 * Math.PI) / 180);
+
+        expect(areaFacingUp(solids) / length).toBeGreaterThan(style.widths.primary);
+        expect(lines.positions).toHaveLength(0);
+    });
+
+    it('leaves out short tunnels and galleries', () => {
+        const surface = [road(9.85, 9.86), road(9.8602, 9.87)];
+        const { solids, lines } = buildRoadStructures(
+            [...surface, road(9.88, 9.8802, { gallery: true })],
+            [road(9.86, 9.8602)],
+            model,
+            style
+        );
+        expect(solids.positions).toHaveLength(0);
+        expect(lines.positions).toHaveLength(0);
+    });
+
+    it('leaves out portals outside the terrain', () => {
+        expect(vertices([road(9.82, 9.83)], [road(9.83, 9.85)])).toBe(0);
+    });
+});
+
+describe('buildRunPortals (FR-FEAT-022)', () => {
+    const run = (extra: Partial<SkiRun>): SkiRun => ({
+        kind: 'run',
+        uses: ['downhill'],
+        isArea: false,
+        lines: [[at(9.86), at(9.87)]],
+        ...extra,
+    });
+
+    it('puts portals at both ends of runs through tunnels only', () => {
+        expect(buildRunPortals([run({ tunnel: true })], model, style).positions.length).toBe(2 * onePortal);
+        expect(buildRunPortals([run({})], model, style).positions).toHaveLength(0);
+    });
+});

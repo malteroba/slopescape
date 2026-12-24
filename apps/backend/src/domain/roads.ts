@@ -7,18 +7,23 @@ import { clipLine } from './osm-geometry';
 export const ROAD_CLASSES = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'] as const;
 export type RoadClass = (typeof ROAD_CLASSES)[number];
 
-/** A main road from OSM (FR-FEAT-014), mapped as a line; tunnels and galleries are left out. */
+/** `gallery`: roofed on the surface, against avalanches and rockfall; `tunnel`: below the surface. */
+export type RoadStructure = 'tunnel' | 'gallery';
+
+/** A main road from OSM (FR-FEAT-014), mapped as a line. */
 export interface Road {
     id: string;
     roadClass: RoadClass;
+    /** Set where the road does not run on the open surface (FR-FEAT-022). */
+    structure?: RoadStructure;
     /** Clipped to the box; a road leaving and re-entering it yields one road per piece. */
     line: LonLat[];
 }
 
-/** Main roads in the box (ways only), without tunnels and covered galleries, which do not run on the surface. */
+/** Main roads in the box (ways only), tunnels and galleries marked; without passages through buildings. */
 export const ROADS_LAYER: MapLayerDefinition<Road> = {
     id: 'roads',
-    version: 1,
+    version: 2,
     selectors: ROAD_CLASSES.flatMap((roadClass) => [
         { types: ['way'] as const, key: 'highway', value: roadClass },
         { types: ['way'] as const, key: 'highway', value: `${roadClass}_link` },
@@ -29,11 +34,12 @@ export const ROADS_LAYER: MapLayerDefinition<Road> = {
 function roadsFrom(elements: readonly OsmElement[], bbox: BoundingBox): Road[] {
     const roads: Road[] = [];
     for (const element of elements) {
-        if (element.type !== 'way' || isUnderground(element.tags)) continue;
+        if (element.type !== 'way' || isBuildingPassage(element.tags)) continue;
         const roadClass = roadClassOf(element.tags);
         if (!roadClass) continue;
         const id = osmElementId(element);
-        for (const line of clipLine(element.geometry, bbox)) roads.push({ id, roadClass, line });
+        const structure = roadStructureOf(element.tags);
+        for (const line of clipLine(element.geometry, bbox)) roads.push({ id, roadClass, ...(structure && { structure }), line });
     }
     return roads;
 }
@@ -43,7 +49,18 @@ function roadClassOf(tags: OsmTags): RoadClass | undefined {
     return (ROAD_CLASSES as readonly string[]).includes(highway ?? '') ? (highway as RoadClass) : undefined;
 }
 
-/** Tunnels (any `tunnel` but `no`) and avalanche galleries (`covered=yes`). */
+export const isBuildingPassage = (tags: OsmTags): boolean => tags.tunnel === 'building_passage';
+
+/** `tunnel` values of roads that are roofed, but lie on the surface. */
+const GALLERY_VALUES = new Set(['avalanche_protector', 'gallery', 'covered']);
+
+/** Tunnel (any other `tunnel` but `no`) or gallery (`covered=yes` without a tunnel, too); undefined on the open surface. */
+export function roadStructureOf(tags: OsmTags): RoadStructure | undefined {
+    if (tags.tunnel !== undefined && tags.tunnel !== 'no') return GALLERY_VALUES.has(tags.tunnel) ? 'gallery' : 'tunnel';
+    return tags.covered === 'yes' ? 'gallery' : undefined;
+}
+
+/** Tunnels, galleries and passages through buildings. */
 export function isUnderground(tags: OsmTags): boolean {
-    return (tags.tunnel !== undefined && tags.tunnel !== 'no') || tags.covered === 'yes';
+    return roadStructureOf(tags) !== undefined;
 }

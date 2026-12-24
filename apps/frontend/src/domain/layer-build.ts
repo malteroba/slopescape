@@ -31,6 +31,7 @@ import { withSnow } from './snow';
 import type { TerrainModel } from './terrain-model';
 import { buildTransport } from './transport';
 import type { Tree } from './tree';
+import { buildRoadStructures, buildRunPortals } from './tunnel-structures';
 import type { UnitSystem } from './units';
 import { buildStreamLines, buildWater } from './water-surfaces';
 
@@ -55,7 +56,8 @@ export type LayerBuild =
           features: readonly SkiFeature[];
           runConvention?: RunConvention;
           units?: UnitSystem;
-          style: Pick<RenderingStyle, 'runs'>;
+          /** `roads`: how the portals of tunnels look. */
+          style: Pick<RenderingStyle, 'runs' | 'roads' | 'landCover'>;
       }
     | {
           kind: 'buildings';
@@ -77,7 +79,7 @@ export type LayerBuild =
     | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
     | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
     | { kind: 'streams'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'streams'> }
-    | { kind: 'roads'; roads: readonly Road[]; style: Pick<RenderingStyle, 'roads'> }
+    | { kind: 'roads'; roads: readonly Road[]; tunnels: readonly Road[]; style: Pick<RenderingStyle, 'roads' | 'landCover'> }
     | { kind: 'labels'; landmarks: Landmarks; units?: UnitSystem; style: Pick<RenderingStyle, 'labels'> }
     | {
           kind: 'restaurants';
@@ -213,13 +215,23 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 labels: withDistance(pins, labels, (pin) => (pin.icon === 'parking' ? 'parking' : 'public-transport')),
             });
         }
-        case 'roads':
-            return layerGeometry({ surfaces: [buildRoads(build.roads, model, build.style.roads)] });
+        case 'roads': {
+            const { roads, landCover } = build.style;
+            const structures = buildRoadStructures(build.roads, build.tunnels, model, roads);
+            return layerGeometry({
+                surfaces: [buildRoads(build.roads, model, roads)],
+                lines: [structures.lines],
+                solids: [withSnow(structures.solids, roads.structureSnowCover, landCover.background)],
+            });
+        }
         case 'streams':
             return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });
         case 'runs': {
             const pistes = buildPistes(build.features, model, build.style.runs, build.runConvention);
+            const { roads, landCover } = build.style;
+            const portals = buildRunPortals(build.features, model, roads);
             return layerGeometry({
+                solids: [withSnow(portals, roads.structureSnowCover, landCover.background)],
                 lines: [pistes.centerLines, pistes.tunnels],
                 surfaces: pistes.surfaces,
                 targets: buildRunTargets(build.features, model, build.style.runs, build.units, build.runConvention),

@@ -1,4 +1,4 @@
-import type { MapLayerDto, MapLayerId } from '@slopescape/contracts';
+import type { MapLayerDto, MapLayerId, RoadDto } from '@slopescape/contracts';
 import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
 import type { RoadRepository } from '@/application/ports/road-repository';
 import type { BBox } from '@/domain/geo';
@@ -13,14 +13,16 @@ export class HttpRoadRepository implements RoadRepository {
 
     async load(bbox: BBox): Promise<Roads> {
         const [main, minor] = await Promise.all([this.layer('roads', bbox), this.layer('paths', bbox)]);
+        const features = [
+            ...main.features.map((feature) => ({ ...feature, roadClass: feature.roadClass as RoadClass })),
+            ...minor.features.flatMap((feature) =>
+                isRoadClass(feature.pathClass) ? [{ ...feature, roadClass: feature.pathClass as RoadClass }] : []
+            ),
+        ];
         return {
             attribution: main.attribution,
-            roads: [
-                ...main.features.map((feature) => toRoad(feature.id, feature.roadClass, feature.line)),
-                ...minor.features.flatMap((feature) =>
-                    isRoadClass(feature.pathClass) ? [toRoad(feature.id, feature.pathClass, feature.line)] : []
-                ),
-            ],
+            roads: features.filter(({ structure }) => structure !== 'tunnel').map(toRoad),
+            tunnels: features.filter(({ structure }) => structure === 'tunnel').map(toRoad),
         };
     }
 
@@ -35,8 +37,9 @@ export class HttpRoadRepository implements RoadRepository {
 
 const isRoadClass = (value: string): value is RoadClass => (ROAD_CLASSES as readonly string[]).includes(value);
 
-const toRoad = (id: string, roadClass: RoadClass, line: readonly (readonly [number, number])[]): Road => ({
+const toRoad = ({ id, roadClass, structure, line }: Omit<RoadDto, 'roadClass'> & { roadClass: RoadClass }): Road => ({
     id,
     roadClass,
+    ...(structure === 'gallery' && { gallery: true as const }),
     line: line.map(([lon, lat]) => ({ lon, lat })),
 });

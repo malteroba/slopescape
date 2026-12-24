@@ -7,14 +7,19 @@ import type { GeoPoint } from './geo';
 export const ROAD_CLASSES = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service'] as const;
 export type RoadClass = (typeof ROAD_CLASSES)[number];
 
-/** A main or minor road from OSM (FR-FEAT-014) on the surface; tunnels and galleries are already left out. */
+/** A main or minor road from OSM (FR-FEAT-014). */
 export interface Road {
     id: string;
     roadClass: RoadClass;
+    /** Runs on the surface below the roof of a gallery (FR-FEAT-022); only set when true. */
+    gallery?: true;
     line: readonly GeoPoint[];
 }
 
 export interface Roads {
+    /** On the surface, with galleries. */
     roads: Road[];
+    /** Below the surface: nothing on the ground above them may depend on these. */
+    tunnels: Road[];
     attribution: string;
 }

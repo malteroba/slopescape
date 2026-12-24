@@ -489,7 +489,8 @@ maintainer 2026-12-13, ADR-0010 had them always on). Any part with opacity 0 is 
 
 - **Tunnels** (`tunnel`, e.g. the Wäldeletunnel in Damüls): no fill, no band, no centre line and no
   forest aisle; instead a dashed line on the surface above (map convention), drawn like the
-  outlines (`outlineOpacity`, `outlineWidth`), dashes and gaps of `tunnelDashM` metres.
+  outlines (`outlineOpacity`, `outlineWidth`), dashes and gaps of `tunnelDashM` metres, and a portal at both ends
+  (see Tunnels and galleries).
 
 - **Areas** (`isArea`): rings are regrouped into outers and holes by containment depth,
   triangulated with `earcut` and cut along the terrain triangles (in grid coordinates), so the
@@ -860,8 +861,26 @@ of ≈ 150 ms for Obertauern. The layer comes after the water, so the parts of s
 (`residential`, `unclassified`, `service` from the `paths` layer; `HttpRoadRepository` loads both) like the rivers: each line, simplified to
 half its width, becomes a band of its class width (`bandShape`, style `roads.widths`) and is triangulated and cut
 along the terrain triangles (`addDrapedPolygon`), as one opaque `DrapedSurface` in `roads.color`, a cleared-road
-grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. The backend
-leaves out tunnels and galleries, so pass roads do not run over the mountain.
+grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. Tunnels are
+not drawn as bands, so pass roads do not run over the mountain; `Roads` keeps them apart from the roads on the surface.
+
+### Tunnels and galleries (FR-FEAT-022)
+
+`buildRoadStructures(roads, tunnels, model, style)` draws them in `roads.structureColor`, with snow on top
+(`roads.structureSnowCover`):
+
+- **Tunnels**: pieces of one class with a common end are joined first, unless a road on the surface meets them there.
+  Each end that meets a road on the surface gets a round portal, a concrete arch with a dark mouth, as wide as the road
+  plus 1 m on both sides (none at the edge of the region or where a gallery goes on). Above the tunnel lies a dashed line
+  in the road colour (`roads.tunnelDashM`, `tunnelLineWidth`), hidden beyond `roads.tunnelMaxViewDistance`, so that long
+  tunnels (Arlberg, 10 km) do not cross the overview.
+- **Galleries** lie on the surface: the road band goes on, below a plain block with a flat roof and a dark opening at both
+  ends, without pillars (decided by the maintainer 2026-12-24).
+- Tunnels and galleries shorter than `roads.minTunnelLength` are left out.
+
+`buildRunPortals` puts the same portals (7 m wide) at both ends of runs through tunnels, as part of the runs layer; their
+dashed line is described under Pistes. Surface lifts through tunnels have no portals: some are tagged as a whole, so the
+mouths are unknown. A see-through tunnel tube was tried and rejected: it dominated the overview.
 
 ## Buildings (M4)
 
@@ -1014,7 +1033,8 @@ run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
 `cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
 `roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `residential`,
-`unclassified`, `service`, `offset` m) and
+`unclassified`, `service`, `offset` m, `minTunnelLength` m, `tunnelDashM` m, `tunnelLineWidth` px,
+`tunnelMaxViewDistance` m, `structureColor`, `structureSnowCover` 0–1) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
 `maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `snowCover` 0–1, `liftStation.length` /
