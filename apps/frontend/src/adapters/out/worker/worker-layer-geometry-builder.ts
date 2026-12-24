@@ -1,7 +1,10 @@
 import type { LayerBuildOptions, LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { RunDifficultyEstimateOptions, RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
+import type { LandCoverImage, SurfaceBuildOptions, SurfaceBuilder } from '@/application/ports/surface-builder';
 import type { TerrainLightBakeOptions, TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuildOptions, TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
+import type { LandCoverStyle } from '@/domain/land-cover';
+import type { LandCoverSurfaceInput } from '@/domain/land-cover-surface';
 import type { LayerBuild } from '@/domain/layer-build';
 import type { LayerGeometry } from '@/domain/layer-geometry';
 import type { SkiFeature } from '@/domain/ski-feature';
@@ -19,32 +22,49 @@ export interface LayerWorkerEndpoint {
 
 type Job = {
     signal: AbortSignal | undefined;
+    /** Runs before the waiting jobs that are not urgent. */
+    urgent: boolean;
     reject(error: unknown): void;
 } & (
     | { kind: 'layer'; build: LayerBuild; model: TerrainModel; resolve(geometry: LayerGeometry): void }
     | { kind: 'mesh'; input: TerrainMeshInput; resolve(mesh: TerrainMesh): void }
     | { kind: 'estimate'; features: readonly SkiFeature[]; model: TerrainModel; resolve(features: SkiFeature[]): void }
     | { kind: 'light'; model: TerrainModel; maxSize: number | undefined; resolve(light: TerrainLight): void }
+    | { kind: 'ground'; style: LandCoverStyle; model: TerrainModel; resolve(facetColors: Float32Array): void }
+    | { kind: 'land-cover'; input: LandCoverSurfaceInput; model: TerrainModel; resolve(surface: LandCoverImage): void }
 );
 
+/** A worker with the job it runs and the terrain it holds. */
+interface Slot {
+    readonly worker: LayerWorkerEndpoint;
+    running: { jobId: number; job: Job } | undefined;
+    postedTerrainId: number | undefined;
+}
+
 /**
- * Builds layer geometry (ADR-0021), terrain meshes (ADR-0023) and the terrain light (ADR-0040) in a Web Worker, one
- * job at a time. The terrain is posted once per model; jobs aborted while waiting are dropped without being sent.
+ * Builds layer geometry (ADR-0021), terrain meshes (ADR-0023), the terrain light (ADR-0040) and the land-cover surface in
+ * a pool of Web Workers (ADR-0045). All share one queue: a free worker takes the oldest urgent job, else the oldest one, and runs one at a time.
+ * The terrain is posted once per model and worker; jobs aborted while waiting are dropped without being sent.
  */
-export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, TerrainMeshBuilder, RunDifficultyEstimator, TerrainLightBaker {
+export class WorkerLayerGeometryBuilder
+    implements LayerGeometryBuilder, TerrainMeshBuilder, RunDifficultyEstimator, TerrainLightBaker, SurfaceBuilder
+{
     private readonly queue: Job[] = [];
-    private running: { jobId: number; job: Job } | undefined;
+    private readonly slots: readonly Slot[];
     private readonly terrainIds = new WeakMap<TerrainModel, number>();
-    private postedTerrainId: number | undefined;
     private nextId = 1;
 
-    constructor(private readonly worker: LayerWorkerEndpoint) {
-        worker.onmessage = (event) => this.finish(event.data);
-        worker.onerror = (event) => {
-            this.running?.job.reject(new Error(`Layer worker failed: ${event.message}`));
-            this.running = undefined;
-            this.next();
-        };
+    constructor(...workers: readonly LayerWorkerEndpoint[]) {
+        this.slots = workers.map((worker) => {
+            const slot: Slot = { worker, running: undefined, postedTerrainId: undefined };
+            worker.onmessage = (event) => this.finish(slot, event.data);
+            worker.onerror = (event) => {
+                slot.running?.job.reject(new Error(`Layer worker failed: ${event.message}`));
+                slot.running = undefined;
+                this.next();
+            };
+            return slot;
+        });
     }
 
     build(build: LayerBuild, model: TerrainModel, options?: LayerBuildOptions): Promise<LayerGeometry>;
@@ -57,13 +77,14 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
         return new Promise((resolve, reject) => {
             if ('elevations' in what) {
                 const signal = (modelOrOptions as TerrainMeshBuildOptions | undefined)?.signal;
-                this.queue.push({ kind: 'mesh', input: what, signal, resolve, reject });
+                this.queue.push({ kind: 'mesh', input: what, signal, urgent: true, resolve, reject });
             } else {
                 this.queue.push({
                     kind: 'layer',
                     build: what,
                     model: modelOrOptions as TerrainModel,
                     signal: options.signal,
+                    urgent: options.urgent ?? false,
                     resolve,
                     reject,
                 });
@@ -72,10 +93,10 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
         });
     }
 
-    /** Missing run difficulties on the terrain (ADR-0032), queued like a layer. */
+    /** Missing run difficulties on the terrain (ADR-0032); urgent, as the runs wait for them. */
     estimate(features: readonly SkiFeature[], model: TerrainModel, options: RunDifficultyEstimateOptions = {}): Promise<SkiFeature[]> {
         return new Promise((resolve, reject) => {
-            this.queue.push({ kind: 'estimate', features, model, signal: options.signal, resolve, reject });
+            this.queue.push({ kind: 'estimate', features, model, signal: options.signal, urgent: true, resolve, reject });
             this.next();
         });
     }
@@ -83,44 +104,79 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
     /** Cast shadows and sky visibility of the terrain (ADR-0040), queued like a layer. */
     bake(model: TerrainModel, options: TerrainLightBakeOptions = {}): Promise<TerrainLight> {
         return new Promise((resolve, reject) => {
-            this.queue.push({ kind: 'light', model, maxSize: options.maxSize, signal: options.signal, resolve, reject });
+            this.queue.push({ kind: 'light', model, maxSize: options.maxSize, signal: options.signal, urgent: false, resolve, reject });
             this.next();
         });
     }
 
+    /** Urgent: the terrain shows its elevation colours until then. */
+    buildGround(model: TerrainModel, style: LandCoverStyle, options: SurfaceBuildOptions = {}): Promise<Float32Array> {
+        return new Promise((resolve, reject) => {
+            this.queue.push({ kind: 'ground', style, model, signal: options.signal, urgent: true, resolve, reject });
+            this.next();
+        });
+    }
+
+    /** Urgent, as it covers the whole terrain. */
+    buildLandCover(input: LandCoverSurfaceInput, model: TerrainModel, options: SurfaceBuildOptions = {}): Promise<LandCoverImage> {
+        return new Promise((resolve, reject) => {
+            this.queue.push({ kind: 'land-cover', input, model, signal: options.signal, urgent: true, resolve, reject });
+            this.next();
+        });
+    }
+
+    /** Hands waiting jobs to the free workers. */
     private next(): void {
-        if (this.running) return;
-        let job = this.queue.shift();
-        while (job?.signal?.aborted) {
-            job.reject(job.signal.reason);
-            job = this.queue.shift();
+        for (const slot of this.slots) {
+            if (slot.running) continue;
+            const job = this.takeJob();
+            if (!job) return;
+            this.run(slot, job);
         }
-        if (!job) return;
+    }
+
+    /** The next job that is still needed; aborted ones reject. */
+    private takeJob(): Job | undefined {
+        while (this.queue.length > 0) {
+            const urgent = this.queue.findIndex((waiting) => waiting.urgent);
+            const [job] = this.queue.splice(Math.max(urgent, 0), 1);
+            if (!job?.signal?.aborted) return job;
+            job.reject(job.signal.reason);
+        }
+        return undefined;
+    }
+
+    private run(slot: Slot, job: Job): void {
+        const { worker } = slot;
         const jobId = this.nextId++;
-        this.running = { jobId, job };
+        slot.running = { jobId, job };
         if (job.kind === 'mesh') {
-            this.worker.postMessage({ type: 'mesh', jobId, input: job.input });
+            worker.postMessage({ type: 'mesh', jobId, input: job.input });
             return;
         }
         const terrainId = this.terrainId(job.model);
-        if (terrainId !== this.postedTerrainId) {
-            this.worker.postMessage({ type: 'terrain', terrainId, model: job.model });
-            this.postedTerrainId = terrainId;
+        if (terrainId !== slot.postedTerrainId) {
+            worker.postMessage({ type: 'terrain', terrainId, model: job.model });
+            slot.postedTerrainId = terrainId;
         }
-        if (job.kind === 'estimate') this.worker.postMessage({ type: 'estimate', jobId, terrainId, features: job.features });
+        if (job.kind === 'estimate') worker.postMessage({ type: 'estimate', jobId, terrainId, features: job.features });
         else if (job.kind === 'light')
-            this.worker.postMessage({ type: 'light', jobId, terrainId, ...(job.maxSize !== undefined && { maxSize: job.maxSize }) });
-        else this.worker.postMessage({ type: 'build', jobId, terrainId, build: job.build });
+            worker.postMessage({ type: 'light', jobId, terrainId, ...(job.maxSize !== undefined && { maxSize: job.maxSize }) });
+        else if (job.kind === 'ground') worker.postMessage({ type: 'ground', jobId, terrainId, style: job.style });
+        else if (job.kind === 'land-cover') worker.postMessage({ type: 'land-cover', jobId, terrainId, input: job.input });
+        else worker.postMessage({ type: 'build', jobId, terrainId, build: job.build });
     }
 
-    private finish(response: LayerWorkerResponse): void {
-        if (this.running?.jobId !== response.jobId) return;
-        const { job } = this.running;
-        this.running = undefined;
+    private finish(slot: Slot, response: LayerWorkerResponse): void {
+        if (slot.running?.jobId !== response.jobId) return;
+        const { job } = slot.running;
+        slot.running = undefined;
         if (response.type === 'built' && job.kind === 'layer') job.resolve(response.geometry);
         else if (response.type === 'meshed' && job.kind === 'mesh') job.resolve(response.mesh);
         else if (response.type === 'estimated' && job.kind === 'estimate') job.resolve(response.features);
         else if (response.type === 'lit' && job.kind === 'light') job.resolve(response.light);
+        else if (response.type === 'grounded' && job.kind === 'ground') job.resolve(response.facetColors);
+        else if (response.type === 'covered' && job.kind === 'land-cover') job.resolve(response.surface);
         else job.reject(new Error(response.type === 'failed' ? response.message : `Unexpected worker response ${response.type}`));
         this.next();
     }

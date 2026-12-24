@@ -1,6 +1,6 @@
 # ADR-0021: Shared Region Data and Layer Geometry in a Web Worker
 
-- **Status:** accepted
+- **Status:** accepted; one worker replaced by a pool ([ADR-0045](0045-geometry-worker-pool.md))
 - **Date:** 2026-12-12
 
 ## Context
@@ -36,7 +36,7 @@ All layer geometry was built synchronously on the main thread. Measured on a dev
 - − The terrain model is copied into the worker once per selection (≈ 10 MB, milliseconds).
 - − One worker builds layers one after another; the total time is unchanged. A worker pool can follow.
 - − Selecting the same region again re-parses its data (served from the HTTP cache).
-- Follow-ups: land-cover drawing and rasterisation could move into the worker (`OffscreenCanvas`);
+- Follow-ups: land-cover drawing and rasterisation in the worker (done, ADR-0045);
   smaller meshes (indexed, merged) after measuring GPU memory.
 
 ## Level of Detail (prepared, decided separately)

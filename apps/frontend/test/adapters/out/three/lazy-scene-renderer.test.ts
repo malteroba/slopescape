@@ -59,7 +59,7 @@ describe('LazySceneRenderer (NFR-PERF-007)', () => {
         renderer.onViewChange(() => undefined);
         let shown = false;
         const showing = Promise.resolve(renderer.showTerrain(model, view)).then(() => (shown = true));
-        renderer.showLayer('lifts', {} as never);
+        renderer.showLayer('lifts', {} as never, 0);
         await Promise.resolve();
 
         expect(calls).toEqual([]);

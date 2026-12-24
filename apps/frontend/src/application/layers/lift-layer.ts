@@ -9,6 +9,7 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering
 export class LiftLayer implements MapLayer {
     readonly id = 'lifts';
     readonly title = 'Lifts';
+    readonly urgent = true;
 
     constructor(private readonly style: Pick<RenderingStyle, 'lifts'> = DEFAULT_RENDERING_STYLE) {}
 

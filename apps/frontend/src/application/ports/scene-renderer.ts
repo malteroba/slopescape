@@ -30,8 +30,11 @@ export interface SceneRenderer {
     setSurface(appearance: SurfaceAppearance): Promise<void>;
     /** Shades the current terrain and everything on it with baked cast shadows and sky visibility (ADR-0040). */
     setTerrainLight(light: TerrainLight): void;
-    /** Shows a map layer on top of the current terrain, whatever its surface; replaces the layer with the same id. */
-    showLayer(id: string, geometry: LayerGeometry): void;
+    /**
+     * Shows a map layer on top of the current terrain, whatever its surface; replaces the layer with the same id. Surfaces and
+     * lines at the same height cover those of layers with a lower `drawOrder` (an integer from 0), whichever is shown first.
+     */
+    showLayer(id: string, geometry: LayerGeometry, drawOrder: number): void;
     /** Removes a map layer; does nothing if it is not shown. */
     removeLayer(id: string): void;
     /** Registers a listener called with the camera view whenever the camera comes to rest after moving. */

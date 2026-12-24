@@ -49,8 +49,8 @@ export class LazySceneRenderer<R extends SceneRenderer = SceneRenderer> implemen
         this.call((renderer) => renderer.setTerrainLight(light));
     }
 
-    showLayer(id: string, geometry: LayerGeometry): void {
-        this.call((renderer) => renderer.showLayer(id, geometry));
+    showLayer(id: string, geometry: LayerGeometry, drawOrder: number): void {
+        this.call((renderer) => renderer.showLayer(id, geometry, drawOrder));
     }
 
     onViewChange(listener: (view: ViewState) => void): void {
