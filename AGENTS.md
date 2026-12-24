@@ -6,9 +6,10 @@ Instructions for AI coding agents (GitHub Copilot, Claude, Codex, JetBrains AI,
 ## Project
 
 SlopeScape is a web app that renders an interactive 3D model of a real ski area
-from free data: Copernicus DEM GLO-30 (elevation) and OpenStreetMap (features,
-map textures). Three.js frontend, Fastify backend, TypeScript everywhere,
-hexagonal architecture in both apps.
+from free data: BEV ALS-DTM (Austria) and Copernicus DEM GLO-30 (elevation),
+OpenStreetMap (map features), OpenSkiData (ski areas, lifts, runs), open aerial
+imagery and weather data. Three.js frontend, Fastify backend, TypeScript
+everywhere, hexagonal architecture in both apps.
 
 ## Source of Truth: `specs/`
 
@@ -92,7 +93,8 @@ Vitest hides `console.log` unless run with `--silent=false`.
 - Temporary probe tests/scripts are fine during debugging but must be deleted
   before finishing.
 - Current status and the next step: `specs/07-roadmap.md` (milestone marked
-  `in-progress`).
+  `in-progress`; if there is none, the end of the latest milestone and "Later
+  Ideas").
 
 ## Hexagonal Architecture – Non-negotiable Rules
 
@@ -116,8 +118,8 @@ adapters  ──▶  application (usecases, ports, services)  ──▶  domain
 - `packages/contracts` contains wire-format types and codecs only. Never share
   domain types between apps via contracts; map DTO ⇄ domain in adapters.
 - Frontend domain produces plain typed arrays (`Float32Array`, `Uint32Array`);
-  only `adapters/out/three/` imports `three`. There is no 2D map library
-  (ADR-0007).
+  only `adapters/out/three/` imports `three`. Leaflet draws the map of ski areas
+  only and stays in its adapter `DomSkiAreaMap` (ADR-0039).
 
 If a change seems to require breaking these rules, stop and ask.
 
@@ -146,8 +148,8 @@ If a change seems to require breaking these rules, stop and ask.
   `test/domain/foo.test.ts`. Never in `src/`.
 - Domain & application: unit tests; use hand-written fakes from `test/fakes/`
   implementing ports.
-- Adapters: integration tests against small local fixtures in `test/fixtures/` –
-  **never hit the network in tests**.
+- Adapters: integration tests against small synthetic data built in the test, or
+  local fixtures in `test/fixtures/` – **never hit the network in tests**.
 - HTTP routes: `fastify.inject()`.
 - New domain logic requires tests. Bug fixes start with a failing test.
 

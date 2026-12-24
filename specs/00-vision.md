@@ -9,12 +9,13 @@ real topography, and they are not interactive.
 
 SlopeScape is a web application that renders an interactive **3D model of a real ski
 area** from **free and open data** only. Users can rotate, zoom and move the
-camera freely. The model gets richer over time: map textures, lifts, pistes,
-forests and huts.
+camera freely. The model shows lifts, pistes, forests, rocks, water, buildings and
+points of interest; a list and a map of all ski areas help to find one.
 
 ## Goals
 
-1. Render a 3D terrain of a geographic region from Copernicus GLO-30 DEM data.
+1. Render a 3D terrain of a geographic region from open elevation data (Copernicus GLO-30, finer regional
+   sources where available).
 2. Render only a **defined region** (bounding box) for good performance.
 3. Interactive camera: rotate, zoom, pan/move.
 4. Use only publicly accessible, freely licensed data (Copernicus DEM, OpenStreetMap, …).
@@ -54,3 +55,4 @@ See [07-roadmap.md](07-roadmap.md) for details.
 6. **M6** – Interactivity: labels, markers, feature info, layer toggles.
 7. **M7** – Finer regional elevation data (BEV ALS-DTM, Austria).
 8. **M8** – Low-poly terrain mesh.
+9. **M9** – App menu, legal pages and settings; list and map of ski areas; weather.

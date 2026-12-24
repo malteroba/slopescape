@@ -26,9 +26,8 @@
   from the 4 × 4 samples around it, so diagonal ridges and gullies follow triangle edges instead of
   zigzagging; ties (planar cells) split NE–SW. `cellSplitsNorthWestToSouthEast(model, col, row)` reads the
   split from the indices; `terrainHeightAt` and the piste surfaces follow it.
-- Grid size requested from `/terrain` (`maxSize`): 1024 per axis on desktop, 512 on phones (≤ 768 px or
-  touch), as for the texture size (M7, [ADR-0022](adr/0022-finer-regional-elevation-sources.md); before: 512
-  everywhere). Finer sources (BEV 1 m) only pay off up to this limit.
+- Grid size requested from `/terrain` (`maxSize`): 1024 per axis on desktop, 512 on touch devices, unless the
+  graphics quality is set (FR-SET-002; M7, [ADR-0022](adr/0022-finer-regional-elevation-sources.md)). Finer sources (BEV 1 m) only pay off up to this limit.
 - Vertex normals computed (`computeVertexNormals`) in the adapter.
 - UVs at the cell centres: `u = (col + 0.5)/w`, `v = 1 - (row + 0.5)/h`, so a texture
   covering exactly the bbox (backend `/texture`, pixel centres at `(i + 0.5)/size`) lines
@@ -77,14 +76,15 @@ left out for the default pistes + snow park, `?runs=` for none, unknown values i
 
 ## UI Layout
 
-Floating white cards with a soft shadow over the full-screen view, in the style of common map apps:
+Floating cards with a soft shadow over the full-screen view, in the style of common map apps, in light or dark
+colours (see "Look" below):
 
 - Start screen (FR-SEARCH-012, `DomWelcomeView`, `#welcome` in `index.html`): without a selection the viewport stays
   empty (plain page colour, no terrain loaded). Below the search, scrolling if needed: logo, name, a short introduction
-  (static text with the rounded catalog size, "more than 3,000", to be updated by hand), six popular ski areas as
+  (static text with the rounded catalog size, "more than 5,000", to be updated by hand), six popular ski areas as
   tiles in a grid (name and location; a fixed list in `domain/popular-ski-areas.ts`, looked up in the catalog, unknown
   IDs left out; a click opens the ski area like a search result), a button to the list of all ski areas and, below, the data
-  sources of the model
+  sources of the model and the weather
   (FR-ATTR-001; the attribution bar is empty without a region). While the start screen shows (`body.welcome`), the
   search field stays top left without a shadow, and the layer button is hidden. It hides once a ski area or `?bbox=`
   region shows.
@@ -153,7 +153,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   - Nothing is requested before a part of the panel is on the screen (`whenVisible`, `IntersectionObserver`), so on phones
     mostly when the sheet is opened. Both sections load on their own: placeholders about as high as the contents (pulsing,
     still with reduced motion), on failure a message with "Try again". The bottom sheet follows the changed height (`ResizeObserver`).
-- Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
+- Below it: the details panel of the selected lift, run or point of interest (`DomFeatureDetailsView`,
   `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
   height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,
   `overscroll-behavior: contain`, a soft shadow below the header once scrolled). While details are shown, the
@@ -177,8 +177,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Bottom left: layer button (square, preview of the current texture mode, label
   "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
   `role="radiogroup"`): Terrain (`landcover`), Aerial, OpenTopoMap and Slope angle (aerial and
-  OpenTopoMap for comparing the model with reality while it is developed). OSM and Elevation (the
-  placeholder while the land cover loads) are only reachable with `?texture=`;
+  OpenTopoMap for comparing the model with reality while it is developed). Elevation (the
+  placeholder while the land cover loads) is only reachable with `?texture=elevation`;
   the button then shows that mode and no tile is checked. The panel stays open while switching
   and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
   button. On phones it is a bottom sheet of its own over the sheet of the cards (ADR-0030), at most 80 % of the screen:
@@ -296,9 +296,9 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   ground (snow tint, rock; on the low-poly surface the facet colours below the transparent texture) shows
   through them; the shapes are painted on a layer of their own that
   is then drawn over the ground. The painter
-  loads ski features and buildings for them through the shared repositories and draws the
-  forests uncut if those fail. The `OffscreenCanvas` result is passed to the renderer as `ImageBitmap`. `HttpLandCoverRepository`
-  keeps the last region, so switching modes does not reload it.
+  takes ski features and buildings for them from the shared `RegionData` and draws the
+  forests uncut if those fail. The `OffscreenCanvas` result is passed to the renderer as `ImageBitmap`. `RegionData`
+  keeps the land cover of the selection, so switching modes does not reload it.
 
 ## Lighting & Environment
 
@@ -387,8 +387,9 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 
 ## Performance Guidelines
 
-- Default region ≈ 136 k vertices → a single draw call, trivially fast.
-- Max grid 1024² ≈ 1 M vertices, still fine on WebGL2; above that use LOD or down-sampling.
+- The low-poly terrain is a single draw call: ≈ 76 k triangles for the default region at `maxErrorM` 4.
+- The full grid (`maxErrorM` 0) has up to 1024² ≈ 1 M vertices, still fine on WebGL2; above that use LOD or
+  down-sampling.
 - `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))` at rest, 1 while the camera moves
   (from the second frame of a movement until it comes to rest; NFR-PERF-006).
 - On phones (`pointer: coarse`) the surface texture is at most 2048 px instead of 4096 px
@@ -404,8 +405,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   `?stats` in the URL switches the setting on, and it stays on for the device until switched off.
 - Render on demand (only when controls change or on resize) instead of a continuous loop
   where possible; damping requires rendering while the controls are settling.
-- Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as piste
-  overlay texture (see below); forests as one canopy solid (M5, ADR-0013);
+- Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as draped
+  surfaces (see "Pistes"); forests as one canopy solid (M5, ADR-0013, ADR-0041);
   labels as HTML flags (see "Labels").
 
 ## Feature Draping (M4+)
@@ -548,7 +549,10 @@ interface MapLayer {
     load(data: RegionData): Promise<LoadedLayer> | undefined;
 }
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
-interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; labels: Label[] }
+interface LayerGeometry {
+    lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; smallObjects: SolidTile[]; labels: Label[];
+    targets: FeatureTarget[]; liftStations: LiftStationOutline[]; // for hovering and selecting, see "Feature Info"
+}
 ```
 
 - Objects are switched by category (FR-FEAT-006, domain `object-category.ts`; a layer names its `objectCategory`): `forests`
@@ -565,10 +569,10 @@ interface LayerGeometry { lines: FeatureLayer[]; surfaces: DrapedSurface[]; soli
   means "nothing for this region" (e.g. lifts and runs without a ski area). A failing layer only
   reports `<title> unavailable: …`; the terrain and other layers stay. Results of superseded
   selections are dropped.
-- The renderer knows only four primitive kinds: `lines` (`LineSegments2`), `surfaces`
+- The renderer draws only five primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
-  flat shading; no vertex normals, the shader takes each triangle's normal) and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
+  flat shading; no vertex normals, the shader takes each triangle's normal), `smallObjects` (solids in tiles, see "Small Objects") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
+- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). The worker builds one layer at a time
   in this order: lifts take milliseconds and show right after the terrain; lakes, rivers and main roads have a
@@ -628,14 +632,14 @@ separately in the layer panel (`SetLabelCategoriesUseCase` rebuilds the labels, 
 
 ## Feature Info (M6)
 
-Lifts, runs, restaurants and transport (bus stops, train stations, parking) can be hovered and selected (FR-FEAT-008,
+Lifts, runs, restaurants, ski services, medical places and transport (bus stops, train stations, parking) can be hovered and selected (FR-FEAT-008,
 [ADR-0028](adr/0028-feature-picking-in-screen-space.md)). The run layer carries its `FeatureTarget`s, built in
 the worker with the geometry (`buildRunTargets`); the lift targets come from the `LiftTargetLayer`, which draws
 nothing and loads the lifts and the buildings (`buildLiftTargets`, `buildLiftStationPins`), so the lifts themselves
 show without waiting for the buildings; the buildings layer carries the lift station
 outlines (`buildLiftStationOutlines`). The `RestaurantLayer` draws nothing; it loads the POIs and the buildings and
-carries only the restaurant targets (`buildRestaurantTargets`); the `TransportLayer` likewise the transport targets
-(`buildTransport`). Both build on `buildPoiTargets`.
+carries only the restaurant targets (`buildRestaurantTargets`); the `SkiServiceLayer`, `MedicalLayer` and `TransportLayer`
+likewise theirs (`buildSkiServices`, `buildMedical`, `buildTransport`). All build on `buildPoiTargets`.
 
 **Targets**
 - A lift is one target. Aerial lifts: highlight lines are the two cables and every pylon (mast and crossbar), exactly
