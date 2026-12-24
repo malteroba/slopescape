@@ -28,7 +28,7 @@ export interface SkiAreaMap {
 export interface DomSkiAreaMapPanelOptions {
     colors: RunColors;
     units: UnitSystem;
-    /** Phones, where the details are in a bottom sheet (same query as in `styles/`). */
+    /** Phones and tablets, where the details are in a bottom sheet (same query as in `styles/`). */
     compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     createMap: (container: HTMLElement, onSelect: (id: string | undefined) => void) => Promise<SkiAreaMap>;
     onOpen: (area: SkiAreaOverview) => void;
@@ -40,8 +40,8 @@ export const NO_MAP = 'The map could not be loaded.';
 /**
  * The map tab of the ski-area list (FR-SEARCH-017): the map with the results and the details of the chosen one, in a
  * sheet as high as the map: beside it on wide screens, in the place of the filters, over its right part on others, and on
- * phones in a bottom sheet like the one of the 3D view (`DomBottomSheet`). Position, zoom and
- * selection are kept while the page shows something else.
+ * phones and tablets in a bottom sheet like the one of the 3D view (`DomBottomSheet`). Position, zoom and selection are
+ * kept while the page shows something else.
  */
 export class DomSkiAreaMapPanel {
     readonly element: HTMLElement;

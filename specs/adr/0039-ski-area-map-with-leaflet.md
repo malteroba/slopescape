@@ -20,7 +20,8 @@ and zoomed by mouse, touch and keyboard, with names for as many ski areas as fit
   address ends in `.jpg`, so a CDN that caches by file name (e.g. Cloudflare) can keep the images and spare the server's upload. `BASE_MAP_DELIVERY=direct`
   makes the browsers load them from EOX instead. Dark mode inverts the images by a CSS filter.
 - Details of the chosen ski area use the card and the bottom sheet of the 3D view (`renderSkiAreaCard`, `DomBottomSheet`), in
-  instances of their own.
+  instances of their own. Amended 2026-12-24: except on phones and tablets they are a side sheet that shares its place with the
+  filters, and the card has a layout of its own (`sections`), see [06-rendering.md](../06-rendering.md).
 
 ## Consequences
 - + Gestures and tile handling are proven code; the start screen and the 3D view load nothing more.
