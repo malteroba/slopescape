@@ -227,7 +227,7 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
     layer has a `version` in its cache folder, `layers/<id>-v<version>/` (NFR-CACHE-002).
   - Done (2026-12-20), visibility distance per label category (`labels.categoryMaxDistances` in `rendering-style.json`,
     replaces `pinMaxDistance`): peaks, places and medical 25 km, lift stations 10 km, all others 3 km.
-  - Done (2026-12-24), the 3D renderer is a chunk of its own (NFR-PERF-007, ADR-0038), so the start screen and the
+  - Done (2026-12-24), the 3D renderer is a chunk of its own (NFR-PERF-007, ADR-0044), so the start screen and the
     search no longer wait for Three.js; the status line shows building the 3D model as a step of its own.
 - Layer toggles: each map layer individually switchable.
   - Done (2026-12-13 to 2026-12-17): label categories (FR-FEAT-019, FR-FEAT-008) as checkboxes under "Labels", kept in

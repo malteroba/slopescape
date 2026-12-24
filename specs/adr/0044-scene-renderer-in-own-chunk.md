@@ -1,4 +1,4 @@
-# ADR-0038: Scene Renderer in a Chunk of Its Own
+# ADR-0044: Scene Renderer in a Chunk of Its Own
 
 - **Status:** accepted
 - **Date:** 2026-12-23
