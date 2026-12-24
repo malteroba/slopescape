@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type BrowserWindow, UrlRegionSelector, parseBBoxParam } from '@/adapters/in/url/url-region-selector';
 import type { BBox } from '@/domain/shared/geo';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
+import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery } from '@/domain/ski-areas/ski-area-list';
 
 const area = (id: string): SkiArea => ({
     id,
@@ -30,6 +31,7 @@ interface Harness {
 
 interface Options {
     unknownIds?: string[];
+    lastList?: SkiAreaListQuery;
 }
 
 const setup = (initialUrl: string, options: Options = {}): Harness => {
@@ -68,6 +70,7 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
             selectRegion: { execute: async (bbox) => void selected.push(bbox) },
             showWelcome: { execute: async () => void welcomes++ },
             showSkiAreaList: { execute: async () => void lists++ },
+            lastList: { load: () => options.lastList ?? { tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT } },
         },
         fakeWindow
     );
@@ -143,6 +146,29 @@ describe('UrlRegionSelector', () => {
             expect(h.pushed).toEqual(['http://app.test/?texture=slope&view=ski-areas']);
             expect(h.lists).toBe(1);
         });
+
+        const lastList: SkiAreaListQuery = { tab: 'map', filter: { ...NO_FILTER, countries: ['AT'] }, sort: DEFAULT_SORT };
+
+        it('opens the list with the last used filters (FR-SEARCH-018)', async () => {
+            const h = setup('http://app.test/?skiArea=a', { lastList });
+            await h.selector.start();
+
+            await h.selector.selectList();
+
+            expect(h.pushed).toEqual(['http://app.test/?view=ski-areas&tab=map&country=AT']);
+        });
+
+        it.each(['http://app.test/?view=ski-areas&country=CH', 'http://app.test/?view=ski-areas'])(
+            'keeps the filters of the link %s (FR-SEARCH-018)',
+            async (url) => {
+                const h = setup(url, { lastList });
+
+                await h.selector.start();
+
+                expect(h.lists).toBe(1);
+                expect(h.href()).toBe(url);
+            }
+        );
 
         it('leaves the filters behind with the list, so going back restores them', async () => {
             const h = setup('http://app.test/?view=ski-areas&country=AT&lifts=3..&sort=name');
