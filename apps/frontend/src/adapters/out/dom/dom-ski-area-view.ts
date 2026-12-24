@@ -14,6 +14,15 @@ export interface DomSkiAreaViewElements {
     card: HTMLElement;
     page: { title: string };
     colors: RunColors;
+    weather: SkiAreaWeather;
+}
+
+/** The part of the card with the weather (`DomWeatherPanel`). */
+export interface SkiAreaWeather {
+    readonly element: HTMLElement;
+    /** `undefined` for no ski area. */
+    showSkiArea(id: string | undefined): void;
+    setUnits(units: UnitSystem): void;
 }
 
 /**
@@ -33,11 +42,12 @@ export class DomSkiAreaView implements SkiAreaView {
     }
 
     showSkiArea(area: SkiArea | undefined): void {
-        const { searchBox, card, page } = this.elements;
+        const { searchBox, card, page, weather } = this.elements;
         this.area = area;
         this.computed = undefined;
         page.title = area ? `${area.name} – ${APP_TITLE}` : APP_TITLE;
         searchBox.showSkiArea(area);
+        weather.showSkiArea(area?.id);
         card.hidden = area === undefined;
         if (area) this.render(area, undefined);
         else card.replaceChildren();
@@ -50,11 +60,18 @@ export class DomSkiAreaView implements SkiAreaView {
 
     setUnits(units: UnitSystem): void {
         this.units = units;
+        this.elements.weather.setUnits(units);
         if (this.area) this.render(this.area, this.computed);
     }
 
     private render(area: SkiArea, computed: ComputedSkiAreaStatistics | undefined): void {
-        const { card, colors } = this.elements;
-        renderSkiAreaCard(card, area, { colors, units: this.units, computed, onClose: () => (card.hidden = true) });
+        const { card, colors, weather } = this.elements;
+        renderSkiAreaCard(card, area, {
+            colors,
+            units: this.units,
+            computed,
+            onClose: () => (card.hidden = true),
+            weather: weather.element,
+        });
     }
 }

@@ -89,4 +89,7 @@ All environment variables, and the values the image sets: [10 – Configuration]
   Attributions are shown in the UI.
 - **Usage policies:** tile providers and the Copernicus bucket are requested on cache misses only;
   a public instance should add rate limiting (not implemented yet).
+- **Weather:** Open-Meteo is free for non-commercial instances only (no advertising, no subscriptions), and its limit counts per
+  IP address: lower `OPEN_METEO_MAX_CALLS_PER_DAY` if other programs or instances share the address. `SNOW_DEPTH_SOURCES`
+  switches measuring networks off ([ADR-0043](adr/0043-weather-from-several-sources.md)).
 - **TLS:** terminated by the existing reverse proxy (see above).

@@ -22,6 +22,7 @@ import { registerStaticFiles } from './static-files';
 import { registerStatusRoute } from './status-route';
 import { registerTerrainRoute } from './terrain-route';
 import { registerTextureRoute } from './texture-route';
+import { type WeatherUseCases, registerWeatherRoutes } from './weather-route';
 
 /**
  * The binary terrain format is not in mime-db, so `@fastify/compress` would send it uncompressed; all other types keep
@@ -41,6 +42,7 @@ export interface ServerDependencies {
     getMapLayer: GetMapLayerUseCase<MapLayers>;
     baseMap: BaseMapDependencies;
     getStatus: GetStatusUseCase;
+    weather: WeatherUseCases;
     /** The operator's legal notice and privacy policy (ADR-0034); without them, no page is offered. */
     legalPages?: LegalPages;
 }
@@ -71,6 +73,7 @@ export async function buildServer(deps: ServerDependencies, options: ServerOptio
     registerSkiAreasRoute(app, deps);
     registerMapLayersRoute(app, deps.getMapLayer);
     registerBaseMapRoute(app, deps.baseMap);
+    registerWeatherRoutes(app, deps.weather);
     registerStatusRoute(app, deps.getStatus);
     if (deps.legalPages) registerLegalRoutes(app, deps.legalPages);
     if (options.staticDir) await registerStaticFiles(app, options.staticDir);

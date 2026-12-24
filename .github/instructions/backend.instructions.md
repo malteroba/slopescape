@@ -9,8 +9,9 @@ applyTo: 'apps/backend/**'
 - Layout: `src/domain`, `src/application/{usecases,ports,services}`,
   `src/adapters/{in/http,in/scheduler}`, `src/adapters/out/<technology>`
   (`copernicus`, `bev`, `cog`, `openskidata`, `overpass`, `osmium`, `xyz`,
-  `sharp`, `filesystem`, `blobcache`, `http`, `logging`, `static`),
-  `src/config`, `src/main.ts`.
+  `sharp`, `openmeteo`, one per snow network such as `slf` or `dwd`, `stations`,
+  `filesystem`, `blobcache`, `http`, `logging`, `static`), `src/config`,
+  `src/main.ts`.
 - HTTP adapter: validate query params with zod, map to domain value objects,
   call a use case (`execute`), map result to DTO / binary via
   `@slopescape/contracts`. Map domain errors to RFC 9457 problem+json in one
@@ -26,6 +27,9 @@ applyTo: 'apps/backend/**'
   never `JSON.parse` the whole file), validate features with zod, skip invalid
   ones with a counted warning. Country filter, extent, `deriveRegionBox`, stable
   IDs and search ranking are domain/application logic, not adapter logic.
+- Weather adapters (ADR-0043): a snow network implements `SnowDepthSource` with
+  its coverage box and keeps what it has loaded; Open-Meteo stays within its
+  `CallBudget` and pauses after 429 instead of retrying (NFR-RESIL-002).
 - External HTTP: timeouts + retry with exponential backoff and jitter on
   429/502/503/504 (NFR-RESIL-001).
 - Inject the `Logger` port (one `ConsoleLogger` from `main.ts`, ADR-0017) into

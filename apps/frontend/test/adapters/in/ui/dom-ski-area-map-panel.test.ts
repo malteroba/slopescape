@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomSkiAreaMapPanel, NO_MAP, type SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { DEFAULT_SORT, NO_FILTER, type SkiAreaListEntry, type SkiAreaListQuery, toListEntry } from '@/domain/ski-area-list';
+import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const QUERY: SkiAreaListQuery = { tab: 'map', filter: NO_FILTER, sort: DEFAULT_SORT };
 const entry = (id: string): SkiAreaListEntry =>
@@ -47,6 +48,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
     let choose: (id: string | undefined) => void;
     let opened: string[];
     let compact: boolean;
+    let weather: FakeWeatherPanel;
 
     const setup = (): DomSkiAreaMapPanel => {
         const panel = new DomSkiAreaMapPanel(document, {
@@ -58,6 +60,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
                 return createMap();
             },
             onOpen: ({ id }) => opened.push(id),
+            weather,
         });
         document.body.replaceChildren(panel.element);
         return panel;
@@ -71,6 +74,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         createMap = async () => map;
         opened = [];
         compact = false;
+        weather = new FakeWeatherPanel();
     });
 
     it('loads the map once, when it is first shown', async () => {
@@ -135,6 +139,8 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         expect(card().hidden).toBe(false);
         expect(card().querySelector('h2')!.textContent).toBe('Area b');
         expect(map.calls.slice(-2)).toEqual(['select b', 'reveal b']);
+        expect(card().contains(weather.element)).toBe(true);
+        expect(weather.shown).toEqual(['b']);
         const open = card().querySelector<HTMLAnchorElement>('.map-open')!;
         expect(open.getAttribute('href')).toBe('?skiArea=b');
         open.click();
@@ -177,5 +183,6 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         choose('a');
         panel.setUnits('imperial');
         expect(card().textContent).toContain('7.5 mi');
+        expect(weather.units).toBe('imperial');
     });
 });

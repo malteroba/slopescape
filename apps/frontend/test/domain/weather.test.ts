@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { type ForecastDay, describeTimes, skyOf, totalSnowfallCm } from '@/domain/weather';
+
+const day = (snowfallCm: number[], cloudCoverPercent?: number): ForecastDay => ({
+    date: '2026-12-24',
+    snowfallCm,
+    ...(cloudCoverPercent !== undefined && { cloudCoverPercent }),
+});
+
+describe('skyOf (FR-WEATHER-001)', () => {
+    it.each([
+        [day([0, 0], 10), 'sunny'],
+        [day([0, 0], 50), 'partly cloudy'],
+        [day([0, 0], 90), 'cloudy'],
+        [day([0.4, 0], 90), 'cloudy'],
+        [day([3, 0], 50), 'snow'],
+        [day([0, 0]), undefined],
+    ])('%o is %s', (forecast, sky) => {
+        expect(skyOf(forecast)).toBe(sky);
+    });
+});
+
+describe('totalSnowfallCm', () => {
+    it('adds up the highest elevation', () => {
+        const forecast = {
+            elevationsM: [2000, 700],
+            days: [day([6, 1]), day([18, 6])],
+            updatedAt: new Date(),
+            provider: { name: '', url: '' },
+        };
+        expect(totalSnowfallCm(forecast)).toBe(24);
+    });
+});
+
+describe('describeTimes', () => {
+    const now = new Date(2026, 11, 24, 15, 0);
+
+    it('joins times of a day and tells other days apart', () => {
+        const noon = new Date(2026, 11, 24, 12, 0);
+        expect(describeTimes([noon, noon], now)).toBe('today, 12:00');
+        expect(describeTimes([noon, new Date(2026, 11, 24, 6, 0)], now)).toBe('today, 12:00 and 06:00');
+        expect(describeTimes([new Date(2026, 11, 23, 18, 0), noon], now)).toBe('yesterday, 18:00 and today, 12:00');
+        expect(describeTimes([new Date(2026, 11, 22, 18, 0)], now)).toBe('22 Dec, 18:00');
+    });
+});

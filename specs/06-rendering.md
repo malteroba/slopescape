@@ -110,7 +110,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
     mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,
     and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
-    free when it moves to results. Details: a card of 18 rem over the map, without the list of run lengths, or below 768
+    free when it moves to results. Details: a card of 18 rem over the map, without the list of run lengths but with the weather, or below 768
     px and on touch screens a bottom sheet that starts in the peek with the button “Open in 3D”; × or pulling it down
     closes it. The map moves if card or sheet would hide the chosen ski area. The map takes the focus without scrolling:
     Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a
@@ -142,7 +142,18 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   (`--header`), only this card's: name, location and the key figures (length of all runs, lifts, vertical; runs without
   difficulty are left out, Q11). Below it the excerpt hint, the run lengths by difficulty as a bar of their shares and a
   list in two columns (dot in the run colour), the elevation range with a bar on a scale from 0 to 4000 m (`elevationBar`)
-  and the website (link in a new tab); × closes it until the next ski area.
+  and the website (link in a new tab), then the weather; × closes it until the next ski area.
+- Weather (FR-WEATHER-001 to 003, `DomWeatherPanel`, `src/styles/weather.css`): the last part of the ski-area card, here and on the map
+  of ski areas; the panel does not know where it sits. Two sections, each below a line and with one heading:
+  - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked
+    sources; without a station "No measuring station nearby."
+  - "Forecast": the sum of new snow next to the heading, then seven columns with day, sky icon (`weather-icons.ts`: sun yellow,
+    clouds grey-blue, flakes light blue, own shades in dark mode), bars of new snow and freezing level. The highest and
+    the lowest point are two bars side by side in one chart (`--primary` and a lighter shade), which is full at the
+    snowiest day, at 10 cm or more.
+  - Nothing is requested before a part of the panel is on the screen (`whenVisible`, `IntersectionObserver`), so on phones
+    mostly when the sheet is opened. Both sections load on their own: placeholders about as high as the contents (pulsing,
+    still with reduced motion), on failure a message with "Try again". The bottom sheet follows the changed height (`ResizeObserver`).
 - Below it: the details panel of the selected lift or run (`DomFeatureDetailsView`,
   `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
   height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,

@@ -27,7 +27,8 @@ forests and huts.
 - User accounts, persistence of user data (on the server; small UI preferences such as the recently
   viewed ski areas, the last camera view and the settings live only in the browser's `localStorage`).
 - Mobile-native apps (the web app should still work on modern mobile browsers).
-- Real-time data (lift status, snow conditions, weather).
+- Real-time data of the ski areas (lift status, open runs). Weather forecast and measured snow depths are shown
+  ([ADR-0043](adr/0043-weather-from-several-sources.md)).
 - Commercial/proprietary data sources (Google, Mapbox paid tiers, etc.).
 
 ## Geographic Scope

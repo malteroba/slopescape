@@ -16,8 +16,9 @@ stops, train stations and parking. Hover or tap a lift, run, restaurant, ski
 service, medical place or stop for its details, e.g. a run's elevation profile
 or a bus stop's lines. Rotate, zoom and fly the camera with mouse, touch or
 keyboard. To find a ski area, browse all of them as a list or on a map, filtered
-and sorted by country, run length, lifts or elevation. Light and dark mode,
-units, terrain height and graphics quality are in the settings.
+and sorted by country, run length, lifts or elevation. The details of a ski area
+show the measured snow depth of a station nearby and a weather forecast. Light
+and dark mode, units, terrain height and graphics quality are in the settings.
 
 [![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
 [![Docker](https://github.com/malteroba/slopescape/actions/workflows/docker.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/docker.yml)
@@ -164,6 +165,16 @@ covered by the code licence:
   GKÚ/NLC and EOxCloudless 2016 CC BY 4.0, LGL Baden-Württemberg dl-de/by-2-0,
   Provinz Bozen CC0, IGN Licence Ouverte 2.0, swisstopo OGD, GUGiK free use,
   USGS public domain, GSI Japan PDL 1.0).
+- **Weather forecast:** [Open-Meteo.com](https://open-meteo.com), CC BY 4.0; the
+  free API is for non-commercial use only.
+- **Snow depths**, CC BY 4.0 unless noted: WSL Institute for Snow and Avalanche
+  Research [SLF](https://www.slf.ch), MeteoSwiss, GeoSphere Austria,
+  Lawinenwarndienst des Landes Tirol, Lawinenwarndienst der Autonomen Provinz
+  Bozen, Lawinenwarndienst Kärnten, Amt der Kärntner Landesregierung, Land
+  Salzburg, Lawinenwarndienst Salzburg, Lawinenwarndienst Steiermark, Amt der
+  Steiermärkischen Landesregierung, Hydrographischer Dienst Tirol,
+  Meteotrentino, Deutscher Wetterdienst; Météo-France (Licence Ouverte 2.0);
+  USDA NRCS SNOTEL (US public domain).
 
 Details and usage policies:
 [specs/05-data-sources.md](specs/05-data-sources.md).

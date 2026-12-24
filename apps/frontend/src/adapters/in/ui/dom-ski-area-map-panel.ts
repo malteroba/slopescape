@@ -1,6 +1,7 @@
 import { faCube } from '@fortawesome/free-solid-svg-icons';
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { DomBottomSheet, START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
+import type { SkiAreaWeather } from '@/adapters/out/dom/dom-ski-area-view';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { renderSkiAreaCard } from '@/adapters/out/dom/ski-area-card';
 import type { RunColors } from '@/domain/rendering-style';
@@ -31,6 +32,7 @@ export interface DomSkiAreaMapPanelOptions {
     compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     createMap: (container: HTMLElement, onSelect: (id: string | undefined) => void) => Promise<SkiAreaMap>;
     onOpen: (area: SkiAreaOverview) => void;
+    weather: SkiAreaWeather;
 }
 
 export const NO_MAP = 'The map could not be loaded.';
@@ -115,6 +117,7 @@ export class DomSkiAreaMapPanel {
 
     setUnits(units: UnitSystem): void {
         this.units = units;
+        this.options.weather.setUnits(units);
         this.renderCard();
     }
 
@@ -158,6 +161,7 @@ export class DomSkiAreaMapPanel {
     private select(id: string | undefined): void {
         this.selected = this.entries?.find(({ area }) => area.id === id)?.area;
         this.map?.select(this.selected?.id);
+        this.options.weather.showSkiArea(this.selected?.id);
         this.renderCard();
         // the sheet takes the card after the current task
         if (this.selected) setTimeout(() => this.reveal());
@@ -192,6 +196,7 @@ export class DomSkiAreaMapPanel {
             units: this.units,
             onClose: () => this.select(undefined),
             action: open,
+            weather: this.options.weather.element,
         });
         card.hidden = false;
     }

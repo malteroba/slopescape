@@ -4,6 +4,7 @@ import { APP_TITLE, DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view'
 import { EXCERPT_HINT } from '@/adapters/out/dom/ski-area-card';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { SkiArea, SkiAreaStatistics } from '@/domain/ski-area';
+import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const area = (extra: Partial<SkiArea> = {}): SkiArea => ({
     id: 'osm-relation-1',
@@ -28,18 +29,21 @@ function setup(): {
     card: HTMLElement;
     shown: (string | undefined)[];
     page: { title: string };
+    weather: FakeWeatherPanel;
 } {
     const card = document.createElement('section');
     document.body.replaceChildren(card);
     const shown: (string | undefined)[] = [];
     const page = { title: APP_TITLE };
+    const weather = new FakeWeatherPanel();
     const view = new DomSkiAreaView({
         searchBox: { showSkiArea: (shownArea) => void shown.push(shownArea?.id) },
         card,
         page,
         colors: DEFAULT_RENDERING_STYLE.runs.colors,
+        weather,
     });
-    return { view, card, shown, page };
+    return { view, card, shown, page, weather };
 }
 
 const rows = (card: HTMLElement): string[] =>
@@ -49,6 +53,17 @@ const keyFigures = (card: HTMLElement): (string | null)[] =>
     [...card.querySelectorAll('header .key-figures li')].map((item) => item.textContent);
 
 describe('DomSkiAreaView (FR-SEARCH-013)', () => {
+    it('keeps the weather below the figures (FR-WEATHER-003)', () => {
+        const { view, card, weather } = setup();
+        view.showSkiArea(area({ statistics: STATISTICS }));
+        expect(card.querySelector('.card-body')!.lastElementChild).toBe(weather.element);
+        view.setUnits('imperial');
+        expect(weather.units).toBe('imperial');
+        expect(card.contains(weather.element)).toBe(true);
+        view.showSkiArea(undefined);
+        expect(weather.shown).toEqual(['osm-relation-1', undefined]);
+    });
+
     it('shows name, location and the run lengths by difficulty, their sum and the elevations', () => {
         const { view, card, shown } = setup();
 

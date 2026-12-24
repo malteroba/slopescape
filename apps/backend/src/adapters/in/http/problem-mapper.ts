@@ -8,6 +8,7 @@ import {
     RegionTooLargeError,
     SkiAreaNotFoundError,
     TextureUnavailableError,
+    WeatherUnavailableError,
 } from '@/domain/errors';
 
 const problem = (suffix: ProblemTypeSuffix, title: string, status: number, detail?: string): ProblemDto => ({
@@ -34,6 +35,9 @@ export function toProblem(error: unknown): ProblemDto {
     }
     if (error instanceof LayerUnavailableError) {
         return problem('layer-unavailable', 'Map layer unavailable', 502, error.message);
+    }
+    if (error instanceof WeatherUnavailableError) {
+        return problem('weather-unavailable', 'Weather data unavailable', 502, error.message);
     }
     if (error instanceof SkiAreaNotFoundError) {
         return problem('ski-area-not-found', 'Ski area not found', 404, error.message);

@@ -22,9 +22,11 @@ import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-cas
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetSkiAreaFeaturesUseCase } from '@/application/usecases/get-ski-area-features-use-case';
 import { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
+import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
 import { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
+import { GetWeatherForecastUseCase } from '@/application/usecases/get-weather-forecast-use-case';
 import { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
@@ -42,9 +44,11 @@ import { TREES_LAYER } from '@/domain/trees';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeElevationSource } from '~/fakes/fake-elevation-source';
 import { FakeImageEncoder } from '~/fakes/fake-image-encoder';
+import { FakeLogger } from '~/fakes/fake-logger';
 import { FakeMapTileSource } from '~/fakes/fake-map-tile-source';
 import { FakeOsmElementSource, squareWay } from '~/fakes/fake-osm-element-source';
 import { FakeSkiFeatureStore } from '~/fakes/fake-ski-data';
+import { FakeForecastSource, FakeSnowDepthSource, NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
 const readyIndex = (): SkiAreaIndex => {
@@ -153,7 +157,8 @@ const createApp = (
     index: SkiAreaIndex = readyIndex(),
     staticDir?: string,
     osmSource = osm,
-    delivery: BaseMapDelivery = 'backend'
+    delivery: BaseMapDelivery = 'backend',
+    snowDepths = new FakeSnowDepthSource('fake', [measurement({ depthCm: 84.6, elevationM: 1800.4 })])
 ): Promise<FastifyInstance> => {
     const elevation = new FakeElevationSource();
     return buildServer(
@@ -204,11 +209,59 @@ const createApp = (
                         z === 0 ? undefined : { bytes: Uint8Array.of(0xff, 0xd8), contentType: 'image/jpeg' },
                 }),
             },
+            weather: {
+                getForecast: new GetWeatherForecastUseCase(index, new FakeForecastSource(), new FakeLogger(), () => NOW.getTime()),
+                getSnowDepth: new GetSnowDepthUseCase(index, [snowDepths], new FakeLogger(), () => NOW.getTime()),
+            },
             getStatus: new GetStatusUseCase({ status: () => OSM_STATUS }),
         },
         { staticDir }
     );
 };
+
+describe('weather of a ski area (FR-WEATHER-001/002)', () => {
+    it('returns the forecast', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/ski-areas/osm-relation-2/forecast' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers['cache-control']).toBe('public, max-age=300');
+        expect(response.json()).toEqual({
+            elevationsM: [2811, 1304],
+            days: [{ date: '2026-12-24', snowfallCm: [12.3, 6.2], cloudCoverPercent: 80, freezingLevelM: 1500 }],
+            updatedAt: '2026-12-24T12:00:00.000Z',
+            provider: { name: 'Fake', url: 'https://weather.example/' },
+        });
+    });
+
+    it('returns the snow depth', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/ski-areas/osm-relation-1/snow-depth' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({
+            measurements: [
+                {
+                    station: 'Uga',
+                    elevationM: 1800,
+                    distanceKm: 0.8,
+                    depthCm: 85,
+                    measuredAt: '2026-12-24T11:00:00.000Z',
+                    provider: { name: 'Fake', url: 'https://snow.example/' },
+                },
+            ],
+        });
+    });
+
+    it('answers 404 for unknown ski areas and 502 if a source fails', async () => {
+        const app = await createApp(undefined, undefined, undefined, undefined, new FakeSnowDepthSource('fake', new Error('down')));
+        for (const path of ['forecast', 'snow-depth']) {
+            const unknown = await app.inject({ url: `/api/v1/ski-areas/nope/${path}` });
+            expect(unknown.statusCode).toBe(404);
+        }
+        const failed = await app.inject({ url: '/api/v1/ski-areas/osm-relation-1/snow-depth' });
+        expect(failed.statusCode).toBe(502);
+        expect(failed.json()).toMatchObject({ type: 'https://slopescape.local/problems/weather-unavailable' });
+    });
+});
 
 describe('GET /api/v1/terrain', () => {
     it('returns the binary terrain format', async () => {

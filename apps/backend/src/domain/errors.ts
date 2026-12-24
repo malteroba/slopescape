@@ -40,6 +40,12 @@ export class LayerUnavailableError extends DomainError {
     }
 }
 
+export class WeatherUnavailableError extends DomainError {
+    constructor(message: string) {
+        super(message);
+    }
+}
+
 export class SkiAreaNotFoundError extends DomainError {
     constructor(readonly skiAreaId: string) {
         super(`Ski area ${skiAreaId} not found.`);
