@@ -99,8 +99,10 @@ export const FOREST_COLOR_KEYS = ['canopy'] as const;
 
 /** Forests as a low-poly canopy (FR-FEAT-005); sizes in true metres. */
 export interface ForestStyle {
-    /** Resolution of the canopy mesh; coarser for large regions. */
+    /** Resolution at which the forest areas and clearings are rasterised; coarser for large regions. */
     cellSize: number;
+    /** Typical size of the canopy facets. */
+    facetSize: number;
     /** Mean height of the canopy above the ground. */
     canopyHeight: number;
     /** Random height deviation of the canopy points as a fraction of `canopyHeight`, 0–1. */
@@ -396,6 +398,7 @@ const ROCK_THRESHOLD_NUMBERS = { rockAboveDegrees: angle, ridgeRockDegrees: half
 >;
 const FOREST_NUMBERS = {
     cellSize: positive,
+    facetSize: positive,
     canopyHeight: positive,
     heightVariation: fraction,
     liftClearingWidth: nonNegative,

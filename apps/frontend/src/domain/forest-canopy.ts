@@ -4,10 +4,12 @@ import type { Vec3 } from './geo';
 import type { LandCoverFeature } from './land-cover';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
-import { signedArea } from './polygon-2d';
+import { simplifyOutlines, traceOutlines } from './mask-outline';
+import { pointInRegion, region, ringArea, signedArea } from './polygon-2d';
+import { PolygonMesh } from './polygon-mesh';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from './rendering-style';
 import { hexToRgb } from './ski-feature-style';
-import { IndexedSolidBuilder, type Rgb } from './solid-builder';
+import { type Rgb, SolidBuilder } from './solid-builder';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
 /** Mask value of the forest edge. */
@@ -29,6 +31,26 @@ const EDGE_HEIGHT_FACTOR = 0.7;
 /** Edge walls reach this far below the ground so that they do not float on slopes. */
 const FOUNDATION_M = 1;
 const WALL_SHADE = 0.8;
+/** Brightness of a canopy facet deviates from the canopy colour by up to this fraction. */
+const FACET_VARIATION = 0.12;
+/** Corners of the outline cutting off up to this share of a facet's square are dropped. */
+const MAX_CUT_SHARE = 1 / 24;
+/** Longest edge made by straightening the outline, in facet sizes. */
+const MAX_EDGE_FACTOR = 1.5;
+/** The ground may rise above a straightened edge by this fraction of `canopyHeight`. */
+const MAX_EDGE_RISE = 0.25;
+/** Distance of the canopy points from the outline, in facet sizes. */
+const EDGE_MARGIN = 0.35;
+/** Corners of the terrain closer to the canopy than this fraction of `canopyHeight` become points of it. */
+const MIN_CLEARANCE = 0.4;
+const MAX_CLEARANCE_PASSES = 4;
+/** Distance of the points checked for clearance along the edges of the terrain mesh. */
+const RIDGE_STEP_M = 25;
+/** An edge of the terrain mesh is a ridge if it rises this far above the ground at `RIDGE_WIDTH_M` to its sides. */
+const MIN_RIDGE_M = 1;
+const RIDGE_WIDTH_M = 10;
+/** Step at which the ground below an edge is checked. */
+const GROUND_STEP_M = 15;
 type ForestRenderingStyle = Pick<RenderingStyle, 'forest' | 'runs' | 'buildings'>;
 
 /**
@@ -50,7 +72,7 @@ export function buildForest(
             return { x, z };
         });
     const forests = landCover.flatMap((feature) => (feature.type === 'area' && feature.kind === 'forest' ? [feature] : []));
-    if (forests.length === 0) return new IndexedSolidBuilder().build();
+    if (forests.length === 0) return new SolidBuilder().build();
 
     const mask = new MaskGrid(model.bounds, style.forest.cellSize);
     const forest = mask.layer(0);
@@ -230,34 +252,26 @@ class MaskGrid {
     }
 }
 
-type Vertex = readonly [number, number, number];
-
-interface CellVertex {
-    point: Vertex;
-    /** Index of the point in the mesh. */
-    id: number;
-    /** On the forest edge (between grid points) rather than a grid point inside the forest. */
-    edge: boolean;
-    /** Grid point index, or for an edge point the key of its grid edge (`edgeKey`). */
-    key: number;
+/** A stretch of forest: its outline with the clearings in it. */
+interface Stand {
+    outer: Point2[];
+    holes: Point2[][];
 }
 
 /**
- * Traces the mask with marching squares into canopy and edge walls, as an indexed mesh: every grid point and edge
- * point is stored once and shared by the triangles of all cells around it. Brightness varies per point, so that
- * neighbouring cells can share their corners; flat shading keeps the faceted look.
+ * Turns the mask into the canopy and its edge walls: the outlines are traced and straightened, the canopy between them
+ * is an irregular triangulation of one point per `facetSize`, preferably a corner of the terrain mesh, so its facets
+ * follow the facets of the terrain. Every facet has a colour of its own.
  */
 class ForestBuilder {
-    private readonly builder = new IndexedSolidBuilder();
-    /** Float64 so that every cell sharing a grid point gets exactly the same height. */
-    private readonly ground: Float64Array;
+    private readonly builder = new SolidBuilder();
     private readonly canopy: Rgb;
     private readonly wall: Rgb;
-    /** Mesh index of every canopy point, by grid point or edge key. */
-    private readonly canopyIds = new Map<number, number>();
-    private readonly edgeIds = new Map<number, number>();
-    /** Mesh indices of the top and bottom of the wall under every edge point. */
-    private readonly wallIds = new Map<number, readonly [number, number]>();
+    /** Points the canopy may use, and the grid of `facetSize` cells to find them. */
+    private readonly sites: Point2[] = [];
+    private readonly siteCells = new Map<number, number[]>();
+    /** The site of every cell the canopy uses in any case. */
+    private readonly cellSites = new Set<number>();
 
     constructor(
         private readonly mask: MaskGrid,
@@ -265,133 +279,223 @@ class ForestBuilder {
         private readonly model: TerrainModel,
         private readonly style: RenderingStyle['forest']
     ) {
-        this.ground = new Float64Array(mask.nx * mask.nz).fill(NaN);
         this.canopy = hexToRgb(style.colors.canopy);
         this.wall = scale(this.canopy, WALL_SHADE);
     }
 
     build(): SolidMesh {
-        const { nx, nz } = this.mask;
-        for (let j = 0; j + 1 < nz; j++) {
-            for (let i = 0; i + 1 < nx; i++) this.addCell(i, j);
-        }
+        const { facetSize, canopyHeight } = this.style;
+        const rings = traceOutlines(this.mask, this.values, ISO);
+        const stands = groupRings(
+            rings,
+            simplifyOutlines(rings, {
+                maxAreaM2: facetSize ** 2 * MAX_CUT_SHARE,
+                maxEdgeM: facetSize * MAX_EDGE_FACTOR,
+                mayJoin: (a, b) => this.groundAboveChord(a, b, 1) <= canopyHeight * MAX_EDGE_RISE,
+            })
+        );
+        this.collectSites();
+        for (const stand of stands) this.addStand(stand);
         return this.builder.build();
     }
 
-    private addCell(i: number, j: number): void {
-        const corners = [j * this.mask.nx + i, j * this.mask.nx + i + 1, (j + 1) * this.mask.nx + i + 1, (j + 1) * this.mask.nx + i];
-        const inside = corners.map((index) => this.values[index]! >= ISO);
-        if (!inside.some(Boolean)) return;
-        // walk round the cell, collecting the corners inside and the edge crossings
-        const walk: CellVertex[] = [];
-        for (let k = 0; k < 4; k++) {
-            const a = corners[k]!;
-            const b = corners[(k + 1) % 4]!;
-            if (inside[k]) walk.push(this.canopyVertex(a));
-            if (inside[k] !== inside[(k + 1) % 4]) walk.push(this.edgeVertex(a, b));
+    private collectSites(): void {
+        const { model, style } = this;
+        const vertexAt = (vertex: number): Point2 => ({ x: model.positions[3 * vertex]!, z: model.positions[3 * vertex + 2]! });
+        for (const vertex of new Set(model.indices)) this.addSite(vertexAt(vertex));
+        const terrainCorners = this.sites.length;
+        // ridges between two corners can come through the canopy as well
+        for (let e = 0; e < model.indices.length; e++) {
+            const [a, b] = [model.indices[e]!, model.indices[e - (e % 3) + ((e + 1) % 3)]!];
+            if (a > b) continue;
+            const [from, to] = [vertexAt(a), vertexAt(b)];
+            const parts = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / RIDGE_STEP_M);
+            if (parts < 2 || !this.isRidge(from, to)) continue;
+            for (let k = 1; k < parts; k++)
+                this.addSite({ x: from.x + (k / parts) * (to.x - from.x), z: from.z + (k / parts) * (to.z - from.z) });
         }
-        const saddle = inside[0] === inside[2] && inside[1] === inside[3] && inside[0] !== inside[1];
-        const centre = corners.reduce((sum, index) => sum + this.values[index]!, 0) / 4;
-        // a saddle with a low centre is two separate corners of forest: split the hexagon of the walk into triangles
-        let polygons = [walk];
-        if (saddle && centre < ISO) {
-            polygons = walk[0]!.edge ? [walk.slice(0, 3), walk.slice(3)] : [[walk[5]!, walk[0]!, walk[1]!], walk.slice(2, 5)];
+        const { min } = this.mask;
+        const [columns, rows] = [this.siteColumns, Math.ceil((this.mask.max.z - min.z) / style.facetSize)];
+        for (let row = 0; row < rows; row++) {
+            for (let column = 0; column < columns; column++) {
+                // the corner of the terrain nearest to a random point of the cell, else that point itself
+                const target = {
+                    x: min.x + (column + 0.15 + 0.7 * hash(column, row, 0)) * style.facetSize,
+                    z: min.z + (row + 0.15 + 0.7 * hash(column, row, 1)) * style.facetSize,
+                };
+                let best: number | undefined;
+                let bestDistance = Infinity;
+                for (const id of this.siteCells.get(row * columns + column) ?? []) {
+                    if (id >= terrainCorners || !this.isInsideForest(this.sites[id]!)) continue;
+                    const distance = Math.hypot(this.sites[id]!.x - target.x, this.sites[id]!.z - target.z);
+                    if (distance < bestDistance) [best, bestDistance] = [id, distance];
+                }
+                if (best === undefined && this.isInsideForest(target)) best = this.addSite(target);
+                if (best !== undefined) this.cellSites.add(best);
+            }
         }
-        for (const polygon of polygons) this.addPolygon(polygon);
     }
 
-    private addPolygon(polygon: readonly CellVertex[]): void {
-        const [first, ...rest] = polygon;
-        for (let k = 0; k + 1 < rest.length; k++) {
-            let [b, c] = [rest[k]!, rest[k + 1]!];
-            if (signedArea([xz(first!.point), xz(b.point), xz(c.point)]) > 0) [b, c] = [c, b];
-            this.builder.triangle(first!.id, b.id, c.id);
+    /** Whether the ground falls away to both sides of the line, on average, in the forest. */
+    private isRidge(from: Point2, to: Point2): boolean {
+        const middle = { x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 };
+        if (!this.isForestAt(middle.x, middle.z)) return false;
+        const scale = RIDGE_WIDTH_M / Math.hypot(to.x - from.x, to.z - from.z);
+        const across = { x: -(to.z - from.z) * scale, z: (to.x - from.x) * scale };
+        const left = this.groundAt({ x: middle.x + across.x, z: middle.z + across.z });
+        const right = this.groundAt({ x: middle.x - across.x, z: middle.z - across.z });
+        return this.groundAt(middle) - (left + right) / 2 >= MIN_RIDGE_M;
+    }
+
+    private get siteColumns(): number {
+        return Math.ceil((this.mask.max.x - this.mask.min.x) / this.style.facetSize) + 1;
+    }
+
+    private addSite(point: Point2): number | undefined {
+        if (!this.isForestAt(point.x, point.z)) return undefined;
+        const id = this.sites.push(point) - 1;
+        const { min } = this.mask;
+        const { facetSize } = this.style;
+        const cell = Math.floor((point.z - min.z) / facetSize) * this.siteColumns + Math.floor((point.x - min.x) / facetSize);
+        const own = this.siteCells.get(cell);
+        if (own) own.push(id);
+        else this.siteCells.set(cell, [id]);
+        return id;
+    }
+
+    /** Whether the forest reaches far enough around the point; next to the outline it would only make slivers. */
+    private isInsideForest(point: Point2): boolean {
+        const margin = this.style.facetSize * EDGE_MARGIN;
+        for (let k = 0; k < 8; k++) {
+            const angle = (k * Math.PI) / 4;
+            if (!this.isForestAt(point.x + margin * Math.cos(angle), point.z + margin * Math.sin(angle))) return false;
         }
-        const centroid = polygon.reduce((sum, v) => ({ x: sum.x + v.point[0] / polygon.length, z: sum.z + v.point[2] / polygon.length }), {
-            x: 0,
-            z: 0,
+        return true;
+    }
+
+    private isForestAt(x: number, z: number): boolean {
+        const { min, dx, dz, nx, nz } = this.mask;
+        const i = Math.round((x - min.x) / dx);
+        const j = Math.round((z - min.z) / dz);
+        return i >= 0 && j >= 0 && i < nx && j < nz && this.values[j * nx + i]! >= ISO;
+    }
+
+    private *sitesIn(minX: number, minZ: number, maxX: number, maxZ: number): Iterable<number> {
+        const { min } = this.mask;
+        const { facetSize } = this.style;
+        const columns = this.siteColumns;
+        for (let row = Math.floor((minZ - min.z) / facetSize); row <= Math.floor((maxZ - min.z) / facetSize); row++) {
+            for (let column = Math.floor((minX - min.x) / facetSize); column <= Math.floor((maxX - min.x) / facetSize); column++) {
+                yield* this.siteCells.get(row * columns + column) ?? [];
+            }
+        }
+    }
+
+    private addStand({ outer, holes }: Stand): void {
+        const mesh = new PolygonMesh([outer, ...holes], this.sites, (...box) => this.sitesIn(...box));
+        const heights = mesh.points.map((point) => this.edgeHeight(point));
+        const insert = (site: number): void => {
+            const index = mesh.insert(site);
+            if (index !== undefined) heights[index] = this.canopyHeight(this.sites[site]!);
+        };
+        const open = [...this.standSites(mesh, outer)];
+        for (const site of open) if (this.cellSites.has(site)) insert(site);
+        // where the ground would come too close to the canopy or through it; new points can lower the canopy elsewhere
+        for (let pass = 0, inserted = true; inserted && pass < MAX_CLEARANCE_PASSES; pass++) {
+            inserted = false;
+            for (const site of open) {
+                if (!mesh.isOpen(site)) continue;
+                const { corners, weights } = mesh.locate(site);
+                const height = corners.reduce((sum, corner, k) => sum + weights[k]! * heights[corner]!, 0);
+                if (height - this.groundAt(this.sites[site]!) >= this.style.canopyHeight * MIN_CLEARANCE) continue;
+                insert(site);
+                inserted = true;
+            }
+        }
+        this.addCanopy(mesh, heights);
+        this.addWalls(mesh, heights);
+    }
+
+    /** The sites in the stand. */
+    private *standSites(mesh: PolygonMesh, outer: readonly Point2[]): Iterable<number> {
+        const { min, max } = region([...outer]);
+        for (const site of this.sitesIn(min.x, min.z, max.x, max.z)) if (mesh.isOpen(site)) yield site;
+    }
+
+    private addCanopy({ triangles, points }: PolygonMesh, heights: readonly number[]): void {
+        for (let k = 0; k < triangles.length; k += 3) {
+            const corners = [triangles[k]!, triangles[k + 1]!, triangles[k + 2]!].map((v) => [points[v]!.x, heights[v]!, points[v]!.z]);
+            const [x, z] = [0, 2].map((axis) => Math.round(corners.reduce((sum, corner) => sum + corner[axis]!, 0)));
+            const shade = 1 + FACET_VARIATION * (2 * hash(x!, z!, 2) - 1);
+            this.builder.addTriangle(corners[0]!, corners[1]!, corners[2]!, scale(this.canopy, shade));
+        }
+    }
+
+    /** Walls under the outline; they reach below the ground everywhere along an edge, not only at its ends. */
+    private addWalls({ triangles, halfedges, points }: PolygonMesh, heights: readonly number[]): void {
+        const edges: [number, number][] = [];
+        const foundation = new Map<number, number>();
+        halfedges.forEach((opposite, e) => {
+            if (opposite >= 0) return;
+            const [a, b] = [triangles[e]!, triangles[e - (e % 3) + ((e + 1) % 3)]!];
+            edges.push([a, b]);
+            const depth = FOUNDATION_M + this.groundAboveChord(points[a]!, points[b]!, -1);
+            for (const v of [a, b]) foundation.set(v, Math.max(foundation.get(v) ?? 0, depth));
         });
-        polygon.forEach((a, k) => {
-            const b = polygon[(k + 1) % polygon.length]!;
-            if (a.edge && b.edge) this.addEdge(a, b, centroid);
-        });
-    }
-
-    /** Wall under the canopy edge; neighbouring walls share their top and bottom points. */
-    private addEdge(a: CellVertex, b: CellVertex, centroid: Point2): void {
-        const dx = b.point[0] - a.point[0];
-        const dz = b.point[2] - a.point[2];
-        const mid = { x: (a.point[0] + b.point[0]) / 2, z: (a.point[2] + b.point[2]) / 2 };
-        // the wall a → b faces (-dz, dx); turn it away from the polygon
-        if (-dz * (mid.x - centroid.x) + dx * (mid.z - centroid.z) < 0) [a, b] = [b, a];
-        const [aTop, aBottom] = this.wallPoints(a);
-        const [bTop, bBottom] = this.wallPoints(b);
-        this.builder.triangle(aBottom, bBottom, bTop);
-        this.builder.triangle(aBottom, bTop, aTop);
-    }
-
-    private wallPoints(edge: CellVertex): readonly [number, number] {
-        let ids = this.wallIds.get(edge.key);
-        if (!ids) {
-            const [x, y, z] = edge.point;
-            const bottom = terrainHeightAt(this.model, x, z) - FOUNDATION_M;
-            ids = [this.builder.vertex([x, y, z], this.wall), this.builder.vertex([x, bottom, z], this.wall)];
-            this.wallIds.set(edge.key, ids);
+        const top = (v: number): number[] => [points[v]!.x, heights[v]!, points[v]!.z];
+        const bottom = (v: number): number[] => [points[v]!.x, this.groundAt(points[v]!) - foundation.get(v)!, points[v]!.z];
+        for (const [a, b] of edges) {
+            this.builder.addTriangle(bottom(a), bottom(b), top(b), this.wall);
+            this.builder.addTriangle(bottom(a), top(b), top(a), this.wall);
         }
-        return ids;
     }
 
-    /** Grid point inside the forest: canopy with random bumps. */
-    private canopyVertex(index: number): CellVertex {
-        const i = index % this.mask.nx;
-        const j = (index - i) / this.mask.nx;
-        const { canopyHeight, heightVariation } = this.style;
-        const top = this.groundAt(index) + canopyHeight * (1 + heightVariation * (2 * hash(i, j, 0) - 1));
-        const point: Vertex = [this.mask.x(i), top, this.mask.z(j)];
-        let id = this.canopyIds.get(index);
-        if (id === undefined) {
-            id = this.builder.vertex(point, scale(this.canopy, this.shade(index)));
-            this.canopyIds.set(index, id);
+    /** How far the ground rises above (`side` 1) or falls below (-1) the straight line between the ground at two points. */
+    private groundAboveChord(a: Point2, b: Point2, side: 1 | -1): number {
+        const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / GROUND_STEP_M);
+        const [start, end] = [this.groundAt(a), this.groundAt(b)];
+        let most = 0;
+        for (let k = 1; k < steps; k++) {
+            const t = k / steps;
+            const ground = this.groundAt({ x: a.x + t * (b.x - a.x), z: a.z + t * (b.z - a.z) });
+            most = Math.max(most, side * (ground - (start + t * (end - start))));
         }
-        return { point, id, edge: false, key: index };
+        return most;
     }
 
-    /** Edge crossing between two grid points; computed the same way from both neighbouring cells. */
-    private edgeVertex(a: number, b: number): CellVertex {
-        const [low, high] = a < b ? [a, b] : [b, a];
-        const nx = this.mask.nx;
-        // a grid edge runs east (high = low + 1) or south (high = low + nx) from its lower point
-        const key = low * 2 + (high - low === 1 ? 0 : 1);
-        const t = (ISO - this.values[low]!) / (this.values[high]! - this.values[low]!);
-        const x = this.mask.x(low % nx) + t * (this.mask.x(high % nx) - this.mask.x(low % nx));
-        const z = this.mask.z(Math.floor(low / nx)) + t * (this.mask.z(Math.floor(high / nx)) - this.mask.z(Math.floor(low / nx)));
-        const point: Vertex = [x, terrainHeightAt(this.model, x, z) + EDGE_HEIGHT_FACTOR * this.style.canopyHeight, z];
-        let id = this.edgeIds.get(key);
-        if (id === undefined) {
-            id = this.builder.vertex(point, scale(this.canopy, (this.shade(low) + this.shade(high)) / 2));
-            this.edgeIds.set(key, id);
-        }
-        return { point, id, edge: true, key };
+    private canopyHeight(point: Point2): number {
+        return this.groundAt(point) + this.style.canopyHeight * this.variation(point);
     }
 
-    /** Brightness of a grid point, 0.93–1.07. */
-    private shade(index: number): number {
-        const i = index % this.mask.nx;
-        return 0.93 + 0.14 * hash(i, (index - i) / this.mask.nx, 1);
+    private edgeHeight(point: Point2): number {
+        return this.groundAt(point) + EDGE_HEIGHT_FACTOR * this.style.canopyHeight * this.variation(point);
     }
 
-    private groundAt(index: number): number {
-        let ground = this.ground[index]!;
-        if (Number.isNaN(ground)) {
-            const i = index % this.mask.nx;
-            ground = terrainHeightAt(this.model, this.mask.x(i), this.mask.z((index - i) / this.mask.nx));
-            this.ground[index] = ground;
-        }
-        return ground;
+    private variation(point: Point2): number {
+        return 1 + this.style.heightVariation * (2 * hash(Math.round(point.x), Math.round(point.z), 3) - 1);
+    }
+
+    private groundAt(point: Point2): number {
+        return terrainHeightAt(this.model, point.x, point.z);
     }
 }
 
-const xz = (v: Vertex): Point2 => ({ x: v[0], z: v[2] });
+/** Assigns the holes among the simplified rings to the outer rings around them, judged by the traced ones. */
+function groupRings(traced: readonly Point2[][], simplified: readonly Point2[][]): Stand[] {
+    const outers = traced.flatMap((ring, k) =>
+        signedArea(ring) < 0
+            ? [{ ring: region(ring), area: ringArea(ring), stand: { outer: simplified[k]!, holes: [] as Point2[][] } }]
+            : []
+    );
+    traced.forEach((ring, k) => {
+        if (signedArea(ring) < 0) return;
+        const around = outers.filter((outer) => pointInRegion(ring[0]!, outer.ring));
+        // nested stands: the smallest one around the hole
+        const owner = around.reduce<(typeof around)[number] | undefined>((best, o) => (best && best.area <= o.area ? best : o), undefined);
+        owner?.stand.holes.push(simplified[k]!);
+    });
+    return outers.map((outer) => outer.stand);
+}
 
 const scale = (rgb: Rgb, factor: number): Rgb => [Math.min(rgb[0] * factor, 1), Math.min(rgb[1] * factor, 1), Math.min(rgb[2] * factor, 1)];
 

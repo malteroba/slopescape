@@ -145,7 +145,7 @@ textures. Land cover from OSM replaces the textures as the default look:
   (FR-FEAT-009, [ADR-0012](adr/0012-client-side-land-cover-texture.md)).
 - ✅ Forests as a 3D layer: closed canopy mesh over the forest areas, aisles for lifts/runs and
   clearings around buildings
-  (FR-FEAT-005, [ADR-0013](adr/0013-forest-canopy.md)).
+  (FR-FEAT-005, [ADR-0013](adr/0013-forest-canopy.md)); low-poly mesh since 2026-12-24 ([ADR-0041](adr/0041-low-poly-forest.md)).
 - ✅ OSM single trees and tree rows as low-poly 3D trees (layer `trees`, FR-FEAT-010).
 - ✅ OSM avalanche barriers as thin walls on the terrain (layer `avalanche-barriers`, FR-FEAT-011).
 - ✅ Rocks: boulders in bare-rock/scree areas and rock faces along OSM cliffs (layers `rocks`,
