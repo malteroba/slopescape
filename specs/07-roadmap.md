@@ -229,6 +229,8 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
     replaces `pinMaxDistance`): peaks, places and medical 25 km, lift stations 10 km, all others 3 km.
   - Done (2026-12-24), the previous ski area's 3D model goes at once when another one is opened (FR-SEARCH-019),
     instead of staying under the new ski area's card until the new terrain is there.
+  - Done (2026-12-24), the 3D renderer is a chunk of its own (NFR-PERF-007, ADR-0044), so the start screen and the
+    search no longer wait for Three.js; the status line shows building the 3D model as a step of its own.
 - Layer toggles: each map layer individually switchable.
   - Done (2026-12-13 to 2026-12-17): label categories (FR-FEAT-019, FR-FEAT-008) as checkboxes under "Labels", kept in
     `?labels=`: peaks, places, restaurants, lift stations (on by default), ski services, medical, public transport, parking

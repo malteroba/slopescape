@@ -189,7 +189,8 @@ Shared services:
   ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
 - `RegionLoader` loads the terrain of a bbox, shows it (with the saved camera view of the same bbox if it is
   plausible, FR-CAM-007, else the initial view), paints the surface and builds the map layers, then bakes the
-  terrain light (ADR-0040);
+  terrain light (ADR-0040); its status has two steps until the terrain is visible, `terrain` (the elevation data)
+  and `model` (building the 3D model, until the awaited `showTerrain` has shown it, ADR-0044);
   every selection takes a ticket (`begin()`, with an `AbortSignal` aborted by the next one),
   results and errors of superseded selections are dropped; used by
   `SelectRegionUseCase` and `OpenSkiAreaUseCase`. `reloadLayer(id)` builds one layer of the current
@@ -205,9 +206,9 @@ Shared services:
 | `SkiAreaView` | Show the selected ski area (or none) and computed figures (`showComputedStatistics`) | `DomSkiAreaView` (search field text, ski-area card `#ski-area-info` with excerpt hint and figures, tab title); on phones `DomBottomSheet` (`#sheet`) takes this card and the details panel (FR-SEARCH-014) |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
-| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or a transparent image over facet colours, ADR-0024), report the resting camera view, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`) | `ThreeSceneRenderer` (flags via `HtmlLabelView`) |
+| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or a transparent image over facet colours, ADR-0024), report the resting camera view, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`); `showTerrain` may resolve later, once a renderer that is still loading shows the terrain | `ThreeSceneRenderer` (flags via `HtmlLabelView`), loaded in a chunk of its own through `LazySceneRenderer` (NFR-PERF-007, ADR-0044) |
 | `FeatureDetailsView` | Show or hide the details of the selected lift, run or point of interest (FR-FEAT-008), or of a bus line (FR-FEAT-020) | `DomFeatureDetailsView` (`#feature-details`) |
-| `StatusView` | Show what is loading (ski area, terrain, texture, runs; several at once, each ended by `done`) or an error; hidden when nothing loads | `DomStatusView` |
+| `StatusView` | Show what is loading (ski area, terrain = its elevation data, model = the 3D model until it is shown, texture, runs; several at once, each ended by `done`) or an error; hidden when nothing loads | `DomStatusView` |
 | `LegalPageRepository` | Which legal pages the operator has provided, with their links (ADR-0034) | `HttpLegalPageRepository` (`GET /api/v1/legal`) |
 | `LegalPagesView` | Show the links of the provided legal pages | `DomAppMenu` (menu and About dialog) |
 | `AttributionView` | Display data attributions | `DomAttributionView` |
