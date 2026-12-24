@@ -113,7 +113,7 @@ export function buildRoadStructures(
             [line.at(-1)!, points.toReversed()],
         ] as const) {
             if (onSurface.has(pointKey(end)))
-                addEmbeddedPortal({ solids, ground }, inwards, portal, model, style.structureColor, obstacles);
+                addEmbeddedPortal({ solids, ground }, inwards, portal, model, style.structureColor, style.offset, obstacles);
         }
         for (const piece of clipToBounds(points, model.bounds)) {
             for (const dash of dashes(piece, style.tunnelDashM)) {
@@ -158,7 +158,7 @@ export function buildRunPortals(
             const points = project(line, projection);
             if (lengthOf(points) < style.roads.minTunnelLength) continue;
             for (const inwards of [points, points.toReversed()]) {
-                addEmbeddedPortal({ solids, ground }, inwards, portal, model, style.roads.structureColor, obstacles);
+                addEmbeddedPortal({ solids, ground }, inwards, portal, model, style.roads.structureColor, style.runs.offset, obstacles);
             }
         }
     }
@@ -211,13 +211,14 @@ function addEmbeddedPortal(
     shape: PortalShape,
     model: TerrainModel,
     color: HexColor,
+    offset: number,
     obstacles: readonly Obstacle[]
 ): void {
     const at = line[0]!;
     // what lies at the end of the tunnel leads into it
     const others = obstaclesNear(obstacles, at, COVER_MAX_INSIDE_M + COVER_REACH_M).filter(({ covers }) => !covers(at));
     const freeM = freeLength(at, directionInto(line), COVER_MAX_INSIDE_M, others);
-    const placed = addPortal(solids, line, shape, model, color, freeM);
+    const placed = addPortal(solids, line, shape, model, color, offset, freeM);
     if (placed) addCover(ground, placed, shape, model, freeM, others);
 }
 
@@ -331,7 +332,7 @@ interface PlacedPortal {
 
 /**
  * A concrete portal at the first point of `line`, which leads into the slope, with a dark mouth; it reaches at most `freeM`
- * into the slope. Undefined outside the terrain.
+ * into the slope. It stands on the surface of the road or run, `offset` above the terrain at its front. Undefined outside the terrain.
  */
 function addPortal(
     solids: SolidBuilder,
@@ -339,6 +340,7 @@ function addPortal(
     shape: PortalShape,
     model: TerrainModel,
     color: HexColor,
+    offset: number,
     freeM = Infinity
 ): PlacedPortal | undefined {
     const at = line[0]!;
@@ -349,7 +351,7 @@ function addPortal(
     const mouth = MOUTH_RECESS_M - outside;
     const back = Math.min(PORTAL_INSIDE_M, freeM);
     // raised where a slope across the opening would cover too much of it; the walls go down to the lowest ground
-    const ground = Math.max(middleGround, highest - height * (1 - MIN_OPEN_FRACTION));
+    const ground = Math.max(middleGround, highest - height * (1 - MIN_OPEN_FRACTION)) + offset;
     const foot = lowest - ground - FOUNDATION_M;
     const [rgb, dark] = [hexToRgb(color), hexToRgb(MOUTH_COLOR)];
     /** `inside` metres into the slope, `across` to the side and `up` above the ground. */

@@ -228,14 +228,14 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
             { ...grid, values, minElevation: GROUND_M, maxElevation: GROUND_M + slopeM },
             new HypsometricPalette()
         );
-        const { tunnelWidth, tunnelHeight } = DEFAULT_RENDERING_STYLE.runs;
+        const { tunnelWidth, tunnelHeight, offset } = DEFAULT_RENDERING_STYLE.runs;
         const { z } = new LocalProjection(slope.origin).toLocal(at(9.86), 0);
         const highest = terrainHeightAt(slope, 0, z - tunnelWidth / 2);
         const lowest = terrainHeightAt(slope, 0, z + tunnelWidth / 2);
         const { positions } = buildPortals([run({ tunnel: true })], slope, DEFAULT_RENDERING_STYLE);
         const ys = positions.filter((_, i) => i % 3 === 1);
 
-        expect(Math.max(...ys) - 1.2 - highest).toBeCloseTo(0.6 * tunnelHeight, 0);
+        expect(Math.max(...ys) - 1.2 - offset - highest).toBeCloseTo(0.6 * tunnelHeight, 0);
         expect(Math.min(...ys)).toBeLessThan(lowest);
     });
 
@@ -249,7 +249,7 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
 
     it('puts portals at both ends of runs through tunnels only', () => {
         const { positions } = buildPortals([run({ tunnel: true })], model, DEFAULT_RENDERING_STYLE);
-        const { tunnelWidth, tunnelHeight } = DEFAULT_RENDERING_STYLE.runs;
+        const { tunnelWidth, tunnelHeight, offset } = DEFAULT_RENDERING_STYLE.runs;
         const xs = positions.filter((_, i) => i % 3 === 0);
         const ys = positions.filter((_, i) => i % 3 === 1);
         const zs = positions.filter((_, i) => i % 3 === 2);
@@ -257,7 +257,7 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
         expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(700);
         // the line runs from west to east; a wall on each side and a roof
         expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(tunnelWidth + 2 * 1.2, 1);
-        expect(Math.max(...ys)).toBeCloseTo(GROUND_M + tunnelHeight + 1.2, 1);
+        expect(Math.max(...ys)).toBeCloseTo(GROUND_M + offset + tunnelHeight + 1.2, 1);
         expect(buildPortals([run({})], model, DEFAULT_RENDERING_STYLE).positions).toHaveLength(0);
     });
 
@@ -275,9 +275,9 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
 
         it('surrounds the portals up to their roof and leaves the front free', () => {
             const ground = groundOf(tunnel);
-            const { tunnelHeight } = DEFAULT_RENDERING_STYLE.runs;
+            const { tunnelHeight, offset } = DEFAULT_RENDERING_STYLE.runs;
 
-            expect(Math.max(...axis(ground, 1))).toBeCloseTo(GROUND_M + tunnelHeight + 1.5, 1);
+            expect(Math.max(...axis(ground, 1))).toBeCloseTo(GROUND_M + offset + tunnelHeight + 1.5, 1);
             expect(Math.min(...axis(ground, 1))).toBeLessThan(GROUND_M);
             expect(Math.min(...alongWestPortal(ground))).toBeCloseTo(-2, 1);
             expect(Math.max(...alongWestPortal(ground))).toBeCloseTo(60, 0);
