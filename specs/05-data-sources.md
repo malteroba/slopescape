@@ -94,7 +94,7 @@ order wins; a finer source is only cached when it covered the region. A new BEV 
 picked up once the cached grids expire, or after deleting `terrain/`.
 The file is stored compressed (`.f32.zst`, [ADR-0036](adr/0036-compressed-cache-entries.md)).
 
-## 2. OpenStreetMap via Overpass API (huts, forests, peaks) — M4
+## 2. OpenStreetMap via Overpass API (map layers) — M4
 
 Lifts and pistes come from the OpenSkiData import (§4, [ADR-0008](adr/0008-openskidata-import.md)).
 Overpass is used only for layers OpenSkiData does not cover.
@@ -106,30 +106,17 @@ Overpass is used only for layers OpenSkiData does not cover.
 | Usage policy | Max ~10 000 queries/day, ≤ 2 concurrent (policy); SlopeScape runs **one request at a time** over all endpoints (status checks included); send a descriptive `User-Agent`; cache results (NFR-CACHE-002); one query per map layer and Web Mercator z12 tile, each response cached on its own for 365 days (`osm/<layer id>-<selectors hash>/12/<x>/<y>.json`, [ADR-0027](adr/0027-osm-cache-folders-named-by-layer.md)), so overlapping regions share them; layer features per region for 14 days ([ADR-0016](adr/0016-one-overpass-query-per-layer.md), [ADR-0019](adr/0019-overpass-queries-on-a-tile-grid.md)); concurrent requests share one query |
 | Reliability | Frequently returns HTTP 502/504 "at capacity" (observed repeatedly during research); broken mirrors may answer 200 with an HTML error page. **Slot check:** before each query the endpoint's `/api/status` (path `…/interpreter` → `…/status`) is read; `N slots available now` (N ≥ 1) or `Rate limit: 0` → query; `Slot available after: …, in S seconds` → the endpoint pauses for min(S) + 1 s like after a 429 (mirror meanwhile); missing/unreadable status → query anyway. 502/503/504: retry the same endpoint after 2 s, 5 s, 15 s (± 50 % jitter), then the next mirror. Network error, non-JSON body or `runtime error` remark: next mirror at once. **429: the endpoint is not asked again for max(30 s, `Retry-After`)**; meanwhile the next mirror is used; if all endpoints pause, the query waits for the first one to resume (≤ 120 s in total, otherwise it fails). Other 4xx: fail without asking mirrors. All endpoints failed → `LayerUnavailableError` (HTTP 502) (NFR-RESIL-001). |
 
-**Tags of interest**
-
-| Feature | OSM selector |
-|---------|--------------|
-| Lifts (reference only; source is OpenSkiData) | `way["aerialway"~"^(cable_car\|gondola\|mixed_lift\|chair_lift\|drag_lift\|t-bar\|j-bar\|platter\|rope_tow\|magic_carpet)$"]` |
-| Lift stations (reference only) | `node["aerialway"="station"]`, `way["aerialway"="station"]` |
-| Pistes (reference only) | `way["piste:type"]`, `relation["piste:type"]` with `piste:difficulty`, `piste:grooming` |
-| Huts / gastronomy | `nwr["amenity"~"^(restaurant\|cafe\|bar\|pub)$"]`, `nwr["tourism"~"^(alpine_hut\|wilderness_hut)$"]`, `nwr["amenity"="shelter"]` |
-| Forests | `nwr["landuse"="forest"]`, `nwr["natural"="wood"]` (multipolygons!) |
-| Peaks (labels) | `node["natural"="peak"]` |
-
-Query template (bbox order for Overpass is `south,west,north,east`):
+The OSM selectors of every layer are in the sections below. Query of one layer and tile (bbox order for Overpass is
+`south,west,north,east`), here with one of the selectors of `pois`:
 
 ```
-[out:json][timeout:60];
+[out:json][timeout:50];
 (
-  nwr["tourism"~"^(alpine_hut|wilderness_hut)$"]({{s}},{{w}},{{n}},{{e}});
-  nwr["amenity"~"^(restaurant|cafe|bar|pub|shelter)$"]({{s}},{{w}},{{n}},{{e}});
-  node["natural"="peak"]({{s}},{{w}},{{n}},{{e}});
+  node["amenity"="restaurant"](47.28,9.84,47.34,9.93);
+  way["amenity"="restaurant"](47.28,9.84,47.34,9.93);
 );
 out geom;
 ```
-
-Forests are queried separately (large responses).
 
 ### Buildings (implemented)
 
@@ -354,7 +341,7 @@ Sentinel-2 cloudless 2016 allow caching, processing and commercial use. What the
 |----|--------|-------------|
 | `hypsometric` | DEM | Colour by elevation (M1 default, vertex colours). |
 | `slope` | DEM | Colour by slope angle in classes from `rendering-style.json` (`terrain.slopeColors`, default 5° steps from 10° to 45°). Computed in frontend domain. |
-| `osm-rendered` | OSM vector data (Overpass) | Own ski-map style drawn to a canvas: snow-white base, forests, rocks/scree, water, pistes by difficulty, lifts. Most “ski-map-like”, no tile policy issues, but most effort (needs M4 feature pipeline). |
+| ~~`osm-rendered`~~ | OSM vector data (Overpass) | Idea of M2, realised in M5 as the land cover drawn in the browser (texture mode `landcover`, [ADR-0012](adr/0012-client-side-land-cover-texture.md)); water, runs and lifts are 3D layers instead. |
 
 ### Texture pipeline (raster providers)
 
@@ -380,10 +367,11 @@ four times as long (reproject ≈ 1 s, WebP encode ≈ 5 s on top of the downloa
 
 | Texture option (UI) | Composition |
 |---------------------|-------------|
-| **Aerial** (default) | `basemap-ortho`, `bavaria-ortho`, `bw-ortho`, `south-tyrol-ortho`, `ign-ortho`, `cuzk-ortho`, `zbgis-ortho`, `gugik-ortho`, `pnoa`, `usgs-imagery`, `usgs-imagery-alaska`, `gsi-ortho`, `swissimage`, `s2cloudless-2016`, combined per pixel (see below) |
+| **Terrain** (default since M5) | Land cover from OSM on the ground from the DEM, drawn in the browser (FR-FEAT-009) |
+| **Aerial** | `basemap-ortho`, `bavaria-ortho`, `bw-ortho`, `south-tyrol-ortho`, `ign-ortho`, `cuzk-ortho`, `zbgis-ortho`, `gugik-ortho`, `pnoa`, `usgs-imagery`, `usgs-imagery-alaska`, `gsi-ortho`, `swissimage`, `s2cloudless-2016`, combined per pixel (see below) |
 | **OpenTopoMap** | `opentopomap`, unmodified |
 | **Slope angle** | Generated from DEM in the frontend domain |
-| **Elevation** | Hypsometric vertex colours (M1) |
+| **Elevation** | Hypsometric vertex colours (M1); only reachable with `?texture=elevation` |
 
 Coverage is a property of each provider configuration (an envelope bbox). `GetTextureUseCase`
 combines the base sources per pixel ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)): every pixel comes

@@ -38,4 +38,4 @@ applyTo: 'apps/backend/**'
   domain/application need the time.
 - Config via env vars (e.g. `PORT`, `CACHE_DIR`, `ELEVATION_SOURCES`,
   `OVERPASS_URLS`, `MAX_REGION_AREA_KM2`), parsed in `src/config`; the full list
-  with defaults is in the backend README – keep it in sync.
+  with defaults is in `specs/10-configuration.md` – keep it in sync.

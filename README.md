@@ -106,7 +106,8 @@ npm run import:osm -w apps/backend -- path/to/region.osm.pbf  # needs path/to/re
 
 To import many regions unattended, list them in `imports.txt` in the repository
 root (one Geofabrik region per line, e.g. `europe/norway`; not under version
-control) and run:
+control; [`import.sample.txt`](import.sample.txt) is a list to start from) and
+run:
 
 ```sh
 ./imports.sh

@@ -40,8 +40,13 @@ DEM tiles are downloaded once (~20–50 MB each) and stored under
 markers. Cached regions work offline; delete the directory to force a cold
 start.
 
-Map tiles are cached under `$CACHE_DIR/map-tiles/{sourceId}/` (OSM, OpenTopoMap
-and the map of ski areas for `MAP_TILE_CACHE_DAYS`, imagery forever), rendered
+Blocks of the Austrian elevation model are kept under `$CACHE_DIR/bev-als-dtm/`
+(no expiry), the OpenSkiData files of the last imported build under
+`$CACHE_DIR/openskidata/` and the ski-area catalog with lifts and runs under
+`$CACHE_DIR/skidata/`.
+
+Map tiles are cached under `$CACHE_DIR/map-tiles/{sourceId}/` (OpenTopoMap and
+the map of ski areas for `MAP_TILE_CACHE_DAYS`, imagery forever), rendered
 textures under `$CACHE_DIR/textures/` (`TEXTURE_CACHE_DAYS`), finished terrain
 grids (per source, box and grid size) under `$CACHE_DIR/terrain/`
 (`TERRAIN_CACHE_DAYS`). Overpass responses are cached under `$CACHE_DIR/osm/`

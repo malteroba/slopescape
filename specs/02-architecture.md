@@ -3,17 +3,19 @@
 ## Overview
 
 ```
-┌──────────────────────── Browser ────────────────────────┐        ┌──────────────── Node.js ────────────────┐
-│ apps/frontend (Vite + TS + Three.js)                     │  HTTP  │ apps/backend (Fastify + TS)             │
-│                                                          │ ─────▶ │                                         │
-│  UI / Three.js adapters ─▶ application ─▶ domain         │        │  HTTP adapter ─▶ application ─▶ domain  │
-│                    ▲            │                        │        │                       │                 │
-│                    └── ports ◀──┘ (HTTP terrain client)  │        │   ports ◀─────────────┘                 │
-└──────────────────────────────────────────────────────────┘        │   ├─ Elevation COG adapters ─▶ S3, BEV  │
-│   ├─ OpenSkiData import ──▶ openskimap  │
-│   ├─ Overpass adapter ─────▶ OSM        │
-│   └─ File cache adapter ──▶ .cache/     │
-                                                                    └─────────────────────────────────────────┘
+┌──────────────────────── Browser ────────────────────────┐        ┌───────────────── Node.js ─────────────────┐
+│ apps/frontend (Vite + TS + Three.js)                    │  HTTP  │ apps/backend (Fastify + TS)               │
+│                                                         │ ─────▶ │                                           │
+│ UI / Three.js adapters ─▶ application ─▶ domain         │        │ HTTP adapter ─▶ application ─▶ domain     │
+│                    ▲            │                       │        │                      │                    │
+│                    └── ports ◀──┘ (HTTP client)         │        │   ports ◀────────────┘                    │
+│                                                         │        │   ├─ elevation adapters ──▶ BEV, S3       │
+│                                                         │        │   ├─ OpenSkiData import ──▶ openskimap.org│
+│                                                         │        │   ├─ Overpass adapter ────▶ OpenStreetMap │
+│                                                         │        │   ├─ map tile adapters ───▶ aerial, topo  │
+│                                                         │        │   ├─ weather adapters ────▶ Open-Meteo, … │
+│                                                         │        │   └─ file cache adapter ──▶ .cache/       │
+└─────────────────────────────────────────────────────────┘        └───────────────────────────────────────────┘
 ```
 
 The backend fetches, clips, resamples and caches geodata and serves a compact
@@ -48,9 +50,11 @@ slopescape/
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation, static frontend (STATIC_DIR)
 │   │       │   ├── in/scheduler/  # periodic OpenSkiData import trigger
-│   │       │   └── out/           # copernicus/, bev/, cog/, openskidata/, overpass/, xyz/, osmium/, http/, logging/, filesystem/, blobcache/, sharp/, static/, openmeteo/, slf/, meteoswiss/, geosphere/, avalanchereport/, meteotrentino/, dwd/, meteofrance/, snotel/
+│   │       │   └── out/           # copernicus/, bev/, cog/, openskidata/, overpass/, xyz/, osmium/, http/, logging/, filesystem/, blobcache/, sharp/, static/, openmeteo/, slf/, meteoswiss/, geosphere/, avalanchereport/, meteotrentino/, dwd/, meteofrance/, snotel/, stations/
 │   │       ├── config/            # env parsing
-│   │       └── main.ts            # composition root (wires adapters to ports)
+│   │       ├── main.ts            # composition root (wires adapters to ports)
+│   │       ├── *-composition.ts, map-layers.ts  # parts of it, shared with the CLI scripts
+│   │       └── import-osm.ts, import-skidata.ts  # CLI scripts
 │   └── frontend/
 │       ├── index.html
 │       └── src/
@@ -62,8 +66,8 @@ slopescape/
 │           │   └── layers/        # one MapLayer per map layer (lifts, runs, forest, …)
 │           ├── adapters/
 │           │   ├── in/
-│           │   │   ├── ui/        # DOM controls (search box, texture selector, category toggles)
-│           │   │   └── url/       # URL region selector (?skiArea=, ?bbox=, start screen)
+│           │   │   ├── ui/        # DOM controls (search box, menu, settings, list and map of ski areas, texture selector, category toggles)
+│           │   │   └── url/       # URL region selector (?skiArea=, ?bbox=, ?view=ski-areas, start screen)
 │           │   └── out/           # http/ (data clients), three/ (renderer), dom/ (views), canvas/, storage/, url/ (URL state), worker/ (layer geometry)
 │           └── main.ts            # composition root
 ```
@@ -91,7 +95,7 @@ slopescape/
      `Pick<XUseCase, 'execute'>` (private members make class types nominal).
    - Outbound adapters implement driven ports.
    - Adapters MUST NOT contain business rules (e.g. bbox validation lives in domain).
-5. **Composition root** (`main.ts`) is the only place that instantiates concrete adapters.
+5. **Composition root** (`main.ts` and the files next to it in `src/`) is the only place that instantiates concrete adapters.
    Dependency injection is manual (constructor injection); no DI container.
 6. **contracts package** is shared between frontend and backend for the wire format
    only. Domain types are *not* shared; each side maps DTOs to its own domain.
@@ -113,7 +117,8 @@ slopescape/
 | `ListSkiAreasUseCase` | List all downhill ski areas with runs of the catalog (FR-SEARCH-015) | HTTP route `GET /api/v1/ski-areas/list` |
 | `GetSkiAreaUseCase` | Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
 | `ImportSkiDataUseCase` | M3: Rebuild the catalog (M4: per-area lifts/runs) from OpenSkiData | `PeriodicImportScheduler`, CLI script |
-| `GetTextureUseCase` | M2: Pick a base source by coverage (fallback on missing imagery), stitch + reproject tiles, composite overlays, encode and cache the texture | HTTP route `GET /api/v1/texture` |
+| `GetTextureUseCase` | M2: Combine the base sources per pixel, the first one with imagery there ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)), stitch + reproject tiles, encode and cache the texture | HTTP route `GET /api/v1/texture` |
+| `GetBaseMapTileUseCase` | Get an image of the map behind the ski areas (FR-SEARCH-017, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) | HTTP route `GET /api/v1/base-map/{z}/{x}/{y}.jpg` |
 | `GetSkiAreaFeaturesUseCase` | M4: Return the lifts and runs of a ski area from the import | HTTP route `GET /api/v1/ski-areas/{id}/features` |
 | `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox; one OSM query per layer and Web Mercator z12 tile, tile elements and region features cached; concurrent requests share one load ([ADR-0011](adr/0011-map-layers.md), [ADR-0016](adr/0016-one-overpass-query-per-layer.md), [ADR-0019](adr/0019-overpass-queries-on-a-tile-grid.md)) | HTTP route `GET /api/v1/layers/{layer}` |
 | `GetWeatherForecastUseCase` | Forecast at the highest and the lowest point of a ski area, kept in memory for 2 h (FR-WEATHER-001) | HTTP route `GET /api/v1/ski-areas/{id}/forecast` |
@@ -159,11 +164,11 @@ slopescape/
 | `FollowProfileUseCase` | Move the flag of the selected run to the place read in its elevation profile (FR-FEAT-021) | `DomFeatureDetailsView` (elevation profile) |
 | `SelectBusStopUseCase` | Select a stop clicked in a bus line's stop list, keeping the line, and show the line at it (FR-FEAT-020) | `DomFeatureDetailsView` (stop list) |
 | `HighlightBusLineUseCase` | Highlight the way of the bus line chosen in a stop's details panel, alone, or remove it (FR-FEAT-020) | `DomFeatureDetailsView` (line link) |
-| `SelectFeatureUseCase` | Show the details of the selected lift, run, restaurant or transport stop, or hide them and clear the selection (FR-FEAT-008) | `ThreeSceneRenderer` (`onFeatureSelect`), `DomFeatureDetailsView` (close), `DomBottomSheet` (pulled down) |
+| `SelectFeatureUseCase` | Show the details of the selected lift, run or point of interest, or hide them and clear the selection (FR-FEAT-008) | `ThreeSceneRenderer` (`onFeatureSelect`), `DomFeatureDetailsView` (close), `DomBottomSheet` (pulled down) |
 | `SetRunCategoriesUseCase` | Show the runs of the chosen categories (FR-FEAT-013): keep them in the URL and rebuild the runs layer | `DomRunCategoryToggles` |
 | `SetLabelCategoriesUseCase` | Show the flags and pins of the chosen categories (peaks, places, restaurants, ski services, medical, lift stations, public transport, parking; FR-FEAT-019, FR-FEAT-008): keep them in the URL and rebuild the labels, restaurants, ski-services, medical, transport and lift-targets layers | `DomLabelCategoryToggles` |
 | `SetObjectCategoriesUseCase` | Show the objects of the chosen categories (forests, buildings, water, …; FR-FEAT-006): keep them in the URL and build or remove the layers of the changed ones | `DomObjectCategoryToggles` |
-| `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, OSM, slope angle, elevation) and keep it in the URL | `DomTextureModeSelector` |
+| `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, slope angle, elevation) and keep it in the URL | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |
 | `ListRecentSkiAreasUseCase` | The recently shown ski areas, offered before anything is typed (FR-SEARCH-011) and in the menu (FR-MENU-004) | `DomSkiAreaSearchBox`, whose list `DomAppMenu` shows too |
 | `GetWeatherForecastUseCase`, `GetSnowDepthUseCase` | Weather of a ski area (FR-WEATHER-001/002) | `DomWeatherPanel`, once visible |
@@ -171,12 +176,12 @@ slopescape/
 Shared services:
 
 - `ViewerState` holds the currently shown terrain (bbox, `RegionData`, `TerrainModel`,
-  attribution), the selected texture mode, the shown run and label categories and the settings.
+  attribution), the selected texture mode, the shown run, label and object categories and the settings.
 - `SurfacePainter` applies the selected texture mode to the current terrain (loads remote
   textures, drops superseded results, falls back to elevation colours on errors); used by
   `RegionLoader` and `SetTextureModeUseCase`.
 - `RegionData` holds the data of one region selection: each resource (land cover, ski
-  features, buildings, cliffs, trees, avalanche barriers) is loaded at most once, on first use;
+  features, buildings, cliffs, trees, avalanche barriers, roads, landmarks, points of interest, bus routes) is loaded at most once, on first use;
   `forestClearings()` derives what cuts aisles into forests (never fails); `skiFeaturesOnTerrain()` gives the ski
   features with missing run difficulties estimated (ADR-0032), once the `RegionLoader` has handed it the terrain
   (`setTerrain`, `failTerrain`). Created by the
@@ -196,12 +201,12 @@ Shared services:
 
 | Port | Responsibility | Adapter(s) |
 |------|----------------|------------|
-| `SkiAreaCatalog` | Search ski areas / get one by ID | `HttpSkiAreaCatalog` |
+| `SkiAreaCatalog` | Search ski areas / get one by ID / list all downhill ones (FR-SEARCH-015) | `HttpSkiAreaCatalog` |
 | `SkiAreaView` | Show the selected ski area (or none) and computed figures (`showComputedStatistics`) | `DomSkiAreaView` (search field text, ski-area card `#ski-area-info` with excerpt hint and figures, tab title); on phones `DomBottomSheet` (`#sheet`) takes this card and the details panel (FR-SEARCH-014) |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
 | `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or a transparent image over facet colours, ADR-0024), report the resting camera view, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`) | `ThreeSceneRenderer` (flags via `HtmlLabelView`) |
-| `FeatureDetailsView` | Show or hide the details of the selected lift, run or restaurant (FR-FEAT-008) | `DomFeatureDetailsView` (`#feature-details`) |
+| `FeatureDetailsView` | Show or hide the details of the selected lift, run or point of interest (FR-FEAT-008), or of a bus line (FR-FEAT-020) | `DomFeatureDetailsView` (`#feature-details`) |
 | `StatusView` | Show what is loading (ski area, terrain, texture, runs; several at once, each ended by `done`) or an error; hidden when nothing loads | `DomStatusView` |
 | `LegalPageRepository` | Which legal pages the operator has provided, with their links (ADR-0034) | `HttpLegalPageRepository` (`GET /api/v1/legal`) |
 | `LegalPagesView` | Show the links of the provided legal pages | `DomAppMenu` (menu and About dialog) |
@@ -243,7 +248,7 @@ Shared services:
   them to RFC 9457 problem+json responses.
 - **Logging:** port `Logger` (`log.info(message, fields?)`), one `ConsoleLogger` created in `main.ts` and injected as `log` into every component that logs; Fastify uses it through `FastifyLogger` ([ADR-0017](adr/0017-console-logging.md)). Outgoing adapters log every external request with URL (redacted) and status, plus retry delays, rate-limit pauses and endpoint switches. Domain does not log. The frontend has no `Logger` port: `logDuration` (`application/services/log-duration.ts`) writes the duration of each expensive frontend job with `console.log` – terrain model and mesh, land-cover drawing, ground and rasterising, slope colours and every layer build ("Trees layer built in 12ms", worker logs included), and `OpenSkiAreaUseCase` logs the start of each ski-area load
 ("Loading ski area Obertauern (osm-relation-3165847)") – to measure load times in the browser console (decided by the maintainer 2026-12-13).
-- **Dev setup:** Vite dev server proxies `/api` to the backend.
+- **Dev setup:** Vite dev server proxies `/api/` and `/legal/` to the backend.
 
 ## Technology
 
@@ -255,8 +260,10 @@ Shared services:
 | GeoTIFF reading | `geotiff` (geotiff.js) – supports COG range requests |
 | Validation | zod |
 | Frontend build | Vite |
-| 3D | Three.js (`OrbitControls` / `MapControls`) |
-| Region selection (M3) | Ski-area search, plain DOM autocomplete; no 2D map library ([ADR-0007](adr/0007-ski-area-search-replaces-2d-map.md)) |
+| 3D | Three.js (`OrbitControls`) |
+| Region selection (M3) | Ski-area search, plain DOM autocomplete ([ADR-0007](adr/0007-ski-area-search-replaces-2d-map.md)); list and map of all ski areas |
+| Map of ski areas (M9) | Leaflet, only in `DomSkiAreaMap` and loaded on demand ([ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
+| User interface | Plain DOM and CSS, Material 3 look ([ADR-0037](adr/0037-material-3-design.md)) |
 | Large JSON import | Line-by-line reading (`node:readline`, one feature per line), only inside `adapters/out/openskidata` |
 | Tests | Vitest |
 | Lint/format | ESLint (typescript-eslint) + Prettier |

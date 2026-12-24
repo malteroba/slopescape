@@ -78,7 +78,7 @@ already cached; expired files are replaced when they are needed again, not delet
 | `CACHE_DIR` | `.cache` | Folder of everything downloaded or computed; keep it across updates |
 | `TERRAIN_CACHE_DAYS` | `30` | Finished terrain grids (`terrain/`) |
 | `TEXTURE_CACHE_DAYS` | `30` | Finished textures (`textures/`) |
-| `MAP_TILE_CACHE_DAYS` | `30` | Tiles of OpenStreetMap, OpenTopoMap and the map of ski areas (`map-tiles/`); aerial images never expire |
+| `MAP_TILE_CACHE_DAYS` | `30` | Tiles of OpenTopoMap and the map of ski areas (`map-tiles/`); aerial images never expire |
 | `MAP_LAYER_CACHE_DAYS` | `14` | Features of the map layers (`layers/`); expired ones are built again from the cached Overpass answers |
 | `OSM_ELEMENTS_CACHE_DAYS` | `365` | Raw Overpass answers (`osm/`) |
 | `OSM_EXTRACT_DIR` | `.osm-extracts` | Downloads and intermediate files of `npm run import:osm`; not used by the server |
