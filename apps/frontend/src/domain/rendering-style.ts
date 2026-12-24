@@ -401,7 +401,7 @@ const LIFT_STATION_NUMBERS = { length: positive, width: positive, height: positi
 >;
 const BUILDING_HEIGHTS = Object.fromEntries(BUILDING_CATEGORIES.map((category) => [category, positive])) as Record<BuildingCategory, Check>;
 const BUILDING_KEYS = [...Object.keys(BUILDING_NUMBERS), 'liftStation', 'colors', 'defaultHeights'];
-const GROUND_COLOR_KEYS = ['background', 'valley', 'groundRock', 'groundRockDark', 'groundRockWarm', 'groundTurf'] as const;
+const GROUND_COLOR_KEYS = ['background', 'valley', 'snowShade', 'groundRock', 'groundRockDark', 'groundRockWarm', 'groundTurf'] as const;
 const LAND_COVER_NUMBERS = {
     metresPerPixel: positive,
     ridgeBonusDegrees: angle,

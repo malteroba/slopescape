@@ -1,6 +1,8 @@
 import { GROUND_COVER_KINDS, type GroundCover } from './ground-cover';
 import { type GroundRelief, groundRelief } from './ground-relief';
 import type { LandCoverStyle, RockThreshold } from './land-cover';
+import { type Talus, talus } from './talus';
+import { SUN_DIRECTION } from './terrain-light';
 import type { TerrainModel } from './terrain-model';
 import { valueNoise } from './value-noise';
 
@@ -13,7 +15,15 @@ export interface RgbaImage {
 
 export type GroundStyle = Pick<
     LandCoverStyle,
-    'background' | 'valley' | 'groundRock' | 'groundRockDark' | 'groundRockWarm' | 'groundTurf' | 'ridgeBonusDegrees' | 'rockThresholds'
+    | 'background'
+    | 'valley'
+    | 'snowShade'
+    | 'groundRock'
+    | 'groundRockDark'
+    | 'groundRockWarm'
+    | 'groundTurf'
+    | 'ridgeBonusDegrees'
+    | 'rockThresholds'
 > & { colors: Pick<LandCoverStyle['colors'], 'grassland' | 'scree'> };
 
 /** Degrees over which ground turns from snow through snow-dusted rock into bare rock, centred on the rock angle. */
@@ -40,6 +50,14 @@ const TURF_SHARE = 0.45;
 const COVER_DEGREES = { rock: -16, scree: 3, grassland: 5 } as const;
 /** Share of the scree colour on level scree, the rest is snow; it grows with the slope. */
 const SCREE_SHARE = 0.1;
+/** Debris below rock (`talus`) is partly buried in snow: at most this much of it shows, halfway to the dark rock. */
+const TALUS_SHARE = 0.65;
+const TALUS_DARK = 0.5;
+/** `snowShade` on slopes turned away from the sun, and in hollows, where the wind drops the snow. */
+const SHADE_SHARE = 0.6;
+const HOLLOW_SHARE = 0.2;
+/** Exposure (`GroundRelief`) at which a hollow or an edge shows fully in the snow; less than for bare rock. */
+const FULL_SNOW_EXPOSURE = 0.1;
 /** Rock strata: thickness of a layer, how far the layers bend, and their dip (metres per metre east and south). */
 const LAYER_M = 45;
 const LAYER_BEND_M = 60;
@@ -51,14 +69,52 @@ const ROCK_KIND_SIZE_M = 1400;
 
 type Channels = readonly [number, number, number];
 
+/** What the colour of one place depends on. One object is reused for all places. */
+interface GroundSite {
+    x: number;
+    z: number;
+    elevationM: number;
+    /** Position between the lowest (0) and the highest point (1) of the region. */
+    high: number;
+    /** In degrees. */
+    slope: number;
+    /** See `GroundRelief`. */
+    exposure: number;
+    /** See `GroundRelief`. */
+    massifSlope: number;
+    /** 1 = faces south, -1 = faces north, 0 = east, west or level. */
+    southness: number;
+    /** 0 = in the sun, 1 = turned away from it. */
+    shade: number;
+    /** See `Talus`. */
+    talus: number;
+    /** Value of `GroundCover`. */
+    cover: number;
+}
+const newSite = (): GroundSite => ({
+    x: 0,
+    z: 0,
+    elevationM: 0,
+    high: 0,
+    slope: 0,
+    exposure: 0,
+    massifSlope: 0,
+    southness: 0,
+    shade: 0,
+    talus: 0,
+    cover: 0,
+});
+
 /** The colours of the ground at one place at a time; `out` holds the result as sRGB channels 0–255. */
 class GroundPainter {
     readonly out: [number, number, number] = [0, 0, 0];
     private readonly valley: Channels;
     private readonly snow: Channels;
+    private readonly snowShade: Channels;
     private readonly rock: Channels;
     private readonly rockDark: Channels;
     private readonly rockWarm: Channels;
+    private readonly debris: Channels;
     private readonly turf: Channels;
     private readonly grassland: Channels;
     private readonly scree: Channels;
@@ -66,51 +122,54 @@ class GroundPainter {
     constructor(private readonly style: GroundStyle) {
         this.valley = channels(style.valley);
         this.snow = channels(style.background);
+        this.snowShade = channels(style.snowShade);
         this.rock = channels(style.groundRock);
         this.rockDark = channels(style.groundRockDark);
         this.rockWarm = channels(style.groundRockWarm);
+        const debris = (c: 0 | 1 | 2): number => mix(this.rock[c], this.rockDark[c], TALUS_DARK);
+        this.debris = [debris(0), debris(1), debris(2)];
         this.turf = channels(style.groundTurf);
         this.grassland = channels(style.colors.grassland);
         this.scree = channels(style.colors.scree);
     }
 
-    /**
-     * @param high position between the lowest (0) and the highest point (1) of the region
-     * @param slope in degrees
-     * @param exposure see `GroundRelief`
-     * @param massifSlope see `GroundRelief`
-     * @param southness 1 = faces south, -1 = faces north, 0 = east, west or level
-     * @param cover value of `GroundCover`
-     */
-    paint(
-        x: number,
-        z: number,
-        elevationM: number,
-        high: number,
-        slope: number,
-        exposure: number,
-        massifSlope: number,
-        southness: number,
-        cover: number
-    ): void {
-        const { style, out } = this;
-        const kind = cover > 0 ? GROUND_COVER_KINDS[cover - 1] : undefined;
-        const ridgeBonus = clamp(exposure / FULL_EXPOSURE, -1, 1) * style.ridgeBonusDegrees;
-        const rockAngle =
-            rockAngleAt(elevationM, style.rockThresholds) -
+    /** Share of bare rock at `site` (0–1), before the slow variation of the rock angle. */
+    rockShare(site: GroundSite): number {
+        return smoothstep((site.slope - this.rockAngle(site)) / ROCK_BLEND_DEGREES + 0.5);
+    }
+
+    private rockAngle({ elevationM, exposure, massifSlope, southness, cover }: GroundSite): number {
+        const { rockThresholds, ridgeBonusDegrees } = this.style;
+        const kind = coverKind(cover);
+        return (
+            rockAngleAt(elevationM, rockThresholds) -
             clamp((massifSlope - MASSIF_FROM_DEGREES) * MASSIF_WEIGHT, -MAX_MASSIF_DEGREES, MAX_MASSIF_DEGREES) -
-            ridgeBonus -
+            clamp(exposure / FULL_EXPOSURE, -1, 1) * ridgeBonusDegrees -
             southness * ASPECT_DEGREES +
-            (kind ? COVER_DEGREES[kind] : 0);
+            (kind ? COVER_DEGREES[kind] : 0)
+        );
+    }
+
+    paint(site: GroundSite): void {
+        const { style, out } = this;
+        const { x, z, elevationM, high, slope, exposure } = site;
+        const kind = coverKind(site.cover);
+        const rockAngle = this.rockAngle(site);
         // the noise decides only near the rock angle
         const isNear = Math.abs(slope - rockAngle) < PATCH_DEGREES + ROCK_BLEND_DEGREES / 2;
         const patch = isNear ? valueNoise(x / PATCH_SIZE_M, z / PATCH_SIZE_M) * PATCH_DEGREES : 0;
         const bare = smoothstep((slope - rockAngle - patch) / ROCK_BLEND_DEGREES + 0.5);
 
         for (let c = 0; c < 3; c++) out[c] = mix(this.valley[c]!, this.snow[c]!, high);
+        // edges are swept to clean snow as bright as at the top; hollows and slopes without sun are blue from the sky
+        const relief = clamp(exposure / FULL_SNOW_EXPOSURE, -1, 1);
+        if (relief > 0) this.blend(this.snow, relief);
         if (kind === 'grassland') this.blend(this.grassland, 1);
+        this.blend(this.snowShade, Math.max(site.shade * SHADE_SHARE, -relief * HOLLOW_SHARE));
         if (kind === 'scree') this.blend(this.scree, Math.min(1, SCREE_SHARE + slope / 70));
+        const ridgeBonus = clamp(exposure / FULL_EXPOSURE, -1, 1) * style.ridgeBonusDegrees;
         if (bare < 1) this.blend(this.turf, smoothstep((slope + ridgeBonus - TURF_ABOVE_DEGREES) / TURF_BLEND_DEGREES + 0.5) * TURF_SHARE);
+        if (site.talus > 0) this.blend(this.debris, site.talus * TALUS_SHARE);
         if (bare === 0) return;
 
         // sedimentary layers: bands along the elevation, tilted and bent, dark ones between light ones
@@ -137,25 +196,27 @@ class GroundPainter {
  */
 export function groundImage(model: TerrainModel, style: GroundStyle, cover?: GroundCover): RgbaImage {
     const { width, height, positions, bounds, verticalExaggeration } = model;
-    const { slopes, exposures, massifSlopes } = groundRelief(model);
+    const relief = groundRelief(model);
+    const { slopes, exposures, massifSlopes } = relief;
     const painter = new GroundPainter(style);
+    const debris = debrisBelowRock(model, relief, painter, cover);
+    const site = newSite();
     const reliefY = bounds.max.y - bounds.min.y;
     const data = new Uint8ClampedArray(width * height * 4);
     for (let i = 0; i < width * height; i++) {
         const y = positions[i * 3 + 1]!;
         // y is scaled by the exaggeration, so is the relief: the ratio does not depend on it
         const high = reliefY > 0 ? (y - bounds.min.y) / reliefY : 1;
-        painter.paint(
-            positions[i * 3]!,
-            positions[i * 3 + 2]!,
-            y / verticalExaggeration,
-            high,
-            slopes[i]!,
-            exposures[i]!,
-            massifSlopes[i]!,
-            0,
-            cover?.[i] ?? 0
-        );
+        site.x = positions[i * 3]!;
+        site.z = positions[i * 3 + 2]!;
+        site.elevationM = y / verticalExaggeration;
+        site.high = high;
+        site.slope = slopes[i]!;
+        site.exposure = exposures[i]!;
+        site.massifSlope = massifSlopes[i]!;
+        site.talus = debris.at(i % width, Math.floor(i / width));
+        site.cover = cover?.[i] ?? 0;
+        painter.paint(site);
         for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.round(painter.out[c]!);
         data[i * 4 + 3] = 255;
     }
@@ -182,6 +243,8 @@ export function groundFacets(
     const { positions, indices, bounds, verticalExaggeration, width } = model;
     const { slopes, exposures, massifSlopes } = relief;
     const painter = new GroundPainter(style);
+    const debris = debrisBelowRock(model, relief, painter, cover);
+    const site = newSite();
     const reliefY = bounds.max.y - bounds.min.y;
     const colors = new Uint32Array(indices.length / 3);
     const normal: [number, number, number] = [0, 0, 0];
@@ -196,21 +259,36 @@ export function groundFacets(
         faceNormal(positions, a, b, c, verticalExaggeration, normal);
         const facetSlope = (Math.acos(Math.min(1, normal[1])) * 180) / Math.PI;
         const y = meanOf(positions, a * 3 + 1, b * 3 + 1, c * 3 + 1);
-        painter.paint(
-            meanOf(positions, a * 3, b * 3, c * 3),
-            meanOf(positions, a * 3 + 2, b * 3 + 2, c * 3 + 2),
-            y / verticalExaggeration,
-            reliefY > 0 ? (y - bounds.min.y) / reliefY : 1,
-            mix((slopes[centre]! + meanOf(slopes, a, b, c)) / 2, facetSlope, OWN_SLOPE_WEIGHT),
-            (exposures[centre]! + meanOf(exposures, a, b, c)) / 2,
-            massifSlopes[centre]!,
-            normal[2],
-            cover?.[centre] ?? 0
-        );
+        site.x = meanOf(positions, a * 3, b * 3, c * 3);
+        site.z = meanOf(positions, a * 3 + 2, b * 3 + 2, c * 3 + 2);
+        site.elevationM = y / verticalExaggeration;
+        site.high = reliefY > 0 ? (y - bounds.min.y) / reliefY : 1;
+        site.slope = mix((slopes[centre]! + meanOf(slopes, a, b, c)) / 2, facetSlope, OWN_SLOPE_WEIGHT);
+        site.exposure = (exposures[centre]! + meanOf(exposures, a, b, c)) / 2;
+        site.massifSlope = massifSlopes[centre]!;
+        site.southness = normal[2];
+        const sun = normal[0] * SUN_DIRECTION[0] + normal[1] * SUN_DIRECTION[1] + normal[2] * SUN_DIRECTION[2];
+        // level ground (sun = 0.5) has none, slopes the sun does not reach all of it
+        site.shade = smoothstep((SUN_DIRECTION[1] - 0.05 - sun) / (SUN_DIRECTION[1] - 0.05));
+        site.talus = debris.at(col, row);
+        site.cover = cover?.[centre] ?? 0;
+        painter.paint(site);
         const { out } = painter;
         colors[t] = (Math.round(out[0]) << 16) | (Math.round(out[1]) << 8) | Math.round(out[2]);
     }
     return colors;
+}
+
+function debrisBelowRock(model: TerrainModel, relief: GroundRelief, painter: GroundPainter, cover?: GroundCover): Talus {
+    const site = newSite();
+    return talus(model, relief.slopes, (i) => {
+        site.elevationM = model.positions[i * 3 + 1]! / model.verticalExaggeration;
+        site.slope = relief.slopes[i]!;
+        site.exposure = relief.exposures[i]!;
+        site.massifSlope = relief.massifSlopes[i]!;
+        site.cover = cover?.[i] ?? 0;
+        return painter.rockShare(site);
+    });
 }
 
 /** Facet colours (`groundFacets`) as sRGB channels 0–1, three per triangle. */
@@ -261,6 +339,10 @@ function faceNormal(
     out[0] = nx / length;
     out[1] = ny / length;
     out[2] = nz / length;
+}
+
+function coverKind(cover: number): (typeof GROUND_COVER_KINDS)[number] | undefined {
+    return cover > 0 ? GROUND_COVER_KINDS[cover - 1] : undefined;
 }
 
 function channels(color: number): Channels {

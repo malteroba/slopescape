@@ -19,6 +19,13 @@ hard polygon edges, in other colours than the derived rock.
   (sunny slopes barer), and a slow noise so the snow line is not one contour of the slope. Over 9° around it the facet
   turns from snow through snow-dusted rock into rock.
 - **Turf:** steep ground that is no rock loses its snow from about 46° on and shows some dry grass (`groundTurf`).
+- **Debris below rock faces:** `talus` follows what falls off the rock downhill on cells of about 25 m, from the highest to
+  the lowest. It gathers where gullies leave a face, thins out within some hundred metres and rests between about 14°
+  and 28°, so walls run out into grey, half snowed-in debris instead of ending at a hard edge. Parts of a face shed
+  unevenly (noise), which gives streaks instead of an even band. It changes colours only; no boulders are added.
+- **Snow with relief:** slopes turned away from the sun and hollows are tinted blue (`snowShade`), edges are as bright as
+  the snow at the top. This follows the facet's own direction; shadows cast by other mountains come from the baked light
+  (ADR-0040).
 - **Fitted to orthophotos, offline:** see below. The app does not use the aerial image for this.
 - **Rock colours:** light grey (`groundRock`) to a warm tint (`groundRockWarm`) over areas of more than a kilometre, and
   `groundRockDark` in steep walls and in tilted, bent layers about 45 m thick. The layers run through a whole face, so
@@ -62,11 +69,12 @@ rock in the photo that is calculated as rock, "invented" the share of the other 
 ## Consequences
 - + Coherent rock faces, bare ridges, snowfields and couloirs; mapped and derived rock look the same.
 - + No cost per frame: still one colour per facet, same geometry and shader.
-- − More work once per terrain on the main thread: for Ski Arlberg (233 k facets, 878 k samples) ≈ 0.45 s in several
+- − More work once per terrain on the main thread: for Ski Arlberg (233 k facets, 878 k samples) ≈ 0.55 s in several
   steps instead of ≈ 0.1 s (Chromium, cloud machine with 4 cores).
 - − Edges of mapped rock, scree and grassland follow the facets, so small areas in coarse terrain get lost.
 - − The elevations of `rockThresholds` fit the Austrian Alps; where the tree line is lower (e.g. Scandinavia) rock starts
   too high, unless it is mapped.
+- − The debris cones are derived from the relief, not mapped or compared with the photos.
 - − The layers and rock kinds are invented, not geology.
 - − Breaking for own `rendering-style.json` files: `ridgeRockDegrees` and `landCover.colors.rock` are rejected.
 

@@ -260,7 +260,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   degree of massif slope above 21° (plus below, at most 15°), minus up to
   `ridgeBonusDegrees` on ridges and ribs, plus as much in gullies and bowls, ∓ 4° for slopes facing south or north,
   ± 3° slow noise (450 m); snow turns into rock over 9° around it. The values are
-  fitted to orthophotos of six regions (see the ADR). Steep ground below the rock angle shows up to 45 % `groundTurf` from ≈ 46° on. Rock is `groundRock` to `groundRockWarm`
+  fitted to orthophotos of six regions (see the ADR). Steep ground below the rock angle shows up to 45 % `groundTurf` from ≈ 46° on. Snow
+  is mixed with up to 60 % `snowShade` on slopes turned away from the sun and up to 20 % in hollows; edges take the colour
+  of `background`. Below rock lies debris (`talus`, up to 65 % between `groundRock` and `groundRockDark`), followed downhill
+  on cells of ≈ 25 m, thinning out to 1/e over ≈ 110 m and resting between 14° and 28°. Rock is `groundRock` to `groundRockWarm`
   (areas of ≈ 1.4 km), mixed with `groundRockDark` in steep walls and in layers ≈ 45 m thick along the elevation, tilted
   and bent. Mapped rock, scree and grassland (`groundCover`, rasterised onto the samples; rock over scree over
   grassland) are part of the ground: rock lowers the angle by 16°, scree is snow mixed with `colors.scree` (more on
@@ -989,7 +992,7 @@ run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color
 `maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `snowCover` 0–1, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
-`landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` /
+`landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `snowShade` = snow turned away from the sun and in hollows, `groundRock` /
 `groundRockWarm` / `groundRockDark` = rock of the ground, mapped or not, `groundTurf` = dry grass on
 steep ground without snow, `ridgeBonusDegrees` = how much earlier ridges
 show rock and how much later gullies do,

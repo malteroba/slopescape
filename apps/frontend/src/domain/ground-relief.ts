@@ -59,23 +59,21 @@ function blur(values: Float32Array, width: number, height: number, radiusCols: n
     return from;
 }
 
-/** Means over up to `2 radius + 1` samples along each row; the window is cut at the edges. */
+/**
+ * Means over up to `2 radius + 1` samples along each row. Near the edges the window gets smaller on both sides, so an
+ * even slope stays the same there instead of looking like a hollow or a ridge.
+ */
 function boxRows(from: Float32Array, to: Float32Array, width: number, height: number, radius: number): void {
     for (let row = 0; row < height; row++) {
         const start = row * width;
         let sum = 0;
-        let count = 0;
-        for (let col = 0; col < Math.min(radius, width); col++, count++) sum += from[start + col]!;
+        let first = 0;
+        let end = 0;
         for (let col = 0; col < width; col++) {
-            if (col + radius < width) {
-                sum += from[start + col + radius]!;
-                count++;
-            }
-            if (col - radius - 1 >= 0) {
-                sum -= from[start + col - radius - 1]!;
-                count--;
-            }
-            to[start + col] = sum / count;
+            const reach = Math.min(radius, col, width - 1 - col);
+            while (end <= col + reach) sum += from[start + end++]!;
+            while (first < col - reach) sum -= from[start + first++]!;
+            to[start + col] = sum / (end - first);
         }
     }
 }
@@ -83,15 +81,15 @@ function boxRows(from: Float32Array, to: Float32Array, width: number, height: nu
 /** Like `boxRows` along the columns, still walking the memory row by row. */
 function boxColumns(from: Float32Array, to: Float32Array, width: number, height: number, radius: number): void {
     const sums = new Float64Array(width);
-    let count = 0;
+    let first = 0;
+    let end = 0;
     const add = (row: number, sign: 1 | -1): void => {
         for (let col = 0; col < width; col++) sums[col]! += sign * from[row * width + col]!;
-        count += sign;
     };
-    for (let row = 0; row < Math.min(radius, height); row++) add(row, 1);
     for (let row = 0; row < height; row++) {
-        if (row + radius < height) add(row + radius, 1);
-        if (row - radius - 1 >= 0) add(row - radius - 1, -1);
-        for (let col = 0; col < width; col++) to[row * width + col] = sums[col]! / count;
+        const reach = Math.min(radius, row, height - 1 - row);
+        while (end <= row + reach) add(end++, 1);
+        while (first < row - reach) add(first++, -1);
+        for (let col = 0; col < width; col++) to[row * width + col] = sums[col]! / (end - first);
     }
 }

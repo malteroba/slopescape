@@ -11,6 +11,7 @@ const bbox = { minLon: 10, minLat: 47, maxLon: 10.0081, maxLat: 47.0055 };
 const style: GroundStyle = {
     background: 0xff0000,
     valley: 0xff0000,
+    snowShade: 0xff0000,
     groundRock: 0x0000ff,
     groundRockDark: 0x0000ff,
     groundRockWarm: 0x0000ff,
@@ -68,7 +69,7 @@ describe('groundFacets (low-poly ground, ADR-0042)', () => {
 
     it('shows snow well below and rock well above the rock angle, independent of the vertical exaggeration', () => {
         for (const exaggeration of [1, 2]) {
-            expect(inner(face(28, exaggeration)).every(({ rock }) => rock === 0)).toBe(true);
+            expect(inner(face(26, exaggeration)).every(({ rock }) => rock === 0)).toBe(true);
             expect(inner(face(52, exaggeration)).every(({ rock }) => rock === 1)).toBe(true);
         }
     });
@@ -129,6 +130,46 @@ describe('groundFacets (low-poly ground, ADR-0042)', () => {
         const rough = terrain((x, z) => 2000 + (Math.round(x / 10) % 8 === 0 && Math.round(z / 10) % 8 === 0 ? 10 : 0));
 
         expect(inner(rough).every(({ rock }) => rock === 0)).toBe(true);
+    });
+
+    it('shades snow turned away from the sun (north-west) and in hollows, and brightens edges', () => {
+        const options = { background: 0xff0000, valley: 0x800000, snowShade: 0x00ff00 };
+        const mean = (heightAt: (x: number, z: number) => number, channel: 'snow' | 'mapped', reachM: number): number => {
+            const facets = inner(terrain(heightAt), options, undefined, reachM);
+            return facets.reduce((sum, facet) => sum + facet[channel], 0) / facets.length;
+        };
+        const away = mean((x, z) => 2000 - (x + z) * 0.35, 'mapped', 150);
+        expect(away).toBeGreaterThan(0.3);
+        expect(mean((x, z) => 2000 + (x + z) * 0.35, 'mapped', 150)).toBe(0);
+
+        const hollow = (x: number): number => 2000 + Math.abs(x) * 0.3;
+        const edge = (x: number): number => 2000 - Math.abs(x) * 0.3;
+        expect(mean(hollow, 'mapped', 20)).toBeGreaterThan(mean(edge, 'mapped', 20));
+        expect(mean(edge, 'snow', 20)).toBeGreaterThan(0.9);
+    });
+
+    it('lets debris lie on the snow below rock', () => {
+        // rock face of 60° above a slope of 30°
+        const steep = Math.tan(Math.PI / 3);
+        const gentle = Math.tan(Math.PI / 6);
+        const below = (rockAboveDegrees: number): number => {
+            const facets = groundFacets(
+                terrain((x) => 2000 + x * (x > 0 ? steep : gentle)),
+                {
+                    ...style,
+                    rockThresholds: [{ fromM: 0, rockAboveDegrees }],
+                }
+            );
+            // 60 to 110 m below the foot of the face
+            const rocks = Array.from(facets, shares).filter((_, t) => {
+                const col = Math.floor(t / 2) % (SIZE - 1);
+                const row = Math.floor(t / 2 / (SIZE - 1));
+                return col >= 19 && col < 24 && row > 14 && row < 45;
+            });
+            return rocks.reduce((sum, { rock }) => sum + rock, 0) / rocks.length;
+        };
+        expect(below(60)).toBeGreaterThan(0.1);
+        expect(below(90)).toBe(0);
     });
 
     it('shows mapped rock on gentler slopes, but keeps snow on level ground within it', () => {

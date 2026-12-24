@@ -21,6 +21,7 @@
   "landCover": {
     "background": "#f4f6f8",
     "valley": "#e2e1dc",
+    "snowShade": "#b9cbe4",
     "groundRock": "#b3b6ba",
     "groundRockDark": "#6b6f76",
     "groundRockWarm": "#a49e97",

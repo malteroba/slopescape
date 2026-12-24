@@ -42,6 +42,8 @@ export interface LandCoverStyle {
     background: HexColor;
     /** Snow at the lowest point of the region; blends linearly into `background` with the elevation. */
     valley: HexColor;
+    /** Snow turned away from the sun and in hollows. */
+    snowShade: HexColor;
     /** Light grey rock of the ground, mapped or not; varies to `groundRockWarm` over the region … */
     groundRock: HexColor;
     /** … and to this in dark layers and steep walls. */

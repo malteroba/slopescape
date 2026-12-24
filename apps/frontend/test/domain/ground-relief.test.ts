@@ -45,6 +45,12 @@ describe('groundRelief', () => {
         expect(groundRelief(terrain((x) => 2000 + x)).massifSlopes[centre]!).toBeGreaterThan(40);
     });
 
+    it('measures an even slope the same up to the edges', () => {
+        const { slopes, exposures } = groundRelief(terrain((x) => 2000 + x));
+        for (const exposure of exposures) expect(Math.abs(exposure)).toBeLessThan(0.01);
+        expect(slopes[0]!).toBeCloseTo(slopes[centre]!, 0);
+    });
+
     it('handles grids smaller than its radius', () => {
         const values = Float32Array.of(1000, 1010, 1020, 1000, 1010, 1020);
         const model = buildTerrainModel(
