@@ -332,6 +332,17 @@ describe('RegionLoader', () => {
             expect(runs.requests).toHaveLength(1);
         });
 
+        it('loads all affected layers again (reloadLayers)', async () => {
+            const layers = ['lifts', 'labels', 'runs'].map((id) => new FakeMapLayer(id));
+            const deps = { ...setup(), layers };
+            const loader = new RegionLoader(deps);
+            await loader.load({ bbox });
+
+            await loader.reloadLayers(({ id }) => id !== 'lifts');
+
+            expect(layers.map(({ requests }) => requests.length)).toEqual([1, 2, 2]);
+        });
+
         it('drops a build started before a later reload of the same layer', async () => {
             const runs = new FakeMapLayer('runs');
             const deps = { ...setup(), layers: [runs] };

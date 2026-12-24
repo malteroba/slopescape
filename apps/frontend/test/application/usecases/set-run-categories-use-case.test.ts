@@ -3,6 +3,7 @@ import type { RunCategoryStore } from '@/application/ports/run-category-store';
 import { ViewerState } from '@/application/services/viewer-state';
 import { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
 import type { RunCategory } from '@/domain/ski/run-category';
+import { fakeLayerReloads } from '~/fakes/fake-layer-reloads';
 
 class FakeRunCategoryStore implements RunCategoryStore {
     readonly saved: RunCategory[][] = [];
@@ -15,15 +16,12 @@ class FakeRunCategoryStore implements RunCategoryStore {
 }
 
 describe('SetRunCategoriesUseCase (FR-FEAT-013)', () => {
-    it('shows the chosen categories, keeps them and rebuilds the lifts and runs layer', async () => {
+    it('shows the chosen categories, keeps them and rebuilds the layers depending on them', async () => {
         const state = new ViewerState();
         const store = new FakeRunCategoryStore();
-        const reloaded: string[] = [];
+        const { loader, reloaded } = fakeLayerReloads();
 
-        await new SetRunCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, 'runs').execute([
-            'nordic',
-            'pistes',
-        ]);
+        await new SetRunCategoriesUseCase(state, store, loader).execute(['nordic', 'pistes']);
 
         expect([...state.runCategories]).toEqual(['pistes', 'nordic']);
         expect(store.saved).toEqual([['pistes', 'nordic']]);
@@ -33,12 +31,9 @@ describe('SetRunCategoriesUseCase (FR-FEAT-013)', () => {
     it('does nothing when the categories are unchanged', async () => {
         const state = new ViewerState(undefined, ['pistes', 'snow_park']);
         const store = new FakeRunCategoryStore();
-        const reloaded: string[] = [];
+        const { loader, reloaded } = fakeLayerReloads();
 
-        await new SetRunCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, 'runs').execute([
-            'snow_park',
-            'pistes',
-        ]);
+        await new SetRunCategoriesUseCase(state, store, loader).execute(['snow_park', 'pistes']);
 
         expect(store.saved).toEqual([]);
         expect(reloaded).toEqual([]);

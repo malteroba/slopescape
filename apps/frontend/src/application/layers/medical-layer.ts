@@ -14,6 +14,7 @@ import { loadPlaces } from './places';
 export class MedicalLayer implements MapLayer {
     readonly id = 'medical';
     readonly title = 'Medical';
+    readonly dependsOn = ['label-categories', 'units'] as const;
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'medical' | 'labels'> = DEFAULT_RENDERING_STYLE,
