@@ -49,6 +49,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-TERRAIN-007 | In M1 the terrain MUST be coloured by elevation (hypsometric tinting) and lit with a directional "sun" light. | M1 |
 | FR-TERRAIN-008 | The backend SHOULD use a finer regional elevation source (first: BEV ALS-DTM, Austria) when it covers the whole region with valid data; otherwise the whole region MUST come from GLO-30. Sources MUST NOT be mixed within one region ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)). | M7 |
 | FR-TERRAIN-010 | The terrain SHOULD be rendered low-poly: a simplified triangle mesh with large facets in even terrain and small ones only where the shape demands it, flat-shaded, deviating from the elevation grid by at most `terrain.maxErrorM`; everything on the terrain MUST lie on this mesh ([ADR-0023](adr/0023-low-poly-terrain-mesh.md)). | M8 |
+| FR-TERRAIN-011 | The terrain SHOULD show the depth of the relief: cast shadows of ridges and cliffs in the fixed sun, and less sky light in valleys and gullies (ambient occlusion), on the terrain and on everything standing on it, baked once per terrain without a cost per frame; strengths `terrain.shadowStrength` and `terrain.occlusionStrength`, 0 = off ([ADR-0040](adr/0040-baked-terrain-light.md)). | M8 |
 | FR-TERRAIN-009 | Elevation sources MUST be pluggable: each is one adapter of the port `ElevationSource`, their priority order is configured (`ELEVATION_SOURCES`), and the terrain response names the source used and its attribution. | M7 |
 
 ### Camera / Interaction

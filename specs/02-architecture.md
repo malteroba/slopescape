@@ -178,7 +178,8 @@ Shared services:
   `RegionLoader`, used by the map layers and the `SurfacePainter`
   ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
 - `RegionLoader` loads the terrain of a bbox, shows it (with the saved camera view of the same bbox if it is
-  plausible, FR-CAM-007, else the initial view), paints the surface and builds the map layers;
+  plausible, FR-CAM-007, else the initial view), paints the surface and builds the map layers, then bakes the
+  terrain light (ADR-0040);
   every selection takes a ticket (`begin()`, with an `AbortSignal` aborted by the next one),
   results and errors of superseded selections are dropped; used by
   `SelectRegionUseCase` and `OpenSkiAreaUseCase`. `reloadLayer(id)` builds one layer of the current
@@ -221,6 +222,7 @@ Shared services:
 | `MapLayer` | One layer drawn on the terrain (`load(RegionData)` → `LayerBuild`); implemented in `application/layers/`, not by adapters | `LiftLayer`, `RunLayer`, `ForestLayer`, … |
 | `TerrainMeshBuilder` | Simplify the terrain grid to the low-poly mesh (ADR-0023), possibly in another thread | `WorkerLayerGeometryBuilder`, `SameThreadLayerGeometryBuilder` |
 | `LayerGeometryBuilder` | Turn a `LayerBuild` into `LayerGeometry` on a terrain model, abortable | `WorkerLayerGeometryBuilder` (module Web Worker, `adapters/out/worker/`), `SameThreadLayerGeometryBuilder` (fallback) |
+| `TerrainLightBaker` | Bake the cast shadows and sky visibility of a terrain (ADR-0040), possibly in another thread, abortable | `WorkerLayerGeometryBuilder` (same worker and queue), `SameThreadLayerGeometryBuilder` |
 | `RunDifficultyEstimator` | Estimate missing run difficulties on a terrain model (ADR-0032), abortable | `WorkerLayerGeometryBuilder` (same worker and queue), `SameThreadLayerGeometryBuilder` |
 
 ## Cross-Cutting

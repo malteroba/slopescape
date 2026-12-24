@@ -13,6 +13,7 @@ import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import { layerGeometry } from '@/domain/layer-geometry';
 import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
 import type { SkiFeature } from '@/domain/ski-feature';
+import { buildTerrainLight } from '@/domain/terrain-light';
 import { buildTerrainMesh } from '@/domain/terrain-mesh';
 import { buildTerrainModel } from '@/domain/terrain-model';
 import { rampGrid } from '~/fakes/fake-ports';
@@ -100,6 +101,21 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
         worker.reply();
 
         await expect(mesh).resolves.toEqual(buildTerrainMesh(values, 5, 5, 1, { cellX: 10, cellZ: 10 }));
+    });
+
+    it('bakes the terrain light on the posted terrain in the same queue (ADR-0040)', async () => {
+        const worker = new FakeWorker();
+        const builder = new WorkerLayerGeometryBuilder(worker);
+
+        const layer = builder.build(build, model);
+        const light = builder.bake(model, { maxSize: 2 });
+        worker.reply();
+        await layer;
+        expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'build', 'light']);
+        worker.reply();
+
+        await expect(light).resolves.toEqual(buildTerrainLight(model, { maxSize: 2 }));
+        await expect(new SameThreadLayerGeometryBuilder().bake(model)).resolves.toEqual(buildTerrainLight(model));
     });
 
     it('posts a new terrain when the model changes', async () => {

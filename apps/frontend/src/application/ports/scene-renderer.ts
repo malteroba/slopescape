@@ -1,5 +1,6 @@
 import type { FeatureInfo } from '@/domain/feature-info';
 import type { LayerGeometry } from '@/domain/layer-geometry';
+import type { TerrainLight } from '@/domain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { ViewState } from '@/domain/view-state';
 
@@ -24,6 +25,8 @@ export interface SceneRenderer {
     setView(view: ViewState): void;
     /** Changes the colouring of the current terrain surface; resolves once it is visible. */
     setSurface(appearance: SurfaceAppearance): Promise<void>;
+    /** Shades the current terrain and everything on it with baked cast shadows and sky visibility (ADR-0040). */
+    setTerrainLight(light: TerrainLight): void;
     /** Shows a map layer on top of the current terrain, whatever its surface; replaces the layer with the same id. */
     showLayer(id: string, geometry: LayerGeometry): void;
     /** Removes a map layer; does nothing if it is not shown. */

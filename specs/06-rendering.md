@@ -287,7 +287,23 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   cool sky light (`#d6e4ff`) and warm light bounced from the ground (`#7a6b58`), intensity 1; warm sun
   (`#fff0dc`), intensity 3. Before: white light (hemisphere 1.2, sun 2.5), which lit the snow evenly
   and flattened the facets.
-- Shadows off in M1 (performance), MAY be enabled later.
+- No shadow maps (a render pass per frame, too expensive on phones). Instead the light of the relief is baked once
+  per terrain (FR-TERRAIN-011, [ADR-0040](adr/0040-baked-terrain-light.md)): `buildTerrainLight` (domain, in the
+  geometry worker after the layers, `TerrainLightBaker`) samples the elevation grid on a light grid over the terrain
+  bounds (at most `maxGridSize / 2` cells per side: 512 on desktops, 256 on phones; at most 512 without a size)
+  and stores two bytes per cell:
+  - sun visibility: a ray towards the sun (`SUN_DIRECTION`, the direction of the `DirectionalLight`) marched over
+    the heights with growing steps (× 1.12 from one cell), 1.5 m above the ground; soft edge from how far the ray
+    passes above the ground relative to the distance (0.5 + 8 × clearance / distance), so ridges cast soft shadows;
+  - sky visibility: 1 − the mean sine of the highest horizon in 8 directions, searched at 1, 2, 4 … 64 cells.
+
+  `ThreeSceneRenderer.setTerrainLight` gives the terrain surface one light per facet (taken at the facet centre,
+  `facetLight`; per vertex on the full grid, `vertexLight`) as a normalised two-byte attribute, and the objects on
+  the terrain (solids, small objects, draped surfaces) look it up in an RG8 texture of the light grid at their world
+  x/z (`terrain-light-shading.ts`, uniforms shared by all materials). The Lambert shader multiplies the direct
+  (sun) light by 1 − `shadowStrength` × (1 − sun) and the indirect (sky) light by 1 − `occlusionStrength` ×
+  (1 − sky). Until the light arrives everything is lit evenly; the base walls and lines are not affected. Damüls-Mellau
+  bakes in ≈ 0.3 s in the worker on a desktop.
 - Background: sky gradient behind the transparent canvas (CSS on `#viewport`, from `#6fa3dc` at the top to
   `#e6eef4` and `#f2f4f5` at the bottom; no extra render pass). `Fog` in the horizon colour `#e6eef4` from
   0.9 × to 3 × the region diagonal, so far terrain fades into the haze at the horizon.
@@ -951,7 +967,7 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 `DEFAULT_RENDERING_STYLE`, shipped as `public/rendering-style.json`). There is one section per map layer, in layer
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
-true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `runs` (`areaOpacity` for areas and bands,
+true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
 `outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the

@@ -14,6 +14,7 @@ import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
+import type { TerrainLightBakeOptions, TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { TextureImage, TextureRepository } from '@/application/ports/texture-repository';
@@ -37,6 +38,7 @@ import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Roads } from '@/domain/road';
 import type { ComputedSkiAreaStatistics } from '@/domain/ski-area-figures';
 import type { SkiAreaFeatures, SkiFeature } from '@/domain/ski-feature';
+import { type TerrainLight, buildTerrainLight } from '@/domain/terrain-light';
 import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { RemoteTextureStyle } from '@/domain/texture-mode';
@@ -81,6 +83,12 @@ export class FakeSceneRenderer implements SceneRenderer {
 
     async setSurface(appearance: SurfaceAppearance): Promise<void> {
         this.surfaces.push(appearance);
+    }
+
+    readonly lights: TerrainLight[] = [];
+
+    setTerrainLight(light: TerrainLight): void {
+        this.lights.push(light);
     }
 
     readonly layers: { id: string; geometry: LayerGeometry }[] = [];
@@ -457,5 +465,19 @@ export class FakeTerrainMeshBuilder implements TerrainMeshBuilder {
         this.inputs.push(input);
         if (this.failWith) throw this.failWith;
         return buildTerrainMeshFrom(input);
+    }
+}
+
+/** Bakes the real light on the calling thread, or fails with `failWith`. */
+export class FakeTerrainLightBaker implements TerrainLightBaker {
+    readonly models: TerrainModel[] = [];
+    readonly maxSizes: (number | undefined)[] = [];
+    failWith: Error | undefined;
+
+    async bake(model: TerrainModel, options: TerrainLightBakeOptions = {}): Promise<TerrainLight> {
+        this.models.push(model);
+        this.maxSizes.push(options.maxSize);
+        if (this.failWith) throw this.failWith;
+        return buildTerrainLight(model, options.maxSize === undefined ? {} : { maxSize: options.maxSize });
     }
 }

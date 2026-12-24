@@ -10,6 +10,7 @@ import {
     FakeMapLayer,
     FakeSceneRenderer,
     FakeStatusView,
+    FakeTerrainLightBaker,
     FakeTerrainMeshBuilder,
     FakeTerrainRepository,
     FakeViewStore,
@@ -144,6 +145,54 @@ describe('RegionLoader', () => {
 
             expect(deps.renderer.shown[0]?.model.surface).toBe('grid');
             expect(deps.status.events).not.toContainEqual(expect.stringContaining('worker gone'));
+        });
+    });
+
+    describe('terrain light (ADR-0040)', () => {
+        it('bakes the light of the shown terrain after the layers and shows it', async () => {
+            const deps = setup();
+            const lights = new FakeTerrainLightBaker();
+            const layer = new FakeMapLayer('lifts');
+
+            await new RegionLoader({ ...deps, lights, layers: [layer] }, { terrainLight: true, maxLightSize: 256 }).load({ bbox });
+
+            expect(lights.models).toEqual([deps.renderer.shown[0]!.model]);
+            expect(lights.maxSizes).toEqual([256]);
+            expect(deps.renderer.lights).toHaveLength(1);
+            expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['lifts']);
+        });
+
+        it('bakes nothing when switched off', async () => {
+            const deps = setup();
+            const lights = new FakeTerrainLightBaker();
+
+            await new RegionLoader({ ...deps, lights }, { terrainLight: false }).load({ bbox });
+
+            expect(lights.models).toHaveLength(0);
+            expect(deps.renderer.lights).toHaveLength(0);
+        });
+
+        it('keeps the even light without an error when the bake fails', async () => {
+            const deps = setup();
+            const lights = new FakeTerrainLightBaker();
+            lights.failWith = new Error('worker gone');
+
+            await new RegionLoader({ ...deps, lights }, { terrainLight: true }).load({ bbox });
+
+            expect(deps.renderer.lights).toHaveLength(0);
+            expect(deps.status.events).not.toContainEqual(expect.stringContaining('worker gone'));
+        });
+
+        it('drops the light of a superseded selection', async () => {
+            const deps = setup();
+            const lights = new FakeTerrainLightBaker();
+            const loader = new RegionLoader({ ...deps, lights }, { terrainLight: true });
+            const first = loader.begin();
+            const loading = loader.load({ bbox }, first);
+            loader.begin();
+            await loading;
+
+            expect(deps.renderer.lights).toHaveLength(0);
         });
     });
 

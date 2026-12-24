@@ -65,6 +65,7 @@ import { WaterLayer } from '@/application/layers/water-layer';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { MapLayer } from '@/application/ports/map-layer';
 import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
+import type { TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
@@ -109,7 +110,7 @@ function browserStorage(): Storage | undefined {
 }
 
 /** Builds layer geometry and terrain meshes in a worker, so the page stays responsive (ADR-0021, ADR-0023). */
-function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder & RunDifficultyEstimator {
+function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder & RunDifficultyEstimator & TerrainLightBaker {
     if (typeof Worker === 'undefined') return new SameThreadLayerGeometryBuilder();
     const worker = new Worker(new URL('./adapters/out/worker/layer-geometry-worker.ts', import.meta.url), { type: 'module' });
     return new WorkerLayerGeometryBuilder(worker);
@@ -154,6 +155,7 @@ const motion = new DomMotionView(document.documentElement, window.matchMedia('(p
 const showStats = new URLSearchParams(window.location.search).has('stats');
 const renderer = new ThreeSceneRenderer(byId('viewport'), {
     creaseAngleDegrees: style.terrain.creaseAngleDegrees,
+    lightStrength: { shadow: style.terrain.shadowStrength, occlusion: style.terrain.occlusionStrength },
     labels: style.labels,
     maxPixelRatio: quality().maxPixelRatio,
     reducedMotion: () => motion.reduced,
@@ -255,6 +257,7 @@ const loader = new RegionLoader(
         },
         geometry,
         meshes: geometry,
+        lights: geometry,
         layers,
     },
     {
@@ -265,6 +268,10 @@ const loader = new RegionLoader(
             return state.settings.verticalExaggeration;
         },
         maxErrorM: style.terrain.maxErrorM,
+        terrainLight: style.terrain.shadowStrength > 0 || style.terrain.occlusionStrength > 0,
+        get maxLightSize() {
+            return quality().maxGridSize / 2;
+        },
     }
 );
 const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
