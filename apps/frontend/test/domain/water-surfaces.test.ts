@@ -139,9 +139,70 @@ describe('buildWater', () => {
         const channels = (hex: number): string => [hex >> 16, (hex >> 8) & 0xff, hex & 0xff].map((c) => Math.fround(c / 255)).join();
         expect(colors).toEqual(new Set([channels(0xbcd6e8), channels(0x336699)]));
     });
+
+    it('lays water areas over rivers: their triangles come first, since a surface draws each pixel once (FR-FEAT-009)', () => {
+        const river: LandCoverFeature = {
+            id: 'r',
+            type: 'line',
+            kind: 'river',
+            line: [
+                { lon: 9.86, lat: 47.3 },
+                { lon: 9.9, lat: 47.3 },
+            ],
+        };
+        const lake: LandCoverFeature = { id: 'w', type: 'area', kind: 'water', rings: [square(9.87, 47.29, 9.89, 47.31)] };
+        const twoColors = { ...paint, areaColor: 0xbcd6e8 };
+        const lakeOnly = buildWater([lake], model, twoColors);
+
+        for (const features of [
+            [river, lake],
+            [lake, river],
+        ]) {
+            const water = buildWater(features, model, twoColors);
+            const lakeRed = Math.fround(0xbc / 255);
+            const isLake = Array.from(water.indices, (index) => water.colors[3 * index] === lakeRed);
+            expect(isLake.lastIndexOf(true)).toBe(lakeOnly.indices.length - 1);
+            expect(isLake.indexOf(false)).toBe(lakeOnly.indices.length);
+        }
+    });
 });
 
 describe('buildStreamLines', () => {
+    const style = { color: 0x5f9fd6, width: 1.5, opacity: 0.6, maxViewDistance: 3000, offset: 0.5 };
+    const stream: LandCoverFeature = {
+        id: 's',
+        type: 'line',
+        kind: 'stream',
+        line: [
+            { lon: 9.86, lat: 47.3 },
+            { lon: 9.9, lat: 47.3 },
+        ],
+    };
+    /** West and east end of every drawn segment, as longitudes. */
+    const drawnSpans = (features: LandCoverFeature[]): [number, number][] => {
+        const { positions } = buildStreamLines(features, model, style);
+        const metresPerDegree = projection.toLocal({ lon: model.origin.lon + 1, lat: model.origin.lat }, 0).x;
+        const lon = (x: number): number => model.origin.lon + x / metresPerDegree;
+        return Array.from({ length: positions.length / 6 }, (_, i) => [lon(positions[6 * i]!), lon(positions[6 * i + 3]!)]);
+    };
+
+    it('leaves out the part of a stream inside a water area, but not on its islands (FR-FEAT-009)', () => {
+        const lake = square(9.87, 47.29, 9.89, 47.31);
+        const island = square(9.878, 47.298, 9.882, 47.302);
+
+        const spans = drawnSpans([stream, { id: 'w', type: 'area', kind: 'water', rings: [lake, island] }]);
+
+        const covers = (lon: number): boolean => spans.some(([west, east]) => west <= lon && lon <= east);
+        expect([9.865, 9.8699, 9.88, 9.8901, 9.895].map(covers)).toEqual([true, true, true, true, true]);
+        expect([9.8701, 9.875, 9.885, 9.8899].map(covers)).toEqual([false, false, false, false]);
+    });
+
+    it('draws streams through other land cover', () => {
+        const forest: LandCoverFeature = { id: 'f', type: 'area', kind: 'forest', rings: [square(9.87, 47.29, 9.89, 47.31)] };
+
+        expect(drawnSpans([stream, forest])).toEqual(drawnSpans([stream]));
+    });
+
     it('draws only streams as lines of constant width, sampled at the terrain spacing and lifted by the offset', () => {
         const line: GeoPoint[] = [
             { lon: 9.86, lat: 47.3 },

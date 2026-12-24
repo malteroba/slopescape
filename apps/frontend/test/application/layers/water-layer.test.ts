@@ -48,23 +48,30 @@ describe('WaterLayer', () => {
 });
 
 describe('StreamLayer', () => {
-    it('builds only the streams', async () => {
+    it('builds only the streams, with the water areas that cover them', async () => {
         const landCover = new FakeLandCoverRepository();
         const line = [
             { lon: 9.88, lat: 47.3 },
             { lon: 9.89, lat: 47.3 },
+        ];
+        const lake = [
+            { lon: 9.884, lat: 47.29 },
+            { lon: 9.886, lat: 47.29 },
+            { lon: 9.885, lat: 47.31 },
         ];
         landCover.result = {
             attribution: '© OpenStreetMap contributors',
             features: [
                 { id: 'way/1', type: 'line', kind: 'river', line },
                 { id: 'way/2', type: 'line', kind: 'stream', line },
+                { id: 'way/3', type: 'area', kind: 'water', rings: [lake] },
+                { id: 'way/4', type: 'area', kind: 'forest', rings: [lake] },
             ],
         };
 
         const loaded = await new StreamLayer().load(fakeRegionData({ bbox, skiAreaId: 'x' }, { landCover }));
 
-        expect(loaded.build).toMatchObject({ kind: 'streams', landCover: [{ id: 'way/2' }] });
+        expect(loaded.build).toMatchObject({ kind: 'streams', landCover: [{ id: 'way/2' }, { id: 'way/3' }] });
         const geometry = buildLayerGeometry(loaded.build, model);
         expect(geometry.surfaces).toEqual([]);
         expect(geometry.lines[0]!.positions.length).toBeGreaterThan(0);

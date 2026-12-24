@@ -836,20 +836,23 @@ Two layers (ADR-0025): the `WaterLayer` (water areas and rivers: few features wi
 early) and the `StreamLayer` (streams: many small features with little visual weight, built late).
 
 `buildWater(features, model, paint)` returns one opaque `DrapedSurface` for the `WaterLayer` (style `water`: lakes
-in `lakeColor`, an icy blue as lakes freeze in winter, rivers in `riverColor` as bands of `riverWidth` m). Water
+in `lakeColor`, rivers in `riverColor` as bands of `riverWidth` m; as shipped, lakes, rivers and streams share one light
+blue: icy, as lakes freeze in winter, but blue enough to stand out from the snow). Water
 areas get their
 real shape (rings grouped into polygons with holes, `groupRings`); river lines are first simplified to half their
 width (`simplifyPolyline`) and then widened to bands (`bandShape`). Like the run surfaces they are triangulated and
 cut along the terrain triangles (`addDrapedPolygon` in `draped-surface.ts`, shared with the runs), so they lie
 exactly on the grid or the low-poly facets and stay sharp at any zoom. Each layer lies at its own `offset` above the
 terrain, below the runs' `offset`, so runs crossing water lie above it. The water also shows over the map-tile
-modes.
+modes. Water areas lie over the rivers, so a river mapped through a lake draws no line in it: their triangles come first
+in the surface, and the renderer draws each pixel of a surface only once (stencil).
 
 `buildStreamLines(features, model, style)` draws the streams as lines of constant screen width (style `streams`:
 `color`, `width` CSS px, `opacity` so they do not stand out, `offset` m), hidden while the camera is farther than
 `maxViewDistance` m from its target (zoomed out to an overview, `FeatureLayer.maxViewDistance`), sampled at the terrain spacing like the
 run centre lines: no band polygons and no cutting along the terrain, so the layer takes a few milliseconds instead
-of ≈ 150 ms for Obertauern.
+of ≈ 150 ms for Obertauern. The layer comes after the water, so the parts of streams inside water areas are cut out
+(`outsideRegions`); on islands they stay.
 
 ## Roads
 

@@ -22,6 +22,7 @@ on it as surfaces (`buildPistes`).
   as lines a few milliseconds.
 - Each layer has its own style section, `water` (`lakeColor`, `riverColor`, `riverWidth`, `offset`) and `streams`
   (`color`, `width` in CSS pixels, `opacity`, `offset`); lakes are an icy blue, since they freeze in winter.
+  Since 2026-12-24 rivers and streams have the colour of the lakes, a slightly stronger light blue.
 - The draping of the runs moves to a shared domain module `draped-surface.ts` (`DrapedSurfaceBuilder`,
   `addDrapedPolygon`, `groupRings`); the runs use it unchanged.
 - The water lies below the runs' `offset` above the terrain, so runs crossing water lie above it.
