@@ -1,0 +1,182 @@
+import { BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial, SRGBColorSpace, type Scene, Texture } from 'three';
+import type { SurfaceAppearance } from '@/application/ports/scene-renderer';
+import { type TerrainLight, facetLight, vertexLight } from '@/domain/terrain/terrain-light';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
+import { applyCreaseShading } from './crease-shading';
+import { withGroundUnderMap } from './ground-under-map';
+import type { TerrainLightUniforms } from './terrain-light-shading';
+import { toLinear } from './vertex-colors';
+
+/** Light grey with a slight blue tint, to go with the snow. */
+const BASE_COLOR = 0xaab6c4;
+
+/** The terrain in the scene: its surface with colours, texture and baked light, and the block below it. */
+export class TerrainSurface {
+    private meshes: Mesh<BufferGeometry, MeshLambertMaterial>[] = [];
+    private shown: TerrainModel | undefined;
+    /** Triangle corners of the terrain surface when its vertices are not shared (low-poly: colours per facet). */
+    private corners: Uint32Array | undefined;
+    private texture: Texture<ImageBitmap> | undefined;
+
+    /** `creaseAngleDegrees`: terrain edges whose faces meet at this angle or more are shaded sharp (ridges). */
+    constructor(
+        private readonly scene: Scene,
+        private readonly light: TerrainLightUniforms,
+        private readonly creaseAngleDegrees: number,
+        private readonly maxAnisotropy: () => number,
+        private readonly render: () => void
+    ) {}
+
+    get model(): TerrainModel | undefined {
+        return this.shown;
+    }
+
+    /** Replaces the terrain shown; not rendered yet. */
+    show(model: TerrainModel): void {
+        this.dispose();
+        // the low-poly surface gets three vertices of its own per triangle, so it can be coloured facet by facet
+        this.corners = model.surface === 'simplified' ? model.indices : undefined;
+        const surface = new BufferGeometry();
+        surface.setAttribute('position', new BufferAttribute(this.byCorner(model.positions, 3), 3));
+        surface.setAttribute('color', new BufferAttribute(this.byCorner(model.colors, 3), 3));
+        surface.setAttribute('uv', new BufferAttribute(this.byCorner(model.uvs, 2), 2));
+        if (!this.corners) surface.setIndex(new BufferAttribute(model.indices, 1));
+        surface.computeVertexNormals();
+        // lit evenly until the baked light arrives (`setTerrainLight`); one byte per channel
+        const corners = surface.getAttribute('position').count;
+        surface.setAttribute('terrainLight', new BufferAttribute(new Uint8Array(corners * 2).fill(255), 2, true));
+
+        const base = new BufferGeometry();
+        base.setAttribute('position', new BufferAttribute(model.base.positions, 3));
+        base.setIndex(new BufferAttribute(model.base.indices, 1));
+
+        // pushed back in the depth buffer so that the pistes and lifts on the surface stay visible
+        const material = new MeshLambertMaterial({
+            vertexColors: true,
+            polygonOffset: true,
+            polygonOffsetFactor: 1,
+            polygonOffsetUnits: 1,
+        });
+        // the low-poly mesh shows its facets (ADR-0023); the full grid keeps smooth slopes with sharp crests
+        applyCreaseShading(material, model.surface === 'simplified' ? 0 : this.creaseAngleDegrees);
+        const crease = material.onBeforeCompile.bind(material);
+        material.onBeforeCompile = (shader, renderer): void => {
+            crease(shader, renderer);
+            shader.fragmentShader = withGroundUnderMap(shader.fragmentShader);
+            this.light.apply(shader, 'attribute');
+        };
+        this.meshes = [new Mesh(surface, material), new Mesh(base, new MeshLambertMaterial({ color: BASE_COLOR, flatShading: true }))];
+        this.scene.add(...this.meshes);
+        this.shown = model;
+    }
+
+    async setAppearance(appearance: SurfaceAppearance): Promise<void> {
+        const mesh = this.meshes[0];
+        if (!mesh) return;
+        if (appearance.kind === 'vertex-colors') {
+            mesh.geometry.setAttribute('color', new BufferAttribute(this.byCorner(appearance.colors, 3), 3));
+            this.applyMaterial(mesh, undefined);
+            return;
+        }
+        if (appearance.kind === 'facet-colors') {
+            if (!this.setFacetColors(mesh, appearance.colors)) return;
+            this.applyMaterial(mesh, undefined);
+            return;
+        }
+        const ground = appearance.facetColors !== undefined && this.setFacetColors(mesh, appearance.facetColors);
+        // ImageBitmaps ignore WebGL's UNPACK_FLIP_Y, so flip while decoding (v = 1 is the northern edge); a land cover
+        // over the ground is premultiplied, so filtering does not darken the edges of its shapes
+        const bitmap = await createImageBitmap(appearance.image, {
+            imageOrientation: 'flipY',
+            premultiplyAlpha: ground ? 'premultiply' : 'default',
+        });
+        if (!(appearance.image instanceof Blob)) appearance.image.close();
+        if (this.meshes[0] !== mesh) {
+            bitmap.close();
+            return;
+        }
+        const texture = new Texture(bitmap);
+        texture.flipY = false;
+        texture.colorSpace = SRGBColorSpace;
+        texture.anisotropy = this.maxAnisotropy();
+        texture.needsUpdate = true;
+        this.applyMaterial(mesh, texture, ground);
+    }
+
+    setLight(light: TerrainLight): void {
+        const model = this.shown;
+        const surface = this.meshes[0]?.geometry;
+        if (!model || !surface) return;
+        this.light.set(light, model);
+        // one light per facet on the low-poly surface (ADR-0024), per vertex on the full grid
+        const values = this.corners ? facetLight(light, model) : vertexLight(light, model);
+        const perVertex = this.corners ? 3 : 1;
+        const bytes = new Uint8Array(values.length * perVertex);
+        for (let i = 0; i < values.length / 2; i++) {
+            for (let k = 0; k < perVertex; k++) {
+                bytes[2 * (i * perVertex + k)] = Math.round(values[2 * i]! * 255);
+                bytes[2 * (i * perVertex + k) + 1] = Math.round(values[2 * i + 1]! * 255);
+            }
+        }
+        surface.setAttribute('terrainLight', new BufferAttribute(bytes, 2, true));
+        this.render();
+    }
+
+    dispose(): void {
+        this.disposeTexture();
+        for (const mesh of this.meshes) {
+            this.scene.remove(mesh);
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+        }
+        this.meshes = [];
+        this.shown = undefined;
+        this.corners = undefined;
+        this.light.reset();
+    }
+
+    /** `values` (`size` per vertex) per triangle corner when the surface does not share vertices, else unchanged. */
+    private byCorner(values: Float32Array, size: number): Float32Array {
+        const corners = this.corners;
+        if (!corners) return values;
+        const out = new Float32Array(corners.length * size);
+        for (let i = 0; i < corners.length; i++) out.set(values.subarray(corners[i]! * size, corners[i]! * size + size), i * size);
+        return out;
+    }
+
+    /** Colours each facet (sRGB, three per triangle); false if the surface shares its vertices. */
+    private setFacetColors(mesh: Mesh<BufferGeometry, MeshLambertMaterial>, srgb: Float32Array): boolean {
+        if (!this.corners) return false;
+        const linear = toLinear(srgb);
+        const colors = new Float32Array(linear.length * 3);
+        for (let t = 0; t < linear.length / 3; t++) {
+            const rgb = linear.subarray(3 * t, 3 * t + 3);
+            colors.set(rgb, 9 * t);
+            colors.set(rgb, 9 * t + 3);
+            colors.set(rgb, 9 * t + 6);
+        }
+        mesh.geometry.setAttribute('color', new BufferAttribute(colors, 3));
+        return true;
+    }
+
+    private applyMaterial(
+        mesh: Mesh<BufferGeometry, MeshLambertMaterial>,
+        texture: Texture<ImageBitmap> | undefined,
+        groundUnderMap = false
+    ): void {
+        this.disposeTexture();
+        this.texture = texture;
+        mesh.material.map = texture ?? null;
+        mesh.material.vertexColors = texture === undefined || groundUnderMap;
+        mesh.material.defines = groundUnderMap ? { GROUND_UNDER_MAP: '' } : {};
+        mesh.material.needsUpdate = true;
+        this.render();
+    }
+
+    private disposeTexture(): void {
+        if (!this.texture) return;
+        this.texture.dispose();
+        this.texture.image.close();
+        this.texture = undefined;
+    }
+}
