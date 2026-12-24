@@ -166,6 +166,10 @@ If a change seems to require breaking these rules, stop and ask.
   stable source-derived IDs.
 - Tile servers (OpenTopoMap, orthophotos): low volume only, always cache, always
   send `User-Agent`.
+- Weather (ADR-0043): Open-Meteo only through its `CallBudget` (free for
+  non-commercial use); networks for snow depths only with cleared terms, read as
+  a whole where possible and kept in memory. New networks or operators: record
+  the licence in `specs/05-data-sources.md` first.
 - Every data source in use must have its attribution displayed in the UI
   (`FR-ATTR-001`).
 - Do not add proprietary or key-based data sources (Google, Mapbox, …) without

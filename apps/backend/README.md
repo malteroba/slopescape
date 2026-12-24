@@ -2,8 +2,9 @@
 
 Fastify API that serves terrain (BEV ALS-DTM in Austria, else Copernicus
 GLO-30), map textures and OSM map layers for a bounding box, plus the ski-area
-catalog with lifts and runs from OpenSkiData. Architecture and API contracts:
-[`specs/02-architecture.md`](../../specs/02-architecture.md),
+catalog with lifts and runs from OpenSkiData, and the weather of a ski area
+(forecast from Open-Meteo, snow depths from measuring networks). Architecture
+and API contracts: [`specs/02-architecture.md`](../../specs/02-architecture.md),
 [`specs/04-api.md`](../../specs/04-api.md).
 
 ## Scripts
@@ -49,7 +50,7 @@ grids (per source, box and grid size) under `$CACHE_DIR/terrain/`
 layer's `version` in the code builds them again, folders of older versions can
 be deleted. Every entry has a `.meta.json` with its creation time; lifetimes are
 checked on read, so changing a variable also applies to entries already cached
-(ADR-0018).
+(ADR-0018). The weather is kept in memory only (ADR-0043).
 
 JSON entries and terrain grids are stored compressed as `<key>.zst` (read them
 with `zstdcat`); all other formats are compressed already (ADR-0036).

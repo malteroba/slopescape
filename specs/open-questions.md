@@ -45,6 +45,12 @@ Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp
 
 ## Q11 ~~Runs without difficulty~~ → resolved (R25)
 
+## Q12 Snow depths of Vorarlberg and Bavaria [later]
+The stations of both avalanche warning services are in the file of avalanche.report that we already read, but may not be used
+yet: Bavaria's need consent, for Vorarlberg's no terms were found. Postponed by the maintainer (2026-12-24); both would have to be
+asked. With a permission: add the operator to `AvalancheReportSnowDepthSource` and the licence to
+[05-data-sources.md §5](05-data-sources.md#5-weather--m9). About 10 more ski areas in Vorarlberg would get a value.
+
 ## Resolved
 
 | ID | Question | Decision |
