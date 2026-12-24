@@ -24,6 +24,8 @@ const DEFAULT_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const NO_DATA_FILLS: readonly NoDataFill[] = ['zero', 'nearest'];
 /** Cached grid: one byte `NoDataFill` index, three bytes padding, then the Float32 samples (platform order, LE). */
 const HEADER_BYTES = 4;
+/** Part of the cache key; raised when sources yield other heights than before, so older grids are not served. */
+const GRID_VERSION = 2;
 
 /**
  * Elevation grid of a region from the first source (priority order, finest first) that covers it completely
@@ -73,7 +75,7 @@ export class GetTerrainUseCase {
 function cacheKey(source: ElevationSource, target: GridSpec): string {
     const { bbox, width, height } = target;
     const box = [bbox.minLon, bbox.minLat, bbox.maxLon, bbox.maxLat].map((v) => v.toFixed(6)).join('_');
-    return `terrain/${source.id}/${box}_${width}x${height}.f32`;
+    return `terrain/v${GRID_VERSION}/${source.id}/${box}_${width}x${height}.f32`;
 }
 
 function encodeGrid(grid: ElevationGrid): Uint8Array {

@@ -14,6 +14,8 @@ export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
 const pad = (value: number, length: number): string => Math.abs(value).toString().padStart(length, '0');
 const MIN_VALID_ELEVATION = -1000;
+/** At least half a pixel in degrees: GLO-30 pixels are up to 10″ wide (near the poles; 1″ up to 50° latitude). */
+const MAX_HALF_PIXEL_DEG = 5 / 3600;
 
 export function copernicusTileName(tile: DemTileId): string {
     const ns = tile.latFloor >= 0 ? 'N' : 'S';
@@ -52,12 +54,14 @@ export class CopernicusElevationSource implements ElevationSource {
 
     /** Mosaic of the windows of all 1° tiles touching `bbox`; samples without data are 0 m. */
     async readRegion(bbox: BoundingBox, target: GridSpec): Promise<ElevationGrid> {
-        const windows = await Promise.all(
-            DemTileId.coveringBox(bbox).map((tile) => {
-                const part = bbox.intersection(tile.bounds());
-                return part && this.readTileWindow(tile, part);
-            })
+        // tiles reach half a pixel west and north of their degree square, so the east and south neighbours count too
+        const reach = BoundingBox.create(
+            bbox.minLon,
+            Math.max(bbox.minLat - MAX_HALF_PIXEL_DEG, -90),
+            Math.min(bbox.maxLon + MAX_HALF_PIXEL_DEG, 180),
+            bbox.maxLat
         );
+        const windows = await Promise.all(DemTileId.coveringBox(reach).map((tile) => this.readTileWindow(tile, bbox)));
         return mosaic(
             windows.filter((w): w is ElevationGrid => w !== undefined),
             target,
@@ -66,8 +70,8 @@ export class CopernicusElevationSource implements ElevationSource {
     }
 
     /**
-     * Native-resolution samples of `tile` covering `bbox` (within the tile); the grid's bbox is aligned to the
-     * source pixels and may be slightly larger. `undefined` if the tile has no data (open sea).
+     * Native-resolution samples of `tile` covering its part of `bbox`; the grid's bbox is aligned to the source
+     * pixels and may be slightly larger. `undefined` if the tile has no data (open sea) or no pixels in `bbox`.
      */
     async readTileWindow(tile: DemTileId, bbox: BoundingBox): Promise<ElevationGrid | undefined> {
         try {
@@ -76,10 +80,22 @@ export class CopernicusElevationSource implements ElevationSource {
                 return undefined;
             }
             const image = await tiff.getImage();
-            const [originLon, originLat] = image.getOrigin() as [number, number];
+            const [tieLon, tieLat] = image.getOrigin() as [number, number];
             const [resLon, resLat] = image.getResolution() as [number, number];
+            // GLO-30 is `RasterPixelIsPoint`: the tie point is the centre of the first pixel, not its outer corner
+            const toCorner = image.pixelIsArea() ? 0 : 0.5;
+            const originLon = tieLon - toCorner * resLon;
+            const originLat = tieLat - toCorner * resLat;
             const clampX = (v: number): number => Math.min(Math.max(v, 0), image.getWidth());
             const clampY = (v: number): number => Math.min(Math.max(v, 0), image.getHeight());
+            if (
+                bbox.maxLon <= originLon ||
+                bbox.minLon >= originLon + image.getWidth() * resLon ||
+                bbox.minLat >= originLat ||
+                bbox.maxLat <= originLat + image.getHeight() * resLat
+            ) {
+                return undefined;
+            }
             // One pixel of padding (inside the tile) so bilinear sampling near the window edge has neighbours.
             const x0 = clampX(Math.floor((bbox.minLon - originLon) / resLon) - 1);
             const x1 = clampX(Math.ceil((bbox.maxLon - originLon) / resLon) + 1);
