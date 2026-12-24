@@ -200,7 +200,7 @@ describe('ends of road tunnels and galleries (FR-FEAT-022)', () => {
             return { id: `${x},${z}`, category: 'other', shape: { type: 'footprint', ring: [...square, square[0]!] } };
         };
         const left = withoutBuildingsInPortals(
-            [building(-5, 1), building(-5, 15), building(-50, 1)],
+            [building(-5, 1), building(-30, 1), building(-5, 15), building(-50, 1)],
             [intoHill.approach],
             [intoHill.tunnel],
             hill(),

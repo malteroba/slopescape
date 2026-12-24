@@ -33,6 +33,8 @@ const ARCH_SEGMENTS = 12;
 /** The strip before a tunnel under level ground. */
 const RAMP_LENGTH_M = 16;
 const RAMP_STEPS = 8;
+/** No buildings on the road this far before a tunnel, e.g. its service buildings, whose place on the drawn road is wrong. */
+const BUILDING_FREE_M = 40;
 /** The kerb is this high at the end of the tunnel, and lower where the ramp starts. */
 const RAMP_KERB_HEIGHT_M = 1.5;
 const RAMP_ABOVE_SURFACE_M = 0.4;
@@ -389,7 +391,7 @@ export function withoutBuildingsInPortals(
         return !mouths.some(({ at, along, half }) => {
             const [dx, dz] = [centre.x - at.x, centre.z - at.z];
             const inside = dx * along.x + dz * along.z;
-            return inside >= -RAMP_LENGTH_M && inside <= PORTAL_INSIDE_M && Math.abs(dz * along.x - dx * along.z) <= half;
+            return inside >= -BUILDING_FREE_M && inside <= PORTAL_INSIDE_M && Math.abs(dz * along.x - dx * along.z) <= half;
         });
     });
 }
