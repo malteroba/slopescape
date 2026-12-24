@@ -8,7 +8,7 @@ applyTo: 'apps/backend/**'
   `specs/04-api.md`, `specs/05-data-sources.md`.
 - Layout: `src/domain`, `src/application/{usecases,ports,services}`,
   `src/adapters/{in/http,in/scheduler}`, `src/adapters/out/<technology>`
-  (`copernicus`, `bev`, `cog`, `openskidata`, `overpass`, `osmium`, `xyz`,
+  (`copernicus`, `mapterhorn`, `openskidata`, `overpass`, `osmium`, `xyz`,
   `sharp`, `openmeteo`, one per snow network such as `slf` or `dwd`, `stations`,
   `filesystem`, `blobcache`, `http`, `logging`, `static`), `src/config`,
   `src/main.ts`.
@@ -16,11 +16,12 @@ applyTo: 'apps/backend/**'
   call a use case (`execute`), map result to DTO / binary via
   `@slopescape/contracts`. Map domain errors to RFC 9457 problem+json in one
   central error handler (table in `specs/04-api.md`).
-- Elevation adapters implement `ElevationSource` (ADR-0022). Copernicus:
-  download each GLO-30 tile once into the `BlobCache`, read it with `geotiff`
-  windowed `readRasters`; derive geometry from the GeoTIFF geo-transform; treat
-  403/404 tiles as ocean (0 m) per spec. BEV: range requests via
-  `CogRangeSource` (blocks cached in `BlobCache`).
+- Elevation adapters implement `ElevationSource` (ADR-0022, ADR-0045).
+  Copernicus: download each GLO-30 tile once into the `BlobCache`, read it with
+  `geotiff` windowed `readRasters`; derive geometry from the GeoTIFF
+  geo-transform; treat 403/404 tiles as ocean (0 m) per spec. Mapterhorn:
+  Terrarium WebP tiles; throw `ElevationDataUnavailableError` on errors, so the
+  use case can fall back for a short time.
 - Elevation math (mosaic, resample, NoData fill, grid spec) belongs in
   `domain/`, not in adapters.
 - OpenSkiData adapter: read the GeoJSON line by line (one feature per line;

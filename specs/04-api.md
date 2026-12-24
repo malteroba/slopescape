@@ -143,14 +143,16 @@ interface TerrainHeaderDto {
   maxElevation: number;
   verticalDatum: string;      // of the source, e.g. 'EGM2008' (GLO-30), see 05-data-sources
   noDataFill: 'zero' | 'nearest';
-  source: string;             // elevation source used for the whole grid: "copernicus-glo30" | "bev-als-dtm" | …
+  source: string;             // elevation source used for the whole grid: "mapterhorn" | "copernicus-glo30"
   attribution: string;
 }
 ```
 
 The grid comes from one elevation source only: the first source in `ELEVATION_SOURCES` that covers
-every sample of the bbox with valid data, else GLO-30 ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)).
-`source`, `verticalDatum` and `attribution` describe that source.
+every sample of the bbox with valid data, else GLO-30 ([ADR-0022](adr/0022-finer-regional-elevation-sources.md),
+[ADR-0045](adr/0045-mapterhorn-elevation.md)). `source`, `verticalDatum` and `attribution` describe that source. The grid has
+fewer samples than `maxSize` where the data is coarser. `Cache-Control: public, max-age=86400`, or `max-age=600` while a
+finer source cannot be read and another grid stands in for it.
 
 `packages/contracts` exports `encodeTerrain(header, values): ArrayBuffer` and
 `decodeTerrain(buf: ArrayBuffer): { header, values: Float32Array }` with round-trip tests.

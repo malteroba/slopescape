@@ -285,6 +285,9 @@ Since 2026-12-15 finished grids are cached too (`terrain/`, `TERRAIN_CACHE_DAYS`
 reading, reprojection and resampling (GLO-30, tiles cached, 1024: Damüls-Mellau 0.32 s → 7 ms, Ski Arlberg
 0.53 s → 12 ms).
 
+Replaced on 2026-12-24: Mapterhorn is the first source worldwide, the adapter for the BEV model is gone
+([ADR-0045](adr/0045-mapterhorn-elevation.md)).
+
 Acceptance: Obertauern loads from BEV (header `source = bev-als-dtm`) with visibly sharper ridges and peaks; a
 region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small synthetic
 EPSG:3035 GeoTIFF without network; cold and warm `/terrain` times measured for Obertauern and Ski Arlberg.
@@ -403,7 +406,8 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 - Further map layers (ADR-0011): power lines, protected areas.
 - Sun position by date/time (shadows), snow coverage styling.
 - GLO-90 fallback for unavailable GLO-30 tiles.
-- Further national elevation sources (swissALTI3D, DGM1 Bavaria, …) as `ElevationSource` adapters (ADR-0022).
+- Heights finer than Mapterhorn for single countries as `ElevationSource` adapters (ADR-0022), Japan in Mapterhorn
+  once the use of its data is clarified (ADR-0045).
 - Further networks for snow depths (MET Norway, Vorarlberg, Bavaria, …) as `SnowDepthSource` adapters (ADR-0043).
 - Export of the model as glTF.
 - Faster run build (Damüls-Mellau 919 ms, 2026-12-13).

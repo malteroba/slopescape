@@ -5,20 +5,21 @@
 # SlopeScape
 
 Interactive 3D model of real ski areas in the browser – built from free and open
-data only. Search a ski area, and SlopeScape renders its terrain (BEV ALS-DTM in
-Austria, else Copernicus DEM GLO-30) as a low-poly model with land cover,
-forests, rocks, water, roads, buildings, lifts and runs from OpenStreetMap and
-OpenSkiData in Three.js; aerial images and OpenTopoMap are available as
-alternative textures. Flags name peaks and villages; pins mark lift stations,
-restaurants and huts, and on request ski services (shops, rentals, schools),
-medical places (doctors, pharmacies, defibrillators, mountain rescue), bus
-stops, train stations and parking. Hover or tap a lift, run, restaurant, ski
-service, medical place or stop for its details, e.g. a run's elevation profile
-or a bus stop's lines. Rotate, zoom and fly the camera with mouse, touch or
-keyboard. To find a ski area, browse all of them as a list or on a map, filtered
-and sorted by country, run length, lifts or elevation. The details of a ski area
-show the measured snow depth of a station nearby and a weather forecast. Light
-and dark mode, units, terrain height and graphics quality are in the settings.
+data only. Search a ski area, and SlopeScape renders its terrain (national
+elevation models merged by Mapterhorn, else Copernicus DEM GLO-30) as a low-poly
+model with land cover, forests, rocks, water, roads, buildings, lifts and runs
+from OpenStreetMap and OpenSkiData in Three.js; aerial images and OpenTopoMap
+are available as alternative textures. Flags name peaks and villages; pins mark
+lift stations, restaurants and huts, and on request ski services (shops,
+rentals, schools), medical places (doctors, pharmacies, defibrillators, mountain
+rescue), bus stops, train stations and parking. Hover or tap a lift, run,
+restaurant, ski service, medical place or stop for its details, e.g. a run's
+elevation profile or a bus stop's lines. Rotate, zoom and fly the camera with
+mouse, touch or keyboard. To find a ski area, browse all of them as a list or on
+a map, filtered and sorted by country, run length, lifts or elevation. The
+details of a ski area show the measured snow depth of a station nearby and a
+weather forecast. Light and dark mode, units, terrain height and graphics
+quality are in the settings.
 
 [![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
 [![Docker](https://github.com/malteroba/slopescape/actions/workflows/docker.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/docker.yml)
@@ -151,10 +152,10 @@ agent guidelines: [AGENTS.md](AGENTS.md).
 SlopeScape downloads data on demand and caches it locally. The data is **not**
 covered by the code licence:
 
-- **Terrain:** Copernicus DEM GLO-30 – © DLR e.V. 2010–2014 and © Airbus Defence
-  and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and
-  ESA; all rights reserved. In Austria: ALS-DTM © BEV – Bundesamt für Eich- und
-  Vermessungswesen, CC BY 4.0.
+- **Terrain:** [Mapterhorn](https://mapterhorn.com/) and its
+  [sources](https://mapterhorn.com/attribution); as a fallback Copernicus DEM
+  GLO-30 – © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018,
+  provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - **Map data:** © OpenStreetMap contributors, ODbL 1.0.
 - **Ski areas, lifts, runs:** OpenSkiMap.org / OpenSkiData (derived from
   OpenStreetMap and Skimap.org), ODbL 1.0.

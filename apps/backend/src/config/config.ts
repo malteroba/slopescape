@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 /** `BaseMapDelivery` of the contracts, which the configuration may not import. */
 const BASE_MAP_DELIVERIES = ['backend', 'direct'] as const;
-export const ELEVATION_SOURCE_IDS = ['bev-als-dtm', 'copernicus-glo30'] as const;
+export const ELEVATION_SOURCE_IDS = ['mapterhorn', 'copernicus-glo30'] as const;
 
 export const SNOW_DEPTH_SOURCE_IDS = [
     'slf',
@@ -24,12 +24,12 @@ const configSchema = z.object({
     /** Elevation sources in priority order, finest first; GLO-30 last as the global fallback (ADR-0022). */
     ELEVATION_SOURCES: z
         .string()
-        .default('bev-als-dtm,copernicus-glo30')
+        .default('mapterhorn,copernicus-glo30')
         .transform((s) => s.split(/[\s,]+/).filter(Boolean))
         .pipe(z.array(z.enum(ELEVATION_SOURCE_IDS)).min(1))
         .refine((ids) => ids.at(-1) === 'copernicus-glo30', 'must end with copernicus-glo30, the global fallback'),
-    /** Folder of the BEV ALS-DTM mosaic; the path names its reference date (yearly). */
-    BEV_ALS_DTM_URL: z.url().default('https://data.bev.gv.at/download/ALS/DTM/20250915/'),
+    /** Tile server of the merged national elevation models (ADR-0045), or a copy hosted elsewhere. */
+    MAPTERHORN_URL: z.url().default('https://tiles.mapterhorn.com'),
     MAX_REGION_AREA_KM2: z.coerce.number().positive().default(400),
     CACHE_DIR: z.string().min(1).default('.cache'),
     /** Downloaded OSM extracts and intermediate files of `npm run import:osm` (ADR-0020). */

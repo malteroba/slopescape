@@ -1,6 +1,6 @@
 # ADR-0022: Finer Regional Elevation Sources with GLO-30 Fallback
 
-- **Status:** accepted
+- **Status:** accepted; the BEV adapter, `CogRangeSource` and EPSG:3035 are superseded by [ADR-0045](0045-mapterhorn-elevation.md)
 - **Date:** 2026-12-13
 
 ## Context
