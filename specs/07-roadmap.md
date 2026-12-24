@@ -227,6 +227,8 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
     layer has a `version` in its cache folder, `layers/<id>-v<version>/` (NFR-CACHE-002).
   - Done (2026-12-20), visibility distance per label category (`labels.categoryMaxDistances` in `rendering-style.json`,
     replaces `pinMaxDistance`): peaks, places and medical 25 km, lift stations 10 km, all others 3 km.
+  - Done (2026-12-24), the previous ski area's 3D model goes at once when another one is opened (FR-SEARCH-019),
+    instead of staying under the new ski area's card until the new terrain is there.
 - Layer toggles: each map layer individually switchable.
   - Done (2026-12-13 to 2026-12-17): label categories (FR-FEAT-019, FR-FEAT-008) as checkboxes under "Labels", kept in
     `?labels=`: peaks, places, restaurants, lift stations (on by default), ski services, medical, public transport, parking

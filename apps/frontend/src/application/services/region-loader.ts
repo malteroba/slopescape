@@ -110,10 +110,15 @@ export class RegionLoader {
      */
     clear(): SelectionTicket {
         const ticket = this.begin();
+        this.removeTerrain();
+        return ticket;
+    }
+
+    /** Removes the shown terrain with its layers and attributions. */
+    private removeTerrain(): void {
         this.deps.state.clearTerrain();
         this.deps.renderer.clear();
         this.deps.attributions.showAttributions(this.deps.state.attributions);
-        return ticket;
     }
 
     /**
@@ -134,8 +139,12 @@ export class RegionLoader {
         else this.removeLayer(layerId);
     }
 
-    /** Resolves once the region is shown, also if it is built again meanwhile (`reload`). */
+    /**
+     * Resolves once the region is shown, also if it is built again meanwhile (`reload`). The region shown before goes at
+     * once, so it is not mistaken for the new one while that loads (FR-SEARCH-019).
+     */
     async load(request: RegionRequest, selection: SelectionTicket = this.begin()): Promise<void> {
+        if (selection() && this.deps.state.terrain) this.removeTerrain();
         let done = this.start(selection, (signal) => new RegionData(request, this.deps.sources, signal));
         await done;
         while (this.build?.selection === selection && this.build.done !== done) {

@@ -62,6 +62,24 @@ describe('RegionLoader', () => {
         expect(deps.attributions.shown.at(-1)).toEqual({ onMap: [], about: [] });
     });
 
+    it('removes the shown terrain at once when another region is loaded, but not when the same one is built again (FR-SEARCH-019)', async () => {
+        const deps = setup();
+        const loader = new RegionLoader(deps);
+        await loader.load({ bbox });
+        expect(deps.renderer.clears).toBe(0);
+
+        const next = loader.load({ bbox: { ...bbox, minLon: bbox.minLon + 0.01 } });
+
+        expect(deps.renderer.clears).toBe(1);
+        expect(deps.state.terrain).toBeUndefined();
+        expect(deps.attributions.shown.at(-1)).toEqual({ onMap: [], about: [] });
+        await next;
+        expect(deps.state.terrain).toBeDefined();
+
+        await loader.reload();
+        expect(deps.renderer.clears).toBe(1);
+    });
+
     it('loads terrain, renders it, stores the initial view and shows the attribution', async () => {
         const deps = setup();
 
