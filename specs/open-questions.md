@@ -6,7 +6,7 @@ into the relevant spec (and an ADR if architectural) and mark the question as re
 ## Q1 ~~Texture provider~~ → resolved (R10) {#q1-texture-provider}
 Options are documented in [05-data-sources.md §3](05-data-sources.md).
 
-## Q2 ~~2D map library~~ → resolved (R9, superseded by R11: no 2D map)
+## Q2 ~~2D map library~~ → resolved (R9, superseded by R11)
 
 ## Q3 Public operation [once there is noticeable traffic]
 Hosting is decided (R16). Rate limiting for a public instance is postponed (2026-12-20): the server itself is expected to
@@ -65,15 +65,15 @@ asked. With a permission: add the operator to `AvalancheReportSnowDepthSource` a
 | R8 | Documentation language? | English. |
 | R9 | 2D map library? | ~~Leaflet (ADR-0006)~~ – superseded by R11. |
 | R10 | Textures in M2? | Default `basemap-ortho` (inside Austria) else `s2cloudless-2016`, optional `opensnowmap` overlay (removed 2026-12-14, FR-TEX-005); generated `slope` and `hypsometric`. |
-| R11 | How does the user pick a region? | Ski-area search by name; no 2D map (ADR-0007). |
+| R11 | How does the user pick a region? | Ski-area search by name instead of drawing a rectangle on a 2D map (ADR-0007). Since 2026-12-23 also a list and a Leaflet map of all ski areas to pick from (ADR-0038, ADR-0039). |
 | R12 | Search scope? | Worldwide since 2026-12-20 (before: Europe only), optionally limited by a country list; optimised for European ski areas. |
 | R13 | Ski areas larger than the region limit? | Use the lift extent + margin; if still too large, clip to max area centred on the lift centroid; UI shows "excerpt" hint. |
-| R14 | Source of catalog, lifts and pistes? | OpenSkiData daily import (ADR-0008); Overpass only for huts/forests/peaks. |
+| R14 | Source of catalog, lifts and pistes? | OpenSkiData daily import (ADR-0008); Overpass for all other map layers (buildings, land cover, roads, peaks, points of interest, …), its cache filled from extracts (ADR-0020). |
 | R15 | Packaging for deployment? | One Docker image; the backend serves the frontend (ADR-0009, [09-deployment.md](09-deployment.md)). |
 | R16 | Hosting? | Own server, Docker Compose (example in README), TLS via existing reverse proxy (Traefik/nginx). |
 | R17 | Code licence? | MIT (`LICENSE`). Data keeps its own licences (ODbL, Copernicus). |
 | R18 | Project name? | **SlopeScape** (working title “SkiMap” collides with the data source Skimap.org). GitHub, npm, `.com`/`.de` were free on 2026-12-11. |
-| R19 | Tree rendering fidelity (Q5)? | No single trees: forests are one closed low-poly canopy mesh; edge trees were tried and dropped (ADR-0013). |
+| R19 | Tree rendering fidelity (Q5)? | Forests are one closed low-poly canopy mesh (ADR-0013, ADR-0041); edge trees were tried and dropped. Only trees mapped one by one in OSM are drawn as single trees (FR-FEAT-010). |
 | R20 | Shared region data (Q7)? | `RegionData` per selection, layers return serialisable `LayerBuild`s, geometry built in a Web Worker (ADR-0021). |
 | R21 | Run colours outside Europe? | By the run convention of the ski area from OpenSkiData; `rendering-style.json` defines only the colour values (FR-FEAT-003, 2026-12-20). |
 | R22 | OpenStreetMap standard tiles as a texture? | Removed (2026-12-20): not used in the UI, and loading whole regions conflicts with the tile usage policy. |

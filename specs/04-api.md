@@ -18,6 +18,7 @@ RFC 9457 `application/problem+json`:
 | `InvalidBoundingBoxError` / schema validation | 400 | `invalid-bbox` |
 | `RegionTooLargeError` | 422 | `region-too-large` |
 | `SkiAreaNotFoundError` | 404 | `ski-area-not-found` |
+| `MapTileNotFoundError` (outside the scheme or above the highest zoom) | 404 | `map-tile-not-found` |
 | `CatalogNotReadyError` (no import yet) | 503 | `catalog-not-ready` |
 | `ElevationDataUnavailableError` | 502 | `elevation-unavailable` |
 | `TextureUnavailableError` (no source covers the region, upstream failure, unknown style) | 502 | `texture-unavailable` |

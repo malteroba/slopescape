@@ -1,6 +1,7 @@
 # ADR-0007: Ski-Area Search replaces 2D Map Selection
 
-- **Status:** accepted
+- **Status:** accepted; “no 2D map” no longer holds for browsing the ski areas
+  ([ADR-0039](0039-ski-area-map-with-leaflet.md))
 - **Date:** 2026-12-10
 - **Supersedes:** [ADR-0006](0006-leaflet-2d-map.md)
 - **Amended:** 2026-12-20 – the catalog is worldwide by default (FR-SEARCH-002); Europe stays the focus of
