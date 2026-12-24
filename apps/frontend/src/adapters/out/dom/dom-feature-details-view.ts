@@ -1,7 +1,7 @@
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import type { FeatureDetailsView } from '@/application/ports/feature-details-view';
-import type { BusLineInfo, FeatureInfo, FeatureTag } from '@/domain/feature-info';
-import { sameStopName } from '@/domain/transport';
+import type { BusLineInfo, FeatureInfo, FeatureTag } from '@/domain/feature-info/feature-info';
+import { sameStopName } from '@/domain/map-features/transport';
 import { cardBody } from './card-body';
 import { cardCloseButton } from './card-close';
 import { START_IN_PEEK } from './dom-bottom-sheet';

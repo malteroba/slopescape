@@ -1,4 +1,4 @@
-import type { FlyInput } from '@/domain/camera-fly';
+import type { FlyInput } from '@/domain/view/camera-fly';
 
 type Axis = keyof FlyInput;
 

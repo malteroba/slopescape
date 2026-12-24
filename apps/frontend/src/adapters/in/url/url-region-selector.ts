@@ -3,8 +3,8 @@ import type { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-us
 import type { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import type { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
 import type { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
-import type { BBox } from '@/domain/geo';
-import type { SkiArea } from '@/domain/ski-area';
+import type { BBox } from '@/domain/shared/geo';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
 export const SKI_AREA_PARAM = 'skiArea';
 export const BBOX_PARAM = 'bbox';

@@ -1,6 +1,6 @@
 import type { BoundingBox } from '@/domain/bounding-box';
+import type { MapTileId } from '@/domain/map-tile-id';
 import type { RasterImage } from '@/domain/raster-image';
-import type { MapTileId } from '@/domain/web-mercator';
 
 /** Raster tiles in the Web Mercator XYZ scheme (256 px), e.g. aerial imagery or a transparent overlay. */
 export interface MapTileSource {

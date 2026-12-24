@@ -1,5 +1,5 @@
-import type { BBox } from '@/domain/geo';
-import type { Landmarks } from '@/domain/landmark';
+import type { Landmarks } from '@/domain/map-data/landmark';
+import type { BBox } from '@/domain/shared/geo';
 
 export interface LandmarkRepository {
     /** Peaks, saddles and named places in the bounding box. */

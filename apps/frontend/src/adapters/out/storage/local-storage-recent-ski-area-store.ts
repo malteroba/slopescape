@@ -1,5 +1,5 @@
 import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-store';
-import type { SkiArea } from '@/domain/ski-area';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
 /** `localStorage` key of the recently shown ski areas. */
 export const RECENT_SKI_AREAS_KEY = 'slopescape.recentSkiAreas';

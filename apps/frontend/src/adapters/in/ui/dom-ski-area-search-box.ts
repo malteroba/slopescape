@@ -2,7 +2,7 @@ import { faClockRotateLeft, faLocationDot } from '@fortawesome/free-solid-svg-ic
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
-import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
+import { type SkiArea, skiAreaLocation } from '@/domain/ski-areas/ski-area';
 
 /** At most this many recent ski areas are listed. */
 const MAX_RECENT_SHOWN = 5;

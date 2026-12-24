@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { elevationProfileChart } from '@/adapters/out/dom/elevation-profile-chart';
-import type { ElevationProfile } from '@/domain/elevation-profile';
+import type { ElevationProfile } from '@/domain/feature-info/elevation-profile';
 
 const profile: ElevationProfile = {
     points: [

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RegionDataSources } from '@/application/services/region-data';
 import { RegionLoader } from '@/application/services/region-loader';
 import { ViewerState } from '@/application/services/viewer-state';
-import { initialViewFor } from '@/domain/view-state';
+import { initialViewFor } from '@/domain/view/view-state';
 import {
     FakeAttributionView,
     type FakeLandCoverRepository,

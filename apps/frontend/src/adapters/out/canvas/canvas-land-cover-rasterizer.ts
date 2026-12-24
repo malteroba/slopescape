@@ -1,6 +1,6 @@
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
-import type { LandCoverDrawing, LandCoverPaint } from '@/domain/land-cover';
-import type { RgbaImage } from '@/domain/land-cover-ground';
+import type { LandCoverDrawing, LandCoverPaint } from '@/domain/map-features/land-cover-drawing';
+import type { RgbaImage } from '@/domain/map-features/land-cover-ground';
 
 type Context = Pick<
     OffscreenCanvasRenderingContext2D,

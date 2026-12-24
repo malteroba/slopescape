@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomSkiAreaList, LIST_CLASS, LIST_TITLE } from '@/adapters/in/ui/dom-ski-area-list';
 import { DomSkiAreaMapPanel, type SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
-import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
-import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery, type SkiAreaOverview } from '@/domain/ski-area-list';
+import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery, type SkiAreaOverview } from '@/domain/ski-areas/ski-area-list';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const QUERY: SkiAreaListQuery = { tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT };

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
-import type { SkiArea } from '@/domain/ski-area';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
 const PAGES = [
     { id: 'legal-notice', url: 'https://example.org/impressum' },

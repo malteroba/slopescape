@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { DomRangeSlider } from '@/adapters/in/ui/dom-range-slider';
-import type { FigureRange } from '@/domain/ski-area-list';
+import type { FigureRange } from '@/domain/ski-areas/ski-area-list';
 
 const STEPS = [0, 10, 50, 100];
 

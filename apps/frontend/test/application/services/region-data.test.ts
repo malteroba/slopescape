@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Building } from '@/domain/building';
-import type { LandCoverFeature } from '@/domain/land-cover';
-import type { Road } from '@/domain/road';
-import type { SkiFeature } from '@/domain/ski-feature';
+import type { Building } from '@/domain/map-data/building';
+import type { LandCoverFeature } from '@/domain/map-data/land-cover';
+import type { Road } from '@/domain/map-data/road';
+import type { SkiFeature } from '@/domain/map-data/ski-feature';
 import {
     FakeBuildingRepository,
     FakeLandCoverRepository,

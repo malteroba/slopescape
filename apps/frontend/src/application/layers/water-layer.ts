@@ -1,6 +1,6 @@
 import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
-import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
+import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
 
 /**
  * Lakes and other water areas and rivers as surfaces on the terrain, sharper than the land-cover texture

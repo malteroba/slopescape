@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FeatureDetailsView } from '@/application/ports/feature-details-view';
 import { SelectFeatureUseCase } from '@/application/usecases/select-feature-use-case';
-import type { FeatureInfo } from '@/domain/feature-info';
+import type { FeatureInfo } from '@/domain/feature-info/feature-info';
 
 const info: FeatureInfo = {
     kind: 'lift',

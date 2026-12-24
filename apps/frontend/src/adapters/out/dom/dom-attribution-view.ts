@@ -1,5 +1,5 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
-import type { Attributions } from '@/domain/attributions';
+import type { Attributions } from '@/domain/legal/attributions';
 
 /** Names whose licence or usage terms ask for a link. */
 const LINKED_NAMES: Readonly<Record<string, string>> = {

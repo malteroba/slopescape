@@ -1,7 +1,7 @@
 import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { BuildingRepository } from '@/application/ports/building-repository';
-import type { Building, Buildings } from '@/domain/building';
-import type { BBox } from '@/domain/geo';
+import type { Building, Buildings } from '@/domain/map-data/building';
+import type { BBox } from '@/domain/shared/geo';
 
 export class HttpBuildingRepository implements BuildingRepository {
     constructor(

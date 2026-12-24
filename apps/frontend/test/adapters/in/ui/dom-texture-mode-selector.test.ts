@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-selector';
-import type { TextureMode } from '@/domain/texture-mode';
+import type { TextureMode } from '@/domain/settings/texture-mode';
 
 describe('DomTextureModeSelector', () => {
     let root: HTMLElement;

@@ -1,4 +1,4 @@
-import type { Sky } from '@/domain/weather';
+import type { Sky } from '@/domain/ski-areas/weather';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CLOUD = 'M7 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9.1 5 5 0 0 1 18 19z';

@@ -1,6 +1,6 @@
 import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
-import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
+import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
 
 /** Buildings as blocks, coloured by category (FR-FEAT-004). */
 export class BuildingLayer implements MapLayer {

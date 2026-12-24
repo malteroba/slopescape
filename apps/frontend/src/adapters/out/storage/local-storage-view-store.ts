@@ -1,6 +1,6 @@
 import type { ViewStore } from '@/application/ports/view-store';
-import type { BBox, Vec3 } from '@/domain/geo';
-import type { ViewState } from '@/domain/view-state';
+import type { BBox, Vec3 } from '@/domain/shared/geo';
+import type { ViewState } from '@/domain/view/view-state';
 
 /** `localStorage` key of the last camera view. */
 export const VIEW_KEY = 'slopescape.view';

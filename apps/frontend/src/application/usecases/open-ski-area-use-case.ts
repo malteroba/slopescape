@@ -6,7 +6,7 @@ import type { StatusView } from '@/application/ports/status-view';
 import type { WelcomeView } from '@/application/ports/welcome-view';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
-import { computeSkiAreaStatistics, isCompleteStatistics } from '@/domain/ski-area-figures';
+import { computeSkiAreaStatistics, isCompleteStatistics } from '@/domain/ski-areas/ski-area-figures';
 
 export interface OpenSkiAreaDependencies {
     catalog: Pick<SkiAreaCatalog, 'get'>;

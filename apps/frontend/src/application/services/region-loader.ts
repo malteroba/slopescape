@@ -1,6 +1,7 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
-import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
+import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
+import type { RegionRequest } from '@/application/ports/region-request';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
 import type { TerrainLightBaker } from '@/application/ports/terrain-light-baker';
@@ -11,11 +12,11 @@ import { logDuration } from '@/application/services/log-duration';
 import { RegionData, type RegionDataSources } from '@/application/services/region-data';
 import type { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
-import type { BBox } from '@/domain/geo';
-import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import type { LayerGeometry } from '@/domain/layer-geometry';
-import { type TerrainModel, buildTerrainModel, simplifyTerrainModel, terrainMeshInput } from '@/domain/terrain-model';
-import { type ViewState, initialViewFor, isViewWithin, scaleViewHeight } from '@/domain/view-state';
+import type { LayerGeometry } from '@/domain/layers/layer-geometry';
+import type { BBox } from '@/domain/shared/geo';
+import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
+import { type TerrainModel, buildTerrainModel, simplifyTerrainModel, terrainMeshInput } from '@/domain/terrain/terrain-model';
+import { type ViewState, initialViewFor, isViewWithin, scaleViewHeight } from '@/domain/view/view-state';
 
 /** Read at every load, so they may change in between (getters, FR-SET-002/005). */
 export interface RegionLoaderOptions {

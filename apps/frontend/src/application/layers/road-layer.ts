@@ -1,6 +1,6 @@
 import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
-import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
+import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
 
 /** Main roads from OSM as bands on the terrain (FR-FEAT-014): few features with a large visual effect. */
 export class RoadLayer implements MapLayer {

@@ -4,7 +4,8 @@ import { MapterhornElevationSource, chooseElevationZoom } from '@/adapters/out/m
 import { BoundingBox } from '@/domain/bounding-box';
 import { ElevationDataUnavailableError } from '@/domain/errors';
 import { type GridSpec, sampleSpacing } from '@/domain/grid-spec';
-import { type MapTileId, tileBounds } from '@/domain/web-mercator';
+import { type MapTileId } from '@/domain/map-tile-id';
+import { tileBounds } from '@/domain/web-mercator';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeLogger } from '~/fakes/fake-logger';
 

@@ -1,8 +1,8 @@
 import type { LonLatDto } from '@slopescape/contracts';
 import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { BusRouteRepository } from '@/application/ports/bus-route-repository';
-import type { BusRoute, BusRoutes } from '@/domain/bus-route';
-import type { BBox, GeoPoint } from '@/domain/geo';
+import type { BusRoute, BusRoutes } from '@/domain/map-data/bus-route';
+import type { BBox, GeoPoint } from '@/domain/shared/geo';
 
 const toPoint = ([lon, lat]: LonLatDto): GeoPoint => ({ lon, lat });
 

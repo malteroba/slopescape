@@ -1,4 +1,4 @@
-import type { UnitSystem } from '@/domain/units';
+import type { UnitSystem } from '@/domain/shared/units';
 
 /** Records what a card tells its weather (`SkiAreaWeather`). */
 export class FakeWeatherPanel {

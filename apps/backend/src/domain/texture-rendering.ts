@@ -1,6 +1,7 @@
 import type { BoundingBox } from './bounding-box';
+import { type MapTileId, mapTileKey } from './map-tile-id';
 import { RasterImage } from './raster-image';
-import { type MapTileId, TILE_SIZE, type TileRange, mapTileKey, pixelExtent, worldX, worldY } from './web-mercator';
+import { TILE_SIZE, type TileRange, pixelExtent, worldX, worldY } from './web-mercator';
 
 export interface TextureSize {
     width: number;

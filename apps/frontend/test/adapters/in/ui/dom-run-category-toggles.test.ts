@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { DomRunCategoryToggles } from '@/adapters/in/ui/dom-run-category-toggles';
-import type { RunCategory } from '@/domain/run-category';
+import type { RunCategory } from '@/domain/ski/run-category';
 
 describe('DomRunCategoryToggles (FR-FEAT-013)', () => {
     it('lists every run category with the shown ones checked', () => {

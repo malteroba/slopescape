@@ -1,7 +1,7 @@
 import type { RegionData } from '@/application/services/region-data';
-import type { Building } from '@/domain/building';
-import type { LabelCategory } from '@/domain/label-category';
-import type { Poi } from '@/domain/poi';
+import type { Building } from '@/domain/map-data/building';
+import type { LabelCategory } from '@/domain/map-data/label-category';
+import type { Poi } from '@/domain/map-data/poi';
 
 /** Points of interest of one label category, as their layer builds them. */
 export interface Places {

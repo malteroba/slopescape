@@ -22,7 +22,7 @@ import {
     faUserDoctor,
     faUtensils,
 } from '@fortawesome/free-solid-svg-icons';
-import type { PinIcon } from '@/domain/labels';
+import type { PinIcon } from '@/domain/feature-info/labels';
 import { TEMAKI_ICONS } from './temaki-icons';
 
 /** Icons of the pins (map) and the details card: Font Awesome (ADR-0029), lift types it lacks from Temaki (CC0, `temaki-icons.ts`). */

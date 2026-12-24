@@ -1,5 +1,5 @@
 import type { WelcomeContent, WelcomeView } from '@/application/ports/welcome-view';
-import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
+import { type SkiArea, skiAreaLocation } from '@/domain/ski-areas/ski-area';
 
 /** Class on `<body>` while the start screen shows: enlarges the search and hides the layer button. */
 export const WELCOME_CLASS = 'welcome';

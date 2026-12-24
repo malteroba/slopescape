@@ -1,7 +1,7 @@
 import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
-import type { BBox } from '@/domain/geo';
-import type { LandCover, LandCoverFeature } from '@/domain/land-cover';
+import type { LandCover, LandCoverFeature } from '@/domain/map-data/land-cover';
+import type { BBox } from '@/domain/shared/geo';
 
 /** Loads the `landcover` layer. */
 export class HttpLandCoverRepository implements LandCoverRepository {

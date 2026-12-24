@@ -3,14 +3,14 @@ import type { RunDifficultyEstimateOptions, RunDifficultyEstimator } from '@/app
 import type { LandCoverImage, SurfaceBuildOptions, SurfaceBuilder } from '@/application/ports/surface-builder';
 import type { TerrainLightBakeOptions, TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuildOptions, TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
-import type { LandCoverStyle } from '@/domain/land-cover';
-import type { LandCoverSurfaceInput } from '@/domain/land-cover-surface';
-import type { LayerBuild } from '@/domain/layer-build';
-import type { LayerGeometry } from '@/domain/layer-geometry';
-import type { SkiFeature } from '@/domain/ski-feature';
-import type { TerrainLight } from '@/domain/terrain-light';
-import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain-mesh';
-import type { TerrainModel } from '@/domain/terrain-model';
+import type { LayerBuild } from '@/domain/layers/layer-build';
+import type { LayerGeometry } from '@/domain/layers/layer-geometry';
+import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { SkiFeature } from '@/domain/map-data/ski-feature';
+import type { LandCoverSurfaceInput } from '@/domain/map-features/land-cover-surface';
+import type { TerrainLight } from '@/domain/terrain/terrain-light';
+import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import type { LayerWorkerRequest, LayerWorkerResponse } from './layer-geometry-protocol';
 
 /** The part of `Worker` used here. */

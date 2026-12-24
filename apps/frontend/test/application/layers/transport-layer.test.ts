@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { TransportLayer } from '@/application/layers/transport-layer';
-import type { ElevationGrid } from '@/domain/geo';
-import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import type { LabelCategory } from '@/domain/label-category';
-import { buildLayerGeometry } from '@/domain/layer-build';
-import type { Pois } from '@/domain/poi';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import { buildLayerGeometry } from '@/domain/layers/layer-build';
+import type { LabelCategory } from '@/domain/map-data/label-category';
+import type { Pois } from '@/domain/map-data/poi';
+import type { ElevationGrid } from '@/domain/shared/geo';
+import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
+import { buildTerrainModel } from '@/domain/terrain/terrain-model';
 import {
     FakeBuildingRepository,
     FakeBusRouteRepository,

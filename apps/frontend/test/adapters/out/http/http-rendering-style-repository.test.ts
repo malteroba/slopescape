@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import type { FetchFn } from '@/adapters/out/http/http-support';
-import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 
 const respond =
     (body: string, status = 200): FetchFn =>

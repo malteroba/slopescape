@@ -1,4 +1,4 @@
-import type { TextureMode } from '@/domain/texture-mode';
+import type { TextureMode } from '@/domain/settings/texture-mode';
 
 /** Keeps the chosen texture mode, so that a link or a reload shows the same surface (FR-TEX-007). */
 export interface TextureModeStore {

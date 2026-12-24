@@ -8,16 +8,16 @@ import {
 } from '@/adapters/out/worker/layer-geometry-protocol';
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
 import { type LayerWorkerEndpoint, WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
-import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
-import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { bareGround, landCoverSurface } from '@/domain/land-cover-surface';
-import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
-import { layerGeometry } from '@/domain/layer-geometry';
-import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
-import type { SkiFeature } from '@/domain/ski-feature';
-import { buildTerrainLight } from '@/domain/terrain-light';
-import { buildTerrainMesh } from '@/domain/terrain-mesh';
-import { buildTerrainModel, simplifyTerrainModel } from '@/domain/terrain-model';
+import { type LayerBuild, buildLayerGeometry } from '@/domain/layers/layer-build';
+import { layerGeometry } from '@/domain/layers/layer-geometry';
+import type { SkiFeature } from '@/domain/map-data/ski-feature';
+import { bareGround, landCoverSurface } from '@/domain/map-features/land-cover-surface';
+import { withEstimatedDifficulties } from '@/domain/ski/difficulty-estimate';
+import { DEFAULT_RENDERING_STYLE as style } from '@/domain/style/rendering-style';
+import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
+import { buildTerrainLight } from '@/domain/terrain/terrain-light';
+import { buildTerrainMesh } from '@/domain/terrain/terrain-mesh';
+import { buildTerrainModel, simplifyTerrainModel } from '@/domain/terrain/terrain-model';
 import { FakeLandCoverRasterizer, rampGrid } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };

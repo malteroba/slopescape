@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RegionData } from '@/application/services/region-data';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
-import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import type { SkiArea } from '@/domain/ski-area';
-import type { SkiAreaFeatures, SkiFeature } from '@/domain/ski-feature';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import type { SkiAreaFeatures, SkiFeature } from '@/domain/map-data/ski-feature';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
+import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
+import { buildTerrainModel } from '@/domain/terrain/terrain-model';
 import { FakeRegionLoader, FakeRunDifficultyEstimator, FakeSkiAreaView, FakeStatusView, rampGrid } from '~/fakes/fake-ports';
 
 const area: SkiArea = {

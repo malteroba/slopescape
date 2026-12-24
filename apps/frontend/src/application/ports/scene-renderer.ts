@@ -1,8 +1,8 @@
-import type { FeatureInfo } from '@/domain/feature-info';
-import type { LayerGeometry } from '@/domain/layer-geometry';
-import type { TerrainLight } from '@/domain/terrain-light';
-import type { TerrainModel } from '@/domain/terrain-model';
-import type { ViewState } from '@/domain/view-state';
+import type { FeatureInfo } from '@/domain/feature-info/feature-info';
+import type { LayerGeometry } from '@/domain/layers/layer-geometry';
+import type { TerrainLight } from '@/domain/terrain/terrain-light';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
+import type { ViewState } from '@/domain/view/view-state';
 
 /**
  * How the terrain surface is coloured; an image is north up and spans the terrain's bounding box. Facet colours are

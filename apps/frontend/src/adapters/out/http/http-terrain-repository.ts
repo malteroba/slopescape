@@ -1,7 +1,7 @@
 import { decodeTerrain } from '@slopescape/contracts';
 import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
-import type { BBox, Terrain } from '@/domain/geo';
+import type { BBox, Terrain } from '@/domain/shared/geo';
 
 export class HttpTerrainRepository implements TerrainRepository {
     constructor(

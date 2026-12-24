@@ -1,6 +1,6 @@
 import { UrlCategoryStore } from '@/adapters/out/url/url-category-store';
 import type { UrlWindow } from '@/adapters/out/url/url-param';
-import { DEFAULT_OBJECT_CATEGORIES, OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/object-category';
+import { DEFAULT_OBJECT_CATEGORIES, OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/settings/object-category';
 
 export const OBJECTS_PARAM = 'objects';
 

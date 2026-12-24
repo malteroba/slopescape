@@ -1,8 +1,8 @@
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
-import type { RunColors } from '@/domain/rendering-style';
-import type { SkiArea } from '@/domain/ski-area';
-import type { ComputedSkiAreaStatistics } from '@/domain/ski-area-figures';
-import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
+import { DEFAULT_UNITS, type UnitSystem } from '@/domain/shared/units';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
+import type { ComputedSkiAreaStatistics } from '@/domain/ski-areas/ski-area-figures';
+import type { RunColors } from '@/domain/style/rendering-style';
 import { renderSkiAreaCard } from './ski-area-card';
 
 export const APP_TITLE = 'SlopeScape';

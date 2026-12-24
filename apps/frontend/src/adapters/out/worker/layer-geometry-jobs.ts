@@ -1,16 +1,16 @@
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverImage } from '@/application/ports/surface-builder';
 import { layerName, logDuration } from '@/application/services/log-duration';
-import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
-import type { GroundRelief } from '@/domain/ground-relief';
-import type { LandCoverStyle } from '@/domain/land-cover';
-import { type LandCoverSurfaceInput, bareGround, landCoverSurface } from '@/domain/land-cover-surface';
-import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
-import type { LayerGeometry } from '@/domain/layer-geometry';
-import type { SkiFeature } from '@/domain/ski-feature';
-import { type TerrainLight, buildTerrainLight } from '@/domain/terrain-light';
-import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain-mesh';
-import type { TerrainModel } from '@/domain/terrain-model';
+import { type LayerBuild, buildLayerGeometry } from '@/domain/layers/layer-build';
+import type { LayerGeometry } from '@/domain/layers/layer-geometry';
+import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { SkiFeature } from '@/domain/map-data/ski-feature';
+import { type LandCoverSurfaceInput, bareGround, landCoverSurface } from '@/domain/map-features/land-cover-surface';
+import { withEstimatedDifficulties } from '@/domain/ski/difficulty-estimate';
+import type { GroundRelief } from '@/domain/terrain/ground-relief';
+import { type TerrainLight, buildTerrainLight } from '@/domain/terrain/terrain-light';
+import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain/terrain-mesh';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
 /** The jobs of the geometry builders with their durations logged, the same in the worker and on the calling thread. */
 

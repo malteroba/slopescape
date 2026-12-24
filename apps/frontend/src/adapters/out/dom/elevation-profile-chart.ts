@@ -1,5 +1,5 @@
-import { type ElevationProfile, elevationAt, gradientAt } from '@/domain/elevation-profile';
-import { formatElevation, formatLength } from '@/domain/units';
+import { type ElevationProfile, elevationAt, gradientAt } from '@/domain/feature-info/elevation-profile';
+import { formatElevation, formatLength } from '@/domain/shared/units';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TITLE = 'Elevation profile';

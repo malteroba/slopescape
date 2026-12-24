@@ -1,7 +1,8 @@
 import type { MapTileSource } from '@/application/ports/map-tile-source';
 import { BoundingBox } from '@/domain/bounding-box';
+import { type MapTileId } from '@/domain/map-tile-id';
 import { RasterImage } from '@/domain/raster-image';
-import { type MapTileId, TILE_SIZE } from '@/domain/web-mercator';
+import { TILE_SIZE } from '@/domain/web-mercator';
 
 export type Rgba = readonly [number, number, number, number];
 

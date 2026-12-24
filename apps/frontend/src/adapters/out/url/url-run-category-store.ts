@@ -1,6 +1,6 @@
 import { UrlCategoryStore } from '@/adapters/out/url/url-category-store';
 import type { UrlWindow } from '@/adapters/out/url/url-param';
-import { DEFAULT_RUN_CATEGORIES, RUN_CATEGORIES, type RunCategory } from '@/domain/run-category';
+import { DEFAULT_RUN_CATEGORIES, RUN_CATEGORIES, type RunCategory } from '@/domain/ski/run-category';
 
 export const RUNS_PARAM = 'runs';
 

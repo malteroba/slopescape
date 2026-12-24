@@ -1,5 +1,5 @@
 import type { MapLayerDto, MapLayerId, ProblemDto } from '@slopescape/contracts';
-import type { BBox } from '@/domain/geo';
+import type { BBox } from '@/domain/shared/geo';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 

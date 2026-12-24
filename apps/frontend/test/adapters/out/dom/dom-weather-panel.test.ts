@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomWeatherPanel, FORECAST_FAILED, NO_STATION } from '@/adapters/out/dom/dom-weather-panel';
-import type { SnowMeasurement, WeatherForecast } from '@/domain/weather';
+import type { SnowMeasurement, WeatherForecast } from '@/domain/ski-areas/weather';
 
 const NOW = new Date(2026, 11, 24, 15, 0);
 const FORECAST: WeatherForecast = {

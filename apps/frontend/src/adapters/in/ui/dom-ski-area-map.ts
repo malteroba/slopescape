@@ -1,8 +1,8 @@
 import { Canvas, CircleMarker, DivIcon, LatLngBounds, LayerGroup, Map as LeafletMap, Marker, TileLayer, Tooltip, control } from 'leaflet';
 import type { SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { SmoothZoom } from '@/adapters/in/ui/smooth-zoom';
-import type { BBox, GeoPoint } from '@/domain/geo';
-import type { SkiAreaListEntry } from '@/domain/ski-area-list';
+import type { BBox, GeoPoint } from '@/domain/shared/geo';
+import type { SkiAreaListEntry } from '@/domain/ski-areas/ski-area-list';
 import {
     FIRST_MAP_EXTENT,
     areasToName,
@@ -12,7 +12,7 @@ import {
     isLargeArea,
     nearestPoint,
     placeLabels,
-} from '@/domain/ski-area-map';
+} from '@/domain/ski-areas/ski-area-map';
 import 'leaflet/dist/leaflet.css';
 
 export interface DomSkiAreaMapOptions {

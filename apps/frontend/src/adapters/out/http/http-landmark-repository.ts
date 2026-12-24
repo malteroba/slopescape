@@ -1,8 +1,8 @@
 import type { MapLayerDto, MapLayerId } from '@slopescape/contracts';
 import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { LandmarkRepository } from '@/application/ports/landmark-repository';
-import type { BBox } from '@/domain/geo';
-import type { Landmarks } from '@/domain/landmark';
+import type { Landmarks } from '@/domain/map-data/landmark';
+import type { BBox } from '@/domain/shared/geo';
 
 /** Peaks and places from the `peaks` and `places` map layers. */
 export class HttpLandmarkRepository implements LandmarkRepository {

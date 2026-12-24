@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { BoundingBox } from '@/domain/bounding-box';
 import {
     chooseZoom,
-    mapTileKey,
     pixelExtent,
     tileBounds,
     tileExists,
@@ -41,7 +40,6 @@ describe('web mercator', () => {
 
         expect(range).toMatchObject({ z: 15, minX: tileX(9.835), maxX: tileX(9.935), minY: tileY });
         expect(tilesIn(range)).toHaveLength((range.maxX - range.minX + 1) * (range.maxY - range.minY + 1));
-        expect(mapTileKey({ z: 15, x: 1, y: 2 })).toBe('15/1/2');
     });
 
     it('does not include a neighbouring tile when the box ends exactly on a tile edge', () => {

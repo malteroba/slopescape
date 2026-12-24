@@ -1,6 +1,6 @@
 import { DomCategoryToggles } from '@/adapters/in/ui/dom-category-toggles';
 import type { SetLabelCategoriesUseCase } from '@/application/usecases/set-label-categories-use-case';
-import { LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
+import { LABEL_CATEGORIES, type LabelCategory } from '@/domain/map-data/label-category';
 
 export const LABEL_CATEGORY_NAMES: Record<LabelCategory, string> = {
     'peaks': 'Peaks',

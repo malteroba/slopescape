@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomSkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map';
-import { type SkiAreaListEntry, toListEntry } from '@/domain/ski-area-list';
+import { type SkiAreaListEntry, toListEntry } from '@/domain/ski-areas/ski-area-list';
 
 const entry = (id: string, km: number, lon: number, lat: number): SkiAreaListEntry =>
     toListEntry({

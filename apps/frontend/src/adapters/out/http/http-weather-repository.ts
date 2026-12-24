@@ -1,7 +1,7 @@
 import type { SnowDepthDto, WeatherForecastDto } from '@slopescape/contracts';
 import { type FetchFn, readJson } from '@/adapters/out/http/http-support';
 import type { WeatherRepository } from '@/application/ports/weather-repository';
-import type { SnowMeasurement, WeatherForecast } from '@/domain/weather';
+import type { SnowMeasurement, WeatherForecast } from '@/domain/ski-areas/weather';
 
 export class HttpWeatherRepository implements WeatherRepository {
     constructor(
