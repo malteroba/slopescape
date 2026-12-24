@@ -13,7 +13,7 @@ and zoomed by mouse, touch and keyboard, with names for as many ski areas as fit
   (`DomSkiAreaMap`) behind the interface `SkiAreaMap`.
 - Leaflet and the adapter are a chunk of their own, loaded when the map tab is first shown.
 - The dots are drawn on a canvas and are not interactive; a click selects the nearest dot within reach, which suits fingers.
-  Names are DOM markers, so they can have the focus. Which of them fit is decided by `domain/ski-area-map.ts`, not by a plugin.
+  Names are DOM markers, so they can have the focus. Which of them fit is decided by `domain/ski-areas/ski-area-map.ts`, not by a plugin.
 - Map images: **EOX Terrain Light** (OpenStreetMap and elevation data), a quiet relief map without names. They go **through the
   backend** (`GET /api/v1/base-map/{z}/{x}/{y}.jpg`), cached like the other tiles: the visitors' browsers contact no third party
   (as with fonts and textures), and EOX gets each request once. The

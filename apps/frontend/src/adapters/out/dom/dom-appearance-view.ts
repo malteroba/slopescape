@@ -1,5 +1,5 @@
 import type { AppearanceView } from '@/application/ports/appearance-view';
-import type { Appearance } from '@/domain/settings';
+import type { Appearance } from '@/domain/settings/settings';
 
 export type ColorSchemeQuery = Pick<MediaQueryList, 'matches' | 'addEventListener'>;
 

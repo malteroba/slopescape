@@ -1,6 +1,6 @@
 import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
-import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
+import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
 
 /**
  * Lifts of a ski area as cables and pylons (FR-FEAT-002); regions without a ski area have none. A layer of its own,

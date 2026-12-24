@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
 import { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
-import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery, type SkiAreaOverview } from '@/domain/ski-area-list';
+import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery, type SkiAreaOverview } from '@/domain/ski-areas/ski-area-list';
 import { FakeSkiAreaView } from '~/fakes/fake-ports';
 
 const QUERY: SkiAreaListQuery = { tab: 'list', filter: { ...NO_FILTER, countries: ['AT'] }, sort: DEFAULT_SORT };

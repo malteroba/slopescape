@@ -1,9 +1,9 @@
 import type { FeatureSelectListener, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
-import type { FeatureInfo } from '@/domain/feature-info';
-import type { LayerGeometry } from '@/domain/layer-geometry';
-import type { TerrainLight } from '@/domain/terrain-light';
-import type { TerrainModel } from '@/domain/terrain-model';
-import type { ViewState } from '@/domain/view-state';
+import type { FeatureInfo } from '@/domain/feature-info/feature-info';
+import type { LayerGeometry } from '@/domain/layers/layer-geometry';
+import type { TerrainLight } from '@/domain/terrain/terrain-light';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
+import type { ViewState } from '@/domain/view/view-state';
 
 /**
  * A scene renderer whose code is loaded on its own (`import()`, NFR-PERF-007), so the page, the search and the start

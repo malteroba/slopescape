@@ -2,15 +2,15 @@ import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cov
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverImage } from '@/application/ports/surface-builder';
 import { logDuration } from '@/application/services/log-duration';
-import { type GroundRelief, groundRelief } from '@/domain/ground-relief';
-import type { LandCoverStyle } from '@/domain/land-cover';
-import type { LandCoverSurfaceInput } from '@/domain/land-cover-surface';
-import type { LayerBuild } from '@/domain/layer-build';
-import type { LayerGeometry } from '@/domain/layer-geometry';
-import type { SkiFeature } from '@/domain/ski-feature';
-import type { TerrainLight } from '@/domain/terrain-light';
-import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain-mesh';
-import type { TerrainModel } from '@/domain/terrain-model';
+import type { LayerBuild } from '@/domain/layers/layer-build';
+import type { LayerGeometry } from '@/domain/layers/layer-geometry';
+import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { SkiFeature } from '@/domain/map-data/ski-feature';
+import type { LandCoverSurfaceInput } from '@/domain/map-features/land-cover-surface';
+import { type GroundRelief, groundRelief } from '@/domain/terrain/ground-relief';
+import type { TerrainLight } from '@/domain/terrain/terrain-light';
+import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import { bakeLight, buildLayer, buildMesh, computeGround, drawLandCover, estimateDifficulties } from './layer-geometry-jobs';
 
 /** Messages to the geometry worker; a terrain is sent once before the layer builds on it. */

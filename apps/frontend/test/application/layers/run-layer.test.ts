@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { RunLayer } from '@/application/layers/run-layer';
-import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
-import type { SkiFeature } from '@/domain/ski-feature';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import type { SkiFeature } from '@/domain/map-data/ski-feature';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
+import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
+import { buildTerrainModel } from '@/domain/terrain/terrain-model';
 import { FakeRunDifficultyEstimator, FakeSkiFeatureRepository, fakeRegionData, rampGrid } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };

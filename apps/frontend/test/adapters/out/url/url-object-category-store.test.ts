@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UrlObjectCategoryStore } from '@/adapters/out/url/url-object-category-store';
-import { OBJECT_CATEGORIES } from '@/domain/object-category';
+import { OBJECT_CATEGORIES } from '@/domain/settings/object-category';
 import { FakeUrlWindow } from '~/fakes/fake-url-window';
 
 describe('UrlObjectCategoryStore (FR-FEAT-006)', () => {

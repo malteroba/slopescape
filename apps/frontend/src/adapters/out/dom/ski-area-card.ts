@@ -1,16 +1,16 @@
 import { faGlobe, faMountain } from '@fortawesome/free-solid-svg-icons';
-import type { KeyFigure } from '@/domain/feature-info';
-import type { RunColors } from '@/domain/rendering-style';
-import { websiteName } from '@/domain/restaurants';
-import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
+import type { KeyFigure } from '@/domain/feature-info/feature-info';
+import { websiteName } from '@/domain/map-features/restaurants';
+import { type UnitSystem, formatElevation, formatLength } from '@/domain/shared/units';
+import { type SkiArea, skiAreaLocation } from '@/domain/ski-areas/ski-area';
 import {
     type ComputedSkiAreaStatistics,
     type RunLengthFigure,
     type SkiAreaFigures,
     isCompleteStatistics,
     skiAreaFigures,
-} from '@/domain/ski-area-figures';
-import { type UnitSystem, formatElevation, formatLength } from '@/domain/units';
+} from '@/domain/ski-areas/ski-area-figures';
+import type { RunColors } from '@/domain/style/rendering-style';
 import { cardBody } from './card-body';
 import { cardCloseButton } from './card-close';
 import { elevationBar } from './elevation-bar';

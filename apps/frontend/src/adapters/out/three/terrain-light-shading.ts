@@ -1,6 +1,6 @@
 import { DataTexture, LinearFilter, RGFormat, UnsignedByteType, Vector2, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
-import type { TerrainLight } from '@/domain/terrain-light';
-import type { TerrainModel } from '@/domain/terrain-model';
+import type { TerrainLight } from '@/domain/terrain/terrain-light';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
 const VERTEX_CHUNK = '#include <project_vertex>';
 const FRAGMENT_CHUNK = '#include <lights_fragment_end>';

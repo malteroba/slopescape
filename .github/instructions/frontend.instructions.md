@@ -6,7 +6,8 @@ applyTo: 'apps/frontend/**'
 
 - Specs: `specs/02-architecture.md` (frontend ports), `specs/03-domain-model.md`
   (frontend domain), `specs/06-rendering.md`.
-- Layout: `src/domain`, `src/application/{usecases,ports,services}`,
+- Layout: `src/domain/<topic>` (folders and their order in
+  `specs/03-domain-model.md`), `src/application/{usecases,ports,services}`,
   `src/application/layers` (one `MapLayer` per map layer),
   `src/adapters/{in/ui,in/url,out/http,out/three,out/dom,out/canvas,out/storage,out/url,out/worker}`,
   `src/main.ts`.

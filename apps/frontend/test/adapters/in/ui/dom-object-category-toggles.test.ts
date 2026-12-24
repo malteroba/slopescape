@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { DomObjectCategoryToggles } from '@/adapters/in/ui/dom-object-category-toggles';
-import type { ObjectCategory } from '@/domain/object-category';
+import type { ObjectCategory } from '@/domain/settings/object-category';
 
 describe('DomObjectCategoryToggles (FR-FEAT-006)', () => {
     it('lists the objects under "Objects" and forwards the ones switched on', () => {

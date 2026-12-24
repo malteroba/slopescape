@@ -1,8 +1,8 @@
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { PIN_ICONS } from '@/adapters/out/dom/pin-icons';
-import type { Label } from '@/domain/labels';
-import type { LabelStyle } from '@/domain/rendering-style';
+import type { Label } from '@/domain/feature-info/labels';
+import type { LabelStyle } from '@/domain/style/rendering-style';
 
 /** How long a flag or pin takes to fade out (or a hover flag to be lowered) before it is removed; `.label-leaving` in `styles/labels.css`. */
 export const LABEL_FADE_MS = 250;

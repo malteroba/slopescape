@@ -4,24 +4,24 @@ import type { BusRouteRepository } from '@/application/ports/bus-route-repositor
 import type { CliffRepository } from '@/application/ports/cliff-repository';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { LandmarkRepository } from '@/application/ports/landmark-repository';
-import type { RegionRequest } from '@/application/ports/map-layer';
 import type { PoiRepository } from '@/application/ports/poi-repository';
+import type { RegionRequest } from '@/application/ports/region-request';
 import type { RoadRepository } from '@/application/ports/road-repository';
 import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { TreeRepository } from '@/application/ports/tree-repository';
-import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
-import type { Building, Buildings } from '@/domain/building';
-import type { BusRoutes } from '@/domain/bus-route';
-import type { Cliffs } from '@/domain/cliff';
-import type { ForestClearings } from '@/domain/forest-aisles';
-import type { LandCover } from '@/domain/land-cover';
-import type { Landmarks } from '@/domain/landmark';
-import type { Pois } from '@/domain/poi';
-import type { Roads } from '@/domain/road';
-import type { SkiAreaFeatures } from '@/domain/ski-feature';
-import type { TerrainModel } from '@/domain/terrain-model';
-import type { Trees } from '@/domain/tree';
+import type { AvalancheBarriers } from '@/domain/map-data/avalanche-barrier';
+import type { Building, Buildings } from '@/domain/map-data/building';
+import type { BusRoutes } from '@/domain/map-data/bus-route';
+import type { Cliffs } from '@/domain/map-data/cliff';
+import type { LandCover } from '@/domain/map-data/land-cover';
+import type { Landmarks } from '@/domain/map-data/landmark';
+import type { Pois } from '@/domain/map-data/poi';
+import type { Roads } from '@/domain/map-data/road';
+import type { SkiAreaFeatures } from '@/domain/map-data/ski-feature';
+import type { Trees } from '@/domain/map-data/tree';
+import type { ForestClearings } from '@/domain/map-features/forest-aisles';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
 /** Where `RegionData` loads from. */
 export interface RegionDataSources {

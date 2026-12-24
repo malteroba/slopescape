@@ -10,7 +10,7 @@ every slider how the remaining ski areas are spread over its values. All of this
 ## Decision
 - The backend delivers all downhill ski areas with runs at once (`GET /api/v1/ski-areas/list`), reduced to what the list
   shows. The frontend loads them when the list is first opened and filters, sorts and counts in the browser
-  (`domain/ski-area-list.ts`).
+  (`domain/ski-areas/ski-area-list.ts`).
 - The list is a view of the single page (`?view=ski-areas`), not a second HTML page: opening a ski area and going back needs
   no reload.
 - Filters are stored in the URL in km and metres, independent of the shown units.

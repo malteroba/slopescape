@@ -1,7 +1,7 @@
 import type { RunCategoryStore } from '@/application/ports/run-category-store';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
-import { type RunCategory, orderedRunCategories } from '@/domain/run-category';
+import { type RunCategory, orderedRunCategories } from '@/domain/ski/run-category';
 
 /** Shows the runs of the chosen categories (FR-FEAT-013): keeps them and rebuilds the runs layer (the lifts stay). */
 export class SetRunCategoriesUseCase {

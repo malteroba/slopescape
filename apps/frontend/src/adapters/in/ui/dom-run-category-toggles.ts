@@ -1,6 +1,6 @@
 import { DomCategoryToggles } from '@/adapters/in/ui/dom-category-toggles';
 import type { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
-import { RUN_CATEGORIES, type RunCategory } from '@/domain/run-category';
+import { RUN_CATEGORIES, type RunCategory } from '@/domain/ski/run-category';
 
 export const RUN_CATEGORY_LABELS: Record<RunCategory, string> = {
     pistes: 'Pistes',

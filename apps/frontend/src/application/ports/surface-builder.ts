@@ -1,6 +1,6 @@
-import type { LandCoverStyle } from '@/domain/land-cover';
-import type { LandCoverSurfaceInput } from '@/domain/land-cover-surface';
-import type { TerrainModel } from '@/domain/terrain-model';
+import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { LandCoverSurfaceInput } from '@/domain/map-features/land-cover-surface';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
 export interface SurfaceBuildOptions {
     /** Aborted when the surface is no longer needed (another texture mode or terrain); the result then rejects. */

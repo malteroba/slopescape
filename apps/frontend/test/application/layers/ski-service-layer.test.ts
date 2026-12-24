@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SkiServiceLayer } from '@/application/layers/ski-service-layer';
-import type { ElevationGrid } from '@/domain/geo';
-import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { buildLayerGeometry } from '@/domain/layer-build';
-import type { Pois } from '@/domain/poi';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import { buildLayerGeometry } from '@/domain/layers/layer-build';
+import type { Pois } from '@/domain/map-data/poi';
+import type { ElevationGrid } from '@/domain/shared/geo';
+import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
+import { buildTerrainModel } from '@/domain/terrain/terrain-model';
 import { FakeBuildingRepository, FakePoiRepository, fakeRegionData } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };

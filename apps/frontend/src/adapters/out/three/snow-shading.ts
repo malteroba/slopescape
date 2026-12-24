@@ -1,5 +1,5 @@
 import { Color, type MeshLambertMaterial, Vector2 } from 'three';
-import type { SnowCover } from '@/domain/snow';
+import type { SnowCover } from '@/domain/geometry/solid-mesh';
 
 const CHUNK = '#include <normal_fragment_begin>';
 

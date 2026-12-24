@@ -1,6 +1,6 @@
-import type { SkiArea } from '@/domain/ski-area';
-import type { ComputedSkiAreaStatistics } from '@/domain/ski-area-figures';
-import type { UnitSystem } from '@/domain/units';
+import type { UnitSystem } from '@/domain/shared/units';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
+import type { ComputedSkiAreaStatistics } from '@/domain/ski-areas/ski-area-figures';
 
 /** Shows which ski area is displayed: its name, key figures and the excerpt hint (FR-SEARCH-005, FR-SEARCH-013). */
 export interface SkiAreaView {

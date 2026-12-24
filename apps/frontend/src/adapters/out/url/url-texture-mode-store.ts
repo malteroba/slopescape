@@ -1,6 +1,6 @@
 import { type UrlWindow, readParam, replaceParam } from '@/adapters/out/url/url-param';
 import type { TextureModeStore } from '@/application/ports/texture-mode-store';
-import { DEFAULT_TEXTURE_MODE, TEXTURE_MODES, type TextureMode } from '@/domain/texture-mode';
+import { DEFAULT_TEXTURE_MODE, TEXTURE_MODES, type TextureMode } from '@/domain/settings/texture-mode';
 
 export const TEXTURE_PARAM = 'texture';
 

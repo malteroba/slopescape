@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UrlSkiAreaListStore } from '@/adapters/out/url/url-ski-area-list-store';
-import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery } from '@/domain/ski-area-list';
+import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery } from '@/domain/ski-areas/ski-area-list';
 import { FakeUrlWindow } from '~/fakes/fake-url-window';
 
 const store = (href: string): { store: UrlSkiAreaListStore; window: FakeUrlWindow } => {

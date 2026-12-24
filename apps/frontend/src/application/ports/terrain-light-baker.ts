@@ -1,5 +1,5 @@
-import type { TerrainLight } from '@/domain/terrain-light';
-import type { TerrainModel } from '@/domain/terrain-model';
+import type { TerrainLight } from '@/domain/terrain/terrain-light';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
 export interface TerrainLightBakeOptions {
     /** Aborted when the light is no longer needed (a newer selection); the result then rejects. */

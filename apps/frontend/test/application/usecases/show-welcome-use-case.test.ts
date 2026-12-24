@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WelcomeContent } from '@/application/ports/welcome-view';
 import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
-import type { SkiArea } from '@/domain/ski-area';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
 import { FakeSkiAreaView } from '~/fakes/fake-ports';
 
 const area = (id: string): SkiArea => ({

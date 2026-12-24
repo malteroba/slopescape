@@ -1,4 +1,4 @@
-import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain-mesh';
+import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
 
 export interface TerrainMeshBuildOptions {
     /** Aborted when the mesh is no longer needed (a newer selection); the result then rejects. */

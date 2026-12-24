@@ -1,7 +1,7 @@
 import type { SkiFeatureCollectionDto, SkiLineGeometryDto } from '@slopescape/contracts';
 import { type FetchFn, readJson } from '@/adapters/out/http/http-support';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
-import type { SkiAreaFeatures, SkiFeature, SkiLine } from '@/domain/ski-feature';
+import type { SkiAreaFeatures, SkiFeature, SkiLine } from '@/domain/map-data/ski-feature';
 
 export class HttpSkiFeatureRepository implements SkiFeatureRepository {
     constructor(

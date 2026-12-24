@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LazySceneRenderer } from '@/adapters/out/three/lazy-scene-renderer';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
-import type { TerrainModel } from '@/domain/terrain-model';
-import type { ViewState } from '@/domain/view-state';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
+import type { ViewState } from '@/domain/view/view-state';
 
 const view: ViewState = { cameraPosition: { x: 0, y: 100, z: 100 }, target: { x: 0, y: 0, z: 0 } };
 const model = {} as TerrainModel;

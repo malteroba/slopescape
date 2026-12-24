@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ViewerState } from '@/application/services/viewer-state';
 import { SetObjectCategoriesUseCase } from '@/application/usecases/set-object-categories-use-case';
-import { OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/object-category';
+import { OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/settings/object-category';
 
 function setup(): { useCase: SetObjectCategoriesUseCase; state: ViewerState; saved: ObjectCategory[][]; reloaded: string[] } {
     const state = new ViewerState();

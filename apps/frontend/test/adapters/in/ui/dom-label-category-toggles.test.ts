@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { DomLabelCategoryToggles } from '@/adapters/in/ui/dom-label-category-toggles';
-import type { LabelCategory } from '@/domain/label-category';
+import type { LabelCategory } from '@/domain/map-data/label-category';
 
 describe('DomLabelCategoryToggles', () => {
     it('lists peaks, places, restaurants, ski services, medical places, lift stations, public transport and parking under "Labels" and forwards the checked ones', () => {

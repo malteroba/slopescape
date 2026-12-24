@@ -1,6 +1,6 @@
-import type { LayerBuild } from '@/domain/layer-build';
-import type { LayerGeometry } from '@/domain/layer-geometry';
-import type { TerrainModel } from '@/domain/terrain-model';
+import type { LayerBuild } from '@/domain/layers/layer-build';
+import type { LayerGeometry } from '@/domain/layers/layer-geometry';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
 export interface LayerBuildOptions {
     /** Aborted when the build is no longer needed (a newer selection); the result then rejects. */

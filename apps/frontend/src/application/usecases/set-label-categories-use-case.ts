@@ -1,8 +1,8 @@
 import type { CategoryStore } from '@/application/ports/category-store';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
-import { inOrder } from '@/domain/category-order';
-import { LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
+import { LABEL_CATEGORIES, type LabelCategory } from '@/domain/map-data/label-category';
+import { inOrder } from '@/domain/shared/category-order';
 
 /** Shows the flags and pins of the chosen categories (peaks, places, restaurants, ski services, …): keeps them and rebuilds their layers. */
 export class SetLabelCategoriesUseCase {

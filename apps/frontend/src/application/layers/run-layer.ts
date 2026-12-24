@@ -1,8 +1,8 @@
 import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
-import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
-import { DEFAULT_RUN_CATEGORIES, type RunCategory, withRunCategories } from '@/domain/run-category';
-import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
+import { DEFAULT_UNITS, type UnitSystem } from '@/domain/shared/units';
+import { DEFAULT_RUN_CATEGORIES, type RunCategory, withRunCategories } from '@/domain/ski/run-category';
+import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
 
 /**
  * Runs of a ski area as surfaces, outlines and centre lines (FR-FEAT-003); regions without a ski area have none. Only

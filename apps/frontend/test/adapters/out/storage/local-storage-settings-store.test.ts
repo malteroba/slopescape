@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LocalStorageSettingsStore, SETTINGS_KEY, type SettingsStorage } from '@/adapters/out/storage/local-storage-settings-store';
-import { type Settings, defaultSettings } from '@/domain/settings';
+import { type Settings, defaultSettings } from '@/domain/settings/settings';
 
 const defaults = defaultSettings(1.3);
 

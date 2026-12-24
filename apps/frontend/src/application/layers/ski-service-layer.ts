@@ -1,9 +1,9 @@
 import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
-import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
-import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
-import { isSkiService } from '@/domain/ski-services';
-import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
+import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/map-data/label-category';
+import { isSkiService } from '@/domain/map-features/ski-services';
+import { DEFAULT_UNITS, type UnitSystem } from '@/domain/shared/units';
+import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
 import { loadPlaces } from './places';
 
 /**

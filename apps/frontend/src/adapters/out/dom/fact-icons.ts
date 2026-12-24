@@ -35,7 +35,7 @@ import {
     faWheelchair,
     faWrench,
 } from '@fortawesome/free-solid-svg-icons';
-import type { FactIcon } from '@/domain/feature-info';
+import type { FactIcon } from '@/domain/feature-info/feature-info';
 
 /** Font Awesome icons of the facts in the details panel (ADR-0029). */
 export const FACT_ICONS: Readonly<Record<FactIcon, IconDefinition>> = {

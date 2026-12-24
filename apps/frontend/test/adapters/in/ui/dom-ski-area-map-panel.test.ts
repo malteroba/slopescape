@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomSkiAreaMapPanel, NO_MAP, type SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
-import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
-import { DEFAULT_SORT, NO_FILTER, type SkiAreaListEntry, type SkiAreaListQuery, toListEntry } from '@/domain/ski-area-list';
+import { DEFAULT_SORT, NO_FILTER, type SkiAreaListEntry, type SkiAreaListQuery, toListEntry } from '@/domain/ski-areas/ski-area-list';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const QUERY: SkiAreaListQuery = { tab: 'map', filter: NO_FILTER, sort: DEFAULT_SORT };

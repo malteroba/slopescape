@@ -1,5 +1,5 @@
-import type { SkiAreaListQuery, SkiAreaOverview } from '@/domain/ski-area-list';
-import type { UnitSystem } from '@/domain/units';
+import type { UnitSystem } from '@/domain/shared/units';
+import type { SkiAreaListQuery, SkiAreaOverview } from '@/domain/ski-areas/ski-area-list';
 
 /** The page listing the ski areas of the catalog, with filters and sorting (FR-SEARCH-015). */
 export interface SkiAreaListView {

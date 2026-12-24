@@ -1,4 +1,4 @@
-import type { SkiArea } from '@/domain/ski-area';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
 /** What the start screen offers besides the search (recently viewed ski areas are in the search, FR-SEARCH-011). */
 export interface WelcomeContent {

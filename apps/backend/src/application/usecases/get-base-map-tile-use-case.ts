@@ -1,6 +1,7 @@
 import type { BaseMapSource, EncodedTile } from '@/application/ports/base-map-source';
 import { MapTileNotFoundError } from '@/domain/errors';
-import { type MapTileId, tileExists } from '@/domain/web-mercator';
+import { type MapTileId } from '@/domain/map-tile-id';
+import { tileExists } from '@/domain/web-mercator';
 
 /** An image of the map behind the ski areas (FR-SEARCH-017, ADR-0039). */
 export class GetBaseMapTileUseCase {

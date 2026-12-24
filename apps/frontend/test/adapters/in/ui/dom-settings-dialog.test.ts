@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DomSettingsDialog } from '@/adapters/in/ui/dom-settings-dialog';
-import { type Settings, defaultSettings } from '@/domain/settings';
+import { type Settings, defaultSettings } from '@/domain/settings/settings';
 
 describe('DomSettingsDialog (FR-SET-001)', () => {
     let changes: Partial<Settings>[];

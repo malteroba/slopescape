@@ -9,8 +9,8 @@ import {
     type MotionPreference,
     type Settings,
     exaggerationOptions,
-} from '@/domain/settings';
-import { UNIT_SYSTEMS, type UnitSystem } from '@/domain/units';
+} from '@/domain/settings/settings';
+import { UNIT_SYSTEMS, type UnitSystem } from '@/domain/shared/units';
 
 const APPEARANCE_NAMES: Record<Appearance, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 const QUALITY_NAMES: Record<GraphicsQuality, string> = { auto: 'Automatic', low: 'Low', high: 'High' };

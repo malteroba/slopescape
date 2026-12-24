@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LiftTargetLayer } from '@/application/layers/lift-target-layer';
-import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { buildLayerGeometry } from '@/domain/layer-build';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import { buildLayerGeometry } from '@/domain/layers/layer-build';
+import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
+import { buildTerrainModel } from '@/domain/terrain/terrain-model';
 import { FakeBuildingRepository, FakeSkiFeatureRepository, fakeRegionData, rampGrid } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };

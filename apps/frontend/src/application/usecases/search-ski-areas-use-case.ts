@@ -1,5 +1,5 @@
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
-import { MIN_SEARCH_LENGTH, type SkiArea } from '@/domain/ski-area';
+import { MIN_SEARCH_LENGTH, type SkiArea } from '@/domain/ski-areas/ski-area';
 
 /** Ski-area suggestions for a search text (FR-SEARCH-001); too short queries yield no suggestions. */
 export class SearchSkiAreasUseCase {

@@ -83,7 +83,7 @@ colours (see "Look" below):
 - Start screen (FR-SEARCH-012, `DomWelcomeView`, `#welcome` in `index.html`): without a selection the viewport stays
   empty (plain page colour, no terrain loaded). Below the search, scrolling if needed: logo, name, a short introduction
   (static text with the rounded catalog size, "more than 5,000", to be updated by hand), six popular ski areas as
-  tiles in a grid (name and location; a fixed list in `domain/popular-ski-areas.ts`, looked up in the catalog, unknown
+  tiles in a grid (name and location; a fixed list in `domain/ski-areas/popular-ski-areas.ts`, looked up in the catalog, unknown
   IDs left out; a click opens the ski area like a search result), a button to the list of all ski areas and, below, the data
   sources of the model and the weather
   (FR-ATTR-001; the attribution bar is empty without a region). While the start screen shows (`body.welcome`), the
@@ -219,7 +219,7 @@ colours (see "Look" below):
   Units, Terrain height, Graphics quality, Animations, Performance stats. A choice applies at once (`ChangeSettingsUseCase`):
   - Appearance: `DomAppearanceView` resolves the setting and the system's `prefers-color-scheme` to `data-theme` (`light`
     or `dark`) on the root element, which switches the colour variables.
-  - Quality (`qualityProfile` in `domain/settings.ts`): `High` = grid 1024, land cover 4096 px, remote textures
+  - Quality (`qualityProfile` in `domain/settings/settings.ts`): `High` = grid 1024, land cover 4096 px, remote textures
     8192 px, pixel ratio ≤ 2; `Low` = grid 512, textures 2048 px, pixel ratio 1; `Automatic` = `High` on desktops, on
     touch devices `Low` with a pixel ratio ≤ 2.
   - Quality and terrain height build the region again (`RegionLoader.reload`): the elevation grid and remote textures
@@ -597,7 +597,7 @@ interface LayerGeometry {
   pieces must be computed identically (same inputs, same precision – no `Float32Array` caches
   for values that are also computed fresh). Only bottoms below the ground may stay open. Test
   this with a directed-edge check (every edge has a reverse partner), see
-  `test/domain/forest-canopy.test.ts`.
+  `test/domain/map-features/forest-canopy.test.ts`.
 
 **Adding a layer:** backend – a `MapLayerDefinition` (Overpass selectors + `toFeatures`, and a `version` to raise whenever its features change), a DTO in
 `contracts/map-layers.ts` (`MapLayerFeatureDtos`, `MAP_LAYER_IDS`) and a `TO_DTO` entry in the

@@ -1,7 +1,7 @@
 import type { TextureModeStore } from '@/application/ports/texture-mode-store';
 import type { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
-import type { TextureMode } from '@/domain/texture-mode';
+import type { TextureMode } from '@/domain/settings/texture-mode';
 
 export class SetTextureModeUseCase {
     constructor(

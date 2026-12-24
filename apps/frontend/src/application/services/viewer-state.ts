@@ -1,12 +1,12 @@
 import type { RegionData } from '@/application/services/region-data';
-import { type Attributions, NO_ATTRIBUTIONS, mergeAttributions } from '@/domain/attributions';
-import type { BBox } from '@/domain/geo';
-import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-category';
-import { DEFAULT_OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/object-category';
-import { DEFAULT_RUN_CATEGORIES, type RunCategory } from '@/domain/run-category';
-import { type Settings, defaultSettings } from '@/domain/settings';
-import type { TerrainModel } from '@/domain/terrain-model';
-import { DEFAULT_TEXTURE_MODE, type TextureMode } from '@/domain/texture-mode';
+import { type Attributions, NO_ATTRIBUTIONS, mergeAttributions } from '@/domain/legal/attributions';
+import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/map-data/label-category';
+import { DEFAULT_OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/settings/object-category';
+import { type Settings, defaultSettings } from '@/domain/settings/settings';
+import { DEFAULT_TEXTURE_MODE, type TextureMode } from '@/domain/settings/texture-mode';
+import type { BBox } from '@/domain/shared/geo';
+import { DEFAULT_RUN_CATEGORIES, type RunCategory } from '@/domain/ski/run-category';
+import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
 export interface CurrentTerrain {
     bbox: BBox;

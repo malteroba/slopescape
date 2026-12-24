@@ -1,5 +1,5 @@
-import type { BBox } from '@/domain/geo';
-import type { Pois } from '@/domain/poi';
+import type { Pois } from '@/domain/map-data/poi';
+import type { BBox } from '@/domain/shared/geo';
 
 export interface PoiRepository {
     /** Points of interest (gastronomy, ski services, transport, safety) in the bounding box. */

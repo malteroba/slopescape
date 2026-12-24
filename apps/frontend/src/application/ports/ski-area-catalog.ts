@@ -1,5 +1,5 @@
-import type { SkiArea } from '@/domain/ski-area';
-import type { SkiAreaOverview } from '@/domain/ski-area-list';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
+import type { SkiAreaOverview } from '@/domain/ski-areas/ski-area-list';
 
 /** Searchable catalog of ski areas (backend `GET /api/v1/ski-areas`). */
 export interface SkiAreaCatalog {

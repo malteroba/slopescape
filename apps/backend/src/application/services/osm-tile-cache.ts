@@ -1,6 +1,6 @@
 import type { BlobCache } from '@/application/ports/blob-cache';
+import { type MapTileId, mapTileKey } from '@/domain/map-tile-id';
 import type { OsmElement, OsmSelector } from '@/domain/osm-element';
-import { type MapTileId, mapTileKey } from '@/domain/web-mercator';
 
 /** Web Mercator zoom of the OSM query grid: tiles of ~6.7 km × 6.7 km in the Alps (ADR-0019). */
 export const OSM_QUERY_ZOOM = 12;

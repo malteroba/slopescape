@@ -1,7 +1,7 @@
 import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { RegionData } from '@/application/services/region-data';
-import type { Cliff } from '@/domain/cliff';
-import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
+import type { Cliff } from '@/domain/map-data/cliff';
+import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
 
 const ROCKY_KINDS = new Set(['rock', 'scree']);
 

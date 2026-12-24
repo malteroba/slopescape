@@ -58,7 +58,7 @@ slopescape/
 │   └── frontend/
 │       ├── index.html
 │       └── src/
-│           ├── domain/            # scene-independent model (projection, terrain mesh data, regions)
+│           ├── domain/            # scene-independent model in folders by topic (terrain/, map-data/, map-features/, ski/, …; see 03)
 │           ├── application/
 │           │   ├── usecases/
 │           │   ├── ports/
@@ -219,7 +219,7 @@ Shared services:
 | `AppearanceView` | Switch between light and dark (FR-SET-006) | `DomAppearanceView` (`data-theme` on the root element) |
 | `RecentSkiAreaStore` | Keep the recently shown ski areas, most recent first (FR-SEARCH-011); a ski area that is no longer found is forgotten | `LocalStorageRecentSkiAreaStore` (`localStorage` key `slopescape.recentSkiAreas`, up to 6 entries with name and location: 5 listed plus the shown one) |
 | `WelcomeView` | Show/hide the start screen (logo, introduction; FR-SEARCH-012) | `DomWelcomeView` (`#welcome`) |
-| `SkiAreaListView` | Show/hide the list of ski areas with its filters (FR-SEARCH-015) | `DomSkiAreaList` (`#ski-area-list`, an inbound adapter too: it filters and sorts by `domain/ski-area-list.ts`), with the map tab `DomSkiAreaMapPanel` and, loaded on demand, `DomSkiAreaMap` (Leaflet, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
+| `SkiAreaListView` | Show/hide the list of ski areas with its filters (FR-SEARCH-015) | `DomSkiAreaList` (`#ski-area-list`, an inbound adapter too: it filters and sorts by `domain/ski-areas/ski-area-list.ts`), with the map tab `DomSkiAreaMapPanel` and, loaded on demand, `DomSkiAreaMap` (Leaflet, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
 | `SkiAreaListStore` | Keep tab, filters and sorting of the list (FR-SEARCH-016) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `region`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `sort`; defaults left out, `replaceState`) |
 | `TextureModeStore` | Keep the chosen texture mode (FR-TEX-007) | `UrlTextureModeStore` (`?texture=<mode>`, default left out, `replaceState`) |
 | `RunCategoryStore` | Keep the shown run categories (FR-FEAT-013); a `CategoryStore<RunCategory>` | `UrlRunCategoryStore` (`?runs=<category,…>`, default left out, `replaceState`) |

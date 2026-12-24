@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
 import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-view';
-import type { FeatureInfo } from '@/domain/feature-info';
+import type { FeatureInfo } from '@/domain/feature-info/feature-info';
 
 const run: FeatureInfo = {
     kind: 'run',

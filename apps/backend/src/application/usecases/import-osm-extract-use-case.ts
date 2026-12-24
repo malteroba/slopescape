@@ -5,9 +5,10 @@ import type { OsmExtractSource } from '@/application/ports/osm-extract-source';
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
 import { OSM_QUERY_ZOOM, OsmTileCache, type OsmTileQuery } from '@/application/services/osm-tile-cache';
 import type { MapLayerDefinition } from '@/domain/map-layer';
+import { type MapTileId, mapTileKey } from '@/domain/map-tile-id';
 import { type OsmSelector, elementExtent, matchesAnySelector } from '@/domain/osm-element';
 import { clipRouteToBox } from '@/domain/osm-geometry';
-import { type MapTileId, mapTileKey, tileBounds, tileRangeCovering, tileRangeTouching, tilesIn } from '@/domain/web-mercator';
+import { tileBounds, tileRangeCovering, tileRangeTouching, tilesIn } from '@/domain/web-mercator';
 
 export interface ImportOsmExtractResult {
     extract: string;

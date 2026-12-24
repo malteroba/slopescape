@@ -1,4 +1,4 @@
-import type { SkiArea } from '@/domain/ski-area';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
 /** The ski areas shown last, most recent first, kept across reloads (FR-SEARCH-011). */
 export interface RecentSkiAreaStore {

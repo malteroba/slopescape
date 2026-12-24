@@ -1,6 +1,6 @@
 import type { FeatureDetailsView } from '@/application/ports/feature-details-view';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
-import type { FeatureInfo } from '@/domain/feature-info';
+import type { FeatureInfo } from '@/domain/feature-info/feature-info';
 
 /**
  * Shows the details of the lift, run or restaurant selected in the scene, or closes them (FR-FEAT-008): `undefined` when the

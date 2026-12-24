@@ -5,8 +5,8 @@ import type { Logger } from '@/application/ports/logger';
 import type { MapTileSource } from '@/application/ports/map-tile-source';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { TextureUnavailableError } from '@/domain/errors';
+import { type MapTileId, mapTileKey } from '@/domain/map-tile-id';
 import { RasterImage } from '@/domain/raster-image';
-import { type MapTileId, mapTileKey } from '@/domain/web-mercator';
 import { ConcurrencyLimiter } from '../http/concurrency-limiter';
 import { loggingFetch } from '../http/logging-fetch';
 

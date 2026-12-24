@@ -1,6 +1,6 @@
 import { type UrlWindow, readParam, replaceParam } from '@/adapters/out/url/url-param';
 import type { CategoryStore } from '@/application/ports/category-store';
-import { inOrder } from '@/domain/category-order';
+import { inOrder } from '@/domain/shared/category-order';
 
 /**
  * Keeps shown categories in a URL parameter: `?runs=pistes,nordic`, `?runs=` for none, left out for the default.

@@ -4,10 +4,10 @@ import { DomBottomSheet, START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-she
 import type { SkiAreaWeather } from '@/adapters/out/dom/dom-ski-area-view';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { renderSkiAreaCard } from '@/adapters/out/dom/ski-area-card';
-import type { RunColors } from '@/domain/rendering-style';
-import type { SkiAreaListEntry, SkiAreaListQuery, SkiAreaOverview } from '@/domain/ski-area-list';
-import { shouldFitResults } from '@/domain/ski-area-map';
-import type { UnitSystem } from '@/domain/units';
+import type { UnitSystem } from '@/domain/shared/units';
+import type { SkiAreaListEntry, SkiAreaListQuery, SkiAreaOverview } from '@/domain/ski-areas/ski-area-list';
+import { shouldFitResults } from '@/domain/ski-areas/ski-area-map';
+import type { RunColors } from '@/domain/style/rendering-style';
 
 /** The map itself (`DomSkiAreaMap`), whose code is loaded on demand. */
 export interface SkiAreaMap {

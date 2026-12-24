@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ViewerState } from '@/application/services/viewer-state';
 import { ChangeSettingsUseCase } from '@/application/usecases/change-settings-use-case';
-import { type Settings, defaultSettings, qualityProfile } from '@/domain/settings';
+import { type Settings, defaultSettings, qualityProfile } from '@/domain/settings/settings';
 
 function setup(): { useCase: ChangeSettingsUseCase; state: ViewerState; saved: Settings[]; calls: string[] } {
     const state = new ViewerState();
