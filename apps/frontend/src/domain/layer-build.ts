@@ -221,6 +221,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             return layerGeometry({
                 surfaces: [buildRoads(build.roads, model, roads)],
                 lines: [structures.lines],
+                ground: structures.ground,
                 solids: [withSnow(structures.solids, roads.structureSnowCover, landCover.background)],
             });
         }

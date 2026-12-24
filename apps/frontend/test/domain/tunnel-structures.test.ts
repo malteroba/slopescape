@@ -7,7 +7,7 @@ import { LocalProjection } from '@/domain/local-projection';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Road } from '@/domain/road';
 import type { SkiRun } from '@/domain/ski-feature';
-import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
+import { type TerrainModel, buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { buildRoadStructures, buildRunPortals } from '@/domain/tunnel-structures';
 
 const GROUND_M = 1500;
@@ -105,6 +105,85 @@ describe('buildRoadStructures (FR-FEAT-022)', () => {
 
     it('leaves out portals outside the terrain', () => {
         expect(vertices([road(9.82, 9.83)], [road(9.83, 9.85)])).toBe(0);
+    });
+});
+
+describe('added ground of roads (FR-FEAT-022)', () => {
+    const metre = 1 / 111_195;
+    const lonMetre = metre / Math.cos((47.3 * Math.PI) / 180);
+    const line = (x0: number, x1: number, z = 0): GeoPoint[] => [x0, x1].map((x) => ({ lon: 9.86 + x * lonMetre, lat: 47.3 - z * metre }));
+    const roadOf = (points: GeoPoint[], extra: Partial<Road> = {}): Road => ({
+        id: String(points[0]!.lon + points[0]!.lat),
+        roadClass: 'secondary',
+        line: points,
+        ...extra,
+    });
+    /** 400 × 400 m at 2 m around the origin, rising by `rise` metres per metre to the south. */
+    const slope = (rise: number): TerrainModel => {
+        const count = 201;
+        const span = 200;
+        const values = Float32Array.from({ length: count * count }, (_, i) => GROUND_M + Math.floor(i / count) * 2 * rise);
+        const small = {
+            minLon: 9.86 - span * lonMetre,
+            minLat: 47.3 - span * metre,
+            maxLon: 9.86 + span * lonMetre,
+            maxLat: 47.3 + span * metre,
+        };
+        return buildTerrainModel(
+            { bbox: small, width: count, height: count, values, minElevation: GROUND_M, maxElevation: GROUND_M + 400 * rise },
+            new HypsometricPalette()
+        );
+    };
+    const corners = (positions: Float32Array): { x: number; y: number; z: number }[] =>
+        Array.from({ length: positions.length / 3 }, (_, i) => ({
+            x: positions[3 * i]!,
+            y: positions[3 * i + 1]!,
+            z: positions[3 * i + 2]!,
+        }));
+    const { roads: style } = DEFAULT_RENDERING_STYLE;
+
+    it('surrounds the portals and falls more steeply beside a road', () => {
+        const flat = slope(0);
+        const approach = roadOf(line(-100, 0));
+        const tunnel = roadOf(line(0, 150));
+        const southernReach = (...others: Road[]): number => {
+            const { ground } = buildRoadStructures([approach, ...others], [tunnel], flat, style);
+            return Math.max(...corners(ground).map(({ z }) => z));
+        };
+
+        expect(southernReach()).toBeGreaterThan(20);
+        expect(southernReach(roadOf(line(-100, 100, 14)))).toBeLessThan(southernReach() - 5);
+    });
+
+    it('closes the gap between a gallery and the slope above it, but not over a road', () => {
+        const model = slope(0.5);
+        const gallery = roadOf(line(-50, 50), { gallery: true });
+        const filled = corners(buildRoadStructures([gallery], [], model, style).ground);
+
+        expect(filled.length).toBeGreaterThan(0);
+        // the slope rises to the south
+        expect(Math.min(...filled.map(({ z }) => z))).toBeGreaterThan(0);
+        const farthest = filled.reduce((a, b) => (b.z > a.z ? b : a));
+        expect(farthest.y).toBeLessThanOrEqual(terrainHeightAt(model, farthest.x, farthest.z));
+
+        const between = roadOf(line(-100, 100, 9));
+        expect(buildRoadStructures([gallery, between], [], model, style).ground).toHaveLength(0);
+    });
+
+    it('adds no ground to galleries on level ground', () => {
+        const gallery = roadOf(line(-50, 50), { gallery: true });
+        expect(buildRoadStructures([gallery], [], slope(0), style).ground).toHaveLength(0);
+    });
+
+    it('raises the roof of a gallery above the road on a steep slope', () => {
+        const roofAboveRoad = (rise: number): number => {
+            const model = slope(rise);
+            const { solids } = buildRoadStructures([roadOf(line(-50, 50), { gallery: true })], [], model, style);
+            return Math.max(...corners(solids.positions).map(({ y }) => y)) - terrainHeightAt(model, 0, 0);
+        };
+
+        expect(roofAboveRoad(0)).toBeCloseTo(6, 1);
+        expect(roofAboveRoad(1.5)).toBeGreaterThan(1.5 * (style.widths.secondary / 2 + 1) + 1);
     });
 });
 

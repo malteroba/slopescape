@@ -37,11 +37,13 @@ const COVER_ABOVE_ROOF_M = 0.3;
 const COVER_MAX_INSIDE_M = 40;
 /** Added ground falls this many metres per metre: steeper than most slopes, so that it meets them soon. */
 const COVER_FALL = 1.5;
+/** Beside a run or road it falls more steeply, up to this. */
+const COVER_MAX_FALL = 3;
 /** How far the added ground goes to the sides and behind; most of that lies below the terrain. */
 const COVER_REACH_M = 20;
 /** The cheeks beside the opening lean back by this part of their reach. */
 const COVER_LEAN = 0.5;
-/** The portal and its ground end this far before a run that crosses above the tunnel. */
+/** Portals and added ground end this far before a run or road on the surface. */
 const CROSSING_ROOM_M = 1;
 /** At least this part of the clear height stays open above the highest ground in front of a portal. */
 const MIN_OPEN_FRACTION = 0.6;
@@ -53,10 +55,19 @@ const FOUNDATION_M = 4;
 const MOUTH_DIRECTION_M = 12;
 
 const GALLERY_HEIGHT_M = 6;
+/** The roof stays this far above the highest ground below it. */
+const GALLERY_MIN_CLEAR_M = 1.5;
 /** The walls and the edge of the roof around the dark opening at both ends. */
 const GALLERY_WALL_M = 1;
 /** Galleries follow the ground in pieces of this length. */
 const GALLERY_STEP_M = 10;
+/** The gap between the roof and the slope beside it is filled up to this width. */
+const GALLERY_GAP_M = 20;
+/** The fill reaches this far into the slope. */
+const GALLERY_FILL_OVERLAP_M = 1;
+/** The fill lies a little on the roof, so that no seam shows between them. */
+const FILL_ON_ROOF_M = 0.3;
+const FILL_ABOVE_ROOF_M = 0.1;
 /** The opening lies this far before the end face, so that both do not flicker. */
 const OPENING_OUTSIDE_M = 0.1;
 /** Dashes lie a little higher than the roads. */
@@ -66,6 +77,8 @@ const DASH_ABOVE_ROADS_M = 0.75;
 export interface RoadStructures {
     /** Portals and galleries. */
     solids: SolidMesh;
+    /** Added around the portals and between galleries and the slope above them. */
+    ground: Float32Array;
     /** The way of the tunnels as dashed lines on the surface above them. */
     lines: FeatureLayer;
 }
@@ -84,15 +97,24 @@ export function buildRoadStructures(
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
     const solids = new SolidBuilder();
+    const ground = new SolidBuilder();
     const lines = new SegmentBuilder(style.tunnelLineWidth);
+    const obstacles = roads
+        .filter((road) => !road.gallery)
+        .map((road) => band(project(road.line, projection), style.widths[road.roadClass]));
     const onSurface = new Set(roads.filter((road) => !road.gallery).flatMap((road) => road.line.map(pointKey)));
 
     for (const { line, roadClass } of joinTunnels(tunnels, onSurface)) {
         const points = project(line, projection);
         if (lengthOf(points) < style.minTunnelLength) continue;
         const portal = roundPortal(style.widths[roadClass] + 2 * SIDE_ROOM_M);
-        if (onSurface.has(pointKey(line[0]!))) addPortal(solids, points, portal, model, style.structureColor);
-        if (onSurface.has(pointKey(line.at(-1)!))) addPortal(solids, points.toReversed(), portal, model, style.structureColor);
+        for (const [end, inwards] of [
+            [line[0]!, points],
+            [line.at(-1)!, points.toReversed()],
+        ] as const) {
+            if (onSurface.has(pointKey(end)))
+                addEmbeddedPortal({ solids, ground }, inwards, portal, model, style.structureColor, obstacles);
+        }
         for (const piece of clipToBounds(points, model.bounds)) {
             for (const dash of dashes(piece, style.tunnelDashM)) {
                 const draped = densify(dash, spacing).map((p) => ({
@@ -107,11 +129,16 @@ export function buildRoadStructures(
         if (!road.gallery) continue;
         for (const piece of clipToBounds(project(road.line, projection), model.bounds)) {
             if (lengthOf(piece) >= style.minTunnelLength) {
-                addGallery(solids, piece, style.widths[road.roadClass] + 2 * SIDE_ROOM_M, model, style.structureColor);
+                const width = style.widths[road.roadClass] + 2 * SIDE_ROOM_M;
+                addGallery({ solids, ground }, piece, width, model, style.structureColor, obstacles);
             }
         }
     }
-    return { solids: solids.build(), lines: { ...lines.build(), maxViewDistance: style.tunnelMaxViewDistance } };
+    return {
+        solids: solids.build(),
+        ground: ground.build().positions,
+        lines: { ...lines.build(), maxViewDistance: style.tunnelMaxViewDistance },
+    };
 }
 
 /** Square portals at both ends of the runs through tunnels; their dashed lines belong to `buildPistes`. */
@@ -124,42 +151,74 @@ export function buildRunPortals(
     const solids = new SolidBuilder();
     const ground = new SolidBuilder();
     const portal = squarePortal(style.runs.tunnelWidth, style.runs.tunnelHeight);
-    const crossing = runsOnSurface(features, projection, style.runs.estimatedWidth);
+    const obstacles = runsOnSurface(features, projection, style.runs.estimatedWidth);
     for (const run of features) {
         if (run.kind !== 'run' || !run.tunnel || run.isArea) continue;
         for (const line of run.lines) {
             const points = project(line, projection);
             if (lengthOf(points) < style.roads.minTunnelLength) continue;
             for (const inwards of [points, points.toReversed()]) {
-                const freeM = freeLength(inwards, crossing);
-                const placed = addPortal(solids, inwards, portal, model, style.roads.structureColor, freeM);
-                if (placed) addCover(ground, placed, portal, model, freeM);
+                addEmbeddedPortal({ solids, ground }, inwards, portal, model, style.roads.structureColor, obstacles);
             }
         }
     }
     return { solids: solids.build(), ground: ground.build().positions };
 }
 
-/** Tells whether a run on the surface covers a point. */
-function runsOnSurface(features: readonly SkiFeature[], projection: LocalProjection, width: number): ((p: Point2) => boolean)[] {
-    return features.flatMap((run) => {
+/** A run or road on the surface that added ground must not bury. */
+interface Obstacle {
+    min: Point2;
+    max: Point2;
+    covers: (p: Point2) => boolean;
+}
+
+function band(line: readonly Point2[], width: number): Obstacle {
+    const [xs, zs] = [line.map((p) => p.x), line.map((p) => p.z)];
+    return {
+        min: { x: Math.min(...xs) - width / 2, z: Math.min(...zs) - width / 2 },
+        max: { x: Math.max(...xs) + width / 2, z: Math.max(...zs) + width / 2 },
+        covers: (p) => line.some((b, i) => i > 0 && distanceToSegment(p, line[i - 1]!, b) <= width / 2),
+    };
+}
+
+function runsOnSurface(features: readonly SkiFeature[], projection: LocalProjection, width: number): Obstacle[] {
+    return features.flatMap((run): Obstacle[] => {
         if (run.kind !== 'run' || run.tunnel) return [];
         const lines = run.lines.map((line) => project(line, projection));
-        if (run.isArea)
-            return groupRings(lines.map(openRing).filter((ring) => ring.length >= 3)).map((r) => (p: Point2) => pointInRegion(p, r));
-        return lines.map((line) => (p: Point2) => line.some((b, i) => i > 0 && distanceToSegment(p, line[i - 1]!, b) <= width / 2));
+        if (!run.isArea) return lines.map((line) => band(line, width));
+        const areas = groupRings(lines.map(openRing).filter((ring) => ring.length >= 3));
+        return areas.map((area) => ({ min: area.min, max: area.max, covers: (p) => pointInRegion(p, area) }));
     });
 }
 
-/** How far the ground above the tunnel is free of runs, from the first point of `line`; runs lying there go on into it. */
-function freeLength(line: readonly Point2[], runs: readonly ((p: Point2) => boolean)[]): number {
-    const [start, along] = [line[0]!, directionInto(line)];
-    const others = runs.filter((covers) => !covers(start));
-    for (let inside = 1; inside <= COVER_MAX_INSIDE_M; inside++) {
-        const p = { x: start.x + along.x * inside, z: start.z + along.z * inside };
-        if (others.some((covers) => covers(p))) return Math.max(inside - CROSSING_ROOM_M, 0);
+/** The obstacles that come within `distance` of a point, by their bounds. */
+const obstaclesNear = (obstacles: readonly Obstacle[], { x, z }: Point2, distance: number): Obstacle[] =>
+    obstacles.filter(({ min, max }) => x >= min.x - distance && x <= max.x + distance && z >= min.z - distance && z <= max.z + distance);
+
+/** Metres from `start` in the direction `along` that are free of obstacles, or infinity if there are none up to `limit`. */
+function freeLength(start: Point2, along: Point2, limit: number, obstacles: readonly Obstacle[]): number {
+    for (let distance = 1; distance <= limit; distance++) {
+        const p = { x: start.x + along.x * distance, z: start.z + along.z * distance };
+        if (obstacles.some(({ covers }) => covers(p))) return Math.max(distance - CROSSING_ROOM_M, 0);
     }
     return Infinity;
+}
+
+/** A portal at the first point of `line`, which leads into the slope, with ground around it. */
+function addEmbeddedPortal(
+    { solids, ground }: { solids: SolidBuilder; ground: SolidBuilder },
+    line: readonly Point2[],
+    shape: PortalShape,
+    model: TerrainModel,
+    color: HexColor,
+    obstacles: readonly Obstacle[]
+): void {
+    const at = line[0]!;
+    // what lies at the end of the tunnel leads into it
+    const others = obstaclesNear(obstacles, at, COVER_MAX_INSIDE_M + COVER_REACH_M).filter(({ covers }) => !covers(at));
+    const freeM = freeLength(at, directionInto(line), COVER_MAX_INSIDE_M, others);
+    const placed = addPortal(solids, line, shape, model, color, freeM);
+    if (placed) addCover(ground, placed, shape, model, freeM, others);
 }
 
 /** Joins the pieces of a tunnel (same class, common end) unless a road on the surface meets them there. */
@@ -327,11 +386,18 @@ function addPortal(
 }
 
 /**
- * Ground around a portal that would stand on the slope as a block: level with its roof, falling to both sides and, unless a
- * run crosses there, behind it. It goes on along the tunnel until the slope is higher. Whatever lies below the terrain is
+ * Ground around a portal that would stand on the slope as a block: level with its roof, falling to both sides (steeper where
+ * an obstacle lies beside it) and, unless one crosses there, behind it. It goes on along the tunnel until the slope is higher. Whatever lies below the terrain is
  * hidden by it.
  */
-function addCover(cover: SolidBuilder, placed: PlacedPortal, shape: PortalShape, model: TerrainModel, freeM: number): void {
+function addCover(
+    cover: SolidBuilder,
+    placed: PlacedPortal,
+    shape: PortalShape,
+    model: TerrainModel,
+    freeM: number,
+    obstacles: readonly Obstacle[]
+): void {
     const { at, along, outside, ground, foot } = placed;
     const half = shape.half + PORTAL_WALL_M;
     const roof = ground + shape.height + PORTAL_WALL_M + COVER_ABOVE_ROOF_M;
@@ -352,8 +418,20 @@ function addCover(cover: SolidBuilder, placed: PlacedPortal, shape: PortalShape,
     if (back <= front) return;
 
     const low = roof - COVER_REACH_M * COVER_FALL;
-    const lean = front + Math.min(COVER_REACH_M * COVER_LEAN, back - front);
-    // a run crossing above the tunnel keeps its ground: the cover ends upright before it
+    /** How far one side reaches: less where it has to fall more steeply to meet the terrain before an obstacle. */
+    const reachTo = (side: number): number => {
+        const sideways = { x: -along.z * side, z: along.x * side };
+        let fall = COVER_FALL;
+        for (let inside = front; inside <= back; inside++) {
+            const [x, , z] = point(inside, side * half, 0);
+            const free = freeLength({ x, z }, sideways, COVER_REACH_M, obstacles);
+            if (!Number.isFinite(free)) continue;
+            const terrain = terrainHeightAt(model, x + sideways.x * free, z + sideways.z * free);
+            fall = Math.max(fall, Math.min((roof - terrain) / Math.max(free, 1), COVER_MAX_FALL));
+        }
+        return (roof - low) / fall;
+    };
+    // what crosses above the tunnel keeps its ground: the cover ends upright before it
     const behind = Number.isFinite(freeM) ? back : back + COVER_REACH_M;
     const none: Rgb = [0, 0, 0];
     const inwards: Xyz = [along.x, 1, along.z];
@@ -363,26 +441,48 @@ function addCover(cover: SolidBuilder, placed: PlacedPortal, shape: PortalShape,
         [0, 1, 0],
         none
     );
-    for (const side of [-1, 1]) {
-        const [edge, far] = [side * half, side * (half + COVER_REACH_M)];
-        const sideways: Xyz = [-along.z * side * COVER_FALL, 1, along.x * side * COVER_FALL];
+    // closes the front above the portal
+    const outline = shape.profile(PORTAL_WALL_M, foot);
+    const outwards: Xyz = [-along.x, 0, -along.z];
+    outline.forEach(([across, up], i) => {
+        const [before, beforeUp] = outline[Math.max(i - 1, 0)]!;
+        if (across - before < 1e-6) return;
+        const above = [point(front, before, roof), point(front, across, roof)];
+        addFace(cover, [point(front, across, ground + up), point(front, before, ground + beforeUp), ...above], outwards, none);
+    });
+    const reaches = [-1, 1].map(reachTo);
+    for (const [i, side] of [-1, 1].entries()) {
+        const reach = reaches[i]!;
+        const [edge, far] = [side * half, side * (half + reach)];
+        const lean = front + Math.min(reach * COVER_LEAN, back - front);
+        const sideways: Xyz = [-along.z * side, 0.01, along.x * side];
         addFace(cover, [point(front, edge, roof), point(back, edge, roof), point(behind, far, low), point(lean, far, low)], sideways, none);
-        addFace(cover, [point(front, edge, roof), point(front, edge, ground + foot), point(lean, far, low)], [-along.x, 0, -along.z], none);
+        addFace(cover, [point(front, edge, roof), point(front, edge, ground + foot), point(lean, far, low)], outwards, none);
         if (behind === back) {
             addFace(cover, [point(back, edge, roof), point(back, edge, low), point(back, far, low)], inwards, none);
         }
     }
-    const width = behind === back ? half : half + COVER_REACH_M;
+    const [left, right] = behind === back ? [half, half] : [half + reaches[0]!, half + reaches[1]!];
     addFace(
         cover,
-        [point(back, -half, roof), point(back, half, roof), point(behind, width, low), point(behind, -width, low)],
+        [point(back, -half, roof), point(back, half, roof), point(behind, right, low), point(behind, -left, low)],
         inwards,
         none
     );
 }
 
-/** A plain block over the road with a flat roof and a dark opening at both ends. */
-function addGallery(solids: SolidBuilder, line: readonly Point2[], width: number, model: TerrainModel, color: HexColor): void {
+/**
+ * A plain block over the road with a flat roof and a dark opening at both ends. Added ground closes the gap between the
+ * roof and the slope beside it.
+ */
+function addGallery(
+    { solids, ground }: { solids: SolidBuilder; ground: SolidBuilder },
+    line: readonly Point2[],
+    width: number,
+    model: TerrainModel,
+    color: HexColor,
+    obstacles: readonly Obstacle[]
+): void {
     const points = densify(line, GALLERY_STEP_M);
     const [rgb, dark] = [hexToRgb(color), hexToRgb(MOUTH_COLOR)];
     const directions = points.map((_, i) => unit(points[Math.max(i - 1, 0)]!, points[Math.min(i + 1, points.length - 1)]!));
@@ -392,15 +492,28 @@ function addGallery(solids: SolidBuilder, line: readonly Point2[], width: number
         return [p.x - d.z * across + d.x * ahead, terrainHeightAt(model, p.x, p.z) + up, p.z + d.x * across + d.z * ahead];
     };
     const half = width / 2 + GALLERY_WALL_M;
+    /** Height of the roof at each point: higher where the slope would lift the edge of the road through it. */
+    const tops = points.map((p, i) => {
+        const beside = [-width / 2, width / 2].map((across) => {
+            const [x, , z] = corner(i, across, 0);
+            return terrainHeightAt(model, x, z);
+        });
+        return Math.max(GALLERY_HEIGHT_M, Math.max(...beside) - terrainHeightAt(model, p.x, p.z) + GALLERY_MIN_CLEAR_M);
+    });
     for (let i = 0; i + 1 < points.length; i++) {
-        const top = GALLERY_HEIGHT_M;
-        addFace(solids, [corner(i, -half, top), corner(i + 1, -half, top), corner(i + 1, half, top), corner(i, half, top)], [0, 1, 0], rgb);
+        const [top, nextTop] = [tops[i]!, tops[i + 1]!];
+        addFace(
+            solids,
+            [corner(i, -half, top), corner(i + 1, -half, nextTop), corner(i + 1, half, nextTop), corner(i, half, top)],
+            [0, 1, 0],
+            rgb
+        );
         for (const side of [-half, half]) {
             const outwards: Xyz = [-directions[i]!.z * side, 0, directions[i]!.x * side];
             const wall = [
                 corner(i, side, -FOUNDATION_M),
                 corner(i + 1, side, -FOUNDATION_M),
-                corner(i + 1, side, top),
+                corner(i + 1, side, nextTop),
                 corner(i, side, top),
             ];
             addFace(solids, wall, outwards, rgb);
@@ -417,8 +530,35 @@ function addGallery(solids: SolidBuilder, line: readonly Point2[], width: number
             corner(i, side, top, ahead),
             corner(i, -side, top, ahead),
         ];
-        addFace(solids, rectangle(half, GALLERY_HEIGHT_M, 0), outwards, rgb);
+        addFace(solids, rectangle(half, tops[i]!, 0), outwards, rgb);
         addFace(solids, rectangle(width / 2, GALLERY_HEIGHT_M - GALLERY_WALL_M, sign * OPENING_OUTSIDE_M), outwards, dark);
+    }
+
+    const near = points.map((p) => obstaclesNear(obstacles, p, half + GALLERY_GAP_M));
+    /** Metres from the roof to where the slope beside point `i` is as high; undefined if there is none or an obstacle before it. */
+    const gapAt = (i: number, side: number): number | undefined => {
+        for (let gap = 0; gap <= GALLERY_GAP_M; gap++) {
+            const [x, y, z] = corner(i, side * (half + gap), tops[i]!);
+            if (near[i]!.some(({ covers }) => covers({ x, z }))) return undefined;
+            if (terrainHeightAt(model, x, z) >= y) return gap + GALLERY_FILL_OVERLAP_M;
+        }
+        return undefined;
+    };
+    const none: Rgb = [0, 0, 0];
+    for (const side of [-1, 1]) {
+        const gaps = points.map((_, i) => gapAt(i, side));
+        const edge = (i: number, up = tops[i]! + FILL_ABOVE_ROOF_M): Xyz => corner(i, side * (half - FILL_ON_ROOF_M), up);
+        const slope = (i: number): Xyz => corner(i, side * (half + gaps[i]!), tops[i]! + FILL_ABOVE_ROOF_M);
+        gaps.forEach((gap, i) => {
+            if (gap === undefined) return;
+            if (gaps[i + 1] !== undefined) addFace(ground, [edge(i), edge(i + 1), slope(i + 1), slope(i)], [0, 1, 0], none);
+            // upright where the fill ends
+            for (const sign of [-1, 1]) {
+                if (gaps[i + sign] !== undefined) continue;
+                const outwards: Xyz = [directions[i]!.x * sign, 0, directions[i]!.z * sign];
+                addFace(ground, [edge(i), edge(i, -FOUNDATION_M), slope(i)], outwards, none);
+            }
+        });
     }
 }
 
