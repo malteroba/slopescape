@@ -46,7 +46,8 @@ export function tileSolid(mesh: SolidMesh, tileSize: number, range: ObjectRange)
             offset += (to - from) * 3;
         }
         const maxDistance = 'distance' in range ? range.distance : size * range.distancePerMetre;
-        return { mesh: { positions, colors }, min, max, maxDistance };
+        // the tiles keep the mesh's snow
+        return { mesh: { positions, colors, ...(mesh.snow && { snow: mesh.snow }) }, min, max, maxDistance };
     });
 }
 

@@ -14,7 +14,9 @@ export class RockLayer implements MapLayer {
     readonly title = 'Rocks';
     readonly objectCategory = 'rocks';
 
-    constructor(private readonly style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'smallObjects'> = DEFAULT_RENDERING_STYLE) {}
+    constructor(
+        private readonly style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'smallObjects' | 'landCover'> = DEFAULT_RENDERING_STYLE
+    ) {}
 
     load(data: RegionData): Promise<LoadedLayer> {
         const cliffs: Promise<Cliff[]> = data.cliffs().then(
@@ -27,7 +29,12 @@ export class RockLayer implements MapLayer {
                 kind: 'rocks',
                 landCover: landCover.features.filter((feature) => feature.type === 'area' && ROCKY_KINDS.has(feature.kind)),
                 cliffs: lines,
-                style: { rocks: this.style.rocks, cliffs: this.style.cliffs, smallObjects: this.style.smallObjects },
+                style: {
+                    rocks: this.style.rocks,
+                    cliffs: this.style.cliffs,
+                    smallObjects: this.style.smallObjects,
+                    landCover: this.style.landCover,
+                },
             },
         }));
     }

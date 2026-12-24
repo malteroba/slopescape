@@ -913,6 +913,16 @@ small objects (see "Small Objects"):
   flat band it shows the regular mask grid), walls 0.8; colour `color`. Indexed mesh like the
   forest canopy had before ADR-0041: every grid and edge point is stored once (≈ 28 % of the corners).
 
+## Snow on Solids
+
+Winter look: snow lies on the upward faces of the building roofs (`buildings.snowCover`, default 0.9), the forest
+canopy (`forest.snowCover`, 0.25, so the forest still reads as forest) and the boulders (`rocks.snowCover`, 0.7);
+single trees (steep cones), cliff faces and avalanche barriers stay free. `withSnow` (domain, `snow.ts`) marks the
+`SolidMesh` with a `SnowCover` (amount, colour = `landCover.background`, the snow of the ground; full cover up to 25°
+of slope, none above 50°); the small-object tiles keep it. The renderer mixes it in per face in the fragment shader
+(`snow-shading.ts`, after `normal_fragment_begin`: flat-shading normal against the world's up axis, before the
+lighting), so it costs no memory and stays sharp per facet. 0 = no snow.
+
 ## Small Objects
 
 Boulders, single trees, buildings and avalanche barriers are hidden beyond a distance from the
@@ -952,7 +962,7 @@ run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color
 `unclassified`, `service`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
-`maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `liftStation.length` /
+`maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `snowCover` 0–1, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock
@@ -960,10 +970,10 @@ of the unmapped ground (mapped rock areas use `colors.rock`),
 `rockThresholds` = list of `{ fromM, rockAboveDegrees, ridgeRockDegrees }`: rock on steeper unmapped ground and sharper crests by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
 `scree`, `glacier`, `metresPerPixel`)
 and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
-`buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
+`buildingClearing` m, `snowCover` 0–1, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
-`screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `color`) and
+`screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `snowCover` 0–1, `color`) and
 `cliffs` (`width` m, `height` m, `heightVariation` 0–1, `shadeVariation` 0–1, `color`) and
 `smallObjects` (`tileSize` m, `boulderDistancePerMetre` / `treeDistancePerMetre` /
 `buildingDistancePerMetre`, `avalancheBarrierDistance` m).
