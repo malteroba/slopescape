@@ -48,7 +48,7 @@ What most instances set: `TILE_USER_AGENT`, and for a public one the legal pages
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `TILE_USER_AGENT` | `SlopeScape/0.1 (+https://github.com/malteroba/slopescape)` | User-Agent of the requests for map tiles, elevation tiles and OpenStreetMap data; usage policies ask for one that names your instance (URL or contact) |
-| `ELEVATION_SOURCES` | `mapterhorn,copernicus-glo30` | Elevation sources, finest first; the first one that covers the whole region and can be reached is used, and `copernicus-glo30` must be the last ([ADR-0045](adr/0045-mapterhorn-elevation.md)) |
+| `ELEVATION_SOURCES` | `mapterhorn,copernicus-glo30` | Elevation sources, finest first; the first one that covers the whole region and can be reached is used, and `copernicus-glo30` must be the last ([ADR-0046](adr/0046-mapterhorn-elevation.md)) |
 | `MAPTERHORN_URL` | `https://tiles.mapterhorn.com` | Server of the elevation tiles (`/{z}/{x}/{y}.webp`), e.g. a copy of your own |
 | `COPERNICUS_BASE_URL` | `https://copernicus-dem-30m.s3.amazonaws.com` | Copernicus GLO-30 bucket |
 | `OVERPASS_URLS` | `https://overpass-api.de/api/interpreter,`<br>`https://overpass.private.coffee/api/interpreter` | Overpass endpoints for the map layers, tried in order; one request at a time, and an endpoint that answers `429` pauses for at least 30 s |

@@ -49,7 +49,7 @@ Defence and Space GmbH 2014–2018, provided under COPERNICUS by the EU and ESA�
 
 ## 1a. Mapterhorn (elevation, merged national models) — M7
 
-First source, in front of GLO-30 ([ADR-0045](adr/0045-mapterhorn-elevation.md)): the best open elevation models of many
+First source, in front of GLO-30 ([ADR-0046](adr/0046-mapterhorn-elevation.md)): the best open elevation models of many
 countries, merged into one worldwide tile set. Replaces the BEV ALS-DTM, which it contains.
 
 | Property | Value |

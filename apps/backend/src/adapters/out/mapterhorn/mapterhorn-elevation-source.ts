@@ -50,7 +50,7 @@ const mercatorPixelSize = (z: number): number => MERCATOR_WORLD_M / (TILE_PIXELS
 
 /**
  * Mapterhorn, the best open elevation models of many countries merged into one tile set (05-data-sources §1a,
- * ADR-0045). Read at the zoom matching the target grid; where the data is coarser, the tiles of lower zooms fill in.
+ * ADR-0046). Read at the zoom matching the target grid; where the data is coarser, the tiles of lower zooms fill in.
  */
 export class MapterhornElevationSource implements ElevationSource {
     readonly id = 'mapterhorn';

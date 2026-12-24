@@ -38,7 +38,7 @@ const GRID_VERSION = 3;
  * Elevation grid of a region from the first source (priority order, finest first) that covers it completely
  * (FR-TERRAIN-008/009, ADR-0022); the whole grid comes from that one source. Finished grids are cached per source,
  * region and grid size. If a source cannot be read, its expired grid or the next source answers for a short time
- * (ADR-0045).
+ * (ADR-0046).
  */
 export class GetTerrainUseCase {
     constructor(

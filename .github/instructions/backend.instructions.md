@@ -16,7 +16,7 @@ applyTo: 'apps/backend/**'
   call a use case (`execute`), map result to DTO / binary via
   `@slopescape/contracts`. Map domain errors to RFC 9457 problem+json in one
   central error handler (table in `specs/04-api.md`).
-- Elevation adapters implement `ElevationSource` (ADR-0022, ADR-0045).
+- Elevation adapters implement `ElevationSource` (ADR-0022, ADR-0046).
   Copernicus: download each GLO-30 tile once into the `BlobCache`, read it with
   `geotiff` windowed `readRasters`; derive geometry from the GeoTIFF
   geo-transform; treat 403/404 tiles as ocean (0 m) per spec. Mapterhorn:

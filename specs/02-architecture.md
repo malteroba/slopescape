@@ -110,7 +110,7 @@ slopescape/
 
 | Use case | Responsibility | Called by |
 |----------|----------------|-----------|
-| `GetTerrainUseCase` | Return an `ElevationGrid` for a `BoundingBox` and options from the first `ElevationSource` (priority order) that covers the whole bbox; never mixes sources; a source that cannot be read is replaced for a short time ([ADR-0022](adr/0022-finer-regional-elevation-sources.md), [ADR-0045](adr/0045-mapterhorn-elevation.md)) | HTTP route `GET /api/v1/terrain` |
+| `GetTerrainUseCase` | Return an `ElevationGrid` for a `BoundingBox` and options from the first `ElevationSource` (priority order) that covers the whole bbox; never mixes sources; a source that cannot be read is replaced for a short time ([ADR-0022](adr/0022-finer-regional-elevation-sources.md), [ADR-0046](adr/0046-mapterhorn-elevation.md)) | HTTP route `GET /api/v1/terrain` |
 | `GetRegionsUseCase` | List predefined regions | HTTP route `GET /api/v1/regions` |
 | `GetAttributionsUseCase` | List the attributions of all configured sources | HTTP route `GET /api/v1/attributions` |
 | `SearchSkiAreasUseCase` | M3: Search the ski-area catalog by name | HTTP route `GET /api/v1/ski-areas?q=` |

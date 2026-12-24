@@ -28,7 +28,7 @@ const configSchema = z.object({
         .transform((s) => s.split(/[\s,]+/).filter(Boolean))
         .pipe(z.array(z.enum(ELEVATION_SOURCE_IDS)).min(1))
         .refine((ids) => ids.at(-1) === 'copernicus-glo30', 'must end with copernicus-glo30, the global fallback'),
-    /** Tile server of the merged national elevation models (ADR-0045), or a copy hosted elsewhere. */
+    /** Tile server of the merged national elevation models (ADR-0046), or a copy hosted elsewhere. */
     MAPTERHORN_URL: z.url().default('https://tiles.mapterhorn.com'),
     MAX_REGION_AREA_KM2: z.coerce.number().positive().default(400),
     CACHE_DIR: z.string().min(1).default('.cache'),

@@ -3,7 +3,7 @@ import type { ElevationGrid } from '@/domain/elevation-grid';
 import type { GridSpec, NativeResolution } from '@/domain/grid-spec';
 
 /**
- * An elevation model (ADR-0022, ADR-0045). `GetTerrainUseCase` asks the configured sources in priority order and uses the
+ * An elevation model (ADR-0022, ADR-0046). `GetTerrainUseCase` asks the configured sources in priority order and uses the
  * first one that covers the whole region; sources are never mixed within one region.
  */
 export interface ElevationSource {

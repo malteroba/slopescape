@@ -129,7 +129,7 @@ describe('GetTerrainUseCase', () => {
         });
     });
 
-    describe('while a source cannot be read (ADR-0045)', () => {
+    describe('while a source cannot be read (ADR-0046)', () => {
         const DAY_MS = 24 * 60 * 60 * 1000;
 
         function setup(): { fine: FakeElevationSource; coarse: FakeElevationSource; cache: FakeBlobCache; useCase: GetTerrainUseCase } {

@@ -150,7 +150,7 @@ interface TerrainHeaderDto {
 
 The grid comes from one elevation source only: the first source in `ELEVATION_SOURCES` that covers
 every sample of the bbox with valid data, else GLO-30 ([ADR-0022](adr/0022-finer-regional-elevation-sources.md),
-[ADR-0045](adr/0045-mapterhorn-elevation.md)). `source`, `verticalDatum` and `attribution` describe that source. The grid has
+[ADR-0046](adr/0046-mapterhorn-elevation.md)). `source`, `verticalDatum` and `attribution` describe that source. The grid has
 fewer samples than `maxSize` where the data is coarser. `Cache-Control: public, max-age=86400`, or `max-age=600` while a
 finer source cannot be read and another grid stands in for it.
 

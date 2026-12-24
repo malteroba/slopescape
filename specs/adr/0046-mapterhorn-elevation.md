@@ -1,4 +1,4 @@
-# ADR-0045: Mapterhorn as the First Elevation Source
+# ADR-0046: Mapterhorn as the First Elevation Source
 
 - **Status:** accepted
 - **Date:** 2026-12-24

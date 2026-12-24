@@ -9,7 +9,7 @@
 | **DEM / DSM / DTM** | Digital Elevation / Surface / Terrain Model. DSM includes vegetation & buildings, DTM is bare earth. Copernicus is a DSM. |
 | **Driving port (in)** | Interface through which the outside world uses the application (use cases). |
 | **Driven port (out)** | Interface through which the application uses the outside world (repositories, gateways). |
-| **Mapterhorn** | Open-source project that merges open elevation models worldwide into one tile set ([ADR-0045](adr/0045-mapterhorn-elevation.md)). |
+| **Mapterhorn** | Open-source project that merges open elevation models worldwide into one tile set ([ADR-0046](adr/0046-mapterhorn-elevation.md)). |
 | **EGM2008** | Earth Gravitational Model 2008 – geoid used as vertical datum of Copernicus DEM. |
 | **Elevation grid** | Regular 2D array of elevations covering a bbox. |
 | **Freezing level** | Height above sea level at which the air has 0 °C. |
