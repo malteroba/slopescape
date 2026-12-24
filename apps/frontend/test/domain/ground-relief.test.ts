@@ -38,6 +38,13 @@ describe('groundRelief', () => {
         expect(gully).toBeCloseTo(-ridge, 3);
     });
 
+    it('averages the slope over the mountain', () => {
+        const step = groundRelief(terrain((x) => 2000 + Math.min(Math.max(x, -50), 50)));
+        expect(step.slopes[centre]!).toBeGreaterThan(35);
+        expect(step.massifSlopes[centre]!).toBeLessThan(20);
+        expect(groundRelief(terrain((x) => 2000 + x)).massifSlopes[centre]!).toBeGreaterThan(40);
+    });
+
     it('handles grids smaller than its radius', () => {
         const values = Float32Array.of(1000, 1010, 1020, 1000, 1010, 1020);
         const model = buildTerrainModel(

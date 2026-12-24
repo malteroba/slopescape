@@ -4,6 +4,8 @@ import type { TerrainModel } from './terrain-model';
 const FACE_RADIUS_M = 25;
 /** Radius of the surroundings a sample is compared with to tell ribs and ridges from gullies and bowls. */
 const EXPOSURE_RADIUS_M = 110;
+/** Radius of the mountain a sample belongs to: rocky massifs are steep all over, grassy hills only in places. */
+const MASSIF_RADIUS_M = 500;
 
 /** The shape of the ground around every terrain sample, at true elevations; the basis of where rock shows. */
 export interface GroundRelief {
@@ -11,6 +13,8 @@ export interface GroundRelief {
     slopes: Float32Array;
     /** Height above (ridges, ribs) or below (gullies, bowls) the mean of the surroundings, per metre of radius. */
     exposures: Float32Array;
+    /** Mean of `slopes` over the mountain around a sample, in degrees. */
+    massifSlopes: Float32Array;
 }
 
 export function groundRelief(model: TerrainModel): GroundRelief {
@@ -19,10 +23,10 @@ export function groundRelief(model: TerrainModel): GroundRelief {
     const cellZ = (bounds.max.z - bounds.min.z) / Math.max(height - 1, 1);
     const elevations = new Float32Array(width * height);
     for (let i = 0; i < elevations.length; i++) elevations[i] = positions[i * 3 + 1]! / verticalExaggeration;
-    const blurred = (radiusM: number): Float32Array =>
-        blur(elevations, width, height, Math.round(radiusM / (cellX || 1)), Math.round(radiusM / (cellZ || 1)));
+    const blurred = (values: Float32Array, radiusM: number): Float32Array =>
+        blur(values, width, height, Math.round(radiusM / (cellX || 1)), Math.round(radiusM / (cellZ || 1)));
 
-    const faces = blurred(FACE_RADIUS_M);
+    const faces = blurred(elevations, FACE_RADIUS_M);
     const slopes = new Float32Array(elevations.length);
     for (let row = 0; row < height; row++) {
         const north = Math.max(row - 1, 0);
@@ -36,9 +40,9 @@ export function groundRelief(model: TerrainModel): GroundRelief {
         }
     }
 
-    const exposures = blurred(EXPOSURE_RADIUS_M);
+    const exposures = blurred(elevations, EXPOSURE_RADIUS_M);
     for (let i = 0; i < exposures.length; i++) exposures[i] = (elevations[i]! - exposures[i]!) / EXPOSURE_RADIUS_M;
-    return { slopes, exposures };
+    return { slopes, exposures, massifSlopes: blurred(slopes, MASSIF_RADIUS_M) };
 }
 
 /** Two box blurs in each direction (close to a Gaussian), in a time that does not depend on the radius. */

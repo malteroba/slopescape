@@ -14,6 +14,8 @@ const style: GroundStyle = {
     groundRock: 0x0000ff,
     groundRockDark: 0x0000ff,
     groundRockWarm: 0x0000ff,
+    // no turf: it looks like snow unless a test colours it
+    groundTurf: 0xff0000,
     ridgeBonusDegrees: 0,
     rockThresholds: [{ fromM: 0, rockAboveDegrees: 40 }],
     colors: { scree: 0x00ff00, grassland: 0x00ff00 },
@@ -72,8 +74,9 @@ describe('groundFacets (low-poly ground, ADR-0042)', () => {
     });
 
     it('takes the rock angle of the elevation', () => {
+        // a massif this steep shows rock 15° earlier
         const rockThresholds = [
-            { fromM: 1000, rockAboveDegrees: 60 },
+            { fromM: 1000, rockAboveDegrees: 70 },
             { fromM: 2500, rockAboveDegrees: 25 },
         ];
         expect(inner(face(42, 1, 500), { rockThresholds }).every(({ rock }) => rock === 0)).toBe(true);
@@ -88,6 +91,37 @@ describe('groundFacets (low-poly ground, ADR-0042)', () => {
         const flank = Math.tan((42 * Math.PI) / 180);
 
         expect(mean(terrain((x) => 2000 - Math.abs(x) * flank))).toBeGreaterThan(mean(terrain((x) => 2000 + Math.abs(x) * flank)) + 0.2);
+    });
+
+    it('shows rock earlier in steep massifs than on single steep slopes of gentle mountains', () => {
+        const flank = Math.tan((40 * Math.PI) / 180);
+        // the same 40° face: endless, or a step of 100 m between level ground
+        const massif = inner(
+            terrain((x) => 2000 + x * flank),
+            {},
+            undefined,
+            20
+        );
+        const step = inner(
+            terrain((x) => 2000 + Math.min(Math.max(x, -50), 50) * flank),
+            {},
+            undefined,
+            20
+        );
+        const mean = (facets: typeof massif): number => facets.reduce((sum, { rock }) => sum + rock, 0) / facets.length;
+
+        expect(mean(massif)).toBeGreaterThan(0.9);
+        expect(mean(step)).toBeLessThan(0.3);
+    });
+
+    it('lets turf show where snow slides off steep ground that is no rock', () => {
+        const options = { groundTurf: 0x00ff00, rockThresholds: [{ fromM: 0, rockAboveDegrees: 90 }] };
+        expect(inner(face(30), options).every(({ mapped }) => mapped === 0)).toBe(true);
+        for (const { mapped, snow, rock } of inner(face(58), options)) {
+            expect(rock).toBe(0);
+            expect(mapped).toBeGreaterThan(0.2);
+            expect(snow).toBeGreaterThan(0.2);
+        }
     });
 
     it('does not turn single steep facets in gentle ground into rock', () => {

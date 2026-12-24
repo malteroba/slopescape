@@ -21,15 +21,16 @@
   "landCover": {
     "background": "#f4f6f8",
     "valley": "#e2e1dc",
-    "groundRock": "#9c9fa3",
-    "groundRockDark": "#565a61",
-    "groundRockWarm": "#aa9f92",
-    "ridgeBonusDegrees": 11,
+    "groundRock": "#b3b6ba",
+    "groundRockDark": "#6b6f76",
+    "groundRockWarm": "#a49e97",
+    "groundTurf": "#968e79",
+    "ridgeBonusDegrees": 3,
     "rockThresholds": [
-      { "fromM": 1000, "rockAboveDegrees": 50 },
-      { "fromM": 1800, "rockAboveDegrees": 41 },
-      { "fromM": 2400, "rockAboveDegrees": 34 },
-      { "fromM": 3200, "rockAboveDegrees": 31 }
+      { "fromM": 1200, "rockAboveDegrees": 75 },
+      { "fromM": 1700, "rockAboveDegrees": 68 },
+      { "fromM": 2100, "rockAboveDegrees": 51 },
+      { "fromM": 2500, "rockAboveDegrees": 30 }
     ],
     "metresPerPixel": 2,
     "colors": {
@@ -120,14 +121,14 @@
     "sizeVariation": 0.5,
     "maxBoulders": 20000,
     "snowCover": 0.7,
-    "color": "#8b8d90"
+    "color": "#999ca0"
   },
   "cliffs": {
     "width": 10,
     "height": 3,
     "heightVariation": 0.9,
     "shadeVariation": 0,
-    "color": "#74777c"
+    "color": "#888b90"
   },
   "trees": {
     "needleleavedHeight": 16,

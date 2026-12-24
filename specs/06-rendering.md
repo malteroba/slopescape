@@ -254,11 +254,13 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   region in metres at `landCover.metresPerPixel`, coarser to stay ≤ 4096 px, 2048 px on phones).
   Below the areas lies the ground from the DEM ([ADR-0042](adr/0042-ground-from-relief.md)): snow from
   `valley` at the region's lowest point linearly to `background` at its highest, and rock where it is too steep for
-  snow. `groundRelief` gives the slope of the face (elevations smoothed over ≈ 25 m) and the exposure (height above the
-  mean of ≈ 110 m around, per metre) at every sample. The rock angle is that of the elevation (`rockThresholds`,
-  interpolated linearly by the true elevation, the first entry below and the last above), minus up to
-  `ridgeBonusDegrees` on ridges and ribs, plus as much in gullies and bowls, ∓ 2.5° for slopes facing south or north,
-  ± 3° slow noise (450 m); snow turns into rock over 9° around it. Rock is `groundRock` to `groundRockWarm`
+  snow. `groundRelief` gives the slope of the face (elevations smoothed over ≈ 25 m), the exposure (height above the
+  mean of ≈ 110 m around, per metre) and the mean slope of the massif (≈ 500 m) at every sample. The rock angle is that of the elevation (`rockThresholds`,
+  interpolated linearly by the true elevation, the first entry below and the last above), minus 0.75° per
+  degree of massif slope above 21° (plus below, at most 15°), minus up to
+  `ridgeBonusDegrees` on ridges and ribs, plus as much in gullies and bowls, ∓ 4° for slopes facing south or north,
+  ± 3° slow noise (450 m); snow turns into rock over 9° around it. The values are
+  fitted to orthophotos of six regions (see the ADR). Steep ground below the rock angle shows up to 45 % `groundTurf` from ≈ 46° on. Rock is `groundRock` to `groundRockWarm`
   (areas of ≈ 1.4 km), mixed with `groundRockDark` in steep walls and in layers ≈ 45 m thick along the elevation, tilted
   and bent. Mapped rock, scree and grassland (`groundCover`, rasterised onto the samples; rock over scree over
   grassland) are part of the ground: rock lowers the angle by 16°, scree is snow mixed with `colors.scree` (more on
@@ -988,7 +990,8 @@ run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
 `landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` /
-`groundRockWarm` / `groundRockDark` = rock of the ground, mapped or not, `ridgeBonusDegrees` = how much earlier ridges
+`groundRockWarm` / `groundRockDark` = rock of the ground, mapped or not, `groundTurf` = dry grass on
+steep ground without snow, `ridgeBonusDegrees` = how much earlier ridges
 show rock and how much later gullies do,
 `rockThresholds` = list of `{ fromM, rockAboveDegrees }`: slope from which the ground shows rock by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`,
 `scree`, `glacier`, `metresPerPixel`)

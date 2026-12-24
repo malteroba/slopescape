@@ -13,7 +13,7 @@ export interface RgbaImage {
 
 export type GroundStyle = Pick<
     LandCoverStyle,
-    'background' | 'valley' | 'groundRock' | 'groundRockDark' | 'groundRockWarm' | 'ridgeBonusDegrees' | 'rockThresholds'
+    'background' | 'valley' | 'groundRock' | 'groundRockDark' | 'groundRockWarm' | 'groundTurf' | 'ridgeBonusDegrees' | 'rockThresholds'
 > & { colors: Pick<LandCoverStyle['colors'], 'grassland' | 'scree'> };
 
 /** Degrees over which ground turns from snow through snow-dusted rock into bare rock, centred on the rock angle. */
@@ -24,7 +24,18 @@ const FULL_EXPOSURE = 0.2;
 const PATCH_SIZE_M = 450;
 const PATCH_DEGREES = 3;
 /** Sun-facing slopes lose their snow this much earlier, shaded ones that much later. */
-const ASPECT_DEGREES = 2.5;
+const ASPECT_DEGREES = 4;
+/**
+ * The steeper the whole mountain, the earlier its faces are rock and not grass: degrees of rock angle per degree of
+ * `massifSlopes` from `MASSIF_FROM_DEGREES`, at most `MAX_MASSIF_DEGREES` either way. Fitted to orthophotos (ADR-0042).
+ */
+const MASSIF_WEIGHT = 0.75;
+const MASSIF_FROM_DEGREES = 21;
+const MAX_MASSIF_DEGREES = 15;
+/** Slope from which snow slides off ground that is no rock, down to turf; the turf covers at most `TURF_SHARE`. */
+const TURF_ABOVE_DEGREES = 46;
+const TURF_BLEND_DEGREES = 16;
+const TURF_SHARE = 0.45;
 /** Mapped rock needs this much less slope to show; mapped scree and grassland are no rock faces and need more. */
 const COVER_DEGREES = { rock: -16, scree: 3, grassland: 5 } as const;
 /** Share of the scree colour on level scree, the rest is snow; it grows with the slope. */
@@ -48,6 +59,7 @@ class GroundPainter {
     private readonly rock: Channels;
     private readonly rockDark: Channels;
     private readonly rockWarm: Channels;
+    private readonly turf: Channels;
     private readonly grassland: Channels;
     private readonly scree: Channels;
 
@@ -57,6 +69,7 @@ class GroundPainter {
         this.rock = channels(style.groundRock);
         this.rockDark = channels(style.groundRockDark);
         this.rockWarm = channels(style.groundRockWarm);
+        this.turf = channels(style.groundTurf);
         this.grassland = channels(style.colors.grassland);
         this.scree = channels(style.colors.scree);
     }
@@ -65,15 +78,28 @@ class GroundPainter {
      * @param high position between the lowest (0) and the highest point (1) of the region
      * @param slope in degrees
      * @param exposure see `GroundRelief`
+     * @param massifSlope see `GroundRelief`
      * @param southness 1 = faces south, -1 = faces north, 0 = east, west or level
      * @param cover value of `GroundCover`
      */
-    paint(x: number, z: number, elevationM: number, high: number, slope: number, exposure: number, southness: number, cover: number): void {
+    paint(
+        x: number,
+        z: number,
+        elevationM: number,
+        high: number,
+        slope: number,
+        exposure: number,
+        massifSlope: number,
+        southness: number,
+        cover: number
+    ): void {
         const { style, out } = this;
         const kind = cover > 0 ? GROUND_COVER_KINDS[cover - 1] : undefined;
+        const ridgeBonus = clamp(exposure / FULL_EXPOSURE, -1, 1) * style.ridgeBonusDegrees;
         const rockAngle =
             rockAngleAt(elevationM, style.rockThresholds) -
-            clamp(exposure / FULL_EXPOSURE, -1, 1) * style.ridgeBonusDegrees -
+            clamp((massifSlope - MASSIF_FROM_DEGREES) * MASSIF_WEIGHT, -MAX_MASSIF_DEGREES, MAX_MASSIF_DEGREES) -
+            ridgeBonus -
             southness * ASPECT_DEGREES +
             (kind ? COVER_DEGREES[kind] : 0);
         // the noise decides only near the rock angle
@@ -84,6 +110,7 @@ class GroundPainter {
         for (let c = 0; c < 3; c++) out[c] = mix(this.valley[c]!, this.snow[c]!, high);
         if (kind === 'grassland') this.blend(this.grassland, 1);
         if (kind === 'scree') this.blend(this.scree, Math.min(1, SCREE_SHARE + slope / 70));
+        if (bare < 1) this.blend(this.turf, smoothstep((slope + ridgeBonus - TURF_ABOVE_DEGREES) / TURF_BLEND_DEGREES + 0.5) * TURF_SHARE);
         if (bare === 0) return;
 
         // sedimentary layers: bands along the elevation, tilted and bent, dark ones between light ones
@@ -110,7 +137,7 @@ class GroundPainter {
  */
 export function groundImage(model: TerrainModel, style: GroundStyle, cover?: GroundCover): RgbaImage {
     const { width, height, positions, bounds, verticalExaggeration } = model;
-    const { slopes, exposures } = groundRelief(model);
+    const { slopes, exposures, massifSlopes } = groundRelief(model);
     const painter = new GroundPainter(style);
     const reliefY = bounds.max.y - bounds.min.y;
     const data = new Uint8ClampedArray(width * height * 4);
@@ -125,6 +152,7 @@ export function groundImage(model: TerrainModel, style: GroundStyle, cover?: Gro
             high,
             slopes[i]!,
             exposures[i]!,
+            massifSlopes[i]!,
             0,
             cover?.[i] ?? 0
         );
@@ -140,9 +168,10 @@ const OWN_SLOPE_WEIGHT = 0.4;
 /**
  * The ground of a low-poly terrain (ADR-0023, ADR-0042) facet by facet, one colour per triangle of `model.indices`:
  * snow tinted by the elevation, rock where the ground is too steep for snow. The angle for that depends on the
- * elevation (`rockThresholds`) and the shape of the ground (`groundRelief`): ridges and ribs are blown bare, gullies
- * and bowls keep their snow. Mapped rock, scree and grassland (`cover`) shift it as well instead of being drawn as
- * flat areas. The slope is mostly that of the whole face, so single triangles do not fall out of their surroundings.
+ * elevation (`rockThresholds`) and the shape of the ground (`groundRelief`): steep massifs are rocky, gentle mountains
+ * grassy; ridges and ribs are blown bare, gullies and bowls keep their snow. Mapped rock, scree and grassland (`cover`)
+ * shift it as well instead of being drawn as flat areas. The slope is mostly that of the whole face, so single triangles
+ * do not fall out of their surroundings.
  */
 export function groundFacets(
     model: TerrainModel,
@@ -151,7 +180,7 @@ export function groundFacets(
     relief: GroundRelief = groundRelief(model)
 ): Uint32Array {
     const { positions, indices, bounds, verticalExaggeration, width } = model;
-    const { slopes, exposures } = relief;
+    const { slopes, exposures, massifSlopes } = relief;
     const painter = new GroundPainter(style);
     const reliefY = bounds.max.y - bounds.min.y;
     const colors = new Uint32Array(indices.length / 3);
@@ -174,6 +203,7 @@ export function groundFacets(
             reliefY > 0 ? (y - bounds.min.y) / reliefY : 1,
             mix((slopes[centre]! + meanOf(slopes, a, b, c)) / 2, facetSlope, OWN_SLOPE_WEIGHT),
             (exposures[centre]! + meanOf(exposures, a, b, c)) / 2,
+            massifSlopes[centre]!,
             normal[2],
             cover?.[centre] ?? 0
         );

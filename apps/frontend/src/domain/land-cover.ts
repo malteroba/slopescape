@@ -48,6 +48,8 @@ export interface LandCoverStyle {
     groundRockDark: HexColor;
     /** Rock with a warm (ochre) tint. */
     groundRockWarm: HexColor;
+    /** Dry alpine grass where snow slides off steep ground that is no rock. */
+    groundTurf: HexColor;
     /** How many degrees earlier ridges and ribs show rock, and how many later gullies and bowls do. */
     ridgeBonusDegrees: number;
     /**
