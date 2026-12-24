@@ -1,23 +1,21 @@
 import type { AttributionView } from '@/application/ports/attribution-view';
-import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { StatusView } from '@/application/ports/status-view';
+import type { SurfaceBuilder } from '@/application/ports/surface-builder';
 import type { TextureRepository } from '@/application/ports/texture-repository';
 import { logDuration } from '@/application/services/log-duration';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
 import { type Attributions, NO_ATTRIBUTIONS } from '@/domain/attributions';
-import { type ForestAisleStyle, forestAisles } from '@/domain/forest-aisles';
-import { groundCover } from '@/domain/ground-cover';
-import { groundRelief } from '@/domain/ground-relief';
-import { type LandCoverStyle, landCoverDrawing, landCoverProjection } from '@/domain/land-cover';
-import { facetChannels, groundFacets, groundImage } from '@/domain/land-cover-ground';
+import type { ForestAisleStyle } from '@/domain/forest-aisles';
+import type { LandCoverStyle } from '@/domain/land-cover';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { type SlopePalette, slopeColors } from '@/domain/slope';
 import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/texture-mode';
 
 export interface SurfacePainterDependencies {
     textures: TextureRepository;
-    rasterizer: LandCoverRasterizer;
+    /** Draws the land cover and the ground, e.g. in a worker. */
+    surfaces: SurfaceBuilder;
     renderer: SceneRenderer;
     status: StatusView;
     attributions: AttributionView;
@@ -52,6 +50,8 @@ interface SurfaceImage {
  */
 export class SurfacePainter {
     private generation = 0;
+    /** Aborts what the latest paint still waits for. */
+    private painting: AbortController | undefined;
     /** The terrain painted last, and whether it shows its elevation colours (a new terrain starts with them). */
     private painted: { terrain: CurrentTerrain; elevation: boolean } | undefined;
 
@@ -65,6 +65,8 @@ export class SurfacePainter {
         const terrain = state.terrain;
         if (!terrain) return;
         const generation = ++this.generation;
+        this.painting?.abort();
+        const { signal } = (this.painting = new AbortController());
         const isCurrent = (): boolean => generation === this.generation && state.terrain === terrain;
         const mode = state.textureMode;
         if (this.painted?.terrain !== terrain) this.painted = { terrain, elevation: true };
@@ -91,7 +93,7 @@ export class SurfacePainter {
             try {
                 const texture =
                     mode === 'landcover'
-                        ? await this.landCoverImage(terrain, async (colors) => {
+                        ? await this.landCoverImage(terrain, signal, async (colors) => {
                               if (isCurrent()) await setSurface({ kind: 'facet-colors', colors });
                           })
                         : await this.remoteImage(terrain, mode);
@@ -130,32 +132,42 @@ export class SurfacePainter {
     }
 
     /**
-     * Draws the OSM land cover of the region in the browser (FR-FEAT-009) over the ground derived from the terrain
-     * (elevation tint, rock on steep slopes), with the same aisles in the forests as the forest canopy.
+     * Draws the OSM land cover of the region in the browser (FR-FEAT-009) over the ground derived from the terrain. The
+     * low-poly surface shows its bare ground until the land cover is loaded and drawn.
      */
     private async landCoverImage(
         { bbox, data, model }: CurrentTerrain,
+        signal: AbortSignal,
         showGround: (facetColors: Float32Array) => Promise<void>
     ): Promise<SurfaceImage> {
+        const { surfaces } = this.deps;
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
-        // the low-poly surface gets its ground as facet colours of the mesh, shown before the land cover is loaded and
-        // refined by the mapped rock, scree and grassland; the rest is drawn transparent over it (ADR-0024, ADR-0042)
-        const relief = model.surface === 'simplified' ? logDuration('Ground relief computed', () => groundRelief(model)) : undefined;
-        if (relief) await showGround(logDuration('Ground computed', () => facetChannels(groundFacets(model, style, undefined, relief))));
-        const [landCover, clearings] = await Promise.all([data.landCover(), data.forestClearings()]);
-        const aisles = forestAisles(clearings, landCoverProjection(bbox), this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE);
-        const shapes = logDuration('Land cover drawing built', () =>
-            landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles)
-        );
-        const cover = logDuration('Mapped ground computed', () => groundCover(landCover.features, bbox, model.width, model.height));
-        const facetColors =
-            relief && logDuration('Land cover ground computed', () => facetChannels(groundFacets(model, style, cover, relief)));
-        const drawing = facetColors
-            ? { ...shapes, background: undefined }
-            : { ...shapes, ground: logDuration('Land cover ground computed', () => groundImage(model, style, cover)) };
-        const image = await logDuration('Land cover texture rasterized', () => this.deps.rasterizer.rasterize(drawing));
-        return facetColors
-            ? { image, attributions: { onMap: [landCover.attribution], about: [] }, facetColors }
-            : { image, attributions: { onMap: [landCover.attribution], about: [] } };
+        const drawLandCover = async (): Promise<SurfaceImage> => {
+            const [landCover, clearings] = await Promise.all([data.landCover(), data.forestClearings()]);
+            const input = {
+                bbox,
+                landCover,
+                clearings,
+                style,
+                aisleStyle: this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE,
+                maxSize: this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE,
+            };
+            const drawn = await surfaces.buildLandCover(input, model, { signal });
+            return { ...drawn, attributions: { onMap: [landCover.attribution], about: [] } };
+        };
+        // only a placeholder: if it fails, the land cover reports the error
+        const ground =
+            model.surface === 'simplified'
+                ? surfaces
+                      .buildGround(model, style, { signal })
+                      .then(showGround)
+                      .catch(() => undefined)
+                : undefined;
+        try {
+            return await drawLandCover();
+        } finally {
+            // never shown after the land cover, nor after the elevation colours that replace a failed one
+            await ground;
+        }
     }
 }

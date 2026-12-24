@@ -4,19 +4,21 @@ import {
     type LayerWorkerRequest,
     type LayerWorkerResponse,
     geometryTransferables,
+    responseTransferables,
 } from '@/adapters/out/worker/layer-geometry-protocol';
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
 import { type LayerWorkerEndpoint, WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
 import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
+import { bareGround, landCoverSurface } from '@/domain/land-cover-surface';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import { layerGeometry } from '@/domain/layer-geometry';
 import { DEFAULT_RENDERING_STYLE as style } from '@/domain/rendering-style';
 import type { SkiFeature } from '@/domain/ski-feature';
 import { buildTerrainLight } from '@/domain/terrain-light';
 import { buildTerrainMesh } from '@/domain/terrain-mesh';
-import { buildTerrainModel } from '@/domain/terrain-model';
-import { rampGrid } from '~/fakes/fake-ports';
+import { buildTerrainModel, simplifyTerrainModel } from '@/domain/terrain-model';
+import { FakeLandCoverRasterizer, rampGrid } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
@@ -37,10 +39,10 @@ const build: Extract<LayerBuild, { kind: 'avalanche-barriers' }> = {
 /** Runs the worker handler behind cloned messages; answers only when `reply` is called. */
 class FakeWorker implements LayerWorkerEndpoint {
     readonly posted: LayerWorkerRequest[] = [];
-    private readonly handler = new LayerWorkerHandler();
+    private readonly handler = new LayerWorkerHandler(new FakeLandCoverRasterizer());
     onmessage: ((event: MessageEvent<LayerWorkerResponse>) => void) | null = null;
     onerror: ((event: ErrorEvent) => void) | null = null;
-    private readonly pending: LayerWorkerResponse[] = [];
+    private readonly pending: (LayerWorkerResponse | Promise<LayerWorkerResponse>)[] = [];
 
     postMessage(message: LayerWorkerRequest): void {
         this.posted.push(message);
@@ -50,8 +52,10 @@ class FakeWorker implements LayerWorkerEndpoint {
 
     /** Delivers the oldest pending response. */
     reply(): void {
+        const deliver = (data: LayerWorkerResponse): void => this.onmessage?.({ data } as MessageEvent<LayerWorkerResponse>);
         const response = this.pending.shift();
-        if (response) this.onmessage?.({ data: response } as MessageEvent<LayerWorkerResponse>);
+        if (response instanceof Promise) void response.then(deliver);
+        else if (response) deliver(response);
     }
 }
 
@@ -116,6 +120,48 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
 
         await expect(light).resolves.toEqual(buildTerrainLight(model, { maxSize: 2 }));
         await expect(new SameThreadLayerGeometryBuilder().bake(model)).resolves.toEqual(buildTerrainLight(model));
+    });
+
+    it('computes the ground and draws the land cover on the posted terrain (ADR-0045)', async () => {
+        const grid = rampGrid(bbox);
+        const lowPoly = simplifyTerrainModel(model, buildTerrainMesh(grid.values, grid.width, grid.height, 1));
+        const input = {
+            bbox,
+            landCover: { features: [], attribution: 'land cover data' },
+            clearings: { skiFeatures: [], buildings: [], roads: [], water: [] },
+            style: style.landCover,
+            aisleStyle: style,
+            maxSize: 64,
+        };
+        const expected = landCoverSurface(input, lowPoly);
+        const worker = new FakeWorker();
+        const builder = new WorkerLayerGeometryBuilder(worker);
+
+        const ground = builder.buildGround(lowPoly, style.landCover);
+        worker.reply();
+        await expect(ground).resolves.toEqual(bareGround(lowPoly, style.landCover));
+        const cover = builder.buildLandCover(input, lowPoly);
+        worker.reply();
+
+        const { image, facetColors } = await cover;
+        expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'ground', 'land-cover']);
+        expect(facetColors).toEqual(expected.facetColors);
+        expect(image).toMatchObject({ width: expected.drawing.width, height: expected.drawing.height });
+        const sameThread = await new SameThreadLayerGeometryBuilder(new FakeLandCoverRasterizer()).buildLandCover(input, lowPoly);
+        expect(sameThread.facetColors).toEqual(expected.facetColors);
+        // both are handed over without copying
+        const covered = { type: 'covered' as const, jobId: 1, surface: { image, facetColors: facetColors! } };
+        expect(responseTransferables(covered)).toEqual([image, facetColors!.buffer]);
+    });
+
+    it('rejects when the land cover cannot be drawn', async () => {
+        const worker = new FakeWorker();
+        const builder = new WorkerLayerGeometryBuilder(worker);
+
+        const cover = builder.buildLandCover(null as never, model);
+        worker.reply();
+
+        await expect(cover).rejects.toThrow();
     });
 
     it('posts a new terrain when the model changes', async () => {

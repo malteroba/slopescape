@@ -253,7 +253,7 @@ colours (see "Look" below):
 
 | Mode | Source | Surface |
 |------|--------|---------|
-| Land cover (default, shown as "Terrain") | `GET /layers/landcover`, drawn in the browser (`landCoverDrawing` → `CanvasLandCoverRasterizer`) | image texture |
+| Land cover (default, shown as "Terrain") | `GET /layers/landcover`, drawn in the browser, in a geometry worker (`SurfaceBuilder`: `landCoverSurface` → `CanvasLandCoverRasterizer`, [ADR-0045](adr/0045-geometry-worker-pool.md)) | image texture |
 | Aerial | `GET /texture?style=aerial` | image texture |
 | OpenTopoMap | `GET /texture?style=topo` | image texture |
 | Slope angle | computed in the domain (`slopeColors`) | vertex colours by slope class from `terrain.slopeColors` (default: 5° steps from 10° to 45°, light green → yellow → orange → red → purple); with `terrain.slopeGradient` blended linearly between the class bounds |

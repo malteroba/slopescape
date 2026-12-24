@@ -10,7 +10,6 @@ import { DomTextureModeSelector } from '@/adapters/in/ui/dom-texture-mode-select
 import { lockPagePanning } from '@/adapters/in/ui/page-panning-lock';
 import { trackVisualViewportHeight } from '@/adapters/in/ui/visual-viewport-height';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
-import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cover-rasterizer';
 import { DomAppearanceView } from '@/adapters/out/dom/dom-appearance-view';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomBottomSheet } from '@/adapters/out/dom/dom-bottom-sheet';
@@ -67,6 +66,7 @@ import { WaterLayer } from '@/application/layers/water-layer';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { MapLayer } from '@/application/ports/map-layer';
 import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
+import type { SurfaceBuilder } from '@/application/ports/surface-builder';
 import type { TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import { RegionLoader } from '@/application/services/region-loader';
@@ -117,7 +117,7 @@ function browserStorage(): Storage | undefined {
 const MAX_GEOMETRY_WORKERS = 3;
 
 /** Builds layer geometry and terrain meshes in workers, so the page stays responsive (ADR-0021, ADR-0023, ADR-0045). */
-function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder & RunDifficultyEstimator & TerrainLightBaker {
+function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder & RunDifficultyEstimator & TerrainLightBaker & SurfaceBuilder {
     if (typeof Worker === 'undefined') return new SameThreadLayerGeometryBuilder();
     // one core is left for the page; two workers at least, so the runs do not hold up the other layers
     const count = Math.min(Math.max((navigator.hardwareConcurrency || 1) - 1, 2), MAX_GEOMETRY_WORKERS);
@@ -198,10 +198,11 @@ renderer.onFeatureSelect((info, distanceM) => selectFeature.execute(info, distan
 const status = new DomStatusView(byId('status'));
 const viewSources = document.createElement('ul');
 const attributions = new DomAttributionView(byId('attribution'), viewSources, () => appMenu.openAbout());
+const geometry = geometryBuilder();
 const painter = new SurfacePainter(
     {
         textures: new HttpTextureRepository(apiBaseUrl),
-        rasterizer: new CanvasLandCoverRasterizer(),
+        surfaces: geometry,
         renderer,
         status,
         attributions,
@@ -229,7 +230,6 @@ const skiServiceLayer = new SkiServiceLayer(style, () => state.labelCategories, 
 const medicalLayer = new MedicalLayer(style, () => state.labelCategories, units);
 const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories, units);
 const transportLayer = new TransportLayer(style, () => state.labelCategories, units);
-const geometry = geometryBuilder();
 // add further map layers here; later ones are drawn over earlier ones. They are built in parallel, started in this order
 // after the urgent ones (lifts, runs)
 const layers: readonly MapLayer[] = [

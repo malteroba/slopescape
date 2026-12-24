@@ -1,7 +1,10 @@
 import type { LayerBuildOptions, LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { RunDifficultyEstimateOptions, RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
+import type { LandCoverImage, SurfaceBuildOptions, SurfaceBuilder } from '@/application/ports/surface-builder';
 import type { TerrainLightBakeOptions, TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuildOptions, TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
+import type { LandCoverStyle } from '@/domain/land-cover';
+import type { LandCoverSurfaceInput } from '@/domain/land-cover-surface';
 import type { LayerBuild } from '@/domain/layer-build';
 import type { LayerGeometry } from '@/domain/layer-geometry';
 import type { SkiFeature } from '@/domain/ski-feature';
@@ -27,6 +30,8 @@ type Job = {
     | { kind: 'mesh'; input: TerrainMeshInput; resolve(mesh: TerrainMesh): void }
     | { kind: 'estimate'; features: readonly SkiFeature[]; model: TerrainModel; resolve(features: SkiFeature[]): void }
     | { kind: 'light'; model: TerrainModel; maxSize: number | undefined; resolve(light: TerrainLight): void }
+    | { kind: 'ground'; style: LandCoverStyle; model: TerrainModel; resolve(facetColors: Float32Array): void }
+    | { kind: 'land-cover'; input: LandCoverSurfaceInput; model: TerrainModel; resolve(surface: LandCoverImage): void }
 );
 
 /** A worker with the job it runs and the terrain it holds. */
@@ -37,11 +42,13 @@ interface Slot {
 }
 
 /**
- * Builds layer geometry (ADR-0021), terrain meshes (ADR-0023) and the terrain light (ADR-0040) in a pool of Web Workers
- * (ADR-0045). All share one queue: a free worker takes the oldest urgent job, else the oldest one, and runs one at a time.
+ * Builds layer geometry (ADR-0021), terrain meshes (ADR-0023), the terrain light (ADR-0040) and the land-cover surface in
+ * a pool of Web Workers (ADR-0045). All share one queue: a free worker takes the oldest urgent job, else the oldest one, and runs one at a time.
  * The terrain is posted once per model and worker; jobs aborted while waiting are dropped without being sent.
  */
-export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, TerrainMeshBuilder, RunDifficultyEstimator, TerrainLightBaker {
+export class WorkerLayerGeometryBuilder
+    implements LayerGeometryBuilder, TerrainMeshBuilder, RunDifficultyEstimator, TerrainLightBaker, SurfaceBuilder
+{
     private readonly queue: Job[] = [];
     private readonly slots: readonly Slot[];
     private readonly terrainIds = new WeakMap<TerrainModel, number>();
@@ -102,6 +109,22 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
         });
     }
 
+    /** Urgent: the terrain shows its elevation colours until then. */
+    buildGround(model: TerrainModel, style: LandCoverStyle, options: SurfaceBuildOptions = {}): Promise<Float32Array> {
+        return new Promise((resolve, reject) => {
+            this.queue.push({ kind: 'ground', style, model, signal: options.signal, urgent: true, resolve, reject });
+            this.next();
+        });
+    }
+
+    /** Urgent, as it covers the whole terrain. */
+    buildLandCover(input: LandCoverSurfaceInput, model: TerrainModel, options: SurfaceBuildOptions = {}): Promise<LandCoverImage> {
+        return new Promise((resolve, reject) => {
+            this.queue.push({ kind: 'land-cover', input, model, signal: options.signal, urgent: true, resolve, reject });
+            this.next();
+        });
+    }
+
     /** Hands waiting jobs to the free workers. */
     private next(): void {
         for (const slot of this.slots) {
@@ -139,6 +162,8 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
         if (job.kind === 'estimate') worker.postMessage({ type: 'estimate', jobId, terrainId, features: job.features });
         else if (job.kind === 'light')
             worker.postMessage({ type: 'light', jobId, terrainId, ...(job.maxSize !== undefined && { maxSize: job.maxSize }) });
+        else if (job.kind === 'ground') worker.postMessage({ type: 'ground', jobId, terrainId, style: job.style });
+        else if (job.kind === 'land-cover') worker.postMessage({ type: 'land-cover', jobId, terrainId, input: job.input });
         else worker.postMessage({ type: 'build', jobId, terrainId, build: job.build });
     }
 
@@ -150,6 +175,8 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
         else if (response.type === 'meshed' && job.kind === 'mesh') job.resolve(response.mesh);
         else if (response.type === 'estimated' && job.kind === 'estimate') job.resolve(response.features);
         else if (response.type === 'lit' && job.kind === 'light') job.resolve(response.light);
+        else if (response.type === 'grounded' && job.kind === 'ground') job.resolve(response.facetColors);
+        else if (response.type === 'covered' && job.kind === 'land-cover') job.resolve(response.surface);
         else job.reject(new Error(response.type === 'failed' ? response.message : `Unexpected worker response ${response.type}`));
         this.next();
     }
