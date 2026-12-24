@@ -20,7 +20,7 @@ const ENTRIES = [entry('a'), entry('b')];
 
 class FakeMap implements SkiAreaMap {
     anyVisible = true;
-    coveredTop: number | undefined;
+    covered: { top: number; right: number } | undefined;
     readonly calls: string[] = [];
     showEntries(entries: readonly SkiAreaListEntry[]): void {
         this.calls.push(`show ${entries.length}`);
@@ -31,8 +31,8 @@ class FakeMap implements SkiAreaMap {
     fitEntries(): void {
         this.calls.push('fit');
     }
-    setCoveredTop(height: number): void {
-        this.coveredTop = height;
+    setCovered(covered: { top: number; right: number }): void {
+        this.covered = covered;
     }
     reveal(id: string): void {
         this.calls.push(`reveal ${id}`);
@@ -89,7 +89,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         await settle();
         expect(status().hidden).toBe(true);
         expect(map.calls).toEqual(['show 2']);
-        expect(map.coveredTop).toBe(0);
+        expect(map.covered).toEqual({ top: 0, right: 0 });
 
         panel.hide();
         panel.show(ENTRIES, QUERY);
@@ -149,6 +149,43 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         card().querySelector<HTMLButtonElement>('.card-close')!.click();
         expect(card().hidden).toBe(true);
         expect(map.calls.at(-1)).toBe('select undefined');
+    });
+
+    it('shows elevation and runs as sections and the website in the header', async () => {
+        const panel = setup();
+        const { area, ...rest } = ENTRIES[0]!;
+        panel.show([{ ...rest, area: { ...area, website: 'https://www.area-a.at/' } }], QUERY);
+        await settle();
+        choose('a');
+
+        expect(Array.from(card().querySelectorAll('h3')).map((heading) => heading.textContent)).toEqual([
+            'Elevation1,000 m – 2,000 m',
+            'Runs',
+        ]);
+        expect(card().querySelector('.card-subtitle')!.textContent).toBe('Austria · area-a.at');
+        expect(card().querySelector('dl')).toBeNull();
+    });
+
+    it('tells the map how far details and filters lie over it', async () => {
+        const panel = setup();
+        panel.show(ENTRIES, QUERY);
+        await settle();
+        const canvas = document.querySelector('.map-canvas')!;
+        vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 1000, 500));
+        const cardBox = vi.spyOn(card(), 'getBoundingClientRect').mockImplementation(() => new DOMRect(636, 0, 352, 500));
+        choose('a');
+        await settle();
+        expect(map.covered!.right).toBe(364);
+
+        // beside the map
+        cardBox.mockImplementation(() => new DOMRect(1016, 0, 352, 500));
+        panel.show(ENTRIES, QUERY);
+        expect(map.covered!.right).toBe(0);
+
+        choose(undefined);
+        panel.filtersLeft = () => 630;
+        panel.show(ENTRIES, QUERY);
+        expect(map.covered!.right).toBe(370);
     });
 
     it('closes the details when a filter removes the ski area, and keeps them otherwise', async () => {

@@ -1,4 +1,4 @@
-/* --- map of ski areas (FR-SEARCH-017): Leaflet map, labels, details over the map --------------------- */
+/* --- map of ski areas (FR-SEARCH-017): Leaflet map, labels, details beside or over the map ------------ */
 
 .list-map {
     --map-dot: var(--primary);
@@ -128,42 +128,28 @@
     display: none;
 }
 
-/* the details: narrow, so the map stays the main thing */
+/* the details over the right part of the map, below the filter button, always as high as it; the filters take the same place */
 .map-cards {
     position: absolute;
-    top: 1rem;
-    left: 1rem;
+    inset: 0.75rem 0.75rem 0.75rem auto;
     display: flex;
     flex-direction: column;
-    width: 18rem;
-    max-height: calc(100% - 2rem);
+    width: var(--side-sheet-width);
 }
 
 .map-cards .card {
+    flex: 1;
     margin: 0;
     pointer-events: auto;
 }
 
-.map-cards .card h2 {
-    font-size: 1.125rem;
+.map-cards .card header {
+    row-gap: 0.625rem;
+    padding-bottom: 0.875rem;
 }
 
-.map-cards .key-figure-value {
-    font-size: 1.125rem;
-}
-
-/* the bar shows the shares; the sheet has the room for the figures too */
-.map-cards .run-lengths {
-    display: none;
-}
-
-.map-cards .run-length-bar + .run-lengths + dl {
-    padding-top: 0;
-    border-top: none;
-}
-
-.map-cards .card dl {
-    --label-column: fit-content(50%);
+.map-cards .card-body {
+    flex: 1;
 }
 
 /* set off from the key figures, and no wider than its text: the header is small in the peek of the sheet */
@@ -193,7 +179,7 @@
 }
 
 .list-map .map-canvas .leaflet-control-zoom {
-    margin: 0 1rem 1rem 0;
+    margin: 0 0 1rem 1rem;
     overflow: hidden;
     border: none;
     border-radius: var(--corner-medium);
@@ -219,6 +205,38 @@
     opacity: 0.6;
 }
 
+/* wide screens: the details are beside the map, in the place of the filters (`.filter-sheet.permanent`) */
+@media (min-width: 1200px) {
+    .list-map {
+        grid-row: 3;
+        grid-column: 1 / -1;
+        border-radius: 0;
+        background: none;
+    }
+
+    .list-map .map-canvas {
+        right: calc(var(--side-sheet-width) + 1rem);
+        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+    }
+
+    .map-status {
+        left: calc((100% - var(--side-sheet-width) - 1rem) / 2);
+    }
+
+    .map-cards {
+        inset: 0 0 0 auto;
+    }
+
+    .map-cards .card {
+        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+        box-shadow: none;
+    }
+
+    #ski-area-list[data-tab='map']:has(.map-cards > .card:not([hidden])) .filter-sheet.permanent {
+        display: none;
+    }
+}
+
 /* below the width that has the filters beside it, the map takes the whole page; search field and tabs lie over its top */
 @media (max-width: 1199px) {
     #ski-area-list[data-tab='map'] {
@@ -229,6 +247,16 @@
         position: absolute;
         inset: 0;
         border-radius: 0;
+    }
+
+    /* the attribution has to stay visible beside details and filters */
+    #ski-area-list:has(.map-cards > .card:not([hidden]), .filter-sheet.over-map[open]) .leaflet-right {
+        right: calc(var(--side-sheet-width) + 0.75rem);
+    }
+
+    /* above the attribution, which can reach the left edge in two lines */
+    .list-map .map-canvas .leaflet-control-zoom {
+        margin-bottom: 2.75rem;
     }
 
     .list-map::before {
@@ -260,7 +288,7 @@
 }
 
 /* phones and tablets: two fingers zoom; the attribution stays above the peek of the sheet */
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 768px), ((pointer: coarse) and (max-width: 1199px)) {
     .list-map .leaflet-bottom {
         bottom: var(--sheet-peek, 0px);
         transition: bottom 0.2s ease;

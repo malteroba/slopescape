@@ -6,7 +6,17 @@ import type { UnitSystem } from './units';
 /** What the list and the map know of a ski area (FR-SEARCH-015, FR-SEARCH-017). */
 export interface SkiAreaOverview extends Pick<
     SkiArea,
-    'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'
+    | 'id'
+    | 'name'
+    | 'countryCode'
+    | 'country'
+    | 'region'
+    | 'locality'
+    | 'otherPlaces'
+    | 'runConvention'
+    | 'liftCount'
+    | 'statistics'
+    | 'website'
 > {
     /** Centre of its lifts. */
     readonly location: GeoPoint;

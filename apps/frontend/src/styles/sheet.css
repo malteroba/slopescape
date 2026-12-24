@@ -100,19 +100,19 @@
     padding-bottom: 0.75rem;
 }
 
-/* the header is all that shows in the peek, so it stays low: each key figure in one line with its label */
-.bottom-sheet .ski-area-card .key-figures {
+/* the header is all that shows in the peek, and the sheet on the map of ski areas has much below it, so it stays low: each key figure in one line with its label */
+:is(.bottom-sheet, .map-cards) .ski-area-card .key-figures {
     flex-wrap: wrap;
     gap: 0 0.5rem;
 }
 
-.bottom-sheet .ski-area-card .key-figures li {
+:is(.bottom-sheet, .map-cards) .ski-area-card .key-figures li {
     display: flex;
     align-items: baseline;
     gap: 0.25rem;
 }
 
-.bottom-sheet .ski-area-card .key-figure-value {
+:is(.bottom-sheet, .map-cards) .ski-area-card .key-figure-value {
     font-size: 1rem;
 }
 

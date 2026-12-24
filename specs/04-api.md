@@ -85,7 +85,7 @@ Response `200` (`Cache-Control: public, max-age=3600`):
 
 ```ts
 type SkiAreaListItemDto = Pick<SkiAreaSummaryDto,
-  'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'>
+  'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics' | 'website'>
   & { location: [lon: number, lat: number] };  // centre of the lifts, 4 decimals
 interface SkiAreaListDto { items: SkiAreaListItemDto[]; catalogVersion: string }
 ```

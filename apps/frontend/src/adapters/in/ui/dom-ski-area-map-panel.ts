@@ -17,10 +17,10 @@ export interface SkiAreaMap {
     /** Highlights a ski area. */
     select(id: string | undefined): void;
     fitEntries(): void;
-    /** The search field and the tabs lie over the map down to this height. */
-    setCoveredTop(height: number): void;
-    /** Moves the map, if necessary, so that the parts covered by the card or the sheet do not hide the ski area. */
-    reveal(id: string, covered: { left: number; bottom: number }): void;
+    /** The search field and the tabs lie over the map down to `top`, details or filters over its right `right` pixels. */
+    setCovered(covered: { top: number; right: number }): void;
+    /** Moves the map, if necessary, so that neither its covered parts nor the bottom sheet hide the ski area. */
+    reveal(id: string, coveredBottom: number): void;
     /** To be called when the map is shown again. */
     resize(): void;
 }
@@ -28,7 +28,7 @@ export interface SkiAreaMap {
 export interface DomSkiAreaMapPanelOptions {
     colors: RunColors;
     units: UnitSystem;
-    /** Phones, where the details are in a bottom sheet (same query as in `styles/`). */
+    /** Phones and tablets, where the details are in a bottom sheet (same query as in `styles/`). */
     compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     createMap: (container: HTMLElement, onSelect: (id: string | undefined) => void) => Promise<SkiAreaMap>;
     onOpen: (area: SkiAreaOverview) => void;
@@ -38,9 +38,10 @@ export interface DomSkiAreaMapPanelOptions {
 export const NO_MAP = 'The map could not be loaded.';
 
 /**
- * The map tab of the ski-area list (FR-SEARCH-017): the map with the results and the details of the chosen one, in a card
- * over the map or, on phones, in a bottom sheet like the one of the 3D view (`DomBottomSheet`). Position, zoom and
- * selection are kept while the page shows something else.
+ * The map tab of the ski-area list (FR-SEARCH-017): the map with the results and the details of the chosen one, in a
+ * sheet as high as the map: beside it on wide screens, in the place of the filters, over its right part on others, and on
+ * phones and tablets in a bottom sheet like the one of the 3D view (`DomBottomSheet`). Position, zoom and selection are
+ * kept while the page shows something else.
  */
 export class DomSkiAreaMapPanel {
     readonly element: HTMLElement;
@@ -59,6 +60,10 @@ export class DomSkiAreaMapPanel {
     private placedFor: SkiAreaListQuery | undefined;
     private message = '';
     private selected: SkiAreaOverview | undefined;
+    /** The left edge of filters lying over the map, if there are any (set by the owner of the filters). */
+    filtersLeft: () => number | undefined = () => undefined;
+    /** Called when the user chooses a ski area on the map. */
+    onChoose: () => void = () => undefined;
 
     constructor(
         private readonly doc: Document,
@@ -115,6 +120,11 @@ export class DomSkiAreaMapPanel {
         this.element.hidden = true;
     }
 
+    /** For filters shown in their place. */
+    closeDetails(): void {
+        if (this.selected) this.select(undefined);
+    }
+
     setUnits(units: UnitSystem): void {
         this.units = units;
         this.options.weather.setUnits(units);
@@ -126,7 +136,11 @@ export class DomSkiAreaMapPanel {
         if (this.loading) return;
         this.loading = true;
         try {
-            this.map = await this.options.createMap(this.container, (id) => this.select(id));
+            this.map = await this.options.createMap(this.container, (id) => {
+                // else they would hide the details
+                if (id !== undefined) this.onChoose();
+                this.select(id);
+            });
             this.update();
         } catch (error) {
             console.error(error);
@@ -140,15 +154,22 @@ export class DomSkiAreaMapPanel {
         const { map, entries, query } = this;
         this.renderStatus();
         if (!map || !entries || !query) return;
-        this.measureCoveredTop();
+        this.measureCovered();
         map.showEntries(entries);
         if (this.selected && !entries.some(({ area }) => area.id === this.selected!.id)) this.select(undefined);
         if (shouldFitResults(query, this.placedFor, map.anyVisible)) map.fitEntries();
         this.placedFor = query;
     }
 
-    private measureCoveredTop(): void {
-        this.map?.setCoveredTop(this.free.getBoundingClientRect().top - this.element.getBoundingClientRect().top);
+    private measureCovered(): void {
+        const map = this.container.getBoundingClientRect();
+        const cardLeft = this.selected && !this.options.compactLayout.matches ? this.card.getBoundingClientRect().left : undefined;
+        // on wide screens both are at the right of the map, not over it
+        const overMap = [cardLeft, this.filtersLeft()].filter((left) => left !== undefined);
+        this.map?.setCovered({
+            top: this.free.getBoundingClientRect().top - map.top,
+            right: Math.max(0, map.right - Math.min(map.right, ...overMap)),
+        });
     }
 
     private renderStatus(): void {
@@ -169,10 +190,8 @@ export class DomSkiAreaMapPanel {
 
     private reveal(): void {
         if (!this.selected || this.element.hidden) return;
-        this.measureCoveredTop();
-        const isCompact = this.options.compactLayout.matches;
-        const left = isCompact ? 0 : this.card.getBoundingClientRect().right - this.element.getBoundingClientRect().left;
-        this.map?.reveal(this.selected.id, { left, bottom: this.sheet.coveredHeight });
+        this.measureCovered();
+        this.map?.reveal(this.selected.id, this.sheet.coveredHeight);
     }
 
     private renderCard(): void {
@@ -197,6 +216,7 @@ export class DomSkiAreaMapPanel {
             onClose: () => this.select(undefined),
             action: open,
             weather: this.options.weather.element,
+            sections: true,
         });
         card.hidden = false;
     }

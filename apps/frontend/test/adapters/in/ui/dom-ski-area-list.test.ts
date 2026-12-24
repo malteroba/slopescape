@@ -34,6 +34,8 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
     let saved: SkiAreaListQuery[];
     let wide: { matches: boolean; addEventListener: (type: string, listener: () => void) => void };
     let mapShows: string[][];
+    let compact: boolean;
+    let chooseOnMap: (id: string | undefined) => void;
     let layoutChanged: () => void;
 
     beforeEach(() => {
@@ -45,12 +47,13 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         saved = [];
         wide = { matches: false, addEventListener: (_type, listener) => void (layoutChanged = listener) };
         mapShows = [];
+        compact = false;
         const map: SkiAreaMap = {
             anyVisible: true,
             showEntries: (entries) => void mapShows.push(entries.map((entry) => entry.area.name)),
             select: () => undefined,
             fitEntries: () => undefined,
-            setCoveredTop: () => undefined,
+            setCovered: () => undefined,
             reveal: () => undefined,
             resize: () => undefined,
         };
@@ -59,13 +62,22 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
                 colors: DEFAULT_RENDERING_STYLE.runs.colors,
                 units: 'metric',
                 compactLayout: wide as unknown as MediaQueryList,
-                createMap: async () => map,
+                createMap: async (_container, onSelect) => {
+                    chooseOnMap = onSelect;
+                    return map;
+                },
                 onOpen: () => undefined,
                 weather: new FakeWeatherPanel(),
             }),
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',
             wideLayout: wide as unknown as MediaQueryList,
+            compactLayout: {
+                get matches() {
+                    return compact;
+                },
+                addEventListener: () => undefined,
+            },
             onSelect: (chosen) => selected.push(chosen.id),
             onQueryChange: (query) => saved.push(query),
         });
@@ -269,5 +281,73 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         dialog.click();
         list.hide();
         expect(dialog.open).toBe(true);
+    });
+
+    describe('filters over the map (FR-SEARCH-015)', () => {
+        const dialog = (): HTMLDialogElement => query<HTMLDialogElement>('dialog');
+        const openMap = async (): Promise<void> => {
+            showAll();
+            button('Map').click();
+            await vi.advanceTimersByTimeAsync(1000);
+        };
+
+        it('leave the map usable and close with the button, Escape or another tab', async () => {
+            await openMap();
+            const showModal = vi.spyOn(dialog(), 'showModal');
+            for (const close of [
+                () => button('Filters').click(),
+                () => dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+                () => button('List').click(),
+            ]) {
+                button('Filters').click();
+                expect(dialog().open).toBe(true);
+                expect(dialog().classList.contains('over-map')).toBe(true);
+                close();
+                expect(dialog().open).toBe(false);
+            }
+            expect(showModal).not.toHaveBeenCalled();
+        });
+
+        it('make room for the details of a ski area chosen on the map', async () => {
+            await openMap();
+            button('Filters').click();
+            chooseOnMap(undefined);
+            expect(dialog().open).toBe(true);
+            chooseOnMap('id-Large');
+            expect(dialog().open).toBe(false);
+            expect(query('.ski-area-card').hidden).toBe(false);
+        });
+
+        it('take the place of the details, also on wide screens', async () => {
+            await openMap();
+            const card = query('.ski-area-card');
+            chooseOnMap('id-Large');
+            button('Filters').click();
+            expect(card.hidden).toBe(true);
+            expect(dialog().open).toBe(true);
+            button('Filters').click();
+            expect(dialog().open).toBe(false);
+
+            wide.matches = true;
+            layoutChanged();
+            chooseOnMap('id-Large');
+            expect(card.hidden).toBe(false);
+            button('Filters').click();
+            expect(card.hidden).toBe(true);
+            expect(dialog().open).toBe(true);
+        });
+
+        it('stay a modal dialog on phones and in the list', async () => {
+            compact = true;
+            await openMap();
+            button('Filters').click();
+            expect(dialog().classList.contains('over-map')).toBe(false);
+            dialog().close();
+
+            compact = false;
+            button('List').click();
+            button('Filters').click();
+            expect(dialog().classList.contains('over-map')).toBe(false);
+        });
     });
 });

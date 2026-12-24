@@ -123,6 +123,52 @@
     border-top: 1px solid var(--outline-variant);
 }
 
+/* the parts of the card on the map of ski areas, like those of the weather (`.weather-section`) */
+.card-section {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+}
+
+.card-section + .card-section {
+    padding-top: 1rem;
+    border-top: 1px solid var(--outline-variant);
+}
+
+.card-section h3 {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 0.75rem;
+    font-size: inherit;
+    font-weight: 500;
+}
+
+.card-section-value {
+    font-weight: 400;
+    color: var(--on-surface-variant);
+}
+
+.card-section .run-length-bar {
+    margin: 0;
+}
+
+.card-section .run-lengths {
+    column-gap: 0.75rem;
+    margin-top: 0.875rem;
+}
+
+/* three digits before the point fit too */
+.card-section .run-lengths li {
+    gap: 0.375rem;
+}
+
+.card-section ~ .weather .weather-section {
+    margin-top: 1rem;
+}
+
+.ski-area-card .card-subtitle a {
+    color: inherit;
+}
+
 .ski-area-excerpt {
     margin: 1.25rem 0 0;
     padding: 0.625rem 0.75rem;
