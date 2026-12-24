@@ -8,6 +8,7 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/ren
 export class LabelLayer implements MapLayer {
     readonly id = 'labels';
     readonly title = 'Labels';
+    readonly dependsOn = ['label-categories', 'units'] as const;
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'labels'> = DEFAULT_RENDERING_STYLE,

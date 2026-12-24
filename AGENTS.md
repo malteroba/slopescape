@@ -133,8 +133,8 @@ adapters  ──▶  application (usecases, ports, services)  ──▶  domain
 - `adapters/` implement ports and map between external formats (HTTP, GeoTIFF,
   Overpass JSON, OpenSkiData GeoJSON, Three.js objects, DOM) and domain types.
   No business rules in adapters.
-- Only `main.ts` (composition root) instantiates concrete adapters. No DI
-  container, no singletons.
+- Only the composition root (`main.ts` and the `*-composition.ts` files next to
+  it) instantiates concrete adapters. No DI container, no singletons.
 - `packages/contracts` contains wire-format types and codecs only. Never share
   domain types between apps via contracts; map DTO ⇄ domain in adapters.
 - Frontend domain produces plain typed arrays (`Float32Array`, `Uint32Array`);

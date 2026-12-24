@@ -2,21 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { ViewerState } from '@/application/services/viewer-state';
 import { SetObjectCategoriesUseCase } from '@/application/usecases/set-object-categories-use-case';
 import { OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/settings/object-category';
+import { fakeLayerReloads } from '~/fakes/fake-layer-reloads';
 
 function setup(): { useCase: SetObjectCategoriesUseCase; state: ViewerState; saved: ObjectCategory[][]; reloaded: string[] } {
     const state = new ViewerState();
     const saved: ObjectCategory[][] = [];
-    const reloaded: string[] = [];
+    const { loader, reloaded } = fakeLayerReloads();
     const useCase = new SetObjectCategoriesUseCase(
         state,
         { load: () => undefined, save: (categories) => void saved.push([...categories]) },
-        { reloadLayer: async (id) => void reloaded.push(id) },
-        [
-            { id: 'forest', objectCategory: 'forests' },
-            { id: 'trees', objectCategory: 'forests' },
-            { id: 'rocks', objectCategory: 'rocks' },
-            { id: 'lifts' },
-        ]
+        loader
     );
     return { useCase, state, saved, reloaded };
 }

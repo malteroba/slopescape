@@ -11,7 +11,7 @@ import type { QualityProfile, Settings } from '@/domain/settings/settings';
 export interface ChangeSettingsDependencies {
     state: ViewerState;
     store: Pick<SettingsStore, 'save'>;
-    loader: Pick<RegionLoader, 'reload' | 'reloadLayer'>;
+    loader: Pick<RegionLoader, 'reload' | 'reloadLayers'>;
     appearance: AppearanceView;
     motion: MotionView;
     renderer: Pick<SceneRenderer, 'setMaxPixelRatio'>;
@@ -19,8 +19,6 @@ export interface ChangeSettingsDependencies {
     skiAreaList?: Pick<SkiAreaListView, 'setUnits'>;
     /** The profile of the current settings on this device. */
     quality: () => QualityProfile;
-    /** Layers showing lengths or elevations, built again for other units. */
-    layersWithUnits: readonly string[];
 }
 
 /**
@@ -46,6 +44,6 @@ export class ChangeSettingsUseCase {
         }
         if (changed('quality')) renderer.setMaxPixelRatio(this.deps.quality().maxPixelRatio);
         if (changed('quality') || changed('verticalExaggeration')) await loader.reload();
-        else if (changed('units')) await Promise.all(this.deps.layersWithUnits.map((id) => loader.reloadLayer(id)));
+        else if (changed('units')) await loader.reloadLayers(({ dependsOn }) => dependsOn?.includes('units') ?? false);
     }
 }

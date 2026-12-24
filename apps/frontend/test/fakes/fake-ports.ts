@@ -7,7 +7,7 @@ import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasteri
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { LandmarkRepository } from '@/application/ports/landmark-repository';
 import type { LayerBuildOptions, LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
-import type { LoadedLayer, MapLayer } from '@/application/ports/map-layer';
+import type { LayerSetting, LoadedLayer, MapLayer } from '@/application/ports/map-layer';
 import type { PoiRepository } from '@/application/ports/poi-repository';
 import type { RegionRequest } from '@/application/ports/region-request';
 import type { RoadRepository } from '@/application/ports/road-repository';
@@ -369,6 +369,7 @@ export class FakeMapLayer implements MapLayer {
     loadingSubject: LoadingSubject | undefined;
     objectCategory?: ObjectCategory;
     urgent?: boolean;
+    dependsOn?: readonly LayerSetting[];
     readonly build: LayerBuild = { kind: 'trees', trees: [], style: DEFAULT_RENDERING_STYLE };
 
     constructor(

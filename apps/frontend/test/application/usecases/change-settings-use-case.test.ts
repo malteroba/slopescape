@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ViewerState } from '@/application/services/viewer-state';
 import { ChangeSettingsUseCase } from '@/application/usecases/change-settings-use-case';
 import { type Settings, defaultSettings, qualityProfile } from '@/domain/settings/settings';
+import { fakeLayerReloads } from '~/fakes/fake-layer-reloads';
 
 function setup(): { useCase: ChangeSettingsUseCase; state: ViewerState; saved: Settings[]; calls: string[] } {
     const state = new ViewerState();
@@ -10,14 +11,16 @@ function setup(): { useCase: ChangeSettingsUseCase; state: ViewerState; saved: S
     const useCase = new ChangeSettingsUseCase({
         state,
         store: { save: (settings) => void saved.push(settings) },
-        loader: { reload: async () => void calls.push('reload'), reloadLayer: async (id) => void calls.push(`layer ${id}`) },
+        loader: {
+            reload: async () => void calls.push('reload'),
+            reloadLayers: fakeLayerReloads((id) => calls.push(`layer ${id}`)).loader.reloadLayers,
+        },
         appearance: { setAppearance: (appearance) => void calls.push(`appearance ${appearance}`) },
         motion: { setMotion: (preference) => void calls.push(`motion ${preference}`) },
         renderer: { setMaxPixelRatio: (ratio) => void calls.push(`pixels ${ratio}`) },
         skiAreaView: { setUnits: (units) => void calls.push(`units ${units}`) },
         skiAreaList: { setUnits: (units) => void calls.push(`list ${units}`) },
         quality: () => qualityProfile(state.settings.quality, false),
-        layersWithUnits: ['labels', 'runs'],
     });
     return { useCase, state, saved, calls };
 }
@@ -35,7 +38,7 @@ describe('ChangeSettingsUseCase (FR-SET-001)', () => {
     it.each<[Partial<Settings>, string[]]>([
         [{ appearance: 'dark' }, ['appearance dark']],
         [{ motion: 'reduced' }, ['motion reduced']],
-        [{ units: 'imperial' }, ['units imperial', 'list imperial', 'layer labels', 'layer runs']],
+        [{ units: 'imperial' }, ['units imperial', 'list imperial', 'layer labels', 'layer restaurants', 'layer runs']],
         [{ verticalExaggeration: 1.5 }, ['reload']],
         // the renderer asks for it with every frame
         [{ showStats: true }, []],
