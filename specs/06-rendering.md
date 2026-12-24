@@ -571,6 +571,8 @@ interface MapLayer {
     title: string;
     loadingSubject?: LoadingSubject; // shown in the status while the layer loads and builds (only `runs`)
     objectCategory?: ObjectCategory; // not loaded while switched off (FR-FEAT-006)
+    dependsOn?: readonly LayerSetting[]; // built again when one of them changes: units, label or run categories
+    urgent?: boolean;                // built before the others (lifts, runs)
     load(data: RegionData): Promise<LoadedLayer> | undefined;
 }
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
