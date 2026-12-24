@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
+import { GetTerrainUseCase, PROVISIONAL_TTL_MS } from '@/application/usecases/get-terrain-use-case';
 import { BoundingBox } from '@/domain/bounding-box';
 import { ElevationDataUnavailableError, RegionTooLargeError } from '@/domain/errors';
 import { RegionLimits } from '@/domain/region-limits';
@@ -70,7 +70,7 @@ describe('GetTerrainUseCase', () => {
 
             expect(source.requests).toHaveLength(1);
             expect(cache.puts).toEqual([
-                expect.stringMatching(/^terrain\/v2\/fake\/9\.835000_47\.255000_9\.935000_47\.360000_\d+x32\.f32$/),
+                expect.stringMatching(/^terrain\/v3\/fake\/9\.835000_47\.255000_9\.935000_47\.360000_\d+x32\.f32$/),
             ]);
             expect(second.grid.spec).toEqual(first.grid.spec);
             expect(second.grid.values).toEqual(first.grid.values);
@@ -115,7 +115,7 @@ describe('GetTerrainUseCase', () => {
             expect(source.requests).toHaveLength(2);
         });
 
-        it('treats a cache entry that does not fit the grid as missing', async () => {
+        it('treats a damaged cache entry as missing', async () => {
             const source = new FakeElevationSource();
             const cache = new FakeBlobCache();
             const useCase = new GetTerrainUseCase([source], new RegionLimits(), { cache });
@@ -126,6 +126,53 @@ describe('GetTerrainUseCase', () => {
             await useCase.execute(bbox, 32);
 
             expect(source.requests).toHaveLength(2);
+        });
+    });
+
+    describe('while a source cannot be read (ADR-0046)', () => {
+        const DAY_MS = 24 * 60 * 60 * 1000;
+
+        function setup(): { fine: FakeElevationSource; coarse: FakeElevationSource; cache: FakeBlobCache; useCase: GetTerrainUseCase } {
+            const fine = new FakeElevationSource('fine', { metres: 1 }, 5);
+            const coarse = new FakeElevationSource('coarse');
+            const cache = new FakeBlobCache();
+            return {
+                fine,
+                coarse,
+                cache,
+                useCase: new GetTerrainUseCase([fine, coarse], new RegionLimits(), { cache, cacheTtlMs: DAY_MS }),
+            };
+        }
+
+        it('serves the next source provisionally and asks the failed one again after a short time', async () => {
+            const { fine, coarse, cache, useCase } = setup();
+            fine.reachable = false;
+
+            expect(await useCase.execute(bbox, 64)).toMatchObject({ source: 'coarse', provisional: true });
+            expect(await useCase.execute(bbox, 64)).toMatchObject({ source: 'coarse', provisional: true });
+            expect([fine.requests.length, coarse.requests.length]).toEqual([1, 1]);
+
+            fine.reachable = true;
+            cache.nowMs = PROVISIONAL_TTL_MS;
+            expect(await useCase.execute(bbox, 64)).toMatchObject({ source: 'fine', provisional: false });
+        });
+
+        it('prefers its own expired grid to a coarser source', async () => {
+            const { fine, coarse, cache, useCase } = setup();
+            await useCase.execute(bbox, 64);
+            fine.reachable = false;
+            cache.nowMs = DAY_MS;
+
+            expect(await useCase.execute(bbox, 64)).toMatchObject({ source: 'fine', provisional: true });
+            expect(coarse.requests).toHaveLength(0);
+        });
+
+        it('fails with the error of the last source if none can be read', async () => {
+            const { fine, coarse, useCase } = setup();
+            fine.reachable = false;
+            coarse.reachable = false;
+
+            await expect(useCase.execute(bbox, 64)).rejects.toThrow('coarse unreachable');
         });
     });
 });

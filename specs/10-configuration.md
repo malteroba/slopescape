@@ -47,9 +47,9 @@ What most instances set: `TILE_USER_AGENT`, and for a public one the legal pages
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `TILE_USER_AGENT` | `SlopeScape/0.1 (+https://github.com/malteroba/slopescape)` | User-Agent of the requests for map tiles, OpenStreetMap data and the Austrian elevation model; usage policies ask for one that names your instance (URL or contact) |
-| `ELEVATION_SOURCES` | `bev-als-dtm,copernicus-glo30` | Elevation sources, finest first; the first one that covers the whole region is used, and `copernicus-glo30` must be the last ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)) |
-| `BEV_ALS_DTM_URL` | `https://data.bev.gv.at/download/ALS/DTM/20250915/` | Folder of the Austrian 1 m elevation model; the path names the yearly reference date, change it for a newer one |
+| `TILE_USER_AGENT` | `SlopeScape/0.1 (+https://github.com/malteroba/slopescape)` | User-Agent of the requests for map tiles, elevation tiles and OpenStreetMap data; usage policies ask for one that names your instance (URL or contact) |
+| `ELEVATION_SOURCES` | `mapterhorn,copernicus-glo30` | Elevation sources, finest first; the first one that covers the whole region and can be reached is used, and `copernicus-glo30` must be the last ([ADR-0046](adr/0046-mapterhorn-elevation.md)) |
+| `MAPTERHORN_URL` | `https://tiles.mapterhorn.com` | Server of the elevation tiles (`/{z}/{x}/{y}.webp`), e.g. a copy of your own |
 | `COPERNICUS_BASE_URL` | `https://copernicus-dem-30m.s3.amazonaws.com` | Copernicus GLO-30 bucket |
 | `OVERPASS_URLS` | `https://overpass-api.de/api/interpreter,`<br>`https://overpass.private.coffee/api/interpreter` | Overpass endpoints for the map layers, tried in order; one request at a time, and an endpoint that answers `429` pauses for at least 30 s |
 | `BASE_MAP_DELIVERY` | `backend` | Images of the map of ski areas: `backend` loads and caches them on this server. `direct` lets the browsers load them from EOX, which saves upload and disk space, but EOX then sees the visitors' IP addresses: mention it in the privacy policy ([ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
@@ -76,7 +76,7 @@ already cached; expired files are replaced when they are needed again, not delet
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CACHE_DIR` | `.cache` | Folder of everything downloaded or computed; keep it across updates |
-| `TERRAIN_CACHE_DAYS` | `30` | Finished terrain grids (`terrain/`) |
+| `TERRAIN_CACHE_DAYS` | `30` | Finished terrain grids (`terrain/`) and Mapterhorn tiles (`mapterhorn/`) |
 | `TEXTURE_CACHE_DAYS` | `30` | Finished textures (`textures/`) |
 | `MAP_TILE_CACHE_DAYS` | `30` | Tiles of OpenTopoMap and the map of ski areas (`map-tiles/`); aerial images never expire |
 | `MAP_LAYER_CACHE_DAYS` | `14` | Features of the map layers (`layers/`); expired ones are built again from the cached Overpass answers |

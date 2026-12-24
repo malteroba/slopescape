@@ -19,7 +19,7 @@ export function samplePosition(spec: GridSpec, col: number, row: number): GeoPoi
 
 /**
  * Sample spacing of an elevation source: angular for geographic rasters (GLO-30: 1″ on both axes, so the
- * east-west spacing in metres shrinks with the latitude), metric for projected ones (BEV: 1 m).
+ * east-west spacing in metres shrinks with the latitude), metric for projected ones (national models: 1 m).
  */
 export type NativeResolution = { arcSec: number } | { metres: number };
 
@@ -35,6 +35,22 @@ export function computeTargetGridSpec(bbox: BoundingBox, resolution: NativeResol
         bbox,
         width: Math.max(MIN_GRID_SIZE, Math.round(nativeWidth * scale)),
         height: Math.max(MIN_GRID_SIZE, Math.round(nativeHeight * scale)),
+    };
+}
+
+/** Distance in metres between neighbouring samples, on the axis where they are closer. */
+export function sampleSpacing({ bbox, width, height }: GridSpec): number {
+    const cosLat = Math.cos((bbox.center().lat * Math.PI) / 180);
+    return Math.min((bbox.widthDeg * METRES_PER_DEGREE * cosLat) / width, (bbox.heightDeg * METRES_PER_DEGREE) / height);
+}
+
+/** The same region with samples at least `spacingM` apart, for data coarser than `spec`; unchanged if they already are. */
+export function coarsenGridSpec(spec: GridSpec, spacingM: number): GridSpec {
+    const scale = Math.min(1, sampleSpacing(spec) / spacingM);
+    return {
+        bbox: spec.bbox,
+        width: Math.max(MIN_GRID_SIZE, Math.round(spec.width * scale)),
+        height: Math.max(MIN_GRID_SIZE, Math.round(spec.height * scale)),
     };
 }
 

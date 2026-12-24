@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { TERRAIN_CONTENT_TYPE, type TerrainHeaderDto, encodeTerrain } from '@slopescape/contracts';
-import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
+import { type GetTerrainUseCase, PROVISIONAL_TTL_MS } from '@/application/usecases/get-terrain-use-case';
 import { RequestValidationError } from './problem-mapper';
 import { bboxQuerySchema, toBoundingBox } from './query-schemas';
 
@@ -17,7 +17,7 @@ export function registerTerrainRoute(app: FastifyInstance, getTerrain: GetTerrai
             throw new RequestValidationError(z.prettifyError(parsed.error));
         }
         const bbox = toBoundingBox(parsed.data.bbox);
-        const { grid, source, verticalDatum, attribution } = await getTerrain.execute(bbox, parsed.data.maxSize);
+        const { grid, source, verticalDatum, attribution, provisional } = await getTerrain.execute(bbox, parsed.data.maxSize);
 
         const header: TerrainHeaderDto = {
             bbox: { minLon: bbox.minLon, minLat: bbox.minLat, maxLon: bbox.maxLon, maxLat: bbox.maxLat },
@@ -33,7 +33,7 @@ export function registerTerrainRoute(app: FastifyInstance, getTerrain: GetTerrai
         };
         return reply
             .type(TERRAIN_CONTENT_TYPE)
-            .header('Cache-Control', 'public, max-age=86400')
+            .header('Cache-Control', `public, max-age=${provisional ? PROVISIONAL_TTL_MS / 1000 : 86_400}`)
             .send(Buffer.from(encodeTerrain(header, grid.values)));
     });
 }

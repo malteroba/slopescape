@@ -1,7 +1,6 @@
-import type { BoundingBox } from './bounding-box';
 import { ElevationGrid } from './elevation-grid';
 import { type GridSpec, samplePosition } from './grid-spec';
-import type { Projection } from './projections/laea-europe';
+import type { Projection } from './projections/projection';
 
 /** A window of an elevation source in its own projected CRS, north up, square pixels. */
 export interface ProjectedRaster {
@@ -15,42 +14,6 @@ export interface ProjectedRaster {
     values: Float32Array;
     /** Marks samples without data; NaN also counts as no data. */
     noData: number;
-}
-
-/** Axis-aligned extent in a projected CRS. */
-export interface ProjectedExtent {
-    minX: number;
-    minY: number;
-    maxX: number;
-    maxY: number;
-}
-
-const EDGE_STEPS = 16;
-
-/**
- * Extent of `bbox` in `projection`. The edges of a geographic box are curved in most projections, so each edge
- * is sampled; extremes of a smooth projection lie on the boundary.
- */
-export function projectedExtent(bbox: BoundingBox, projection: Projection): ProjectedExtent {
-    const extent = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
-    for (let i = 0; i <= EDGE_STEPS; i++) {
-        const t = i / EDGE_STEPS;
-        const lon = bbox.minLon + t * bbox.widthDeg;
-        const lat = bbox.minLat + t * bbox.heightDeg;
-        for (const point of [
-            { lon, lat: bbox.minLat },
-            { lon, lat: bbox.maxLat },
-            { lon: bbox.minLon, lat },
-            { lon: bbox.maxLon, lat },
-        ]) {
-            const { x, y } = projection.forward(point);
-            extent.minX = Math.min(extent.minX, x);
-            extent.minY = Math.min(extent.minY, y);
-            extent.maxX = Math.max(extent.maxX, x);
-            extent.maxY = Math.max(extent.maxY, y);
-        }
-    }
-    return extent;
 }
 
 /**

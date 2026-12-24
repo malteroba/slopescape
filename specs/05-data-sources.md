@@ -47,54 +47,53 @@ Only free and openly licensed data is used (NFR-DATA-001).
 Short UI form: “Elevation: Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus
 Defence and Space GmbH 2014–2018, provided under COPERNICUS by the EU and ESA”.
 
-## 1a. BEV ALS-DTM (Austria, elevation) — M7
+## 1a. Mapterhorn (elevation, merged national models) — M7
 
-Finer regional source in front of GLO-30 ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)): used only
-when it covers the **whole** region with valid data, otherwise the whole region comes from GLO-30.
+First source, in front of GLO-30 ([ADR-0046](adr/0046-mapterhorn-elevation.md)): the best open elevation models of many
+countries, merged into one worldwide tile set. Replaces the BEV ALS-DTM, which it contains.
 
 | Property | Value |
 |----------|-------|
-| Provider | BEV – Bundesamt für Eich- und Vermessungswesen (Austria) |
-| Product | ALS-DTM „Höhenraster 1 m“ (digital terrain model from airborne laser scanning, bare ground) |
-| Base URL | `BEV_ALS_DTM_URL`, default `https://data.bev.gv.at/download/ALS/DTM/20250915/` (yearly mosaic, path = reference date „Stichtag“; available at the start of the following year; earlier: 20240915, 20230915, …) |
-| Tile naming | `ALS_DTM_CRS3035RES50000mN{north}E{east}.tif`, 50 km tiles named by their south-west corner in EPSG:3035 metres |
-| Example | `ALS_DTM_CRS3035RES50000mN2650000E4550000.tif` covers Obertauern (≈ 7.8 GB in 2025) |
-| Coverage | Austria, 55 tiles; samples outside Austria are NoData; adapter extent check first (Austria bbox) |
-| Format | Cloud Optimized GeoTIFF, Float32, NoData `-9999`, LZW, internal 512² tiles (256² until 2024), 50001² px (1 m, pixel centres on full metres, neighbouring tiles overlap by one pixel), overviews ≈ 2, 4, 8, …, 256 m without geo tags (pixel size = tile extent / overview width) |
-| Horizontal CRS | EPSG:3035 (ETRS89 / LAEA Europe) |
-| Vertical datum | EVRF2000 Austria, orthometric heights (EPSG:9274); exception: the 20210915 series uses Adria Triest (EPSG:5778). Header value `verticalDatum: "EVRF2000-AT"` |
-| Accuracy | ± 0.5 m in general, larger in high mountains, at vegetation and building edges (BEV metadata) |
-| Access | HTTPS, `Accept-Ranges: bytes`, CORS `*` (probed 2026-12-13) |
-| Metadata | `https://data.bev.gv.at/geonetwork/` (record „ALS DTM … Höhenraster 1m“), product page `https://www.bev.gv.at/Services/Produkte/Digitales-Gelaendehoehenmodell/ALS-Hoehenraster.html` |
+| Provider | [Mapterhorn](https://mapterhorn.com/), open-source project ([source code](https://github.com/mapterhorn/mapterhorn)), no guaranteed availability |
+| Tiles | `MAPTERHORN_URL`, default `https://tiles.mapterhorn.com`, `/{z}/{x}/{y}.webp`, Web Mercator XYZ; TileJSON at `/tilejson.json` |
+| Example | `https://tiles.mapterhorn.com/13/4322/2871.webp` (Damüls) |
+| Format | Lossless WebP, 512 × 512 px, Terrarium encoding: `red · 256 + green + blue / 256 − 32768` metres |
+| Coverage | z 0–12 worldwide (GLO-30 where nothing finer is known), z 13–17 only where finer data exists, otherwise HTTP 404 |
+| Pixel size | at 47° N: z 12 ≈ 13 m, z 13 ≈ 6.5 m, z 14 ≈ 3.3 m; heights rounded to 0.5 m at z 12 and 0.25 m at z 13 |
+| Resolution of the sources | 0.5–2 m e.g. Austria, Switzerland, France, Spain, Bavaria, Norway, Sweden, Slovenia, Slovakia, New Zealand, USA (partly 10 m); 2–10 m Italy, 2 m most of Canada; 30 m (GLO-30) e.g. Chile, Argentina, Turkey, Bulgaria, South Korea, China ([list](https://download.mapterhorn.com/attribution.json)) |
+| Seams | Blended by Mapterhorn where two sources meet |
+| Vertical datum | Heights of the national models as they are, no common reference: header value `verticalDatum: "national height systems"` |
+| Limits | No rate limit at present; for bulk downloads the PMTiles archives (`https://download.mapterhorn.com/`) are asked for |
 
 **Notes**
 
-- Never download whole tiles. `CogRangeSource` reads with range requests and caches aligned 1 MiB blocks in
-  `BlobCache` (key `bev-als-dtm/<Stichtag>/<tile>/<block>`, no expiry: a mosaic never changes under its path).
-  One request at a time, descriptive `User-Agent` (`TILE_USER_AGENT`).
-- Overview: the coarsest level whose pixel size is ≤ the target grid spacing.
-- Region over several tiles: windows of all tiles are read; a missing tile (HTTP 404) or any NoData sample in
-  the bbox means „not covered“ → GLO-30.
-- Reprojection to the geographic target grid in the domain (`LAEA_EUROPE`, `resampleProjected`).
+- Zoom: the coarsest one whose pixels are at most as large as the spacing of the target grid. If tiles are missing there, the
+  tiles of the next lower zoom fill them, down to z 12. Where only coarser data exists, the grid gets fewer samples.
+- Tiles are cached as `mapterhorn/{z}/{x}/{y}.webp` for `TERRAIN_CACHE_DAYS`, because Mapterhorn replaces them under the
+  same URL; missing tiles (404) as empty entries. At most 8 requests at a time, 2 attempts of 8 s each.
+- Errors other than 404 surface as `ElevationDataUnavailableError`; the use case then falls back (see below).
+- **Japan is excluded** (box 122–154° E, 20–46° N, which otherwise only holds GLO-30 areas): its data stems from the
+  Geospatial Information Authority (GSI), which Mapterhorn uses with an approval under the Survey Act (R 8JHs 131).
+  Whether an app that serves these heights needs [an approval of its own](https://www.gsi.go.jp/LAW/2930-index.html) is
+  not clarified (NFR-DATA-001). Japan stays on GLO-30.
 
-- Read errors (network, HTTP 5xx, a server ignoring ranges) are logged as warnings; the region then falls
-  back to GLO-30.
-- Tile index: `ALS_Kacheluebersicht` (PDF/SHP) on the product page; the adapter does not need it (404 = no tile).
-
-**Licence / attribution** (FR-ATTR-001): CC BY 4.0 (standard licence of the product, metadata `useConstraints`).
-The BEV prescribes no wording; we show „ALS-DTM © BEV – Bundesamt für Eich- und Vermessungswesen, CC BY 4.0“.
-
-**Further candidates** (same port, later): swissALTI3D (Switzerland), DGM1 Bavaria, RGE ALTI (France),
-Tinitaly / regional DTMs (Italy, South Tyrol).
+**Licence / attribution** (FR-ATTR-001), read 2026-12-24: the [FAQ](https://mapterhorn.com/faq/) allows commercial and
+non-commercial use of the tile server, caching and self-hosting, and Mapterhorn adds no licence of its own. The sources keep
+theirs (CC BY 4.0, CC0, Licence Ouverte 2.0, dl-de, OGL, US public domain, Copernicus and similar; none with a non-commercial
+or share-alike clause). For their credits a link to the [list of sources](https://mapterhorn.com/attribution) is enough. We show
+„© Mapterhorn and its sources, https://mapterhorn.com/attribution“.
 
 ### Finished terrain grids (all elevation sources)
 
 `GetTerrainUseCase` caches each finished grid (after reading, reprojecting and resampling) under
 `terrain/v<version>/<source id>/<bbox>_<width>x<height>.f32` for `TERRAIN_CACHE_DAYS` (default 30, ADR-0018); the
-version (`GRID_VERSION`) goes up when a source yields other heights than before. Content: one byte
-no-data fill, three bytes padding, then the Float32 samples. The cached grid of the first source in the priority
-order wins; a finer source is only cached when it covered the region. A new BEV mosaic (`BEV_ALS_DTM_URL`) is
-picked up once the cached grids expire, or after deleting `terrain/`.
+version (`GRID_VERSION`) goes up when a source yields other heights than before or the format changes. The key names the
+requested size. Content: one byte no-data fill, three bytes padding, width and height as Uint16, then the Float32 samples. The
+cached grid of the first source in the priority order wins; a finer source is only cached when it covered the region.
+
+If a source **cannot be read** (network, HTTP error), its expired grid is served if there is one, otherwise the next source
+answers. Such a provisional grid is cached under `terrain/v<version>/provisional/…` and in the browser for 10 minutes only;
+then the failed source is asked again.
 The file is stored compressed (`.f32.zst`, [ADR-0036](adr/0036-compressed-cache-entries.md)).
 
 ## 2. OpenStreetMap via Overpass API (map layers) — M4

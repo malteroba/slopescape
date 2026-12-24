@@ -6,10 +6,10 @@ Instructions for AI coding agents (GitHub Copilot, Claude, Codex, JetBrains AI,
 ## Project
 
 SlopeScape is a web app that renders an interactive 3D model of a real ski area
-from free data: BEV ALS-DTM (Austria) and Copernicus DEM GLO-30 (elevation),
-OpenStreetMap (map features), OpenSkiData (ski areas, lifts, runs), open aerial
-imagery and weather data. Three.js frontend, Fastify backend, TypeScript
-everywhere, hexagonal architecture in both apps.
+from free data: Mapterhorn and Copernicus DEM GLO-30 (elevation), OpenStreetMap
+(map features), OpenSkiData (ski areas, lifts, runs), open aerial imagery and
+weather data. Three.js frontend, Fastify backend, TypeScript everywhere,
+hexagonal architecture in both apps.
 
 ## Source of Truth: `specs/`
 
@@ -162,8 +162,9 @@ If a change seems to require breaking these rules, stop and ask.
   consent, do not connect it; ask the maintainer (NFR-DATA-001). This also holds
   for a further operator, dataset or layer of a source already in use.
 - Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/` (public COG;
-  each tile downloaded once and cached). BEV ALS-DTM (Austria): COG range
-  requests, blocks cached.
+  each tile downloaded once and cached). Mapterhorn:
+  `https://tiles.mapterhorn.com/` (Terrarium WebP tiles, cached; no bulk
+  downloads).
 - Overpass API (all OSM map layers: buildings, land cover, trees, roads, peaks,
   …; prefer the extract import, ADR-0020): respect usage policy (one query at a
   time, cache, descriptive `User-Agent` `SlopeScape/<version> (+repo url)`);

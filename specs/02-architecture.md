@@ -9,7 +9,7 @@
 │ UI / Three.js adapters ─▶ application ─▶ domain         │        │ HTTP adapter ─▶ application ─▶ domain     │
 │                    ▲            │                       │        │                      │                    │
 │                    └── ports ◀──┘ (HTTP client)         │        │   ports ◀────────────┘                    │
-│                                                         │        │   ├─ elevation adapters ──▶ BEV, S3       │
+│                                                         │        │   ├─ elevation adapters ──▶ Mapterhorn, S3│
 │                                                         │        │   ├─ OpenSkiData import ──▶ openskimap.org│
 │                                                         │        │   ├─ Overpass adapter ────▶ OpenStreetMap │
 │                                                         │        │   ├─ map tile adapters ───▶ aerial, topo  │
@@ -50,7 +50,7 @@ slopescape/
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation, static frontend (STATIC_DIR)
 │   │       │   ├── in/scheduler/  # periodic OpenSkiData import trigger
-│   │       │   └── out/           # copernicus/, bev/, cog/, openskidata/, overpass/, xyz/, osmium/, http/, logging/, filesystem/, blobcache/, sharp/, static/, openmeteo/, slf/, meteoswiss/, geosphere/, avalanchereport/, meteotrentino/, dwd/, meteofrance/, snotel/, stations/
+│   │       │   └── out/           # copernicus/, mapterhorn/, openskidata/, overpass/, xyz/, osmium/, http/, logging/, filesystem/, blobcache/, sharp/, static/, openmeteo/, slf/, meteoswiss/, geosphere/, avalanchereport/, meteotrentino/, dwd/, meteofrance/, snotel/, stations/
 │   │       ├── config/            # env parsing
 │   │       ├── main.ts            # composition root (wires adapters to ports)
 │   │       ├── *-composition.ts, map-layers.ts  # parts of it, shared with the CLI scripts
@@ -110,7 +110,7 @@ slopescape/
 
 | Use case | Responsibility | Called by |
 |----------|----------------|-----------|
-| `GetTerrainUseCase` | Return an `ElevationGrid` for a `BoundingBox` and options from the first `ElevationSource` (priority order) that covers the whole bbox; never mixes sources ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)) | HTTP route `GET /api/v1/terrain` |
+| `GetTerrainUseCase` | Return an `ElevationGrid` for a `BoundingBox` and options from the first `ElevationSource` (priority order) that covers the whole bbox; never mixes sources; a source that cannot be read is replaced for a short time ([ADR-0022](adr/0022-finer-regional-elevation-sources.md), [ADR-0046](adr/0046-mapterhorn-elevation.md)) | HTTP route `GET /api/v1/terrain` |
 | `GetRegionsUseCase` | List predefined regions | HTTP route `GET /api/v1/regions` |
 | `GetAttributionsUseCase` | List the attributions of all configured sources | HTTP route `GET /api/v1/attributions` |
 | `SearchSkiAreasUseCase` | M3: Search the ski-area catalog by name | HTTP route `GET /api/v1/ski-areas?q=` |
@@ -131,7 +131,7 @@ slopescape/
 
 | Port | Responsibility | Adapter |
 |------|----------------|---------|
-| `ElevationSource` | `id`, `attribution`, `verticalDatum`, `nativeResolution`; `readRegion(bbox, target)`: the whole target grid, or `undefined` unless the source covers every sample with valid data ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)) | `CopernicusElevationSource` (GLO-30 tiles mosaicked, full tile cached via `BlobCache`; always answers, ocean = 0 m), `BevAlsDtmElevationSource` (EPSG:3035 COG tiles via `CogRangeSource`: range requests, 1 MiB blocks cached in `BlobCache`, overview by target spacing) |
+| `ElevationSource` | `id`, `attribution`, `verticalDatum`, `nativeResolution`; `readRegion(bbox, target)`: the whole target grid (smaller if the data is coarser), `undefined` unless the source covers every sample with valid data, or an `ElevationDataUnavailableError` if it cannot be read ([ADR-0022](adr/0022-finer-regional-elevation-sources.md)) | `MapterhornElevationSource` (Terrarium WebP tiles, zoom by target spacing, gaps from lower zooms, cached via `BlobCache`), `CopernicusElevationSource` (GLO-30 tiles mosaicked, full tile cached via `BlobCache`; covers every region, ocean = 0 m) |
 | `SkiDataSource` | Stream ski areas, lifts, runs of the upstream dataset; report build version | M3: `OpenSkiDataGeoJsonSource` (streaming JSON parser) |
 | `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
 | `SkiFeatureStore` | Load the per-ski-area lifts and runs written by the import | M4: `BlobCacheSkiFeatureStore` |

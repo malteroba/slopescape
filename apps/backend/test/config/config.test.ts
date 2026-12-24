@@ -62,10 +62,10 @@ describe('snow depth sources (ADR-0043)', () => {
 });
 
 describe('elevation sources (FR-TERRAIN-009)', () => {
-    it('default to BEV first and GLO-30 as the fallback', () => {
+    it('default to Mapterhorn first and GLO-30 as the fallback', () => {
         expect(loadConfig({})).toMatchObject({
-            ELEVATION_SOURCES: ['bev-als-dtm', 'copernicus-glo30'],
-            BEV_ALS_DTM_URL: 'https://data.bev.gv.at/download/ALS/DTM/20250915/',
+            ELEVATION_SOURCES: ['mapterhorn', 'copernicus-glo30'],
+            MAPTERHORN_URL: 'https://tiles.mapterhorn.com',
         });
     });
 
@@ -73,9 +73,12 @@ describe('elevation sources (FR-TERRAIN-009)', () => {
         expect(loadConfig({ ELEVATION_SOURCES: 'copernicus-glo30' }).ELEVATION_SOURCES).toEqual(['copernicus-glo30']);
     });
 
-    it.each(['bev-als-dtm', 'copernicus-glo30,bev-als-dtm', 'srtm,copernicus-glo30'])('reject %s', (value) => {
-        expect(() => loadConfig({ ELEVATION_SOURCES: value })).toThrow();
-    });
+    it.each(['mapterhorn', 'copernicus-glo30,mapterhorn', 'bev-als-dtm,copernicus-glo30', 'srtm,copernicus-glo30'])(
+        'reject %s',
+        (value) => {
+            expect(() => loadConfig({ ELEVATION_SOURCES: value })).toThrow();
+        }
+    );
 });
 
 describe('cache lifetimes', () => {

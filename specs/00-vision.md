@@ -53,6 +53,6 @@ See [07-roadmap.md](07-roadmap.md) for details.
 4. **M4** – OSM features in 3D: lifts (with pylons), pistes, buildings.
 5. **M5** – Low-poly land cover (forests, rock, water) and 3D trees.
 6. **M6** – Interactivity: labels, markers, feature info, layer toggles.
-7. **M7** – Finer regional elevation data (BEV ALS-DTM, Austria).
+7. **M7** – Finer elevation data (BEV ALS-DTM for Austria, since 2026-12-24 Mapterhorn worldwide).
 8. **M8** – Low-poly terrain mesh.
 9. **M9** – App menu, legal pages and settings; list and map of ski areas; weather.
