@@ -437,6 +437,7 @@ describe('GET /api/v1/ski-areas/list', () => {
             liftCount: 10,
             location: [9.85, 47.25],
             statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
+            website: 'https://www.lechzuers.com/',
         });
     });
 

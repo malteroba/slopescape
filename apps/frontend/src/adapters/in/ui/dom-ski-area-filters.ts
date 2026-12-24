@@ -52,7 +52,8 @@ export interface SkiAreaFiltersState {
 
 /**
  * The filters of the ski-area list (FR-SEARCH-015): one `<dialog>` that CSS places as a bottom sheet on phones, a side
- * sheet on tablets (both modal) and a permanent side sheet on wide screens (`setPermanent`). Every change is reported at
+ * sheet on tablets (both modal), a sheet over the map that leaves it usable (`toggleOverMap`) and a permanent side sheet on
+ * wide screens (`setPermanent`). Every change is reported at
  * once; the owner answers with `update`.
  */
 export class DomSkiAreaFilters {
@@ -78,6 +79,10 @@ export class DomSkiAreaFilters {
         // a click on the backdrop reaches the dialog itself
         this.element.addEventListener('click', (event) => {
             if (event.target === this.element) this.close();
+        });
+        // modal dialogs do this on their own
+        this.element.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && this.isOverMap) this.close();
         });
 
         const header = doc.createElement('header');
@@ -138,13 +143,30 @@ export class DomSkiAreaFilters {
     setPermanent(permanent: boolean): void {
         if (this.element.open) this.element.close();
         this.permanent = permanent;
+        this.element.classList.remove('over-map');
         this.element.classList.toggle('permanent', permanent);
         // not `show()`, which would move the focus into the filters
         this.element.toggleAttribute('open', permanent);
     }
 
     open(): void {
-        if (!this.permanent && !this.element.open) this.element.showModal();
+        if (this.permanent || this.element.open) return;
+        this.element.classList.remove('over-map');
+        this.element.showModal();
+    }
+
+    /** Opens the filters over the map, which stays usable and shows the results at once; closes them if they are open. */
+    toggleOverMap(): void {
+        if (this.permanent) return;
+        if (this.element.open) this.close();
+        else {
+            this.element.classList.add('over-map');
+            this.element.show();
+        }
+    }
+
+    get isOverMap(): boolean {
+        return this.element.open && this.element.classList.contains('over-map');
     }
 
     close(): void {

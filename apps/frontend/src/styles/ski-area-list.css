@@ -1,7 +1,7 @@
 /* --- list of ski areas (FR-SEARCH-015) ------------------------------------------------------------- */
 
 /*
- * Phones (below 600px): cards, filters in a bottom sheet; tablets: table, filters in a side sheet; from 1200px on the
+ * Phones (below 600px): cards, filters in a bottom sheet; tablets: table, filters in a side sheet; from 1280px on the
  * filters are a column of the page (`wideLayout` in main.ts).
  */
 #ski-area-list {
@@ -272,7 +272,7 @@ body.listing #search {
     font-size: 0.75rem;
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1280px) {
     #ski-area-list {
         grid-template-columns: minmax(0, 1fr) 22.5rem;
         padding-right: 0;

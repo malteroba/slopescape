@@ -391,7 +391,8 @@ const skiAreaList = new DomSkiAreaList(byId('ski-area-list'), {
     map: skiAreaMap,
     colors: style.runs.colors,
     units: units(),
-    wideLayout: window.matchMedia('(min-width: 1200px)'),
+    wideLayout: window.matchMedia('(min-width: 1280px)'),
+    compactLayout,
     onSelect: (area) => void urlSelector.selectSkiArea(area),
     onQueryChange: (query) => listStore.save(query),
 });

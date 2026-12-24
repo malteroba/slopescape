@@ -387,8 +387,10 @@ Damüls-Mellau.
 Snow on building roofs, forest canopy and boulders (`snowCover` in `rendering-style.json`), implemented 2026-12-24.
 
 Weather on the ski-area card: forecast and measured snow depth (FR-WEATHER-001 to 003, ADR-0043), implemented 2026-12-24;
-checked in the browser (Chromium) on desktop and phone sizes. Next: a new layout of the sheets (side sheet on desktop, a
-stage of its own for the weather on phones).
+checked in the browser (Chromium) on desktop and phone sizes.
+
+Details of the map of ski areas as a side sheet beside the map, with filters in the same place on medium windows
+(FR-SEARCH-015/017), implemented 2026-12-24. Later: the same for the 3D view, a stage of its own for the weather on phones.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 

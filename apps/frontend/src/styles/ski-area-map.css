@@ -1,4 +1,8 @@
-/* --- map of ski areas (FR-SEARCH-017): Leaflet map, labels, details over the map --------------------- */
+/* --- map of ski areas (FR-SEARCH-017): Leaflet map, labels, details beside or over the map ------------ */
+
+#ski-area-list {
+    --map-sheet-width: 22rem;
+}
 
 .list-map {
     --map-dot: var(--primary);
@@ -128,42 +132,28 @@
     display: none;
 }
 
-/* the details: narrow, so the map stays the main thing */
+/* the details over the left part of the map, always as high as it; the filters take the same place above them */
 .map-cards {
     position: absolute;
-    top: 1rem;
-    left: 1rem;
+    inset: 0.75rem auto 0.75rem 0.75rem;
     display: flex;
     flex-direction: column;
-    width: 18rem;
-    max-height: calc(100% - 2rem);
+    width: var(--map-sheet-width);
 }
 
 .map-cards .card {
+    flex: 1;
     margin: 0;
     pointer-events: auto;
 }
 
-.map-cards .card h2 {
-    font-size: 1.125rem;
+.map-cards .card header {
+    row-gap: 0.625rem;
+    padding-bottom: 0.875rem;
 }
 
-.map-cards .key-figure-value {
-    font-size: 1.125rem;
-}
-
-/* the bar shows the shares; the sheet has the room for the figures too */
-.map-cards .run-lengths {
-    display: none;
-}
-
-.map-cards .run-length-bar + .run-lengths + dl {
-    padding-top: 0;
-    border-top: none;
-}
-
-.map-cards .card dl {
-    --label-column: fit-content(50%);
+.map-cards .card-body {
+    flex: 1;
 }
 
 /* set off from the key figures, and no wider than its text: the header is small in the peek of the sheet */
@@ -219,8 +209,30 @@
     opacity: 0.6;
 }
 
+/* wide screens: the details are a column beside the map, which gets narrower */
+@media (min-width: 1280px) {
+    .list-map:has(.map-cards > .card:not([hidden])) .map-canvas {
+        left: calc(var(--map-sheet-width) + 1rem);
+        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+    }
+
+    .list-map:has(.map-cards > .card:not([hidden])) {
+        border-radius: 0;
+        background: none;
+    }
+
+    .map-cards {
+        inset: 0 auto 0 0;
+    }
+
+    .map-cards .card {
+        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+        box-shadow: none;
+    }
+}
+
 /* below the width that has the filters beside it, the map takes the whole page; search field and tabs lie over its top */
-@media (max-width: 1199px) {
+@media (max-width: 1279px) {
     #ski-area-list[data-tab='map'] {
         --map-covered-top: calc(var(--gap) + 7rem);
     }

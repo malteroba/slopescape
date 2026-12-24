@@ -74,6 +74,8 @@ export interface DomSkiAreaListOptions {
     units: UnitSystem;
     /** Wide screens, where the filters are part of the page (same query as in `styles/`). */
     wideLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
+    /** Phones and touch screens (same query as in `styles/`). */
+    compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     /** The results on a map (FR-SEARCH-017). */
     map: DomSkiAreaMapPanel;
     onSelect: (area: SkiAreaOverview) => void;
@@ -166,10 +168,16 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.results.append(table, footer);
 
         this.filters = new DomSkiAreaFilters(doc, (filter) => this.changeFilter(filter));
-        filterButton.addEventListener('click', () => this.filters.open());
-        const { wideLayout } = options;
+        const { wideLayout, compactLayout, map } = options;
+        filterButton.addEventListener('click', () => {
+            if (this.query.tab === 'map' && !compactLayout.matches) this.filters.toggleOverMap();
+            else this.filters.open();
+        });
+        map.filtersRight = () => (this.filters.isOverMap ? this.filters.element.getBoundingClientRect().right : 0);
+        map.onChoose = () => this.filters.close();
         this.filters.setPermanent(wideLayout.matches);
         wideLayout.addEventListener('change', () => this.filters.setPermanent(wideLayout.matches));
+        compactLayout.addEventListener('change', () => this.filters.close());
 
         this.asTabPanel(this.results, 'list');
         this.asTabPanel(options.map.element, 'map');
@@ -254,6 +262,7 @@ export class DomSkiAreaList implements SkiAreaListView {
     private selectTab(tab: ListTab): void {
         if (tab === this.query.tab) return;
         if (tab === 'map') this.scrollTop = this.results.scrollTop;
+        this.filters.close();
         this.query = { ...this.query, tab };
         this.renderTabs();
         this.renderResults();

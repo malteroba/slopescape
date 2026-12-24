@@ -73,6 +73,7 @@ const commonFields = (dto: Omit<SkiAreaListItemDto, 'location'>): Omit<SkiAreaOv
             ...(dto.statistics.maxElevationM !== undefined && { maxElevationM: dto.statistics.maxElevationM }),
         },
     }),
+    ...(dto.website && { website: dto.website }),
 });
 
 const toSkiArea = (dto: SkiAreaSummaryDto): SkiArea => ({
@@ -80,5 +81,4 @@ const toSkiArea = (dto: SkiAreaSummaryDto): SkiArea => ({
     activities: [...dto.activities],
     bbox: { ...dto.bbox },
     isExcerpt: dto.isExcerpt,
-    ...(dto.website && { website: dto.website }),
 });

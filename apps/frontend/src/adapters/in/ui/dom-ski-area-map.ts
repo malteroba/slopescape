@@ -68,7 +68,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
     private selectedId: string | undefined;
     private dotScale: number;
     /** Height of the search field and the tabs over the map. */
-    private coveredTop = 0;
+    private covered = { top: 0, left: 0 };
 
     constructor(
         private readonly container: HTMLElement,
@@ -145,7 +145,10 @@ export class DomSkiAreaMap implements SkiAreaMap {
 
     get anyVisible(): boolean {
         const { x, y } = this.map.getSize();
-        const bounds = new LatLngBounds(this.map.containerPointToLatLng([0, y]), this.map.containerPointToLatLng([x, this.coveredTop]));
+        const bounds = new LatLngBounds(
+            this.map.containerPointToLatLng([this.covered.left, y]),
+            this.map.containerPointToLatLng([x, this.covered.top])
+        );
         return this.entries.some(({ area }) => bounds.contains(toLatLng(area.location)));
     }
 
@@ -157,36 +160,40 @@ export class DomSkiAreaMap implements SkiAreaMap {
             const position = this.map.project(toLatLng(location), zoom);
             return { x: position.x, y: position.y, location };
         });
-        const part = densestPart(points, x - 2 * FIT_PADDING[0], y - this.coveredTop - 2 * FIT_PADDING[1]);
+        const part = densestPart(points, x - this.covered.left - 2 * FIT_PADDING[0], y - this.covered.top - 2 * FIT_PADDING[1]);
         const extent = extentOf(part.map(({ location }) => location));
         if (extent) this.fit(extent, !this.options.reducedMotion());
     }
 
-    /** The middle of the shown part stays in the middle of the part that is not covered. */
-    setCoveredTop(height: number): void {
-        if (height === this.coveredTop) return;
-        this.map.panBy([0, (this.coveredTop - height) / 2], { animate: false });
-        this.coveredTop = height;
+    /**
+     * The middle of the shown part stays in the middle of the part below `top`; details and filters come and go, so the map
+     * does not move for them.
+     */
+    setCovered(covered: { top: number; left: number }): void {
+        const { top } = this.covered;
+        this.covered = covered;
+        if (covered.top !== top) this.map.panBy([0, (top - covered.top) / 2], { animate: false });
     }
 
-    reveal(id: string, covered: { left: number; bottom: number }): void {
+    reveal(id: string, coveredBottom: number): void {
         const entry = this.entries.find(({ area }) => area.id === id);
         if (!entry) return;
         const side = this.labelWidth(entry) / 2 + 8;
         this.map.panInside(toLatLng(entry.area.location), {
-            paddingTopLeft: [covered.left + side, this.coveredTop + LABEL.height + LABEL.offset + 8],
-            paddingBottomRight: [side, covered.bottom + 24],
+            paddingTopLeft: [this.covered.left + side, this.covered.top + LABEL.height + LABEL.offset + 8],
+            paddingBottomRight: [side, coveredBottom + 24],
             animate: !this.options.reducedMotion(),
         });
     }
 
-    resize(): void {
+    resize(leftBy = 0): void {
         this.map.invalidateSize({ animate: false, pan: false });
+        if (leftBy !== 0) this.map.panBy([leftBy, 0], { animate: false });
     }
 
     private fit(extent: BBox, animate: boolean): void {
         this.map.fitBounds(toBounds(extent), {
-            paddingTopLeft: [FIT_PADDING[0], FIT_PADDING[1] + this.coveredTop],
+            paddingTopLeft: [FIT_PADDING[0] + this.covered.left, FIT_PADDING[1] + this.covered.top],
             paddingBottomRight: FIT_PADDING,
             maxZoom: FIT_MAX_ZOOM,
             animate,

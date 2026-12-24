@@ -61,7 +61,7 @@ export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
 }
 
 export function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
-    const { id, name, countryCode, country, region, locality, otherPlaces, runConvention, liftCount, statistics } =
+    const { id, name, countryCode, country, region, locality, otherPlaces, runConvention, liftCount, statistics, website } =
         toSkiAreaSummaryDto(area);
     return {
         id,
@@ -75,6 +75,7 @@ export function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
         liftCount,
         location: [roundDegrees(area.anchor.lon), roundDegrees(area.anchor.lat)],
         ...(statistics && { statistics }),
+        ...(website && { website }),
     };
 }
 
