@@ -417,6 +417,9 @@ Details and filters of the map of ski areas as side sheets that share one place,
 (FR-SEARCH-015/017), implemented 2026-12-24. Later: a stage of its own for the weather in the bottom
 sheet, and the side sheet in the 3D view (see "Later Ideas").
 
+Last used filters of the list of ski areas remembered on the device (FR-SEARCH-018), implemented 2026-12-24; checked in the
+browser (Chromium).
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas

@@ -87,6 +87,8 @@ All environment variables, and the values the image sets: [10 – Configuration]
   `./data/legal/` (`legal-notice.md`, `privacy.md`), fill in the placeholders and adapt them; the menu links a page
   only while its file exists ([ADR-0034](adr/0034-operator-legal-pages.md)). Pages already hosted elsewhere: set
   `LEGAL_NOTICE_URL` / `PRIVACY_URL` instead.
+  Privacy policies copied from the template before 2026-12-24 lack the remembered filters of the list of ski areas
+  (`slopescape.skiAreaList` in the browser's `localStorage`): add them from section 4 of the template.
 
 - **Licences:** serving the derived OpenSkiData catalog publicly (search API) is a distribution of
   a derived database under ODbL 1.0 → share-alike obligations (see [open-questions.md](open-questions.md) Q3).

@@ -10,6 +10,7 @@ import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
 import { HttpWeatherRepository } from '@/adapters/out/http/http-weather-repository';
 import { UrlSkiAreaListStore } from '@/adapters/out/url/url-ski-area-list-store';
 import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-store';
+import type { SkiAreaListStore } from '@/application/ports/ski-area-list-store';
 import type { StatusView } from '@/application/ports/status-view';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
@@ -29,6 +30,8 @@ export interface SkiAreaOptions {
     style: RenderingStyle;
     state: ViewerState;
     recentSkiAreas: RecentSkiAreaStore;
+    /** The last used filters of the list (FR-SEARCH-018). */
+    lastList: SkiAreaListStore;
     loader: RegionLoader;
     status: StatusView;
     reducedMotion: () => boolean;
@@ -47,6 +50,7 @@ export function createSkiAreas({
     style,
     state,
     recentSkiAreas,
+    lastList,
     loader,
     status,
     reducedMotion,
@@ -112,7 +116,10 @@ export function createSkiAreas({
         wideLayout: window.matchMedia('(min-width: 1200px)'),
         compactLayout: compactListLayout,
         onSelect: (area) => void urlSelector.selectSkiArea(area),
-        onQueryChange: (query) => listStore.save(query),
+        onQueryChange: (query) => {
+            listStore.save(query);
+            lastList.save(query);
+        },
     });
     const urlSelector = new UrlRegionSelector(
         {
@@ -129,6 +136,7 @@ export function createSkiAreas({
             selectRegion: new SelectRegionUseCase(loader, skiAreaView, welcome, skiAreaList),
             showWelcome: new ShowWelcomeUseCase({ loader, skiAreaView, welcome, catalog, skiAreaList }),
             showSkiAreaList: new ShowSkiAreaListUseCase({ loader, skiAreaView, welcome, skiAreaList, catalog, store: listStore }),
+            lastList,
         },
         window
     );
