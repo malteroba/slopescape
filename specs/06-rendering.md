@@ -115,8 +115,9 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     closes it. The map moves if card or sheet would hide the chosen ski area. The map takes the focus without scrolling:
     Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a
     CSS filter inverts the map images.
-    Pinching on a trackpad zooms smoothly around the pointer (`TrackpadPinchZoom`: wheel events with `ctrlKey` in Chrome and
-    Firefox, gesture events in Safari); Leaflet alone takes it for a mouse wheel and barely moves.
+    Pinching or scrolling with two fingers on a trackpad and the mouse wheel zoom smoothly around the pointer (`SmoothZoom`:
+    wheel events, with `ctrlKey` for a pinch in Chrome and Firefox, gesture events for a pinch in Safari). It replaces the
+    wheel zoom of Leaflet, which drops the events that come during its animations.
 
 - Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only
