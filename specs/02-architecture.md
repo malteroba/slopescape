@@ -233,9 +233,9 @@ Shared services:
 | `LandCoverRasterizer` | Draw a `LandCoverDrawing` into an image (ADR-0012) | `CanvasLandCoverRasterizer` (`OffscreenCanvas`) |
 | `MapLayer` | One layer drawn on the terrain (`load(RegionData)` → `LayerBuild`); implemented in `application/layers/`, not by adapters | `LiftLayer`, `RunLayer`, `ForestLayer`, … |
 | `TerrainMeshBuilder` | Simplify the terrain grid to the low-poly mesh (ADR-0023), possibly in another thread | `WorkerLayerGeometryBuilder`, `SameThreadLayerGeometryBuilder` |
-| `LayerGeometryBuilder` | Turn a `LayerBuild` into `LayerGeometry` on a terrain model, abortable | `WorkerLayerGeometryBuilder` (module Web Worker, `adapters/out/worker/`), `SameThreadLayerGeometryBuilder` (fallback) |
-| `TerrainLightBaker` | Bake the cast shadows and sky visibility of a terrain (ADR-0040), possibly in another thread, abortable | `WorkerLayerGeometryBuilder` (same worker and queue), `SameThreadLayerGeometryBuilder` |
-| `RunDifficultyEstimator` | Estimate missing run difficulties on a terrain model (ADR-0032), abortable | `WorkerLayerGeometryBuilder` (same worker and queue), `SameThreadLayerGeometryBuilder` |
+| `LayerGeometryBuilder` | Turn a `LayerBuild` into `LayerGeometry` on a terrain model, abortable | `WorkerLayerGeometryBuilder` (pool of module Web Workers, `adapters/out/worker/`, ADR-0045), `SameThreadLayerGeometryBuilder` (fallback) |
+| `TerrainLightBaker` | Bake the cast shadows and sky visibility of a terrain (ADR-0040), possibly in another thread, abortable | `WorkerLayerGeometryBuilder` (same workers and queue), `SameThreadLayerGeometryBuilder` |
+| `RunDifficultyEstimator` | Estimate missing run difficulties on a terrain model (ADR-0032), abortable | `WorkerLayerGeometryBuilder` (same workers and queue), `SameThreadLayerGeometryBuilder` |
 
 ## Cross-Cutting
 

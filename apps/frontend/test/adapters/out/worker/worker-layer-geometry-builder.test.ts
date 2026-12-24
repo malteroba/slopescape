@@ -148,6 +148,65 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
         expect(worker.posted.filter(({ type }) => type === 'build')).toHaveLength(1);
     });
 
+    describe('with several workers (ADR-0045)', () => {
+        const typesOf = (worker: FakeWorker): string[] => worker.posted.map(({ type }) => type);
+
+        it('builds in parallel, each worker with its own copy of the terrain and one job at a time', async () => {
+            const [one, two] = [new FakeWorker(), new FakeWorker()];
+            const builder = new WorkerLayerGeometryBuilder(one, two);
+
+            const first = builder.build(build, model);
+            const second = builder.build(build, model);
+            const third = builder.build(build, model);
+            expect(typesOf(one)).toEqual(['terrain', 'build']);
+            expect(typesOf(two)).toEqual(['terrain', 'build']);
+
+            two.reply();
+            await expect(second).resolves.toEqual(buildLayerGeometry(build, model));
+            expect(typesOf(one)).toEqual(['terrain', 'build']);
+            expect(typesOf(two)).toEqual(['terrain', 'build', 'build']);
+            two.reply();
+            await third;
+            one.reply();
+            await first;
+        });
+
+        it('takes urgent layers and the estimates before the other waiting jobs', async () => {
+            const worker = new FakeWorker();
+            const builder = new WorkerLayerGeometryBuilder(worker);
+            const done: string[] = [];
+            const track = (name: string, job: Promise<unknown>): Promise<unknown> => job.then(() => done.push(name));
+
+            const jobs = [
+                track('running', builder.build(build, model)),
+                track('light', builder.bake(model)),
+                track('layer', builder.build(build, model)),
+                track('urgent', builder.build(build, model, { urgent: true })),
+                track('estimate', builder.estimate([], model)),
+            ];
+            for (let i = 0; i < jobs.length; i++) {
+                worker.reply();
+                await Promise.resolve();
+            }
+            await Promise.all(jobs);
+
+            expect(done).toEqual(['running', 'urgent', 'estimate', 'light', 'layer']);
+        });
+
+        it('goes on with the other workers when one fails', async () => {
+            const [one, two] = [new FakeWorker(), new FakeWorker()];
+            const builder = new WorkerLayerGeometryBuilder(one, two);
+
+            const first = builder.build(build, model);
+            const second = builder.build(build, model);
+            one.onerror?.({ message: 'out of memory' } as ErrorEvent);
+            two.reply();
+
+            await expect(first).rejects.toThrow('Layer worker failed: out of memory');
+            await expect(second).resolves.toEqual(buildLayerGeometry(build, model));
+        });
+    });
+
     it('rejects with the error of a failed build', async () => {
         const worker = new FakeWorker();
         const builder = new WorkerLayerGeometryBuilder(worker);

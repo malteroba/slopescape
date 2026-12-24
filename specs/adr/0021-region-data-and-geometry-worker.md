@@ -1,6 +1,6 @@
 # ADR-0021: Shared Region Data and Layer Geometry in a Web Worker
 
-- **Status:** accepted
+- **Status:** accepted; one worker replaced by a pool ([ADR-0045](0045-geometry-worker-pool.md))
 - **Date:** 2026-12-12
 
 ## Context

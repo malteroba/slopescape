@@ -113,11 +113,17 @@ function browserStorage(): Storage | undefined {
     }
 }
 
-/** Builds layer geometry and terrain meshes in a worker, so the page stays responsive (ADR-0021, ADR-0023). */
+/** More would mostly wait for the runs, the longest build, and each holds a copy of the terrain (ADR-0045). */
+const MAX_GEOMETRY_WORKERS = 3;
+
+/** Builds layer geometry and terrain meshes in workers, so the page stays responsive (ADR-0021, ADR-0023, ADR-0045). */
 function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder & RunDifficultyEstimator & TerrainLightBaker {
     if (typeof Worker === 'undefined') return new SameThreadLayerGeometryBuilder();
-    const worker = new Worker(new URL('./adapters/out/worker/layer-geometry-worker.ts', import.meta.url), { type: 'module' });
-    return new WorkerLayerGeometryBuilder(worker);
+    // one core is left for the page; two workers at least, so the runs do not hold up the other layers
+    const count = Math.min(Math.max((navigator.hardwareConcurrency || 1) - 1, 2), MAX_GEOMETRY_WORKERS);
+    const newWorker = (): Worker =>
+        new Worker(new URL('./adapters/out/worker/layer-geometry-worker.ts', import.meta.url), { type: 'module' });
+    return new WorkerLayerGeometryBuilder(...Array.from({ length: count }, newWorker));
 }
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -224,8 +230,8 @@ const medicalLayer = new MedicalLayer(style, () => state.labelCategories, units)
 const liftTargetLayer = new LiftTargetLayer(style, () => state.labelCategories, units);
 const transportLayer = new TransportLayer(style, () => state.labelCategories, units);
 const geometry = geometryBuilder();
-// add further map layers here; they are built in this order, one at a time: the quick lifts first, the slow runs last,
-// so the other layers need not wait for them
+// add further map layers here; later ones are drawn over earlier ones. They are built in parallel, started in this order
+// after the urgent ones (lifts, runs)
 const layers: readonly MapLayer[] = [
     new LiftLayer(style),
     labelLayer,

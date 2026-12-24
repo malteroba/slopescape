@@ -33,6 +33,8 @@ export interface MapLayer {
     readonly loadingSubject?: LoadingSubject;
     /** The layer is neither loaded nor shown while this category is switched off (FR-FEAT-006); without one it always is. */
     readonly objectCategory?: ObjectCategory;
+    /** Built before the layers that are not urgent (e.g. the runs), whatever its place in the drawing order. */
+    readonly urgent?: boolean;
     /** Takes the layer's data from the region, or returns `undefined` if the layer has nothing for this kind of region. */
     load(data: RegionData): Promise<LoadedLayer> | undefined;
 }

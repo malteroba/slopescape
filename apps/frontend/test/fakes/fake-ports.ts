@@ -92,8 +92,10 @@ export class FakeSceneRenderer implements SceneRenderer {
     }
 
     readonly layers: { id: string; geometry: LayerGeometry }[] = [];
+    readonly drawOrders = new Map<string, number>();
 
-    showLayer(id: string, geometry: LayerGeometry): void {
+    showLayer(id: string, geometry: LayerGeometry, drawOrder: number): void {
+        this.drawOrders.set(id, drawOrder);
         this.layers.push({ id, geometry });
     }
 
@@ -345,6 +347,7 @@ export class FakeMapLayer implements MapLayer {
     outcome: Promise<string> | undefined;
     loadingSubject: LoadingSubject | undefined;
     objectCategory?: ObjectCategory;
+    urgent?: boolean;
     readonly build: LayerBuild = { kind: 'trees', trees: [], style: DEFAULT_RENDERING_STYLE };
 
     constructor(
@@ -363,12 +366,12 @@ export class FakeMapLayer implements MapLayer {
 
 /** Builds nothing; records the builds with their terrain and can fail or wait. */
 export class FakeLayerGeometryBuilder implements LayerGeometryBuilder {
-    readonly builds: { build: LayerBuild; model: TerrainModel; signal: AbortSignal | undefined }[] = [];
+    readonly builds: { build: LayerBuild; model: TerrainModel; signal: AbortSignal | undefined; urgent: boolean }[] = [];
     readonly geometry = layerGeometry({});
     failWith: Error | undefined;
 
     async build(build: LayerBuild, model: TerrainModel, options: LayerBuildOptions = {}): Promise<LayerGeometry> {
-        this.builds.push({ build, model, signal: options.signal });
+        this.builds.push({ build, model, signal: options.signal, urgent: options.urgent ?? false });
         if (this.failWith) throw this.failWith;
         return this.geometry;
     }
