@@ -1,4 +1,5 @@
 import type { BoundingBox } from './bounding-box';
+import { clipSegment } from './geo-polygon';
 import { type LonLat, type OsmElement, type OsmRelationMember, isClosedRing, isRoute } from './osm-element';
 
 const samePoint = (a: LonLat | undefined, b: LonLat | undefined): boolean =>
@@ -106,31 +107,6 @@ export function clipLine(line: readonly LonLat[], bbox: BoundingBox): LonLat[][]
     }
     flush();
     return pieces;
-}
-
-/** Parameter range `[t0, t1]` of the segment a–b inside the box, or undefined if it misses it. */
-function clipSegment(a: LonLat, b: LonLat, bbox: BoundingBox): [number, number] | undefined {
-    const dx = b[0] - a[0];
-    const dy = b[1] - a[1];
-    let t0 = 0;
-    let t1 = 1;
-    const checks: [number, number][] = [
-        [-dx, a[0] - bbox.minLon],
-        [dx, bbox.maxLon - a[0]],
-        [-dy, a[1] - bbox.minLat],
-        [dy, bbox.maxLat - a[1]],
-    ];
-    for (const [p, q] of checks) {
-        if (p === 0) {
-            if (q < 0) return undefined;
-            continue;
-        }
-        const t = q / p;
-        if (p < 0) t0 = Math.max(t0, t);
-        else t1 = Math.min(t1, t);
-        if (t0 > t1) return undefined;
-    }
-    return [t0, t1];
 }
 
 /**

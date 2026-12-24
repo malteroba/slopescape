@@ -67,6 +67,3 @@ export function skiAreaLocation(area: Pick<SkiArea, 'countryCode' | 'country' | 
     if (area.region === undefined && area.locality) regions.get(area.country)!.unshift(area.locality);
     return [...regions].map(([country, names]) => [...names, country].join(', ')).join(' / ');
 }
-
-/** Display label, e.g. `Damüls (Vorarlberg, Austria)`. */
-export const skiAreaLabel = (area: SkiArea): string => `${area.name} (${skiAreaLocation(area)})`;

@@ -1,8 +1,8 @@
 import type { Building, BuildingCategory } from './building';
 import type { BusRoute } from './bus-route';
-import type { BusLineDirection, BusLineInfo, FactIcon, FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
+import type { BusLineDirection, BusLineInfo, FeatureInfo, FeatureTarget } from './feature-info';
 import { clipToBounds, densify, project, sampleSpacing } from './feature-layers';
-import { wheelchairTag, withTags, yesNoTag } from './feature-tags';
+import { factList, wheelchairTag, withTags, yesNoTag } from './feature-tags';
 import type { GeoPoint, Vec3 } from './geo';
 import type { PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
@@ -127,13 +127,8 @@ export interface StopGroup {
 
 /**
  * Bus stops of the same name within `BUS_STOP_MERGE_DISTANCE_M` of each other as one stop at their mean position (the
- * id of the first); unnamed stops and other kinds stay as they are. The order of the first of each group is kept.
+ * id of the first), together with its platforms; unnamed stops and other kinds stay as they are. The order of the first of each group is kept.
  */
-export function mergeBusStops(pois: readonly Poi[], origin: GeoPoint): Poi[] {
-    return groupBusStops(pois, origin).map((group) => group.poi);
-}
-
-/** Like `mergeBusStops`, together with the platforms of each stop. */
 export function groupBusStops(pois: readonly Poi[], origin: GeoPoint): StopGroup[] {
     const projection = new LocalProjection(origin);
     const groups: { pois: Poi[]; points: { x: number; z: number }[] }[] = [];
@@ -493,10 +488,7 @@ function transportInfo(
     const allRefs = [...routeRefs, ...otherRefs].sort(naturalOrder);
     const lines = allRefs.length > 0 ? allRefs.join(', ') : undefined;
     const network = poi.network ?? commonValue(routes.map((route) => route.network));
-    const facts: FeatureFact[] = [];
-    const add = (icon: FactIcon, label: string, value: string | undefined): void => {
-        if (value !== undefined) facts.push({ icon, label, value });
-    };
+    const { facts, add } = factList();
     add('spaces', 'Spaces', poi.capacity !== undefined ? String(poi.capacity) : undefined);
     add('wheelchair', 'Disabled spaces', poi.disabledSpaces !== undefined ? String(poi.disabledSpaces) : undefined);
     add(

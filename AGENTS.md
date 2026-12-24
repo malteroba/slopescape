@@ -77,6 +77,26 @@ Full check before finishing: `npx prettier --write <changed paths>`, then
 `npm run format:check && npm run lint && npm run typecheck && npm test && npm run build`.
 Vitest hides `console.log` unless run with `--silent=false`.
 
+### Docs Check Before Every Pull Request
+
+Every pull request brings the docs up to date with its change, in the same pull
+request. Do this check last, on the finished diff, and again after later pushes
+that change behaviour:
+
+1. Search all docs, not only the spec you worked on, for what the change
+   renames, replaces, removes or adds (names, variables, defaults, sources,
+   paths, numbers):
+   `git grep -niE "<old name>|<topic>" -- '*.md' '*.html' '.env*'`.
+2. Go through the places that are easily missed: `specs/` including `README.md`,
+   `glossary.md`, `open-questions.md` and `07-roadmap.md`; `README.md`,
+   `apps/backend/README.md`, `AGENTS.md`, `.github/instructions/`,
+   `examples/legal/`, and the sources on the start screen
+   (`apps/frontend/index.html`).
+3. If operators have to do something when updating (variables, network access,
+   cache folders), describe it in `specs/09-deployment.md`.
+4. Name the updated docs in the pull request description, or say that none
+   needed a change.
+
 ## Working Agreements (with the maintainer)
 
 - Reply in German (the maintainer writes German); code, specs and comments stay

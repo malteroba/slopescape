@@ -1,3 +1,4 @@
+import { isWithinBounds } from './feature-layers';
 import type { Vec3 } from './geo';
 import { type Landmarks, PLACE_KINDS, type Peak, type PlaceKind } from './landmark';
 import { LocalProjection } from './local-projection';
@@ -77,11 +78,10 @@ export function buildLabels(
 ): Label[] {
     const projection = new LocalProjection(model.origin);
     const { min, max } = model.bounds;
-    const inside = ({ x, z }: { x: number; z: number }): boolean => x >= min.x && x <= max.x && z >= min.z && z <= max.z;
     const labels: Label[] = [];
     for (const place of landmarks.places) {
         const at = projection.toLocal(place.position, 0);
-        if (!LABELLED_PLACE_KINDS.has(place.kind) || !inside(at)) continue;
+        if (!LABELLED_PLACE_KINDS.has(place.kind) || !isWithinBounds(at, model.bounds)) continue;
         const rank = PLACE_KINDS.length - PLACE_KINDS.indexOf(place.kind);
         const y = terrainHeightAt(model, at.x, at.z);
         labels.push({
@@ -106,7 +106,7 @@ export function buildLabels(
     const minPeakElevation = (max.y - style.peakTopFraction * (max.y - min.y)) / exaggeration;
     for (const candidate of peaks) {
         const { peak, x, z, elevation } = candidate;
-        if (elevation < minPeakElevation || !inside({ x, z })) continue;
+        if (elevation < minPeakElevation || !isWithinBounds({ x, z }, model.bounds)) continue;
         const dominated = peaks.some(
             (other) => other !== candidate && other.elevation > elevation && Math.hypot(other.x - x, other.z - z) < style.peakDominance
         );

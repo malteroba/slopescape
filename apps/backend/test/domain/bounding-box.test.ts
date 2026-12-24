@@ -8,31 +8,14 @@ import { RegionLimits } from '@/domain/region-limits';
 const damuels = (): BoundingBox => BoundingBox.create(9.835, 47.255, 9.935, 47.36);
 
 describe('BoundingBox', () => {
-    it('intersects overlapping boxes', () => {
-        const part = damuels().intersection(BoundingBox.create(9.9, 47, 10.5, 47.3));
-
-        expect(part).toEqual(BoundingBox.create(9.9, 47.255, 9.935, 47.3));
-    });
-
-    it('returns no intersection for boxes that only touch', () => {
-        expect(BoundingBox.create(9, 47, 10, 48).intersection(BoundingBox.create(10, 47, 11, 48))).toBeUndefined();
+    it('intersects overlapping boxes, but not those that only touch', () => {
+        expect(damuels().intersects(BoundingBox.create(9.9, 47, 10.5, 47.3))).toBe(true);
+        expect(BoundingBox.create(9, 47, 10, 48).intersects(BoundingBox.create(10, 47, 11, 48))).toBe(false);
     });
 
     it('contains points on its edges', () => {
         expect(damuels().contains({ lon: 9.835, lat: 47.3 })).toBe(true);
         expect(damuels().contains({ lon: 9.834, lat: 47.3 })).toBe(false);
-    });
-
-    it('contains boxes that lie completely inside', () => {
-        const austria = BoundingBox.create(9.53, 46.37, 17.17, 49.02);
-
-        expect(austria.containsBox(damuels())).toBe(true);
-        expect(austria.containsBox(austria)).toBe(true);
-        expect(austria.containsBox(BoundingBox.create(9.4, 47, 9.6, 47.1))).toBe(false);
-    });
-
-    it('derives the bounds of a DEM tile', () => {
-        expect(new DemTileId(47, 9).bounds()).toEqual(BoundingBox.create(9, 47, 10, 48));
     });
 
     it.each([

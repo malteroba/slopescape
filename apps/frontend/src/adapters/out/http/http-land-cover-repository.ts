@@ -1,5 +1,4 @@
-import type { MapLayerDto } from '@slopescape/contracts';
-import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { BBox } from '@/domain/geo';
 import type { LandCover, LandCoverFeature } from '@/domain/land-cover';
@@ -11,17 +10,8 @@ export class HttpLandCoverRepository implements LandCoverRepository {
         private readonly fetchFn: FetchFn = (input, init) => fetch(input, init)
     ) {}
 
-    load(bbox: BBox): Promise<LandCover> {
-        const key = bboxParam(bbox);
-        return this.fetch(key);
-    }
-
-    private async fetch(bboxKey: string): Promise<LandCover> {
-        const response = await this.fetchFn(`${this.baseUrl}/api/v1/layers/landcover?bbox=${bboxKey}`);
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Land cover'));
-        }
-        const layer = (await response.json()) as MapLayerDto<'landcover'>;
+    async load(bbox: BBox): Promise<LandCover> {
+        const layer = await fetchLayer(this.fetchFn, this.baseUrl, 'landcover', bbox, 'Land cover');
         return {
             attribution: layer.attribution,
             features: layer.features.map((feature): LandCoverFeature =>

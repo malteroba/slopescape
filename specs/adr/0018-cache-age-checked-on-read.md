@@ -1,6 +1,6 @@
 # ADR-0018: Cache Entries Store Their Creation Time; Max Age Is Checked on Read
 
-- **Status:** accepted
+- **Status:** accepted; Mapterhorn elevation tiles expire too ([ADR-0046](0046-mapterhorn-elevation.md))
 - **Date:** 2026-12-12
 - **Amended:** 2026-12-20 – entries may be compressed (`<key>.zst`), the sidecar keeps its name
   ([ADR-0036](0036-compressed-cache-entries.md)).

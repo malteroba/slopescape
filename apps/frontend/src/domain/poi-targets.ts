@@ -1,7 +1,7 @@
 import type { Building, BuildingCategory } from './building';
 import { type BuildingOutline, buildBuildingOutlines } from './building-blocks';
 import type { FeatureInfo, FeatureTarget } from './feature-info';
-import type { Point2 } from './feature-layers';
+import { type Point2, isWithinBounds } from './feature-layers';
 import type { GeoPoint, Vec3 } from './geo';
 import type { Label, PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
@@ -73,7 +73,7 @@ export function buildPoiTargets(
     const pins: Label[] = [];
     for (const marker of markers) {
         const { x, z } = projection.toLocal(marker.position, 0);
-        if (!insideBounds({ x, z }, model)) continue;
+        if (!isWithinBounds({ x, z }, model.bounds)) continue;
         const ground = { x, y: terrainHeightAt(model, x, z), z };
         const own = marker.buildingId !== undefined ? byId.get(marker.buildingId) : undefined;
         const house = marker.standalone ? undefined : (own ?? houseAround({ x, z }, outlines));
@@ -137,9 +137,4 @@ function groundCircle(center: Point2, radius: number, model: TerrainModel): Vec3
 function distanceToFootprint(p: Point2, ring: readonly Point2[]): number {
     if (pointInRing(p, ring)) return 0;
     return Math.min(...ring.map((a, i) => distanceToSegment(p, a, ring[(i + 1) % ring.length]!)));
-}
-
-function insideBounds(p: Point2, model: TerrainModel): boolean {
-    const { min, max } = model.bounds;
-    return p.x >= min.x && p.x <= max.x && p.z >= min.z && p.z <= max.z;
 }

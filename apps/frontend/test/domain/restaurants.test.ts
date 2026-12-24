@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Building } from '@/domain/building';
+import type { FeatureTarget } from '@/domain/feature-info';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { Poi } from '@/domain/poi';
+import { POI_RADIUS_M } from '@/domain/poi-targets';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
-import {
-    RESTAURANT_RADIUS_M,
-    buildRestaurantTargets,
-    buildRestaurants,
-    isRestaurant,
-    phoneLink,
-    restaurantCategory,
-    restaurantFacts,
-    websiteName,
-} from '@/domain/restaurants';
+import { buildRestaurants, isRestaurant, phoneLink, restaurantCategory, restaurantFacts, websiteName } from '@/domain/restaurants';
 import { buildTerrainModel } from '@/domain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -117,10 +110,12 @@ describe('restaurantFacts (FR-FEAT-008)', () => {
     });
 });
 
-describe('buildRestaurantTargets (FR-FEAT-008)', () => {
+describe('buildRestaurants (FR-FEAT-008)', () => {
+    const targetsOf = (pois: readonly Poi[], buildings: readonly Building[]): FeatureTarget[] =>
+        buildRestaurants(pois, buildings, model, style, cableHeight, { pins: false }).targets;
+
     it('tags terrace, diets and wheelchair access, missing ones too', () => {
-        const tagsOf = (extra: Partial<Poi>): string[] | undefined =>
-            buildRestaurantTargets([poi(extra)], [], model, style, cableHeight)[0]!.info.tags?.map((tag) => tag.label);
+        const tagsOf = (extra: Partial<Poi>): string[] | undefined => targetsOf([poi(extra)], [])[0]!.info.tags?.map((tag) => tag.label);
 
         expect(tagsOf({ outdoorSeating: true, vegetarian: 'yes', vegan: 'limited', wheelchair: 'no' })).toEqual([
             'Terrace',
@@ -133,12 +128,9 @@ describe('buildRestaurantTargets (FR-FEAT-008)', () => {
     });
 
     it('makes a circle around the location with name, category and elevation', () => {
-        const [target, ...others] = buildRestaurantTargets(
+        const [target, ...others] = targetsOf(
             [poi({ name: 'Uga Alp', cuisines: ['regional'] }), poi({ id: 'node/2', category: 'transport', kind: 'parking' })],
-            [],
-            model,
-            style,
-            cableHeight
+            []
         );
 
         expect(others).toEqual([]);
@@ -151,26 +143,26 @@ describe('buildRestaurantTargets (FR-FEAT-008)', () => {
             colors: [style.colors.hut],
             facts: [{ icon: 'elevation', label: 'Elevation', value: '1500 m' }],
         });
-        expect(target!.pickHalfWidthM).toBe(RESTAURANT_RADIUS_M);
+        expect(target!.pickHalfWidthM).toBe(POI_RADIUS_M);
         expect(target!.pickLines).toHaveLength(1);
         expect(target!.pickLines[0]![0]).toEqual(target!.pickLines[0]![1]);
         expect(target!.pickAreas).toBeUndefined();
         // the highlighted circle on the ground
         const [circle] = target!.lines;
         const center = target!.pickLines[0]![0]!;
-        for (const p of circle!) expect(Math.hypot(p.x - center.x, p.z - center.z)).toBeCloseTo(RESTAURANT_RADIUS_M, 6);
+        for (const p of circle!) expect(Math.hypot(p.x - center.x, p.z - center.z)).toBeCloseTo(POI_RADIUS_M, 6);
         // the ring grows from its centre, at the ring's height
         expect(target!.growFrom).toEqual({ ...center, y: circle![0]!.y });
     });
 
     it('names an unnamed restaurant by its category', () => {
-        const [target] = buildRestaurantTargets([poi({ kind: 'cafe' })], [], model, style, cableHeight);
+        const [target] = targetsOf([poi({ kind: 'cafe' })], []);
 
         expect(target!.info).toMatchObject({ title: 'Café', subtitle: '', category: 'Café' });
     });
 
     it('adds the house the restaurant point lies in: only its outline is highlighted, it is hit anywhere', () => {
-        const [target] = buildRestaurantTargets([poi()], [house('way/7'), house('way/8', 9.886)], model, style, cableHeight);
+        const [target] = targetsOf([poi()], [house('way/7'), house('way/8', 9.886)]);
 
         expect(target!.lines).toHaveLength(5); // roof ring and 4 corner edges, no circle
         expect(target!.pickAreas).toHaveLength(1);
@@ -183,19 +175,13 @@ describe('buildRestaurantTargets (FR-FEAT-008)', () => {
     });
 
     it('takes the outline of a restaurant mapped as a building by its id, even if its centre lies outside', () => {
-        const [target] = buildRestaurantTargets(
-            [poi({ id: 'way/9', position: { lon: 9.8851, lat: 47.3 } })],
-            [house('way/9', 9.89)],
-            model,
-            style,
-            cableHeight
-        );
+        const [target] = targetsOf([poi({ id: 'way/9', position: { lon: 9.8851, lat: 47.3 } })], [house('way/9', 9.89)]);
 
         expect(target!.pickAreas).toHaveLength(1);
     });
 
     it('leaves out restaurants outside the terrain', () => {
-        expect(buildRestaurantTargets([poi({ position: { lon: 10.5, lat: 47.3 } })], [], model, style, cableHeight)).toEqual([]);
+        expect(targetsOf([poi({ position: { lon: 10.5, lat: 47.3 } })], [])).toEqual([]);
     });
 
     it('adds a pin on the roof or at the location, with an icon by kind, hit as well', () => {

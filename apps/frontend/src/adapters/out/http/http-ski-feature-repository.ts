@@ -1,5 +1,5 @@
 import type { SkiFeatureCollectionDto, SkiLineGeometryDto } from '@slopescape/contracts';
-import { type FetchFn, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, readJson } from '@/adapters/out/http/http-support';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { SkiAreaFeatures, SkiFeature, SkiLine } from '@/domain/ski-feature';
 
@@ -15,10 +15,7 @@ export class HttpSkiFeatureRepository implements SkiFeatureRepository {
 
     private async fetch(skiAreaId: string): Promise<SkiAreaFeatures> {
         const response = await this.fetchFn(`${this.baseUrl}/api/v1/ski-areas/${encodeURIComponent(skiAreaId)}/features`);
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Lifts and runs'));
-        }
-        const collection = (await response.json()) as SkiFeatureCollectionDto;
+        const collection = await readJson<SkiFeatureCollectionDto>(response, 'Lifts and runs');
         return {
             attribution: collection.attribution,
             features: collection.features.map(({ properties, geometry }): SkiFeature => {

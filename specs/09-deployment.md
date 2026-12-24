@@ -50,6 +50,10 @@ Target: own server, run with Docker Compose (example service in the root
   an old key the whole file is invalid and the defaults apply.
 - Map-layer features are cached per layer version (`layers/<id>-v<version>/`). Folders of older versions, and those
   without a version from 1.1.0 or older, are no longer read and can be deleted.
+- Terrain from Mapterhorn ([ADR-0046](adr/0046-mapterhorn-elevation.md)), when updating from 1.2.0 or older: the server needs
+  access to `tiles.mapterhorn.com`. `BEV_ALS_DTM_URL` is gone, and an `ELEVATION_SOURCES` that still names `bev-als-dtm`
+  keeps the backend from starting: remove it. The cache folders `bev-als-dtm/` and those in `terrain/` other than the highest
+  version are no longer read and can be deleted.
 
 ## Image
 
@@ -87,7 +91,7 @@ All environment variables, and the values the image sets: [10 – Configuration]
 - **Licences:** serving the derived OpenSkiData catalog publicly (search API) is a distribution of
   a derived database under ODbL 1.0 → share-alike obligations (see [open-questions.md](open-questions.md) Q3).
   Attributions are shown in the UI.
-- **Usage policies:** tile providers and the Copernicus bucket are requested on cache misses only;
+- **Usage policies:** tile providers, Mapterhorn and the Copernicus bucket are requested on cache misses only;
   a public instance should add rate limiting (not implemented yet).
 - **Weather:** Open-Meteo is free for non-commercial instances only (no advertising, no subscriptions), and its limit counts per
   IP address: lower `OPEN_METEO_MAX_CALLS_PER_DAY` if other programs or instances share the address. `SNOW_DEPTH_SOURCES`

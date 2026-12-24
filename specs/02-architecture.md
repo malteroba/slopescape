@@ -182,7 +182,8 @@ Shared services:
   `RegionLoader` and `SetTextureModeUseCase`.
 - `RegionData` holds the data of one region selection: each resource (land cover, ski
   features, buildings, cliffs, trees, avalanche barriers, roads, landmarks, points of interest, bus routes) is loaded at most once, on first use;
-  `forestClearings()` derives what cuts aisles into forests (never fails); `skiFeaturesOnTerrain()` gives the ski
+  `buildingsIfLoaded()` gives the buildings, or none if they failed to load; `forestClearings()` derives what cuts
+  aisles into forests (never fails); `skiFeaturesOnTerrain()` gives the ski
   features with missing run difficulties estimated (ADR-0032), once the `RegionLoader` has handed it the terrain
   (`setTerrain`, `failTerrain`). Created by the
   `RegionLoader`, used by the map layers and the `SurfacePainter`
@@ -203,7 +204,7 @@ Shared services:
 | Port | Responsibility | Adapter(s) |
 |------|----------------|------------|
 | `SkiAreaCatalog` | Search ski areas / get one by ID / list all downhill ones (FR-SEARCH-015) | `HttpSkiAreaCatalog` |
-| `SkiAreaView` | Show the selected ski area (or none) and computed figures (`showComputedStatistics`) | `DomSkiAreaView` (search field text, ski-area card `#ski-area-info` with excerpt hint and figures, tab title); on phones `DomBottomSheet` (`#sheet`) takes this card and the details panel (FR-SEARCH-014) |
+| `SkiAreaView` | Show the selected ski area (or none) and computed figures (`showComputedStatistics`) | `DomSkiAreaView` (search field emptied, ski-area card `#ski-area-info` with excerpt hint and figures, tab title); on phones `DomBottomSheet` (`#sheet`) takes this card and the details panel (FR-SEARCH-014) |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
 | `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or a transparent image over facet colours, ADR-0024), report the resting camera view, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`); `showTerrain` may resolve later, once a renderer that is still loading shows the terrain | `ThreeSceneRenderer` (flags via `HtmlLabelView`), loaded in a chunk of its own through `LazySceneRenderer` (NFR-PERF-007, ADR-0044) |
@@ -259,7 +260,8 @@ Shared services:
 | Runtime | Node.js 26 |
 | Language | TypeScript (strict), ESM only |
 | Backend HTTP | Fastify |
-| GeoTIFF reading | `geotiff` (geotiff.js) – supports COG range requests |
+| GeoTIFF reading | `geotiff` (geotiff.js), for the GLO-30 tiles |
+| Image decoding and encoding | `sharp`: map tiles, textures and the Mapterhorn elevation tiles |
 | Validation | zod |
 | Frontend build | Vite |
 | 3D | Three.js (`OrbitControls`) |

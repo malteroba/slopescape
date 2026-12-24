@@ -48,11 +48,6 @@ export function mosaic(windows: readonly ElevationGrid[], target: GridSpec, fill
     return new ElevationGrid(target, filled, inheritedFill);
 }
 
-/** Bilinear resampling of `source` onto `target` (which should lie within the source bbox). */
-export function resampleGrid(source: ElevationGrid, target: GridSpec): ElevationGrid {
-    return mosaic([source], target, source.noDataFill);
-}
-
 /**
  * Returns a copy of `values` in which every `noDataValue` (NaN allowed) is replaced:
  * `zero` → 0 m, `nearest` → value of the closest valid sample (4-neighbourhood flood fill;

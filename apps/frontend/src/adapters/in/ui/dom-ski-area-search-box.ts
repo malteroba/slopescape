@@ -2,7 +2,7 @@ import { faClockRotateLeft, faLocationDot } from '@fortawesome/free-solid-svg-ic
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
-import { type SkiArea, skiAreaLabel, skiAreaLocation } from '@/domain/ski-area';
+import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
 
 /** At most this many recent ski areas are listed. */
 const MAX_RECENT_SHOWN = 5;
@@ -12,11 +12,6 @@ export interface SkiAreaSearchBoxOptions {
     debounceMs?: number;
     /** Ski areas offered while there is nothing to search for yet (FR-SEARCH-011). */
     recent?: Pick<ListRecentSkiAreasUseCase, 'execute'>;
-    /**
-     * Whether the field shows the name of the shown ski area (default yes). Wide screens leave it empty: the ski-area
-     * card below names it (FR-SEARCH-013).
-     */
-    nameInField?: () => boolean;
 }
 
 /**
@@ -32,8 +27,6 @@ export class DomSkiAreaSearchBox {
     private activeIndex = -1;
     private timer: ReturnType<typeof setTimeout> | undefined;
     private pending: AbortController | undefined;
-    /** Label of the ski area shown; the field shows it again when left without choosing another one. */
-    private shownText = '';
     /** ID of the ski area shown; left out of the recent ski areas. */
     private shownId: string | undefined;
 
@@ -69,10 +62,10 @@ export class DomSkiAreaSearchBox {
 
         this.input.addEventListener('input', () => this.onInput());
         this.input.addEventListener('keydown', (event) => this.onKeyDown(event));
-        this.input.addEventListener('blur', () => this.leave());
+        this.input.addEventListener('blur', () => this.clear());
         // a click into the field starts a new search, offering the recent ski areas
         this.input.addEventListener('focus', () => {
-            this.showText('', false);
+            this.clear();
             this.showRecent();
         });
         // Keep the focus in the input while clicking a suggestion.
@@ -84,22 +77,17 @@ export class DomSkiAreaSearchBox {
         });
     }
 
-    /** Shows the label of the shown ski area (e.g. opened via deep link), empty without one. */
+    /** Remembers the shown ski area (e.g. opened via deep link); the field stays empty, as the card names it (FR-SEARCH-013). */
     showSkiArea(area: SkiArea | undefined): void {
         this.shownId = area?.id;
-        this.showText(area ? this.fieldText(area) : '');
+        this.clear();
     }
 
-    private fieldText(area: SkiArea): string {
-        return (this.options.nameInField?.() ?? true) ? skiAreaLabel(area) : '';
-    }
-
-    /** Shows a text in the field without searching. */
-    showText(text: string, keep = true): void {
+    /** Empties the field and drops the search. */
+    private clear(): void {
         clearTimeout(this.timer);
         this.pending?.abort();
-        this.input.value = text;
-        if (keep) this.shownText = text;
+        this.input.value = '';
         this.showItems([]);
         this.showMessage(undefined);
     }
@@ -165,8 +153,7 @@ export class DomSkiAreaSearchBox {
         if (!area) return;
         clearTimeout(this.timer);
         this.pending?.abort();
-        this.input.value = this.fieldText(area);
-        this.shownText = this.input.value;
+        this.input.value = '';
         this.shownId = area.id;
         this.close();
         // a following click into the field starts a new search again; on phones the keyboard closes
@@ -231,12 +218,6 @@ export class DomSkiAreaSearchBox {
         option.setAttribute('aria-selected', 'true');
         option.scrollIntoView?.({ block: 'nearest' });
         this.input.setAttribute('aria-activedescendant', option.id);
-    }
-
-    /** Leaving the field drops the search and shows the current ski area again. */
-    private leave(): void {
-        this.showText(this.shownText);
-        this.close();
     }
 
     private open(): void {

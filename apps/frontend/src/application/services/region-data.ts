@@ -11,7 +11,7 @@ import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { AvalancheBarriers } from '@/domain/avalanche-barrier';
-import type { Buildings } from '@/domain/building';
+import type { Building, Buildings } from '@/domain/building';
 import type { BusRoutes } from '@/domain/bus-route';
 import type { Cliffs } from '@/domain/cliff';
 import type { ForestClearings } from '@/domain/forest-aisles';
@@ -115,6 +115,14 @@ export class RegionData {
         return this.once('buildings', () => this.sources.buildings.load(this.request.bbox));
     }
 
+    /** The buildings for what can do without them: none if they failed to load. */
+    buildingsIfLoaded(): Promise<Building[]> {
+        return this.buildings().then(
+            (result) => result.buildings,
+            () => []
+        );
+    }
+
     cliffs(): Promise<Cliffs> {
         return this.once('cliffs', () => this.sources.cliffs.load(this.request.bbox));
     }
@@ -154,10 +162,7 @@ export class RegionData {
                     ({ features }) => features,
                     () => []
                 ) ?? [],
-                this.buildings().then(
-                    (result) => result.buildings,
-                    () => []
-                ),
+                this.buildingsIfLoaded(),
                 this.roads().then(
                     (result) => result.roads,
                     () => []

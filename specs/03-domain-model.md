@@ -16,7 +16,7 @@ Longitude first (`lon, lat`), matching GeoJSON order.
   - `minLon < maxLon`, `minLat < maxLat` (no antimeridian crossing support)
   - all values within WGS84 ranges
 - Derived: `center(): GeoPoint`, `areaKm2(): number` (spherical approximation),
-  `intersects(other)`, `intersection(other)`.
+  `intersects(other)`, `union(other)`, `contains(point)`.
 - Factory `BoundingBox.create(...)` throws `InvalidBoundingBoxError`.
 
 #### `RegionLimits`
@@ -108,12 +108,11 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   - `sampleBilinear(grid, point): number | undefined` – bilinear lookup in a grid.
   - `mosaic(windows: ElevationGrid[], target: GridSpec, fill = 'zero'): ElevationGrid` –
     samples the tile windows into one target grid; uncovered samples are filled.
-  - `resampleGrid(source: ElevationGrid, target: GridSpec): ElevationGrid` – bilinear.
   - `fillNoData(values, width, height, noDataValue, strategy)`.
 - `computeTargetGridSpec(bbox, resolution: NativeResolution, limits, maxSize?): GridSpec`
   (`domain/grid-spec.ts`) – native resolution (`{ arcSec }` per axis, or `{ metres }` converted at
   the bbox's mid latitude) capped to `maxGridSize` (or the smaller requested `maxSize`) per axis, preserving
-  aspect. Computed per elevation source (ADR-0022).
+  aspect. Computed per elevation source (ADR-0022); a source with coarser data returns fewer samples (ADR-0046).
 - Projections (`domain/projections/`, M7): interface `Projection` (`epsg`, `forward(GeoPoint): {x, y}`);
   `WEB_MERCATOR` (EPSG:3857). Further CRS are added as further projections.
 - `sampleSpacing(spec)` – distance between neighbouring samples in metres; `coarsenGridSpec(spec, spacingM)` – the same
@@ -159,7 +158,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   it along the terrain triangles), `groupRings`; shared by the runs and the water (ADR-0025).
 - `water-surfaces.ts`: `buildWater` – water areas and waterway bands as one draped surface.
 - `band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
-  (see 06-rendering, Pistes).
+  (see 06-rendering, Pistes); `bandJoints` closes the gaps between bands ending at the same point (roads).
 - `run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
 - `difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
   without one, marked in the frontend `SkiRun.difficultyEstimate` (`area` | `run` | `neighbours` | `gradient`; Q11,
@@ -185,7 +184,8 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
 - `run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins
   up to 150 m, pieces meeting within 1 m share a node, edges directed downhill, longest path in one pass from the highest node), with its measures and its `path`.
-- `feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties).
+- `feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties); `factList`
+  – collects its facts, leaving out those without a value.
 - `elevation-profile.ts`: `elevationProfile` – heights over the distance along that path, thinned out to 100 points;
   `elevationAt`, `gradientAt` – height and gradient at a distance (FR-FEAT-021).
 - `descent-track.ts`: `positionOnTrack`, `distanceOnTrack` – from a distance on the elevation profile to the place on the map
@@ -198,7 +198,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `poi-targets.ts`: `buildPoiTargets` – targets of points of interest (`PoiMarker`): a circle around the location
   and the house it lies in, and a pin each where wanted; shared by restaurants, ski services, medical places and transport.
 - `restaurants.ts`: `isRestaurant` (gastronomy POIs except wilderness huts), `restaurantCategory` (name of the
-  category from the OSM tags), `buildRestaurantTargets` / `buildRestaurants`.
+  category from the OSM tags), `buildRestaurants`.
 - `ski-services.ts`: `isSkiService` (`shop=ski`, `amenity=ski_rental`, `ski_school`), `skiServiceCategory`
   (`Ski shop`, `Ski rental`, `Ski school`), `skiServiceFacts`, `buildSkiServices`.
 - `medical.ts`: `isMedical` (POI category `safety`: mountain rescue, defibrillators, first aid, doctors, pharmacies),
@@ -206,7 +206,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `transport.ts`: `isTransport` (bus stops, train stations, parking lots except along the road and guest parking of
   hotels by name or operator, `namesAccommodation`; no fuel stations; parking in a building other than its own
   or a lift station is dropped in `buildTransport`),
-  `transportCategory`, `mergeBusStops` / `groupBusStops` (stops of one name within 80 m are one), `withReachableParking`
+  `transportCategory`, `groupBusStops` (stops of one name within 80 m are one), `withReachableParking`
   (parking by a road and within 1 km of a lift), `routesServing` (the bus routes listing a platform of a stop or
   stopping within 30 m of one), `stopLines` (one line per number with its destinations), `buildTransport`.
 - `bus-route.ts`: `BusRoute` (`id`, `ref?`, `name?`, `from?`, `to?`, `operator?`, `network?`, `colour?`, `stops`,

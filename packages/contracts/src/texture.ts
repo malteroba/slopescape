@@ -1,6 +1,5 @@
 /** Texture styles served by `GET /api/v1/texture` (generated styles like slope live in the frontend). */
 export const TEXTURE_STYLES = ['aerial', 'topo'] as const;
-export type TextureStyle = (typeof TEXTURE_STYLES)[number];
 
 /** Comma-separated IDs of the tile sources used, base layer first. */
 export const TEXTURE_SOURCES_HEADER = 'x-slopescape-texture-sources';
@@ -23,10 +22,7 @@ const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filt
 export function decodeAttributionsHeader(value: string | null | undefined): TextureAttributionsDto {
     try {
         const parsed: unknown = JSON.parse(decodeURIComponent(value || '{}'));
-        // an array is the format up to 2026-12-20, possibly still in the browser's HTTP cache
-        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-            return { onMap: strings(parsed), about: [] };
-        }
+        if (typeof parsed !== 'object' || parsed === null) return { onMap: [], about: [] };
         return { onMap: strings('onMap' in parsed && parsed.onMap), about: strings('about' in parsed && parsed.about) };
     } catch {
         return { onMap: [], about: [] };

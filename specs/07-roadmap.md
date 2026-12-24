@@ -288,6 +288,18 @@ reading, reprojection and resampling (GLO-30, tiles cached, 1024: Damüls-Mellau
 Replaced on 2026-12-24: Mapterhorn is the first source worldwide, the adapter for the BEV model is gone
 ([ADR-0046](adr/0046-mapterhorn-elevation.md)).
 
+- Measured 2026-12-24 what larger grids cost (Node, 4-core server, empty cache; Damüls 10 × 12 km / Arlberg 17 × 21 km).
+  The grid stays at 1024 (512 on phones):
+
+  | Grid | Spacing | Mapterhorn tiles | Grid read | Download (gzip) | Model and mesh in the browser | Triangles |
+  |---|---|---|---|---|---|---|
+  | 512 | 24 / 42 m | 1.3 / 3.1 MB | 0.4 / 0.3 s | 0.7 / 0.7 MB | 0.7 / 1.1 s | 91 k / 194 k |
+  | 1024 | 12 / 21 m | 2.4 / 3.1 MB | 0.3 / 0.3 s | 2.9 / 2.8 MB | 1.7 / 2.4 s | 157 k / 330 k |
+  | 2048 | 6 / 10 m | 8.6 / 7.6 MB | 3.6 / 0.8 s | 11.6 / 11.2 MB | 4.1 / 6.5 s | 234 k / 553 k |
+  | 4096 | 3 / 5 m | 29 / 23 MB | 11 / 3.8 s | 46 / 45 MB | 8.1 s / – | 307 k / – |
+
+  The mesh may deviate from the grid by 4 m (`terrain.maxErrorM`), which limits the accuracy more than the grid does.
+
 Acceptance: Obertauern loads from BEV (header `source = bev-als-dtm`) with visibly sharper ridges and peaks; a
 region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small synthetic
 EPSG:3035 GeoTIFF without network; cold and warm `/terrain` times measured for Obertauern and Ski Arlberg.
@@ -399,6 +411,9 @@ implemented 2026-12-24.
 
 Forest aisles for roads, rivers and lakes (FR-FEAT-005), implemented 2026-12-24; checked in the browser (Chromium) on
 Damüls-Mellau and Ski Arlberg.
+
+Roads without gaps at bends where OSM splits them into ways (FR-FEAT-014), implemented 2026-12-24; checked in the browser
+(Chromium) on Damüls-Mellau.
 
 Details and filters of the map of ski areas as side sheets that share one place, beside or over the map
 (FR-SEARCH-015/017), implemented 2026-12-24. Later: a stage of its own for the weather in the bottom

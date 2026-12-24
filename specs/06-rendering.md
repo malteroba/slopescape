@@ -27,7 +27,8 @@
   zigzagging; ties (planar cells) split NE–SW. `cellSplitsNorthWestToSouthEast(model, col, row)` reads the
   split from the indices; `terrainHeightAt` and the piste surfaces follow it.
 - Grid size requested from `/terrain` (`maxSize`): 1024 per axis on desktop, 512 on touch devices, unless the
-  graphics quality is set (FR-SET-002; M7, [ADR-0022](adr/0022-finer-regional-elevation-sources.md)). Finer sources only pay off up to this limit.
+  graphics quality is set (FR-SET-002; M7, [ADR-0022](adr/0022-finer-regional-elevation-sources.md)). Finer sources only pay off up to this limit;
+  what a larger grid would cost is measured in the [roadmap](07-roadmap.md) (M7).
 - Vertex normals computed (`computeVertexNormals`) in the adapter.
 - UVs at the cell centres: `u = (col + 0.5)/w`, `v = 1 - (row + 0.5)/h`, so a texture
   covering exactly the bbox (backend `/texture`, pixel centres at `(i + 0.5)/size`) lines
@@ -601,7 +602,7 @@ interface LayerGeometry {
 
 **Adding a layer:** backend – a `MapLayerDefinition` (Overpass selectors + `toFeatures`, and a `version` to raise whenever its features change), a DTO in
 `contracts/map-layers.ts` (`MapLayerFeatureDtos`, `MAP_LAYER_IDS`) and a `TO_DTO` entry in the
-route; frontend – a repository adapter (added to `RegionDataSources` and `RegionData`), a domain
+route; frontend – a repository adapter (using `fetchLayer`, added to `RegionDataSources` and `RegionData`), a domain
 builder returning `LayerGeometry` parts with a `LayerBuild` kind in `buildLayerGeometry`, a style
 section in `rendering-style.json` and a `MapLayer` registered in `main.ts`.
 
@@ -649,8 +650,9 @@ the worker with the geometry (`buildRunTargets`); the lift targets come from the
 nothing and loads the lifts and the buildings (`buildLiftTargets`, `buildLiftStationPins`), so the lifts themselves
 show without waiting for the buildings; the buildings layer carries the lift station
 outlines (`buildLiftStationOutlines`). The `RestaurantLayer` draws nothing; it loads the POIs and the buildings and
-carries only the restaurant targets (`buildRestaurantTargets`); the `SkiServiceLayer`, `MedicalLayer` and `TransportLayer`
-likewise theirs (`buildSkiServices`, `buildMedical`, `buildTransport`). All build on `buildPoiTargets`.
+carries only the restaurant targets (`buildRestaurants`); the `SkiServiceLayer`, `MedicalLayer` and `TransportLayer`
+likewise theirs (`buildSkiServices`, `buildMedical`, `buildTransport`). The restaurant, ski-service and medical layers
+share how they load and hide their places (`loadPlaces`). All build on `buildPoiTargets`.
 
 **Targets**
 - A lift is one target. Aerial lifts: highlight lines are the two cables and every pylon (mast and crossbar), exactly
@@ -691,7 +693,7 @@ likewise theirs (`buildSkiServices`, `buildMedical`, `buildTransport`). All buil
   parking lots out of reach in winter (`withReachableParking`; OSM rarely tags winter closures): centre more than 60 m
   from every road (reached by a track only) or more than 1 km from every lift end (summer and village parking). Without
   roads or lifts that test is skipped. Bus stops of
-  the same name (case-insensitive) within 80 m of another are one stop at their mean position (`mergeBusStops`; OSM
+  the same name (case-insensitive) within 80 m of another are one stop at their mean position (`groupBusStops`; OSM
   maps a stop once per direction). Highlighted in their pin colour (`transport.publicTransportColor` for bus stops and
   their bus lines, `transport.stationColor`, a shade apart, for train stations, `transport.parkingColor` for parking). A stop served by bus routes (FR-FEAT-020) carries the ways of each of
   its lines in the region (`FeatureTarget.busLines`, draped 2 m above the terrain), which are not part of its highlight
@@ -864,7 +866,9 @@ half its width, becomes a band of its class width (`bandShape`, style `roads.wid
 along the terrain triangles (`addDrapedPolygon`), as one opaque `DrapedSurface` in `roads.color`, a cleared-road
 grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. Tunnels are
 not drawn as bands, so pass roads do not run over the mountain; `Roads` keeps them apart from the roads on the surface,
-so they cut no forest aisle either.
+so they cut no forest aisle either. OSM splits a road into ways wherever a tag
+changes (speed limit, bridge, …) and every band ends flat, so a bend at such a point would stay open on its outer side:
+`bandJoints` closes it with a wedge, also between roads of different width.
 
 ### Tunnels and galleries (FR-FEAT-022)
 
@@ -1009,7 +1013,7 @@ small objects (see "Small Objects"):
   convex); brightness ±12 % of `rocks.color`. Above `maxBoulders` a stable random selection is
   kept.
 - `buildCliffFaces(cliffs, model, style)` (style section `cliffs`): a flat rock band draped on the terrain, built like the
-  forest canopy with the shared mask (`draped-mask.ts`: `MaskGrid`, `buildDrapedSolid`). Cliffs
+  forest canopy with the shared mask (`mask-grid.ts`: `MaskGrid`; `draped-mask.ts`: `buildDrapedSolid`). Cliffs
   continuing each other (end of one = start of the next, as OSM splits long cliffs) are joined
   into one line; lines are clipped to the terrain. The lower side is the right of the line
   direction. Mask cell `width` / 3 (grows with the region like the forest mask); the band

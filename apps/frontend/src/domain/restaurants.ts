@@ -1,15 +1,12 @@
 import type { Building } from './building';
-import type { FactIcon, FeatureFact, FeatureInfo, FeatureTag, FeatureTarget } from './feature-info';
-import { wheelchairTag, withTags, yesNoTag } from './feature-tags';
+import type { FeatureFact, FeatureInfo, FeatureTag } from './feature-info';
+import { factList, wheelchairTag, withTags, yesNoTag } from './feature-tags';
 import type { PinIcon } from './labels';
 import type { DietOffer, Poi } from './poi';
-import { POI_RADIUS_M, type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets';
+import { type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets';
 import type { BuildingStyle, HexColor } from './rendering-style';
 import type { TerrainModel } from './terrain-model';
 import { DEFAULT_UNITS, type UnitSystem, formatElevation } from './units';
-
-/** The pointer hits a restaurant within this distance of its location (plus the pixel tolerance of the picking). */
-export const RESTAURANT_RADIUS_M = POI_RADIUS_M;
 
 /** Gastronomy kinds shown as restaurants; wilderness huts serve nothing. */
 const RESTAURANT_KINDS: Readonly<Record<string, string>> = {
@@ -95,22 +92,9 @@ const restaurantIcon = (poi: Poi): PinIcon => PIN_ICONS[poi.kind] ?? 'restaurant
 export type Restaurants = PoiTargets;
 
 /**
- * Targets of the restaurants (FR-FEAT-008): each is hit within `RESTAURANT_RADIUS_M` of its location and, if it lies
- * in a house (its own outline, or a building around the point), anywhere on that house (`buildPoiTargets`).
- */
-export function buildRestaurantTargets(
-    pois: readonly Poi[],
-    buildings: readonly Building[],
-    model: TerrainModel,
-    style: BuildingStyle,
-    cableHeight: number
-): FeatureTarget[] {
-    return buildRestaurants(pois, buildings, model, style, cableHeight, { pins: false }).targets;
-}
-
-/**
- * The targets of `buildRestaurantTargets` and, with `pins`, a pin per restaurant (an icon by its kind) on the roof
- * centre of its house or at its location; the pin has the target's id and is hit too.
+ * Targets of the restaurants (FR-FEAT-008): each is hit within `POI_RADIUS_M` of its location and, if it lies in a house
+ * (its own outline, or a building around the point), anywhere on that house (`buildPoiTargets`). With `pins`, a pin per
+ * restaurant (an icon by its kind) on the roof centre of its house or at its location; it has the target's id and is hit too.
  */
 export function buildRestaurants(
     pois: readonly Poi[],
@@ -148,10 +132,7 @@ function dietTag(diet: 'vegetarian' | 'vegan', offer: DietOffer | undefined): Fe
 
 /** The facts of a restaurant's panel (FR-FEAT-008): what OSM tells about it, then its elevation. */
 export function restaurantFacts(poi: Poi, elevationM: number, units: UnitSystem = DEFAULT_UNITS): FeatureFact[] {
-    const facts: FeatureFact[] = [];
-    const add = (icon: FactIcon, label: string, value: string | undefined, href?: string): void => {
-        if (value !== undefined) facts.push({ icon, label, value, ...(href !== undefined && { href }) });
-    };
+    const { facts, add } = factList();
     add('time', 'Opening hours', poi.openingHours);
     if (poi.website !== undefined) add('website', 'Website', websiteName(poi.website), poi.website);
     if (poi.phone !== undefined) add('phone', 'Phone', poi.phone, phoneLink(poi.phone));

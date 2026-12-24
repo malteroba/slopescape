@@ -1,17 +1,17 @@
 import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cover-rasterizer';
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverImage } from '@/application/ports/surface-builder';
-import { layerName, logDuration } from '@/application/services/log-duration';
-import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
+import { logDuration } from '@/application/services/log-duration';
 import { type GroundRelief, groundRelief } from '@/domain/ground-relief';
 import type { LandCoverStyle } from '@/domain/land-cover';
-import { type LandCoverSurfaceInput, bareGround, landCoverSurface } from '@/domain/land-cover-surface';
-import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
+import type { LandCoverSurfaceInput } from '@/domain/land-cover-surface';
+import type { LayerBuild } from '@/domain/layer-build';
 import type { LayerGeometry } from '@/domain/layer-geometry';
 import type { SkiFeature } from '@/domain/ski-feature';
-import { type TerrainLight, buildTerrainLight } from '@/domain/terrain-light';
-import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain-mesh';
+import type { TerrainLight } from '@/domain/terrain-light';
+import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
+import { bakeLight, buildLayer, buildMesh, computeGround, drawLandCover, estimateDifficulties } from './layer-geometry-jobs';
 
 /** Messages to the geometry worker; a terrain is sent once before the layer builds on it. */
 export type LayerWorkerRequest =
@@ -45,55 +45,34 @@ export class LayerWorkerHandler {
             return undefined;
         }
         const { jobId } = request;
-        if (request.type === 'mesh') {
-            try {
-                const mesh = logDuration('Terrain mesh built', () => buildTerrainMeshFrom(request.input), meshDetail);
-                return { type: 'meshed', jobId, mesh };
-            } catch (error) {
-                return { type: 'failed', jobId, message: error instanceof Error ? error.message : String(error) };
-            }
-        }
-        if (this.terrain?.id !== request.terrainId) return { type: 'failed', jobId, message: 'Terrain of the layer is not loaded' };
-        if (request.type === 'ground' || request.type === 'land-cover') {
-            return this.surface(request, this.terrain).catch((error: unknown) => ({
-                type: 'failed',
-                jobId,
-                message: error instanceof Error ? error.message : String(error),
-            }));
-        }
-        if (request.type === 'light') {
-            const { model } = this.terrain;
-            try {
-                return {
-                    type: 'lit',
-                    jobId,
-                    light: logDuration('Terrain light baked', () =>
-                        buildTerrainLight(model, request.maxSize === undefined ? {} : { maxSize: request.maxSize })
-                    ),
-                };
-            } catch (error) {
-                return { type: 'failed', jobId, message: error instanceof Error ? error.message : String(error) };
-            }
-        }
-        if (request.type === 'estimate') {
-            const { model } = this.terrain;
-            try {
-                const features = logDuration('Run difficulties estimated', () => withEstimatedDifficulties(request.features, model));
-                return { type: 'estimated', jobId, features };
-            } catch (error) {
-                return { type: 'failed', jobId, message: error instanceof Error ? error.message : String(error) };
-            }
-        }
+        const failed = (error: unknown): LayerWorkerResponse => ({
+            type: 'failed',
+            jobId,
+            message: error instanceof Error ? error.message : String(error),
+        });
         try {
-            const { build } = request;
-            const { model } = this.terrain;
-            return {
-                type: 'built',
-                jobId,
-                geometry: logDuration(`${layerName(build.kind)} built`, () => buildLayerGeometry(build, model)),
-            };
+            const response = this.run(request);
+            return response instanceof Promise ? response.catch(failed) : response;
         } catch (error) {
-            return { type: 'failed', jobId, message: error instanceof Error ? error.message : String(error) };
+            return failed(error);
+        }
+    }
+
+    private run(request: Exclude<LayerWorkerRequest, { type: 'terrain' }>): LayerWorkerResponse | Promise<LayerWorkerResponse> {
+        const { jobId } = request;
+        if (request.type === 'mesh') return { type: 'meshed', jobId, mesh: buildMesh(request.input) };
+        if (this.terrain?.id !== request.terrainId) throw new Error('Terrain of the layer is not loaded');
+        const { model } = this.terrain;
+        switch (request.type) {
+            case 'ground':
+            case 'land-cover':
+                return this.surface(request, this.terrain);
+            case 'light':
+                return { type: 'lit', jobId, light: bakeLight(model, request.maxSize) };
+            case 'estimate':
+                return { type: 'estimated', jobId, features: estimateDifficulties(request.features, model) };
+            case 'build':
+                return { type: 'built', jobId, geometry: buildLayer(request.build, model) };
         }
     }
 
@@ -107,22 +86,10 @@ export class LayerWorkerHandler {
         if (model.surface === 'simplified') terrain.relief ??= logDuration('Ground relief computed', () => groundRelief(model));
         const { relief } = terrain;
         if (request.type === 'ground') {
-            return { type: 'grounded', jobId, facetColors: logDuration('Ground computed', () => bareGround(model, request.style, relief)) };
+            return { type: 'grounded', jobId, facetColors: computeGround(model, request.style, relief) };
         }
         return { type: 'covered', jobId, surface: await drawLandCover(request.input, model, this.rasterizer, relief) };
     }
-}
-
-/** Computes the land cover with the ground below it and draws it. */
-export async function drawLandCover(
-    input: LandCoverSurfaceInput,
-    model: TerrainModel,
-    rasterizer: LandCoverRasterizer,
-    relief?: GroundRelief
-): Promise<LandCoverImage> {
-    const { drawing, facetColors } = logDuration('Land cover computed', () => landCoverSurface(input, model, relief));
-    const image = await logDuration('Land cover texture rasterized', () => rasterizer.rasterize(drawing));
-    return { image, ...(facetColors && { facetColors }) };
 }
 
 /** The images and the buffers of the typed arrays of a response, to hand them over without copying. */
@@ -149,9 +116,4 @@ export function geometryTransferables({ lines, surfaces, solids, ground, smallOb
     }
     if (ground.buffer instanceof ArrayBuffer) buffers.add(ground.buffer);
     return [...buffers];
-}
-
-/** Size of a terrain mesh for the duration log. */
-export function meshDetail(mesh: TerrainMesh): string {
-    return `${(mesh.indices.length / 3).toLocaleString('en-US')} triangles`;
 }

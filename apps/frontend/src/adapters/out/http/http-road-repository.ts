@@ -1,5 +1,5 @@
 import type { MapLayerDto, MapLayerId, RoadDto } from '@slopescape/contracts';
-import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { RoadRepository } from '@/application/ports/road-repository';
 import type { BBox } from '@/domain/geo';
 import { ROAD_CLASSES, type Road, type RoadClass, type Roads } from '@/domain/road';
@@ -26,12 +26,8 @@ export class HttpRoadRepository implements RoadRepository {
         };
     }
 
-    private async layer<L extends MapLayerId>(id: L, bbox: BBox): Promise<MapLayerDto<L>> {
-        const response = await this.fetchFn(`${this.baseUrl}/api/v1/layers/${id}?bbox=${bboxParam(bbox)}`);
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Roads'));
-        }
-        return (await response.json()) as MapLayerDto<L>;
+    private layer<L extends MapLayerId>(id: L, bbox: BBox): Promise<MapLayerDto<L>> {
+        return fetchLayer(this.fetchFn, this.baseUrl, id, bbox, 'Roads');
     }
 }
 
