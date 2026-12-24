@@ -486,6 +486,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
             opacity: surface.opacity,
             depthWrite: false,
             side: DoubleSide,
+            // three draws transparent double-sided meshes twice (back, then front); the stencil hides the second pass anyway
+            forceSinglePass: true,
             polygonOffset: true,
             polygonOffsetFactor: -1,
             polygonOffsetUnits: -1,
