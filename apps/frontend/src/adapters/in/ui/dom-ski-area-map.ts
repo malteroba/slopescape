@@ -1,6 +1,6 @@
 import { Canvas, CircleMarker, DivIcon, LatLngBounds, LayerGroup, Map as LeafletMap, Marker, TileLayer, Tooltip, control } from 'leaflet';
 import type { SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
-import { TrackpadPinchZoom } from '@/adapters/in/ui/trackpad-pinch-zoom';
+import { SmoothZoom } from '@/adapters/in/ui/smooth-zoom';
 import type { BBox, GeoPoint } from '@/domain/geo';
 import type { SkiAreaListEntry } from '@/domain/ski-area-list';
 import {
@@ -89,7 +89,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
             zoomControl: false,
         });
         const { defaultView } = container.ownerDocument;
-        if (defaultView) new TrackpadPinchZoom(this.map, defaultView);
+        if (defaultView) new SmoothZoom(this.map, defaultView);
         this.map.attributionControl.setPrefix(false);
         control.zoom({ position: 'bottomright' }).addTo(this.map);
         // sharp screens get the tiles of the next zoom level at half their size

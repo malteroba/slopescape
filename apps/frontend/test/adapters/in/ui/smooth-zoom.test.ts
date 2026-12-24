@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Map as LeafletMap } from 'leaflet';
-import { TrackpadPinchZoom } from '@/adapters/in/ui/trackpad-pinch-zoom';
+import { SmoothZoom } from '@/adapters/in/ui/smooth-zoom';
 
-describe('TrackpadPinchZoom', () => {
+describe('SmoothZoom', () => {
     let container: HTMLElement;
     let map: LeafletMap;
     let ended: number;
@@ -16,7 +16,7 @@ describe('TrackpadPinchZoom', () => {
         map = new LeafletMap(container, { zoomSnap: 0, minZoom: 4, maxZoom: 10 }).setView([47, 11], 7, { animate: false });
         ended = 0;
         map.on('moveend', () => ended++);
-        new TrackpadPinchZoom(map, window as unknown as Window);
+        new SmoothZoom(map, window as unknown as Window);
     });
 
     afterEach(() => {
@@ -67,10 +67,41 @@ describe('TrackpadPinchZoom', () => {
         expect(map.getZoom()).toBeLessThan(10);
     });
 
-    it('leaves scrolling to Leaflet', () => {
-        wheel(-10, false);
+    it('follows scrolling without dropping events and keeps the place below the pointer', () => {
+        const place = map.containerPointToLatLng([600, 150]);
+        for (let i = 0; i < 40; i++) {
+            expect(wheel(-10, false).defaultPrevented).toBe(true);
+            nextFrame();
+        }
+        expect(map.getZoom()).toBeGreaterThan(8.8);
+        expect(ended).toBe(0);
+
+        vi.advanceTimersByTime(400);
+        expect(map.getZoom()).toBeCloseTo(9, 5);
+        const { x, y } = map.latLngToContainerPoint(place);
+        expect(Math.abs(x - 600)).toBeLessThan(2);
+        expect(Math.abs(y - 150)).toBeLessThan(2);
+        expect(ended).toBe(1);
+    });
+
+    it('eases a step of a mouse wheel', () => {
+        wheel(-100, false);
         nextFrame();
-        expect(map.getZoom()).toBe(7);
+        expect(map.getZoom()).toBeGreaterThan(7);
+        expect(map.getZoom()).toBeLessThan(7.3);
+        vi.advanceTimersByTime(400);
+        expect(map.getZoom()).toBeCloseTo(7.5, 5);
+    });
+
+    it('comes to rest when dragging begins', () => {
+        wheel(-100, false);
+        nextFrame();
+        container.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        expect(ended).toBe(1);
+        const zoom = map.getZoom();
+        vi.advanceTimersByTime(400);
+        expect(map.getZoom()).toBe(zoom);
+        expect(ended).toBe(1);
     });
 
     it('follows the gesture events of Safari', () => {
