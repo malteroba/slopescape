@@ -4,6 +4,8 @@
     "slopeGradient": true,
     "creaseAngleDegrees": 10,
     "maxErrorM": 4,
+    "shadowStrength": 0.9,
+    "occlusionStrength": 0.8,
     "slopeColors": {
       "0": "#f4f4f4",
       "10": "#c7e9a0",

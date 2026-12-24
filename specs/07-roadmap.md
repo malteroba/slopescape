@@ -373,6 +373,9 @@ on desktop, tablet and phone sizes, light and dark, with emulated touch gestures
 
 Recently viewed ski areas in the menu (FR-MENU-004) implemented 2026-12-23.
 
+Baked terrain light, cast shadows and ambient occlusion (FR-TERRAIN-011, ADR-0040), implemented 2026-12-24; checked in the
+browser (Chromium) on Damüls-Mellau.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas

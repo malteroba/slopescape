@@ -77,6 +77,10 @@ export interface TerrainStyle {
      * 0 renders the full grid.
      */
     maxErrorM: number;
+    /** How dark the cast shadows of the relief are: share of the sunlight they take away; 0 = none (ADR-0040). */
+    shadowStrength: number;
+    /** How much the sky light fades in valleys and gullies (ambient occlusion); 0 = none (ADR-0040). */
+    occlusionStrength: number;
 }
 
 export interface SlopeClass {
@@ -331,10 +335,13 @@ const RANGE: ReadonlyMap<Check, string> = new Map([
     [nonNegative, 'a number ≥ 0'],
 ]);
 
-const TERRAIN_NUMBERS = { verticalExaggeration: positive, creaseAngleDegrees: halfTurn, maxErrorM: nonNegative } satisfies Record<
-    Exclude<keyof TerrainStyle, 'slopeColors' | 'slopeGradient'>,
-    Check
->;
+const TERRAIN_NUMBERS = {
+    verticalExaggeration: positive,
+    creaseAngleDegrees: halfTurn,
+    maxErrorM: nonNegative,
+    shadowStrength: fraction,
+    occlusionStrength: fraction,
+} satisfies Record<Exclude<keyof TerrainStyle, 'slopeColors' | 'slopeGradient'>, Check>;
 const PISTE_NUMBERS = {
     areaOpacity: fraction,
     outlineOpacity: fraction,
