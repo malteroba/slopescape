@@ -90,8 +90,10 @@ export class DomSkiAreaMap implements SkiAreaMap {
         });
         const { defaultView } = container.ownerDocument;
         if (defaultView) new SmoothZoom(this.map, defaultView);
+        // stays at the lower right, as EOX asks for
         this.map.attributionControl.setPrefix(false);
-        control.zoom({ position: 'bottomright' }).addTo(this.map);
+        // at the left, where neither details nor filters cover it
+        control.zoom({ position: 'bottomleft' }).addTo(this.map);
         // sharp screens get the tiles of the next zoom level at half their size
         const sharp = (defaultView?.devicePixelRatio ?? 1) > 1;
         const tileSize = sharp ? TILE_SIZE / 2 : TILE_SIZE;

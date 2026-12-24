@@ -179,7 +179,7 @@
 }
 
 .list-map .map-canvas .leaflet-control-zoom {
-    margin: 0 1rem 1rem 0;
+    margin: 0 0 1rem 1rem;
     overflow: hidden;
     border: none;
     border-radius: var(--corner-medium);
@@ -249,9 +249,14 @@
         border-radius: 0;
     }
 
-    /* zoom buttons and attribution stay beside details and filters */
+    /* the attribution has to stay visible beside details and filters */
     #ski-area-list:has(.map-cards > .card:not([hidden]), .filter-sheet.over-map[open]) .leaflet-right {
         right: calc(var(--side-sheet-width) + 0.75rem);
+    }
+
+    /* above the attribution, which can reach the left edge in two lines */
+    .list-map .map-canvas .leaflet-control-zoom {
+        margin-bottom: 2.75rem;
     }
 
     .list-map::before {

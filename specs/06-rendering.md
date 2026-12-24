@@ -116,7 +116,7 @@ colours (see "Look" below):
     same place as the filters. Only one of them shows, the last one chosen: choosing a ski area replaces the filters, the
     filter button closes the details. From 1200 px on this place is beside the map, which keeps its size, and never empty: ×
     brings the filters back, and the filter button only shows while they are replaced. Below, it lies over the right part of
-    the map, and zoom buttons and attribution move beside it. Below 768 px, and on touch screens below 1200 px, it is a bottom sheet that starts in the peek with the button
+    the map; the attribution moves beside it (EOX asks for the lower right corner), the zoom buttons are at the lower left and stay in place. Below 768 px, and on touch screens below 1200 px, it is a bottom sheet that starts in the peek with the button
     “Open in 3D”; × or pulling it down closes it. The card differs from the one of the 3D view (`sections`): the website is in
     the header after the location, and elevation, runs, snow depth and forecast are sections with one heading each. The map moves if a sheet would hide the chosen ski area. The map takes the focus without scrolling:
     Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a
