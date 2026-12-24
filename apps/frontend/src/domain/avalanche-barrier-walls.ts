@@ -1,5 +1,5 @@
 import type { AvalancheBarrier } from './avalanche-barrier';
-import { type Point2, clipToBounds, densify } from './feature-layers';
+import { type Point2, clipToBounds, densify, withoutRepeats } from './feature-layers';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
 import { type AvalancheBarrierStyle, DEFAULT_RENDERING_STYLE } from './rendering-style';
@@ -44,13 +44,6 @@ export function buildAvalancheBarrierWalls(
         }
     }
     return builder.build();
-}
-
-function withoutRepeats(line: readonly Point2[]): Point2[] {
-    return line.filter((p, i) => {
-        const before = line[i - 1];
-        return before === undefined || before.x !== p.x || before.z !== p.z;
-    });
 }
 
 function addWall(builder: SolidBuilder, line: readonly Point2[], model: TerrainModel, style: AvalancheBarrierStyle, rgb: Rgb): void {

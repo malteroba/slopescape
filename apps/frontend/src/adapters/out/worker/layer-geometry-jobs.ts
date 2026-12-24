@@ -1,0 +1,47 @@
+import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
+import type { LandCoverImage } from '@/application/ports/surface-builder';
+import { layerName, logDuration } from '@/application/services/log-duration';
+import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
+import type { GroundRelief } from '@/domain/ground-relief';
+import type { LandCoverStyle } from '@/domain/land-cover';
+import { type LandCoverSurfaceInput, bareGround, landCoverSurface } from '@/domain/land-cover-surface';
+import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
+import type { LayerGeometry } from '@/domain/layer-geometry';
+import type { SkiFeature } from '@/domain/ski-feature';
+import { type TerrainLight, buildTerrainLight } from '@/domain/terrain-light';
+import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain-mesh';
+import type { TerrainModel } from '@/domain/terrain-model';
+
+/** The jobs of the geometry builders with their durations logged, the same in the worker and on the calling thread. */
+
+export const buildLayer = (build: LayerBuild, model: TerrainModel): LayerGeometry =>
+    logDuration(`${layerName(build.kind)} built`, () => buildLayerGeometry(build, model));
+
+export const buildMesh = (input: TerrainMeshInput): TerrainMesh =>
+    logDuration('Terrain mesh built', () => buildTerrainMeshFrom(input), meshDetail);
+
+export const estimateDifficulties = (features: readonly SkiFeature[], model: TerrainModel): SkiFeature[] =>
+    logDuration('Run difficulties estimated', () => withEstimatedDifficulties(features, model));
+
+export const bakeLight = (model: TerrainModel, maxSize: number | undefined): TerrainLight =>
+    logDuration('Terrain light baked', () => buildTerrainLight(model, maxSize === undefined ? {} : { maxSize }));
+
+export const computeGround = (model: TerrainModel, style: LandCoverStyle, relief?: GroundRelief): Float32Array =>
+    logDuration('Ground computed', () => bareGround(model, style, relief));
+
+/** Computes the land cover with the ground below it and draws it. */
+export async function drawLandCover(
+    input: LandCoverSurfaceInput,
+    model: TerrainModel,
+    rasterizer: LandCoverRasterizer,
+    relief?: GroundRelief
+): Promise<LandCoverImage> {
+    const { drawing, facetColors } = logDuration('Land cover computed', () => landCoverSurface(input, model, relief));
+    const image = await logDuration('Land cover texture rasterized', () => rasterizer.rasterize(drawing));
+    return { image, ...(facetColors && { facetColors }) };
+}
+
+/** Size of a terrain mesh for the duration log. */
+function meshDetail(mesh: TerrainMesh): string {
+    return `${(mesh.indices.length / 3).toLocaleString('en-US')} triangles`;
+}

@@ -3,10 +3,11 @@ import { cableProfile } from './cable-profile';
 import type { TrackPoint } from './descent-track';
 import { type ElevationProfile, distancesAlong, elevationProfile } from './elevation-profile';
 import { type Point2, cableLines, clipToBounds, densify, project, pylonLines, sampleSpacing } from './feature-layers';
-import { withTags, yesNoTag } from './feature-tags';
+import { factList, withTags, yesNoTag } from './feature-tags';
 import type { Vec3 } from './geo';
 import type { Label, PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
+import { distanceToSegment } from './polygon-2d';
 import type { HexColor, LiftStyle, PisteStyle } from './rendering-style';
 import { type ProfilePoint, longestDescent } from './run-descent';
 import type { RunConvention } from './ski-area';
@@ -485,14 +486,6 @@ function endsNear(from: readonly (readonly Point2[])[], to: readonly (readonly P
     return false;
 }
 
-function distanceToSegment(p: Point2, a: Point2, b: Point2): number {
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const lengthSq = dx * dx + dz * dz;
-    const t = lengthSq > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / lengthSq)) : 0;
-    return Math.hypot(p.x - (a.x + t * dx), p.z - (a.z + t * dz));
-}
-
 function drape(points: readonly Point2[], model: TerrainModel, offset: number): Vec3[] {
     return points.map((p) => ({ x: p.x, y: terrainHeightAt(model, p.x, p.z) + offset + HIGHLIGHT_LIFT_M, z: p.z }));
 }
@@ -615,10 +608,7 @@ function liftInfo(lift: SkiLift, ground: readonly Vec3[][], exaggeration: number
         lift.occupancy !== undefined ? `${lift.occupancy} ${CHAIR_TYPES.has(lift.liftType ?? '') ? 'seats' : 'persons'}` : undefined;
     const duration = lift.durationS !== undefined ? formatDuration(lift.durationS) : undefined;
 
-    const facts: FeatureFact[] = [];
-    const add = (icon: FactIcon, label: string, value: string | undefined): void => {
-        if (value !== undefined) facts.push({ icon, label, value });
-    };
+    const { facts, add } = factList();
     // what a skier asks first: how many ride together, how long and how far up
     const keyFigures: KeyFigure[] = [
         ...(lift.occupancy !== undefined ? [{ label: occupancyLabel(lift.liftType), value: String(lift.occupancy) }] : []),
@@ -711,10 +701,7 @@ function runInfo(
         name ?? (ref !== undefined ? `${use} ${ref}` : plainDifficulty !== undefined ? `${plainDifficulty} ${use.toLowerCase()}` : use);
     const grooming = runs.map((run) => run.grooming).find((g) => g !== undefined);
 
-    const facts: FeatureFact[] = [];
-    const add = (icon: FactIcon, label: string, value: string | undefined): void => {
-        if (value !== undefined) facts.push({ icon, label, value });
-    };
+    const { facts, add } = factList();
     add(
         'estimate',
         'Difficulty',

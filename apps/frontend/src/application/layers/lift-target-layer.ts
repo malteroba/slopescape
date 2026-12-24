@@ -22,13 +22,7 @@ export class LiftTargetLayer implements MapLayer {
     load(data: RegionData): Promise<LoadedLayer> | undefined {
         const skiFeatures = data.skiFeatures();
         if (!skiFeatures) return undefined;
-        return Promise.all([
-            skiFeatures,
-            data.buildings().then(
-                (result) => result.buildings,
-                () => []
-            ),
-        ]).then(([{ features, attribution }, buildings]) => ({
+        return Promise.all([skiFeatures, data.buildingsIfLoaded()]).then(([{ features, attribution }, buildings]) => ({
             attribution,
             build: {
                 kind: 'lift-targets',

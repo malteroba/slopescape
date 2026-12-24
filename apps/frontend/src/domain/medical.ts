@@ -1,6 +1,6 @@
 import type { Building } from './building';
-import type { FactIcon, FeatureFact, FeatureInfo } from './feature-info';
-import { wheelchairTag, withTags, yesNoTag } from './feature-tags';
+import type { FeatureFact, FeatureInfo } from './feature-info';
+import { factList, wheelchairTag, withTags, yesNoTag } from './feature-tags';
 import type { PinIcon } from './labels';
 import type { Poi } from './poi';
 import { type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets';
@@ -57,10 +57,7 @@ const specialityNames = (values: readonly string[]): string =>
 
 /** The facts of a medical place's panel (FR-FEAT-008): all that OSM tells about it, then its elevation. */
 export function medicalFacts(poi: Poi, elevationM: number, units: UnitSystem = DEFAULT_UNITS): FeatureFact[] {
-    const facts: FeatureFact[] = [];
-    const add = (icon: FactIcon, label: string, value: string | undefined, href?: string): void => {
-        if (value !== undefined) facts.push({ icon, label, value, ...(href !== undefined && { href }) });
-    };
+    const { facts, add } = factList();
     add('address', 'Location', poi.locationNote);
     add('time', 'Opening hours', poi.openingHours);
     if (poi.phone !== undefined) add('phone', 'Phone', poi.phone, phoneLink(poi.phone));

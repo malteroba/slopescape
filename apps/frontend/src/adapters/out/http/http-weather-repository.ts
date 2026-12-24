@@ -1,5 +1,5 @@
 import type { SnowDepthDto, WeatherForecastDto } from '@slopescape/contracts';
-import { type FetchFn, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, readJson } from '@/adapters/out/http/http-support';
 import type { WeatherRepository } from '@/application/ports/weather-repository';
 import type { SnowMeasurement, WeatherForecast } from '@/domain/weather';
 
@@ -21,7 +21,6 @@ export class HttpWeatherRepository implements WeatherRepository {
 
     private async read<T>(skiAreaId: string, path: string, subject: string): Promise<T> {
         const response = await this.fetchFn(`${this.baseUrl}/api/v1/ski-areas/${encodeURIComponent(skiAreaId)}/${path}`);
-        if (!response.ok) throw new Error(await problemMessage(response, subject));
-        return (await response.json()) as T;
+        return readJson<T>(response, subject);
     }
 }

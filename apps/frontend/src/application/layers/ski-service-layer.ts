@@ -4,6 +4,7 @@ import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-cat
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import { isSkiService } from '@/domain/ski-services';
 import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
+import { loadPlaces } from './places';
 
 /**
  * Ski shops, ski rentals and ski schools to hover and select (FR-FEAT-008), like the restaurants: targets around their
@@ -21,22 +22,12 @@ export class SkiServiceLayer implements MapLayer {
     ) {}
 
     async load(data: RegionData): Promise<LoadedLayer> {
-        const [{ pois, attribution }, buildings] = await Promise.all([
-            data.pois(),
-            data.buildings().then(
-                (result) => result.buildings,
-                () => []
-            ),
-        ]);
-        const shown = this.shownLabels().has('ski-services');
+        const { attribution, ...places } = await loadPlaces(data, 'ski-services', isSkiService, this.shownLabels);
         return {
             attribution,
             build: {
                 kind: 'ski-services',
-                // hidden ski services are not hovered either
-                pois: shown ? pois.filter(isSkiService) : [],
-                buildings,
-                pins: shown,
+                ...places,
                 units: this.units(),
                 style: {
                     buildings: this.style.buildings,

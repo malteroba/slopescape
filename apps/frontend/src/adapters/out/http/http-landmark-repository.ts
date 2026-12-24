@@ -1,5 +1,5 @@
 import type { MapLayerDto, MapLayerId } from '@slopescape/contracts';
-import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { LandmarkRepository } from '@/application/ports/landmark-repository';
 import type { BBox } from '@/domain/geo';
 import type { Landmarks } from '@/domain/landmark';
@@ -26,11 +26,7 @@ export class HttpLandmarkRepository implements LandmarkRepository {
         };
     }
 
-    private async layer<L extends MapLayerId>(id: L, bbox: BBox): Promise<MapLayerDto<L>> {
-        const response = await this.fetchFn(`${this.baseUrl}/api/v1/layers/${id}?bbox=${bboxParam(bbox)}`);
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Labels'));
-        }
-        return (await response.json()) as MapLayerDto<L>;
+    private layer<L extends MapLayerId>(id: L, bbox: BBox): Promise<MapLayerDto<L>> {
+        return fetchLayer(this.fetchFn, this.baseUrl, id, bbox, 'Labels');
     }
 }

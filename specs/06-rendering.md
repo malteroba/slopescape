@@ -601,7 +601,7 @@ interface LayerGeometry {
 
 **Adding a layer:** backend – a `MapLayerDefinition` (Overpass selectors + `toFeatures`, and a `version` to raise whenever its features change), a DTO in
 `contracts/map-layers.ts` (`MapLayerFeatureDtos`, `MAP_LAYER_IDS`) and a `TO_DTO` entry in the
-route; frontend – a repository adapter (added to `RegionDataSources` and `RegionData`), a domain
+route; frontend – a repository adapter (using `fetchLayer`, added to `RegionDataSources` and `RegionData`), a domain
 builder returning `LayerGeometry` parts with a `LayerBuild` kind in `buildLayerGeometry`, a style
 section in `rendering-style.json` and a `MapLayer` registered in `main.ts`.
 
@@ -650,7 +650,8 @@ nothing and loads the lifts and the buildings (`buildLiftTargets`, `buildLiftSta
 show without waiting for the buildings; the buildings layer carries the lift station
 outlines (`buildLiftStationOutlines`). The `RestaurantLayer` draws nothing; it loads the POIs and the buildings and
 carries only the restaurant targets (`buildRestaurants`); the `SkiServiceLayer`, `MedicalLayer` and `TransportLayer`
-likewise theirs (`buildSkiServices`, `buildMedical`, `buildTransport`). All build on `buildPoiTargets`.
+likewise theirs (`buildSkiServices`, `buildMedical`, `buildTransport`). The restaurant, ski-service and medical layers
+share how they load and hide their places (`loadPlaces`). All build on `buildPoiTargets`.
 
 **Targets**
 - A lift is one target. Aerial lifts: highlight lines are the two cables and every pylon (mast and crossbar), exactly
@@ -962,7 +963,7 @@ small objects (see "Small Objects"):
   convex); brightness ±12 % of `rocks.color`. Above `maxBoulders` a stable random selection is
   kept.
 - `buildCliffFaces(cliffs, model, style)` (style section `cliffs`): a flat rock band draped on the terrain, built like the
-  forest canopy with the shared mask (`draped-mask.ts`: `MaskGrid`, `buildDrapedSolid`). Cliffs
+  forest canopy with the shared mask (`mask-grid.ts`: `MaskGrid`; `draped-mask.ts`: `buildDrapedSolid`). Cliffs
   continuing each other (end of one = start of the next, as OSM splits long cliffs) are joined
   into one line; lines are clipped to the terrain. The lower side is the right of the line
   direction. Mask cell `width` / 3 (grows with the region like the forest mask); the band

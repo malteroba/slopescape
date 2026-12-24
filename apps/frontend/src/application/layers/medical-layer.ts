@@ -4,6 +4,7 @@ import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-cat
 import { isMedical } from '@/domain/medical';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
+import { loadPlaces } from './places';
 
 /**
  * Doctors, pharmacies, defibrillators, first-aid and mountain-rescue posts to hover and select (FR-FEAT-008), like the
@@ -21,22 +22,12 @@ export class MedicalLayer implements MapLayer {
     ) {}
 
     async load(data: RegionData): Promise<LoadedLayer> {
-        const [{ pois, attribution }, buildings] = await Promise.all([
-            data.pois(),
-            data.buildings().then(
-                (result) => result.buildings,
-                () => []
-            ),
-        ]);
-        const shown = this.shownLabels().has('medical');
+        const { attribution, ...places } = await loadPlaces(data, 'medical', isMedical, this.shownLabels);
         return {
             attribution,
             build: {
                 kind: 'medical',
-                // hidden medical places are not hovered either
-                pois: shown ? pois.filter(isMedical) : [],
-                buildings,
-                pins: shown,
+                ...places,
                 units: this.units(),
                 style: { buildings: this.style.buildings, lifts: this.style.lifts, medical: this.style.medical, labels: this.style.labels },
             },

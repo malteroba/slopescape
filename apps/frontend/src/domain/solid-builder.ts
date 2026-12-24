@@ -38,6 +38,13 @@ export class IndexedSolidBuilder {
     }
 }
 
+/** A colour made brighter or darker by `factor`. */
+export const shaded = (rgb: Rgb, factor: number): Rgb => [
+    Math.min(rgb[0] * factor, 1),
+    Math.min(rgb[1] * factor, 1),
+    Math.min(rgb[2] * factor, 1),
+];
+
 /** Collects flat-roofed prisms, cones and single triangles into one opaque mesh. */
 export class SolidBuilder {
     private readonly positions: number[] = [];

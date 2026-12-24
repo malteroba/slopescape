@@ -1,5 +1,4 @@
-import type { MapLayerDto } from '@slopescape/contracts';
-import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { BBox } from '@/domain/geo';
 import type { Tree, Trees } from '@/domain/tree';
@@ -10,17 +9,8 @@ export class HttpTreeRepository implements TreeRepository {
         private readonly fetchFn: FetchFn = (input, init) => fetch(input, init)
     ) {}
 
-    load(bbox: BBox): Promise<Trees> {
-        const key = bboxParam(bbox);
-        return this.fetch(key);
-    }
-
-    private async fetch(bboxKey: string): Promise<Trees> {
-        const response = await this.fetchFn(`${this.baseUrl}/api/v1/layers/trees?bbox=${bboxKey}`);
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Trees'));
-        }
-        const layer = (await response.json()) as MapLayerDto<'trees'>;
+    async load(bbox: BBox): Promise<Trees> {
+        const layer = await fetchLayer(this.fetchFn, this.baseUrl, 'trees', bbox, 'Trees');
         return {
             attribution: layer.attribution,
             trees: layer.features.map((feature): Tree => {

@@ -1,5 +1,5 @@
 import type { Building, BuildingCategory } from './building';
-import type { Point2 } from './feature-layers';
+import { type Point2, isWithinBounds } from './feature-layers';
 import type { Vec3 } from './geo';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
@@ -117,7 +117,7 @@ function blocks(buildings: readonly Building[], model: TerrainModel, style: Buil
     const projection = new LocalProjection(model.origin);
     return buildings.flatMap((building) => {
         const footprint = buildingFootprint(building, projection, style);
-        if (footprint.length < 3 || !footprint.every((p) => inside(p, model))) return [];
+        if (footprint.length < 3 || !footprint.every((p) => isWithinBounds(p, model.bounds))) return [];
         const ground = footprint.map((p) => terrainHeightAt(model, p.x, p.z));
         const low = Math.min(...ground);
         const high = Math.max(...ground);
@@ -161,9 +161,4 @@ export function buildingFootprint(building: Building, projection: LocalProjectio
         [-l, -w],
         [-l, w],
     ].map(([a, c]) => ({ x: x + along.x * a! + across.x * c!, z: z + along.z * a! + across.z * c! }));
-}
-
-function inside(p: Point2, model: TerrainModel): boolean {
-    const { min, max } = model.bounds;
-    return p.x >= min.x && p.x <= max.x && p.z >= min.z && p.z <= max.z;
 }

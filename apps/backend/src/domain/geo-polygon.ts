@@ -47,35 +47,31 @@ export class GeoPolygon {
             [box.minLon, box.maxLat],
         ];
         if (!corners.every((corner) => this.contains(corner))) return false;
-        return !this.rings.some((ring) => ring.some((point, i) => segmentTouchesBox(point, ring[(i + 1) % ring.length]!, box)));
+        return !this.rings.some((ring) => ring.some((point, i) => clipSegment(point, ring[(i + 1) % ring.length]!, box) !== undefined));
     }
 }
 
-const inBox = ([lon, lat]: LonLat, box: GeoExtent): boolean =>
-    lon >= box.minLon && lon <= box.maxLon && lat >= box.minLat && lat <= box.maxLat;
-
-/** Whether segment a–b touches the box (Liang–Barsky clipping). */
-function segmentTouchesBox(a: LonLat, b: LonLat, box: GeoExtent): boolean {
-    if (inBox(a, box) || inBox(b, box)) return true;
+/** Parameter range `[t0, t1]` of the segment a–b inside the box, or undefined if it misses it (Liang–Barsky). */
+export function clipSegment(a: LonLat, b: LonLat, box: GeoExtent): [number, number] | undefined {
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
     let t0 = 0;
     let t1 = 1;
-    const edges: [number, number][] = [
+    const checks: [number, number][] = [
         [-dx, a[0] - box.minLon],
         [dx, box.maxLon - a[0]],
         [-dy, a[1] - box.minLat],
         [dy, box.maxLat - a[1]],
     ];
-    for (const [p, q] of edges) {
+    for (const [p, q] of checks) {
         if (p === 0) {
-            if (q < 0) return false;
+            if (q < 0) return undefined;
             continue;
         }
         const t = q / p;
         if (p < 0) t0 = Math.max(t0, t);
         else t1 = Math.min(t1, t);
-        if (t0 > t1) return false;
+        if (t0 > t1) return undefined;
     }
-    return true;
+    return [t0, t1];
 }

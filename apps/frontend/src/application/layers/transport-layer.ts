@@ -26,10 +26,7 @@ export class TransportLayer implements MapLayer {
         const shown = this.shownLabels();
         const [{ pois, attribution }, buildings, roads, skiFeatures, busRoutes] = await Promise.all([
             data.pois(),
-            data.buildings().then(
-                (result) => result.buildings,
-                () => []
-            ),
+            data.buildingsIfLoaded(),
             data.roads().then(
                 (result) => result.roads,
                 () => undefined

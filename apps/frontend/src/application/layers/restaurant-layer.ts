@@ -4,6 +4,7 @@ import { DEFAULT_LABEL_CATEGORIES, type LabelCategory } from '@/domain/label-cat
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 import { isRestaurant } from '@/domain/restaurants';
 import { DEFAULT_UNITS, type UnitSystem } from '@/domain/units';
+import { loadPlaces } from './places';
 
 /**
  * Restaurants, huts, cafés and bars to hover and select (FR-FEAT-008): targets around their location and on their
@@ -21,22 +22,12 @@ export class RestaurantLayer implements MapLayer {
     ) {}
 
     async load(data: RegionData): Promise<LoadedLayer> {
-        const [{ pois, attribution }, buildings] = await Promise.all([
-            data.pois(),
-            data.buildings().then(
-                (result) => result.buildings,
-                () => []
-            ),
-        ]);
-        const shown = this.shownLabels().has('restaurants');
+        const { attribution, ...places } = await loadPlaces(data, 'restaurants', isRestaurant, this.shownLabels);
         return {
             attribution,
             build: {
                 kind: 'restaurants',
-                // hidden restaurants are not hovered either
-                pois: shown ? pois.filter(isRestaurant) : [],
-                buildings,
-                pins: shown,
+                ...places,
                 units: this.units(),
                 style: { buildings: this.style.buildings, lifts: this.style.lifts, labels: this.style.labels },
             },

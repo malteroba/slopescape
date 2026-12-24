@@ -1,6 +1,6 @@
 import type { Building } from './building';
-import type { FactIcon, FeatureFact, FeatureInfo } from './feature-info';
-import { wheelchairTag, withTags, yesNoTag } from './feature-tags';
+import type { FeatureFact, FeatureInfo } from './feature-info';
+import { factList, wheelchairTag, withTags, yesNoTag } from './feature-tags';
 import type { PinIcon } from './labels';
 import type { Poi } from './poi';
 import { type PoiMarker, type PoiTargets, buildPoiTargets } from './poi-targets';
@@ -92,10 +92,7 @@ const valueNames = (values: readonly string[] | undefined, names: Readonly<Recor
 
 /** The facts of a ski service's panel (FR-FEAT-008): all that OSM tells about it, then its elevation. */
 export function skiServiceFacts(poi: Poi, elevationM: number, units: UnitSystem = DEFAULT_UNITS): FeatureFact[] {
-    const facts: FeatureFact[] = [];
-    const add = (icon: FactIcon, label: string, value: string | undefined, href?: string): void => {
-        if (value !== undefined) facts.push({ icon, label, value, ...(href !== undefined && { href }) });
-    };
+    const { facts, add } = factList();
     add('time', 'Opening hours', poi.openingHours);
     if (poi.website !== undefined) add('website', 'Website', websiteName(poi.website), poi.website);
     if (poi.facebook !== undefined) add('website', 'Facebook', websiteName(poi.facebook), poi.facebook);

@@ -182,7 +182,8 @@ Shared services:
   `RegionLoader` and `SetTextureModeUseCase`.
 - `RegionData` holds the data of one region selection: each resource (land cover, ski
   features, buildings, cliffs, trees, avalanche barriers, roads, landmarks, points of interest, bus routes) is loaded at most once, on first use;
-  `forestClearings()` derives what cuts aisles into forests (never fails); `skiFeaturesOnTerrain()` gives the ski
+  `buildingsIfLoaded()` gives the buildings, or none if they failed to load; `forestClearings()` derives what cuts
+  aisles into forests (never fails); `skiFeaturesOnTerrain()` gives the ski
   features with missing run difficulties estimated (ADR-0032), once the `RegionLoader` has handed it the terrain
   (`setTerrain`, `failTerrain`). Created by the
   `RegionLoader`, used by the map layers and the `SurfacePainter`

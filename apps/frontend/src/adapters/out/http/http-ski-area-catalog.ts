@@ -1,5 +1,5 @@
 import type { SkiAreaListDto, SkiAreaListItemDto, SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@slopescape/contracts';
-import { type FetchFn, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, readJson } from '@/adapters/out/http/http-support';
 import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
 import type { SkiArea } from '@/domain/ski-area';
 import type { SkiAreaOverview } from '@/domain/ski-area-list';
@@ -18,10 +18,7 @@ export class HttpSkiAreaCatalog implements SkiAreaCatalog {
         if (response.status === 503) {
             throw new Error(NOT_READY);
         }
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Ski-area search'));
-        }
-        const result = (await response.json()) as SkiAreaSearchResultDto;
+        const result = await readJson<SkiAreaSearchResultDto>(response, 'Ski-area search');
         return result.items.map(toSkiArea);
     }
 
@@ -33,10 +30,7 @@ export class HttpSkiAreaCatalog implements SkiAreaCatalog {
         if (response.status === 503) {
             throw new Error(NOT_READY);
         }
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Ski area'));
-        }
-        return toSkiArea((await response.json()) as SkiAreaSummaryDto);
+        return toSkiArea(await readJson<SkiAreaSummaryDto>(response, 'Ski area'));
     }
 
     async list(): Promise<SkiAreaOverview[]> {
@@ -44,10 +38,7 @@ export class HttpSkiAreaCatalog implements SkiAreaCatalog {
         if (response.status === 503) {
             throw new Error(NOT_READY);
         }
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Ski-area list'));
-        }
-        return ((await response.json()) as SkiAreaListDto).items.map(toOverview);
+        return (await readJson<SkiAreaListDto>(response, 'Ski-area list')).items.map(toOverview);
     }
 }
 

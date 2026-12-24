@@ -1,8 +1,10 @@
 import type { Cliff } from './cliff';
-import { MaskGrid, buildDrapedSolid, gridHash } from './draped-mask';
-import { type Point2, clipToBounds } from './feature-layers';
+import { buildDrapedSolid } from './draped-mask';
+import { type Point2, clipToBounds, withoutRepeats } from './feature-layers';
+import { gridHash } from './hash';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
+import { MaskGrid } from './mask-grid';
 import { type CliffStyle, DEFAULT_RENDERING_STYLE } from './rendering-style';
 import { hexToRgb } from './ski-feature-style';
 import { SolidBuilder } from './solid-builder';
@@ -122,11 +124,4 @@ function joinContinuing(lines: readonly Point2[][]): Point2[][] {
 
 function samePoint(a: Point2, b: Point2): boolean {
     return Math.hypot(a.x - b.x, a.z - b.z) < 1e-6;
-}
-
-function withoutRepeats(line: readonly Point2[]): Point2[] {
-    return line.filter((p, i) => {
-        const before = line[i - 1];
-        return before === undefined || before.x !== p.x || before.z !== p.z;
-    });
 }
