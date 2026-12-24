@@ -885,12 +885,12 @@ so they cut no forest aisle either.
   ends, without pillars (decided by the maintainer 2026-12-24).
 - Tunnels and galleries shorter than `roads.minTunnelLength` are left out.
 
-`buildRunPortals` puts square portals (`runs.tunnelWidth` × `runs.tunnelHeight`, as OSM has no size; narrower than the
+`buildRunPortals` puts the same round portals (`runs.tunnelWidth` wide and half as high, as OSM has no size; narrower than the
 20 m estimated for runs, which would look oversized) at both ends of runs through tunnels, as part of the runs layer; their
 dashed line is described under Pistes. Surface lifts through tunnels have no portals: some are tagged as a whole, so the
 mouths are unknown. A see-through tunnel tube was tried and rejected: it dominated the overview.
 
-**Ramps**: a portal needs a slope to lead into. Where the terrain above the tunnel does not reach its roof within 50 m, or a run or road
+**Ramps**: a portal needs a slope to lead into. Where the terrain above the tunnel does not reach its roof within 35 m, or a run or road
 crosses before that (Wäldletunnel in Damüls, the motorway near Flumserberg), the end gets a ramp instead: a dark strip of 16 m on the
 surface (one colour: a gradient was tried and distracted), within a concrete kerb of up to 1.5 m; ramps of tubes
 side by side share one kerb. Drawing the tunnel as a body from end to
@@ -902,9 +902,11 @@ Buildings whose centre lies on the road within 40 m before a road tunnel, or 8 m
 Ground is added (`LayerGeometry.ground`), so that tunnels and galleries do not stand on the slope as blocks; the terrain hides
 what lies below it:
 
-- **Portals** of runs and roads: level with the roof, it goes on along the tunnel until the terrain is higher, and falls at
-  1.5 m per metre to the sides. Where a run (for run tunnels) or road (for road tunnels) lies beside the portal, that side
-  falls more steeply, up to 3 m per metre. Buildings are not looked at.
+- **Portals** of runs and roads: a mound of 4 m facets in the shape of the arch, with sides that fall at 1.2 m per metre. It
+  goes on along the tunnel until the terrain is higher and passes smoothly into it. From the front of the portal it rises
+  steeply (at most 4 m per metre), so the opening stays free without a wall beside it; beside a run (for run
+  tunnels) or road (for road tunnels) and at its outer edge it rises by at most 2.5 m per metre. Buildings are not looked at.
+  The bands of runs are wider than the portals, so runs that lead into one are cut at its front (`shortenRunsToPortals`).
 - **Galleries**: level from the roof to the slope beside it, on each side where that is as high within 20 m and no road lies
   between. The roof lies 6 m above the road, or more where the slope would lift the edge of the road band through it.
 
@@ -1058,7 +1060,7 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
 true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
-`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m, `tunnelWidth` m, `tunnelHeight` m,
+`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m, `tunnelWidth` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the
 run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,

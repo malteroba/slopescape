@@ -30,6 +30,8 @@ const LEVEL_GROUND_M = 1;
 /** The dark mouth lies this far behind the front of the portal. */
 const MOUTH_RECESS_M = 0.5;
 const ARCH_SEGMENTS = 12;
+/** Runs that lead into a portal are cut at its front to this accuracy. */
+const SHORTEN_STEP_M = 0.25;
 /** The strip before a tunnel under level ground. */
 const RAMP_LENGTH_M = 16;
 const RAMP_STEPS = 8;
@@ -39,20 +41,24 @@ const BUILDING_FREE_M = 40;
 const RAMP_KERB_HEIGHT_M = 1.5;
 const RAMP_ABOVE_SURFACE_M = 0.4;
 const RAMP_OVERLAP_STEP_M = 0.1;
-/** The ground around a portal starts this far behind its front, so that a concrete rim stays visible. */
-const COVER_BEHIND_FRONT_M = 1;
-/** The ground lies this much higher than the roof of the portal. */
-const COVER_ABOVE_ROOF_M = 0.3;
+/** The added ground lies at least this much higher than the arch of the portal. */
+const COVER_ABOVE_ROOF_M = 0.5;
 /** The ground follows the tunnel until the slope is higher, but at most this far from its end. */
-const COVER_MAX_INSIDE_M = 50;
-/** Added ground falls this many metres per metre: steeper than most slopes, so that it meets them soon. */
-const COVER_FALL = 1.5;
-/** Beside a run or road it falls more steeply, up to this. */
-const COVER_MAX_FALL = 3;
-/** How far the added ground goes to the sides and behind; most of that lies below the terrain. */
-const COVER_REACH_M = 20;
-/** The cheeks beside the opening lean back by this part of their reach. */
-const COVER_LEAN = 0.5;
+const COVER_MAX_INSIDE_M = 35;
+/** Added ground falls this many metres per metre to the sides and behind. */
+const COVER_FALL = 1.2;
+/** It rises this steeply beside obstacles and from its outer edge. */
+const COVER_MAX_FALL = 2.5;
+/** From the front of the portal it rises more steeply, so that little of the bare arch shows. */
+const COVER_FRONT_FALL = 4;
+/** How far the added ground goes to the sides of the portal and behind it. */
+const COVER_REACH_M = 24;
+/** Size of the facets, a compromise between the shape of the arch and the large facets of the terrain. */
+const COVER_STEP_M = 4;
+/** Added ground and terrain pass into each other where their heights differ by less than this. */
+const COVER_BLEND_M = 4;
+/** The edge of the added ground lies this far below the terrain. */
+const COVER_EDGE_BELOW_M = 0.3;
 /** Portals and added ground end this far before a run or road on the surface. */
 const CROSSING_ROOM_M = 1;
 /** At least this part of the clear height stays open above the highest ground in front of a portal. */
@@ -155,7 +161,7 @@ export function buildRoadStructures(
     };
 }
 
-/** Square portals at both ends of the runs through tunnels; their dashed lines belong to `buildPistes`. */
+/** Round portals at both ends of the runs through tunnels; their dashed lines belong to `buildPistes`. */
 export function buildRunPortals(
     features: readonly SkiFeature[],
     model: TerrainModel,
@@ -165,20 +171,70 @@ export function buildRunPortals(
     const solids = new SolidBuilder();
     const ramps: Ramp[] = [];
     const ground = new SolidBuilder();
-    const portal = squarePortal(style.runs.tunnelWidth, style.runs.tunnelHeight);
+    const portal = roundPortal(style.runs.tunnelWidth);
     const obstacles = runsOnSurface(features, projection, style.runs.estimatedWidth);
-    for (const run of features) {
-        if (run.kind !== 'run' || !run.tunnel || run.isArea) continue;
-        for (const line of run.lines) {
-            const points = project(line, projection);
-            if (lengthOf(points) < style.roads.minTunnelLength) continue;
-            for (const inwards of [points, points.toReversed()]) {
-                addTunnelEnd({ solids, ramps, ground }, inwards, portal, model, style.roads.structureColor, style.runs.offset, obstacles);
-            }
+    for (const points of runTunnels(features, projection, style.roads.minTunnelLength)) {
+        for (const inwards of [points, points.toReversed()]) {
+            addTunnelEnd({ solids, ramps, ground }, inwards, portal, model, style.roads.structureColor, style.runs.offset, obstacles);
         }
     }
     return { solids: solids.build(), ramps: buildRamps(ramps, model), ground: ground.build().positions };
 }
+
+/**
+ * The runs on the surface, shortened to the fronts of the portals: their bands are wider than the portals and would show
+ * beside and behind them.
+ */
+export function shortenRunsToPortals(
+    features: readonly SkiFeature[],
+    model: TerrainModel,
+    style: { runs: PisteStyle; roads: RoadStyle }
+): SkiFeature[] {
+    const projection = new LocalProjection(model.origin);
+    const shape = roundPortal(style.runs.tunnelWidth);
+    const obstacles = runsOnSurface(features, projection, style.runs.estimatedWidth);
+    const portals = runTunnels(features, projection, style.roads.minTunnelLength)
+        .flatMap((points) => [points, points.toReversed()])
+        .filter((inwards) => isInside(inwards[0]!, model))
+        .map((inwards) => findPortal(inwards, shape, model, style.runs.offset, obstacles))
+        .filter(({ buriedAt }) => buriedAt !== undefined);
+    if (portals.length === 0) return [...features];
+    const isInPortal = ({ x, z }: Point2): boolean =>
+        portals.some(({ placed: { at, along, outside } }) => {
+            const [dx, dz] = [x - at.x, z - at.z];
+            const inside = dx * along.x + dz * along.z;
+            return inside > MOUTH_RECESS_M - outside && inside < PORTAL_INSIDE_M && Math.abs(dz * along.x - dx * along.z) < shape.half;
+        });
+    const shorten = (line: readonly GeoPoint[]): GeoPoint[] => {
+        const points = project(line, projection);
+        for (let i = 0; i < points.length; i++) {
+            if (isInPortal(points[i]!)) continue;
+            if (i === 0) return [...line];
+            // from the last point in the portal to the first one before it
+            const [a, b] = [points[i - 1]!, points[i]!];
+            const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / SHORTEN_STEP_M);
+            const share = (k: number): Point2 => ({ x: a.x + ((b.x - a.x) * k) / steps, z: a.z + ((b.z - a.z) * k) / steps });
+            let k = 1;
+            while (k < steps && isInPortal(share(k))) k++;
+            const [from, to] = [line[i - 1]!, line[i]!];
+            const cut = { lon: from.lon + ((to.lon - from.lon) * k) / steps, lat: from.lat + ((to.lat - from.lat) * k) / steps };
+            return k === steps ? line.slice(i) : [cut, ...line.slice(i)];
+        }
+        return [];
+    };
+    return features.map((run) => {
+        if (run.kind !== 'run' || run.tunnel || run.isArea) return run;
+        const lines = run.lines.map((line) => shorten(shorten(line).toReversed()).toReversed()).filter((line) => line.length > 1);
+        return { ...run, lines };
+    });
+}
+
+/** Long enough tunnels of runs, in local metres. */
+const runTunnels = (features: readonly SkiFeature[], projection: LocalProjection, minLength: number): Point2[][] =>
+    features
+        .flatMap((run) => (run.kind === 'run' && run.tunnel && !run.isArea ? run.lines : []))
+        .map((line) => project(line, projection))
+        .filter((points) => lengthOf(points) >= minLength);
 
 /** A run or road on the surface that added ground must not bury. */
 interface Obstacle {
@@ -234,17 +290,40 @@ function addTunnelEnd(
 ): void {
     const at = line[0]!;
     if (!isInside(at, model)) return;
-    // what lies at the end of the tunnel leads into it
-    const others = obstaclesNear(obstacles, at, COVER_MAX_INSIDE_M + COVER_REACH_M).filter(({ covers }) => !covers(at));
-    const freeM = Math.min(freeLength(at, directionInto(line), COVER_MAX_INSIDE_M, others), COVER_MAX_INSIDE_M);
-    const placed = placePortal(line, shape, model, offset);
-    const buriedAt = buriedFrom(placed, shape, model, freeM);
+    const { placed, others, freeM, buriedAt } = findPortal(line, shape, model, offset, obstacles);
     if (buriedAt === undefined) {
         ramps.push({ at, along: placed.along, half: shape.half, color, offset });
         return;
     }
     addPortal(solids, placed, shape, color, Math.min(PORTAL_INSIDE_M, freeM));
     addCover(ground, placed, shape, model, Math.max(buriedAt, Math.min(PORTAL_INSIDE_M, freeM)), others);
+}
+
+interface FoundPortal {
+    placed: PlacedPortal;
+    /** The obstacles near it. */
+    others: Obstacle[];
+    /** Metres into the slope without obstacles. */
+    freeM: number;
+    /** See `buriedFrom`; undefined where a ramp takes the place of the portal. */
+    buriedAt: number | undefined;
+}
+
+function findPortal(
+    line: readonly Point2[],
+    shape: PortalShape,
+    model: TerrainModel,
+    offset: number,
+    obstacles: readonly Obstacle[]
+): FoundPortal {
+    const at = line[0]!;
+    const placed = placePortal(line, shape, model, offset);
+    const { along, outside } = placed;
+    // what lies between the front of the portal and the end of the tunnel leads into it
+    const mouth = Array.from({ length: outside + 1 }, (_, before) => ({ x: at.x - along.x * before, z: at.z - along.z * before }));
+    const others = obstaclesNear(obstacles, at, COVER_MAX_INSIDE_M + COVER_REACH_M).filter(({ covers }) => !mouth.some(covers));
+    const freeM = Math.min(freeLength(at, along, COVER_MAX_INSIDE_M, others), COVER_MAX_INSIDE_M);
+    return { placed, others, freeM, buriedAt: buriedFrom(placed, shape, model, freeM) };
 }
 
 /** Metres into the slope from where the terrain above the tunnel is as high as the ground added around the portal; undefined if not up to `limit`. */
@@ -453,17 +532,6 @@ function roundPortal(width: number): PortalShape {
     return { half, height: springing + half, profile };
 }
 
-function squarePortal(width: number, height: number): PortalShape {
-    const half = width / 2;
-    const profile = (wall: number, foot: number): ProfilePoint[] => [
-        [-half - wall, foot],
-        [-half - wall, height + wall],
-        [half + wall, height + wall],
-        [half + wall, foot],
-    ];
-    return { half, height, profile };
-}
-
 /** The front of a portal, metres before the end of the tunnel, and the ground across its opening. */
 interface PortalFront {
     outside: number;
@@ -550,8 +618,9 @@ function addPortal(solids: SolidBuilder, placed: PlacedPortal, shape: PortalShap
 }
 
 /**
- * Ground around a portal that would stand on the slope as a block: level with its roof up to `back` metres into the slope,
- * falling behind and to both sides (steeper where an obstacle lies beside it). The terrain hides what lies below it.
+ * A mound over the portal, so that it does not stand on the slope as a block: an arch like the portal with sloping
+ * sides, level up to `back` metres into the slope. It passes smoothly into the terrain and rises from the front of the
+ * portal, so the opening stays free and no wall is needed there.
  */
 function addCover(
     cover: SolidBuilder,
@@ -561,64 +630,77 @@ function addCover(
     back: number,
     obstacles: readonly Obstacle[]
 ): void {
-    const { at, along, outside, ground, foot } = placed;
-    const half = shape.half + PORTAL_WALL_M;
-    const roof = ground + coverHeight(shape);
-    const point = (inside: number, across: number, y: number): Xyz => [
-        at.x + along.x * inside - along.z * across,
-        y,
-        at.z + along.z * inside + along.x * across,
-    ];
-    const front = COVER_BEHIND_FRONT_M - outside;
-    const low = roof - COVER_REACH_M * COVER_FALL;
-    /** How far one side reaches: less where it has to fall more steeply to meet the terrain before an obstacle. */
-    const reachTo = (side: number): number => {
-        const sideways = { x: -along.z * side, z: along.x * side };
-        let fall = COVER_FALL;
-        for (let inside = front; inside <= back; inside++) {
-            const [x, , z] = point(inside, side * half, 0);
-            const free = freeLength({ x, z }, sideways, COVER_REACH_M, obstacles);
-            if (!Number.isFinite(free)) continue;
-            const terrain = terrainHeightAt(model, x + sideways.x * free, z + sideways.z * free);
-            fall = Math.max(fall, Math.min((roof - terrain) / Math.max(free, 1), COVER_MAX_FALL));
-        }
-        return (roof - low) / fall;
+    const { at, along, outside, ground } = placed;
+    const front = MOUTH_RECESS_M - outside;
+    const [rows, sideColumns] = [back + COVER_REACH_M - front, shape.half + COVER_REACH_M].map((length) =>
+        Math.ceil(length / COVER_STEP_M)
+    );
+    const points = Array.from({ length: rows! + 1 }, (_, row) =>
+        Array.from({ length: 2 * sideColumns! + 1 }, (_, column) => {
+            const [inside, across] = [front + row * COVER_STEP_M, (column - sideColumns!) * COVER_STEP_M];
+            const [x, z] = [at.x + along.x * inside - along.z * across, at.z + along.z * inside + along.x * across];
+            // free ground to the outer edges; the obstacles follow below
+            const room = Math.min(sideColumns! * COVER_STEP_M - Math.abs(across), (rows! - row) * COVER_STEP_M);
+            return { inside, across, x, z, room, isTaken: obstacles.some(({ covers }) => covers({ x, z })) };
+        })
+    );
+    const taken = points.flat().filter(({ isTaken }) => isTaken);
+    const heights = points.map((line) =>
+        line.map(({ inside, across, x, z, room }) => {
+            const terrain = terrainHeightAt(model, x, z);
+            const mound = ground + moundHeight(shape, across) - Math.max(inside - back, 0) * COVER_FALL;
+            const free = taken.reduce((least, p) => Math.min(least, Math.hypot(p.x - x, p.z - z) - COVER_STEP_M), room);
+            const added = Math.min(
+                smoothMax(mound, terrain, COVER_BLEND_M) - terrain,
+                Math.max(free, 0) * COVER_MAX_FALL,
+                (inside - front) * COVER_FRONT_FALL
+            );
+            return { y: added > 0 ? terrain + added : terrain - COVER_EDGE_BELOW_M, isAdded: added > 0 };
+        })
+    );
+    const corner = (row: number, column: number): { position: Xyz; isAdded: boolean } => {
+        const [{ x, z }, { y, isAdded }] = [points[row]![column]!, heights[row]![column]!];
+        return { position: [x, y, z], isAdded };
     };
-    const behind = back + COVER_REACH_M;
-    const none: Rgb = [0, 0, 0];
-    const inwards: Xyz = [along.x, 1, along.z];
-    addFace(
-        cover,
-        [point(front, -half, roof), point(back, -half, roof), point(back, half, roof), point(front, half, roof)],
-        [0, 1, 0],
-        none
-    );
-    // closes the front above the portal
-    const outline = shape.profile(PORTAL_WALL_M, foot);
-    const outwards: Xyz = [-along.x, 0, -along.z];
-    outline.forEach(([across, up], i) => {
-        const [before, beforeUp] = outline[Math.max(i - 1, 0)]!;
-        if (across - before < 1e-6) return;
-        const above = [point(front, before, roof), point(front, across, roof)];
-        addFace(cover, [point(front, across, ground + up), point(front, before, ground + beforeUp), ...above], outwards, none);
-    });
-    const reaches = [-1, 1].map(reachTo);
-    for (const [i, side] of [-1, 1].entries()) {
-        const reach = reaches[i]!;
-        const [edge, far] = [side * half, side * (half + reach)];
-        const lean = front + Math.min(reach * COVER_LEAN, back - front);
-        const sideways: Xyz = [-along.z * side, 0.01, along.x * side];
-        addFace(cover, [point(front, edge, roof), point(back, edge, roof), point(behind, far, low), point(lean, far, low)], sideways, none);
-        addFace(cover, [point(front, edge, roof), point(front, edge, ground + foot), point(lean, far, low)], outwards, none);
+    for (let row = 0; row < rows!; row++) {
+        for (let column = 0; column < 2 * sideColumns!; column++) {
+            const [a, b, c, d] = [corner(row, column), corner(row, column + 1), corner(row + 1, column + 1), corner(row + 1, column)];
+            // the diagonals alternate, so that the facets do not form stripes
+            const triangles =
+                (row + column) % 2 === 0
+                    ? [
+                          [a, b, c],
+                          [a, c, d],
+                      ]
+                    : [
+                          [a, b, d],
+                          [b, c, d],
+                      ];
+            for (const triangle of triangles) {
+                if (!triangle.some(({ isAdded }) => isAdded)) continue;
+                addFace(
+                    cover,
+                    triangle.map(({ position }) => position),
+                    [0, 1, 0],
+                    [0, 0, 0]
+                );
+            }
+        }
     }
-    const [left, right] = [half + reaches[0]!, half + reaches[1]!];
-    addFace(
-        cover,
-        [point(back, -half, roof), point(back, half, roof), point(behind, right, low), point(behind, -left, low)],
-        inwards,
-        none
-    );
 }
+
+/** Height of the mound above the road or run in the portal: the arch of the portal down to where its sides fall by `COVER_FALL`. */
+function moundHeight({ half, height }: PortalShape, across: number): number {
+    const radius = half + PORTAL_WALL_M + COVER_ABOVE_ROOF_M;
+    const steepness = Math.hypot(1, COVER_FALL);
+    const distance = Math.abs(across);
+    const arch =
+        distance <= (radius * COVER_FALL) / steepness ? Math.sqrt(radius ** 2 - distance ** 2) : radius * steepness - COVER_FALL * distance;
+    return height - half + arch;
+}
+
+/** The larger value, rounded off where both differ by less than `blend`. */
+const smoothMax = (a: number, b: number, blend: number): number => Math.max(a, b) + Math.max(blend - Math.abs(a - b), 0) ** 2 / (4 * blend);
 
 /**
  * A plain block over the road with a flat roof and a dark opening at both ends. Added ground closes the gap between the

@@ -31,7 +31,7 @@ import { withSnow } from './snow';
 import type { TerrainModel } from './terrain-model';
 import { buildTransport } from './transport';
 import type { Tree } from './tree';
-import { buildRoadStructures, buildRunPortals, withoutBuildingsInPortals } from './tunnel-structures';
+import { buildRoadStructures, buildRunPortals, shortenRunsToPortals, withoutBuildingsInPortals } from './tunnel-structures';
 import type { UnitSystem } from './units';
 import { buildStreamLines, buildWater } from './water-surfaces';
 
@@ -231,7 +231,12 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'streams':
             return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });
         case 'runs': {
-            const pistes = buildPistes(build.features, model, build.style.runs, build.runConvention);
+            const pistes = buildPistes(
+                shortenRunsToPortals(build.features, model, build.style),
+                model,
+                build.style.runs,
+                build.runConvention
+            );
             const { roads, landCover } = build.style;
             const portals = buildRunPortals(build.features, model, build.style);
             return layerGeometry({

@@ -8,7 +8,7 @@ import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Road } from '@/domain/road';
 import type { SkiRun } from '@/domain/ski-feature';
 import { type TerrainModel, buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
-import { buildRoadStructures, buildRunPortals, withoutBuildingsInPortals } from '@/domain/tunnel-structures';
+import { buildRoadStructures, buildRunPortals, shortenRunsToPortals, withoutBuildingsInPortals } from '@/domain/tunnel-structures';
 
 const GROUND_M = 1500;
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -151,7 +151,7 @@ describe('ends of road tunnels and galleries (FR-FEAT-022)', () => {
     const hill = (): TerrainModel => terrain(rising);
     const intoHill = { approach: roadOf(line(-100, 0)), tunnel: roadOf(line(0, 150)) };
 
-    it('puts a portal with ground around it where the terrain rises, falling more steeply beside a road', () => {
+    it('puts a portal with ground around it where the terrain rises, less wide beside a road', () => {
         const model = hill();
         const built = (...others: Road[]): ReturnType<typeof buildRoadStructures> =>
             buildRoadStructures([intoHill.approach, ...others], [intoHill.tunnel], model, style);
@@ -159,8 +159,8 @@ describe('ends of road tunnels and galleries (FR-FEAT-022)', () => {
 
         expect(built().ramps.positions).toHaveLength(0);
         expect(built().solids.positions.length).toBeGreaterThan(0);
-        expect(southernReach(built().ground)).toBeGreaterThan(20);
-        expect(southernReach(built(roadOf(line(-100, 190, 14))).ground)).toBeLessThan(southernReach(built().ground) - 5);
+        expect(southernReach(built().ground)).toBeGreaterThan(10);
+        expect(southernReach(built(roadOf(line(-100, 190, 14))).ground)).toBeLessThan(southernReach(built().ground) - 3);
     });
 
     it('puts a low ramp instead of a portal on level ground', () => {
@@ -249,15 +249,15 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
     const axis = (positions: Float32Array, k: number): number[] => [...positions].filter((_, i) => i % 3 === k);
     const { runs: style } = DEFAULT_RENDERING_STYLE;
 
-    it('puts square portals where the terrain rises', () => {
+    it('puts round portals where the terrain rises', () => {
         const { solids, ramps } = buildRunPortals([tunnel], terrain(rising), DEFAULT_RENDERING_STYLE);
         const [xs, ys, zs] = [0, 1, 2].map((k) => axis(solids.positions, k)) as [number[], number[], number[]];
 
         // the slope ends before the eastern end of the tunnel
         expect(Math.min(...axis(ramps.positions, 0))).toBeGreaterThan(100);
-        // a wall on each side and a roof
+        // a semicircle with a wall on each side and a roof
         expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(style.tunnelWidth + 2 * 1.2, 1);
-        expect(Math.max(...ys)).toBeCloseTo(GROUND_M + style.offset + style.tunnelHeight + 1.2, 1);
+        expect(Math.max(...ys)).toBeCloseTo(GROUND_M + style.offset + style.tunnelWidth / 2 + 1.2, 1);
         expect(Math.min(...xs)).toBeCloseTo(-3, 1);
     });
 
@@ -288,16 +288,41 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
         const lowest = terrainHeightAt(model, -3, style.tunnelWidth / 2);
         const ys = axis(buildRunPortals([tunnel], model, DEFAULT_RENDERING_STYLE).solids.positions, 1);
 
-        expect(Math.max(...ys) - 1.2 - style.offset - highest).toBeCloseTo(0.6 * style.tunnelHeight, 0);
+        expect(Math.max(...ys) - 1.2 - style.offset - highest).toBeCloseTo((0.6 * style.tunnelWidth) / 2, 0);
         expect(Math.min(...ys)).toBeLessThan(lowest);
     });
 
-    it('surrounds a portal with ground up to its roof, leaves the front free and follows the tunnel into the slope', () => {
-        const { ground } = buildRunPortals([tunnel], terrain(rising), DEFAULT_RENDERING_STYLE);
+    it('puts a mound over a portal that starts at its front and ends below the terrain', () => {
+        const model = terrain(rising);
+        const { ground } = buildRunPortals([tunnel], model, DEFAULT_RENDERING_STYLE);
+        const [xs, ys, zs] = [0, 1, 2].map((k) => axis(ground, k)) as [number[], number[], number[]];
+        const roof = GROUND_M + style.offset + style.tunnelWidth / 2 + 1.2;
+        const above = xs.map((x, i) => ys[i]! - terrainHeightAt(model, x, zs[i]!));
 
-        expect(Math.max(...axis(ground, 1))).toBeCloseTo(GROUND_M + style.offset + style.tunnelHeight + 1.5, 1);
-        expect(Math.min(...axis(ground, 1))).toBeLessThan(GROUND_M);
-        expect(Math.min(...axis(ground, 0))).toBeCloseTo(-2, 1);
+        // covers the roof within a few metres, but nothing at the opening
+        expect(Math.min(...xs)).toBeCloseTo(-2.5, 1);
+        xs.forEach((x, i) => x < -2.4 && expect(above[i]).toBeLessThanOrEqual(0));
+        expect(Math.max(...ys.filter((_, i) => xs[i]! < 2 && Math.abs(zs[i]!) < 1))).toBeGreaterThan(roof);
+        // no edge in the air on either side or behind
+        const outer = Math.max(...zs.map(Math.abs));
+        zs.forEach((z, i) => Math.abs(z) > outer - 1 && expect(above[i]).toBeLessThanOrEqual(0));
+        const end = Math.max(...xs);
+        xs.forEach((x, i) => x > end - 1 && expect(above[i]).toBeLessThanOrEqual(0));
+    });
+
+    it('cuts the runs that lead into a portal at its front, but not at a ramp', () => {
+        const approach = run({ lines: [[at(9.86 - 100 * lonMetre), at(9.86)]] });
+        const beside = run({ lines: [[at(9.86 - 100 * lonMetre), at(9.86 - 50 * lonMetre)]] });
+        const ends = (model: TerrainModel): number[] =>
+            shortenRunsToPortals([tunnel, approach, beside], model, DEFAULT_RENDERING_STYLE).map((feature) =>
+                feature.kind === 'run' ? (feature.lines[0]!.at(-1)!.lon - 9.86) / lonMetre : NaN
+            );
+
+        const [tunnelEnd, approachEnd, besideEnd] = ends(terrain(rising));
+        expect(tunnelEnd).toBeCloseTo(150, 0);
+        expect(approachEnd).toBeCloseTo(-2.5, 0);
+        expect(besideEnd).toBeCloseTo(-50, 0);
+        expect(ends(terrain(() => 0))[1]).toBeCloseTo(0, 5);
     });
 
     it('puts a ramp where another run crosses before the terrain is high enough', () => {
