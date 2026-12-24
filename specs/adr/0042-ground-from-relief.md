@@ -69,7 +69,7 @@ rock in the photo that is calculated as rock, "invented" the share of the other 
 ## Consequences
 - + Coherent rock faces, bare ridges, snowfields and couloirs; mapped and derived rock look the same.
 - + No cost per frame: still one colour per facet, same geometry and shader.
-- − More work once per terrain on the main thread: for Ski Arlberg (233 k facets, 878 k samples) ≈ 0.55 s in several
+- − More work once per terrain (on the main thread at first, in a worker since ADR-0045): for Ski Arlberg (233 k facets, 878 k samples) ≈ 0.55 s in several
   steps instead of ≈ 0.1 s (Chromium, cloud machine with 4 cores).
 - − Edges of mapped rock, scree and grassland follow the facets, so small areas in coarse terrain get lost.
 - − The elevations of `rockThresholds` fit the Austrian Alps; where the tree line is lower (e.g. Scandinavia) rock starts

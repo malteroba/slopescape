@@ -14,6 +14,7 @@ import {
     FakeSceneRenderer,
     FakeSkiFeatureRepository,
     FakeStatusView,
+    FakeSurfaceBuilder,
     FakeTextureRepository,
     fakeRegionData,
     fakeTexture,
@@ -28,6 +29,7 @@ interface Setup {
     skiFeatures: FakeSkiFeatureRepository;
     buildings: FakeBuildingRepository;
     rasterizer: FakeLandCoverRasterizer;
+    surfaces: FakeSurfaceBuilder;
     renderer: FakeSceneRenderer;
     status: FakeStatusView;
     attributions: FakeAttributionView;
@@ -36,9 +38,11 @@ interface Setup {
 }
 
 function setup(mode: TextureMode, withTerrain = true, skiAreaId?: string): Setup {
+    const rasterizer = new FakeLandCoverRasterizer();
     const deps = {
         textures: new FakeTextureRepository(),
-        rasterizer: new FakeLandCoverRasterizer(),
+        rasterizer,
+        surfaces: new FakeSurfaceBuilder(rasterizer),
         renderer: new FakeSceneRenderer(),
         status: new FakeStatusView(),
         attributions: new FakeAttributionView(),
@@ -168,6 +172,30 @@ describe('SurfacePainter', () => {
             { kind: 'image', image: deps.rasterizer.bitmaps[0], facetColors: expect.any(Float32Array) },
         ]);
         expect(deps.renderer.surfaces[0]).toMatchObject({ colors: { length: facetColors.length } });
+    });
+
+    it('replaces the bare ground by the elevation colours when the land cover is unavailable', async () => {
+        const deps = setup('landcover');
+        const terrain = deps.state.terrain!;
+        const grid = rampGrid(bbox);
+        const model = simplifyTerrainModel(terrain.model, buildTerrainMesh(grid.values, grid.width, grid.height, 1));
+        deps.state.setTerrain({ ...terrain, model });
+        deps.landCover.failWith = new Error('overpass down');
+
+        await deps.painter.paint();
+
+        expect(deps.renderer.surfaces.at(-1)).toEqual({ kind: 'vertex-colors', colors: model.colors });
+    });
+
+    it('aborts the land cover of a superseded request', async () => {
+        const deps = setup('landcover');
+        await deps.painter.paint();
+        expect(deps.surfaces.signals[0]?.aborted).toBe(false);
+
+        deps.state.textureMode = 'slope';
+        await deps.painter.paint();
+
+        expect(deps.surfaces.signals[0]?.aborted).toBe(true);
     });
 
     describe('forest aisles (FR-FEAT-009)', () => {

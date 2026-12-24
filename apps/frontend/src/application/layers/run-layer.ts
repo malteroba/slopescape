@@ -13,6 +13,8 @@ export class RunLayer implements MapLayer {
     readonly id = 'runs';
     readonly title = 'Runs';
     readonly loadingSubject = 'runs';
+    /** What the map is about, and the longest build: started first, it does not come last (ADR-0045). */
+    readonly urgent = true;
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'runs'> = DEFAULT_RENDERING_STYLE,

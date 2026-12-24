@@ -498,6 +498,20 @@ describe('RegionLoader', () => {
         expect(deps.status.events.at(-1)).toBe('error:Runs unavailable: worker crashed');
     });
 
+    it('draws the layers in their order, also when a later one is urgent or one is shown again (ADR-0045)', async () => {
+        const water = new FakeMapLayer('water');
+        const runs = new FakeMapLayer('runs');
+        runs.urgent = true;
+        const deps = { ...setup(), layers: [water, runs] };
+        const loader = new RegionLoader(deps);
+
+        await loader.load({ bbox });
+        await loader.reloadLayer('water');
+
+        expect(deps.geometry.builds.map(({ urgent }) => urgent)).toEqual([false, true, false]);
+        expect(Object.fromEntries(deps.renderer.drawOrders)).toEqual({ water: 0, runs: 1 });
+    });
+
     it('aborts the geometry builds of a superseded selection', async () => {
         const deps = { ...setup(), layers: [new FakeMapLayer('runs')] };
         const loader = new RegionLoader(deps);
