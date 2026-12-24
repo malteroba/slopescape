@@ -878,7 +878,8 @@ not drawn as bands, so pass roads do not run over the mountain; `Roads` keeps th
   ends, without pillars (decided by the maintainer 2026-12-24).
 - Tunnels and galleries shorter than `roads.minTunnelLength` are left out.
 
-`buildRunPortals` puts the same portals (7 m wide) at both ends of runs through tunnels, as part of the runs layer; their
+`buildRunPortals` puts square portals (`runs.tunnelWidth` × `runs.tunnelHeight`, as OSM has no size; narrower than the
+20 m estimated for runs, which would look oversized) at both ends of runs through tunnels, as part of the runs layer; their
 dashed line is described under Pistes. Surface lifts through tunnels have no portals: some are tagged as a whole, so the
 mouths are unknown. A see-through tunnel tube was tried and rejected: it dominated the overview.
 
@@ -1026,7 +1027,7 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
 true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
-`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m,
+`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m, `tunnelWidth` m, `tunnelHeight` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the
 run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,

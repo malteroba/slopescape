@@ -2,7 +2,7 @@ import { type FeatureLayer, type Point2, SegmentBuilder, clipToBounds, dashes, d
 import type { GeoPoint } from './geo';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
-import type { RoadStyle } from './rendering-style';
+import type { PisteStyle, RoadStyle } from './rendering-style';
 import type { Road } from './road';
 import type { SkiFeature } from './ski-feature';
 import { type HexColor, hexToRgb } from './ski-feature-style';
@@ -13,8 +13,6 @@ type Xyz = readonly [number, number, number];
 
 /** What is seen inside a tunnel mouth. */
 const MOUTH_COLOR: HexColor = 0x15181c;
-/** Clear width of the portals of run tunnels; OpenStreetMap has none. */
-const RUN_TUNNEL_WIDTH_M = 7;
 /** Room on both sides of the road within a portal or gallery. */
 const SIDE_ROOM_M = 1;
 const PORTAL_MIN_CLEAR_HEIGHT_M = 5.5;
@@ -22,8 +20,9 @@ const PORTAL_WALL_M = 1.2;
 /** A portal starts this far before the end of the tunnel and reaches `PORTAL_INSIDE_M` into the slope. */
 const PORTAL_OUTSIDE_M = 3;
 const PORTAL_INSIDE_M = 8;
-/** The dark mouth lies this far inside the tunnel. */
-const MOUTH_INSIDE_M = 1;
+/** The dark mouth lies this far behind the front of the portal. */
+const MOUTH_RECESS_M = 0.5;
+const MOUTH_INSIDE_M = MOUTH_RECESS_M - PORTAL_OUTSIDE_M;
 const ARCH_SEGMENTS = 12;
 /** Walls reach this far below the ground, so that they do not float on slopes. */
 const FOUNDATION_M = 4;
@@ -68,9 +67,9 @@ export function buildRoadStructures(
     for (const { line, roadClass } of joinTunnels(tunnels, onSurface)) {
         const points = project(line, projection);
         if (lengthOf(points) < style.minTunnelLength) continue;
-        const width = style.widths[roadClass] + 2 * SIDE_ROOM_M;
-        if (onSurface.has(pointKey(line[0]!))) addPortal(solids, points, width, model, style.structureColor);
-        if (onSurface.has(pointKey(line.at(-1)!))) addPortal(solids, points.toReversed(), width, model, style.structureColor);
+        const portal = roundPortal(style.widths[roadClass] + 2 * SIDE_ROOM_M);
+        if (onSurface.has(pointKey(line[0]!))) addPortal(solids, points, portal, model, style.structureColor);
+        if (onSurface.has(pointKey(line.at(-1)!))) addPortal(solids, points.toReversed(), portal, model, style.structureColor);
         for (const piece of clipToBounds(points, model.bounds)) {
             for (const dash of dashes(piece, style.tunnelDashM)) {
                 const draped = densify(dash, spacing).map((p) => ({
@@ -92,17 +91,22 @@ export function buildRoadStructures(
     return { solids: solids.build(), lines: { ...lines.build(), maxViewDistance: style.tunnelMaxViewDistance } };
 }
 
-/** Round portals at both ends of the runs through tunnels; their dashed lines belong to `buildPistes`. */
-export function buildRunPortals(features: readonly SkiFeature[], model: TerrainModel, style: RoadStyle): SolidMesh {
+/** Square portals at both ends of the runs through tunnels; their dashed lines belong to `buildPistes`. */
+export function buildRunPortals(
+    features: readonly SkiFeature[],
+    model: TerrainModel,
+    style: { runs: PisteStyle; roads: RoadStyle }
+): SolidMesh {
     const projection = new LocalProjection(model.origin);
     const solids = new SolidBuilder();
+    const portal = squarePortal(style.runs.tunnelWidth, style.runs.tunnelHeight);
     for (const run of features) {
         if (run.kind !== 'run' || !run.tunnel || run.isArea) continue;
         for (const line of run.lines) {
             const points = project(line, projection);
-            if (lengthOf(points) < style.minTunnelLength) continue;
-            addPortal(solids, points, RUN_TUNNEL_WIDTH_M, model, style.structureColor);
-            addPortal(solids, points.toReversed(), RUN_TUNNEL_WIDTH_M, model, style.structureColor);
+            if (lengthOf(points) < style.roads.minTunnelLength) continue;
+            addPortal(solids, points, portal, model, style.roads.structureColor);
+            addPortal(solids, points.toReversed(), portal, model, style.roads.structureColor);
         }
     }
     return solids.build();
@@ -140,14 +144,52 @@ function joinTunnels(tunnels: readonly Road[], onSurface: ReadonlySet<string>): 
     return joined;
 }
 
-/** A concrete arch at the first point of `line`, which leads into the slope, with a dark mouth of the clear `width`. */
-function addPortal(solids: SolidBuilder, line: readonly Point2[], width: number, model: TerrainModel, color: HexColor): void {
+/** Metres to the side and above the ground. */
+type ProfilePoint = [across: number, up: number];
+
+/** The cross-section of a portal. */
+interface PortalShape {
+    /** Half the clear width. */
+    half: number;
+    /** Clear height. */
+    height: number;
+    /** From one foot over the top to the other one, `wall` metres outside the opening; always as many points. */
+    profile: (wall: number) => ProfilePoint[];
+}
+
+/** An arch, on straight walls where it would be too low otherwise. */
+function roundPortal(width: number): PortalShape {
+    const half = width / 2;
+    const springing = Math.max(PORTAL_MIN_CLEAR_HEIGHT_M - half, 0);
+    const profile = (wall: number): ProfilePoint[] => {
+        const radius = half + wall;
+        const arch = Array.from({ length: ARCH_SEGMENTS + 1 }, (_, i): ProfilePoint => {
+            const angle = Math.PI * (1 - i / ARCH_SEGMENTS);
+            return [radius * Math.cos(angle), springing + radius * Math.sin(angle)];
+        });
+        return [[-radius, -FOUNDATION_M], ...arch, [radius, -FOUNDATION_M]];
+    };
+    return { half, height: springing + half, profile };
+}
+
+function squarePortal(width: number, height: number): PortalShape {
+    const half = width / 2;
+    const profile = (wall: number): ProfilePoint[] => [
+        [-half - wall, -FOUNDATION_M],
+        [-half - wall, height + wall],
+        [half + wall, height + wall],
+        [half + wall, -FOUNDATION_M],
+    ];
+    return { half, height, profile };
+}
+
+/** A concrete portal at the first point of `line`, which leads into the slope, with a dark mouth. */
+function addPortal(solids: SolidBuilder, line: readonly Point2[], shape: PortalShape, model: TerrainModel, color: HexColor): void {
     const at = line[0]!;
     if (!isInside(at, model)) return;
     const along = directionInto(line);
     const ground = terrainHeightAt(model, at.x, at.z);
-    const radius = width / 2;
-    const springing = Math.max(PORTAL_MIN_CLEAR_HEIGHT_M - radius, 0);
+    const { half, height, profile } = shape;
     const [rgb, dark] = [hexToRgb(color), hexToRgb(MOUTH_COLOR)];
     /** `inside` metres into the slope, `across` to the side and `up` above the ground. */
     const point = (inside: number, across: number, up: number): Xyz => [
@@ -155,24 +197,15 @@ function addPortal(solids: SolidBuilder, line: readonly Point2[], width: number,
         ground + up,
         at.z + along.z * inside + along.x * across,
     ];
-    /** From one foot over the arch to the other one. */
-    const profile = (r: number): [number, number][] => [
-        [-r, -FOUNDATION_M],
-        ...Array.from({ length: ARCH_SEGMENTS + 1 }, (_, i): [number, number] => {
-            const angle = Math.PI * (1 - i / ARCH_SEGMENTS);
-            return [r * Math.cos(angle), springing + r * Math.sin(angle)];
-        }),
-        [r, -FOUNDATION_M],
-    ];
-    const inner = profile(radius);
-    const outer = profile(radius + PORTAL_WALL_M);
+    const inner = profile(0);
+    const outer = profile(PORTAL_WALL_M);
     const outwards: Xyz = [-along.x, 0, -along.z];
     const inwards: Xyz = [along.x, 0, along.z];
-    const centre: [number, number] = [0, springing];
+    const centre: ProfilePoint = [0, height / 2];
     for (let i = 0; i + 1 < outer.length; i++) {
         const [a, b, c, d] = [outer[i]!, outer[i + 1]!, inner[i + 1]!, inner[i]!];
-        const face = (inside: number, p: [number, number]): Xyz => point(inside, p[0], p[1]);
-        const middle: [number, number] = [(a[0] + b[0]) / 2, Math.max((a[1] + b[1]) / 2 - springing, 0)];
+        const face = (inside: number, p: ProfilePoint): Xyz => point(inside, p[0], p[1]);
+        const middle: ProfilePoint = [(a[0] + b[0]) / 2, Math.max((a[1] + b[1]) / 2 - centre[1], 0)];
         const away: Xyz = [-along.z * middle[0], middle[1], along.x * middle[0]];
         const back = PORTAL_INSIDE_M;
         const front = -PORTAL_OUTSIDE_M;
@@ -182,17 +215,12 @@ function addPortal(solids: SolidBuilder, line: readonly Point2[], width: number,
         addFace(solids, [face(MOUTH_INSIDE_M, d), face(MOUTH_INSIDE_M, c), face(MOUTH_INSIDE_M, centre)], outwards, dark);
         addFace(solids, [face(back, a), face(back, b), face(back, centre)], inwards, rgb);
     }
-    // below the arch's centre the fans above leave a triangle between the feet
+    // below the centre the fans above leave a triangle between the feet
     for (const [inside, r, normal, faceColor] of [
-        [MOUTH_INSIDE_M, radius, outwards, dark],
-        [PORTAL_INSIDE_M, radius + PORTAL_WALL_M, inwards, rgb],
+        [MOUTH_INSIDE_M, half, outwards, dark],
+        [PORTAL_INSIDE_M, half + PORTAL_WALL_M, inwards, rgb],
     ] as const) {
-        addFace(
-            solids,
-            [point(inside, -r, -FOUNDATION_M), point(inside, r, -FOUNDATION_M), point(inside, 0, springing)],
-            normal,
-            faceColor
-        );
+        addFace(solids, [point(inside, -r, -FOUNDATION_M), point(inside, r, -FOUNDATION_M), point(inside, ...centre)], normal, faceColor);
     }
 }
 

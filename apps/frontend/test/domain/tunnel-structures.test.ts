@@ -117,7 +117,16 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
     });
 
     it('puts portals at both ends of runs through tunnels only', () => {
-        expect(buildRunPortals([run({ tunnel: true })], model, style).positions.length).toBe(2 * onePortal);
-        expect(buildRunPortals([run({})], model, style).positions).toHaveLength(0);
+        const { positions } = buildRunPortals([run({ tunnel: true })], model, DEFAULT_RENDERING_STYLE);
+        const { tunnelWidth, tunnelHeight } = DEFAULT_RENDERING_STYLE.runs;
+        const xs = positions.filter((_, i) => i % 3 === 0);
+        const ys = positions.filter((_, i) => i % 3 === 1);
+        const zs = positions.filter((_, i) => i % 3 === 2);
+
+        expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(700);
+        // the line runs from west to east; a wall on each side and a roof
+        expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(tunnelWidth + 2 * 1.2, 1);
+        expect(Math.max(...ys)).toBeCloseTo(GROUND_M + tunnelHeight + 1.2, 1);
+        expect(buildRunPortals([run({})], model, DEFAULT_RENDERING_STYLE).positions).toHaveLength(0);
     });
 });

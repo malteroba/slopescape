@@ -33,6 +33,10 @@ export interface PisteStyle {
     centerLineWidth: number;
     /** Length of the dashes and gaps of runs through tunnels, in metres; drawn like the outlines. */
     tunnelDashM: number;
+    /** Clear width of the portals of run tunnels in metres; OpenStreetMap has none. */
+    tunnelWidth: number;
+    /** Their clear height in metres. */
+    tunnelHeight: number;
     /** Width of the band around runs mapped as lines only, in metres; OSM has no reliable width for them. */
     estimatedWidth: number;
     /** Height of fills and lines above the terrain in metres. */
@@ -361,6 +365,8 @@ const PISTE_NUMBERS = {
     centerLineOpacity: fraction,
     centerLineWidth: positive,
     tunnelDashM: positive,
+    tunnelWidth: positive,
+    tunnelHeight: positive,
     estimatedWidth: nonNegative,
     offset: nonNegative,
     coveredFraction: fraction,
