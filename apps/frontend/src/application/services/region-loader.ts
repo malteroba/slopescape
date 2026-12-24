@@ -176,7 +176,7 @@ export class RegionLoader {
         const { bbox } = data.request;
         // the layers load in parallel with the terrain
         const layers = (this.deps.layers ?? []).flatMap((layer) => this.startLayer(layer, data) ?? []);
-        // two steps until the terrain shows : its elevation data, then the 3D model built from it
+        // two steps until the terrain shows: its elevation data, then the 3D model built from it
         let step: LoadingSubject = 'terrain';
         status.showLoading(step);
         let model: TerrainModel;
