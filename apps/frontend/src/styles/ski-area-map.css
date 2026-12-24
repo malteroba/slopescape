@@ -132,10 +132,10 @@
     display: none;
 }
 
-/* the details over the left part of the map, always as high as it; the filters take the same place above them */
+/* the details over the right part of the map, below the filter button, always as high as it; the filters take the same place above them */
 .map-cards {
     position: absolute;
-    inset: 0.75rem auto 0.75rem 0.75rem;
+    inset: 0.75rem 0.75rem 0.75rem auto;
     display: flex;
     flex-direction: column;
     width: var(--map-sheet-width);
@@ -241,6 +241,11 @@
         position: absolute;
         inset: 0;
         border-radius: 0;
+    }
+
+    /* zoom buttons and attribution stay beside details and filters */
+    #ski-area-list:has(.map-cards > .card:not([hidden]), .filter-sheet.over-map[open]) .leaflet-right {
+        right: calc(var(--map-sheet-width) + 0.75rem);
     }
 
     .list-map::before {

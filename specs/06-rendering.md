@@ -99,7 +99,7 @@ colours (see "Look" below):
     number of ski areas and a select for the sorting, with the lifts at the right end of the name's line.
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
     sheet from the right, not modal as a column from 1280 px on, where the filter button is hidden. Over the map (below 1280 px,
-    not on phones and touch screens) they are a sheet at the left without a dimmed page (`toggleOverMap`): in the place of the
+    not on phones and touch screens) they are a sheet at the right, below the filter button, without a dimmed page (`toggleOverMap`): in the place of the
     details and covering them, so the map shows the results at once. The filter button, × or Escape closes it, and so does
     choosing a ski area, whose details show then. The ready-made filters are chips at
     the top.
@@ -114,8 +114,8 @@ colours (see "Look" below):
     mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1280 px the map takes the whole page,
     and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
     free when it moves to results. Details: a sheet of 22 rem (`--map-sheet-width`), always as high as the map. From
-    1280 px on it is a column at the left, and the map gets narrower while what it shows stays in place; below, it lies over the
-    left part of the map. Below 768 px and on touch screens it is a bottom sheet that starts in the peek with the button
+    1280 px on it is a column at the left, and the map gets narrower while what it shows stays in place; below, it lies over the right part of the map,
+    and zoom buttons and attribution move beside it. Below 768 px and on touch screens it is a bottom sheet that starts in the peek with the button
     “Open in 3D”; × or pulling it down closes it. The card differs from the one of the 3D view (`sections`): the website is in
     the header after the location, and elevation, runs, snow depth and forecast are sections with one heading each. The map moves if a sheet would hide the chosen ski area. The map takes the focus without scrolling:
     Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a

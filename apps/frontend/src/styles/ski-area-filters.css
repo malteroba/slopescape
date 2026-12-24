@@ -78,7 +78,7 @@
 /* over the map, in the place of the details and covering them */
 .filter-sheet.over-map {
     position: absolute;
-    inset: calc(var(--map-covered-top) + 0.75rem) auto 0.75rem 0.75rem;
+    inset: calc(var(--map-covered-top) + 0.75rem) 0.75rem 0.75rem auto;
     z-index: 2;
     width: var(--map-sheet-width);
     height: auto;

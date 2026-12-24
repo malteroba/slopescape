@@ -173,7 +173,7 @@ export class DomSkiAreaList implements SkiAreaListView {
             if (this.query.tab === 'map' && !compactLayout.matches) this.filters.toggleOverMap();
             else this.filters.open();
         });
-        map.filtersRight = () => (this.filters.isOverMap ? this.filters.element.getBoundingClientRect().right : 0);
+        map.filtersLeft = () => (this.filters.isOverMap ? this.filters.element.getBoundingClientRect().left : undefined);
         map.onChoose = () => this.filters.close();
         this.filters.setPermanent(wideLayout.matches);
         wideLayout.addEventListener('change', () => this.filters.setPermanent(wideLayout.matches));

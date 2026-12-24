@@ -17,8 +17,8 @@ export interface SkiAreaMap {
     /** Highlights a ski area. */
     select(id: string | undefined): void;
     fitEntries(): void;
-    /** The search field and the tabs lie over the map down to `top`, details or filters over its left `left` pixels. */
-    setCovered(covered: { top: number; left: number }): void;
+    /** The search field and the tabs lie over the map down to `top`, details or filters over its right `right` pixels. */
+    setCovered(covered: { top: number; right: number }): void;
     /** Moves the map, if necessary, so that neither its covered parts nor the bottom sheet hide the ski area. */
     reveal(id: string, coveredBottom: number): void;
     /** To be called when the map is shown again or has another size; `leftBy`: its left edge has moved to the right by this. */
@@ -39,7 +39,7 @@ export const NO_MAP = 'The map could not be loaded.';
 
 /**
  * The map tab of the ski-area list (FR-SEARCH-017): the map with the results and the details of the chosen one, in a
- * sheet as high as the page: at the left of the map on wide screens, over its left part on others, and on phones in a
+ * sheet as high as the page: at the left of the map on wide screens, over its right part on others, and on phones in a
  * bottom sheet like the one of the 3D view (`DomBottomSheet`). Position, zoom and
  * selection are kept while the page shows something else.
  */
@@ -60,8 +60,8 @@ export class DomSkiAreaMapPanel {
     private placedFor: SkiAreaListQuery | undefined;
     private message = '';
     private selected: SkiAreaOverview | undefined;
-    /** The right edge of filters lying over the map, 0 without (set by the owner of the filters). */
-    filtersRight: () => number = () => 0;
+    /** The left edge of filters lying over the map, if there are any (set by the owner of the filters). */
+    filtersLeft: () => number | undefined = () => undefined;
     /** Called when the user chooses a ski area on the map. */
     onChoose: () => void = () => undefined;
 
@@ -158,10 +158,12 @@ export class DomSkiAreaMapPanel {
 
     private measureCovered(): void {
         const map = this.container.getBoundingClientRect();
-        const cardRight = this.selected && !this.options.compactLayout.matches ? this.card.getBoundingClientRect().right : 0;
+        const cardLeft = this.selected && !this.options.compactLayout.matches ? this.card.getBoundingClientRect().left : undefined;
+        // on wide screens the details lie at the left of the map, not over it
+        const overMap = [cardLeft, this.filtersLeft()].filter((left) => left !== undefined && left >= map.left) as number[];
         this.map?.setCovered({
             top: this.free.getBoundingClientRect().top - map.top,
-            left: Math.max(0, Math.max(cardRight, this.filtersRight()) - map.left),
+            right: Math.max(0, map.right - Math.min(map.right, ...overMap)),
         });
     }
 

@@ -89,7 +89,7 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
     it('does not count what lies below the search field and the tabs as visible', () => {
         map.showEntries([entry('North', 20, 10, 48.3)]);
         expect(map.anyVisible).toBe(true);
-        map.setCovered({ top: 200, left: 0 });
+        map.setCovered({ top: 200, right: 0 });
         map.showEntries([entry('North', 20, 10, 48.8)]);
         expect(map.anyVisible).toBe(false);
         map.fitEntries();
@@ -97,9 +97,9 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
     });
 
     it('does not count what lies below details or filters as visible either', () => {
-        map.showEntries([entry('West', 20, 9, 46.5)]);
+        map.showEntries([entry('East', 20, 11, 46.5)]);
         expect(map.anyVisible).toBe(true);
-        map.setCovered({ top: 0, left: 395 });
+        map.setCovered({ top: 0, right: 395 });
         expect(map.anyVisible).toBe(false);
         map.fitEntries();
         expect(map.anyVisible).toBe(true);
