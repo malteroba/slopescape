@@ -107,8 +107,14 @@ describe('facetLight and vertexLight', () => {
         expect(facets).toHaveLength((wall.indices.length / 3) * 2);
         const [a, b, c] = [...wall.indices.subarray(0, 3)].map((v) => [wall.positions[3 * v]!, wall.positions[3 * v + 2]!]);
         const centre = terrainLightAt(light, wall, (a![0]! + b![0]! + c![0]!) / 3, (a![1]! + b![1]! + c![1]!) / 3);
-        expect(facets[0]).toBeCloseTo(centre[0], 5);
+        expect(facets[0]).toBe(Math.round(centre[0]));
         expect(facets[1]).toBeCloseTo(centre[1], 5);
+    });
+
+    it('puts each facet either in the sun or in the shadow (hard shadows)', () => {
+        const sun = facetLight(light, wall).filter((_, i) => i % 2 === 0);
+
+        expect(new Set(sun)).toEqual(new Set([0, 1]));
     });
 
     it('gives two values per grid vertex', () => {

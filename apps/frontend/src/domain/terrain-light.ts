@@ -18,7 +18,7 @@ export interface TerrainLight {
     /** Cells per side; cell (0, 0) lies at the north-west corner of the terrain bounds, the last one at the south-east. */
     width: number;
     height: number;
-    /** Two bytes per cell, row by row from the north: sun visibility and sky visibility, 0 (none) – 255 (all). */
+    /** Two bytes per cell, row by row from the north: sun visibility, 0 or 255, and sky visibility, 0 (none) – 255 (all). */
     values: Uint8Array;
 }
 
@@ -35,8 +35,6 @@ const SKY_FIRST_STEP_CELLS = 1;
 const SKY_STEPS = 7;
 /** The sun ray grows its step by this factor, so far ridges are found with few samples. */
 const SUN_STEP_GROWTH = 1.12;
-/** Softness of the shadow edges: larger values give harder edges. */
-const PENUMBRA_SHARPNESS = 8;
 /** The ray starts this many metres above the ground, so the ground does not shadow itself between samples. */
 const SUN_RAY_LIFT_M = 1.5;
 
@@ -84,7 +82,8 @@ export function terrainLightAt(light: TerrainLight, model: TerrainModel, x: numb
 
 /**
  * Sun and sky visibility (0–1) per triangle of the terrain surface, two values each, taken at the triangle's centre:
- * one light per facet keeps the low-poly look (ADR-0024).
+ * one light per facet keeps the low-poly look (ADR-0024). A facet lies either in the sun or in the shadow, so the
+ * shadows are hard and end at the edges of the facets.
  */
 export function facetLight(light: TerrainLight, model: TerrainModel): Float32Array {
     const { positions, indices } = model;
@@ -97,7 +96,9 @@ export function facetLight(light: TerrainLight, model: TerrainModel): Float32Arr
             x += positions[3 * v]!;
             z += positions[3 * v + 2]!;
         }
-        out.set(terrainLightAt(light, model, x / 3, z / 3), 2 * t);
+        const [sun, sky] = terrainLightAt(light, model, x / 3, z / 3);
+        out[2 * t] = sun >= 0.5 ? 1 : 0;
+        out[2 * t + 1] = sky;
     }
     return out;
 }
@@ -110,20 +111,16 @@ export function vertexLight(light: TerrainLight, model: TerrainModel): Float32Ar
     return out;
 }
 
-/** Soft visibility of the sun: 1 lit, 0 in the shadow of the relief, in between at the shadow's edge. */
+/** Visibility of the sun: 1 lit, 0 in the shadow of the relief; hard shadows, without a penumbra. */
 function sunVisibility(heights: HeightField, x: number, y: number, z: number, sun: readonly number[], cellM: number): number {
     const [dx, dy, dz] = sun as [number, number, number];
-    let visibility = 1;
     for (let t = cellM; ; t *= SUN_STEP_GROWTH) {
         const px = x + dx * t;
         const pz = z + dz * t;
         const py = y + SUN_RAY_LIFT_M + dy * t;
-        if (!heights.contains(px, pz) || py > heights.maxY) break;
-        // how far the ray passes above the ground, relative to the distance: a soft edge, like a sun of some size
-        visibility = Math.min(visibility, 0.5 + (PENUMBRA_SHARPNESS * (py - heights.at(px, pz))) / t);
-        if (visibility <= 0) return 0;
+        if (!heights.contains(px, pz) || py > heights.maxY) return 1;
+        if (py < heights.at(px, pz)) return 0;
     }
-    return Math.min(Math.max(visibility, 0), 1);
 }
 
 /** Share of the sky above the horizon around the point (sky view factor), from the highest horizon in 8 directions. */
