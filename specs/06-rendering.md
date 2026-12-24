@@ -828,7 +828,7 @@ triangles with sRGB colours by category):
 ## Forests (M5)
 
 `buildForest(forests, clearings, model, style)` returns one `SolidMesh`
-([ADR-0013](adr/0013-forest-canopy.md)):
+([ADR-0013](adr/0013-forest-canopy.md), mesh: [ADR-0041](adr/0041-low-poly-forest.md)):
 
 - Forest polygons (land cover kind `forest`) are rasterised to a mask grid (`forest.cellSize`,
   at most 1024 points per side, coarser for large regions) and blurred with a [1,2,1] kernel.
@@ -836,23 +836,28 @@ triangles with sRGB colours by category):
   (`liftClearingWidth`; not surface lifts through tunnels), runs (`runs.estimatedWidth`, real areas filled; not ski tours/hikes/tunnels)
   and buildings (footprint + `buildingClearing`). Bands (lifts, runs without area, building
   rings) are at least 1.2 cells wide in the mask; a band narrower than a cell can miss every grid
-  point and vanish or break up (at 20 m cells a lift aisle is ≥ 24 m wide; the texture keeps the
+  point and vanish or break up (at 20 m cells a lift aisle would be ≥ 24 m wide; the texture keeps the
   true width). The region border is cleared too.
 - Connected canopy patches (grid points ≥ 0.5, 4-neighbourhood) smaller than
   `forest.minPatchAreaM2` (default 500 m²) are cleared; they would stand as single pillars. The
   land-cover texture still shows them.
-- Mask values closer than 0.05 to the threshold 0.5 are pushed away from it; otherwise the edge
-  runs through grid points and leaves vertical slivers (visible gaps).
-- Marching squares at 0.5: grid points inside → canopy at ground + `canopyHeight` ±
-  `heightVariation` (hash jitter); edge points at ground + 0.7 × `canopyHeight`; walls from the
-  edge down to 1 m below the ground, slightly darker. Saddles with a low centre are split.
-- Heights in true metres above the (exaggerated) terrain; deterministic output.
-- Indexed mesh (`SolidMesh.indices`, `IndexedSolidBuilder`): every grid point and edge point is
-  stored once and shared by all triangles around it; wall tops and bottoms are shared by
-  neighbouring walls. Brightness varies per grid point (0.93–1.07, edge points the mean of their
-  two grid points) instead of per cell, so that neighbouring cells can share corners; flat
-  shading still shows the facets. ≈ 21 % of the points of the unindexed mesh: 9–10 MB instead of
-  23–25 MB (35–38 MB with the former vertex normals) for Damüls-Mellau-Faschina and Ski Arlberg
+- Mask values closer than 0.05 to the threshold 0.5 are pushed away from it; otherwise an outline
+  could touch itself in a grid point.
+- Outlines ([ADR-0041](adr/0041-low-poly-forest.md), `mask-outline.ts`): marching squares at 0.5 give closed rings
+  (saddles with a low centre are split), which are straightened: corners cutting off little area are
+  dropped (up to `facetSize`² / 24, a third of that where the forest would grow into a clearing), as
+  long as edges stay below 1.5 × `facetSize`, no other corner lies in between and the ground rises
+  at most a quarter of `canopyHeight` above the edge.
+- Canopy (`polygon-mesh.ts`): constrained Delaunay triangulation of each stand with its clearings and
+  one inner point per `facetSize` cell, preferably a corner of the terrain mesh, else a random (hashed)
+  point; not within 0.35 × `facetSize` of the outline. Corners and ridges of the terrain mesh
+  closer than 0.4 × `canopyHeight` to the canopy become points as well, so the ground does not
+  come through.
+- Heights: ground + `canopyHeight` ± `heightVariation` (hash), 0.7 × that at the outline; walls down to
+  1 m below the lowest ground along the edge, slightly darker. True metres above the (exaggerated)
+  terrain; deterministic output.
+- Every facet has one colour, ± 12 % brightness (hash). The mesh therefore is not indexed. Damüls-Mellau-Faschina
+  (GLO-30): 71 k instead of 292 k triangles, 5.1 instead of 8.1 MB; Obertauern 15 k instead of 66 k
   (NFR-PERF-006).
 
 ## Single Trees (M5)
@@ -906,7 +911,7 @@ small objects (see "Small Objects"):
   per grid point, edge at 0.5 × `height`, walls 1 m into the ground (open bottom),
   brightness 1 ± `shadeVariation` per grid point, blended between the points (default 0: on the
   flat band it shows the regular mask grid), walls 0.8; colour `color`. Indexed mesh like the
-  forest canopy: every grid and edge point is stored once (≈ 28 % of the corners).
+  forest canopy had before ADR-0041: every grid and edge point is stored once (≈ 28 % of the corners).
 
 ## Small Objects
 
@@ -954,7 +959,7 @@ run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color
 of the unmapped ground (mapped rock areas use `colors.rock`),
 `rockThresholds` = list of `{ fromM, rockAboveDegrees, ridgeRockDegrees }`: rock on steeper unmapped ground and sharper crests by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
 `scree`, `glacier`, `metresPerPixel`)
-and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
+and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
 `buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /

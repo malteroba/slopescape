@@ -110,18 +110,44 @@ describe('buildForest', () => {
 
         expect(walls.length).toBeGreaterThan(0);
         const brightness = shades(mesh, style.forest.colors.canopy);
-        // canopy 0.93–1.07, walls 0.8
-        expect(brightness.every((shade) => (shade > 0.92 && shade < 1.08) || Math.abs(shade - 0.8) < 1e-4)).toBe(true);
+        // canopy 0.88–1.12, walls 0.8
+        expect(brightness.every((shade) => (shade > 0.87 && shade < 1.13) || Math.abs(shade - 0.8) < 1e-4)).toBe(true);
         expect(brightness.some((shade) => Math.abs(shade - 0.8) < 1e-4)).toBe(true);
     });
 
-    it('stores every point once for all triangles around it', () => {
-        const mesh = buildForest([forest], noClearings, model, style);
-        const corners = triangles(mesh).length * 3;
+    it('gives every facet one colour', () => {
+        const { colors } = buildForest([forest], noClearings, model, style);
 
-        expect(mesh.indices).toBeDefined();
-        // canopy points are shared by up to six triangles, wall points by up to three
-        expect(mesh.positions.length / 3).toBeLessThan(0.3 * corners);
+        for (let k = 0; k < colors.length; k += 9) {
+            expect(colors.slice(k + 3, k + 6)).toEqual(colors.slice(k, k + 3));
+            expect(colors.slice(k + 6, k + 9)).toEqual(colors.slice(k, k + 3));
+        }
+    });
+
+    it('has fewer, larger facets with a larger facet size', () => {
+        const count = (facetSize: number): number =>
+            triangles(buildForest([forest], noClearings, model, { ...style, forest: { ...style.forest, facetSize } })).length;
+
+        expect(count(100)).toBeLessThan(0.6 * count(50));
+    });
+
+    it('stays above the ground where a ridge crosses the forest', () => {
+        const size = 101;
+        const middle = (size - 1) / 2;
+        // a ridge of 45 m running north-south through the forest, 5 samples (≈ 380 m) wide
+        const values = Float32Array.from(
+            { length: size * size },
+            (_, k) => 1500 + 45 * Math.max(0, 1 - Math.abs((k % size) - middle) / 2.5)
+        );
+        const ridge = buildTerrainModel({ ...grid, width: size, height: size, values, maxElevation: 1545 }, new HypsometricPalette());
+
+        const tops = triangles(buildForest([forest], noClearings, ridge, style)).filter((t) => normal(t)[1] > 1e-6);
+
+        expect(tops.length).toBeGreaterThan(0);
+        for (const t of tops) {
+            const [x, y, z] = [0, 1, 2].map((axis) => t.reduce((sum, v) => sum + v[axis]! / 3, 0)) as Vec;
+            expect(y).toBeGreaterThan(terrainHeightAt(ridge, x, z));
+        }
     });
 
     it('has no holes: every edge above the wall bottoms is shared by a triangle in the opposite direction', () => {
