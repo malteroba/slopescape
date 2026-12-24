@@ -1,7 +1,13 @@
 import type { TerrainModel } from './terrain-model';
 
-/** Direction towards the sun in the local frame (x east, y up, z south): from the north-west at 45° elevation. */
-export const SUN_DIRECTION: readonly [number, number, number] = [-0.5, Math.SQRT1_2, -0.5];
+/** Low enough for ridges and slopes to cast visible shadows; at 45° less than 1 % of the ground lies in shadow. */
+const SUN_ELEVATION_RAD = (30 * Math.PI) / 180;
+/** Direction towards the sun in the local frame (x east, y up, z south): from the north-west, a unit vector. */
+export const SUN_DIRECTION: readonly [number, number, number] = [
+    -Math.SQRT1_2 * Math.cos(SUN_ELEVATION_RAD),
+    Math.sin(SUN_ELEVATION_RAD),
+    -Math.SQRT1_2 * Math.cos(SUN_ELEVATION_RAD),
+];
 
 /**
  * Baked light of the terrain on a grid over its bounds (ADR-0040): per cell how much of the sun reaches the ground

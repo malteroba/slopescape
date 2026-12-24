@@ -19,6 +19,9 @@ moves, so the light of the relief does not depend on the camera.
   terrain takes the light of the ground below it from a two-channel texture of the grid. The Lambert shader dims
   the direct light by the shadow and the indirect light by the occlusion, each by a strength from the rendering
   style (`terrain.shadowStrength`, `terrain.occlusionStrength`; both 0 bake nothing).
+- The sun stands at 30°, not at the 45° of classic hillshading: at 45° only slopes steeper than that shade
+  themselves, less than 1 % of the ground at Ski Arlberg and Damüls-Mellau, so the shadows were hardly visible. To keep
+  the terrain from looking grey, the sun is stronger (3.8 instead of 3) and the strengths are below 1 (0.6 and 0.8).
 
 ## Consequences
 - + Depth in valleys, gullies and behind ridges at no cost per frame: one texture lookup per vertex of the objects,
