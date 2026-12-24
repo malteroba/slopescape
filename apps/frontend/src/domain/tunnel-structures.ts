@@ -259,7 +259,7 @@ function buriedFrom({ at, along, ground }: PlacedPortal, shape: PortalShape, mod
 /** Height of the ground around a portal above the road or run in it. */
 const coverHeight = (shape: PortalShape): number => shape.height + PORTAL_WALL_M + COVER_ABOVE_ROOF_M;
 
-/** A strip on the surface before the end of a tunnel that gets darker towards it, within a kerb that rises. */
+/** A dark strip on the surface before the end of a tunnel, within a kerb that rises towards it. */
 interface Ramp {
     /** The end of the tunnel. */
     at: Point2;
@@ -306,13 +306,10 @@ function addRamp(
     const inwards: Xyz = [along.x, 0, along.z];
     for (let k = 0; k < RAMP_STEPS; k++) {
         const [far, near] = [RAMP_LENGTH_M - k * step, RAMP_LENGTH_M - (k + 1) * step];
-        const share = Math.min(((k + 1) / RAMP_STEPS) * 1.2, 1);
-        const mixed = (i: 0 | 1 | 2): number => light[i] + (dark[i] - light[i]) * share;
-        const shade: Rgb = [mixed(0), mixed(1), mixed(2)];
         for (let i = 0; i + 1 < widths.length; i++) {
             const [a, b] = [widths[i]!, widths[i + 1]!];
             const up = RAMP_ABOVE_SURFACE_M;
-            addFace(ramps, [point(far, a, up), point(far, b, up), point(near, b, up), point(near, a, up)], [0, 1, 0], shade);
+            addFace(ramps, [point(far, a, up), point(far, b, up), point(near, b, up), point(near, a, up)], [0, 1, 0], dark);
         }
         for (const side of [-1, 1]) {
             const [inner, outer] = [side * half, side * (half + PORTAL_WALL_M)];

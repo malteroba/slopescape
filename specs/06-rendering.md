@@ -890,8 +890,8 @@ dashed line is described under Pistes. Surface lifts through tunnels have no por
 mouths are unknown. A see-through tunnel tube was tried and rejected: it dominated the overview.
 
 **Ramps**: a portal needs a slope to lead into. Where the terrain above the tunnel does not reach its roof within 50 m, or a run or road
-crosses before that (Wäldletunnel in Damüls, the motorway near Flumserberg), the end gets a ramp instead: a strip of 16 m on the
-surface that gets darker towards the tunnel, within a concrete kerb of up to 1.5 m; ramps of tubes
+crosses before that (Wäldletunnel in Damüls, the motorway near Flumserberg), the end gets a ramp instead: a dark strip of 16 m on the
+surface (one colour: a gradient was tried and distracted), within a concrete kerb of up to 1.5 m; ramps of tubes
 side by side share one kerb. Drawing the tunnel as a body from end to
 end was tried and rejected: on level ground and side slopes it stood on the terrain as a dam, cut by every road across it.
 
