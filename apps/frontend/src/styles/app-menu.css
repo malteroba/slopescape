@@ -95,6 +95,39 @@
     color: var(--on-surface-variant);
 }
 
+/* recently viewed ski areas: a group of its own between the entries (FR-MENU-004) */
+.app-menu-recent {
+    margin: 0.5rem 0;
+    padding: 0.5rem 0;
+    border: solid var(--outline-variant);
+    border-width: 1px 0;
+}
+
+.app-menu-recent h2 {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--on-surface-variant);
+}
+
+.app-menu .app-menu-recent ul {
+    padding: 0;
+}
+
+.app-menu-ski-area {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0.4rem 0;
+}
+
+.app-menu-ski-area .location {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--on-surface-variant);
+}
+
 /* the data sources */
 .about-dialog ul {
     margin: 0;

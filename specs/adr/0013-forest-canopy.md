@@ -1,6 +1,6 @@
 # ADR-0013: Forests as Canopy Mesh
 
-- **Status:** accepted
+- **Status:** accepted; the canopy mesh is replaced by [ADR-0041](0041-low-poly-forest.md)
 - **Date:** 2026-12-12
 
 ## Context

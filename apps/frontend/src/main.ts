@@ -397,6 +397,8 @@ const appMenu = new DomAppMenu(byId('menu'), {
     logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
     sourceCodeUrl: 'https://github.com/malteroba/slopescape',
     onExplore: () => void urlSelector.selectList(),
+    recentSkiAreas: () => searchBox.recentSkiAreas(),
+    onSkiArea: (area) => void urlSelector.selectSkiArea(area),
     onSettings: () => settingsDialog.open(),
     sources: document.querySelector('.welcome-sources ul'),
     viewSources,

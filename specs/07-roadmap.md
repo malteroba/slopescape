@@ -145,7 +145,7 @@ textures. Land cover from OSM replaces the textures as the default look:
   (FR-FEAT-009, [ADR-0012](adr/0012-client-side-land-cover-texture.md)).
 - ✅ Forests as a 3D layer: closed canopy mesh over the forest areas, aisles for lifts/runs and
   clearings around buildings
-  (FR-FEAT-005, [ADR-0013](adr/0013-forest-canopy.md)).
+  (FR-FEAT-005, [ADR-0013](adr/0013-forest-canopy.md)); low-poly mesh since 2026-12-24 ([ADR-0041](adr/0041-low-poly-forest.md)).
 - ✅ OSM single trees and tree rows as low-poly 3D trees (layer `trees`, FR-FEAT-010).
 - ✅ OSM avalanche barriers as thin walls on the terrain (layer `avalanche-barriers`, FR-FEAT-011).
 - ✅ Rocks: boulders in bare-rock/scree areas and rock faces along OSM cliffs (layers `rocks`,
@@ -371,6 +371,8 @@ desktop, tablet and phone sizes, light and dark.
 Map of ski areas as a second tab of the list (FR-SEARCH-017, ADR-0039) implemented 2026-12-23; checked in the browser (Chromium)
 on desktop, tablet and phone sizes, light and dark, with emulated touch gestures, and by the maintainer in Firefox on Android. Ideas for later: sort by distance, compare ski areas side by side.
 
+Recently viewed ski areas in the menu (FR-MENU-004) implemented 2026-12-23.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
@@ -396,7 +398,7 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 ### App menu (from the M9 brainstorming, 2026-12-19)
 
 - **Explore**
-  - Recently viewed and favourites (the search already keeps the recent ski areas, FR-SEARCH-011).
+  - Favourites (the recently viewed ski areas are in the menu, FR-MENU-004).
   - A random ski area.
 - **Settings**
   - Show or hide 3D objects: done as a group of the layer panel (FR-FEAT-006).

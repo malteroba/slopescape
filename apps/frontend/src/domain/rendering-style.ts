@@ -90,6 +90,8 @@ export interface BuildingStyle {
     levelHeight: number;
     /** Size of lift stations mapped as a point only, in metres; `length` runs along the lift. */
     liftStation: { length: number; width: number; height: number };
+    /** Share of the colour that snow replaces on upward faces, 0 = no snow (winter look). */
+    snowCover: number;
     colors: Record<BuildingCategory, HexColor>;
     /** Height in metres of buildings mapped without height or levels. */
     defaultHeights: Record<BuildingCategory, number>;
@@ -99,8 +101,10 @@ export const FOREST_COLOR_KEYS = ['canopy'] as const;
 
 /** Forests as a low-poly canopy (FR-FEAT-005); sizes in true metres. */
 export interface ForestStyle {
-    /** Resolution of the canopy mesh; coarser for large regions. */
+    /** Resolution at which the forest areas and clearings are rasterised; coarser for large regions. */
     cellSize: number;
+    /** Typical size of the canopy facets. */
+    facetSize: number;
     /** Mean height of the canopy above the ground. */
     canopyHeight: number;
     /** Random height deviation of the canopy points as a fraction of `canopyHeight`, 0–1. */
@@ -111,6 +115,8 @@ export interface ForestStyle {
     buildingClearing: number;
     /** Canopy patches smaller than this (after the clearings) are left out; they would look like single pillars. */
     minPatchAreaM2: number;
+    /** Share of the colour that snow replaces on upward faces, 0 = no snow (winter look). */
+    snowCover: number;
     colors: Record<(typeof FOREST_COLOR_KEYS)[number], HexColor>;
 }
 
@@ -152,6 +158,8 @@ export interface RockStyle {
     sizeVariation: number;
     /** Upper limit of boulders in the region; a stable random selection is kept above it. */
     maxBoulders: number;
+    /** Share of the colour that snow replaces on upward faces, 0 = no snow (winter look). */
+    snowCover: number;
     color: HexColor;
 }
 
@@ -376,7 +384,7 @@ const LABEL_DISTANCES = Object.fromEntries(LABEL_CATEGORIES.map((category) => [c
 const ROAD_NUMBERS = { offset: nonNegative } satisfies Record<Exclude<keyof RoadStyle, 'color' | 'widths'>, Check>;
 const ROAD_KEYS = [...Object.keys(ROAD_NUMBERS), 'color', 'widths'];
 const ROAD_WIDTHS = Object.fromEntries(ROAD_CLASSES.map((roadClass) => [roadClass, positive])) as Record<RoadClass, Check>;
-const BUILDING_NUMBERS = { levelHeight: positive } satisfies Record<
+const BUILDING_NUMBERS = { levelHeight: positive, snowCover: fraction } satisfies Record<
     Exclude<keyof BuildingStyle, 'liftStation' | 'colors' | 'defaultHeights'>,
     Check
 >;
@@ -396,11 +404,13 @@ const ROCK_THRESHOLD_NUMBERS = { rockAboveDegrees: angle, ridgeRockDegrees: half
 >;
 const FOREST_NUMBERS = {
     cellSize: positive,
+    facetSize: positive,
     canopyHeight: positive,
     heightVariation: fraction,
     liftClearingWidth: nonNegative,
     buildingClearing: nonNegative,
     minPatchAreaM2: nonNegative,
+    snowCover: fraction,
 } satisfies Record<Exclude<keyof ForestStyle, 'colors'>, Check>;
 const FOREST_KEYS = [...Object.keys(FOREST_NUMBERS), 'colors'];
 const TREE_NUMBERS = {
@@ -422,6 +432,7 @@ const ROCK_NUMBERS = {
     screeSize: positive,
     sizeVariation: fraction,
     maxBoulders: nonNegative,
+    snowCover: fraction,
 } satisfies Record<Exclude<keyof RockStyle, 'color'>, Check>;
 const ROCK_KEYS = [...Object.keys(ROCK_NUMBERS), 'color'];
 const CLIFF_NUMBERS = {
