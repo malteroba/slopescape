@@ -18,7 +18,8 @@ export class StreamLayer implements MapLayer {
             attribution: landCover.attribution,
             build: {
                 kind: 'streams',
-                landCover: landCover.features.filter((feature) => feature.kind === 'stream'),
+                // the water areas cut the streams running through them
+                landCover: landCover.features.filter((feature) => feature.kind === 'stream' || feature.kind === 'water'),
                 style: { streams: this.style.streams },
             },
         }));
