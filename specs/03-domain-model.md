@@ -159,7 +159,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   it along the terrain triangles), `groupRings`; shared by the runs and the water (ADR-0025).
 - `water-surfaces.ts`: `buildWater` – water areas and waterway bands as one draped surface.
 - `band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
-  (see 06-rendering, Pistes).
+  (see 06-rendering, Pistes); `bandJoints` closes the gaps between bands ending at the same point (roads).
 - `run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
 - `difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
   without one, marked in the frontend `SkiRun.difficultyEstimate` (`area` | `run` | `neighbours` | `gradient`; Q11,
