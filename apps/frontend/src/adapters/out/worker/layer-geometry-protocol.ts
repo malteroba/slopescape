@@ -3,6 +3,7 @@ import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import type { LayerGeometry } from '@/domain/layer-geometry';
 import type { SkiFeature } from '@/domain/ski-feature';
+import { type TerrainLight, buildTerrainLight } from '@/domain/terrain-light';
 import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
 
@@ -11,12 +12,14 @@ export type LayerWorkerRequest =
     | { type: 'terrain'; terrainId: number; model: TerrainModel }
     | { type: 'build'; jobId: number; terrainId: number; build: LayerBuild }
     | { type: 'mesh'; jobId: number; input: TerrainMeshInput }
-    | { type: 'estimate'; jobId: number; terrainId: number; features: readonly SkiFeature[] };
+    | { type: 'estimate'; jobId: number; terrainId: number; features: readonly SkiFeature[] }
+    | { type: 'light'; jobId: number; terrainId: number; maxSize?: number };
 
 export type LayerWorkerResponse =
     | { type: 'built'; jobId: number; geometry: LayerGeometry }
     | { type: 'meshed'; jobId: number; mesh: TerrainMesh }
     | { type: 'estimated'; jobId: number; features: SkiFeature[] }
+    | { type: 'lit'; jobId: number; light: TerrainLight }
     | { type: 'failed'; jobId: number; message: string };
 
 /** Worker side: keeps the latest terrain and builds on it (layers, run difficulties). */
@@ -38,6 +41,20 @@ export class LayerWorkerHandler {
             }
         }
         if (this.terrain?.id !== request.terrainId) return { type: 'failed', jobId, message: 'Terrain of the layer is not loaded' };
+        if (request.type === 'light') {
+            const { model } = this.terrain;
+            try {
+                return {
+                    type: 'lit',
+                    jobId,
+                    light: logDuration('Terrain light baked', () =>
+                        buildTerrainLight(model, request.maxSize === undefined ? {} : { maxSize: request.maxSize })
+                    ),
+                };
+            } catch (error) {
+                return { type: 'failed', jobId, message: error instanceof Error ? error.message : String(error) };
+            }
+        }
         if (request.type === 'estimate') {
             const { model } = this.terrain;
             try {
@@ -65,6 +82,7 @@ export class LayerWorkerHandler {
 export function responseTransferables(response: LayerWorkerResponse): ArrayBuffer[] {
     if (response.type === 'built') return geometryTransferables(response.geometry);
     if (response.type === 'meshed') return [response.mesh.samples.buffer, response.mesh.indices.buffer] as ArrayBuffer[];
+    if (response.type === 'lit') return [response.light.values.buffer] as ArrayBuffer[];
     return [];
 }
 

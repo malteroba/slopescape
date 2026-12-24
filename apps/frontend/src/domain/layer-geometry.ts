@@ -4,6 +4,7 @@ import type { FeatureTarget } from './feature-info';
 import type { FeatureLayer } from './feature-layers';
 import type { Vec3 } from './geo';
 import type { Label } from './labels';
+import type { SnowCover } from './snow';
 
 /** Opaque, flat-shaded triangles, e.g. building blocks. */
 export interface SolidMesh {
@@ -14,10 +15,12 @@ export interface SolidMesh {
     /** First vertex of every object (ascending), if the mesh is made of separate objects such as boulders. */
     objectStarts?: Uint32Array;
     /**
-     * Three vertex indices per triangle, if points are shared between triangles (the forest canopy); `positions`
+     * Three vertex indices per triangle, if points are shared between triangles (cliff faces); `positions`
      * then holds every point once. Not combined with `objectStarts`.
      */
     indices?: Uint32Array;
+    /** Snow on the upward faces (winter look). */
+    snow?: SnowCover;
 }
 
 /** Small objects of one tile; hidden while the camera is farther than `maxDistance` from `min`–`max`. */

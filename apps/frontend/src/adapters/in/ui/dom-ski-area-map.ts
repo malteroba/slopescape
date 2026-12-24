@@ -1,5 +1,6 @@
 import { Canvas, CircleMarker, DivIcon, LatLngBounds, LayerGroup, Map as LeafletMap, Marker, TileLayer, Tooltip, control } from 'leaflet';
 import type { SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
+import { TrackpadPinchZoom } from '@/adapters/in/ui/trackpad-pinch-zoom';
 import type { BBox, GeoPoint } from '@/domain/geo';
 import type { SkiAreaListEntry } from '@/domain/ski-area-list';
 import {
@@ -87,10 +88,12 @@ export class DomSkiAreaMap implements SkiAreaMap {
             maxBoundsViscosity: 1,
             zoomControl: false,
         });
+        const { defaultView } = container.ownerDocument;
+        if (defaultView) new TrackpadPinchZoom(this.map, defaultView);
         this.map.attributionControl.setPrefix(false);
         control.zoom({ position: 'bottomright' }).addTo(this.map);
         // sharp screens get the tiles of the next zoom level at half their size
-        const sharp = (container.ownerDocument.defaultView?.devicePixelRatio ?? 1) > 1;
+        const sharp = (defaultView?.devicePixelRatio ?? 1) > 1;
         const tileSize = sharp ? TILE_SIZE / 2 : TILE_SIZE;
         const tiles = new TileLayer(options.tileUrl, {
             attribution: ATTRIBUTION,
@@ -115,7 +118,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
         this.map.on('click', ({ containerPoint, originalEvent }) =>
             options.onSelect(this.entryAt(containerPoint, HIT_DISTANCE[isTouch(originalEvent) ? 'touch' : 'mouse'])?.area.id)
         );
-        if (container.ownerDocument.defaultView?.matchMedia('(hover: hover)').matches) this.showNamesOnHover();
+        if (defaultView?.matchMedia('(hover: hover)').matches) this.showNamesOnHover();
         // the canvas takes its colours from the theme
         new MutationObserver(() => this.renderDots()).observe(container.ownerDocument.documentElement, {
             attributes: true,

@@ -1,6 +1,7 @@
 import type { FeatureSelectListener, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { FeatureInfo } from '@/domain/feature-info';
 import type { LayerGeometry } from '@/domain/layer-geometry';
+import type { TerrainLight } from '@/domain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { ViewState } from '@/domain/view-state';
 
@@ -42,6 +43,10 @@ export class LazySceneRenderer<R extends SceneRenderer = SceneRenderer> implemen
 
     async setSurface(appearance: SurfaceAppearance): Promise<void> {
         return (this.loaded ?? (await this.ready)).setSurface(appearance);
+    }
+
+    setTerrainLight(light: TerrainLight): void {
+        this.call((renderer) => renderer.setTerrainLight(light));
     }
 
     showLayer(id: string, geometry: LayerGeometry): void {

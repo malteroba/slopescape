@@ -2,6 +2,7 @@ import {
     type IconDefinition,
     faBars,
     faCircleInfo,
+    faClockRotateLeft,
     faCode,
     faGear,
     faList,
@@ -12,6 +13,7 @@ import { ModalDialog, createCardDialog } from '@/adapters/in/ui/modal-dialog';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { LegalPagesView } from '@/application/ports/legal-pages-view';
 import type { LegalPageId, LegalPageLink } from '@/domain/legal-page';
+import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
 
 const LEGAL_PAGE_TITLES: Record<LegalPageId, string> = { 'legal-notice': 'Legal notice', 'privacy': 'Privacy' };
 
@@ -22,6 +24,10 @@ export interface AppMenuOptions {
     sourceCodeUrl: string;
     /** Opens the list of ski areas (FR-SEARCH-015). */
     onExplore: () => void;
+    /** The recently viewed ski areas to offer, asked each time the menu opens (FR-MENU-004). */
+    recentSkiAreas?: () => readonly SkiArea[];
+    /** Opens a recently viewed ski area. */
+    onSkiArea?: (area: SkiArea) => void;
     /** Opens the settings (FR-SET-001). */
     onSettings: () => void;
     /** The data sources to show in the About dialog; copied, so the start screen keeps its own. */
@@ -32,7 +38,7 @@ export interface AppMenuOptions {
 
 /**
  * The app menu (FR-MENU-001/002): a button at the left end of the search field opens a modal `<dialog>` sliding in
- * from the left with `Browse ski areas`, `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
+ * from the left with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
  * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */
@@ -42,6 +48,9 @@ export class DomAppMenu implements LegalPagesView {
     private readonly doc: Document;
     private readonly menuDialog: ModalDialog;
     private readonly aboutDialog: ModalDialog;
+    /** Menu entry holding the recently viewed ski areas, hidden without any. */
+    private readonly recentItem: HTMLLIElement;
+    private readonly recentList: HTMLUListElement;
     readonly button: HTMLButtonElement;
 
     constructor(
@@ -50,6 +59,8 @@ export class DomAppMenu implements LegalPagesView {
     ) {
         this.doc = root.ownerDocument;
         this.button = this.doc.createElement('button');
+        this.recentItem = this.doc.createElement('li');
+        this.recentList = this.doc.createElement('ul');
         this.menuDialog = new ModalDialog(this.doc, { id: 'app-menu', className: 'app-menu', label: 'Menu' });
         this.aboutDialog = createCardDialog(this.doc, { id: 'about', className: 'about-dialog', title: 'About SlopeScape' });
     }
@@ -70,7 +81,10 @@ export class DomAppMenu implements LegalPagesView {
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-controls', this.menu.id);
         button.append(createIcon(doc, faBars));
-        button.addEventListener('click', () => menuDialog.open());
+        button.addEventListener('click', () => {
+            this.updateRecent();
+            menuDialog.open();
+        });
         this.root.replaceChildren(button);
 
         const header = doc.createElement('header');
@@ -96,6 +110,15 @@ export class DomAppMenu implements LegalPagesView {
             item.hidden = entry.hidden;
             list.append(item);
         }
+        const recentTitle = doc.createElement('h2');
+        recentTitle.id = 'app-menu-recent-title';
+        recentTitle.textContent = 'Recently viewed';
+        this.recentItem.className = 'app-menu-recent';
+        this.recentItem.hidden = true;
+        this.recentList.setAttribute('aria-labelledby', recentTitle.id);
+        this.recentItem.append(recentTitle, this.recentList);
+        // right below `Browse ski areas`
+        list.firstElementChild!.after(this.recentItem);
         const nav = doc.createElement('nav');
         nav.append(list);
         this.menu.append(header, nav);
@@ -138,10 +161,32 @@ export class DomAppMenu implements LegalPagesView {
         }
     }
 
-    private dialogEntry(text: string, icon: IconDefinition, open: () => void): HTMLButtonElement {
+    private updateRecent(): void {
+        const areas = this.options.recentSkiAreas?.() ?? [];
+        this.recentItem.hidden = areas.length === 0;
+        this.recentList.replaceChildren(
+            ...areas.map((area) => {
+                const name = this.doc.createElement('span');
+                name.className = 'name';
+                name.textContent = area.name;
+                const location = this.doc.createElement('span');
+                location.className = 'location';
+                location.textContent = skiAreaLocation(area);
+                const text = this.doc.createElement('span');
+                text.className = 'app-menu-ski-area';
+                text.append(name, location);
+                const item = this.doc.createElement('li');
+                item.append(this.dialogEntry(text, faClockRotateLeft, () => this.options.onSkiArea?.(area)));
+                return item;
+            })
+        );
+    }
+
+    /** An entry that closes the menu and opens something in the app. */
+    private dialogEntry(content: string | HTMLElement, icon: IconDefinition, open: () => void): HTMLButtonElement {
         const entry = this.doc.createElement('button');
         entry.type = 'button';
-        entry.append(createIcon(this.doc, icon), text);
+        entry.append(createIcon(this.doc, icon), content);
         entry.addEventListener('click', () => {
             this.menuDialog.close();
             open();

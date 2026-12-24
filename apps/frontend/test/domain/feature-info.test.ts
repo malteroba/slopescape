@@ -199,6 +199,42 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
     });
 });
 
+describe('run title and number (FR-FEAT-008)', () => {
+    const titleOf = (...pieces: Partial<SkiRun>[]): { title: string; ref: string | undefined } => {
+        const runs = pieces.map((piece, i) => run({ ...piece, lines: [[geo(i * 100, 0), geo(i * 100 + 100, 0)]] }));
+        const { title, ref } = buildRunTargets(runs, model, runStyle)[0]!.info;
+        return { title, ref };
+    };
+
+    it('shows the number beside a name without it', () => {
+        expect(titleOf({ ref: '4', name: 'Kälberloch' })).toEqual({ title: 'Kälberloch', ref: '4' });
+        expect(titleOf({ ref: '1', name: 'Mittelstation A1' })).toEqual({ title: 'Mittelstation A1', ref: '1' });
+    });
+
+    it('treats a name that is only the number like no name', () => {
+        expect(titleOf({ ref: '10', name: '10' })).toEqual({ title: 'Run 10', ref: undefined });
+        expect(titleOf({ ref: '1a', name: ' 1A ' })).toEqual({ title: 'Run 1a', ref: undefined });
+    });
+
+    it('prefers the real name of another piece to a name that is only the number', () => {
+        expect(titleOf({ ref: '4', name: '4' }, { ref: '4', name: 'Kälberloch' })).toEqual({ title: 'Kälberloch', ref: '4' });
+    });
+
+    it.each([
+        ['5', '5 Familienabfahrt'],
+        ['14b', '14b-Talabfahrt Bramberg'],
+        ['10', 'Talabfahrt (10)'],
+        ['R4', 'r4 Wang'],
+    ])('does not repeat number %s that the name "%s" already has', (ref, name) => {
+        expect(titleOf({ ref, name })).toEqual({ title: name, ref: undefined });
+    });
+
+    it('takes special characters in a number literally', () => {
+        expect(titleOf({ ref: '1.5', name: 'Hang 1x5' })).toEqual({ title: 'Hang 1x5', ref: '1.5' });
+        expect(titleOf({ ref: '7+', name: '7+ Osthang' })).toEqual({ title: '7+ Osthang', ref: undefined });
+    });
+});
+
 describe('buildLiftTargets (FR-FEAT-008)', () => {
     const chair: SkiLift = {
         kind: 'lift',
@@ -212,6 +248,18 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
         detachable: true,
         lines: [[geo(0, 0), geo(400, -300), geo(800, -600)]],
     };
+
+    it.each([
+        ['U1', 'Uga', 'Uga', 'U1'],
+        ['5', '5', 'Chair lift 5', undefined],
+        ['I', 'Wildkogelbahn I', 'Wildkogelbahn I', undefined],
+        ['I', 'Isskogel', 'Isskogel', 'I'],
+    ])('does not repeat number %s of the lift "%s"', (ref, name, title, shownRef) => {
+        const { info } = buildLiftTargets([{ ...chair, ref, name }], model, liftStyle)[0]!;
+
+        expect(info.title).toBe(title);
+        expect(info.ref).toBe(shownRef);
+    });
 
     it('highlights both cables and the pylons and picks the line between the cables', () => {
         const [target] = buildLiftTargets([chair], model, liftStyle);

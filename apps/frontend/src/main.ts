@@ -67,6 +67,7 @@ import { WaterLayer } from '@/application/layers/water-layer';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { MapLayer } from '@/application/ports/map-layer';
 import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
+import type { TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
@@ -111,7 +112,7 @@ function browserStorage(): Storage | undefined {
 }
 
 /** Builds layer geometry and terrain meshes in a worker, so the page stays responsive (ADR-0021, ADR-0023). */
-function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder & RunDifficultyEstimator {
+function geometryBuilder(): LayerGeometryBuilder & TerrainMeshBuilder & RunDifficultyEstimator & TerrainLightBaker {
     if (typeof Worker === 'undefined') return new SameThreadLayerGeometryBuilder();
     const worker = new Worker(new URL('./adapters/out/worker/layer-geometry-worker.ts', import.meta.url), { type: 'module' });
     return new WorkerLayerGeometryBuilder(worker);
@@ -143,6 +144,11 @@ const state = new ViewerState(
     settingsStore.load(),
     objectCategories.load()
 );
+// `?stats` switches the stats panel on like the setting does (FR-SET-007), e.g. by a link to measure on a phone
+if (new URLSearchParams(window.location.search).has('stats')) {
+    state.settings = { ...state.settings, showStats: true };
+    settingsStore.save(state.settings);
+}
 /** Touch devices get smaller textures and terrain grids unless set otherwise (NFR-PERF-006, FR-SET-002). */
 const isPhone = window.matchMedia('(pointer: coarse)').matches;
 const quality = (): QualityProfile => qualityProfile(state.settings.quality, isPhone);
@@ -152,18 +158,19 @@ const appearance = new DomAppearanceView(
     state.settings.appearance
 );
 const motion = new DomMotionView(document.documentElement, window.matchMedia('(prefers-reduced-motion: reduce)'), state.settings.motion);
-// `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
-const showStats = new URLSearchParams(window.location.search).has('stats');
 // Three.js is a chunk of its own, loaded while the page starts and the data loads (NFR-PERF-007)
 const renderer = new LazySceneRenderer(async () => {
     const { ThreeSceneRenderer } = await import('@/adapters/out/three/three-scene-renderer');
     return new ThreeSceneRenderer(byId('viewport'), {
         creaseAngleDegrees: style.terrain.creaseAngleDegrees,
+        lightStrength: { shadow: style.terrain.shadowStrength, occlusion: style.terrain.occlusionStrength },
         labels: style.labels,
         maxPixelRatio: quality().maxPixelRatio,
         reducedMotion: () => motion.reduced,
         centreIn: () => visibleMapArea(),
-        ...(showStats && { statsContainer: byId('top-right') }),
+        statsContainer: byId('top-right'),
+        // not on the start screen and the list of ski areas, where nothing is rendered
+        showStats: () => state.settings.showStats && state.terrain !== undefined,
     });
 });
 const rememberView = new RememberViewUseCase(state, views);
@@ -265,6 +272,7 @@ const loader = new RegionLoader(
         },
         geometry,
         meshes: geometry,
+        lights: geometry,
         layers,
     },
     {
@@ -275,6 +283,10 @@ const loader = new RegionLoader(
             return state.settings.verticalExaggeration;
         },
         maxErrorM: style.terrain.maxErrorM,
+        terrainLight: style.terrain.shadowStrength > 0 || style.terrain.occlusionStrength > 0,
+        get maxLightSize() {
+            return quality().maxGridSize / 2;
+        },
     }
 );
 const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
@@ -402,6 +414,8 @@ const appMenu = new DomAppMenu(byId('menu'), {
     logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
     sourceCodeUrl: 'https://github.com/malteroba/slopescape',
     onExplore: () => void urlSelector.selectList(),
+    recentSkiAreas: () => searchBox.recentSkiAreas(),
+    onSkiArea: (area) => void urlSelector.selectSkiArea(area),
     onSettings: () => settingsDialog.open(),
     sources: document.querySelector('.welcome-sources ul'),
     viewSources,

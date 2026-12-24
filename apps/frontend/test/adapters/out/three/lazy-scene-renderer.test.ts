@@ -14,6 +14,7 @@ function recordingRenderer(calls: string[]): SceneRenderer {
         clear: () => void calls.push('clear'),
         setView: () => void calls.push('setView'),
         setSurface: async () => void calls.push('setSurface'),
+        setTerrainLight: () => void calls.push('setTerrainLight'),
         showLayer: (id) => void calls.push(`showLayer:${id}`),
         removeLayer: (id) => void calls.push(`removeLayer:${id}`),
         moveSelectionFlag: () => void calls.push('moveSelectionFlag'),

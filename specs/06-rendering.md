@@ -107,7 +107,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     dots on a canvas in the primary colour, smaller at low zoom; names as pills above them, placed again whenever the
     map has come to rest. The first view shows the Alps, at zoom 6 or more. The closest zoom is 10 (a phone shows about
     40 km): the map is an overview of the region, the 3D view has the details. Zoomed out it shows about a continent
-    (zoom 3, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
+    (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
     mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,
     and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
     free when it moves to results. Details: a card of 18 rem over the map, without the list of run lengths, or below 768
@@ -115,6 +115,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
     closes it. The map moves if card or sheet would hide the chosen ski area. The map takes the focus without scrolling:
     Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a
     CSS filter inverts the map images.
+    Pinching on a trackpad zooms smoothly around the pointer (`TrackpadPinchZoom`: wheel events with `ctrlKey` in Chrome and
+    Firefox, gesture events in Safari); Leaflet alone takes it for a mouse wheel and barely moves.
 
 - Icons: Font Awesome Free, solid style ([ADR-0029](adr/0029-font-awesome-icons.md)), as inline SVGs
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only
@@ -160,7 +162,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   `--sheet-peek`; `#bottom` (layers, attribution) sits above it, so the attribution is only covered while the sheet
   is open. The attribution's background reaches down to the screen edge behind the sheet (`#attribution::after`),
   so the rounded corners of the sheet show no gaps.
-- Top right: with `?stats`, the render stats (on phones below the search field).
+- Top right: the render stats if switched on (FR-SET-007) (on phones below the search field).
 - Bottom left: layer button (square, preview of the current texture mode, label
   "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
   `role="radiogroup"`): Terrain (`landcover`), Aerial, OpenTopoMap and Slope angle (aerial and
@@ -181,8 +183,10 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
 - Menu (`DomAppMenu`, FR-MENU-001/002): the button at the left end of the search field opens a modal `<dialog>`
   sliding in from the left (`min(22.5rem, 85vw)`, full height, dimmed backdrop; no slide with
-  reduced motion) with logo, name, × and the entries `Settings`, `About & data sources`, `Legal notice`, `Privacy`
+  reduced motion) with logo, name, × and the entries `Browse ski areas`, `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
+  Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
+  location under a "Recently viewed" caption; read each time the menu opens, left out without any.
   `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the
   data sources of the start screen (copied from `.welcome-sources`), the further sources of the current view (kept up to date by
   `DomAttributionView`) and the same links. The legal notice and the
@@ -190,8 +194,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop);
   `createCardDialog` makes the centred card with a title, as for About.
-- Settings (`DomSettingsDialog`, FR-SET-001 to 006): a card dialog with a bar of radio buttons per setting: Appearance,
-  Units, Terrain height, Graphics quality, Animations. A choice applies at once (`ChangeSettingsUseCase`):
+- Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a bar of radio buttons per setting: Appearance,
+  Units, Terrain height, Graphics quality, Animations, Performance stats. A choice applies at once (`ChangeSettingsUseCase`):
   - Appearance: `DomAppearanceView` resolves the setting and the system's `prefers-color-scheme` to `data-theme` (`light`
     or `dark`) on the root element, which switches the colour variables.
   - Quality (`qualityProfile` in `domain/settings.ts`): `High` = grid 1024, land cover 4096 px, remote textures
@@ -203,6 +207,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   - Units rebuild only the layers with texts; the ski-area card is rendered again.
   - Animations: `DomMotionView` resolves the setting and the system's `prefers-reduced-motion` to `data-motion`
     (`reduced` or `full`) on the root element. Styles use `:where([data-motion='reduced'])` instead of the media query.
+  - Performance stats: the renderer asks for the setting with every frame and adds or removes the panel; without a terrain
+    (start screen, list of ski areas) it stays hidden.
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
   are in its file.
 - Look: Material 3 ([ADR-0037](adr/0037-material-3-design.md)), drawn with plain CSS. `styles/base.css` holds the design
@@ -251,25 +257,32 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Land cover ([ADR-0012](adr/0012-client-side-land-cover-texture.md)): the domain lays out a
   `LandCoverDrawing` in pixels (equirectangular like the terrain uvs, north up; size from the
   region in metres at `landCover.metresPerPixel`, coarser to stay ≤ 4096 px, 2048 px on phones).
-  Below the areas lies the ground from the DEM (`groundImage`, one pixel per terrain sample, stretched
-  over the texture with bilinear smoothing): snow from `valley` at the region's lowest point linearly
-  to `background` at its highest, and `groundRock` from `rockAboveDegrees` slope on (true slope as in
-  the slope mode, blended softly) and on sharp crests from `ridgeRockDegrees` (`crestDegrees`: in the
-  sharpest of four profiles through a sample — east-west, north-south, both diagonals — that falls to
-  both sides, the sum of both fall angles to the neighbouring samples, as the angle between the flank
-  faces; blended softly), so regions with little OSM land cover (e.g. Obertauern) are not plain
-  white. On the low-poly surface (ADR-0023, [ADR-0024](adr/0024-ground-as-facet-colours.md)) the ground is
+  Below the areas lies the ground from the DEM ([ADR-0042](adr/0042-ground-from-relief.md)): snow from
+  `valley` at the region's lowest point linearly to `background` at its highest, and rock where it is too steep for
+  snow. `groundRelief` gives the slope of the face (elevations smoothed over ≈ 25 m), the exposure (height above the
+  mean of ≈ 110 m around, per metre) and the mean slope of the massif (≈ 500 m) at every sample. The rock angle is that of the elevation (`rockThresholds`,
+  interpolated linearly by the true elevation, the first entry below and the last above), minus 0.75° per
+  degree of massif slope above 21° (plus below, at most 15°), minus up to
+  `ridgeBonusDegrees` on ridges and ribs, plus as much in gullies and bowls, ∓ 4° for slopes facing south or north,
+  ± 3° slow noise (450 m); snow turns into rock over 9° around it. The values are
+  fitted to orthophotos of six regions (see the ADR). Steep ground below the rock angle shows up to 45 % `groundTurf` from ≈ 46° on. Snow
+  is mixed with up to 60 % `snowShade` on slopes turned away from the sun and up to 20 % in hollows; edges take the colour
+  of `background`. Below rock lies debris (`talus`, up to 65 % between `groundRock` and `groundRockDark`), followed downhill
+  on cells of ≈ 25 m, thinning out to 1/e over ≈ 110 m and resting between 14° and 28°. Rock is `groundRock` to `groundRockWarm`
+  (areas of ≈ 1.4 km), mixed with `groundRockDark` in steep walls and in layers ≈ 45 m thick along the elevation, tilted
+  and bent. Mapped rock, scree and grassland (`groundCover`, rasterised onto the samples; rock over scree over
+  grassland) are part of the ground: rock lowers the angle by 16°, scree is snow mixed with `colors.scree` (more on
+  slopes), grassland takes `colors.grassland`; both raise the angle slightly.
+  On the low-poly surface (ADR-0023, [ADR-0024](adr/0024-ground-as-facet-colours.md)) the ground is
   not part of the texture: every rendered triangle gets one colour (`groundFacets`, `facetChannels`) as the
   vertex colour of its own three vertices, so colour edges are exactly the mesh edges, and the texture holds
-  only the mapped shapes on a transparent canvas (no `background`, no `ground`), laid over the facet colours by
-  its alpha (shader patch `withGroundUnderMap`, premultiplied alpha). Each facet: the snow tint from its mean
-  elevation, rock where the triangle itself is steeper than
-  `rockAboveDegrees` or where two of its corners lie on a crest sharper than `ridgeRockDegrees` (the
-  facets along a crest edge); no blending. Both rock angles depend on the elevation, in both variants (`rockThresholds`: a list of
-  `fromM`, `rockAboveDegrees`, `ridgeRockDegrees`, interpolated linearly between the entries by the true
-  elevation of the sample or the triangle's mean, the first entry below and the last above), so rock can
-  show earlier higher up, where wind and sun keep slopes and crests barer. Areas are filled
-  per feature even-odd in the order grassland, scrub, forest, scree, rock, glacier. Water areas and
+  only the other mapped shapes on a transparent canvas (no `background`, no `ground`), laid over the facet colours by
+  its alpha (shader patch `withGroundUnderMap`, premultiplied alpha). A facet takes the mean relief around it and 40 % of
+  its own slope. It is coloured without the mapped ground first and again when the land cover has arrived.
+  The full grid uses `groundImage` instead (one pixel per terrain sample, stretched over the texture with bilinear
+  smoothing). Areas are filled
+  per feature even-odd in the order scrub, forest, scree, rock, glacier; scree and rock
+  erase to the ground. Water areas and
   waterways are not drawn into the texture; the water layer drapes them as surfaces (see Map Layers,
   [ADR-0025](adr/0025-water-as-draped-surfaces.md)).
   Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
@@ -284,11 +297,27 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 ## Lighting & Environment
 
 - `HemisphereLight` (sky/ground) + `DirectionalLight` as sun (default from north-west,
-  45° elevation, classic cartographic hillshade direction). Coloured light gives the facets contrast:
+  30° elevation; the classic hillshade direction, but lower than its 45°, at which ridges hardly cast shadows). Coloured light gives the facets contrast:
   cool sky light (`#d6e4ff`) and warm light bounced from the ground (`#7a6b58`), intensity 1; warm sun
-  (`#fff0dc`), intensity 3. Before: white light (hemisphere 1.2, sun 2.5), which lit the snow evenly
+  (`#fff0dc`), intensity 3.8, so that level ground does not look grey under the low sun. Before: white light (hemisphere 1.2, sun 2.5), which lit the snow evenly
   and flattened the facets.
-- Shadows off in M1 (performance), MAY be enabled later.
+- No shadow maps (a render pass per frame, too expensive on phones). Instead the light of the relief is baked once
+  per terrain (FR-TERRAIN-011, [ADR-0040](adr/0040-baked-terrain-light.md)): `buildTerrainLight` (domain, in the
+  geometry worker after the layers, `TerrainLightBaker`) samples the elevation grid on a light grid over the terrain
+  bounds (at most `maxGridSize / 2` cells per side: 512 on desktops, 256 on phones; at most 512 without a size)
+  and stores two bytes per cell:
+  - sun visibility: a ray towards the sun (`SUN_DIRECTION`, the direction of the `DirectionalLight`) marched over
+    the heights with growing steps (× 1.12 from one cell), 1.5 m above the ground; 0 or 1, no penumbra: hard shadows suit
+    the low-poly look;
+  - sky visibility: 1 − the mean sine of the highest horizon in 8 directions, searched at 1, 2, 4 … 64 cells.
+
+  `ThreeSceneRenderer.setTerrainLight` gives the terrain surface one light per facet (taken at the facet centre, the
+  sun rounded to 0 or 1, so shadows end at facet edges, `facetLight`; per vertex on the full grid, `vertexLight`) as a normalised two-byte attribute, and the objects on
+  the terrain (solids, small objects, draped surfaces) look it up in an RG8 texture of the light grid at their world
+  x/z (`terrain-light-shading.ts`, uniforms shared by all materials). The Lambert shader multiplies the direct
+  (sun) light by 1 − `shadowStrength` × (1 − sun) and the indirect (sky) light by 1 − `occlusionStrength` ×
+  (1 − sky). Until the light arrives everything is lit evenly; the base walls and lines are not affected. Damüls-Mellau
+  bakes in ≈ 0.3 s in the worker on a desktop.
 - Background: sky gradient behind the transparent canvas (CSS on `#viewport`, from `#6fa3dc` at the top to
   `#e6eef4` and `#f2f4f5` at the bottom; no extra render pass). `Fog` in the horizon colour `#e6eef4` from
   0.9 × to 3 × the region diagonal, so far terrain fades into the haze at the horizon.
@@ -362,10 +391,11 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   the GPU's `MAX_TEXTURE_SIZE` (`maxRemoteTextureSize`): 4096 px over a region left the 0.3 m orthophoto at ~3 m/px,
   blurry close up and on steep slopes. At most 256 MB RGBA (Damüls 4660 × 7217 ≈ 135 MB); the land cover drawn in
   the browser stays at 4096 px.
-- `?stats` in the URL shows a panel top right (`RenderStatsOverlay`, refreshed every
+- The setting `Performance stats` (FR-SET-007) shows a panel top right (`RenderStatsOverlay`, refreshed every
   0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only),
   mean CPU time per `render` call, draw calls and triangles of the last frame, geometries and
   textures in GPU memory, depth range and pixel ratio. Meant for measuring on a device.
+  `?stats` in the URL switches the setting on, and it stays on for the device until switched off.
 - Render on demand (only when controls change or on resize) instead of a continuous loop
   where possible; damping requires rendering while the controls are settling.
 - Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as piste
@@ -720,7 +750,8 @@ for restaurants and fast food the first `cuisine` value with a name (e.g. `Itali
 `Regional cuisine`, `Burger restaurant`; unknown values are skipped), else the kind (`Restaurant`, `Fast food`,
 `Café`, `Bar`, `Pub`, `Beer garden`). Names such as "…alm" or "…hütte" are not interpreted.
 
-**Details panel** (`DomFeatureDetailsView`): title (a named lift or run after its number, `FeatureInfo.ref`), kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
+**Details panel** (`DomFeatureDetailsView`): title (a named lift or run after its number, `FeatureInfo.ref`; the number is
+not repeated: a name that is only the number counts as no name, `Run 10` or `Chair lift 5`, and a name that has the number as a word, `5 Familienabfahrt`, stands alone), kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
 round colour badges like the map's pins – one per colour, at most 3, ordered by height (the colour of the highest piece
 first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several overlapping diagonally – then the key figures of a lift or run (`FeatureInfo.keyFigures`, large, side by side as
 in the ski-area card, in the header, so the peek of the sheet shows them too: seats, persons per cabin or persons
@@ -829,7 +860,7 @@ triangles with sRGB colours by category):
 ## Forests (M5)
 
 `buildForest(forests, clearings, model, style)` returns one `SolidMesh`
-([ADR-0013](adr/0013-forest-canopy.md)):
+([ADR-0013](adr/0013-forest-canopy.md), mesh: [ADR-0041](adr/0041-low-poly-forest.md)):
 
 - Forest polygons (land cover kind `forest`) are rasterised to a mask grid (`forest.cellSize`,
   at most 1024 points per side, coarser for large regions) and blurred with a [1,2,1] kernel.
@@ -837,23 +868,28 @@ triangles with sRGB colours by category):
   (`liftClearingWidth`; not surface lifts through tunnels), runs (`runs.estimatedWidth`, real areas filled; not ski tours/hikes/tunnels)
   and buildings (footprint + `buildingClearing`). Bands (lifts, runs without area, building
   rings) are at least 1.2 cells wide in the mask; a band narrower than a cell can miss every grid
-  point and vanish or break up (at 20 m cells a lift aisle is ≥ 24 m wide; the texture keeps the
+  point and vanish or break up (at 20 m cells a lift aisle would be ≥ 24 m wide; the texture keeps the
   true width). The region border is cleared too.
 - Connected canopy patches (grid points ≥ 0.5, 4-neighbourhood) smaller than
   `forest.minPatchAreaM2` (default 500 m²) are cleared; they would stand as single pillars. The
   land-cover texture still shows them.
-- Mask values closer than 0.05 to the threshold 0.5 are pushed away from it; otherwise the edge
-  runs through grid points and leaves vertical slivers (visible gaps).
-- Marching squares at 0.5: grid points inside → canopy at ground + `canopyHeight` ±
-  `heightVariation` (hash jitter); edge points at ground + 0.7 × `canopyHeight`; walls from the
-  edge down to 1 m below the ground, slightly darker. Saddles with a low centre are split.
-- Heights in true metres above the (exaggerated) terrain; deterministic output.
-- Indexed mesh (`SolidMesh.indices`, `IndexedSolidBuilder`): every grid point and edge point is
-  stored once and shared by all triangles around it; wall tops and bottoms are shared by
-  neighbouring walls. Brightness varies per grid point (0.93–1.07, edge points the mean of their
-  two grid points) instead of per cell, so that neighbouring cells can share corners; flat
-  shading still shows the facets. ≈ 21 % of the points of the unindexed mesh: 9–10 MB instead of
-  23–25 MB (35–38 MB with the former vertex normals) for Damüls-Mellau-Faschina and Ski Arlberg
+- Mask values closer than 0.05 to the threshold 0.5 are pushed away from it; otherwise an outline
+  could touch itself in a grid point.
+- Outlines ([ADR-0041](adr/0041-low-poly-forest.md), `mask-outline.ts`): marching squares at 0.5 give closed rings
+  (saddles with a low centre are split), which are straightened: corners cutting off little area are
+  dropped (up to `facetSize`² / 24, a third of that where the forest would grow into a clearing), as
+  long as edges stay below 1.5 × `facetSize`, no other corner lies in between and the ground rises
+  at most a quarter of `canopyHeight` above the edge.
+- Canopy (`polygon-mesh.ts`): constrained Delaunay triangulation of each stand with its clearings and
+  one inner point per `facetSize` cell, preferably a corner of the terrain mesh, else a random (hashed)
+  point; not within 0.35 × `facetSize` of the outline. Corners and ridges of the terrain mesh
+  closer than 0.4 × `canopyHeight` to the canopy become points as well, so the ground does not
+  come through.
+- Heights: ground + `canopyHeight` ± `heightVariation` (hash), 0.7 × that at the outline; walls down to
+  1 m below the lowest ground along the edge, slightly darker. True metres above the (exaggerated)
+  terrain; deterministic output.
+- Every facet has one colour, ± 12 % brightness (hash). The mesh therefore is not indexed. Damüls-Mellau-Faschina
+  (GLO-30): 71 k instead of 292 k triangles, 5.1 instead of 8.1 MB; Obertauern 15 k instead of 66 k
   (NFR-PERF-006).
 
 ## Single Trees (M5)
@@ -888,7 +924,8 @@ small objects (see "Small Objects"):
 
 - `buildBoulders(features, model, style)`: `rock` and `scree` areas are covered by a world-aligned
   grid (`rockSpacing` / `screeSpacing` m); each cell holds one boulder at a stable hash-based
-  position, kept if it lies inside the area (even-odd) and the terrain. The even-odd test uses only
+  position, kept if it lies inside the area (even-odd) and the terrain and the ground there is at most 38° steep,
+  so rock faces stay free. The even-odd test uses only
   the edges of the cell's grid row (`rowBands`), and hashes continue the state of the key prefix
   instead of building strings per cell (≈ 3.5× faster for Ski Arlberg, same boulders). Diameter `rockSize` /
   `screeSize` true metres ± `sizeVariation`. Shape: an irregular five-corner waist ring placed on
@@ -907,7 +944,17 @@ small objects (see "Small Objects"):
   per grid point, edge at 0.5 × `height`, walls 1 m into the ground (open bottom),
   brightness 1 ± `shadeVariation` per grid point, blended between the points (default 0: on the
   flat band it shows the regular mask grid), walls 0.8; colour `color`. Indexed mesh like the
-  forest canopy: every grid and edge point is stored once (≈ 28 % of the corners).
+  forest canopy had before ADR-0041: every grid and edge point is stored once (≈ 28 % of the corners).
+
+## Snow on Solids
+
+Winter look: snow lies on the upward faces of the building roofs (`buildings.snowCover`, default 0.9), the forest
+canopy (`forest.snowCover`, 0.25, so the forest still reads as forest) and the boulders (`rocks.snowCover`, 0.7);
+single trees (steep cones), cliff faces and avalanche barriers stay free. `withSnow` (domain, `snow.ts`) marks the
+`SolidMesh` with a `SnowCover` (amount, colour = `landCover.background`, the snow of the ground; full cover up to 25°
+of slope, none above 50°); the small-object tiles keep it. The renderer mixes it in per face in the fragment shader
+(`snow-shading.ts`, after `normal_fragment_begin`: flat-shading normal against the world's up axis, before the
+lighting), so it costs no memory and stays sharp per facet. 0 = no snow.
 
 ## Small Objects
 
@@ -937,7 +984,7 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 `DEFAULT_RENDERING_STYLE`, shipped as `public/rendering-style.json`). There is one section per map layer, in layer
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
-true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid), `runs` (`areaOpacity` for areas and bands,
+true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
 `outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the
@@ -948,18 +995,20 @@ run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color
 `unclassified`, `service`, `offset` m) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
-`maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `liftStation.length` /
+`maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `snowCover` 0–1, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
-`landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock
-of the unmapped ground (mapped rock areas use `colors.rock`),
-`rockThresholds` = list of `{ fromM, rockAboveDegrees, ridgeRockDegrees }`: rock on steeper unmapped ground and sharper crests by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
+`landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `snowShade` = snow turned away from the sun and in hollows, `groundRock` /
+`groundRockWarm` / `groundRockDark` = rock of the ground, mapped or not, `groundTurf` = dry grass on
+steep ground without snow, `ridgeBonusDegrees` = how much earlier ridges
+show rock and how much later gullies do,
+`rockThresholds` = list of `{ fromM, rockAboveDegrees }`: slope from which the ground shows rock by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`,
 `scree`, `glacier`, `metresPerPixel`)
-and `forest` (`cellSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
-`buildingClearing` m, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
+and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
+`buildingClearing` m, `snowCover` 0–1, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
-`screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `color`) and
+`screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `snowCover` 0–1, `color`) and
 `cliffs` (`width` m, `height` m, `heightVariation` 0–1, `shadeVariation` 0–1, `color`) and
 `smallObjects` (`tileSize` m, `boulderDistancePerMetre` / `treeDistancePerMetre` /
 `buildingDistancePerMetre`, `avalancheBarrierDistance` m).

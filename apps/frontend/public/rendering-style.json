@@ -4,6 +4,8 @@
     "slopeGradient": true,
     "creaseAngleDegrees": 10,
     "maxErrorM": 4,
+    "shadowStrength": 0.9,
+    "occlusionStrength": 0.8,
     "slopeColors": {
       "0": "#f4f4f4",
       "10": "#c7e9a0",
@@ -19,12 +21,17 @@
   "landCover": {
     "background": "#f4f6f8",
     "valley": "#e2e1dc",
-    "groundRock": "#9c9a94",
+    "snowShade": "#b9cbe4",
+    "groundRock": "#b3b6ba",
+    "groundRockDark": "#6b6f76",
+    "groundRockWarm": "#a49e97",
+    "groundTurf": "#968e79",
+    "ridgeBonusDegrees": 3,
     "rockThresholds": [
-      { "fromM": 0, "rockAboveDegrees": 50, "ridgeRockDegrees": 90 },
-      { "fromM": 1800, "rockAboveDegrees": 50, "ridgeRockDegrees": 50 },
-      { "fromM": 2000, "rockAboveDegrees": 35, "ridgeRockDegrees": 35 },
-      { "fromM": 2200, "rockAboveDegrees": 0, "ridgeRockDegrees": 0 }
+      { "fromM": 1200, "rockAboveDegrees": 75 },
+      { "fromM": 1700, "rockAboveDegrees": 68 },
+      { "fromM": 2100, "rockAboveDegrees": 51 },
+      { "fromM": 2500, "rockAboveDegrees": 30 }
     ],
     "metresPerPixel": 2,
     "colors": {
@@ -32,7 +39,6 @@
       "scrub": "#c8d4bf",
       "forest": "#3f6b4a",
       "scree": "#c9c6bf",
-      "rock": "#85837d",
       "glacier": "#dceaf3"
     }
   },
@@ -70,6 +76,7 @@
   },
   "buildings": {
     "levelHeight": 4,
+    "snowCover": 0.9,
     "liftStation": {
       "length": 20,
       "width": 10,
@@ -95,12 +102,14 @@
     }
   },
   "forest": {
-    "cellSize": 20,
+    "cellSize": 10,
+    "facetSize": 60,
     "canopyHeight": 18,
     "heightVariation": 0.25,
     "liftClearingWidth": 16,
     "buildingClearing": 5,
     "minPatchAreaM2": 500,
+    "snowCover": 0.25,
     "colors": {
       "canopy": "#3f6b4a"
     }
@@ -112,14 +121,15 @@
     "screeSize": 5,
     "sizeVariation": 0.5,
     "maxBoulders": 20000,
-    "color": "#8c8780"
+    "snowCover": 0.7,
+    "color": "#999ca0"
   },
   "cliffs": {
     "width": 10,
     "height": 3,
     "heightVariation": 0.9,
     "shadeVariation": 0,
-    "color": "#7a756e"
+    "color": "#888b90"
   },
   "trees": {
     "needleleavedHeight": 16,

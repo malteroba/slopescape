@@ -3,6 +3,7 @@ import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-bu
 import type { LoadedLayer, MapLayer, RegionRequest } from '@/application/ports/map-layer';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
+import type { TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { ViewStore } from '@/application/ports/view-store';
@@ -23,6 +24,10 @@ export interface RegionLoaderOptions {
     verticalExaggeration?: number;
     /** Low-poly surface: largest vertical error of the simplified mesh in metres; 0 or unset = full grid (ADR-0023). */
     maxErrorM?: number;
+    /** Bake cast shadows and sky visibility into the terrain's light (ADR-0040) once the layers are shown. */
+    terrainLight?: boolean;
+    /** At most this many light cells per side; smaller on phones, where the bake is slower. */
+    maxLightSize?: number;
 }
 
 export interface RegionLoaderDependencies {
@@ -38,6 +43,8 @@ export interface RegionLoaderDependencies {
     geometry: LayerGeometryBuilder;
     /** Simplifies the terrain to the low-poly mesh, e.g. in a worker; needed when `maxErrorM` > 0. */
     meshes?: TerrainMeshBuilder;
+    /** Bakes the terrain light, e.g. in a worker; needed when `terrainLight` is set. */
+    lights?: TerrainLightBaker;
     /** Shown on top of the terrain, in this order. */
     layers?: readonly MapLayer[];
     /** Restores the saved camera view when the same region is loaded again (FR-CAM-007). */
@@ -169,7 +176,7 @@ export class RegionLoader {
         const { bbox } = data.request;
         // the layers load in parallel with the terrain
         const layers = (this.deps.layers ?? []).flatMap((layer) => this.startLayer(layer, data) ?? []);
-        // two steps until the terrain shows (FR-SEARCH-018): its elevation data, then the 3D model built from it
+        // two steps until the terrain shows: its elevation data, then the 3D model built from it
         let step: LoadingSubject = 'terrain';
         status.showLoading(step);
         let model: TerrainModel;
@@ -202,6 +209,24 @@ export class RegionLoader {
         }
         // the terrain is already visible with elevation colours while the texture and layers load
         await Promise.all([painter.paint(), ...layers.map((pending) => this.showLayer(pending, model, isCurrent))]);
+        // last, so it does not hold up the layers in the worker; the terrain is lit evenly until then
+        await this.showLight(model, isCurrent);
+    }
+
+    /** Bakes and shows the terrain light; without it the terrain stays lit evenly (it is only a look, ADR-0040). */
+    private async showLight(model: TerrainModel, isCurrent: SelectionTicket): Promise<void> {
+        const { lights, renderer } = this.deps;
+        if (!lights || !this.options.terrainLight || !isCurrent()) return;
+        try {
+            const { maxLightSize } = this.options;
+            const light = await lights.bake(model, {
+                ...(isCurrent.signal && { signal: isCurrent.signal }),
+                ...(maxLightSize !== undefined && { maxSize: maxLightSize }),
+            });
+            if (isCurrent()) renderer.setTerrainLight(light);
+        } catch {
+            // the terrain keeps its even light
+        }
     }
 
     /** The saved view of the region if it fits the terrain, adapted if the region was shown with another exaggeration. */

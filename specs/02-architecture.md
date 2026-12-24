@@ -149,7 +149,7 @@ slopescape/
 | `ShowSkiAreaListUseCase` | Show the list of ski areas (FR-SEARCH-015) with the filters of the URL: stop loads, remove the terrain, hide the start screen, load the ski areas the first time | `UrlRegionSelector` (`?view=ski-areas`, menu, start screen) |
 | `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, ski-area card) and load its region; with incomplete statistics, compute the missing figures from the loaded lifts and runs (FR-SEARCH-013); resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, start screen tiles); remembers a shown ski area in `RecentSkiAreaStore` |
 | `ShowLegalPagesUseCase` | Link the legal pages the operator has provided, none if the server cannot tell (FR-MENU-002) | `main.ts` at start |
-| `ChangeSettingsUseCase` | Change settings (appearance, quality, animations, units, exaggeration; FR-SET-001), keep them and apply them: build the region again or only the layers with texts | `DomSettingsDialog` |
+| `ChangeSettingsUseCase` | Change settings (appearance, quality, animations, units, exaggeration, stats panel; FR-SET-001), keep them and apply them: build the region again or only the layers with texts | `DomSettingsDialog` |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
 | `PreviewBusStopUseCase` | Show the flag of a stop hovered in a bus line's stop list (FR-FEAT-020) | `DomFeatureDetailsView` (stop list) |
 | `FollowProfileUseCase` | Move the flag of the selected run to the place read in its elevation profile (FR-FEAT-021) | `DomFeatureDetailsView` (elevation profile) |
@@ -161,7 +161,7 @@ slopescape/
 | `SetObjectCategoriesUseCase` | Show the objects of the chosen categories (forests, buildings, water, …; FR-FEAT-006): keep them in the URL and build or remove the layers of the changed ones | `DomObjectCategoryToggles` |
 | `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, OSM, slope angle, elevation) and keep it in the URL | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |
-| `ListRecentSkiAreasUseCase` | The recently shown ski areas, offered before anything is typed (FR-SEARCH-011) | `DomSkiAreaSearchBox` |
+| `ListRecentSkiAreasUseCase` | The recently shown ski areas, offered before anything is typed (FR-SEARCH-011) and in the menu (FR-MENU-004) | `DomSkiAreaSearchBox`, whose list `DomAppMenu` shows too |
 
 Shared services:
 
@@ -178,7 +178,8 @@ Shared services:
   `RegionLoader`, used by the map layers and the `SurfacePainter`
   ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
 - `RegionLoader` loads the terrain of a bbox, shows it (with the saved camera view of the same bbox if it is
-  plausible, FR-CAM-007, else the initial view), paints the surface and builds the map layers;
+  plausible, FR-CAM-007, else the initial view), paints the surface and builds the map layers, then bakes the
+  terrain light (ADR-0040);
   every selection takes a ticket (`begin()`, with an `AbortSignal` aborted by the next one),
   results and errors of superseded selections are dropped; used by
   `SelectRegionUseCase` and `OpenSkiAreaUseCase`. `reloadLayer(id)` builds one layer of the current
@@ -194,7 +195,7 @@ Shared services:
 | `SkiAreaView` | Show the selected ski area (or none) and computed figures (`showComputedStatistics`) | `DomSkiAreaView` (search field text, ski-area card `#ski-area-info` with excerpt hint and figures, tab title); on phones `DomBottomSheet` (`#sheet`) takes this card and the details panel (FR-SEARCH-014) |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
-| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or a transparent image over facet colours, ADR-0024), report the resting camera view, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`); `showTerrain` may resolve later, once a renderer that is still loading shows the terrain | `ThreeSceneRenderer` (flags via `HtmlLabelView`), loaded in a chunk of its own through `LazySceneRenderer` (NFR-PERF-007, ADR-0038) |
+| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or a transparent image over facet colours, ADR-0024), report the resting camera view, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`); `showTerrain` may resolve later, once a renderer that is still loading shows the terrain | `ThreeSceneRenderer` (flags via `HtmlLabelView`), loaded in a chunk of its own through `LazySceneRenderer` (NFR-PERF-007, ADR-0044) |
 | `FeatureDetailsView` | Show or hide the details of the selected lift, run or restaurant (FR-FEAT-008) | `DomFeatureDetailsView` (`#feature-details`) |
 | `StatusView` | Show what is loading (ski area, terrain = its elevation data, model = the 3D model until it is shown, texture, runs; several at once, each ended by `done`) or an error; hidden when nothing loads | `DomStatusView` (status line) and `DomLoadingProgress` (the progress in the ski-area card until the terrain shows, FR-SEARCH-018), both through `StatusViews` |
 | `LegalPageRepository` | Which legal pages the operator has provided, with their links (ADR-0034) | `HttpLegalPageRepository` (`GET /api/v1/legal`) |
@@ -221,6 +222,7 @@ Shared services:
 | `MapLayer` | One layer drawn on the terrain (`load(RegionData)` → `LayerBuild`); implemented in `application/layers/`, not by adapters | `LiftLayer`, `RunLayer`, `ForestLayer`, … |
 | `TerrainMeshBuilder` | Simplify the terrain grid to the low-poly mesh (ADR-0023), possibly in another thread | `WorkerLayerGeometryBuilder`, `SameThreadLayerGeometryBuilder` |
 | `LayerGeometryBuilder` | Turn a `LayerBuild` into `LayerGeometry` on a terrain model, abortable | `WorkerLayerGeometryBuilder` (module Web Worker, `adapters/out/worker/`), `SameThreadLayerGeometryBuilder` (fallback) |
+| `TerrainLightBaker` | Bake the cast shadows and sky visibility of a terrain (ADR-0040), possibly in another thread, abortable | `WorkerLayerGeometryBuilder` (same worker and queue), `SameThreadLayerGeometryBuilder` |
 | `RunDifficultyEstimator` | Estimate missing run difficulties on a terrain model (ADR-0032), abortable | `WorkerLayerGeometryBuilder` (same worker and queue), `SameThreadLayerGeometryBuilder` |
 
 ## Cross-Cutting

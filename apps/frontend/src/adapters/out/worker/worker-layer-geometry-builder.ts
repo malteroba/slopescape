@@ -1,9 +1,11 @@
 import type { LayerBuildOptions, LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { RunDifficultyEstimateOptions, RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
+import type { TerrainLightBakeOptions, TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuildOptions, TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { LayerBuild } from '@/domain/layer-build';
 import type { LayerGeometry } from '@/domain/layer-geometry';
 import type { SkiFeature } from '@/domain/ski-feature';
+import type { TerrainLight } from '@/domain/terrain-light';
 import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain-model';
 import type { LayerWorkerRequest, LayerWorkerResponse } from './layer-geometry-protocol';
@@ -22,13 +24,14 @@ type Job = {
     | { kind: 'layer'; build: LayerBuild; model: TerrainModel; resolve(geometry: LayerGeometry): void }
     | { kind: 'mesh'; input: TerrainMeshInput; resolve(mesh: TerrainMesh): void }
     | { kind: 'estimate'; features: readonly SkiFeature[]; model: TerrainModel; resolve(features: SkiFeature[]): void }
+    | { kind: 'light'; model: TerrainModel; maxSize: number | undefined; resolve(light: TerrainLight): void }
 );
 
 /**
- * Builds layer geometry (ADR-0021) and terrain meshes (ADR-0023) in a Web Worker, one job at a time. The terrain is
- * posted once per model; jobs aborted while waiting are dropped without being sent.
+ * Builds layer geometry (ADR-0021), terrain meshes (ADR-0023) and the terrain light (ADR-0040) in a Web Worker, one
+ * job at a time. The terrain is posted once per model; jobs aborted while waiting are dropped without being sent.
  */
-export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, TerrainMeshBuilder, RunDifficultyEstimator {
+export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, TerrainMeshBuilder, RunDifficultyEstimator, TerrainLightBaker {
     private readonly queue: Job[] = [];
     private running: { jobId: number; job: Job } | undefined;
     private readonly terrainIds = new WeakMap<TerrainModel, number>();
@@ -77,6 +80,14 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
         });
     }
 
+    /** Cast shadows and sky visibility of the terrain (ADR-0040), queued like a layer. */
+    bake(model: TerrainModel, options: TerrainLightBakeOptions = {}): Promise<TerrainLight> {
+        return new Promise((resolve, reject) => {
+            this.queue.push({ kind: 'light', model, maxSize: options.maxSize, signal: options.signal, resolve, reject });
+            this.next();
+        });
+    }
+
     private next(): void {
         if (this.running) return;
         let job = this.queue.shift();
@@ -97,6 +108,8 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
             this.postedTerrainId = terrainId;
         }
         if (job.kind === 'estimate') this.worker.postMessage({ type: 'estimate', jobId, terrainId, features: job.features });
+        else if (job.kind === 'light')
+            this.worker.postMessage({ type: 'light', jobId, terrainId, ...(job.maxSize !== undefined && { maxSize: job.maxSize }) });
         else this.worker.postMessage({ type: 'build', jobId, terrainId, build: job.build });
     }
 
@@ -107,6 +120,7 @@ export class WorkerLayerGeometryBuilder implements LayerGeometryBuilder, Terrain
         if (response.type === 'built' && job.kind === 'layer') job.resolve(response.geometry);
         else if (response.type === 'meshed' && job.kind === 'mesh') job.resolve(response.mesh);
         else if (response.type === 'estimated' && job.kind === 'estimate') job.resolve(response.features);
+        else if (response.type === 'lit' && job.kind === 'light') job.resolve(response.light);
         else job.reject(new Error(response.type === 'failed' ? response.message : `Unexpected worker response ${response.type}`));
         this.next();
     }

@@ -1,4 +1,4 @@
-/** Measurements of the renderer, shown for tuning on a device (`?stats`). */
+/** Measurements of the renderer, shown for tuning on a device (FR-SET-007). */
 export interface RenderStats {
     /** Frames rendered per second; 0 while the view rests (frames are rendered only on change). */
     fps: number;
@@ -21,6 +21,10 @@ export class RenderStatsOverlay {
         this.element = container.ownerDocument.createElement('pre');
         this.element.className = 'render-stats';
         container.appendChild(this.element);
+    }
+
+    remove(): void {
+        this.element.remove();
     }
 
     show(stats: RenderStats): void {

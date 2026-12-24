@@ -41,6 +41,7 @@ import type { LayerGeometry, SolidMesh, SolidTile } from '@/domain/layer-geometr
 import { DEFAULT_RENDERING_STYLE, type LabelStyle } from '@/domain/rendering-style';
 import { hexToRgb } from '@/domain/ski-feature-style';
 import { isTileInRange } from '@/domain/small-objects';
+import { SUN_DIRECTION, type TerrainLight, facetLight, vertexLight } from '@/domain/terrain-light';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
 import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-state';
@@ -50,6 +51,8 @@ import { withGroundUnderMap } from './ground-under-map';
 import { HOVER_LAYER, HtmlLabelView } from './html-label-view';
 import { KeyboardFlyInput } from './keyboard-fly-input';
 import { RenderStatsOverlay } from './render-stats-overlay';
+import { applySnowShading } from './snow-shading';
+import { type TerrainLightStrength, TerrainLightUniforms } from './terrain-light-shading';
 
 /** Haze at the horizon: the fog colour and the lower end of the sky gradient behind the canvas (`#viewport` in CSS). */
 const HORIZON_COLOR = 0xe6eef4;
@@ -59,9 +62,9 @@ const BASE_COLOR = 0xaab6c4;
 const SKY_LIGHT = 0xd6e4ff;
 const GROUND_LIGHT = 0x7a6b58;
 const HEMISPHERE_INTENSITY = 1;
-/** Warm sunlight. */
+/** Warm sunlight; strong enough that level ground does not look grey under the low sun. */
 const SUN_COLOR = 0xfff0dc;
-const SUN_INTENSITY = 3;
+const SUN_INTENSITY = 3.8;
 const MIN_CLEARANCE_M = 30;
 const DEFAULT_MAX_PIXEL_RATIO = 2;
 /** Pixel ratio while the camera moves; the full one returns when it comes to rest. */
@@ -171,7 +174,11 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private hoverPointer: { x: number; y: number } | undefined;
     private hoverDirty = false;
     private readonly selectListeners: FeatureSelectListener[] = [];
-    private readonly stats: { overlay: RenderStatsOverlay; since: number; frames: number; renderMs: number } | undefined;
+    private readonly statsContainer: HTMLElement | undefined;
+    private readonly statsVisible: () => boolean;
+    private stats: { overlay: RenderStatsOverlay; since: number; frames: number; renderMs: number } | undefined;
+    /** Baked cast shadows and sky occlusion, shared by the terrain and everything on it (ADR-0040). */
+    private readonly terrainLight: TerrainLightUniforms;
 
     /** Longest texture side the GPU accepts (WebGL2 guarantees 4096). */
     get maxTextureSize(): number {
@@ -179,7 +186,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     }
 
     /**
-     * `statsContainer`: shows frame rate, draw calls, triangles and memory there, for tuning on a device.
+     * `statsContainer`: shows frame rate, draw calls, triangles and memory there while `showStats` says so (FR-SET-007).
      * `reducedMotion`: asked before every animation (FR-SET-003).
      * `centreIn`: the part of the canvas to centre the selected flag in (FR-CAM-009); undefined: the view stays.
      */
@@ -187,7 +194,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
         private readonly container: HTMLElement,
         options: {
             statsContainer?: HTMLElement;
+            showStats?: () => boolean;
             creaseAngleDegrees?: number;
+            /** Strength of the baked cast shadows and sky occlusion (ADR-0040). */
+            lightStrength?: TerrainLightStrength;
             labels?: LabelStyle;
             maxPixelRatio?: number;
             reducedMotion?: () => boolean;
@@ -198,9 +208,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.reducedMotion = options.reducedMotion ?? ((): boolean => false);
         this.centreIn = options.centreIn ?? ((): undefined => undefined);
         this.creaseAngleDegrees = options.creaseAngleDegrees ?? DEFAULT_RENDERING_STYLE.terrain.creaseAngleDegrees;
-        this.stats = options.statsContainer
-            ? { overlay: new RenderStatsOverlay(options.statsContainer), since: 0, frames: 0, renderMs: 0 }
-            : undefined;
+        this.statsContainer = options.statsContainer;
+        this.statsVisible = options.showStats ?? ((): boolean => false);
+        this.terrainLight = new TerrainLightUniforms(
+            options.lightStrength ?? {
+                shadow: DEFAULT_RENDERING_STYLE.terrain.shadowStrength,
+                occlusion: DEFAULT_RENDERING_STYLE.terrain.occlusionStrength,
+            }
+        );
         // the stencil buffer keeps overlapping piste triangles from darkening each other; transparent, so the sky
         // gradient of the page shows behind the terrain
         this.renderer = new WebGLRenderer({ antialias: true, stencil: true, alpha: true });
@@ -209,8 +224,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.labelView = new HtmlLabelView(container, options.labels ?? DEFAULT_RENDERING_STYLE.labels);
 
         this.scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMISPHERE_INTENSITY));
-        // from the north-west (-x, -z) at 45° elevation
-        this.sun.position.set(-1, Math.SQRT2, -1).normalize();
+        // from the north-west (-x, -z) at 30° elevation; the baked shadows are cast in the same direction
+        this.sun.position.set(...SUN_DIRECTION);
         this.scene.add(this.sun);
 
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -247,6 +262,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         new ResizeObserver(() => this.resize()).observe(container);
         this.resize();
         this.renderer.setAnimationLoop((time) => {
+            this.toggleStats();
             this.showStats(time);
             const seconds = this.lastFrameTime === undefined ? 0 : Math.min((time - this.lastFrameTime) / 1000, MAX_FRAME_SECONDS);
             this.lastFrameTime = time;
@@ -283,6 +299,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
         surface.setAttribute('uv', new BufferAttribute(this.byCorner(model.uvs, 2), 2));
         if (!this.terrainCorners) surface.setIndex(new BufferAttribute(model.indices, 1));
         surface.computeVertexNormals();
+        // lit evenly until the baked light arrives (`setTerrainLight`); one byte per channel
+        const corners = surface.getAttribute('position').count;
+        surface.setAttribute('terrainLight', new BufferAttribute(new Uint8Array(corners * 2).fill(255), 2, true));
 
         const base = new BufferGeometry();
         base.setAttribute('position', new BufferAttribute(model.base.positions, 3));
@@ -301,6 +320,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         material.onBeforeCompile = (shader, renderer): void => {
             crease(shader, renderer);
             shader.fragmentShader = withGroundUnderMap(shader.fragmentShader);
+            this.terrainLight.apply(shader, 'attribute');
         };
         this.terrainMeshes = [
             new Mesh(surface, material),
@@ -413,7 +433,40 @@ export class ThreeSceneRenderer implements SceneRenderer {
         geometry.setAttribute('color', new BufferAttribute(toLinear(solid.colors, new Color()), 3));
         if (solid.indices) geometry.setIndex(new BufferAttribute(solid.indices, 1));
         // flat shading takes the normal of each triangle in the shader; vertex normals would only cost memory
-        return new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+        const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+        if (solid.snow) applySnowShading(material, solid.snow);
+        return new Mesh(geometry, this.withTerrainLight(material));
+    }
+
+    /** Lights a material on the terrain with the baked light of the ground below it (ADR-0040), on top of its own shading. */
+    private withTerrainLight(material: MeshLambertMaterial): MeshLambertMaterial {
+        const ownShading = material.onBeforeCompile.bind(material);
+        const ownKey = material.customProgramCacheKey();
+        material.onBeforeCompile = (shader, renderer): void => {
+            ownShading(shader, renderer);
+            this.terrainLight.apply(shader, 'map');
+        };
+        material.customProgramCacheKey = (): string => `terrain-light-map ${ownKey}`;
+        return material;
+    }
+
+    setTerrainLight(light: TerrainLight): void {
+        const model = this.terrainModel;
+        const surface = this.terrainMeshes[0]?.geometry;
+        if (!model || !surface) return;
+        this.terrainLight.set(light, model);
+        // one light per facet on the low-poly surface (ADR-0024), per vertex on the full grid
+        const values = this.terrainCorners ? facetLight(light, model) : vertexLight(light, model);
+        const perVertex = this.terrainCorners ? 3 : 1;
+        const bytes = new Uint8Array(values.length * perVertex);
+        for (let i = 0; i < values.length / 2; i++) {
+            for (let k = 0; k < perVertex; k++) {
+                bytes[2 * (i * perVertex + k)] = Math.round(values[2 * i]! * 255);
+                bytes[2 * (i * perVertex + k) + 1] = Math.round(values[2 * i + 1]! * 255);
+            }
+        }
+        surface.setAttribute('terrainLight', new BufferAttribute(bytes, 2, true));
+        this.render();
     }
 
     /**
@@ -441,7 +494,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
             stencilFunc: NotEqualStencilFunc,
             stencilZPass: ReplaceStencilOp,
         });
-        const mesh = new Mesh(geometry, material);
+        const mesh = new Mesh(geometry, this.withTerrainLight(material));
         mesh.renderOrder = ref;
         return mesh;
     }
@@ -865,6 +918,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.terrainMeshes = [];
         this.terrainModel = undefined;
         this.terrainCorners = undefined;
+        this.terrainLight.reset();
     }
 
     /**
@@ -1089,6 +1143,17 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.camera.near = near;
         this.camera.far = far;
         this.camera.updateProjectionMatrix();
+    }
+
+    /** Adds or removes the stats panel when the setting has changed; nothing is measured without it. */
+    private toggleStats(): void {
+        const visible = this.statsVisible();
+        if (visible === (this.stats !== undefined)) return;
+        this.stats?.overlay.remove();
+        this.stats =
+            visible && this.statsContainer
+                ? { overlay: new RenderStatsOverlay(this.statsContainer), since: 0, frames: 0, renderMs: 0 }
+                : undefined;
     }
 
     private showStats(time: number): void {

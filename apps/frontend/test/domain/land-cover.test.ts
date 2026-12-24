@@ -31,7 +31,7 @@ describe('landCoverDrawing', () => {
         expect(drawing.width).toBeLessThan(100);
     });
 
-    it('maps coordinates north up and draws areas in a fixed order', () => {
+    it('maps coordinates north up and draws areas in a fixed order, bare ground as the ground below', () => {
         const landCover: LandCover = {
             attribution: '',
             features: [
@@ -43,11 +43,17 @@ describe('landCoverDrawing', () => {
         const drawing = landCoverDrawing(landCover, bbox, style, 4096);
 
         const fills = drawing.shapes.flatMap((shape) => (shape.type === 'fill' ? [shape] : []));
-        expect(fills.map((fill) => fill.color)).toEqual([style.colors.forest, style.colors.rock]);
+        expect(fills.map((fill) => fill.color)).toEqual([style.colors.forest, 'ground']);
         const [x0, y0, x1, y1] = fills[0]!.rings[0]!;
         expect([x0, y0]).toEqual([0, drawing.height]);
         expect(x1).toBeCloseTo(drawing.width);
         expect(y1).toBeCloseTo(drawing.height);
+    });
+
+    it('leaves grassland, the lowest kind, to the ground colours', () => {
+        const features: LandCover['features'] = [{ id: 'a', type: 'area', kind: 'grassland', rings: [square(10, 47, 0.005)] }];
+
+        expect(landCoverDrawing({ attribution: '', features }, bbox, style, 4096).shapes).toEqual([]);
     });
 
     it('leaves water areas and waterways to the water layer', () => {
@@ -94,7 +100,7 @@ describe('landCoverDrawing', () => {
                 style.colors.forest,
                 style.colors.forest,
                 'clip',
-                style.colors.rock,
+                'ground',
             ]);
             const clip = drawing.shapes[2]!;
             if (clip.type !== 'clip') throw new Error('expected a clip');

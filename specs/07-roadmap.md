@@ -145,7 +145,7 @@ textures. Land cover from OSM replaces the textures as the default look:
   (FR-FEAT-009, [ADR-0012](adr/0012-client-side-land-cover-texture.md)).
 - ✅ Forests as a 3D layer: closed canopy mesh over the forest areas, aisles for lifts/runs and
   clearings around buildings
-  (FR-FEAT-005, [ADR-0013](adr/0013-forest-canopy.md)).
+  (FR-FEAT-005, [ADR-0013](adr/0013-forest-canopy.md)); low-poly mesh since 2026-12-24 ([ADR-0041](adr/0041-low-poly-forest.md)).
 - ✅ OSM single trees and tree rows as low-poly 3D trees (layer `trees`, FR-FEAT-010).
 - ✅ OSM avalanche barriers as thin walls on the terrain (layer `avalanche-barriers`, FR-FEAT-011).
 - ✅ Rocks: boulders in bare-rock/scree areas and rock faces along OSM cliffs (layers `rocks`,
@@ -227,12 +227,11 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
     layer has a `version` in its cache folder, `layers/<id>-v<version>/` (NFR-CACHE-002).
   - Done (2026-12-20), visibility distance per label category (`labels.categoryMaxDistances` in `rendering-style.json`,
     replaces `pinMaxDistance`): peaks, places and medical 25 km, lift stations 10 km, all others 3 km.
-  - Done (2026-12-16), loading screen (FR-SEARCH-018, design F2 chosen by the maintainer): a card with the ski area,
-    a progress bar and the steps ski area, terrain and 3D model until a ski area's terrain shows; since 2026-12-23 it
-    is part of the ski-area card (also in the peek of the bottom sheet) instead of a card over the 3D view; the 3D renderer is a chunk of its own (NFR-PERF-007,
-    ADR-0038), so the start screen and the search no longer wait for Three.js.
-  - Next: other points of interest (hover via their 3D building or an invisible marker); a
-    side sheet on desktop once there is longer content; see Q10.
+  - Done (2026-12-24), the 3D renderer is a chunk of its own (NFR-PERF-007, ADR-0044), so the start screen and the
+    search no longer wait for Three.js; the status line shows building the 3D model as a step of its own.
+  - Done (2026-12-24), loading progress in the ski-area card (FR-SEARCH-018, design F2 chosen by the maintainer): a
+    progress bar and the steps ski area, terrain and 3D model in the card's body (also in the peek of the bottom sheet)
+    until a ski area's terrain shows.
 - Layer toggles: each map layer individually switchable.
   - Done (2026-12-13 to 2026-12-17): label categories (FR-FEAT-019, FR-FEAT-008) as checkboxes under "Labels", kept in
     `?labels=`: peaks, places, restaurants, lift stations (on by default), ski services, medical, public transport, parking
@@ -359,8 +358,9 @@ A menu for everything around the map, starting with the pages a public instance 
    GitHub open in a new tab. Without `legal-notice.md` / `privacy.md` in `LEGAL_DIR` their links are missing.
 3. The menu is reachable on the start screen and with a ski area shown.
 
-4. Settings (FR-SET-001 to 006): `Settings` in the menu opens a dialog for appearance, units, terrain height, graphics
-   quality and animations; every choice applies at once to the shown ski area, keeps the camera view and survives a reload.
+4. Settings (FR-SET-001 to 007): `Settings` in the menu opens a dialog for appearance, units, terrain height, graphics
+   quality, animations and performance stats; every choice applies at once to the shown ski area, keeps
+   the camera view and survives a reload.
 5. Light and dark: menu, cards, layer panel, dialogs, start screen and map labels are readable in both, on desktop and
    phone.
 
@@ -375,6 +375,15 @@ desktop, tablet and phone sizes, light and dark.
 
 Map of ski areas as a second tab of the list (FR-SEARCH-017, ADR-0039) implemented 2026-12-23; checked in the browser (Chromium)
 on desktop, tablet and phone sizes, light and dark, with emulated touch gestures, and by the maintainer in Firefox on Android. Ideas for later: sort by distance, compare ski areas side by side.
+
+Recently viewed ski areas in the menu (FR-MENU-004) implemented 2026-12-23.
+
+Baked terrain light, cast shadows and ambient occlusion (FR-TERRAIN-011, ADR-0040), implemented 2026-12-24; checked in the
+browser (Chromium) on Damüls-Mellau.
+
+Ground from the shape of the relief: coherent rock faces, layers, snow in gullies, mapped rock and scree as part of it
+(FR-FEAT-009, ADR-0042), implemented 2026-12-24; checked in the browser (Chromium) on Ski Arlberg, Obertauern and
+Damüls-Mellau.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
@@ -401,7 +410,7 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 ### App menu (from the M9 brainstorming, 2026-12-19)
 
 - **Explore**
-  - Recently viewed and favourites (the search already keeps the recent ski areas, FR-SEARCH-011).
+  - Favourites (the recently viewed ski areas are in the menu, FR-MENU-004).
   - A random ski area.
 - **Settings**
   - Show or hide 3D objects: done as a group of the layer panel (FR-FEAT-006).
