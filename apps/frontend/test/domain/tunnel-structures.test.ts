@@ -109,6 +109,8 @@ describe('buildRoadStructures (FR-FEAT-022)', () => {
 });
 
 describe('buildRunPortals (FR-FEAT-022)', () => {
+    const buildPortals = (...args: Parameters<typeof buildRunPortals>): SolidMesh => buildRunPortals(...args).solids;
+
     it('moves a portal forward to level ground', () => {
         // 200 × 200 m at 2 m; level up to 8 m west of the tunnel's end, from there on a slope across the run
         const count = 101;
@@ -130,7 +132,7 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
                 new HypsometricPalette()
             );
             const tunnel = run({ tunnel: true, lines: [[at(9.86), at(9.86 + 80 * lonMetre)]] });
-            const { positions } = buildRunPortals([tunnel], model, DEFAULT_RENDERING_STYLE);
+            const { positions } = buildPortals([tunnel], model, DEFAULT_RENDERING_STYLE);
             return Math.min(...positions.filter((_, i) => i % 3 === 0));
         };
 
@@ -151,7 +153,7 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
         const { z } = new LocalProjection(slope.origin).toLocal(at(9.86), 0);
         const highest = terrainHeightAt(slope, 0, z - tunnelWidth / 2);
         const lowest = terrainHeightAt(slope, 0, z + tunnelWidth / 2);
-        const { positions } = buildRunPortals([run({ tunnel: true })], slope, DEFAULT_RENDERING_STYLE);
+        const { positions } = buildPortals([run({ tunnel: true })], slope, DEFAULT_RENDERING_STYLE);
         const ys = positions.filter((_, i) => i % 3 === 1);
 
         expect(Math.max(...ys) - 1.2 - highest).toBeCloseTo(0.6 * tunnelHeight, 0);
@@ -167,7 +169,7 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
     });
 
     it('puts portals at both ends of runs through tunnels only', () => {
-        const { positions } = buildRunPortals([run({ tunnel: true })], model, DEFAULT_RENDERING_STYLE);
+        const { positions } = buildPortals([run({ tunnel: true })], model, DEFAULT_RENDERING_STYLE);
         const { tunnelWidth, tunnelHeight } = DEFAULT_RENDERING_STYLE.runs;
         const xs = positions.filter((_, i) => i % 3 === 0);
         const ys = positions.filter((_, i) => i % 3 === 1);
@@ -177,6 +179,48 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
         // the line runs from west to east; a wall on each side and a roof
         expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(tunnelWidth + 2 * 1.2, 1);
         expect(Math.max(...ys)).toBeCloseTo(GROUND_M + tunnelHeight + 1.2, 1);
-        expect(buildRunPortals([run({})], model, DEFAULT_RENDERING_STYLE).positions).toHaveLength(0);
+        expect(buildPortals([run({})], model, DEFAULT_RENDERING_STYLE).positions).toHaveLength(0);
+    });
+
+    describe('added ground', () => {
+        const lonMetre = 1 / (111_195 * Math.cos((47.3 * Math.PI) / 180));
+        const tunnel = run({ tunnel: true });
+        const groundOf = (...runs: SkiRun[]): Float32Array => buildRunPortals(runs, model, DEFAULT_RENDERING_STYLE).ground;
+        const axis = (ground: Float32Array, k: number): number[] => [...ground].filter((_, i) => i % 3 === k);
+        const westEnd = new LocalProjection(model.origin).toLocal(at(9.86), 0).x;
+        /** How far the added ground around the western portal reaches along the tunnel, metres from its end. */
+        const alongWestPortal = (ground: Float32Array): number[] =>
+            axis(ground, 0)
+                .map((x) => x - westEnd)
+                .filter((x) => x < 300);
+
+        it('surrounds the portals up to their roof and leaves the front free', () => {
+            const ground = groundOf(tunnel);
+            const { tunnelHeight } = DEFAULT_RENDERING_STYLE.runs;
+
+            expect(Math.max(...axis(ground, 1))).toBeCloseTo(GROUND_M + tunnelHeight + 1.5, 1);
+            expect(Math.min(...axis(ground, 1))).toBeLessThan(GROUND_M);
+            expect(Math.min(...alongWestPortal(ground))).toBeCloseTo(-2, 1);
+            expect(Math.max(...alongWestPortal(ground))).toBeCloseTo(60, 0);
+        });
+
+        it('ends before a run that crosses above the tunnel', () => {
+            const lon = 9.86 + 30 * lonMetre;
+            const crossing = run({
+                lines: [
+                    [
+                        { lat: 47.29, lon },
+                        { lat: 47.31, lon },
+                    ],
+                ],
+            });
+            const { estimatedWidth } = DEFAULT_RENDERING_STYLE.runs;
+
+            expect(Math.max(...alongWestPortal(groundOf(tunnel, crossing)))).toBeLessThan(30 - estimatedWidth / 2);
+        });
+
+        it('is not added without tunnels', () => {
+            expect(groundOf(run({}))).toHaveLength(0);
+        });
     });
 });

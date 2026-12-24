@@ -42,7 +42,7 @@ import { DEFAULT_RENDERING_STYLE, type LabelStyle } from '@/domain/rendering-sty
 import { hexToRgb } from '@/domain/ski-feature-style';
 import { isTileInRange } from '@/domain/small-objects';
 import { SUN_DIRECTION, type TerrainLight, facetLight, vertexLight } from '@/domain/terrain-light';
-import { type TerrainModel, terrainHeightAt } from '@/domain/terrain-model';
+import { type TerrainModel, terrainElementAt, terrainHeightAt } from '@/domain/terrain-model';
 import { intersectTerrain } from '@/domain/terrain-raycast';
 import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view-state';
 import { applyCreaseShading } from './crease-shading';
@@ -136,6 +136,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     /** Triangle corners of the terrain surface when its vertices are not shared (low-poly: colours per facet). */
     private terrainCorners: Uint32Array | undefined;
     private readonly layers = new Map<string, LayerObject[]>();
+    /** Ground added by the layers (`LayerGeometry.ground`), drawn with the material of the terrain. */
+    private readonly addedGround = new Map<string, Mesh<BufferGeometry, MeshLambertMaterial>>();
     private readonly labelView: HtmlLabelView;
     /** Last stencil value handed out; every transparent surface and line gets its own (see `nextStencilRef`). */
     private stencilRef = 0;
@@ -415,6 +417,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         ];
         this.layers.set(id, objects);
         if (objects.length > 0) this.scene.add(...objects);
+        if (geometry.ground.length > 0) this.addGround(id, geometry.ground);
         this.targets.set(id, geometry.targets);
         this.liftStations.set(id, geometry.liftStations);
         this.labelView.show(id, labels);
@@ -424,6 +427,50 @@ export class ThreeSceneRenderer implements SceneRenderer {
     removeLayer(id: string): void {
         this.disposeLayer(id);
         this.render();
+    }
+
+    private addGround(id: string, positions: Float32Array): void {
+        const [model, terrain] = [this.terrainModel, this.terrainMeshes[0]];
+        if (!model || !terrain) return;
+        const { min, max } = model.bounds;
+        const corners = positions.length / 3;
+        const geometry = new BufferGeometry();
+        geometry.setAttribute('position', new BufferAttribute(positions, 3));
+        // the outermost samples lie half a cell inside the texture, so the coordinates run between theirs
+        const [u0, v0] = [model.uvs[0]!, model.uvs[1]!];
+        const [u1, v1] = [model.uvs.at(-2)!, model.uvs.at(-1)!];
+        const uvs = new Float32Array(corners * 2);
+        for (let i = 0; i < corners; i++) {
+            uvs[2 * i] = u0 + ((positions[3 * i]! - min.x) / (max.x - min.x)) * (u1 - u0);
+            uvs[2 * i + 1] = v0 + ((positions[3 * i + 2]! - min.z) / (max.z - min.z)) * (v1 - v0);
+        }
+        geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
+        geometry.computeVertexNormals();
+        const mesh = new Mesh(geometry, terrain.material);
+        this.addedGround.set(id, mesh);
+        this.colorAddedGround(mesh);
+        this.scene.add(mesh);
+    }
+
+    /** Takes colour and light of every triangle from the terrain below its centre. */
+    private colorAddedGround(mesh: Mesh<BufferGeometry, MeshLambertMaterial>): void {
+        const [model, terrain] = [this.terrainModel, this.terrainMeshes[0]?.geometry];
+        if (!model || !terrain) return;
+        const { array: positions, count } = mesh.geometry.getAttribute('position');
+        const colors = new Float32Array(count * 3);
+        const light = new Uint8Array(count * 2);
+        const from = { color: terrain.getAttribute('color').array, light: terrain.getAttribute('terrainLight').array };
+        for (let i = 0; i < count; i += 3) {
+            const centre = (axis: number): number =>
+                (positions[3 * i + axis]! + positions[3 * i + 3 + axis]! + positions[3 * i + 6 + axis]!) / 3;
+            const element = terrainElementAt(model, centre(0), centre(2)) * (this.terrainCorners ? 3 : 1);
+            for (let k = i; k < i + 3; k++) {
+                for (let c = 0; c < 3; c++) colors[3 * k + c] = from.color[3 * element + c]!;
+                for (let c = 0; c < 2; c++) light[2 * k + c] = from.light[2 * element + c]!;
+            }
+        }
+        mesh.geometry.setAttribute('color', new BufferAttribute(colors, 3));
+        mesh.geometry.setAttribute('terrainLight', new BufferAttribute(light, 2, true));
     }
 
     /** Opaque, flat-shaded blocks standing on the terrain. */
@@ -466,6 +513,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
             }
         }
         surface.setAttribute('terrainLight', new BufferAttribute(bytes, 2, true));
+        for (const added of this.addedGround.values()) this.colorAddedGround(added);
         this.render();
     }
 
@@ -840,6 +888,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         mesh.material.vertexColors = texture === undefined || groundUnderMap;
         mesh.material.defines = groundUnderMap ? { GROUND_UNDER_MAP: '' } : {};
         mesh.material.needsUpdate = true;
+        for (const added of this.addedGround.values()) this.colorAddedGround(added);
         this.render();
     }
 
@@ -898,6 +947,13 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
         for (const object of this.layers.get(id) ?? []) disposeObject(this.scene, object);
         this.layers.delete(id);
+        const ground = this.addedGround.get(id);
+        if (ground) {
+            // its material belongs to the terrain
+            this.scene.remove(ground);
+            ground.geometry.dispose();
+            this.addedGround.delete(id);
+        }
         this.labelView.show(id, []);
     }
 

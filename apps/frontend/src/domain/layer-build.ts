@@ -231,7 +231,8 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const { roads, landCover } = build.style;
             const portals = buildRunPortals(build.features, model, build.style);
             return layerGeometry({
-                solids: [withSnow(portals, roads.structureSnowCover, landCover.background)],
+                solids: [withSnow(portals.solids, roads.structureSnowCover, landCover.background)],
+                ground: portals.ground,
                 lines: [pistes.centerLines, pistes.tunnels],
                 surfaces: pistes.surfaces,
                 targets: buildRunTargets(build.features, model, build.style.runs, build.units, build.runConvention),

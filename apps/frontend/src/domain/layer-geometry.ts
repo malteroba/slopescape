@@ -38,6 +38,11 @@ export interface LayerGeometry {
     /** Semi-transparent surfaces lying on the terrain, drawn in this order. */
     surfaces: DrapedSurface[];
     solids: SolidMesh[];
+    /**
+     * Added ground, e.g. around tunnel portals: three xyz points per triangle (counter-clockwise seen from outside), drawn
+     * like the terrain at the same place, whatever that shows.
+     */
+    ground: Float32Array;
     /** Opaque small objects, shown only near the camera. */
     smallObjects: SolidTile[];
     /** Flags naming peaks and places, drawn by the renderer as screen-aligned overlays. */
@@ -52,6 +57,7 @@ export const layerGeometry = (parts: Partial<LayerGeometry>): LayerGeometry => (
     lines: [],
     surfaces: [],
     solids: [],
+    ground: new Float32Array(),
     smallObjects: [],
     labels: [],
     targets: [],

@@ -560,7 +560,7 @@ interface MapLayer {
 }
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
 interface LayerGeometry {
-    lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; smallObjects: SolidTile[]; labels: Label[];
+    lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; ground: Float32Array; smallObjects: SolidTile[]; labels: Label[];
     targets: FeatureTarget[]; liftStations: LiftStationOutline[]; // for hovering and selecting, see "Feature Info"
 }
 ```
@@ -581,7 +581,7 @@ interface LayerGeometry {
   selections are dropped.
 - The renderer draws only five primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
-  flat shading; no vertex normals, the shader takes each triangle's normal), `smallObjects` (solids in tiles, see "Small Objects") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
+  flat shading; no vertex normals, the shader takes each triangle's normal), `ground` (triangles added to the terrain, see "Tunnels and galleries"), `smallObjects` (solids in tiles, see "Small Objects") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
 - Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). The worker builds one layer at a time
@@ -886,6 +886,13 @@ so they cut no forest aisle either.
 20 m estimated for runs, which would look oversized) at both ends of runs through tunnels, as part of the runs layer; their
 dashed line is described under Pistes. Surface lifts through tunnels have no portals: some are tagged as a whole, so the
 mouths are unknown. A see-through tunnel tube was tried and rejected: it dominated the overview.
+
+Around the portals of runs, `buildRunPortals` also adds ground (`LayerGeometry.ground`), so that they do not stand on the slope
+as blocks: level with the roof, it goes on along the tunnel until the slope is higher (at most 40 m) and falls at 1.5 m per
+metre to the sides and behind; the terrain hides what lies below it. It ends upright before a run that crosses above the tunnel
+(Wäldletunnel in Damüls), and the portal is shortened there too, so that this run stays visible. The renderer draws it with the
+material of the terrain and takes map coordinates, colour and light from the terrain below each triangle, so it follows every
+surface and light setting. `terrainHeightAt` ignores it. Road portals get none: buildings and roads often stand close to them.
 
 ## Buildings (M4)
 
