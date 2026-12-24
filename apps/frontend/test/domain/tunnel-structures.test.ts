@@ -109,6 +109,36 @@ describe('buildRoadStructures (FR-FEAT-022)', () => {
 });
 
 describe('buildRunPortals (FR-FEAT-022)', () => {
+    it('moves a portal forward to level ground', () => {
+        // 200 × 200 m at 2 m; level up to 8 m west of the tunnel's end, from there on a slope across the run
+        const count = 101;
+        const metre = 1 / 111_195;
+        const lonMetre = metre / Math.cos((47.3 * Math.PI) / 180);
+        const small = {
+            minLon: 9.86 - 100 * lonMetre,
+            minLat: 47.3 - 100 * metre,
+            maxLon: 9.86 + 100 * lonMetre,
+            maxLat: 47.3 + 100 * metre,
+        };
+        const front = (levelUntilX: number): number => {
+            const values = Float32Array.from({ length: count * count }, (_, i) => {
+                const x = ((i % count) / (count - 1)) * 200 - 100;
+                return x <= levelUntilX ? GROUND_M : GROUND_M + 100 - Math.floor(i / count);
+            });
+            const model = buildTerrainModel(
+                { bbox: small, width: count, height: count, values, minElevation: GROUND_M, maxElevation: GROUND_M + 100 },
+                new HypsometricPalette()
+            );
+            const tunnel = run({ tunnel: true, lines: [[at(9.86), at(9.86 + 80 * lonMetre)]] });
+            const { positions } = buildRunPortals([tunnel], model, DEFAULT_RENDERING_STYLE);
+            return Math.min(...positions.filter((_, i) => i % 3 === 0));
+        };
+
+        expect(front(100)).toBeCloseTo(-3, 1);
+        expect(front(-8)).toBeLessThan(-7);
+        expect(front(-8)).toBeGreaterThan(-13);
+    });
+
     it('raises the portals on a slope across the opening, so that the ground does not cover it', () => {
         // rises steeply from south to north, across the run
         const slopeM = 0.105 * 111_195;

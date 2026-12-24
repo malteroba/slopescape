@@ -875,7 +875,8 @@ so they cut no forest aisle either.
   plus 1 m on both sides (none at the edge of the region or where a gallery goes on). Above the tunnel lies a dashed line
   in the road colour (`roads.tunnelDashM`, `tunnelLineWidth`), hidden beyond `roads.tunnelMaxViewDistance`, so that long
   tunnels (Arlberg, 10 km) do not cross the overview.
-  Where a slope across the opening would cover it, the portal is raised so that at least 60 % of its height stay open
+  A slope across the opening would cover it: the portal then starts up to 15 m instead of 3 m before the end of the
+  tunnel, where the ground is most level, and where that is not enough it is raised so that at least 60 % of its height stay open
   above the highest ground in front of it; its walls and the dark mouth reach down to the lowest.
 - **Galleries** lie on the surface: the road band goes on, below a plain block with a flat roof and a dark opening at both
   ends, without pillars (decided by the maintainer 2026-12-24).

@@ -20,9 +20,12 @@ const PORTAL_WALL_M = 1.2;
 /** A portal starts this far before the end of the tunnel and reaches `PORTAL_INSIDE_M` into the slope. */
 const PORTAL_OUTSIDE_M = 3;
 const PORTAL_INSIDE_M = 8;
+/** On a slope across the opening it starts up to this far before the end, where the ground is more level. */
+const PORTAL_MAX_OUTSIDE_M = 15;
+/** Ground across the opening that differs by less than this in height is level enough. */
+const LEVEL_GROUND_M = 1;
 /** The dark mouth lies this far behind the front of the portal. */
 const MOUTH_RECESS_M = 0.5;
-const MOUTH_INSIDE_M = MOUTH_RECESS_M - PORTAL_OUTSIDE_M;
 const ARCH_SEGMENTS = 12;
 /** At least this part of the clear height stays open above the highest ground in front of a portal. */
 const MIN_OPEN_FRACTION = 0.6;
@@ -187,15 +190,28 @@ function squarePortal(width: number, height: number): PortalShape {
     return { half, height, profile };
 }
 
-/** The highest and the lowest ground across the opening of a portal, in front of its dark mouth. */
-function groundBefore(at: Point2, along: Point2, half: number, model: TerrainModel): { highest: number; lowest: number } {
-    const heights = [-PORTAL_OUTSIDE_M, MOUTH_INSIDE_M].flatMap((inside) =>
-        Array.from({ length: GROUND_SAMPLES }, (_, i) => {
-            const across = half * ((2 * i) / (GROUND_SAMPLES - 1) - 1);
-            return terrainHeightAt(model, at.x + along.x * inside - along.z * across, at.z + along.z * inside + along.x * across);
-        })
-    );
-    return { highest: Math.max(...heights), lowest: Math.min(...heights) };
+/** The front of a portal, metres before the end of the tunnel, and the ground across its opening. */
+interface PortalFront {
+    outside: number;
+    centre: number;
+    highest: number;
+    lowest: number;
+}
+
+/** The front nearest to the end of the tunnel on level ground, else the one on the most level ground. */
+function portalFront(at: Point2, along: Point2, half: number, model: TerrainModel): PortalFront {
+    let best: PortalFront | undefined;
+    for (let outside = PORTAL_OUTSIDE_M; outside <= PORTAL_MAX_OUTSIDE_M; outside++) {
+        const height = (inside: number, across: number): number =>
+            terrainHeightAt(model, at.x + along.x * inside - along.z * across, at.z + along.z * inside + along.x * across);
+        const heights = [-outside, MOUTH_RECESS_M - outside].flatMap((inside) =>
+            Array.from({ length: GROUND_SAMPLES }, (_, i) => height(inside, half * ((2 * i) / (GROUND_SAMPLES - 1) - 1)))
+        );
+        const front = { outside, centre: height(-outside, 0), highest: Math.max(...heights), lowest: Math.min(...heights) };
+        if (!best || front.highest - front.lowest < best.highest - best.lowest) best = front;
+        if (best.highest - best.lowest <= LEVEL_GROUND_M) break;
+    }
+    return best!;
 }
 
 /** A concrete portal at the first point of `line`, which leads into the slope, with a dark mouth. */
@@ -204,9 +220,10 @@ function addPortal(solids: SolidBuilder, line: readonly Point2[], shape: PortalS
     if (!isInside(at, model)) return;
     const along = directionInto(line);
     const { half, height, profile } = shape;
-    const { highest, lowest } = groundBefore(at, along, half, model);
+    const { outside, centre: middleGround, highest, lowest } = portalFront(at, along, half, model);
+    const mouth = MOUTH_RECESS_M - outside;
     // raised where a slope across the opening would cover too much of it; the walls go down to the lowest ground
-    const ground = Math.max(terrainHeightAt(model, at.x, at.z), highest - height * (1 - MIN_OPEN_FRACTION));
+    const ground = Math.max(middleGround, highest - height * (1 - MIN_OPEN_FRACTION));
     const foot = lowest - ground - FOUNDATION_M;
     const [rgb, dark] = [hexToRgb(color), hexToRgb(MOUTH_COLOR)];
     /** `inside` metres into the slope, `across` to the side and `up` above the ground. */
@@ -226,16 +243,16 @@ function addPortal(solids: SolidBuilder, line: readonly Point2[], shape: PortalS
         const middle: ProfilePoint = [(a[0] + b[0]) / 2, Math.max((a[1] + b[1]) / 2 - centre[1], 0)];
         const away: Xyz = [-along.z * middle[0], middle[1], along.x * middle[0]];
         const back = PORTAL_INSIDE_M;
-        const front = -PORTAL_OUTSIDE_M;
+        const front = -outside;
         addFace(solids, [face(front, a), face(front, b), face(front, c), face(front, d)], outwards, rgb);
         addFace(solids, [face(front, a), face(front, b), face(back, b), face(back, a)], away, rgb);
-        addFace(solids, [face(front, d), face(front, c), face(MOUTH_INSIDE_M, c), face(MOUTH_INSIDE_M, d)], negated(away), rgb);
-        addFace(solids, [face(MOUTH_INSIDE_M, d), face(MOUTH_INSIDE_M, c), face(MOUTH_INSIDE_M, centre)], outwards, dark);
+        addFace(solids, [face(front, d), face(front, c), face(mouth, c), face(mouth, d)], negated(away), rgb);
+        addFace(solids, [face(mouth, d), face(mouth, c), face(mouth, centre)], outwards, dark);
         addFace(solids, [face(back, a), face(back, b), face(back, centre)], inwards, rgb);
     }
     // below the centre the fans above leave a triangle between the feet
     for (const [inside, r, normal, faceColor] of [
-        [MOUTH_INSIDE_M, half, outwards, dark],
+        [mouth, half, outwards, dark],
         [PORTAL_INSIDE_M, half + PORTAL_WALL_M, inwards, rgb],
     ] as const) {
         addFace(solids, [point(inside, -r, foot), point(inside, r, foot), point(inside, ...centre)], normal, faceColor);
