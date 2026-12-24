@@ -5,6 +5,8 @@ import type { TerrainModel } from '@/domain/terrain-model';
 export interface LayerBuildOptions {
     /** Aborted when the build is no longer needed (a newer selection); the result then rejects. */
     signal?: AbortSignal;
+    /** Built before the waiting layers that are not urgent. */
+    urgent?: boolean;
 }
 
 /**

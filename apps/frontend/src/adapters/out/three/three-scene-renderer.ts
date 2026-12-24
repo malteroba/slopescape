@@ -80,6 +80,8 @@ const MAX_GLIDE_SPEED_PER_DISTANCE = 4;
 const MAX_FRAME_SECONDS = 0.1;
 /** How often the stats panel is refreshed. */
 const STATS_INTERVAL_MS = 500;
+/** Render orders reserved for each layer, more than one has surfaces and lines. */
+const RENDER_ORDERS_PER_LAYER = 100;
 /** Stencil values are 8 bit; 0 is the cleared buffer. */
 const MAX_STENCIL_REF = 255;
 
@@ -141,6 +143,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly labelView: HtmlLabelView;
     /** Last stencil value handed out; every transparent surface and line gets its own (see `nextStencilRef`). */
     private stencilRef = 0;
+    /** Render order handed out last to a surface or line; starts at the layer's own range (`showLayer`). */
+    private renderOrder = 0;
     private surfaceTexture: Texture<ImageBitmap> | undefined;
     private readonly flyInput = new KeyboardFlyInput(window);
     private lastFrameTime: number | undefined;
@@ -394,7 +398,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         return true;
     }
 
-    showLayer(id: string, geometry: LayerGeometry): void {
+    showLayer(id: string, geometry: LayerGeometry, drawOrder: number): void {
         const { lines, surfaces, solids, smallObjects, labels } = geometry;
         this.disposeLayer(id);
         const tiles = smallObjects
@@ -404,6 +408,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 this.smallObjectTiles.set(mesh, tile);
                 return mesh;
             });
+        // opaque solids are sorted by depth; surfaces and lines lie at the same height and follow the order of the layers
+        this.renderOrder = drawOrder * RENDER_ORDERS_PER_LAYER;
         // surfaces before lines, so that lines stay visible on top of the fills
         const objects: LayerObject[] = [
             ...solids.filter((solid) => solid.positions.length > 0).map((solid) => this.solidMesh(solid)),
@@ -548,7 +554,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
             stencilZPass: ReplaceStencilOp,
         });
         const mesh = new Mesh(geometry, this.withTerrainLight(material));
-        mesh.renderOrder = ref;
+        mesh.renderOrder = ++this.renderOrder;
         return mesh;
     }
 
@@ -575,12 +581,12 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
         material.resolution.set(this.container.clientWidth, this.container.clientHeight);
         const line = new LineSegments2(geometry, material);
-        line.renderOrder = ref;
+        line.renderOrder = ++this.renderOrder;
         if (layer.maxViewDistance !== undefined) this.maxViewDistances.set(line, layer.maxViewDistance);
         return line;
     }
 
-    /** Also the render order: later layers and objects are drawn on top. Wraps after 255 objects. */
+    /** Wraps after 255 objects. */
     private nextStencilRef(): number {
         this.stencilRef = (this.stencilRef % MAX_STENCIL_REF) + 1;
         return this.stencilRef;

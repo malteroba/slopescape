@@ -1,5 +1,11 @@
+import { CanvasLandCoverRasterizer } from '@/adapters/out/canvas/canvas-land-cover-rasterizer';
+import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
+import type { LandCoverImage } from '@/application/ports/surface-builder';
 import { layerName, logDuration } from '@/application/services/log-duration';
 import { withEstimatedDifficulties } from '@/domain/difficulty-estimate';
+import { type GroundRelief, groundRelief } from '@/domain/ground-relief';
+import type { LandCoverStyle } from '@/domain/land-cover';
+import { type LandCoverSurfaceInput, bareGround, landCoverSurface } from '@/domain/land-cover-surface';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layer-build';
 import type { LayerGeometry } from '@/domain/layer-geometry';
 import type { SkiFeature } from '@/domain/ski-feature';
@@ -13,20 +19,27 @@ export type LayerWorkerRequest =
     | { type: 'build'; jobId: number; terrainId: number; build: LayerBuild }
     | { type: 'mesh'; jobId: number; input: TerrainMeshInput }
     | { type: 'estimate'; jobId: number; terrainId: number; features: readonly SkiFeature[] }
-    | { type: 'light'; jobId: number; terrainId: number; maxSize?: number };
+    | { type: 'light'; jobId: number; terrainId: number; maxSize?: number }
+    | { type: 'ground'; jobId: number; terrainId: number; style: LandCoverStyle }
+    | { type: 'land-cover'; jobId: number; terrainId: number; input: LandCoverSurfaceInput };
 
 export type LayerWorkerResponse =
     | { type: 'built'; jobId: number; geometry: LayerGeometry }
     | { type: 'meshed'; jobId: number; mesh: TerrainMesh }
     | { type: 'estimated'; jobId: number; features: SkiFeature[] }
     | { type: 'lit'; jobId: number; light: TerrainLight }
+    | { type: 'grounded'; jobId: number; facetColors: Float32Array }
+    | { type: 'covered'; jobId: number; surface: LandCoverImage }
     | { type: 'failed'; jobId: number; message: string };
 
-/** Worker side: keeps the latest terrain and builds on it (layers, run difficulties). */
+/** Worker side: keeps the latest terrain and builds on it (layers, run difficulties, light, surface). */
 export class LayerWorkerHandler {
-    private terrain: { id: number; model: TerrainModel } | undefined;
+    private terrain: { id: number; model: TerrainModel; relief?: GroundRelief } | undefined;
 
-    handle(request: LayerWorkerRequest): LayerWorkerResponse | undefined {
+    constructor(private readonly rasterizer: LandCoverRasterizer = new CanvasLandCoverRasterizer()) {}
+
+    /** The response to a job, a promise for those that end later; `undefined` for a terrain, which needs none. */
+    handle(request: LayerWorkerRequest): LayerWorkerResponse | Promise<LayerWorkerResponse> | undefined {
         if (request.type === 'terrain') {
             this.terrain = { id: request.terrainId, model: request.model };
             return undefined;
@@ -41,6 +54,13 @@ export class LayerWorkerHandler {
             }
         }
         if (this.terrain?.id !== request.terrainId) return { type: 'failed', jobId, message: 'Terrain of the layer is not loaded' };
+        if (request.type === 'ground' || request.type === 'land-cover') {
+            return this.surface(request, this.terrain).catch((error: unknown) => ({
+                type: 'failed',
+                jobId,
+                message: error instanceof Error ? error.message : String(error),
+            }));
+        }
         if (request.type === 'light') {
             const { model } = this.terrain;
             try {
@@ -76,13 +96,45 @@ export class LayerWorkerHandler {
             return { type: 'failed', jobId, message: error instanceof Error ? error.message : String(error) };
         }
     }
+
+    private async surface(
+        request: Extract<LayerWorkerRequest, { type: 'ground' | 'land-cover' }>,
+        terrain: { model: TerrainModel; relief?: GroundRelief }
+    ): Promise<LayerWorkerResponse> {
+        const { jobId } = request;
+        const { model } = terrain;
+        // both jobs need it; the second one may run in another worker, which then computes it again
+        if (model.surface === 'simplified') terrain.relief ??= logDuration('Ground relief computed', () => groundRelief(model));
+        const { relief } = terrain;
+        if (request.type === 'ground') {
+            return { type: 'grounded', jobId, facetColors: logDuration('Ground computed', () => bareGround(model, request.style, relief)) };
+        }
+        return { type: 'covered', jobId, surface: await drawLandCover(request.input, model, this.rasterizer, relief) };
+    }
 }
 
-/** The buffers of a response's typed arrays, to hand them over without copying. */
-export function responseTransferables(response: LayerWorkerResponse): ArrayBuffer[] {
+/** Computes the land cover with the ground below it and draws it. */
+export async function drawLandCover(
+    input: LandCoverSurfaceInput,
+    model: TerrainModel,
+    rasterizer: LandCoverRasterizer,
+    relief?: GroundRelief
+): Promise<LandCoverImage> {
+    const { drawing, facetColors } = logDuration('Land cover computed', () => landCoverSurface(input, model, relief));
+    const image = await logDuration('Land cover texture rasterized', () => rasterizer.rasterize(drawing));
+    return { image, ...(facetColors && { facetColors }) };
+}
+
+/** The images and the buffers of the typed arrays of a response, to hand them over without copying. */
+export function responseTransferables(response: LayerWorkerResponse): Transferable[] {
     if (response.type === 'built') return geometryTransferables(response.geometry);
     if (response.type === 'meshed') return [response.mesh.samples.buffer, response.mesh.indices.buffer] as ArrayBuffer[];
     if (response.type === 'lit') return [response.light.values.buffer] as ArrayBuffer[];
+    if (response.type === 'grounded') return [response.facetColors.buffer] as ArrayBuffer[];
+    if (response.type === 'covered') {
+        const { image, facetColors } = response.surface;
+        return facetColors ? [image, facetColors.buffer as ArrayBuffer] : [image];
+    }
     return [];
 }
 

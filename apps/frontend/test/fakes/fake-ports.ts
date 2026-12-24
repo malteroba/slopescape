@@ -14,6 +14,7 @@ import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-
 import type { SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { SkiFeatureRepository } from '@/application/ports/ski-feature-repository';
 import type { LoadingSubject, StatusView } from '@/application/ports/status-view';
+import type { LandCoverImage, SurfaceBuildOptions, SurfaceBuilder } from '@/application/ports/surface-builder';
 import type { TerrainLightBakeOptions, TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
@@ -28,7 +29,8 @@ import type { BusRoutes } from '@/domain/bus-route';
 import type { Cliffs } from '@/domain/cliff';
 import type { FeatureInfo } from '@/domain/feature-info';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/geo';
-import type { LandCover, LandCoverDrawing } from '@/domain/land-cover';
+import type { LandCover, LandCoverDrawing, LandCoverStyle } from '@/domain/land-cover';
+import { type LandCoverSurfaceInput, bareGround, landCoverSurface } from '@/domain/land-cover-surface';
 import type { Landmarks } from '@/domain/landmark';
 import type { LayerBuild } from '@/domain/layer-build';
 import { type LayerGeometry, layerGeometry } from '@/domain/layer-geometry';
@@ -92,8 +94,10 @@ export class FakeSceneRenderer implements SceneRenderer {
     }
 
     readonly layers: { id: string; geometry: LayerGeometry }[] = [];
+    readonly drawOrders = new Map<string, number>();
 
-    showLayer(id: string, geometry: LayerGeometry): void {
+    showLayer(id: string, geometry: LayerGeometry, drawOrder: number): void {
+        this.drawOrders.set(id, drawOrder);
         this.layers.push({ id, geometry });
     }
 
@@ -303,6 +307,23 @@ export class FakeLandCoverRasterizer implements LandCoverRasterizer {
     }
 }
 
+/** Computes the surface at once and draws it with a `FakeLandCoverRasterizer`. */
+export class FakeSurfaceBuilder implements SurfaceBuilder {
+    readonly signals: (AbortSignal | undefined)[] = [];
+
+    constructor(private readonly rasterizer = new FakeLandCoverRasterizer()) {}
+
+    async buildGround(model: TerrainModel, style: LandCoverStyle): Promise<Float32Array> {
+        return bareGround(model, style);
+    }
+
+    async buildLandCover(input: LandCoverSurfaceInput, model: TerrainModel, options: SurfaceBuildOptions = {}): Promise<LandCoverImage> {
+        this.signals.push(options.signal);
+        const { drawing, facetColors } = landCoverSurface(input, model);
+        return { image: await this.rasterizer.rasterize(drawing), ...(facetColors && { facetColors }) };
+    }
+}
+
 /** Fake data sources of a region; each can be replaced. */
 export function fakeRegionSources(overrides: Partial<RegionDataSources> = {}): RegionDataSources {
     return {
@@ -345,6 +366,7 @@ export class FakeMapLayer implements MapLayer {
     outcome: Promise<string> | undefined;
     loadingSubject: LoadingSubject | undefined;
     objectCategory?: ObjectCategory;
+    urgent?: boolean;
     readonly build: LayerBuild = { kind: 'trees', trees: [], style: DEFAULT_RENDERING_STYLE };
 
     constructor(
@@ -363,12 +385,12 @@ export class FakeMapLayer implements MapLayer {
 
 /** Builds nothing; records the builds with their terrain and can fail or wait. */
 export class FakeLayerGeometryBuilder implements LayerGeometryBuilder {
-    readonly builds: { build: LayerBuild; model: TerrainModel; signal: AbortSignal | undefined }[] = [];
+    readonly builds: { build: LayerBuild; model: TerrainModel; signal: AbortSignal | undefined; urgent: boolean }[] = [];
     readonly geometry = layerGeometry({});
     failWith: Error | undefined;
 
     async build(build: LayerBuild, model: TerrainModel, options: LayerBuildOptions = {}): Promise<LayerGeometry> {
-        this.builds.push({ build, model, signal: options.signal });
+        this.builds.push({ build, model, signal: options.signal, urgent: options.urgent ?? false });
         if (this.failWith) throw this.failWith;
         return this.geometry;
     }

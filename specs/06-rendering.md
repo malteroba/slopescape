@@ -253,7 +253,7 @@ colours (see "Look" below):
 
 | Mode | Source | Surface |
 |------|--------|---------|
-| Land cover (default, shown as "Terrain") | `GET /layers/landcover`, drawn in the browser (`landCoverDrawing` → `CanvasLandCoverRasterizer`) | image texture |
+| Land cover (default, shown as "Terrain") | `GET /layers/landcover`, drawn in the browser, in a geometry worker (`SurfaceBuilder`: `landCoverSurface` → `CanvasLandCoverRasterizer`, [ADR-0045](adr/0045-geometry-worker-pool.md)) | image texture |
 | Aerial | `GET /texture?style=aerial` | image texture |
 | OpenTopoMap | `GET /texture?style=topo` | image texture |
 | Slope angle | computed in the domain (`slopeColors`) | vertex colours by slope class from `terrain.slopeColors` (default: 5° steps from 10° to 45°, light green → yellow → orange → red → purple); with `terrain.slopeGradient` blended linearly between the class bounds |
@@ -467,7 +467,7 @@ a fact "Difficulty – Estimated from the gradient" (icon `estimate`); the map d
 by the maintainer 2026-12-16). The ski-area card counts them with their estimated difficulty (FR-SEARCH-013): their
 computed lengths are added to OpenSkiData's (which has them as `other`).
 
-The estimate is a job of the geometry worker (`RunDifficultyEstimator`, same queue as the layers): once per selection,
+The estimate is an urgent job of the geometry workers (`RunDifficultyEstimator`, same queue as the layers): once per selection,
 as soon as the terrain is built, `RegionData.skiFeaturesOnTerrain()` sends all lifts and runs and gets them back with
 the estimates. The runs layer (also when categories are switched) and the ski-area card (`OpenSkiAreaUseCase`) both
 use that result; hiding runs does not change it. The runs layer's data therefore waits for the terrain.
@@ -573,9 +573,9 @@ interface LayerGeometry {
 - `RegionLoader` creates one `RegionData` per selection and starts all layers with it, together
   with the terrain. Once the terrain model exists, the `LayerGeometryBuilder` port turns each
   `LayerBuild` into geometry (`buildLayerGeometry`, domain) – in a Web Worker
-  (`WorkerLayerGeometryBuilder`, one job at a time, terrain posted once per model, buffers
-  transferred) or, without `Worker`, on the main thread – and the loader passes it to
-  `SceneRenderer.showLayer(id, geometry)` ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
+  (`WorkerLayerGeometryBuilder`, two or three workers with one queue, one job at a time each, terrain posted once per
+  model and worker, buffers transferred, [ADR-0045](adr/0045-geometry-worker-pool.md)) or, without `Worker`, on the main thread – and the loader passes it to
+  `SceneRenderer.showLayer(id, geometry, drawOrder)` ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
   Builds of a superseded selection are aborted (ticket signal). `undefined`
   means "nothing for this region" (e.g. lifts and runs without a ski area). A failing layer only
   reports `<title> unavailable: …`; the terrain and other layers stay. Results of superseded
@@ -585,10 +585,10 @@ interface LayerGeometry {
   flat shading; no vertex normals, the shader takes each triangle's normal), `ground` (triangles added to the terrain, see "Tunnels and galleries"), `smallObjects` (solids in tiles, see "Small Objects") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
 - Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
-  (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). The worker builds one layer at a time
-  in this order: lifts take milliseconds and show right after the terrain; lakes, rivers and main roads have a
-  large visual effect and follow; the many small streams (≈ 0.15 s for Obertauern) and the runs (≈ 1.5 s for Damüls-Mellau) come
-  last, so the other layers do not wait for them. Data is shared through
+  (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). This is the drawing order (`drawOrder`):
+  surfaces and lines of later layers cover those of earlier ones at the same height, so the runs lie over roads and water.
+  The workers start with the urgent layers (`MapLayer.urgent`): the lifts, which take milliseconds, and the runs, the longest
+  build. The others follow in this order: lakes, rivers and main roads have a large visual effect and come early. Data is shared through
   `RegionData`: land cover, ski features and buildings are fetched once per selection although
   the texture and several layers use them; the HTTP adapters do not cache.
 - **Solids must be closed meshes.** They are rendered single-sided (`FrontSide`) with flat

@@ -45,7 +45,7 @@ export interface RegionLoaderDependencies {
     meshes?: TerrainMeshBuilder;
     /** Bakes the terrain light, e.g. in a worker; needed when `terrainLight` is set. */
     lights?: TerrainLightBaker;
-    /** Shown on top of the terrain, in this order. */
+    /** Shown on top of the terrain; later ones are drawn over earlier ones, whichever is built first. */
     layers?: readonly MapLayer[];
     /** Restores the saved camera view when the same region is loaded again (FR-CAM-007). */
     views?: Pick<ViewStore, 'load'>;
@@ -300,13 +300,16 @@ export class RegionLoader {
         let built: LayerGeometry;
         try {
             if ('error' in result) throw result.error;
-            built = await geometry.build(result.value.build, model, isCurrent.signal ? { signal: isCurrent.signal } : {});
+            built = await geometry.build(result.value.build, model, {
+                ...(isCurrent.signal && { signal: isCurrent.signal }),
+                ...(layer.urgent && { urgent: true }),
+            });
         } catch (error) {
             if (isCurrent()) status.showError(`${layer.title} unavailable: ${error instanceof Error ? error.message : String(error)}`);
             return;
         }
         if (!isCurrent()) return;
-        renderer.showLayer(layer.id, built);
+        renderer.showLayer(layer.id, built, this.deps.layers?.indexOf(layer) ?? 0);
         state.setLayerAttributions(layer.id, [result.value.attribution]);
         attributions.showAttributions(state.attributions);
     }
