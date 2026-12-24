@@ -32,7 +32,7 @@ const square: GeoPoint[] = [
     { lon: 9.8825, lat: 47.3055 },
 ];
 const forest: LandCoverFeature = { id: 'way/1', type: 'area', kind: 'forest', rings: [square] };
-const noClearings: ForestClearings = { skiFeatures: [], buildings: [] };
+const noClearings: ForestClearings = { skiFeatures: [], buildings: [], roads: [], water: [] };
 const throughTheMiddle = [
     { lon: 9.885, lat: 47.304 },
     { lon: 9.885, lat: 47.311 },
@@ -152,7 +152,7 @@ describe('buildForest', () => {
 
     it('has no holes: every edge above the wall bottoms is shared by a triangle in the opposite direction', () => {
         const lift: SkiFeature = { kind: 'lift', liftType: 'chair_lift', lines: [throughTheMiddle] };
-        const mesh = buildForest([forest], { skiFeatures: [lift], buildings: [] }, model, style);
+        const mesh = buildForest([forest], { ...noClearings, skiFeatures: [lift] }, model, style);
         const key = (v: Vec): string => v.join(',');
         const edges = new Set<string>();
         const open: string[] = [];
@@ -184,8 +184,8 @@ describe('buildForest', () => {
         const lift: SkiFeature = { kind: 'lift', liftType: 'chair_lift', lines: [throughTheMiddle] };
         const run: SkiFeature = { kind: 'run', uses: ['downhill'], isArea: false, lines: [throughTheMiddle] };
 
-        const withLift = coveredArea(buildForest([forest], { skiFeatures: [lift], buildings: [] }, model, style));
-        const withRun = coveredArea(buildForest([forest], { skiFeatures: [run], buildings: [] }, model, style));
+        const withLift = coveredArea(buildForest([forest], { ...noClearings, skiFeatures: [lift] }, model, style));
+        const withRun = coveredArea(buildForest([forest], { ...noClearings, skiFeatures: [run] }, model, style));
 
         expect(withLift).toBeLessThan(uncut - 0.5 * 445 * style.forest.liftClearingWidth);
         expect(withRun).toBeLessThan(uncut - 0.5 * 445 * style.runs.estimatedWidth);
@@ -195,14 +195,27 @@ describe('buildForest', () => {
         const uncut = buildForest([forest], noClearings, model, style);
         const tour: SkiFeature = { kind: 'run', uses: ['skitour'], isArea: false, lines: [throughTheMiddle] };
 
-        expect(buildForest([forest], { skiFeatures: [tour], buildings: [] }, model, style).positions).toEqual(uncut.positions);
+        expect(buildForest([forest], { ...noClearings, skiFeatures: [tour] }, model, style).positions).toEqual(uncut.positions);
+    });
+
+    it('cuts aisles for roads and rivers, but not for streams', () => {
+        const uncut = coveredArea(buildForest([forest], noClearings, model, style));
+        const cutBy = (clearings: Partial<ForestClearings>): number =>
+            uncut - coveredArea(buildForest([forest], { ...noClearings, ...clearings }, model, style));
+
+        const river = cutBy({ water: [{ id: 'way/2', type: 'line', kind: 'river', line: throughTheMiddle }] });
+        expect(cutBy({ roads: [{ id: 'way/3', roadClass: 'primary', line: throughTheMiddle }] })).toBeGreaterThan(
+            0.5 * 445 * style.roads.widths.primary
+        );
+        expect(river).toBeGreaterThan(0.5 * 445 * style.water.riverWidth);
+        expect(cutBy({ water: [{ id: 'way/2', type: 'line', kind: 'stream', line: throughTheMiddle }] })).toBe(0);
     });
 
     it('clears the ground around buildings', () => {
         const uncut = coveredArea(buildForest([forest], noClearings, model, style));
         const hut: Building = { id: 'node/1', category: 'hut', shape: { type: 'point', position: { lon: 9.885, lat: 47.3075 } } };
 
-        expect(coveredArea(buildForest([forest], { skiFeatures: [], buildings: [hut] }, model, style))).toBeLessThan(uncut - 200);
+        expect(coveredArea(buildForest([forest], { ...noClearings, buildings: [hut] }, model, style))).toBeLessThan(uncut - 200);
     });
 });
 
@@ -225,7 +238,7 @@ describe('aisles on a coarse mask', () => {
                 ],
             };
 
-            const cut = coveredArea(buildForest([forest], { skiFeatures: [lift], buildings: [] }, model, coarse));
+            const cut = coveredArea(buildForest([forest], { ...noClearings, skiFeatures: [lift] }, model, coarse));
 
             expect(cut, `shift ${shift}`).toBeLessThan(uncut - 0.8 * 445 * style.forest.liftClearingWidth);
         }

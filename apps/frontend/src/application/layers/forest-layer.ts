@@ -3,15 +3,20 @@ import type { RegionData } from '@/application/services/region-data';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/rendering-style';
 
 /**
- * Forests as canopy (FR-FEAT-005). Runs, lifts and buildings cut clearings; without them (no ski area, or their
- * request failed) the forest is still shown, uncut.
+ * Forests as canopy (FR-FEAT-005). Runs, lifts, buildings, roads and water cut clearings; without them (no ski area,
+ * or their request failed) the forest is still shown, uncut.
  */
 export class ForestLayer implements MapLayer {
     readonly id = 'forest';
     readonly title = 'Forest';
     readonly objectCategory = 'forests';
 
-    constructor(private readonly style: Pick<RenderingStyle, 'forest' | 'runs' | 'buildings' | 'landCover'> = DEFAULT_RENDERING_STYLE) {}
+    constructor(
+        private readonly style: Pick<
+            RenderingStyle,
+            'forest' | 'runs' | 'buildings' | 'roads' | 'water' | 'landCover'
+        > = DEFAULT_RENDERING_STYLE
+    ) {}
 
     load(data: RegionData): Promise<LoadedLayer> {
         return Promise.all([data.landCover(), data.forestClearings()]).then(([landCover, clearings]) => ({
@@ -25,6 +30,8 @@ export class ForestLayer implements MapLayer {
                     forest: this.style.forest,
                     runs: this.style.runs,
                     buildings: this.style.buildings,
+                    roads: this.style.roads,
+                    water: this.style.water,
                     landCover: this.style.landCover,
                 },
             },

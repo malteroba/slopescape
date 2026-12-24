@@ -121,6 +121,8 @@ export interface ForestStyle {
     liftClearingWidth: number;
     /** Free space around buildings in forests. */
     buildingClearing: number;
+    /** Free strip on both sides of roads and rivers in forests. */
+    wayClearing: number;
     /** Canopy patches smaller than this (after the clearings) are left out; they would look like single pillars. */
     minPatchAreaM2: number;
     /** Share of the colour that snow replaces on upward faces, 0 = no snow (winter look). */
@@ -440,6 +442,7 @@ const FOREST_NUMBERS = {
     heightVariation: fraction,
     liftClearingWidth: nonNegative,
     buildingClearing: nonNegative,
+    wayClearing: nonNegative,
     minPatchAreaM2: nonNegative,
     snowCover: fraction,
 } satisfies Record<Exclude<keyof ForestStyle, 'colors'>, Check>;

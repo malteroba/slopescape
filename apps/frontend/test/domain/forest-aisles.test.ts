@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Building } from '@/domain/building';
-import { forestAisles } from '@/domain/forest-aisles';
+import { type ForestClearings, forestAisles } from '@/domain/forest-aisles';
+import type { LandCoverFeature } from '@/domain/land-cover';
 import { LocalProjection } from '@/domain/local-projection';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
+import type { Road } from '@/domain/road';
 import type { SkiFeature } from '@/domain/ski-feature';
 
 const projection = new LocalProjection({ lon: 10, lat: 47 });
@@ -11,6 +13,7 @@ const line = [
     { lon: 10.001, lat: 47 },
 ];
 const style = DEFAULT_RENDERING_STYLE;
+const noClearings: ForestClearings = { skiFeatures: [], buildings: [], roads: [], water: [] };
 
 describe('forestAisles', () => {
     it('cuts bands along lifts and line runs and fills run areas', () => {
@@ -20,7 +23,7 @@ describe('forestAisles', () => {
             { kind: 'run', uses: [], isArea: true, lines: [[...line, { lon: 10.001, lat: 47.001 }]] },
         ];
 
-        const aisles = forestAisles({ skiFeatures: features, buildings: [] }, projection, style);
+        const aisles = forestAisles({ ...noClearings, skiFeatures: features }, projection, style);
 
         expect(aisles.map((aisle) => (aisle.type === 'band' ? aisle.halfWidthM : aisle.type))).toEqual([
             style.forest.liftClearingWidth / 2,
@@ -39,12 +42,12 @@ describe('forestAisles', () => {
             { kind: 'run', uses: ['downhill'], tunnel: true, isArea: false, lines: [line] },
         ];
 
-        expect(forestAisles({ skiFeatures: features, buildings: [] }, projection, style)).toHaveLength(1);
+        expect(forestAisles({ ...noClearings, skiFeatures: features }, projection, style)).toHaveLength(1);
     });
 
     it('skips lifts on the ground through tunnels, but not aerial lifts with a tunnel section', () => {
         const aisles = (liftType: string): number =>
-            forestAisles({ skiFeatures: [{ kind: 'lift', liftType, tunnel: true, lines: [line] }], buildings: [] }, projection, style)
+            forestAisles({ ...noClearings, skiFeatures: [{ kind: 'lift', liftType, tunnel: true, lines: [line] }] }, projection, style)
                 .length;
 
         expect(aisles('funicular')).toBe(0);
@@ -54,9 +57,39 @@ describe('forestAisles', () => {
     it('clears buildings and a closed band around them', () => {
         const building: Building = { id: 'b', category: 'lift-station', shape: { type: 'point', position: { lon: 10, lat: 47 } } };
 
-        const aisles = forestAisles({ skiFeatures: [], buildings: [building] }, projection, style);
+        const aisles = forestAisles({ ...noClearings, buildings: [building] }, projection, style);
 
         expect(aisles.map((aisle) => aisle.type)).toEqual(['area', 'band']);
         expect(aisles[1]).toMatchObject({ halfWidthM: style.forest.buildingClearing, closed: true });
+    });
+
+    it('cuts bands along roads by their class width', () => {
+        const roads: Road[] = [
+            { id: 'way/1', roadClass: 'primary', line },
+            { id: 'way/2', roadClass: 'service', line },
+        ];
+
+        const aisles = forestAisles({ ...noClearings, roads }, projection, style);
+
+        expect(aisles.map((aisle) => aisle.type === 'band' && aisle.halfWidthM)).toEqual([
+            style.roads.widths.primary / 2 + style.forest.wayClearing,
+            style.roads.widths.service / 2 + style.forest.wayClearing,
+        ]);
+    });
+
+    it('cuts bands along rivers and fills water areas, but not streams and other land cover', () => {
+        const water: LandCoverFeature[] = [
+            { id: 'way/1', type: 'line', kind: 'river', line },
+            { id: 'way/2', type: 'line', kind: 'stream', line },
+            { id: 'way/3', type: 'area', kind: 'water', rings: [[...line, { lon: 10.001, lat: 47.001 }]] },
+            { id: 'way/4', type: 'area', kind: 'scrub', rings: [[...line, { lon: 10.001, lat: 47.001 }]] },
+        ];
+
+        const aisles = forestAisles({ ...noClearings, water }, projection, style);
+
+        expect(aisles.map((aisle) => (aisle.type === 'band' ? aisle.halfWidthM : aisle.type))).toEqual([
+            style.water.riverWidth / 2 + style.forest.wayClearing,
+            'area',
+        ]);
     });
 });
