@@ -249,6 +249,18 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
         lines: [[geo(0, 0), geo(400, -300), geo(800, -600)]],
     };
 
+    it.each([
+        ['U1', 'Uga', 'Uga', 'U1'],
+        ['5', '5', 'Chair lift 5', undefined],
+        ['I', 'Wildkogelbahn I', 'Wildkogelbahn I', undefined],
+        ['I', 'Isskogel', 'Isskogel', 'I'],
+    ])('does not repeat number %s of the lift "%s"', (ref, name, title, shownRef) => {
+        const { info } = buildLiftTargets([{ ...chair, ref, name }], model, liftStyle)[0]!;
+
+        expect(info.title).toBe(title);
+        expect(info.ref).toBe(shownRef);
+    });
+
     it('highlights both cables and the pylons and picks the line between the cables', () => {
         const [target] = buildLiftTargets([chair], model, liftStyle);
 
