@@ -828,7 +828,8 @@ Two layers (ADR-0025): the `WaterLayer` (water areas and rivers: few features wi
 early) and the `StreamLayer` (streams: many small features with little visual weight, built late).
 
 `buildWater(features, model, paint)` returns one opaque `DrapedSurface` for the `WaterLayer` (style `water`: lakes
-in `lakeColor`, an icy blue as lakes freeze in winter, rivers in `riverColor` as bands of `riverWidth` m). Water
+in `lakeColor`, rivers in `riverColor` as bands of `riverWidth` m; as shipped, lakes, rivers and streams share one light
+blue: icy, as lakes freeze in winter, but blue enough to stand out from the snow). Water
 areas get their
 real shape (rings grouped into polygons with holes, `groupRings`); river lines are first simplified to half their
 width (`simplifyPolyline`) and then widened to bands (`bandShape`). Like the run surfaces they are triangulated and

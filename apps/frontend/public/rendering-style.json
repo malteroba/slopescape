@@ -55,8 +55,8 @@
     "tunnelDashM": 8
   },
   "water": {
-    "lakeColor": "#d8e9ec",
-    "riverColor": "#5f9fd6",
+    "lakeColor": "#aacde4",
+    "riverColor": "#aacde4",
     "riverWidth": 12,
     "offset": 0.5
   },
@@ -148,9 +148,9 @@
     "color": "#5b5f66"
   },
   "streams": {
-    "color": "#5f9fd6",
+    "color": "#aacde4",
     "width": 2,
-    "opacity": 0.2,
+    "opacity": 0.5,
     "maxViewDistance": 3000,
     "offset": 0.5
   },
