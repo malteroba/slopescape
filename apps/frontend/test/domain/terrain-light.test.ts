@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ElevationGrid } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { buildTerrainLight, facetLight, terrainLightAt, vertexLight } from '@/domain/terrain-light';
+import { SUN_DIRECTION, buildTerrainLight, facetLight, terrainLightAt, vertexLight } from '@/domain/terrain-light';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -43,6 +43,21 @@ describe('buildTerrainLight', () => {
 
         expect(sunEast).toBe(0);
         expect(sunWest).toBe(1);
+    });
+
+    it('shades slopes that face away from the sun and are steeper than its 30° elevation', () => {
+        const elevationDegrees = (Math.asin(SUN_DIRECTION[1] / Math.hypot(...SUN_DIRECTION)) * 180) / Math.PI;
+        expect(elevationDegrees).toBeCloseTo(30);
+
+        const spacing = at(wall, 1, 0)[0] - at(wall, 0, 0)[0];
+        // falls to the south-east, away from the sun, by the given angle
+        const sunAtCentre = (degrees: number): number => {
+            const drop = (spacing * Math.tan((degrees * Math.PI) / 180)) / Math.SQRT2;
+            const slope = model((col, row) => 30000 - drop * (col + row));
+            return terrainLightAt(buildTerrainLight(slope, { maxSize: SIZE }), slope, ...at(slope, 20, 20))[0];
+        };
+        expect(sunAtCentre(40)).toBe(0);
+        expect(sunAtCentre(20)).toBe(1);
     });
 
     it('sees less sky next to the wall than far from it', () => {
@@ -92,8 +107,14 @@ describe('facetLight and vertexLight', () => {
         expect(facets).toHaveLength((wall.indices.length / 3) * 2);
         const [a, b, c] = [...wall.indices.subarray(0, 3)].map((v) => [wall.positions[3 * v]!, wall.positions[3 * v + 2]!]);
         const centre = terrainLightAt(light, wall, (a![0]! + b![0]! + c![0]!) / 3, (a![1]! + b![1]! + c![1]!) / 3);
-        expect(facets[0]).toBeCloseTo(centre[0], 5);
+        expect(facets[0]).toBe(Math.round(centre[0]));
         expect(facets[1]).toBeCloseTo(centre[1], 5);
+    });
+
+    it('puts each facet either in the sun or in the shadow (hard shadows)', () => {
+        const sun = facetLight(light, wall).filter((_, i) => i % 2 === 0);
+
+        expect(new Set(sun)).toEqual(new Set([0, 1]));
     });
 
     it('gives two values per grid vertex', () => {

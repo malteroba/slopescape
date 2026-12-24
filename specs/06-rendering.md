@@ -285,9 +285,9 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 ## Lighting & Environment
 
 - `HemisphereLight` (sky/ground) + `DirectionalLight` as sun (default from north-west,
-  45° elevation, classic cartographic hillshade direction). Coloured light gives the facets contrast:
+  30° elevation; the classic hillshade direction, but lower than its 45°, at which ridges hardly cast shadows). Coloured light gives the facets contrast:
   cool sky light (`#d6e4ff`) and warm light bounced from the ground (`#7a6b58`), intensity 1; warm sun
-  (`#fff0dc`), intensity 3. Before: white light (hemisphere 1.2, sun 2.5), which lit the snow evenly
+  (`#fff0dc`), intensity 3.8, so that level ground does not look grey under the low sun. Before: white light (hemisphere 1.2, sun 2.5), which lit the snow evenly
   and flattened the facets.
 - No shadow maps (a render pass per frame, too expensive on phones). Instead the light of the relief is baked once
   per terrain (FR-TERRAIN-011, [ADR-0040](adr/0040-baked-terrain-light.md)): `buildTerrainLight` (domain, in the
@@ -295,12 +295,12 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   bounds (at most `maxGridSize / 2` cells per side: 512 on desktops, 256 on phones; at most 512 without a size)
   and stores two bytes per cell:
   - sun visibility: a ray towards the sun (`SUN_DIRECTION`, the direction of the `DirectionalLight`) marched over
-    the heights with growing steps (× 1.12 from one cell), 1.5 m above the ground; soft edge from how far the ray
-    passes above the ground relative to the distance (0.5 + 8 × clearance / distance), so ridges cast soft shadows;
+    the heights with growing steps (× 1.12 from one cell), 1.5 m above the ground; 0 or 1, no penumbra: hard shadows suit
+    the low-poly look;
   - sky visibility: 1 − the mean sine of the highest horizon in 8 directions, searched at 1, 2, 4 … 64 cells.
 
-  `ThreeSceneRenderer.setTerrainLight` gives the terrain surface one light per facet (taken at the facet centre,
-  `facetLight`; per vertex on the full grid, `vertexLight`) as a normalised two-byte attribute, and the objects on
+  `ThreeSceneRenderer.setTerrainLight` gives the terrain surface one light per facet (taken at the facet centre, the
+  sun rounded to 0 or 1, so shadows end at facet edges, `facetLight`; per vertex on the full grid, `vertexLight`) as a normalised two-byte attribute, and the objects on
   the terrain (solids, small objects, draped surfaces) look it up in an RG8 texture of the light grid at their world
   x/z (`terrain-light-shading.ts`, uniforms shared by all materials). The Lambert shader multiplies the direct
   (sun) light by 1 − `shadowStrength` × (1 − sun) and the indirect (sky) light by 1 − `occlusionStrength` ×

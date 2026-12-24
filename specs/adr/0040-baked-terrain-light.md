@@ -13,12 +13,18 @@ moves, so the light of the relief does not depend on the camera.
 ## Decision
 - Bake the light once per terrain in the geometry worker (`buildTerrainLight`, domain; port `TerrainLightBaker`,
   same queue as the layers, requested after them so it does not delay them): on a grid over the terrain bounds (at
-  most half the elevation grid size of the quality profile per side) the sun visibility (soft cast shadows, ray
+  most half the elevation grid size of the quality profile per side) the sun visibility (hard cast shadows, ray
   marched towards `SUN_DIRECTION`) and the sky visibility (horizon search in 8 directions), one byte each.
 - The terrain surface takes one light per facet (low-poly look, ADR-0024) as a vertex attribute; everything on the
   terrain takes the light of the ground below it from a two-channel texture of the grid. The Lambert shader dims
   the direct light by the shadow and the indirect light by the occlusion, each by a strength from the rendering
   style (`terrain.shadowStrength`, `terrain.occlusionStrength`; both 0 bake nothing).
+- The sun stands at 30°, not at the 45° of classic hillshading: at 45° only slopes steeper than that shade
+  themselves, less than 1 % of the ground at Ski Arlberg and Damüls-Mellau, so the shadows were hardly visible. To keep
+  the terrain from looking grey, the sun is stronger (3.8 instead of 3) and the strengths are below 1 (0.9 and 0.8).
+- Shadows are hard: a facet lies either in the sun or in the shadow, so shadow edges follow the facets. Soft edges
+  (half-dark facets) blurred the low-poly look; a pixel-exact outline cut across the facets and needs a texture lookup
+  per pixel.
 
 ## Consequences
 - + Depth in valleys, gullies and behind ridges at no cost per frame: one texture lookup per vertex of the objects,

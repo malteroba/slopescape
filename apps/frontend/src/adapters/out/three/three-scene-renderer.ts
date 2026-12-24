@@ -62,9 +62,9 @@ const BASE_COLOR = 0xaab6c4;
 const SKY_LIGHT = 0xd6e4ff;
 const GROUND_LIGHT = 0x7a6b58;
 const HEMISPHERE_INTENSITY = 1;
-/** Warm sunlight. */
+/** Warm sunlight; strong enough that level ground does not look grey under the low sun. */
 const SUN_COLOR = 0xfff0dc;
-const SUN_INTENSITY = 3;
+const SUN_INTENSITY = 3.8;
 const MIN_CLEARANCE_M = 30;
 const DEFAULT_MAX_PIXEL_RATIO = 2;
 /** Pixel ratio while the camera moves; the full one returns when it comes to rest. */
@@ -224,7 +224,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.labelView = new HtmlLabelView(container, options.labels ?? DEFAULT_RENDERING_STYLE.labels);
 
         this.scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMISPHERE_INTENSITY));
-        // from the north-west (-x, -z) at 45° elevation; the baked shadows are cast in the same direction
+        // from the north-west (-x, -z) at 30° elevation; the baked shadows are cast in the same direction
         this.sun.position.set(...SUN_DIRECTION);
         this.scene.add(this.sun);
 
