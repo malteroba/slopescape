@@ -14,6 +14,7 @@ import { loadPlaces } from './places';
 export class RestaurantLayer implements MapLayer {
     readonly id = 'restaurants';
     readonly title = 'Restaurants';
+    readonly dependsOn = ['label-categories', 'units'] as const;
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'labels'> = DEFAULT_RENDERING_STYLE,

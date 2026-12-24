@@ -12,6 +12,7 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/ren
 export class LiftTargetLayer implements MapLayer {
     readonly id = 'lift-targets';
     readonly title = 'Lift info';
+    readonly dependsOn = ['label-categories', 'units'] as const;
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'lifts' | 'buildings' | 'labels'> = DEFAULT_RENDERING_STYLE,

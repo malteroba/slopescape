@@ -15,6 +15,7 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/ren
 export class TransportLayer implements MapLayer {
     readonly id = 'transport';
     readonly title = 'Transport';
+    readonly dependsOn = ['label-categories', 'units'] as const;
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'transport' | 'labels'> = DEFAULT_RENDERING_STYLE,

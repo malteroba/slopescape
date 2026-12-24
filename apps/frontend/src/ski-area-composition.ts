@@ -1,0 +1,136 @@
+import { DomSkiAreaList } from '@/adapters/in/ui/dom-ski-area-list';
+import { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel';
+import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
+import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
+import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
+import { DomWeatherPanel } from '@/adapters/out/dom/dom-weather-panel';
+import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
+import { HttpBaseMap } from '@/adapters/out/http/http-base-map';
+import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
+import { HttpWeatherRepository } from '@/adapters/out/http/http-weather-repository';
+import { UrlSkiAreaListStore } from '@/adapters/out/url/url-ski-area-list-store';
+import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-store';
+import type { StatusView } from '@/application/ports/status-view';
+import type { RegionLoader } from '@/application/services/region-loader';
+import type { ViewerState } from '@/application/services/viewer-state';
+import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
+import { GetWeatherForecastUseCase } from '@/application/usecases/get-weather-forecast-use-case';
+import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
+import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
+import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
+import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
+import { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
+import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
+import type { RenderingStyle } from '@/domain/style/rendering-style';
+import { byId } from './page-element';
+
+export interface SkiAreaOptions {
+    apiBaseUrl: string;
+    style: RenderingStyle;
+    state: ViewerState;
+    recentSkiAreas: RecentSkiAreaStore;
+    loader: RegionLoader;
+    status: StatusView;
+    reducedMotion: () => boolean;
+}
+
+export interface SkiAreaComponents {
+    searchBox: DomSkiAreaSearchBox;
+    skiAreaView: DomSkiAreaView;
+    skiAreaList: DomSkiAreaList;
+    urlSelector: UrlRegionSelector;
+}
+
+/** Finding, choosing and describing ski areas: start screen, search, list and map, card, and the URL that selects one. */
+export function createSkiAreas({
+    apiBaseUrl,
+    style,
+    state,
+    recentSkiAreas,
+    loader,
+    status,
+    reducedMotion,
+}: SkiAreaOptions): SkiAreaComponents {
+    const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
+    const searchBox = new DomSkiAreaSearchBox(
+        byId('search'),
+        new SearchSkiAreasUseCase(catalog),
+        (area) => void urlSelector.selectSkiArea(area),
+        { recent: new ListRecentSkiAreasUseCase(recentSkiAreas) }
+    );
+    const weather = new HttpWeatherRepository(apiBaseUrl);
+    const getForecast = new GetWeatherForecastUseCase(weather);
+    const getSnowDepth = new GetSnowDepthUseCase(weather);
+    /** One for each card, as an element can only be in one place. */
+    const weatherPanel = (): DomWeatherPanel =>
+        new DomWeatherPanel(document, {
+            units: state.settings.units,
+            loadForecast: (id) => getForecast.execute(id),
+            loadSnowDepth: (id) => getSnowDepth.execute(id),
+        });
+    const skiAreaView = new DomSkiAreaView(
+        {
+            searchBox,
+            card: byId('ski-area-info'),
+            page: document,
+            colors: style.runs.colors,
+            weather: weatherPanel(),
+        },
+        state.settings.units
+    );
+    const welcome = new DomWelcomeView(
+        byId('welcome'),
+        (area) => void urlSelector.selectSkiArea(area),
+        () => void urlSelector.selectList()
+    );
+    const listStore = new UrlSkiAreaListStore(window);
+    /** The map of ski areas has room for its details beside it on wide touch screens too. */
+    const compactListLayout = window.matchMedia('(max-width: 768px), ((pointer: coarse) and (max-width: 1199px))');
+    const skiAreaMap = new DomSkiAreaMapPanel(document, {
+        colors: style.runs.colors,
+        units: state.settings.units,
+        compactLayout: compactListLayout,
+        // the map library is only loaded for the map (ADR-0039)
+        createMap: async (container, onSelect) => {
+            const [{ DomSkiAreaMap }, tileUrl] = await Promise.all([
+                import('@/adapters/in/ui/dom-ski-area-map'),
+                new HttpBaseMap(apiBaseUrl).tileUrl(),
+            ]);
+            return new DomSkiAreaMap(container, {
+                tileUrl,
+                reducedMotion,
+                onSelect,
+            });
+        },
+        onOpen: (area) => skiAreaList.select(area),
+        weather: weatherPanel(),
+    });
+    const skiAreaList = new DomSkiAreaList(byId('ski-area-list'), {
+        map: skiAreaMap,
+        colors: style.runs.colors,
+        units: state.settings.units,
+        wideLayout: window.matchMedia('(min-width: 1200px)'),
+        compactLayout: compactListLayout,
+        onSelect: (area) => void urlSelector.selectSkiArea(area),
+        onQueryChange: (query) => listStore.save(query),
+    });
+    const urlSelector = new UrlRegionSelector(
+        {
+            openSkiArea: new OpenSkiAreaUseCase({
+                catalog,
+                loader,
+                skiAreaView,
+                status,
+                recent: recentSkiAreas,
+                welcome,
+                skiAreaList,
+                state,
+            }),
+            selectRegion: new SelectRegionUseCase(loader, skiAreaView, welcome, skiAreaList),
+            showWelcome: new ShowWelcomeUseCase({ loader, skiAreaView, welcome, catalog, skiAreaList }),
+            showSkiAreaList: new ShowSkiAreaListUseCase({ loader, skiAreaView, welcome, skiAreaList, catalog, store: listStore }),
+        },
+        window
+    );
+    return { searchBox, skiAreaView, skiAreaList, urlSelector };
+}

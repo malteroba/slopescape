@@ -10,7 +10,7 @@ applyTo: 'apps/frontend/**'
   `specs/03-domain-model.md`), `src/application/{usecases,ports,services}`,
   `src/application/layers` (one `MapLayer` per map layer),
   `src/adapters/{in/ui,in/url,out/http,out/three,out/dom,out/canvas,out/storage,out/url,out/worker}`,
-  `src/main.ts`.
+  `src/main.ts` with the `src/*-composition.ts` files it wires the app from.
 - Only `src/adapters/out/three/**` may import `three` or `three/examples/*`.
   Leaflet is only for the map of ski areas, in `DomSkiAreaMap`, loaded on demand
   (ADR-0039).

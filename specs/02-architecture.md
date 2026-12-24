@@ -69,7 +69,8 @@ slopescape/
 │           │   │   ├── ui/        # DOM controls (search box, menu, settings, list and map of ski areas, texture selector, category toggles)
 │           │   │   └── url/       # URL region selector (?skiArea=, ?bbox=, ?view=ski-areas, start screen)
 │           │   └── out/           # http/ (data clients), three/ (renderer), dom/ (views), canvas/, storage/, url/ (URL state), worker/ (layer geometry)
-│           └── main.ts            # composition root
+│           ├── main.ts            # composition root
+│           └── *-composition.ts   # parts of it: viewer state, scene, region, layer panel, ski areas, phone layout
 ```
 
 ## Hexagonal Rules (both apps)
@@ -195,7 +196,9 @@ Shared services:
   every selection takes a ticket (`begin()`, with an `AbortSignal` aborted by the next one),
   results and errors of superseded selections are dropped; used by
   `SelectRegionUseCase` and `OpenSkiAreaUseCase`. `reloadLayer(id)` builds one layer of the current
-  selection again from its `RegionData` (used by `SetRunCategoriesUseCase`). `reload()` builds the whole
+  selection again from its `RegionData`, `reloadLayers(isAffected)` all layers a change affects: those naming the changed setting in
+  `MapLayer.dependsOn` (units, label or run categories) or belonging to the switched `objectCategory` (used by
+  `ChangeSettingsUseCase`, `SetLabelCategoriesUseCase`, `SetRunCategoriesUseCase` and `SetObjectCategoriesUseCase`). `reload()` builds the whole
   region again with the current options (used by `ChangeSettingsUseCase`): a new `RegionData` shares the loaded map data
   (`forNewTerrain`), the selection's ticket stays valid and its `load` resolves after the new build.
 

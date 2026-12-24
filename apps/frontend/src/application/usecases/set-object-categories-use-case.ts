@@ -1,5 +1,4 @@
 import type { CategoryStore } from '@/application/ports/category-store';
-import type { MapLayer } from '@/application/ports/map-layer';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
 import { OBJECT_CATEGORIES, type ObjectCategory } from '@/domain/settings/object-category';
@@ -10,8 +9,7 @@ export class SetObjectCategoriesUseCase {
     constructor(
         private readonly state: ViewerState,
         private readonly store: CategoryStore<ObjectCategory>,
-        private readonly loader: Pick<RegionLoader, 'reloadLayer'>,
-        private readonly layers: readonly Pick<MapLayer, 'id' | 'objectCategory'>[]
+        private readonly loader: Pick<RegionLoader, 'reloadLayers'>
     ) {}
 
     async execute(categories: Iterable<ObjectCategory>): Promise<void> {
@@ -21,7 +19,6 @@ export class SetObjectCategoriesUseCase {
         if (changed.size === 0) return;
         this.state.objectCategories = next;
         this.store.save([...next]);
-        const layers = this.layers.filter(({ objectCategory }) => objectCategory !== undefined && changed.has(objectCategory));
-        await Promise.all(layers.map(({ id }) => this.loader.reloadLayer(id)));
+        await this.loader.reloadLayers(({ objectCategory }) => objectCategory !== undefined && changed.has(objectCategory));
     }
 }

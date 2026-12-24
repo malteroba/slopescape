@@ -14,6 +14,7 @@ import { loadPlaces } from './places';
 export class SkiServiceLayer implements MapLayer {
     readonly id = 'ski-services';
     readonly title = 'Ski services';
+    readonly dependsOn = ['label-categories', 'units'] as const;
 
     constructor(
         private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'skiServices' | 'labels'> = DEFAULT_RENDERING_STYLE,

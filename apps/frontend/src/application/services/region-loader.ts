@@ -140,6 +140,11 @@ export class RegionLoader {
         else this.removeLayer(layerId);
     }
 
+    /** `reloadLayer` for all layers that `isAffected` by a change. */
+    async reloadLayers(isAffected: (layer: MapLayer) => boolean): Promise<void> {
+        await Promise.all((this.deps.layers ?? []).filter(isAffected).map(({ id }) => this.reloadLayer(id)));
+    }
+
     /**
      * Resolves once the region is shown, also if it is built again meanwhile (`reload`). The region shown before goes at
      * once, so it is not mistaken for the new one while that loads (FR-SEARCH-019).

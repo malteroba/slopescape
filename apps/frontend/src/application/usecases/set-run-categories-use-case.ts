@@ -8,8 +8,7 @@ export class SetRunCategoriesUseCase {
     constructor(
         private readonly state: ViewerState,
         private readonly store: RunCategoryStore,
-        private readonly loader: Pick<RegionLoader, 'reloadLayer'>,
-        private readonly layerId: string
+        private readonly loader: Pick<RegionLoader, 'reloadLayers'>
     ) {}
 
     async execute(categories: Iterable<RunCategory>): Promise<void> {
@@ -17,6 +16,6 @@ export class SetRunCategoriesUseCase {
         if (next.join(',') === orderedRunCategories(this.state.runCategories).join(',')) return;
         this.state.runCategories = new Set(next);
         this.store.save(next);
-        await this.loader.reloadLayer(this.layerId);
+        await this.loader.reloadLayers(({ dependsOn }) => dependsOn?.includes('run-categories') ?? false);
     }
 }

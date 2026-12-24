@@ -83,7 +83,7 @@ Runs are shown or hidden by category (FR-FEAT-013, domain `run-category.ts`): ev
 shown if any of its categories is. `RunLayer` filters the runs (with their difficulties estimated, see "Estimated
 difficulty") before building; lifts are a layer
 of their own and always shown. Switching (switches in the layer panel → `SetRunCategoriesUseCase`) rebuilds only the
-runs layer from the region's data (`RegionLoader.reloadLayer`, nothing is fetched again); a
+runs layer from the region's data (`RegionLoader.reloadLayers`, nothing is fetched again); a
 build started before a later switch is not shown. Hidden runs neither replace bands (a line run in a
 hidden area gets its band) nor merge outlines; forest aisles still follow all runs, since they are
 real clearings. The choice is kept as `?runs=<category,…>` (`UrlRunCategoryStore`, `replaceState`,
@@ -158,7 +158,7 @@ colours (see "Look" below):
   the keyboard (they scroll inside, `overscroll-behavior: contain`). `lockPagePanning` cancels touch moves that no
   element can scroll (and pinch zoom of the page), so the browser neither pans the visual viewport nor hides its
   address bar (Firefox on Android). The bottom sheet uses `dvh` against the iOS browser bars. Both helpers live in
-  `adapters/in/ui/` and are called from `main.ts`.
+  `adapters/in/ui/` and are called from `phone-layout-composition.ts`.
 - While the search field has the focus, the cards (desktop) or the bottom sheet and the layers button (phones) fade
   out, so the suggestions do not overlap them; the attribution stays (on phones back at the bottom edge).
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`). Its header is coloured
@@ -375,7 +375,7 @@ colours (see "Look" below):
     4 × camera-target distance per second, and ends below 1 % of that distance per second
     (`isGlideOver`). Any new drag, rotation or zoom stops it.
   - centring (FR-CAM-009, phones): a selection and every move of its flag start shifting the view on the ground plane until
-    the flag is in the centre of the visible area (`centreShift`, domain; `centreIn` in `main.ts`: between the search field and the
+    the flag is in the centre of the visible area (`centreShift`, domain; `visibleMapArea` in `phone-layout-composition.ts`: between the search field and the
     height the bottom sheet comes to rest at). It covers the way in an exponential approach (time constant 0.15 s, with reduced
     motion at once). In a flat view, where the centre looks at the sky or farther than 2 × the camera-target distance, the flag
     goes to the next lower place. The limit of FR-CAM-008 holds, so near the edge of the region the flag may stay off the
@@ -597,7 +597,7 @@ interface LayerGeometry {
 - The renderer draws only five primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
   flat shading; no vertex normals, the shader takes each triangle's normal), `smallObjects` (solids in tiles, see "Small Objects") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
-- Registered in `main.ts`, in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
+- Listed in `mapLayers` (`application/layers/map-layers.ts`), in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). This is the drawing order (`drawOrder`):
   surfaces and lines of later layers cover those of earlier ones at the same height, so the runs lie over roads and water.
@@ -617,7 +617,8 @@ interface LayerGeometry {
 `contracts/map-layers.ts` (`MapLayerFeatureDtos`, `MAP_LAYER_IDS`) and a `TO_DTO` entry in the
 route; frontend – a repository adapter (using `fetchLayer`, added to `RegionDataSources` and `RegionData`), a domain
 builder returning `LayerGeometry` parts with a `LayerBuild` kind in `buildLayerGeometry`, a style
-section in `rendering-style.json` and a `MapLayer` registered in `main.ts`.
+section in `rendering-style.json` and a `MapLayer` listed in `mapLayers`. A layer built with the units or the shown label or
+run categories names them in `dependsOn`, so it is built again when they change; a test compares this with what it reads.
 
 ## Labels (M6)
 

@@ -12,6 +12,7 @@ import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/ren
 export class RunLayer implements MapLayer {
     readonly id = 'runs';
     readonly title = 'Runs';
+    readonly dependsOn = ['run-categories', 'units'] as const;
     readonly loadingSubject = 'runs';
     /** What the map is about, and the longest build: started first, it does not come last (ADR-0045). */
     readonly urgent = true;

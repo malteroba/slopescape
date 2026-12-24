@@ -3,6 +3,7 @@ import type { CategoryStore } from '@/application/ports/category-store';
 import { ViewerState } from '@/application/services/viewer-state';
 import { SetLabelCategoriesUseCase } from '@/application/usecases/set-label-categories-use-case';
 import type { LabelCategory } from '@/domain/map-data/label-category';
+import { fakeLayerReloads } from '~/fakes/fake-layer-reloads';
 
 class FakeLabelCategoryStore implements CategoryStore<LabelCategory> {
     readonly saved: LabelCategory[][] = [];
@@ -15,15 +16,12 @@ class FakeLabelCategoryStore implements CategoryStore<LabelCategory> {
 }
 
 describe('SetLabelCategoriesUseCase', () => {
-    it('shows the chosen categories, keeps them and rebuilds the labels and restaurants layers', async () => {
+    it('shows the chosen categories, keeps them and rebuilds the layers depending on them', async () => {
         const state = new ViewerState();
         const store = new FakeLabelCategoryStore();
-        const reloaded: string[] = [];
+        const { loader, reloaded } = fakeLayerReloads();
 
-        await new SetLabelCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, [
-            'labels',
-            'restaurants',
-        ]).execute(['places']);
+        await new SetLabelCategoriesUseCase(state, store, loader).execute(['places']);
 
         expect([...state.labelCategories]).toEqual(['places']);
         expect(store.saved).toEqual([['places']]);
@@ -33,12 +31,9 @@ describe('SetLabelCategoriesUseCase', () => {
     it('does nothing when the categories are unchanged', async () => {
         const state = new ViewerState();
         const store = new FakeLabelCategoryStore();
-        const reloaded: string[] = [];
+        const { loader, reloaded } = fakeLayerReloads();
 
-        await new SetLabelCategoriesUseCase(state, store, { reloadLayer: async (id) => void reloaded.push(id) }, [
-            'labels',
-            'restaurants',
-        ]).execute(['places', 'restaurants', 'lift-stations', 'peaks']);
+        await new SetLabelCategoriesUseCase(state, store, loader).execute(['places', 'restaurants', 'lift-stations', 'peaks']);
 
         expect(store.saved).toEqual([]);
         expect(reloaded).toEqual([]);
