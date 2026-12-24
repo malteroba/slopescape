@@ -10,9 +10,9 @@ E-Mail: [E-Mail-Adresse]
 
 SlopeScape braucht kein Konto, setzt keine Cookies und verwendet weder Analyse-
 noch Werbedienste. Alle Daten für die 3D-Modelle (Gelände, Karten, Luftbilder,
-Lifte und Pisten) lädt Ihr Browser von unserem eigenen Server. Unser Server holt
-sie seinerseits bei den Datenquellen ab und speichert sie zwischen; dabei
-übermittelt er keine Daten über Sie.
+Lifte und Pisten) und das Wetter lädt Ihr Browser von unserem eigenen Server.
+Unser Server holt sie seinerseits bei den Datenquellen ab und speichert sie
+zwischen; dabei übermittelt er keine Daten über Sie.
 
 ## 3. Aufruf der Website und Server-Logs
 

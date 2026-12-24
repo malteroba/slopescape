@@ -72,6 +72,12 @@ export class DomBottomSheet {
             this.observer.observe(card, { attributes: true, attributeFilter: ['hidden'], childList: true });
         }
         sheet.ownerDocument.defaultView?.addEventListener('resize', () => this.layout(false));
+        // contents loaded later, e.g. the weather, change the height too
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => {
+                if (!this.drag && sheet.offsetHeight !== this.height) this.layout(false);
+            }).observe(sheet);
+        }
         // a tap outside the open ski-area card folds it back to peek (the details close via the map's selection)
         let outside: { id: number; x: number; y: number } | undefined;
         sheet.ownerDocument.addEventListener(

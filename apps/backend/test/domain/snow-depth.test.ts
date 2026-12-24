@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { selectSnowMeasurements, snowStationBox } from '@/domain/snow-depth';
+import { NOW, measurement } from '~/fakes/fake-weather';
+import { skiArea } from '~/fakes/ski-area-fixtures';
+
+// lifts around 9.85, 47.25
+const AREA = skiArea({ name: 'Damüls', statistics: { runLengthKm: {}, minElevationM: 700, maxElevationM: 2000 } });
+const at = (km: number): { lon: number; lat: number } => ({ lon: 9.85, lat: 47.25 + km / 111.2 });
+
+const select = (...candidates: Parameters<typeof measurement>[0][]): string[] =>
+    selectSnowMeasurements(AREA, candidates.map(measurement), NOW).map(({ station }) => station);
+
+describe('selectSnowMeasurements (FR-WEATHER-002)', () => {
+    it('takes the nearest station and the nearest at another elevation, the highest first', () => {
+        expect(
+            select(
+                { station: 'near', elevationM: 1500, location: at(1) },
+                { station: 'same elevation', elevationM: 1600, location: at(2) },
+                { station: 'high', elevationM: 1900, location: at(5) },
+                { station: 'high but far', elevationM: 1950, location: at(8) }
+            )
+        ).toEqual(['high', 'near']);
+    });
+
+    it('gives the distance from the lifts', () => {
+        const [found] = selectSnowMeasurements(AREA, [measurement({ location: at(4) })], NOW);
+        expect(found!.distanceKm).toBeCloseTo(4, 1);
+    });
+
+    it('leaves out stations that are too far away, too high or too low', () => {
+        expect(select({ location: at(11) }, { elevationM: 2150 }, { elevationM: 550 })).toEqual([]);
+        expect(select({ station: 'just above', elevationM: 2090 })).toEqual(['just above']);
+    });
+
+    it('takes distant stations inside a large ski area', () => {
+        const large = { ...AREA, region: snowStationBox({ ...AREA, anchor: at(9) }) };
+        expect(selectSnowMeasurements(large, [measurement({ location: at(15) })], NOW)).toHaveLength(1);
+    });
+
+    it('takes any elevation if that of the ski area is unknown', () => {
+        expect(selectSnowMeasurements(skiArea({ name: 'X' }), [measurement({ elevationM: 3500 })], NOW)).toHaveLength(1);
+    });
+
+    it('leaves out old and impossible values', () => {
+        expect(select({ measuredAt: new Date('2026-12-22T12:00:00Z') }, { depthCm: -3 }, { depthCm: 4000 })).toEqual([]);
+    });
+
+    it('does not believe a 0 while a station that is not higher has snow', () => {
+        const broken = { station: 'broken', elevationM: 1950, depthCm: 0 };
+        expect(select(broken, { station: 'snowy', elevationM: 1500 })).toEqual(['snowy']);
+        // the snowy one is below the ski area, but still tells
+        expect(select(broken, { station: 'valley', elevationM: 550 })).toEqual([]);
+    });
+
+    it('believes a 0 below the snow or without any', () => {
+        expect(select({ station: 'valley', elevationM: 750, depthCm: 0 }, { station: 'top', elevationM: 1900 })).toEqual(['top', 'valley']);
+        expect(select({ station: 'autumn', depthCm: 0 })).toEqual(['autumn']);
+    });
+});

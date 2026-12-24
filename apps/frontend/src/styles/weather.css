@@ -1,0 +1,254 @@
+/* --- snow depth and forecast of a ski area (FR-WEATHER-003, DomWeatherPanel) ------------------------ */
+
+.weather {
+    --sun: #e9a100;
+    --cloud: #8c9ca5;
+    --flake: #3d8fc4;
+    font-size: 0.875rem;
+}
+
+:root[data-theme='dark'] .weather {
+    --sun: #ffca4d;
+    --cloud: #a3b1b8;
+    --flake: #8fcdf2;
+}
+
+.weather[hidden] {
+    display: none;
+}
+
+.weather-section {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--outline-variant);
+}
+
+.weather h3 {
+    margin: 0 0 0.75rem;
+    font-size: inherit;
+    font-weight: 500;
+}
+
+.weather ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.weather p {
+    margin: 0.75rem 0 0;
+}
+
+.weather a {
+    color: inherit;
+    text-underline-offset: 0.15em;
+}
+
+.weather-note {
+    font-size: 0.8rem;
+    color: var(--on-surface-variant);
+}
+
+.weather-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.75rem;
+}
+
+.weather-heading h3 {
+    margin: 0;
+}
+
+.weather-heading > span {
+    color: var(--on-surface-variant);
+}
+
+/* the stations side by side */
+.snow-depths {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.snow-depths li > span {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.snow-depth-value {
+    font-size: 1.375rem;
+    font-weight: 500;
+    line-height: 1.27;
+}
+
+.no-station {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--corner-medium);
+    color: var(--on-surface-variant);
+    background: var(--surface-container-high);
+}
+
+.weather-failure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+/* --- forecast --- */
+
+.weather .snow-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0 0 0.75rem;
+}
+
+.snow-legend-entry {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.snow-legend-entry::before {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 0.2rem;
+    background: var(--primary);
+    content: '';
+}
+
+.snow-legend-entry + .snow-legend-entry::before,
+.snow-bar + .snow-bar .snow-bar-fill {
+    background: color-mix(in srgb, var(--primary) 40%, var(--surface-container-low));
+}
+
+.forecast-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    text-align: center;
+}
+
+.forecast-days li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.forecast-day {
+    font-size: 0.8rem;
+    color: var(--on-surface-variant);
+}
+
+.forecast-days li:first-child .forecast-day {
+    font-weight: 500;
+    color: var(--on-surface);
+}
+
+.weather-icon {
+    display: block;
+    width: 1.75rem;
+    height: 1.5rem;
+}
+
+.weather-icon .sun {
+    fill: var(--sun);
+}
+
+.weather-icon .sun-rays {
+    stroke: var(--sun);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}
+
+.weather-icon .cloud {
+    fill: var(--cloud);
+    /* set off from the sun behind it */
+    stroke: var(--surface-container-low);
+    stroke-width: 1.5;
+}
+
+.weather-icon .flake {
+    fill: var(--flake);
+}
+
+/* new snow at the top and the base of the ski area */
+.snow-bars {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 2px;
+    width: 100%;
+    height: 4rem;
+    border-bottom: 1px solid var(--outline-variant);
+}
+
+.snow-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 1rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.snow-bar + .snow-bar {
+    font-weight: 400;
+    color: var(--on-surface-variant);
+}
+
+.snow-bar-fill {
+    width: 0.8rem;
+    /* the rest of the height is for the number above it */
+    height: max(0.125rem, calc(var(--share) * 2.75rem));
+    border-radius: 0.2rem 0.2rem 0 0;
+    background: var(--primary);
+}
+
+.no-snow,
+.freezing-level {
+    font-size: 0.75rem;
+    color: var(--on-surface-variant);
+}
+
+.weather .freezing-level-note {
+    margin-top: 0.25rem;
+}
+
+/* --- while loading --- */
+
+.weather-skeleton {
+    display: inline-block;
+    max-width: 100%;
+    border-radius: 0.375rem;
+    line-height: 1;
+    background: var(--surface-container-highest);
+    animation: weather-loading 1.6s ease-in-out infinite alternate;
+}
+
+.weather-icon.weather-skeleton {
+    width: 1.5rem;
+    border-radius: 50%;
+}
+
+.snow-bar-skeleton {
+    width: 1.25rem;
+    height: 1.6rem;
+    border-radius: 0.2rem 0.2rem 0 0;
+}
+
+@keyframes weather-loading {
+    to {
+        opacity: 0.5;
+    }
+}
+
+:where([data-motion='reduced']) .weather-skeleton {
+    animation: none;
+}

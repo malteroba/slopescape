@@ -496,6 +496,31 @@ Worldwide (build of 2026-12-19, cached raw files, same machine): 5 730 entries i
 Known search limitation: digits do not match number words ("les 3 vallees" does not find
 "Les Trois Vallées"; "trois vallees" does).
 
+## 5. Weather — M9
+
+Read when a ski area's weather is looked at, kept in memory only ([ADR-0043](adr/0043-weather-from-several-sources.md)). Two attempts, 8 s each.
+
+### Forecast: Open-Meteo
+
+| Property | Value |
+|----------|-------|
+| Endpoint | `OPEN_METEO_URL` + `/v1/forecast`, no key; `daily=snowfall_sum`, `hourly=cloud_cover,freezing_level_height`, one location per elevation |
+| Licence | CC BY 4.0, link next to the data ([licence](https://open-meteo.com/en/licence), read 2026-12-24) |
+| Terms | Free for non-commercial use, less than 10,000 calls a day, 5,000 an hour, 600 a minute; donations are fine, advertising and subscriptions are commercial ([terms](https://open-meteo.com/en/terms), read 2026-12-24). Every location counts as a call. HTTP 429 beyond, also for others behind the same IP address |
+
+### Measured snow depth
+
+| `SNOW_DEPTH_SOURCES` | Network | API | Licence |
+|----|---------|-----|---------|
+| `slf` | SLF, Switzerland: IMIS stations (30 min) and study plots (daily) | `https://measurement-api.slf.ch/public/api`; one request per station, some listed stations answer 404 | CC BY 4.0 |
+| `geosphere` | GeoSphere Austria, TAWES stations (10 min) | `https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min`, parameter `SCHNEE` (cm) | CC BY 4.0 |
+| `avalanche-report` | Avalanche warning services of Tyrol and South Tyrol | `https://static.avalanche.report/eaws_weather_stations/linea.geojson.gz`, `HS` in metres, unchecked raw data | CC BY 4.0, from a search result; the [page](https://avalanche.report/more/open-data) itself is still to be read |
+| `snotel` | USDA NRCS SNOTEL, western USA and Alaska (hourly) | `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1`, inches and feet, local standard time | US public domain |
+
+The file of avalanche.report also holds stations of other operators. Only `LWD Tirol` and `LWD Bozen` are used; the terms
+of the others (Vorarlberg, Salzburg, Styria, Carinthia, Bavaria, …) are not settled. Candidates: DWD (Germany), Météo-France
+nivo-meteorological network, MET Norway Frost (needs a client ID), Trentino.
+
 ## Default Region
 
 Derived from OSM aerialway extents (Damüls, Mellau, Faschina; lifts span

@@ -4,6 +4,7 @@ import { DomSkiAreaList, LIST_CLASS, LIST_TITLE } from '@/adapters/in/ui/dom-ski
 import { DomSkiAreaMapPanel, type SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery, type SkiAreaOverview } from '@/domain/ski-area-list';
+import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const QUERY: SkiAreaListQuery = { tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT };
 
@@ -60,6 +61,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
                 compactLayout: wide as unknown as MediaQueryList,
                 createMap: async () => map,
                 onOpen: () => undefined,
+                weather: new FakeWeatherPanel(),
             }),
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',

@@ -11,6 +11,7 @@ export type ProblemTypeSuffix =
     | 'elevation-unavailable'
     | 'texture-unavailable'
     | 'layer-unavailable'
+    | 'weather-unavailable'
     | 'internal';
 
 export interface ProblemDto {

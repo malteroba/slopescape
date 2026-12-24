@@ -1,0 +1,67 @@
+import { promisify } from 'node:util';
+import { gunzip } from 'node:zlib';
+import { z } from 'zod';
+import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
+import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
+import { ExpiringCache } from '@/application/services/expiring-cache';
+import { BoundingBox } from '@/domain/bounding-box';
+import type { SnowMeasurement, WeatherProvider } from '@/domain/snow-depth';
+
+const STATIONS_URL = 'https://static.avalanche.report/eaws_weather_stations/linea.geojson.gz';
+const LIFETIME_MS = 15 * 60 * 1000;
+const CM_PER_M = 100;
+
+/**
+ * The file has the stations of many operators, but the open licence of avalanche.report only covers its own ones; others
+ * are added when their terms are known.
+ */
+const OPERATORS: Readonly<Record<string, WeatherProvider>> = {
+    'LWD Tirol': { name: 'LWD Tirol', url: 'https://lawine.tirol.gv.at/' },
+    'LWD Bozen': { name: 'LWD Südtirol', url: 'https://wetter.provinz.bz.it/' },
+};
+
+const collectionSchema = z.object({ features: z.array(z.unknown()) });
+const stationSchema = z.object({
+    geometry: z.object({ coordinates: z.tuple([z.number(), z.number(), z.number()]) }),
+    properties: z.object({ name: z.string(), operator: z.string(), date: z.iso.datetime({ offset: true }), HS: z.number() }),
+});
+
+/** Snow depths of the avalanche warning services of Tyrol and South Tyrol (raw data, not checked by them). */
+export class AvalancheReportSnowDepthSource implements SnowDepthSource {
+    readonly id = 'avalanche-report';
+    readonly attribution = 'Snow depths: © avalanche warning services of Tyrol and South Tyrol, avalanche.report (CC BY 4.0)';
+    readonly coverage = BoundingBox.create(10.0, 46.2, 13.0, 47.8);
+    private readonly client: JsonClient;
+    private readonly stations = new ExpiringCache<SnowMeasurement[]>(LIFETIME_MS);
+
+    constructor(options: JsonClientOptions) {
+        this.client = new JsonClient(this.id, options);
+    }
+
+    async readLatest(box: BoundingBox): Promise<SnowMeasurement[]> {
+        const all = await this.stations.get('all', () => this.readAll());
+        return all.filter(({ location }) => box.contains(location));
+    }
+
+    private async readAll(): Promise<SnowMeasurement[]> {
+        const { features } = await this.client.read(STATIONS_URL, collectionSchema, readGzippedJson);
+        return features.flatMap((feature) => {
+            // stations without a snow depth, a date or an elevation do not match
+            const station = stationSchema.safeParse(feature).data;
+            const provider = station && OPERATORS[station.properties.operator];
+            if (!provider) return [];
+            const [lon, lat, elevationM] = station.geometry.coordinates;
+            const { name, HS, date } = station.properties;
+            return [{ station: name, location: { lon, lat }, elevationM, depthCm: HS * CM_PER_M, measuredAt: new Date(date), provider }];
+        });
+    }
+}
+
+const GZIP_MAGIC = [0x1f, 0x8b] as const;
+
+/** The file is compressed itself; `fetch` has already unpacked it if the server declares that as the encoding. */
+async function readGzippedJson(response: Response): Promise<unknown> {
+    const body = new Uint8Array(await response.arrayBuffer());
+    const isGzipped = GZIP_MAGIC.every((byte, i) => body[i] === byte);
+    return JSON.parse(new TextDecoder().decode(isGzipped ? await promisify(gunzip)(body) : body)) as unknown;
+}

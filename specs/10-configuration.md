@@ -53,6 +53,8 @@ What most instances set: `TILE_USER_AGENT`, and for a public one the legal pages
 | `COPERNICUS_BASE_URL` | `https://copernicus-dem-30m.s3.amazonaws.com` | Copernicus GLO-30 bucket |
 | `OVERPASS_URLS` | `https://overpass-api.de/api/interpreter,`<br>`https://overpass.private.coffee/api/interpreter` | Overpass endpoints for the map layers, tried in order; one request at a time, and an endpoint that answers `429` pauses for at least 30 s |
 | `BASE_MAP_DELIVERY` | `backend` | Images of the map of ski areas: `backend` loads and caches them on this server. `direct` lets the browsers load them from EOX, which saves upload and disk space, but EOX then sees the visitors' IP addresses: mention it in the privacy policy ([ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
+| `OPEN_METEO_URL` | `https://api.open-meteo.com` | Weather forecast; free for non-commercial instances only, see [Data Sources](05-data-sources.md#5-weather--m9) |
+| `SNOW_DEPTH_SOURCES` | `slf,geosphere,avalanche-report,snotel` | Networks for measured snow depths, all that cover a ski area are asked; empty: none ([ADR-0043](adr/0043-weather-from-several-sources.md)) |
 
 ### Ski-area catalog
 

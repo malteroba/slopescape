@@ -52,6 +52,15 @@ describe('legal pages (ADR-0034)', () => {
     });
 });
 
+describe('snow depth sources (ADR-0043)', () => {
+    it('are all networks by default and can be limited or switched off', () => {
+        expect(loadConfig({}).SNOW_DEPTH_SOURCES).toEqual(['slf', 'geosphere', 'avalanche-report', 'snotel']);
+        expect(loadConfig({ SNOW_DEPTH_SOURCES: 'slf, snotel' }).SNOW_DEPTH_SOURCES).toEqual(['slf', 'snotel']);
+        expect(loadConfig({ SNOW_DEPTH_SOURCES: '' }).SNOW_DEPTH_SOURCES).toEqual([]);
+        expect(() => loadConfig({ SNOW_DEPTH_SOURCES: 'unknown' })).toThrow();
+    });
+});
+
 describe('elevation sources (FR-TERRAIN-009)', () => {
     it('default to BEV first and GLO-30 as the fallback', () => {
         expect(loadConfig({})).toMatchObject({

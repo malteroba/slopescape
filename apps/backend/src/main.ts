@@ -35,14 +35,17 @@ import { GetBaseMapTileUseCase } from '@/application/usecases/get-base-map-tile-
 import { GetLegalPageUseCase } from '@/application/usecases/get-legal-page-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
+import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
 import { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
+import { GetWeatherForecastUseCase } from '@/application/usecases/get-weather-forecast-use-case';
 import { ListLegalPagesUseCase } from '@/application/usecases/list-legal-pages-use-case';
 import { daysToMs, loadConfig, loadEnvFileIfExists } from '@/config/config';
 import { RegionLimits } from '@/domain/region-limits';
 import { MAP_LAYERS } from '@/map-layers';
 import { createSkiData } from '@/ski-data-composition';
+import { createWeatherSources } from '@/weather-composition';
 
 // `apps/backend/.env`, from `src/main.ts` and the bundled `dist/main.mjs` alike.
 loadEnvFileIfExists(new URL('../.env', import.meta.url));
@@ -87,6 +90,7 @@ const aerial = [
 const topo = new XyzMapTileSource(withTileLifetime(OPENTOPOMAP), cache, tileOptions);
 const baseMap = new XyzMapTileSource(withTileLifetime(TERRAIN_LIGHT), cache, tileOptions);
 const skiData = createSkiData(config, cache, limits, log);
+const weather = createWeatherSources(config, log);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
 const getLegalPage = new GetLegalPageUseCase(new FileSystemLegalPageStore(config.LEGAL_DIR), {
@@ -97,7 +101,16 @@ const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits, { cache, cacheTtlMs: daysToMs(config.TERRAIN_CACHE_DAYS) }),
         getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
-        getAttributions: new GetAttributionsUseCase([...elevation, ...aerial, topo, baseMap, skiData.source, overpass]),
+        getAttributions: new GetAttributionsUseCase([
+            ...elevation,
+            ...aerial,
+            topo,
+            baseMap,
+            skiData.source,
+            overpass,
+            weather.forecast,
+            ...weather.snowDepths,
+        ]),
         getTexture: new GetTextureUseCase(
             {
                 aerial: { base: aerial, overlays: [], note: 'Aerial imagery reprojected and combined by SlopeScape' },
@@ -120,6 +133,10 @@ const app = await buildServer(
             getTile: new GetBaseMapTileUseCase(baseMap),
             providerUrl: baseMap.urlTemplate,
             delivery: config.BASE_MAP_DELIVERY,
+        },
+        weather: {
+            getForecast: new GetWeatherForecastUseCase(skiData.index, weather.forecast, log),
+            getSnowDepth: new GetSnowDepthUseCase(skiData.index, weather.snowDepths, log),
         },
         getStatus: new GetStatusUseCase(overpass),
         legalPages: { list: new ListLegalPagesUseCase(getLegalPage), get: getLegalPage },

@@ -380,6 +380,10 @@ Ground from the shape of the relief: coherent rock faces, layers, snow in gullie
 (FR-FEAT-009, ADR-0042), implemented 2026-12-24; checked in the browser (Chromium) on Ski Arlberg, Obertauern and
 Damüls-Mellau.
 
+Weather on the ski-area card: forecast and measured snow depth (FR-WEATHER-001 to 003, ADR-0043), implemented 2026-12-24;
+checked in the browser (Chromium) on desktop and phone sizes. Next: a new layout of the sheets (side sheet on desktop, a
+stage of its own for the weather on phones).
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
@@ -388,6 +392,7 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 - Sun position by date/time (shadows), snow coverage styling.
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Further national elevation sources (swissALTI3D, DGM1 Bavaria, …) as `ElevationSource` adapters (ADR-0022).
+- Further networks for snow depths (DWD, Météo-France, MET Norway, Vorarlberg, …) as `SnowDepthSource` adapters (ADR-0043).
 - Export of the model as glTF.
 - Faster run build (Damüls-Mellau 919 ms, 2026-12-13).
 - Estimate the width of line runs from the forest gap around them (replaces the fixed estimate

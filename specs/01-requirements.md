@@ -104,6 +104,14 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-FEAT-020 | A bus stop's details panel SHOULD list the bus lines serving it from OSM route relations (`route=bus`), one line per number with the destinations of its directions (e.g. `Line 40` – `Bezau / Faschina`), lines mapped at the stop only (`route_ref`) after them; choosing a line there SHOULD open the line's panel instead (its directions and stops in the region in order, the current stop marked, back to the stop) and show its way and stops through the region, with all other pins in the background (hovering the stop does not highlight its lines). Timetables are out of scope. | M6 |
 | FR-FEAT-021 | A run's details panel SHOULD show the elevation profile of its longest descent (the way its length is measured on) as a chart below the facts, in the same scale for every run (heights 2 : 1), so steepness can be compared; pointing at it, moving a finger across it or the arrow keys read height and gradient at a place and move the run's flag there; selecting a run marks the place of its flag. | M6 |
 
+### Weather
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-WEATHER-001 | For a ski area the app SHOULD show a forecast of seven days: new snow at the highest and the lowest point (one value if they are less than 150 m apart), sky (sunny, partly cloudy, cloudy, snow) and freezing level by day (means of 8:00 to 16:00), and the sum of new snow at the highest point. | M9 |
+| FR-WEATHER-002 | For a ski area the app SHOULD show the snow depth at up to two measuring stations nearby at different elevations, with station, elevation, distance, time and source. Values of models MUST NOT be shown as snow depth; without a suitable station the app says so ([ADR-0043](adr/0043-weather-from-several-sources.md)). | M9 |
+| FR-WEATHER-003 | Both SHOULD be sections at the end of the ski-area card, next to the 3D model (FR-SEARCH-013) and on the map of ski areas (FR-SEARCH-017). They MUST load only once they can be seen (on phones when the bottom sheet is opened), with placeholders meanwhile, and independently: if one fails, it offers to try again and the other stays. They follow the units (FR-SET-004) and name and link their sources. | M9 |
+
 ### App Menu
 
 | ID | Requirement | MS |
