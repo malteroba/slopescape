@@ -127,13 +127,8 @@ export interface StopGroup {
 
 /**
  * Bus stops of the same name within `BUS_STOP_MERGE_DISTANCE_M` of each other as one stop at their mean position (the
- * id of the first); unnamed stops and other kinds stay as they are. The order of the first of each group is kept.
+ * id of the first), together with its platforms; unnamed stops and other kinds stay as they are. The order of the first of each group is kept.
  */
-export function mergeBusStops(pois: readonly Poi[], origin: GeoPoint): Poi[] {
-    return groupBusStops(pois, origin).map((group) => group.poi);
-}
-
-/** Like `mergeBusStops`, together with the platforms of each stop. */
 export function groupBusStops(pois: readonly Poi[], origin: GeoPoint): StopGroup[] {
     const projection = new LocalProjection(origin);
     const groups: { pois: Poi[]; points: { x: number; z: number }[] }[] = [];

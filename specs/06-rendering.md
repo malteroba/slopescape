@@ -649,7 +649,7 @@ the worker with the geometry (`buildRunTargets`); the lift targets come from the
 nothing and loads the lifts and the buildings (`buildLiftTargets`, `buildLiftStationPins`), so the lifts themselves
 show without waiting for the buildings; the buildings layer carries the lift station
 outlines (`buildLiftStationOutlines`). The `RestaurantLayer` draws nothing; it loads the POIs and the buildings and
-carries only the restaurant targets (`buildRestaurantTargets`); the `SkiServiceLayer`, `MedicalLayer` and `TransportLayer`
+carries only the restaurant targets (`buildRestaurants`); the `SkiServiceLayer`, `MedicalLayer` and `TransportLayer`
 likewise theirs (`buildSkiServices`, `buildMedical`, `buildTransport`). All build on `buildPoiTargets`.
 
 **Targets**
@@ -691,7 +691,7 @@ likewise theirs (`buildSkiServices`, `buildMedical`, `buildTransport`). All buil
   parking lots out of reach in winter (`withReachableParking`; OSM rarely tags winter closures): centre more than 60 m
   from every road (reached by a track only) or more than 1 km from every lift end (summer and village parking). Without
   roads or lifts that test is skipped. Bus stops of
-  the same name (case-insensitive) within 80 m of another are one stop at their mean position (`mergeBusStops`; OSM
+  the same name (case-insensitive) within 80 m of another are one stop at their mean position (`groupBusStops`; OSM
   maps a stop once per direction). Highlighted in their pin colour (`transport.publicTransportColor` for bus stops and
   their bus lines, `transport.stationColor`, a shade apart, for train stations, `transport.parkingColor` for parking). A stop served by bus routes (FR-FEAT-020) carries the ways of each of
   its lines in the region (`FeatureTarget.busLines`, draped 2 m above the terrain), which are not part of its highlight

@@ -327,8 +327,7 @@ const searchBox = new DomSkiAreaSearchBox(
     byId('search'),
     new SearchSkiAreasUseCase(catalog),
     (area) => void urlSelector.selectSkiArea(area),
-    // the ski-area card (wide screens) or the peek of the bottom sheet (phones) names the shown ski area
-    { recent: new ListRecentSkiAreasUseCase(recentSkiAreas), nameInField: () => false }
+    { recent: new ListRecentSkiAreasUseCase(recentSkiAreas) }
 );
 const weather = new HttpWeatherRepository(apiBaseUrl);
 const getForecast = new GetWeatherForecastUseCase(weather);

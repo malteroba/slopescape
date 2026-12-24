@@ -8,9 +8,8 @@ describe('attributions header', () => {
         expect(decodeAttributionsHeader(encodeAttributionsHeader(attributions))).toEqual(attributions);
     });
 
-    it('shows the former list format on the map and ignores anything else', () => {
-        expect(decodeAttributionsHeader(encodeURIComponent('["A"]'))).toEqual({ onMap: ['A'], about: [] });
-        for (const value of [undefined, null, '', '%', '1', '{"onMap":1}']) {
+    it('ignores anything else', () => {
+        for (const value of [undefined, null, '', '%', '1', '["A"]', '{"onMap":1}']) {
             expect(decodeAttributionsHeader(value)).toEqual({ onMap: [], about: [] });
         }
     });

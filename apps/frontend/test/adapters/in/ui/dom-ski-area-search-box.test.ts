@@ -30,8 +30,7 @@ interface Harness {
 
 const setup = (
     execute: (query: string, signal?: AbortSignal) => Promise<SkiArea[]> = async () => AREAS,
-    recent: SkiArea[] = [],
-    nameInField = true
+    recent: SkiArea[] = []
 ): Harness => {
     const root = document.createElement('div');
     root.id = 'search';
@@ -47,7 +46,7 @@ const setup = (
             },
         },
         (chosen) => selected.push(chosen),
-        { debounceMs: 100, recent: { execute: () => recent }, nameInField: () => nameInField }
+        { debounceMs: 100, recent: { execute: () => recent } }
     );
     box.start();
     const input = root.querySelector('input')!;
@@ -127,7 +126,7 @@ describe('DomSkiAreaSearchBox', () => {
         key('Enter');
 
         expect(selected.map((a) => a.id)).toEqual(['a']);
-        expect(input.value).toBe('Damüls (Vorarlberg, Austria)');
+        expect(input.value).toBe('');
         expect(list.hidden).toBe(true);
     });
 
@@ -181,23 +180,22 @@ describe('DomSkiAreaSearchBox', () => {
         expect(message.textContent).toBe('Search unavailable');
     });
 
-    it('shows a text from outside and drops pending suggestions', async () => {
+    it('drops pending suggestions when a ski area is shown from outside', async () => {
         let resolve: (areas: SkiArea[]) => void = () => undefined;
         const { box, input, list, message, type } = setup(() => new Promise((r) => (resolve = r)));
         await type('dam');
 
-        box.showText('Damüls (Vorarlberg, Austria)');
+        box.showSkiArea(AREAS[0]);
         resolve(AREAS);
         await vi.runAllTimersAsync();
 
-        expect(input.value).toBe('Damüls (Vorarlberg, Austria)');
+        expect(input.value).toBe('');
         expect(list.hidden).toBe(true);
         expect(message.hidden).toBe(true);
     });
 
     it('clears the field for a new search when it gets the focus', async () => {
-        const { box, input, list, type } = setup();
-        box.showText('Damüls (Vorarlberg, Austria)');
+        const { input, list, type } = setup();
         await type('dam');
 
         input.dispatchEvent(new Event('blur'));
@@ -207,31 +205,8 @@ describe('DomSkiAreaSearchBox', () => {
         expect(list.hidden).toBe(true);
     });
 
-    it('shows the current ski area again when left without choosing one', async () => {
-        const { box, input, type } = setup();
-        box.showText('Damüls (Vorarlberg, Austria)');
-        input.dispatchEvent(new Event('focus'));
-        await type('mel');
-
-        input.dispatchEvent(new Event('blur'));
-
-        expect(input.value).toBe('Damüls (Vorarlberg, Austria)');
-    });
-
-    it('keeps a chosen ski area in the field', async () => {
-        const { input, key, type } = setup();
-        input.dispatchEvent(new Event('focus'));
-        await type('dam');
-        key('ArrowDown');
-        key('Enter');
-
-        input.dispatchEvent(new Event('blur'));
-
-        expect(input.value).toBe('Damüls (Vorarlberg, Austria)');
-    });
-
     it('leaves the field empty where the ski-area card names the shown ski area (FR-SEARCH-013)', async () => {
-        const { box, input, key, type, selected } = setup(undefined, [], false);
+        const { box, input, key, type, selected } = setup();
         box.showSkiArea(AREAS[0]!);
         expect(input.value).toBe('');
 

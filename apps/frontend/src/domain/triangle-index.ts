@@ -72,39 +72,10 @@ export function trianglesInBox(index: TriangleIndex, minCol: number, minRow: num
 }
 
 /**
- * Barycentric weights of the grid point (`col`, `row`) in the triangle containing it, with the triangle's id; on an
- * edge any of the adjacent triangles. Points outside every triangle (rounding at the edge) take the nearest one.
- */
-export function locateInMesh(
-    index: TriangleIndex,
-    indices: Uint32Array,
-    width: number,
-    col: number,
-    row: number
-): { triangle: number; weights: [number, number, number] } {
-    const { bucketSize, columns, rows, offsets, triangles } = index;
-    const c = Math.min(Math.max(Math.floor(col / bucketSize), 0), columns - 1);
-    const r = Math.min(Math.max(Math.floor(row / bucketSize), 0), rows - 1);
-    const b = r * columns + c;
-    let best = { triangle: -1, weights: [1, 0, 0] as [number, number, number], worst: -Infinity };
-    for (let k = offsets[b]!; k < offsets[b + 1]!; k++) {
-        const t = triangles[k]!;
-        const [ax, ay, bx, by, cx, cy] = vertexCoordinates(indices, width, t);
-        const area = orient(ax, ay, bx, by, cx, cy);
-        const w0 = orient(bx, by, cx, cy, col, row) / area;
-        const w1 = orient(cx, cy, ax, ay, col, row) / area;
-        const w2 = orient(ax, ay, bx, by, col, row) / area;
-        const worst = Math.min(w0, w1, w2);
-        if (worst >= 0) return { triangle: t, weights: [w0, w1, w2] };
-        if (worst > best.worst) best = { triangle: t, weights: [w0, w1, w2], worst };
-    }
-    return { triangle: best.triangle, weights: best.weights };
-}
-
-/**
  * Linear interpolation of `vertexValues` (one per grid vertex, every `stride`-th entry from `offset`) at the grid point
- * (`col`, `row`) in the mesh triangle containing it, as `locateInMesh` but without allocations: the hot path of
- * `terrainHeightAt`. NaN if the bucket is empty.
+ * (`col`, `row`) in the mesh triangle containing it; on an edge any of the adjacent triangles, and for points outside
+ * every triangle (rounding at the edge) the nearest one. Without allocations, as the hot path of `terrainHeightAt`. NaN
+ * if the bucket is empty.
  */
 export function interpolateInMesh(
     index: TriangleIndex,
