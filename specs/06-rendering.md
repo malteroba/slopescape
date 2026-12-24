@@ -745,7 +745,8 @@ for restaurants and fast food the first `cuisine` value with a name (e.g. `Itali
 `Regional cuisine`, `Burger restaurant`; unknown values are skipped), else the kind (`Restaurant`, `Fast food`,
 `Café`, `Bar`, `Pub`, `Beer garden`). Names such as "…alm" or "…hütte" are not interpreted.
 
-**Details panel** (`DomFeatureDetailsView`): title (a named lift or run after its number, `FeatureInfo.ref`), kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
+**Details panel** (`DomFeatureDetailsView`): title (a named lift or run after its number, `FeatureInfo.ref`; a run's number is
+not repeated: a name that is only the number counts as no name, `Run 10`, and a name that has the number as a word, `5 Familienabfahrt`, stands alone), kind line (e.g. `Chair lift`, `Run · Easy / Intermediate`) and
 round colour badges like the map's pins – one per colour, at most 3, ordered by height (the colour of the highest piece
 first, on top, carrying the feature's pin icon `FeatureInfo.icon`), several overlapping diagonally – then the key figures of a lift or run (`FeatureInfo.keyFigures`, large, side by side as
 in the ski-area card, in the header, so the peek of the sheet shows them too: seats, persons per cabin or persons

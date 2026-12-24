@@ -671,6 +671,16 @@ const ESTIMATE_NAMES: Readonly<Record<DifficultyEstimate, string>> = {
     gradient: 'the gradient',
 };
 
+function sameText(a: string, b: string | undefined): boolean {
+    return a.trim().toLowerCase() === b?.trim().toLowerCase();
+}
+
+/** Whether the name already has the number as a word of its own: `5 Familienabfahrt` has 5, `Bahn A1` does not have 1. */
+function containsNumber(name: string, ref: string): boolean {
+    const number = ref.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?<![\\p{L}\\p{N}])${number}(?![\\p{L}\\p{N}])`, 'iu').test(name);
+}
+
 function runInfo(
     runs: readonly SkiRun[],
     profile: Profile | undefined,
@@ -678,8 +688,9 @@ function runInfo(
     units: UnitSystem
 ): FeatureInfo {
     const first = runs[0]!;
-    const name = runs.find((run) => run.name !== undefined)?.name;
     const ref = runs.find((run) => run.ref !== undefined)?.ref;
+    // a name that is only the number says nothing more than the number
+    const name = runs.find((run) => run.name !== undefined && !sameText(run.name, ref))?.name;
     const use = first.uses.map((u) => USE_NAMES[u]).find((u) => u !== undefined) ?? 'Run';
     // every difficulty of the pieces, the easiest first
     const byDifficulty = [...runs].sort((a, b) => difficultyRank(a) - difficultyRank(b));
@@ -713,7 +724,7 @@ function runInfo(
         kind: 'run',
         icon: 'run',
         title,
-        ...(ref !== undefined && name !== undefined && { ref }),
+        ...(ref !== undefined && name !== undefined && !containsNumber(name, ref) && { ref }),
         subtitle: [difficulty ?? (use !== 'Run' ? use : undefined), lengthText].filter((part) => part !== undefined).join(' · '),
         category: difficulty !== undefined ? `${use} · ${difficulty}` : use,
         colors,
