@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BoundingBox, type GeoPoint } from '@/domain/bounding-box';
 import type { GridSpec } from '@/domain/grid-spec';
-import { type ProjectedRaster, projectedExtent, resampleProjected } from '@/domain/projected-raster';
-import type { Projection } from '@/domain/projections/laea-europe';
+import { type ProjectedRaster, resampleProjected } from '@/domain/projected-raster';
+import type { Projection } from '@/domain/projections/projection';
 
 /** Plain scaling, 1 m per 0.001°, so expectations are easy to compute. */
 const planar: Projection = { epsg: 0, forward: ({ lon, lat }: GeoPoint) => ({ x: lon * 1000, y: lat * 1000 }) };
@@ -15,12 +15,6 @@ function raster(overrides: Partial<ProjectedRaster> = {}): ProjectedRaster {
 }
 
 const target = (bbox: BoundingBox, width = 4, height = 4): GridSpec => ({ bbox, width, height });
-
-describe('projectedExtent', () => {
-    it('spans the projected boundary of the box', () => {
-        expect(projectedExtent(BoundingBox.create(0.001, 0.002, 0.005, 0.009), planar)).toEqual({ minX: 1, minY: 2, maxX: 5, maxY: 9 });
-    });
-});
 
 describe('resampleProjected', () => {
     it('samples bilinearly at the projected cell centres', () => {

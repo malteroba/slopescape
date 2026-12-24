@@ -67,7 +67,7 @@ export class ViewerState {
 
     /**
      * Attributions of everything currently shown. The layers come from OpenStreetMap data, which asks for the credit on
-     * the map; the terms of the elevation sources (Copernicus, BEV) name no place.
+     * the map; the terms of the elevation sources (Copernicus, Mapterhorn) name no place.
      */
     get attributions(): Attributions {
         if (!this.current) return NO_ATTRIBUTIONS;

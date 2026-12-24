@@ -1,10 +1,10 @@
 # @slopescape/backend
 
-Fastify API that serves terrain (BEV ALS-DTM in Austria, else Copernicus
-GLO-30), map textures and OSM map layers for a bounding box, plus the ski-area
-catalog with lifts and runs from OpenSkiData, and the weather of a ski area
-(forecast from Open-Meteo, snow depths from measuring networks). Architecture
-and API contracts: [`specs/02-architecture.md`](../../specs/02-architecture.md),
+Fastify API that serves terrain (Mapterhorn, else Copernicus GLO-30), map
+textures and OSM map layers for a bounding box, plus the ski-area catalog with
+lifts and runs from OpenSkiData, and the weather of a ski area (forecast from
+Open-Meteo, snow depths from measuring networks). Architecture and API
+contracts: [`specs/02-architecture.md`](../../specs/02-architecture.md),
 [`specs/04-api.md`](../../specs/04-api.md).
 
 ## Scripts
@@ -35,15 +35,14 @@ All variables with their defaults:
 
 ## Cache
 
-DEM tiles are downloaded once (~20–50 MB each) and stored under
+Copernicus tiles are downloaded once (~20–50 MB each) and stored under
 `$CACHE_DIR/copernicus-glo30/`. Missing tiles (sea, 404/403) are stored as empty
 markers. Cached regions work offline; delete the directory to force a cold
 start.
 
-Blocks of the Austrian elevation model are kept under `$CACHE_DIR/bev-als-dtm/`
-(no expiry), the OpenSkiData files of the last imported build under
-`$CACHE_DIR/openskidata/` and the ski-area catalog with lifts and runs under
-`$CACHE_DIR/skidata/`.
+Mapterhorn tiles are kept under `$CACHE_DIR/mapterhorn/` (`TERRAIN_CACHE_DAYS`),
+the OpenSkiData files of the last imported build under `$CACHE_DIR/openskidata/`
+and the ski-area catalog with lifts and runs under `$CACHE_DIR/skidata/`.
 
 Map tiles are cached under `$CACHE_DIR/map-tiles/{sourceId}/` (OpenTopoMap and
 the map of ski areas for `MAP_TILE_CACHE_DAYS`, imagery forever), rendered

@@ -18,10 +18,10 @@ export interface TerrainHeaderDto {
     sampleLocation: 'cell-center';
     minElevation: number;
     maxElevation: number;
-    /** Height reference of the source, e.g. `EGM2008` (GLO-30) or `EVRF2000-AT` (BEV). */
+    /** Height reference of the source, e.g. `EGM2008` (GLO-30) or `national height systems` (Mapterhorn). */
     verticalDatum: string;
     noDataFill: 'zero' | 'nearest';
-    /** The one elevation source of the whole grid, e.g. `copernicus-glo30`, `bev-als-dtm`. */
+    /** The one elevation source of the whole grid, `mapterhorn` or `copernicus-glo30`. */
     source: string;
     attribution: string;
 }

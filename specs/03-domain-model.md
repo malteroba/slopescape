@@ -115,9 +115,9 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   the bbox's mid latitude) capped to `maxGridSize` (or the smaller requested `maxSize`) per axis, preserving
   aspect. Computed per elevation source (ADR-0022).
 - Projections (`domain/projections/`, M7): interface `Projection` (`epsg`, `forward(GeoPoint): {x, y}`);
-  `LAEA_EUROPE` (EPSG:3035, ETRS89 Lambert azimuthal equal-area, ellipsoidal GRS80 formulas of EPSG
-  Guidance Note 7-2). Further CRS are added as further projections.
-- `projectedExtent(bbox, projection)` (M7) – extent of the bbox in the CRS, edges sampled (they are curved).
+  `WEB_MERCATOR` (EPSG:3857). Further CRS are added as further projections.
+- `sampleSpacing(spec)` – distance between neighbouring samples in metres; `coarsenGridSpec(spec, spacingM)` – the same
+  region with samples at least that far apart, for data coarser than the grid.
 - `ProjectedRaster` (M7): `origin` (outer corner of the north-west pixel), `pixelSizeM`, `width`,
   `height`, `values: Float32Array`, `noData` – a window of a source in its own CRS.
 - `resampleProjected(rasters, projection, target: GridSpec): ElevationGrid | undefined` (M7) –

@@ -1,12 +1,11 @@
 import { FastifyLogger } from '@/adapters/in/http/fastify-logger';
 import { buildServer } from '@/adapters/in/http/server';
 import { PeriodicImportScheduler } from '@/adapters/in/scheduler/periodic-import-scheduler';
-import { BevAlsDtmElevationSource } from '@/adapters/out/bev/bev-als-dtm-elevation-source';
-import { CogRangeSource } from '@/adapters/out/cog/cog-range-source';
 import { CopernicusElevationSource } from '@/adapters/out/copernicus/copernicus-elevation-source';
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
 import { FileSystemLegalPageStore } from '@/adapters/out/filesystem/file-system-legal-page-store';
 import { ConsoleLogger } from '@/adapters/out/logging/console-logger';
+import { MapterhornElevationSource } from '@/adapters/out/mapterhorn/mapterhorn-elevation-source';
 import { OverpassElementSource } from '@/adapters/out/overpass/overpass-element-source';
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
@@ -54,11 +53,12 @@ const log = new ConsoleLogger();
 const limits = new RegionLimits(config.MAX_REGION_AREA_KM2, config.MAX_GRID_SIZE);
 const cache = new FileSystemBlobCache(config.CACHE_DIR);
 const elevationSources: Record<(typeof config.ELEVATION_SOURCES)[number], () => ElevationSource> = {
-    'bev-als-dtm': () =>
-        new BevAlsDtmElevationSource({
-            baseUrl: config.BEV_ALS_DTM_URL,
-            cog: new CogRangeSource(cache, { userAgent: config.TILE_USER_AGENT, log, logName: 'bev-als-dtm' }),
+    'mapterhorn': () =>
+        new MapterhornElevationSource(cache, {
+            baseUrl: config.MAPTERHORN_URL,
+            userAgent: config.TILE_USER_AGENT,
             log,
+            cacheTtlMs: daysToMs(config.TERRAIN_CACHE_DAYS),
         }),
     'copernicus-glo30': () => new CopernicusElevationSource(config.COPERNICUS_BASE_URL, cache, log),
 };
