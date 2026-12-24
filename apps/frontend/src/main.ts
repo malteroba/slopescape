@@ -141,6 +141,11 @@ const state = new ViewerState(
     settingsStore.load(),
     objectCategories.load()
 );
+// `?stats` switches the stats panel on like the setting does (FR-SET-007), e.g. by a link to measure on a phone
+if (new URLSearchParams(window.location.search).has('stats')) {
+    state.settings = { ...state.settings, showStats: true };
+    settingsStore.save(state.settings);
+}
 /** Touch devices get smaller textures and terrain grids unless set otherwise (NFR-PERF-006, FR-SET-002). */
 const isPhone = window.matchMedia('(pointer: coarse)').matches;
 const quality = (): QualityProfile => qualityProfile(state.settings.quality, isPhone);
@@ -150,15 +155,15 @@ const appearance = new DomAppearanceView(
     state.settings.appearance
 );
 const motion = new DomMotionView(document.documentElement, window.matchMedia('(prefers-reduced-motion: reduce)'), state.settings.motion);
-// `?stats` shows frame rate, draw calls and memory, e.g. to measure on a phone
-const showStats = new URLSearchParams(window.location.search).has('stats');
 const renderer = new ThreeSceneRenderer(byId('viewport'), {
     creaseAngleDegrees: style.terrain.creaseAngleDegrees,
     labels: style.labels,
     maxPixelRatio: quality().maxPixelRatio,
     reducedMotion: () => motion.reduced,
     centreIn: () => visibleMapArea(),
-    ...(showStats && { statsContainer: byId('top-right') }),
+    statsContainer: byId('top-right'),
+    // not on the start screen and the list of ski areas, where nothing is rendered
+    showStats: () => state.settings.showStats && state.terrain !== undefined,
 });
 const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));

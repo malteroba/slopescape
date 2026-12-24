@@ -162,7 +162,7 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   `--sheet-peek`; `#bottom` (layers, attribution) sits above it, so the attribution is only covered while the sheet
   is open. The attribution's background reaches down to the screen edge behind the sheet (`#attribution::after`),
   so the rounded corners of the sheet show no gaps.
-- Top right: with `?stats`, the render stats (on phones below the search field).
+- Top right: the render stats if switched on (FR-SET-007) (on phones below the search field).
 - Bottom left: layer button (square, preview of the current texture mode, label
   "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
   `role="radiogroup"`): Terrain (`landcover`), Aerial, OpenTopoMap and Slope angle (aerial and
@@ -194,8 +194,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop);
   `createCardDialog` makes the centred card with a title, as for About.
-- Settings (`DomSettingsDialog`, FR-SET-001 to 006): a card dialog with a bar of radio buttons per setting: Appearance,
-  Units, Terrain height, Graphics quality, Animations. A choice applies at once (`ChangeSettingsUseCase`):
+- Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a bar of radio buttons per setting: Appearance,
+  Units, Terrain height, Graphics quality, Animations, Performance stats. A choice applies at once (`ChangeSettingsUseCase`):
   - Appearance: `DomAppearanceView` resolves the setting and the system's `prefers-color-scheme` to `data-theme` (`light`
     or `dark`) on the root element, which switches the colour variables.
   - Quality (`qualityProfile` in `domain/settings.ts`): `High` = grid 1024, land cover 4096 px, remote textures
@@ -207,6 +207,8 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   - Units rebuild only the layers with texts; the ski-area card is rendered again.
   - Animations: `DomMotionView` resolves the setting and the system's `prefers-reduced-motion` to `data-motion`
     (`reduced` or `full`) on the root element. Styles use `:where([data-motion='reduced'])` instead of the media query.
+  - Performance stats: the renderer asks for the setting with every frame and adds or removes the panel; without a terrain
+    (start screen, list of ski areas) it stays hidden.
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
   are in its file.
 - Look: Material 3 ([ADR-0037](adr/0037-material-3-design.md)), drawn with plain CSS. `styles/base.css` holds the design
@@ -361,10 +363,11 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
   the GPU's `MAX_TEXTURE_SIZE` (`maxRemoteTextureSize`): 4096 px over a region left the 0.3 m orthophoto at ~3 m/px,
   blurry close up and on steep slopes. At most 256 MB RGBA (Damüls 4660 × 7217 ≈ 135 MB); the land cover drawn in
   the browser stays at 4096 px.
-- `?stats` in the URL shows a panel top right (`RenderStatsOverlay`, refreshed every
+- The setting `Performance stats` (FR-SET-007) shows a panel top right (`RenderStatsOverlay`, refreshed every
   0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only),
   mean CPU time per `render` call, draw calls and triangles of the last frame, geometries and
   textures in GPU memory, depth range and pixel ratio. Meant for measuring on a device.
+  `?stats` in the URL switches the setting on, and it stays on for the device until switched off.
 - Render on demand (only when controls change or on resize) instead of a continuous loop
   where possible; damping requires rendering while the controls are settling.
 - Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as piste

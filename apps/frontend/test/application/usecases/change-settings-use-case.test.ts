@@ -37,6 +37,8 @@ describe('ChangeSettingsUseCase (FR-SET-001)', () => {
         [{ motion: 'reduced' }, ['motion reduced']],
         [{ units: 'imperial' }, ['units imperial', 'list imperial', 'layer labels', 'layer runs']],
         [{ verticalExaggeration: 1.5 }, ['reload']],
+        // the renderer asks for it with every frame
+        [{ showStats: true }, []],
         [{ quality: 'low' }, ['pixels 1', 'reload']],
         // the region built again has the new units already
         [{ units: 'imperial', verticalExaggeration: 2 }, ['units imperial', 'list imperial', 'reload']],

@@ -23,15 +23,17 @@ describe('DomSettingsDialog (FR-SET-001)', () => {
             'Terrain height',
             'Graphics quality',
             'Animations',
+            'Performance stats',
         ]);
-        expect(checked()).toEqual(['system', 'imperial', '1', 'auto', 'system']);
+        expect(checked()).toEqual(['system', 'imperial', '1', 'auto', 'system', 'false']);
     });
 
     it('applies a choice at once, with its typed value', () => {
         document.querySelector<HTMLInputElement>('input[name="setting-verticalExaggeration"][value="1.5"]')!.click();
         document.querySelector<HTMLInputElement>('input[name="setting-quality"][value="low"]')!.click();
+        document.querySelector<HTMLInputElement>('input[name="setting-showStats"][value="true"]')!.click();
 
-        expect(changes).toEqual([{ verticalExaggeration: 1.5 }, { quality: 'low' }]);
-        expect(checked()).toEqual(['system', 'imperial', '1.5', 'low', 'system']);
+        expect(changes).toEqual([{ verticalExaggeration: 1.5 }, { quality: 'low' }, { showStats: true }]);
+        expect(checked()).toEqual(['system', 'imperial', '1.5', 'low', 'system', 'true']);
     });
 });
