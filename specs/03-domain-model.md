@@ -159,6 +159,9 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `water-surfaces.ts`: `buildWater` – water areas and waterway bands as one draped surface.
 - `band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
   (see 06-rendering, Pistes); `bandJoints` closes the gaps between bands ending at the same point (roads).
+- `tunnel-structures.ts`: `buildRoadStructures`, `buildRunPortals` – portals, ramps, galleries and added ground of tunnels;
+  `shortenRunsToPortals` cuts the runs at them, `withoutBuildingsInPortals` leaves out buildings in front of them
+  (FR-FEAT-022, see 06-rendering, Roads). `Roads` holds `roads` (galleries marked) and `tunnels` apart.
 - `run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
 - `difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
   without one, marked in the frontend `SkiRun.difficultyEstimate` (`area` | `run` | `neighbours` | `gradient`; Q11,
