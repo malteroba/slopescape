@@ -183,6 +183,27 @@ describe('ends of road tunnels and galleries (FR-FEAT-022)', () => {
         expect(built(8)).toBeLessThan(built(60));
     });
 
+    it('gives two tubes side by side the same ends', () => {
+        /** The slope starts 30 m farther in, or not at all, for the southern tube. */
+        const built = (southern: (x: number) => number): ReturnType<typeof buildRoadStructures> => {
+            const model = terrain((x, z) => (z < 12 ? rising(x) : southern(x)));
+            const approaches = [intoHill.approach, approachAt(25)];
+            return buildRoadStructures(approaches, [intoHill.tunnel, roadOf(line(0, 150, 25))], model, style);
+        };
+        const approachAt = (z: number): Road => roadOf(line(-100, 0, z));
+
+        expect(built((x) => rising(x - 30)).ramps.positions).toHaveLength(0);
+        expect(built(() => 0).solids.positions).toHaveLength(0);
+        // alone, the southern one gets a ramp
+        const alone = buildRoadStructures(
+            [approachAt(25)],
+            [roadOf(line(0, 150, 25))],
+            terrain((x) => rising(x - 30)),
+            style
+        );
+        expect(alone.solids.positions).toHaveLength(0);
+    });
+
     it('puts a ramp where a road crosses before the terrain is high enough', () => {
         const crossing = roadOf([
             { lon: 9.86 + 10 * lonMetre, lat: 47.3 - 100 * metre },

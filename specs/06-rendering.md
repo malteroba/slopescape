@@ -893,7 +893,8 @@ mouths are unknown. A see-through tunnel tube was tried and rejected: it dominat
 **Ramps**: a portal needs a slope to lead into. Where the terrain above the tunnel does not reach its roof within 35 m, or a run or road
 crosses before that (Wäldletunnel in Damüls, the motorway near Flumserberg), the end gets a ramp instead: a dark strip of 16 m on the
 surface (one colour: a gradient was tried and distracted), within a concrete kerb of up to 1.5 m; ramps of tubes
-side by side share one kerb. Drawing the tunnel as a body from end to
+side by side share one kerb. Such tubes (ends within 45 m, same direction) always get the same: portals if one has enough slope and
+the others have it within 60 m, else ramps. Drawing the tunnel as a body from end to
 end was tried and rejected: on level ground and side slopes it stood on the terrain as a dam, cut by every road across it.
 
 Buildings whose centre lies on the road within 40 m before a road tunnel, or 8 m behind its end, are not drawn
