@@ -40,7 +40,7 @@ import { HttpWeatherRepository } from '@/adapters/out/http/http-weather-reposito
 import { LocalStorageRecentSkiAreaStore } from '@/adapters/out/storage/local-storage-recent-ski-area-store';
 import { LocalStorageSettingsStore } from '@/adapters/out/storage/local-storage-settings-store';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
-import { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
+import { LazySceneRenderer } from '@/adapters/out/three/lazy-scene-renderer';
 import { UrlLabelCategoryStore } from '@/adapters/out/url/url-label-category-store';
 import { UrlObjectCategoryStore } from '@/adapters/out/url/url-object-category-store';
 import { UrlRunCategoryStore } from '@/adapters/out/url/url-run-category-store';
@@ -160,16 +160,20 @@ const appearance = new DomAppearanceView(
     state.settings.appearance
 );
 const motion = new DomMotionView(document.documentElement, window.matchMedia('(prefers-reduced-motion: reduce)'), state.settings.motion);
-const renderer = new ThreeSceneRenderer(byId('viewport'), {
-    creaseAngleDegrees: style.terrain.creaseAngleDegrees,
-    lightStrength: { shadow: style.terrain.shadowStrength, occlusion: style.terrain.occlusionStrength },
-    labels: style.labels,
-    maxPixelRatio: quality().maxPixelRatio,
-    reducedMotion: () => motion.reduced,
-    centreIn: () => visibleMapArea(),
-    statsContainer: byId('top-right'),
-    // not on the start screen and the list of ski areas, where nothing is rendered
-    showStats: () => state.settings.showStats && state.terrain !== undefined,
+// Three.js is a chunk of its own, loaded while the page starts and the data loads (NFR-PERF-007)
+const renderer = new LazySceneRenderer(async () => {
+    const { ThreeSceneRenderer } = await import('@/adapters/out/three/three-scene-renderer');
+    return new ThreeSceneRenderer(byId('viewport'), {
+        creaseAngleDegrees: style.terrain.creaseAngleDegrees,
+        lightStrength: { shadow: style.terrain.shadowStrength, occlusion: style.terrain.occlusionStrength },
+        labels: style.labels,
+        maxPixelRatio: quality().maxPixelRatio,
+        reducedMotion: () => motion.reduced,
+        centreIn: () => visibleMapArea(),
+        statsContainer: byId('top-right'),
+        // not on the start screen and the list of ski areas, where nothing is rendered
+        showStats: () => state.settings.showStats && state.terrain !== undefined,
+    });
 });
 const rememberView = new RememberViewUseCase(state, views);
 renderer.onViewChange((view) => rememberView.execute(view));
@@ -201,9 +205,9 @@ const painter = new SurfacePainter(
         get maxTextureSize() {
             return quality().maxTextureSize;
         },
-        // as far as the GPU accepts it
+        // as far as the GPU accepts it; the renderer is loaded once a terrain is shown, before any texture
         get maxRemoteTextureSize() {
-            return Math.min(quality().maxRemoteTextureSize, renderer.maxTextureSize);
+            return Math.min(quality().maxRemoteTextureSize, renderer.current?.maxTextureSize ?? Infinity);
         },
         slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient },
         landCoverStyle: style.landCover,

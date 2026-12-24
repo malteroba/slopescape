@@ -158,6 +158,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | NFR-PERF-004 | Ski-area search SHOULD respond in < 100 ms (served from the in-memory catalog, no external calls). |
 | NFR-PERF-005 | Small objects (boulders, single trees, buildings, avalanche barriers) SHOULD not be drawn beyond a configurable distance from the camera; heavy geometry SHOULD be built off the main thread (ADR-0021). |
 | NFR-PERF-006 | Rendering SHOULD be light on phones: diffuse-only materials, no unused vertex attributes, a reduced pixel ratio while the camera moves and a smaller surface texture on touch devices. |
+| NFR-PERF-007 | The 3D renderer with Three.js SHOULD be loaded as a chunk of its own, in parallel with the page start and the first data requests, so that the start screen and the search do not wait for it ([ADR-0044](adr/0044-scene-renderer-in-own-chunk.md)). |
 | NFR-DATA-001 | Only free/open data sources may be used; their licences and usage policies MUST be respected (rate limits, User-Agent, attribution). The terms of every API and data source MUST be read at the provider and recorded in [Data Sources](05-data-sources.md) before it is connected; without clear terms it MUST NOT be used. |
 | NFR-TEST-001 | Domain and application layers MUST be unit tested with Vitest; adapters SHOULD have integration tests with recorded fixtures (no network in CI). |
 | NFR-CFG-001 | Configuration (ports, cache dir, data source URLs, limits) MUST come from environment variables with documented defaults. |
