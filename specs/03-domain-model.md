@@ -16,7 +16,7 @@ Longitude first (`lon, lat`), matching GeoJSON order.
   - `minLon < maxLon`, `minLat < maxLat` (no antimeridian crossing support)
   - all values within WGS84 ranges
 - Derived: `center(): GeoPoint`, `areaKm2(): number` (spherical approximation),
-  `intersects(other)`, `intersection(other)`.
+  `intersects(other)`, `union(other)`, `contains(point)`.
 - Factory `BoundingBox.create(...)` throws `InvalidBoundingBoxError`.
 
 #### `RegionLimits`
@@ -108,7 +108,6 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   - `sampleBilinear(grid, point): number | undefined` – bilinear lookup in a grid.
   - `mosaic(windows: ElevationGrid[], target: GridSpec, fill = 'zero'): ElevationGrid` –
     samples the tile windows into one target grid; uncovered samples are filled.
-  - `resampleGrid(source: ElevationGrid, target: GridSpec): ElevationGrid` – bilinear.
   - `fillNoData(values, width, height, noDataValue, strategy)`.
 - `computeTargetGridSpec(bbox, resolution: NativeResolution, limits, maxSize?): GridSpec`
   (`domain/grid-spec.ts`) – native resolution (`{ arcSec }` per axis, or `{ metres }` converted at
@@ -198,7 +197,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `poi-targets.ts`: `buildPoiTargets` – targets of points of interest (`PoiMarker`): a circle around the location
   and the house it lies in, and a pin each where wanted; shared by restaurants, ski services, medical places and transport.
 - `restaurants.ts`: `isRestaurant` (gastronomy POIs except wilderness huts), `restaurantCategory` (name of the
-  category from the OSM tags), `buildRestaurantTargets` / `buildRestaurants`.
+  category from the OSM tags), `buildRestaurants`.
 - `ski-services.ts`: `isSkiService` (`shop=ski`, `amenity=ski_rental`, `ski_school`), `skiServiceCategory`
   (`Ski shop`, `Ski rental`, `Ski school`), `skiServiceFacts`, `buildSkiServices`.
 - `medical.ts`: `isMedical` (POI category `safety`: mountain rescue, defibrillators, first aid, doctors, pharmacies),
@@ -206,7 +205,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `transport.ts`: `isTransport` (bus stops, train stations, parking lots except along the road and guest parking of
   hotels by name or operator, `namesAccommodation`; no fuel stations; parking in a building other than its own
   or a lift station is dropped in `buildTransport`),
-  `transportCategory`, `mergeBusStops` / `groupBusStops` (stops of one name within 80 m are one), `withReachableParking`
+  `transportCategory`, `groupBusStops` (stops of one name within 80 m are one), `withReachableParking`
   (parking by a road and within 1 km of a lift), `routesServing` (the bus routes listing a platform of a stop or
   stopping within 30 m of one), `stopLines` (one line per number with its destinations), `buildTransport`.
 - `bus-route.ts`: `BusRoute` (`id`, `ref?`, `name?`, `from?`, `to?`, `operator?`, `network?`, `colour?`, `stops`,

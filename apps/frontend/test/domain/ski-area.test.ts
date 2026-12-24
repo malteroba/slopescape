@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type SkiArea, skiAreaLabel } from '@/domain/ski-area';
+import { type SkiArea, skiAreaLocation } from '@/domain/ski-area';
 
 const area: SkiArea = {
     id: 'osm-relation-1',
@@ -11,21 +11,18 @@ const area: SkiArea = {
     isExcerpt: false,
 };
 
-describe('skiAreaLabel', () => {
+describe('skiAreaLocation', () => {
     it.each<[Partial<SkiArea>, string]>([
-        [{ region: 'Vorarlberg', locality: 'Damüls' }, 'Damüls (Vorarlberg, Austria)'],
-        [{ locality: 'Damüls' }, 'Damüls (Damüls, Austria)'],
-        [{}, 'Damüls (Austria)'],
+        [{ region: 'Vorarlberg', locality: 'Damüls' }, 'Vorarlberg, Austria'],
+        [{ locality: 'Damüls' }, 'Damüls, Austria'],
+        [{}, 'Austria'],
         [
             { region: 'Tyrol', otherPlaces: [{ countryCode: 'CH', country: 'Switzerland', region: 'Grisons' }] },
-            'Damüls (Tyrol, Austria / Grisons, Switzerland)',
+            'Tyrol, Austria / Grisons, Switzerland',
         ],
-        [
-            { region: 'Tyrol', otherPlaces: [{ countryCode: 'AT', country: 'Austria', region: 'Salzburg' }] },
-            'Damüls (Tyrol, Salzburg, Austria)',
-        ],
-        [{ locality: 'Ort', otherPlaces: [{ countryCode: 'DE', country: 'Germany' }] }, 'Damüls (Ort, Austria / Germany)'],
-    ])('labels %o as %s', (overrides, label) => {
-        expect(skiAreaLabel({ ...area, ...overrides })).toBe(label);
+        [{ region: 'Tyrol', otherPlaces: [{ countryCode: 'AT', country: 'Austria', region: 'Salzburg' }] }, 'Tyrol, Salzburg, Austria'],
+        [{ locality: 'Ort', otherPlaces: [{ countryCode: 'DE', country: 'Germany' }] }, 'Ort, Austria / Germany'],
+    ])('locates %o in %s', (overrides, location) => {
+        expect(skiAreaLocation({ ...area, ...overrides })).toBe(location);
     });
 });
