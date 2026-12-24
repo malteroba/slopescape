@@ -12,12 +12,16 @@ const LIFETIME_MS = 15 * 60 * 1000;
 const CM_PER_M = 100;
 
 /**
- * The file has the stations of many operators, but the open licence of avalanche.report only covers its own ones; others
- * are added when their terms are known.
+ * The file has the stations of many operators. Used are those whose snow depths are under CC BY 4.0: by the terms of
+ * avalanche.report (Tyrol, South Tyrol, Carinthia) or by their own; see specs/05-data-sources.md.
  */
 const OPERATORS: Readonly<Record<string, WeatherProvider>> = {
     'LWD Tirol': { name: 'LWD Tirol', url: 'https://lawine.tirol.gv.at/' },
     'LWD Bozen': { name: 'LWD Südtirol', url: 'https://wetter.provinz.bz.it/' },
+    'LWD Kärnten': { name: 'LWD Kärnten', url: 'https://lawinenwarndienst.ktn.gv.at/' },
+    'LWD Salzburg': { name: 'LWD Salzburg', url: 'https://lawine.salzburg.at/' },
+    'Land Steiermark LWD': { name: 'LWD Steiermark', url: 'https://lawine-steiermark.at/' },
+    'HD Tirol': { name: 'Hydrographischer Dienst Tirol', url: 'https://www.tirol.gv.at/umwelt/wasserwirtschaft/wasserkreislauf/' },
 };
 
 const collectionSchema = z.object({ features: z.array(z.unknown()) });
@@ -26,11 +30,14 @@ const stationSchema = z.object({
     properties: z.object({ name: z.string(), operator: z.string(), date: z.iso.datetime({ offset: true }), HS: z.number() }),
 });
 
-/** Snow depths of the avalanche warning services of Tyrol and South Tyrol (raw data, not checked by them). */
+/** Snow depths of the avalanche warning services in Austria and South Tyrol with an open licence (raw data, not checked by them). */
 export class AvalancheReportSnowDepthSource implements SnowDepthSource {
     readonly id = 'avalanche-report';
-    readonly attribution = 'Snow depths: © avalanche warning services of Tyrol and South Tyrol, avalanche.report (CC BY 4.0)';
-    readonly coverage = BoundingBox.create(10.0, 46.2, 13.0, 47.8);
+    readonly attribution =
+        'Snow depths: Lawinenwarndienst des Landes Tirol; Lawinenwarndienst der Autonomen Provinz Bozen; Lawinenwarndienst Kärnten, ' +
+        'Amt der Kärntner Landesregierung; Land Salzburg, Lawinenwarndienst Salzburg; Lawinenwarndienst Steiermark, Amt der ' +
+        'Steiermärkischen Landesregierung; Hydrographischer Dienst Tirol (each CC BY 4.0)';
+    readonly coverage = BoundingBox.create(10.0, 46.2, 16.2, 47.9);
     private readonly client: JsonClient;
     private readonly stations = new ExpiringCache<SnowMeasurement[]>(LIFETIME_MS);
 

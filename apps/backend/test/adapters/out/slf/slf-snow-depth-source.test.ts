@@ -8,7 +8,7 @@ const BOX = BoundingBox.create(9.7, 46.7, 9.9, 46.9);
 const station = (code: string, extra: object = {}): object => ({ code, label: code, lon: 9.81, lat: 46.83, elevation: 2536, ...extra });
 
 describe('SlfSnowDepthSource (FR-WEATHER-002)', () => {
-    it('reads the latest snow depth of the stations in the box', async () => {
+    it('reads all stations at once and gives those in the box', async () => {
         const { urls, options } = fakeJsonApi({
             [`${API}/imis/stations`]: [
                 station('WFJ2', { label: 'Weissfluhjoch', type: 'SNOW_FLAT' }),
@@ -16,13 +16,13 @@ describe('SlfSnowDepthSource (FR-WEATHER-002)', () => {
                 station('ZER2', { lon: 7.7, type: 'SNOW_FLAT' }),
             ],
             [`${API}/study-plot/stations`]: [station('5DF0'), station('5KU0')],
-            [`${API}/imis/station/WFJ2/measurements`]: [
+            [`${API}/imis/measurements`]: [
                 { station_code: 'WFJ2', measure_date: '2026-12-24T14:30:00Z', HS: 96.4 },
                 { station_code: 'WFJ2', measure_date: '2026-12-24T14:00:00Z', HS: 97 },
                 { station_code: 'WFJ2', measure_date: '2026-12-24T15:00:00Z', HS: null },
             ],
-            // 5KU0 answers 404, as some listed stations do
-            [`${API}/study-plot/station/5DF0/measurements`]: [{ measure_date: '2026-12-24T06:00:00Z', HS: 54 }],
+            // some listed stations, here 5KU0, do not report
+            [`${API}/study-plot/measurements`]: [{ station_code: '5DF0', measure_date: '2026-12-24T06:00:00Z', HS: 54 }],
         });
         const source = new SlfSnowDepthSource(options);
 
@@ -38,10 +38,10 @@ describe('SlfSnowDepthSource (FR-WEATHER-002)', () => {
             provider: { name: 'SLF', url: 'https://www.slf.ch/' },
         });
         await source.readLatest(BOX);
-        expect(urls.filter((url) => url.endsWith('/stations'))).toHaveLength(2);
+        expect(urls).toHaveLength(4);
     });
 
-    it('fails if no station answers', async () => {
+    it('fails if the measurements are not available', async () => {
         const { options } = fakeJsonApi({ [`${API}/imis/stations`]: [station('WFJ2')], [`${API}/study-plot/stations`]: [] });
         await expect(new SlfSnowDepthSource(options).readLatest(BOX)).rejects.toThrow('slf answered HTTP 404');
     });

@@ -15,7 +15,7 @@ const COLLECTION = {
     features: [
         station({}),
         station({ operator: 'LWD Bozen' }, [11.5, 46.5, 2000]),
-        station({ operator: 'LWD Salzburg' }),
+        station({ operator: 'LWD Bayern' }),
         station({ HS: undefined }),
         station({}, [11.75, 47.18]),
     ],

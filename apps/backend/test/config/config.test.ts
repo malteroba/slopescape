@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CONFIG_VARIABLES, loadConfig, loadEnvFileIfExists } from '@/config/config';
+import { CONFIG_VARIABLES, SNOW_DEPTH_SOURCE_IDS, loadConfig, loadEnvFileIfExists } from '@/config/config';
 
 const KEYS = ['SLOPESCAPE_TEST_FROM_FILE', 'SLOPESCAPE_TEST_FROM_ENV'];
 
@@ -54,7 +54,7 @@ describe('legal pages (ADR-0034)', () => {
 
 describe('snow depth sources (ADR-0043)', () => {
     it('are all networks by default and can be limited or switched off', () => {
-        expect(loadConfig({}).SNOW_DEPTH_SOURCES).toEqual(['slf', 'geosphere', 'avalanche-report', 'snotel']);
+        expect(loadConfig({}).SNOW_DEPTH_SOURCES).toEqual([...SNOW_DEPTH_SOURCE_IDS]);
         expect(loadConfig({ SNOW_DEPTH_SOURCES: 'slf, snotel' }).SNOW_DEPTH_SOURCES).toEqual(['slf', 'snotel']);
         expect(loadConfig({ SNOW_DEPTH_SOURCES: '' }).SNOW_DEPTH_SOURCES).toEqual([]);
         expect(() => loadConfig({ SNOW_DEPTH_SOURCES: 'unknown' })).toThrow();

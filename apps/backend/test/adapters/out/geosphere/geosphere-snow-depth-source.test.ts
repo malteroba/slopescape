@@ -16,12 +16,15 @@ const station = (id: string, extra: object = {}): object => ({
 const feature = (id: string, data: (number | null)[]): object => ({ properties: { station: id, parameters: { SCHNEE: { data } } } });
 
 describe('GeoSphereSnowDepthSource (FR-WEATHER-002)', () => {
-    it('reads the snow depth of the active stations in the box', async () => {
+    it('reads all active stations at once and gives those in the box', async () => {
         const { urls, options } = fakeJsonApi({
             [`${API}/metadata`]: {
                 stations: [station('1'), station('2'), station('3', { is_active: false }), station('4', { lon: 16 })],
             },
-            [`${API}?`]: { timestamps: ['2026-12-24T16:40+00:00'], features: [feature('1', [12]), feature('2', [null])] },
+            [`${API}?`]: {
+                timestamps: ['2026-12-24T16:40+00:00'],
+                features: [feature('1', [12]), feature('2', [null]), feature('4', [30])],
+            },
         });
 
         expect(await new GeoSphereSnowDepthSource(options).readLatest(BoundingBox.create(10, 47, 11, 48))).toEqual([
@@ -34,7 +37,7 @@ describe('GeoSphereSnowDepthSource (FR-WEATHER-002)', () => {
                 provider: { name: 'GeoSphere Austria', url: 'https://data.hub.geosphere.at/' },
             },
         ]);
-        expect(new URL(urls[1]!).searchParams.get('station_ids')).toBe('1,2');
+        expect(new URL(urls[1]!).searchParams.get('station_ids')).toBe('1,2,4');
     });
 
     it('asks for no measurements without a station', async () => {

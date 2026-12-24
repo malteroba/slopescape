@@ -6,7 +6,8 @@ import { SkiAreaNotFoundError, WeatherUnavailableError } from '@/domain/errors';
 import type { SkiArea } from '@/domain/ski-area';
 import { type WeatherForecast, forecastElevations, toForecastDays } from '@/domain/weather-forecast';
 
-const CACHE_LIFETIME_MS = 60 * 60 * 1000;
+/** The models behind it are computed every few hours. */
+const CACHE_LIFETIME_MS = 2 * 60 * 60 * 1000;
 
 /** The forecast of new snow, clouds and freezing level for a ski area (FR-WEATHER-001, ADR-0043). */
 export class GetWeatherForecastUseCase {

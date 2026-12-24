@@ -42,7 +42,7 @@ describe('selectSnowMeasurements (FR-WEATHER-002)', () => {
     });
 
     it('leaves out old and impossible values', () => {
-        expect(select({ measuredAt: new Date('2026-12-22T12:00:00Z') }, { depthCm: -3 }, { depthCm: 4000 })).toEqual([]);
+        expect(select({ measuredAt: new Date('2026-12-22T05:00:00Z') }, { depthCm: -3 }, { depthCm: 4000 })).toEqual([]);
     });
 
     it('does not believe a 0 while a station that is not higher has snow', () => {

@@ -27,8 +27,8 @@ export interface NearbySnowMeasurement extends SnowMeasurement {
 const MAX_DISTANCE_KM = 10;
 /** How far a station may be below the lowest or above the highest point of the ski area. */
 const ELEVATION_MARGIN_M = 100;
-/** Older values say too little about today, e.g. of a broken station. */
-const MAX_AGE_MS = 36 * 60 * 60 * 1000;
+/** Older values say too little about today, e.g. of a broken station. Some networks publish the values of a morning only on the next day. */
+const MAX_AGE_MS = 54 * 60 * 60 * 1000;
 /** A second station is only worth showing at another elevation. */
 const MIN_ELEVATION_DIFFERENCE_M = 150;
 const MAX_PLAUSIBLE_DEPTH_CM = 1000;

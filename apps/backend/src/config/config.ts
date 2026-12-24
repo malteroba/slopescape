@@ -5,7 +5,16 @@ import { z } from 'zod';
 const BASE_MAP_DELIVERIES = ['backend', 'direct'] as const;
 export const ELEVATION_SOURCE_IDS = ['bev-als-dtm', 'copernicus-glo30'] as const;
 
-export const SNOW_DEPTH_SOURCE_IDS = ['slf', 'geosphere', 'avalanche-report', 'snotel'] as const;
+export const SNOW_DEPTH_SOURCE_IDS = [
+    'slf',
+    'meteoswiss',
+    'geosphere',
+    'avalanche-report',
+    'meteotrentino',
+    'dwd',
+    'meteo-france',
+    'snotel',
+] as const;
 export type SnowDepthSourceId = (typeof SNOW_DEPTH_SOURCE_IDS)[number];
 
 const configSchema = z.object({
@@ -43,6 +52,8 @@ const configSchema = z.object({
         .pipe(z.array(z.url()).min(1)),
     /** Weather forecasts (ADR-0043). */
     OPEN_METEO_URL: z.url().default('https://api.open-meteo.com'),
+    /** Below the 10,000 of the free terms, which count all users of an IP address; each elevation is a call. */
+    OPEN_METEO_MAX_CALLS_PER_DAY: z.coerce.number().int().positive().default(9_000),
     /** Networks measuring the snow depth, used together (ADR-0043); empty for none. */
     SNOW_DEPTH_SOURCES: z
         .string()

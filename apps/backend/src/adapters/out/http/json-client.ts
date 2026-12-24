@@ -14,6 +14,20 @@ export interface JsonClientOptions {
 /** Someone is waiting for the answer: fewer attempts than for downloads in the background. */
 const RETRY: RetryOptions = { attempts: 2, baseDelayMs: 500, timeoutMs: 8_000 };
 
+/** The API answered with an error status. */
+export class HttpStatusError extends Error {
+    override readonly name = 'HttpStatusError';
+
+    constructor(
+        source: string,
+        readonly status: number,
+        /** From `Retry-After`, if given in seconds. */
+        readonly retryAfterMs?: number
+    ) {
+        super(`${source} answered HTTP ${status}`);
+    }
+}
+
 /** Reads and validates JSON of an external API, with retries (NFR-RESIL-001) and a log line per request. */
 export class JsonClient {
     private readonly fetchFn: FetchFn;
@@ -37,7 +51,8 @@ export class JsonClient {
         const response = await fetchWithRetry(this.fetchFn, url, this.retry);
         if (!response.ok) {
             await response.body?.cancel();
-            throw new Error(`${this.source} answered HTTP ${response.status}`);
+            const retryAfterS = Number(response.headers.get('Retry-After') ?? NaN);
+            throw new HttpStatusError(this.source, response.status, retryAfterS > 0 ? retryAfterS * 1000 : undefined);
         }
         return schema.parse(await decode(response));
     }

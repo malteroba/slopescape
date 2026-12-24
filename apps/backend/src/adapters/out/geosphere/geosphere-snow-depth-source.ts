@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
+import { stationName } from '@/adapters/out/stations/station-name';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import { ExpiringCache } from '@/application/services/expiring-cache';
 import { BoundingBox } from '@/domain/bounding-box';
@@ -7,6 +8,7 @@ import type { SnowMeasurement } from '@/domain/snow-depth';
 
 const BASE_URL = 'https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min';
 const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;
+const MEASUREMENTS_LIFETIME_MS = 20 * 60 * 1000;
 
 const metadataSchema = z.object({
     stations: z.array(
@@ -34,16 +36,21 @@ export class GeoSphereSnowDepthSource implements SnowDepthSource {
     readonly coverage = BoundingBox.create(9.5, 46.3, 17.2, 49.1);
     private readonly client: JsonClient;
     private readonly stations = new ExpiringCache<Station[]>(STATIONS_LIFETIME_MS);
+    private readonly measurements = new ExpiringCache<SnowMeasurement[]>(MEASUREMENTS_LIFETIME_MS);
 
     constructor(options: JsonClientOptions) {
         this.client = new JsonClient(this.id, options);
     }
 
     async readLatest(box: BoundingBox): Promise<SnowMeasurement[]> {
+        const all = await this.measurements.get('all', () => this.readAll());
+        return all.filter(({ location }) => box.contains(location));
+    }
+
+    /** All stations at once: the API allows 240 requests an hour. */
+    private async readAll(): Promise<SnowMeasurement[]> {
         const all = await this.stations.get('all', async () => (await this.client.read(`${BASE_URL}/metadata`, metadataSchema)).stations);
-        const stations = new Map(
-            all.filter((station) => station.is_active && box.contains(station)).map((station) => [station.id, station])
-        );
+        const stations = new Map(all.filter((station) => station.is_active).map((station) => [station.id, station]));
         if (stations.size === 0) return [];
         const params = new URLSearchParams({ parameters: 'SCHNEE', station_ids: [...stations.keys()].join(',') });
         const { timestamps, features } = await this.client.read(`${BASE_URL}?${params.toString()}`, currentSchema);
@@ -55,7 +62,7 @@ export class GeoSphereSnowDepthSource implements SnowDepthSource {
             if (!station || time === undefined) return [];
             return [
                 {
-                    station: titleCase(station.name),
+                    station: stationName(station.name),
                     location: { lon: station.lon, lat: station.lat },
                     elevationM: station.altitude,
                     depthCm: data[last]!,
@@ -66,9 +73,3 @@ export class GeoSphereSnowDepthSource implements SnowDepthSource {
         });
     }
 }
-
-/** The names come in capitals: `ST.ANTON/ARLBERG` → `St.Anton/Arlberg`. */
-const titleCase = (name: string): string =>
-    name
-        .toLocaleLowerCase('de')
-        .replace(/(^|[^\p{L}])(\p{L})/gu, (_match, before: string, letter: string) => before + letter.toLocaleUpperCase('de'));

@@ -392,7 +392,7 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 - Sun position by date/time (shadows), snow coverage styling.
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Further national elevation sources (swissALTI3D, DGM1 Bavaria, …) as `ElevationSource` adapters (ADR-0022).
-- Further networks for snow depths (DWD, Météo-France, MET Norway, Vorarlberg, …) as `SnowDepthSource` adapters (ADR-0043).
+- Further networks for snow depths (MET Norway, Vorarlberg, Bavaria, …) as `SnowDepthSource` adapters (ADR-0043).
 - Export of the model as glTF.
 - Faster run build (Damüls-Mellau 919 ms, 2026-12-13).
 - Estimate the width of line runs from the forest gap around them (replaces the fixed estimate

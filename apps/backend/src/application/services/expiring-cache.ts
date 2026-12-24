@@ -1,6 +1,8 @@
+const FAILURE_LIFETIME_MS = 30 * 1000;
+
 /**
  * Keeps loaded values in memory for a while, for data that is soon outdated anyway. Concurrent callers share one load;
- * a failed load is not kept.
+ * a failure is kept for half a minute, so that a source in trouble is not asked again by every visitor.
  */
 export class ExpiringCache<T> {
     private readonly entries = new Map<string, { expiresAt: number; value: Promise<T> }>();
@@ -20,7 +22,7 @@ export class ExpiringCache<T> {
         const entry = { expiresAt: now + this.lifetimeMs, value: load() };
         this.entries.set(key, entry);
         entry.value.catch(() => {
-            if (this.entries.get(key) === entry) this.entries.delete(key);
+            entry.expiresAt = this.now() + FAILURE_LIFETIME_MS;
         });
         return entry.value;
     }

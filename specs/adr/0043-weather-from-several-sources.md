@@ -14,21 +14,26 @@ Weather models give a snow depth everywhere, but for the same places they differ
 - **Snow depth** only as measured, never from a model. Every network is a `SnowDepthSource` with a coverage box; all
   that cover the surroundings are asked and their stations compete. `domain/snow-depth.ts` chooses by distance,
   elevation, age and plausibility. No table assigns stations or networks to ski areas.
-- At first SLF, GeoSphere Austria, the avalanche warning services of Tyrol and South Tyrol, and SNOTEL.
-  `SNOW_DEPTH_SOURCES` switches them. A further network is a further adapter.
+- Used are SLF, MeteoSwiss, GeoSphere Austria, the Austrian and South Tyrolean avalanche warning services with an open
+  licence, Meteotrentino, DWD, Météo-France and SNOTEL. `SNOW_DEPTH_SOURCES` switches them. A further network is a further
+  adapter.
 - Values are named with station, elevation, distance, time and source, since they are not measured on the slopes.
-- The backend asks when somebody looks, and keeps answers in memory (forecast 60 min, snow depth 30 min). The two have
-  endpoints of their own, so one can fail or be slow without the other.
+- The backend asks when somebody looks, and keeps answers in memory (forecast 2 h, networks 15 min to 3 h). The two have
+  endpoints of their own, so one can fail or be slow without the other. A network slower than 6 s is left out.
+- **Load on the sources** (NFR-RESIL-002): networks that allow it are read as a whole and kept, so their requests do not
+  grow with the visitors. The others are read per station and kept. Only the forecast depends on the ski area; a budget
+  below the limits of Open-Meteo covers it. Nothing queues as for Overpass: somebody is waiting for the card.
 - If a network fails and no other has a station, the answer is an error, not "no station".
 
 ## Consequences
 - + Nobody but our server talks to the sources; they do not see the visitors' IP addresses.
 - + Ski areas get stations automatically, also new ones.
-- − No snow depth where no network with cleared terms is connected (e.g. France, Vorarlberg's own stations, Japan).
+- − No snow depth where no network with cleared terms is connected (e.g. stations of Vorarlberg and Bavaria, Japan).
+- − DWD and Météo-France publish the values of a day on the next one.
 - − The nearest station can lie on another side of the mountain. Single ski areas cannot be overridden yet.
 - − Open-Meteo is free for non-commercial use only, below 10,000 calls a day per IP address (each elevation counts). With
   advertising or subscriptions an instance needs their paid plan.
-- − The memory is empty after a restart; that is cheap to refill.
+- − Memory and budget start from zero after a restart; several instances behind one IP address share no budget.
 
 ## Alternatives Considered
 - **Snow depth of a weather model:** everywhere, but misleading (see above).

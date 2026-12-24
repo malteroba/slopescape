@@ -6,12 +6,13 @@ import { FakeLogger } from '~/fakes/fake-logger';
 import { FakeForecastSource, NOW } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
-function setup(): { source: FakeForecastSource; useCase: GetWeatherForecastUseCase } {
+function setup(): { source: FakeForecastSource; clock: { now: number }; useCase: GetWeatherForecastUseCase } {
     const index = new SkiAreaIndex();
     const statistics = { runLengthKm: {}, minElevationM: 700, maxElevationM: 2000 };
     index.replace({ version: 'v1', importedAt: NOW, areas: [skiArea({ id: 'a', name: 'Damüls', statistics })] });
     const source = new FakeForecastSource();
-    return { source, useCase: new GetWeatherForecastUseCase(index, source, new FakeLogger(), () => NOW.getTime()) };
+    const clock = { now: NOW.getTime() };
+    return { source, clock, useCase: new GetWeatherForecastUseCase(index, source, new FakeLogger(), () => clock.now) };
 }
 
 describe('GetWeatherForecastUseCase (FR-WEATHER-001)', () => {
@@ -30,10 +31,11 @@ describe('GetWeatherForecastUseCase (FR-WEATHER-001)', () => {
     });
 
     it('tries again after a failure', async () => {
-        const { source, useCase } = setup();
+        const { source, clock, useCase } = setup();
         source.error = new Error('HTTP 429');
         await expect(useCase.execute('a')).rejects.toThrow(WeatherUnavailableError);
         source.error = undefined;
+        clock.now += 60_000;
         expect((await useCase.execute('a')).days).toHaveLength(1);
     });
 

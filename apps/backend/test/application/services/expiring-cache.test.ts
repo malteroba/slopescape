@@ -15,9 +15,12 @@ describe('ExpiringCache', () => {
         expect(await cache.get('b', load)).toBe(3);
     });
 
-    it('does not keep a failure', async () => {
-        const cache = new ExpiringCache<string>(100, () => 0);
+    it('keeps a failure only for half a minute', async () => {
+        let now = 0;
+        const cache = new ExpiringCache<string>(3_600_000, () => now);
         await expect(cache.get('a', () => Promise.reject(new Error('down')))).rejects.toThrow('down');
+        await expect(cache.get('a', async () => 'up')).rejects.toThrow('down');
+        now = 30_000;
         expect(await cache.get('a', async () => 'up')).toBe('up');
     });
 });

@@ -10,18 +10,16 @@ import { skiArea } from '~/fakes/ski-area-fixtures';
 function setup(...sources: FakeSnowDepthSource[]): GetSnowDepthUseCase {
     const index = new SkiAreaIndex();
     index.replace({ version: 'v1', importedAt: NOW, areas: [skiArea({ id: 'a', name: 'Damüls' })] });
-    return new GetSnowDepthUseCase(index, sources, new FakeLogger(), () => NOW.getTime());
+    return new GetSnowDepthUseCase(index, sources, new FakeLogger(), () => NOW.getTime(), 20);
 }
 
 describe('GetSnowDepthUseCase (FR-WEATHER-002)', () => {
-    it('uses the stations of all networks together, and only once for a while', async () => {
+    it('uses the stations of all networks together', async () => {
         const one = new FakeSnowDepthSource('one', [measurement({ station: 'low', elevationM: 1200 })]);
         const two = new FakeSnowDepthSource('two', [measurement({ station: 'high' })]);
         const useCase = setup(one, two);
 
         expect((await useCase.execute('a')).map(({ station }) => station)).toEqual(['high', 'low']);
-        await useCase.execute('a');
-        expect([one.calls, two.calls]).toEqual([1, 1]);
     });
 
     it('does not ask networks elsewhere', async () => {
@@ -38,6 +36,13 @@ describe('GetSnowDepthUseCase (FR-WEATHER-002)', () => {
     it('does not claim that there is no station if a network failed', async () => {
         const failed = new FakeSnowDepthSource('failed', new Error('down'));
         await expect(setup(failed, new FakeSnowDepthSource('ok', [])).execute('a')).rejects.toThrow(WeatherUnavailableError);
+    });
+
+    it('does not wait for a slow network', async () => {
+        const slow = new FakeSnowDepthSource('slow', []);
+        slow.readLatest = () => new Promise(() => undefined);
+        expect(await setup(slow, new FakeSnowDepthSource('ok', [measurement()])).execute('a')).toHaveLength(1);
+        await expect(setup(slow).execute('a')).rejects.toThrow(WeatherUnavailableError);
     });
 
     it('rejects unknown ski areas and an empty catalog', async () => {

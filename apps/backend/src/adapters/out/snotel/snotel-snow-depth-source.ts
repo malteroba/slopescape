@@ -7,6 +7,7 @@ import type { SnowMeasurement } from '@/domain/snow-depth';
 
 const BASE_URL = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1';
 const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;
+const MEASUREMENTS_LIFETIME_MS = 30 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 /** The hours asked for: back far enough for a station that has missed some transmissions. */
 const HOURS_BACK = 24;
@@ -42,6 +43,8 @@ export class SnotelSnowDepthSource implements SnowDepthSource {
     private readonly client: JsonClient;
     private readonly now: () => number;
     private readonly stations = new ExpiringCache<Station[]>(STATIONS_LIFETIME_MS);
+    /** By the stations asked for: the API has no answer for all at once. */
+    private readonly measurements = new ExpiringCache<SnowMeasurement[]>(MEASUREMENTS_LIFETIME_MS);
 
     constructor(options: JsonClientOptions & { now?: () => number }) {
         this.client = new JsonClient(this.id, options);
@@ -59,6 +62,10 @@ export class SnotelSnowDepthSource implements SnowDepthSource {
                 .map((station) => [station.stationTriplet, station])
         );
         if (stations.size === 0) return [];
+        return this.measurements.get([...stations.keys()].join(), () => this.readStations(stations));
+    }
+
+    private async readStations(stations: ReadonlyMap<string, Station>): Promise<SnowMeasurement[]> {
         const params = new URLSearchParams({
             stationTriplets: [...stations.keys()].join(','),
             elements: 'SNWD',
