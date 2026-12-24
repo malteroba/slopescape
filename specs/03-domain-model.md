@@ -92,6 +92,13 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
 - `SkiConnections` (`domain/ski-connections.ts`) – ski areas a skier can combine: shared lift or run, or a way of ≤ 100 m
   without a climb in both directions; `connectedGroups` – also through others (ADR-0035).
 - `withConnectedRegions(region, connected, maxAreaKm2)` – the region grown by the connected ones that fit.
+- Weather (ADR-0043):
+  - `selectSnowMeasurements(area, candidates, now)` – the nearest suitable station and the nearest one at least 150 m
+    higher or lower, the highest first. Suitable: at most 10 km from the lifts' centre or inside the region, from 100 m
+    below to 100 m above the ski area, at most 54 h old, 0–1000 cm. A 0 is not believed (broken sensor) while a station
+    at most 100 m higher has 20 cm or more.
+  - `forecastElevations(statistics)`, `toForecastDays(points)` – where to ask, and the days joined over the elevations.
+  - `distanceKm`, `boxAround` (`domain/geo-distance.ts`); `fromUtm` (`domain/projections/utm.ts`).
 - `normalizeSearchText(s)` – lower case, strip diacritics (`Damüls` → `damuls`), collapse
   punctuation/whitespace.
 - `rankSkiAreas(query, areas, limit)` – score: exact > prefix > word-prefix > substring >
@@ -165,6 +172,10 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   `isCompleteStatistics`; `computeSkiAreaStatistics` – slope length of the downhill runs mapped as lines (no tunnels)
   by difficulty, the part of estimated difficulties also on its own (`estimatedRunLengthKm`), and the elevation range
   of lifts and runs, both only inside the terrain.
+
+#### Weather (FR-WEATHER-001/002)
+- `weather.ts`: `WeatherForecast`, `SnowMeasurement`; `skyOf` – the sky of a day (`snow` from 1 cm at either elevation, else
+  `sunny` below 30 % clouds, `partly cloudy` below 70 %, `cloudy`); `totalSnowfallCm`; `describeTimes`.
 
 #### Feature info (FR-FEAT-008, [ADR-0028](adr/0028-feature-picking-in-screen-space.md))
 - `feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`,

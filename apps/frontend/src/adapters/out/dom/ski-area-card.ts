@@ -34,15 +34,17 @@ export interface SkiAreaCardOptions {
     onClose: () => void;
     /** A button below the key figures. */
     action?: HTMLElement;
+    /** Snow depth and forecast, below everything else (`DomWeatherPanel`). */
+    weather?: HTMLElement;
 }
 
 /**
  * Fills a card with a ski area (FR-SEARCH-013): its coloured header has the name, the location and the key figures (length
  * of all runs, lifts, vertical), its body the excerpt hint (FR-SEARCH-005), the run lengths by difficulty, the elevation
- * range, also on a scale, and the website.
+ * range, also on a scale, the website and the weather (FR-WEATHER-003).
  */
 export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, options: SkiAreaCardOptions): void {
-    const { colors, units, computed, onClose, action } = options;
+    const { colors, units, computed, onClose, action, weather } = options;
     const doc = card.ownerDocument;
     const figures = skiAreaFigures(area.statistics, colors, computed, area.runConvention);
 
@@ -115,6 +117,7 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
         empty.textContent = 'No figures available.';
         parts.push(empty);
     }
+    if (weather) parts.push(weather);
     card.replaceChildren(header, cardBody(doc, ...parts));
 }
 /** A link in a new tab, so the map stays as it is. */

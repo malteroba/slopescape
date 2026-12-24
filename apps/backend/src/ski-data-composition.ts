@@ -13,6 +13,7 @@ import type { AppConfig } from '@/config/config';
 import type { RegionLimits } from '@/domain/region-limits';
 
 export interface SkiDataComponents {
+    index: SkiAreaIndex;
     source: OpenSkiDataGeoJsonSource;
     importSkiData: ImportSkiDataUseCase;
     searchSkiAreas: SearchSkiAreasUseCase;
@@ -27,6 +28,7 @@ export function createSkiData(config: AppConfig, cache: BlobCache, limits: Regio
     const index = new SkiAreaIndex();
     const features = new BlobCacheSkiFeatureStore(cache);
     return {
+        index,
         source,
         importSkiData: new ImportSkiDataUseCase({ source, catalog: new BlobCacheSkiAreaCatalog(cache), features, index }, limits, {
             countries: config.SKI_CATALOG_COUNTRIES,

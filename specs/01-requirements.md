@@ -104,6 +104,14 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-FEAT-020 | A bus stop's details panel SHOULD list the bus lines serving it from OSM route relations (`route=bus`), one line per number with the destinations of its directions (e.g. `Line 40` – `Bezau / Faschina`), lines mapped at the stop only (`route_ref`) after them; choosing a line there SHOULD open the line's panel instead (its directions and stops in the region in order, the current stop marked, back to the stop) and show its way and stops through the region, with all other pins in the background (hovering the stop does not highlight its lines). Timetables are out of scope. | M6 |
 | FR-FEAT-021 | A run's details panel SHOULD show the elevation profile of its longest descent (the way its length is measured on) as a chart below the facts, in the same scale for every run (heights 2 : 1), so steepness can be compared; pointing at it, moving a finger across it or the arrow keys read height and gradient at a place and move the run's flag there; selecting a run marks the place of its flag. | M6 |
 
+### Weather
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-WEATHER-001 | For a ski area the app SHOULD show a forecast of seven days: new snow at the highest and the lowest point (one value if they are less than 150 m apart), sky (sunny, partly cloudy, cloudy, snow) and freezing level by day (means of 8:00 to 16:00), and the sum of new snow at the highest point. | M9 |
+| FR-WEATHER-002 | For a ski area the app SHOULD show the snow depth at up to two measuring stations nearby at different elevations, with station, elevation, distance, time and source. Values of models MUST NOT be shown as snow depth; without a suitable station the app says so ([ADR-0043](adr/0043-weather-from-several-sources.md)). | M9 |
+| FR-WEATHER-003 | Both SHOULD be sections at the end of the ski-area card, next to the 3D model (FR-SEARCH-013) and on the map of ski areas (FR-SEARCH-017). They MUST load only once they can be seen (on phones when the bottom sheet is opened), with placeholders meanwhile, and independently: if one fails, it offers to try again and the other stays. They follow the units (FR-SET-004) and name and link their sources. | M9 |
+
 ### App Menu
 
 | ID | Requirement | MS |
@@ -145,10 +153,11 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | NFR-CACHE-002 | Cache entries for OSM data SHOULD expire: raw Overpass responses after 365 days, derived map-layer features after 14 days, or at once when the layer's `version` changes (part of the cache folder, `layers/<id>-v<version>/`; rebuilt from the cached responses), both configurable (`OSM_ELEMENTS_CACHE_DAYS`, `MAP_LAYER_CACHE_DAYS`); the age is checked on read, so changed lifetimes apply to existing entries ([ADR-0018](adr/0018-cache-age-checked-on-read.md)). DEM tiles do not expire. |
 | NFR-CACHE-003 | Cache entries in formats that are not compressed themselves (JSON, terrain grids) SHOULD be stored compressed ([ADR-0036](adr/0036-compressed-cache-entries.md)). |
 | NFR-RESIL-001 | Calls to external services (Overpass, OpenSkiData, tile servers) MUST use timeouts and retry transient failures (HTTP 429/502/503/504, network errors) with exponential backoff and jitter; Overpass MUST support a configurable list of mirror endpoints tried in order, MUST NOT ask an endpoint again earlier than 30 s (or its `Retry-After`, if longer) after an HTTP 429, SHOULD wait for a free slot reported by the endpoint's `/api/status` before querying, and MUST NOT run more than one request at a time. |
+| NFR-RESIL-002 | Requests to weather services MUST stay below the limits of their terms whatever visitors or robots ask for: a budget for calls that depend on the ski area, whole networks read at once where possible, and a pause after HTTP 429 ([ADR-0043](adr/0043-weather-from-several-sources.md)). |
 | NFR-PERF-004 | Ski-area search SHOULD respond in < 100 ms (served from the in-memory catalog, no external calls). |
 | NFR-PERF-005 | Small objects (boulders, single trees, buildings, avalanche barriers) SHOULD not be drawn beyond a configurable distance from the camera; heavy geometry SHOULD be built off the main thread (ADR-0021). |
 | NFR-PERF-006 | Rendering SHOULD be light on phones: diffuse-only materials, no unused vertex attributes, a reduced pixel ratio while the camera moves and a smaller surface texture on touch devices. |
-| NFR-DATA-001 | Only free/open data sources may be used; their licences and usage policies MUST be respected (rate limits, User-Agent, attribution). |
+| NFR-DATA-001 | Only free/open data sources may be used; their licences and usage policies MUST be respected (rate limits, User-Agent, attribution). The terms of every API and data source MUST be read at the provider and recorded in [Data Sources](05-data-sources.md) before it is connected; without clear terms it MUST NOT be used. |
 | NFR-TEST-001 | Domain and application layers MUST be unit tested with Vitest; adapters SHOULD have integration tests with recorded fixtures (no network in CI). |
 | NFR-CFG-001 | Configuration (ports, cache dir, data source URLs, limits) MUST come from environment variables with documented defaults. |
 | NFR-BROWSER-001 | The frontend MUST support current Chrome, Firefox, Safari, Edge with WebGL2. |

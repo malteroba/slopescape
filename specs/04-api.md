@@ -22,6 +22,7 @@ RFC 9457 `application/problem+json`:
 | `ElevationDataUnavailableError` | 502 | `elevation-unavailable` |
 | `TextureUnavailableError` (no source covers the region, upstream failure, unknown style) | 502 | `texture-unavailable` |
 | `LayerUnavailableError` (OSM query failed after retries) | 502 | `layer-unavailable` |
+| `WeatherUnavailableError` (source of the forecast or of the snow depths failed) | 502 | `weather-unavailable` |
 | unexpected | 500 | `internal` |
 
 ## `GET /api/v1/regions`
@@ -175,6 +176,46 @@ type Properties =
 ```
 
 Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.
+
+## `GET /api/v1/ski-areas/{id}/forecast` (M9)
+
+Weather of the next seven days (FR-WEATHER-001), `Cache-Control: public, max-age=300`:
+
+```ts
+interface WeatherForecastDto {
+  elevationsM: number[];           // highest and lowest point, or only one
+  days: {
+    date: string;                  // "2026-12-24", local to the ski area, today first
+    snowfallCm: number[];          // at each of elevationsM
+    cloudCoverPercent?: number;    // both: means from 8:00 to 16:00
+    freezingLevelM?: number;
+  }[];
+  updatedAt: string;               // ISO 8601
+  provider: { name: string; url: string }; // to be named and linked next to the data
+}
+```
+
+Errors: `400` invalid id, `404 ski-area-not-found`, `502 weather-unavailable`, `503` catalog not ready yet.
+
+## `GET /api/v1/ski-areas/{id}/snow-depth` (M9)
+
+Measured snow depths nearby (FR-WEATHER-002, [ADR-0043](adr/0043-weather-from-several-sources.md)),
+`Cache-Control: public, max-age=300`:
+
+```ts
+interface SnowDepthDto {
+  measurements: {                  // at most two, the highest first; empty without a suitable station
+    station: string;
+    elevationM: number;
+    distanceKm: number;            // from the centre of the lifts
+    depthCm: number;
+    measuredAt: string;            // ISO 8601
+    provider: { name: string; url: string };
+  }[];
+}
+```
+
+Errors: as above; `502` only if a network failed and no other one has a station.
 
 ## `GET /api/v1/layers/{layer}` (M4)
 

@@ -18,6 +18,7 @@ import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-vi
 import { DomMotionView } from '@/adapters/out/dom/dom-motion-view';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
+import { DomWeatherPanel } from '@/adapters/out/dom/dom-weather-panel';
 import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
 import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanche-barrier-repository';
 import { HttpBaseMap } from '@/adapters/out/http/http-base-map';
@@ -35,6 +36,7 @@ import { HttpSkiFeatureRepository } from '@/adapters/out/http/http-ski-feature-r
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
+import { HttpWeatherRepository } from '@/adapters/out/http/http-weather-repository';
 import { LocalStorageRecentSkiAreaStore } from '@/adapters/out/storage/local-storage-recent-ski-area-store';
 import { LocalStorageSettingsStore } from '@/adapters/out/storage/local-storage-settings-store';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
@@ -72,6 +74,8 @@ import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
 import { ChangeSettingsUseCase } from '@/application/usecases/change-settings-use-case';
 import { FollowProfileUseCase } from '@/application/usecases/follow-profile-use-case';
+import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
+import { GetWeatherForecastUseCase } from '@/application/usecases/get-weather-forecast-use-case';
 import { HighlightBusLineUseCase } from '@/application/usecases/highlight-bus-line-use-case';
 import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
@@ -316,12 +320,23 @@ const searchBox = new DomSkiAreaSearchBox(
     // the ski-area card (wide screens) or the peek of the bottom sheet (phones) names the shown ski area
     { recent: new ListRecentSkiAreasUseCase(recentSkiAreas), nameInField: () => false }
 );
+const weather = new HttpWeatherRepository(apiBaseUrl);
+const getForecast = new GetWeatherForecastUseCase(weather);
+const getSnowDepth = new GetSnowDepthUseCase(weather);
+/** One for each card, as an element can only be in one place. */
+const weatherPanel = (): DomWeatherPanel =>
+    new DomWeatherPanel(document, {
+        units: units(),
+        loadForecast: (id) => getForecast.execute(id),
+        loadSnowDepth: (id) => getSnowDepth.execute(id),
+    });
 const skiAreaView = new DomSkiAreaView(
     {
         searchBox,
         card: byId('ski-area-info'),
         page: document,
         colors: style.runs.colors,
+        weather: weatherPanel(),
     },
     units()
 );
@@ -366,6 +381,7 @@ const skiAreaMap = new DomSkiAreaMapPanel(document, {
         });
     },
     onOpen: (area) => skiAreaList.select(area),
+    weather: weatherPanel(),
 });
 const skiAreaList = new DomSkiAreaList(byId('ski-area-list'), {
     map: skiAreaMap,

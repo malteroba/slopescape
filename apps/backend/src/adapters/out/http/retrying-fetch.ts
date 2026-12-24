@@ -7,6 +7,8 @@ export interface RetryOptions {
     /** Total attempts including the first one. */
     attempts?: number;
     baseDelayMs?: number;
+    /** Statuses worth another attempt. */
+    retryableStatus?: ReadonlySet<number>;
     /** Timeout of each attempt, including reading the body. */
     timeoutMs?: number;
     /** For large downloads: the timeout starts again with every received chunk, so only a stalled transfer is aborted. */
@@ -30,6 +32,7 @@ export async function fetchWithRetry(fetchFn: FetchFn, url: string, options: Ret
         attempts = 4,
         baseDelayMs = 1000,
         timeoutMs = 30_000,
+        retryableStatus = RETRYABLE_STATUS,
         streaming = false,
         sleep = (ms): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms)),
         random = Math.random,
@@ -43,7 +46,7 @@ export async function fetchWithRetry(fetchFn: FetchFn, url: string, options: Ret
             const response = streaming
                 ? await fetchStreaming(fetchFn, url, timeoutMs)
                 : await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
-            if (isLast || !RETRYABLE_STATUS.has(response.status)) return response;
+            if (isLast || !retryableStatus.has(response.status)) return response;
             await response.body?.cancel();
             reason = `answered ${response.status}`;
         } catch (error) {

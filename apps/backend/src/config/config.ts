@@ -5,6 +5,18 @@ import { z } from 'zod';
 const BASE_MAP_DELIVERIES = ['backend', 'direct'] as const;
 export const ELEVATION_SOURCE_IDS = ['bev-als-dtm', 'copernicus-glo30'] as const;
 
+export const SNOW_DEPTH_SOURCE_IDS = [
+    'slf',
+    'meteoswiss',
+    'geosphere',
+    'avalanche-report',
+    'meteotrentino',
+    'dwd',
+    'meteo-france',
+    'snotel',
+] as const;
+export type SnowDepthSourceId = (typeof SNOW_DEPTH_SOURCE_IDS)[number];
+
 const configSchema = z.object({
     PORT: z.coerce.number().int().positive().default(3000),
     HOST: z.string().default('127.0.0.1'),
@@ -38,6 +50,16 @@ const configSchema = z.object({
         .default('https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter')
         .transform((s) => s.split(/[\s,]+/).filter(Boolean))
         .pipe(z.array(z.url()).min(1)),
+    /** Weather forecasts (ADR-0043). */
+    OPEN_METEO_URL: z.url().default('https://api.open-meteo.com'),
+    /** Below the 10,000 of the free terms, which count all users of an IP address; each elevation is a call. */
+    OPEN_METEO_MAX_CALLS_PER_DAY: z.coerce.number().int().positive().default(9_000),
+    /** Networks measuring the snow depth, used together (ADR-0043); empty for none. */
+    SNOW_DEPTH_SOURCES: z
+        .string()
+        .default(SNOW_DEPTH_SOURCE_IDS.join(','))
+        .transform((s) => [...new Set(s.split(/[\s,]+/).filter(Boolean))])
+        .pipe(z.array(z.enum(SNOW_DEPTH_SOURCE_IDS))),
     /** ISO 3166-1 alpha-2 codes of the countries in the ski-area catalog; empty for all (FR-SEARCH-002). */
     SKI_CATALOG_COUNTRIES: z
         .string()

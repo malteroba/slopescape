@@ -11,8 +11,11 @@
 | **Driven port (out)** | Interface through which the application uses the outside world (repositories, gateways). |
 | **EGM2008** | Earth Gravitational Model 2008 – geoid used as vertical datum of Copernicus DEM. |
 | **Elevation grid** | Regular 2D array of elevations covering a bbox. |
+| **Freezing level** | Height above sea level at which the air has 0 °C. |
 | **Hypsometric tinting** | Colouring terrain by elevation. |
 | **Local projection / ENU** | Local East-North-Up metric coordinate frame centred on the region. |
+| **Measuring network** | Stations of one operator that measure the snow depth; a `SnowDepthSource` (ADR-0043). |
+| **New snow** | Snow expected to fall on a day (forecast), in cm. |
 | **NoData** | Grid cells without valid elevation. |
 | **Overpass API** | Read-only query API for OpenStreetMap data. |
 | **OpenSkiData** | Daily open dataset (ODbL) of ski areas, lifts and runs derived from OSM and Skimap.org; source of the search catalog. |
@@ -21,4 +24,5 @@
 | **Piste** | Ski run; OSM `piste:type`, difficulty in `piste:difficulty`. |
 | **Region** | Named bbox (e.g. Damüls-Mellau). |
 | **Ski area** | Resort as defined by OpenSkiData (clustered lifts and runs); has a stable ID such as `osm-relation-6940815`. |
+| **Snow depth** | Height of the snow on the ground, measured at a station, not on the slopes. |
 | **Vertical exaggeration** | Factor applied to elevations for visual emphasis. |

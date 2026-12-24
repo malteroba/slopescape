@@ -153,6 +153,12 @@ If a change seems to require breaking these rules, stop and ask.
 
 ## Data Sources & Etiquette
 
+- Clear the licence of every API and data source **before** connecting it: read
+  the terms at the provider (not in a search result), and record licence, link,
+  date, required attribution, limits and restrictions (e.g. non-commercial only)
+  in `specs/05-data-sources.md`. If the terms are missing or unclear, or need
+  consent, do not connect it; ask the maintainer (NFR-DATA-001). This also holds
+  for a further operator, dataset or layer of a source already in use.
 - Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/` (public COG;
   each tile downloaded once and cached). BEV ALS-DTM (Austria): COG range
   requests, blocks cached.
@@ -166,6 +172,9 @@ If a change seems to require breaking these rules, stop and ask.
   stable source-derived IDs.
 - Tile servers (OpenTopoMap, orthophotos): low volume only, always cache, always
   send `User-Agent`.
+- Weather (ADR-0043): Open-Meteo only through its `CallBudget` (free for
+  non-commercial use); networks for snow depths read as a whole where possible
+  and kept in memory.
 - Every data source in use must have its attribution displayed in the UI
   (`FR-ATTR-001`).
 - Do not add proprietary or key-based data sources (Google, Mapbox, …) without

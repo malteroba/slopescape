@@ -1,0 +1,72 @@
+import type { SkiAreaStatistics } from './ski-area';
+import type { WeatherProvider } from './snow-depth';
+
+/** Forecast for a place at one elevation; times are local to the place. */
+export interface PointForecast {
+    readonly elevationM: number;
+    readonly days: readonly { readonly date: string; readonly snowfallCm: number }[];
+    readonly hours: readonly HourlyForecast[];
+}
+
+export interface HourlyForecast {
+    /** `2026-12-24T09:00`. */
+    readonly time: string;
+    readonly cloudCoverPercent?: number;
+    /** Above sea level. */
+    readonly freezingLevelM?: number;
+}
+
+export interface ForecastDay {
+    /** `2026-12-24`, local to the ski area. */
+    readonly date: string;
+    /** New snow of the day at each of the forecast's elevations. */
+    readonly snowfallCm: readonly number[];
+    /** Means of the hours in which the lifts usually run; missing if unknown. */
+    readonly cloudCoverPercent?: number;
+    readonly freezingLevelM?: number;
+}
+
+export interface WeatherForecast {
+    /** The highest and the lowest point of the ski area, or only one if they are close or unknown. */
+    readonly elevationsM: readonly number[];
+    readonly days: readonly ForecastDay[];
+    readonly updatedAt: Date;
+    readonly provider: WeatherProvider;
+}
+
+/** Closer elevations get the same forecast. */
+const MIN_ELEVATION_DIFFERENCE_M = 150;
+const FIRST_HOUR = 8;
+const LAST_HOUR = 16;
+
+/** The elevations to ask a forecast for, the highest first; empty if unknown. */
+export function forecastElevations(statistics: SkiAreaStatistics | undefined): number[] {
+    const { minElevationM: min, maxElevationM: max } = statistics ?? {};
+    if (max === undefined) return [];
+    return min !== undefined && max - min >= MIN_ELEVATION_DIFFERENCE_M ? [max, min] : [max];
+}
+
+/** Joins the forecasts of the elevations, the highest first; clouds and freezing level are those of the first. */
+export function toForecastDays(points: readonly PointForecast[]): ForecastDay[] {
+    const [first] = points;
+    if (!first) return [];
+    return first.days.map(({ date }, i) => {
+        const hours = first.hours.filter(({ time }) => {
+            const hour = Number(time.slice(11, 13));
+            return time.startsWith(date) && hour >= FIRST_HOUR && hour <= LAST_HOUR;
+        });
+        const cloudCoverPercent = mean(hours.map((hour) => hour.cloudCoverPercent));
+        const freezingLevelM = mean(hours.map((hour) => hour.freezingLevelM));
+        return {
+            date,
+            snowfallCm: points.map((point) => point.days[i]?.snowfallCm ?? 0),
+            ...(cloudCoverPercent !== undefined && { cloudCoverPercent }),
+            ...(freezingLevelM !== undefined && { freezingLevelM }),
+        };
+    });
+}
+
+function mean(values: readonly (number | undefined)[]): number | undefined {
+    const known = values.filter((value) => value !== undefined);
+    return known.length > 0 ? known.reduce((sum, value) => sum + value, 0) / known.length : undefined;
+}

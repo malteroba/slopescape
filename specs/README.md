@@ -13,7 +13,7 @@ update the spec (and, for architectural changes, add an ADR) in the same change.
 | [02-architecture.md](02-architecture.md) | Hexagonal architecture, repo layout, dependency rules |
 | [03-domain-model.md](03-domain-model.md) | Domain entities, value objects, invariants |
 | [04-api.md](04-api.md) | HTTP API contract and binary terrain format |
-| [05-data-sources.md](05-data-sources.md) | Copernicus DEM, OpenStreetMap, OpenSkiData, textures, licensing & attribution |
+| [05-data-sources.md](05-data-sources.md) | Copernicus DEM, OpenStreetMap, OpenSkiData, textures, weather, licensing & attribution |
 | [06-rendering.md](06-rendering.md) | Three.js scene, coordinate system, camera controls |
 | [07-roadmap.md](07-roadmap.md) | Milestones and acceptance criteria |
 | [08-testing.md](08-testing.md) | Test strategy (Vitest) |

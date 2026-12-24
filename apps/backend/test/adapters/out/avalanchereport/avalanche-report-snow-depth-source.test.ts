@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { gzipSync } from 'node:zlib';
+import { AvalancheReportSnowDepthSource } from '@/adapters/out/avalanchereport/avalanche-report-snow-depth-source';
+import { BoundingBox } from '@/domain/bounding-box';
+import { fakeJsonApi } from '~/fakes/fake-json-api';
+
+const URL_START = 'https://static.avalanche.report/eaws_weather_stations/';
+const BOX = BoundingBox.create(11, 47, 12, 48);
+const station = (properties: object, coordinates: (number | null)[] = [11.75, 47.18, 2020]): object => ({
+    geometry: { type: 'Point', coordinates },
+    properties: { name: 'Lämmerbichlalm', operator: 'LWD Tirol', date: '2026-12-24T15:20:00.000Z', HS: 0.872, ...properties },
+});
+const COLLECTION = {
+    type: 'FeatureCollection',
+    features: [
+        station({}),
+        station({ operator: 'LWD Bozen' }, [11.5, 46.5, 2000]),
+        station({ operator: 'LWD Bayern' }),
+        station({ HS: undefined }),
+        station({}, [11.75, 47.18]),
+    ],
+};
+
+describe('AvalancheReportSnowDepthSource (FR-WEATHER-002)', () => {
+    it.each([
+        ['the compressed file', gzipSync(JSON.stringify(COLLECTION))],
+        ['a file unpacked by fetch', Buffer.from(JSON.stringify(COLLECTION))],
+    ])('reads the stations with an open licence from %s', async (_name, body) => {
+        const { urls, options } = fakeJsonApi({ [URL_START]: new Response(new Uint8Array(body)) });
+        const source = new AvalancheReportSnowDepthSource(options);
+
+        expect(await source.readLatest(BOX)).toEqual([
+            {
+                station: 'Lämmerbichlalm',
+                location: { lon: 11.75, lat: 47.18 },
+                elevationM: 2020,
+                depthCm: 87.2,
+                measuredAt: new Date('2026-12-24T15:20:00Z'),
+                provider: { name: 'LWD Tirol', url: 'https://lawine.tirol.gv.at/' },
+            },
+        ]);
+        const southTyrol = await source.readLatest(BoundingBox.create(11, 46, 12, 47));
+        expect(southTyrol.map(({ provider }) => provider.name)).toEqual(['LWD Südtirol']);
+        expect(urls).toHaveLength(1);
+    });
+});

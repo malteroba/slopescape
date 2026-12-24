@@ -35,4 +35,14 @@ export function formatSpeed(metresPerSecond: number, units: UnitSystem = DEFAULT
         : `${metresPerSecond.toFixed(1)} m/s`;
 }
 
+const CM_PER_INCH = 2.54;
+
+/** A snow depth or new snow without its unit, `<1` for traces: in centimetres or inches. */
+export function snowAmount(cm: number, units: UnitSystem = DEFAULT_UNITS): string {
+    const amount = units === 'imperial' ? cm / CM_PER_INCH : cm;
+    return amount > 0.05 && amount < 0.5 ? '<1' : String(Math.round(amount));
+}
+
+export const snowUnit = (units: UnitSystem = DEFAULT_UNITS): string => (units === 'imperial' ? 'in' : 'cm');
+
 const grouped = (value: number): string => Math.round(value).toLocaleString('en-GB');
