@@ -24,6 +24,10 @@ const PORTAL_INSIDE_M = 8;
 const MOUTH_RECESS_M = 0.5;
 const MOUTH_INSIDE_M = MOUTH_RECESS_M - PORTAL_OUTSIDE_M;
 const ARCH_SEGMENTS = 12;
+/** At least this part of the clear height stays open above the highest ground in front of a portal. */
+const MIN_OPEN_FRACTION = 0.6;
+/** Points across the opening at which the ground is measured. */
+const GROUND_SAMPLES = 9;
 /** Walls reach this far below the ground, so that they do not float on slopes. */
 const FOUNDATION_M = 4;
 /** The direction of a tunnel at its mouth is taken over this length. */
@@ -153,34 +157,45 @@ interface PortalShape {
     half: number;
     /** Clear height. */
     height: number;
-    /** From one foot over the top to the other one, `wall` metres outside the opening; always as many points. */
-    profile: (wall: number) => ProfilePoint[];
+    /** From one foot (at the height `foot`) over the top to the other one, `wall` metres outside the opening; always as many points. */
+    profile: (wall: number, foot: number) => ProfilePoint[];
 }
 
 /** An arch, on straight walls where it would be too low otherwise. */
 function roundPortal(width: number): PortalShape {
     const half = width / 2;
     const springing = Math.max(PORTAL_MIN_CLEAR_HEIGHT_M - half, 0);
-    const profile = (wall: number): ProfilePoint[] => {
+    const profile = (wall: number, foot: number): ProfilePoint[] => {
         const radius = half + wall;
         const arch = Array.from({ length: ARCH_SEGMENTS + 1 }, (_, i): ProfilePoint => {
             const angle = Math.PI * (1 - i / ARCH_SEGMENTS);
             return [radius * Math.cos(angle), springing + radius * Math.sin(angle)];
         });
-        return [[-radius, -FOUNDATION_M], ...arch, [radius, -FOUNDATION_M]];
+        return [[-radius, foot], ...arch, [radius, foot]];
     };
     return { half, height: springing + half, profile };
 }
 
 function squarePortal(width: number, height: number): PortalShape {
     const half = width / 2;
-    const profile = (wall: number): ProfilePoint[] => [
-        [-half - wall, -FOUNDATION_M],
+    const profile = (wall: number, foot: number): ProfilePoint[] => [
+        [-half - wall, foot],
         [-half - wall, height + wall],
         [half + wall, height + wall],
-        [half + wall, -FOUNDATION_M],
+        [half + wall, foot],
     ];
     return { half, height, profile };
+}
+
+/** The highest and the lowest ground across the opening of a portal, in front of its dark mouth. */
+function groundBefore(at: Point2, along: Point2, half: number, model: TerrainModel): { highest: number; lowest: number } {
+    const heights = [-PORTAL_OUTSIDE_M, MOUTH_INSIDE_M].flatMap((inside) =>
+        Array.from({ length: GROUND_SAMPLES }, (_, i) => {
+            const across = half * ((2 * i) / (GROUND_SAMPLES - 1) - 1);
+            return terrainHeightAt(model, at.x + along.x * inside - along.z * across, at.z + along.z * inside + along.x * across);
+        })
+    );
+    return { highest: Math.max(...heights), lowest: Math.min(...heights) };
 }
 
 /** A concrete portal at the first point of `line`, which leads into the slope, with a dark mouth. */
@@ -188,8 +203,11 @@ function addPortal(solids: SolidBuilder, line: readonly Point2[], shape: PortalS
     const at = line[0]!;
     if (!isInside(at, model)) return;
     const along = directionInto(line);
-    const ground = terrainHeightAt(model, at.x, at.z);
     const { half, height, profile } = shape;
+    const { highest, lowest } = groundBefore(at, along, half, model);
+    // raised where a slope across the opening would cover too much of it; the walls go down to the lowest ground
+    const ground = Math.max(terrainHeightAt(model, at.x, at.z), highest - height * (1 - MIN_OPEN_FRACTION));
+    const foot = lowest - ground - FOUNDATION_M;
     const [rgb, dark] = [hexToRgb(color), hexToRgb(MOUTH_COLOR)];
     /** `inside` metres into the slope, `across` to the side and `up` above the ground. */
     const point = (inside: number, across: number, up: number): Xyz => [
@@ -197,8 +215,8 @@ function addPortal(solids: SolidBuilder, line: readonly Point2[], shape: PortalS
         ground + up,
         at.z + along.z * inside + along.x * across,
     ];
-    const inner = profile(0);
-    const outer = profile(PORTAL_WALL_M);
+    const inner = profile(0, foot);
+    const outer = profile(PORTAL_WALL_M, foot);
     const outwards: Xyz = [-along.x, 0, -along.z];
     const inwards: Xyz = [along.x, 0, along.z];
     const centre: ProfilePoint = [0, height / 2];
@@ -220,7 +238,7 @@ function addPortal(solids: SolidBuilder, line: readonly Point2[], shape: PortalS
         [MOUTH_INSIDE_M, half, outwards, dark],
         [PORTAL_INSIDE_M, half + PORTAL_WALL_M, inwards, rgb],
     ] as const) {
-        addFace(solids, [point(inside, -r, -FOUNDATION_M), point(inside, r, -FOUNDATION_M), point(inside, ...centre)], normal, faceColor);
+        addFace(solids, [point(inside, -r, foot), point(inside, r, foot), point(inside, ...centre)], normal, faceColor);
     }
 }
 

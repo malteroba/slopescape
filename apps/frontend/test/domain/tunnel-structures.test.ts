@@ -3,10 +3,11 @@ import type { FeatureLayer } from '@/domain/feature-layers';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { SolidMesh } from '@/domain/layer-geometry';
+import { LocalProjection } from '@/domain/local-projection';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Road } from '@/domain/road';
 import type { SkiRun } from '@/domain/ski-feature';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
 import { buildRoadStructures, buildRunPortals } from '@/domain/tunnel-structures';
 
 const GROUND_M = 1500;
@@ -108,6 +109,25 @@ describe('buildRoadStructures (FR-FEAT-022)', () => {
 });
 
 describe('buildRunPortals (FR-FEAT-022)', () => {
+    it('raises the portals on a slope across the opening, so that the ground does not cover it', () => {
+        // rises steeply from south to north, across the run
+        const slopeM = 0.105 * 111_195;
+        const values = Float32Array.from({ length: 9 }, (_, i) => GROUND_M + slopeM * (1 - Math.floor(i / 3) / 2));
+        const slope = buildTerrainModel(
+            { ...grid, values, minElevation: GROUND_M, maxElevation: GROUND_M + slopeM },
+            new HypsometricPalette()
+        );
+        const { tunnelWidth, tunnelHeight } = DEFAULT_RENDERING_STYLE.runs;
+        const { z } = new LocalProjection(slope.origin).toLocal(at(9.86), 0);
+        const highest = terrainHeightAt(slope, 0, z - tunnelWidth / 2);
+        const lowest = terrainHeightAt(slope, 0, z + tunnelWidth / 2);
+        const { positions } = buildRunPortals([run({ tunnel: true })], slope, DEFAULT_RENDERING_STYLE);
+        const ys = positions.filter((_, i) => i % 3 === 1);
+
+        expect(Math.max(...ys) - 1.2 - highest).toBeCloseTo(0.6 * tunnelHeight, 0);
+        expect(Math.min(...ys)).toBeLessThan(lowest);
+    });
+
     const run = (extra: Partial<SkiRun>): SkiRun => ({
         kind: 'run',
         uses: ['downhill'],
