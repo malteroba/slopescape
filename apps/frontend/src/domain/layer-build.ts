@@ -66,7 +66,7 @@ export type LayerBuild =
           kind: 'forest';
           landCover: readonly LandCoverFeature[];
           clearings: ForestClearings;
-          style: Pick<RenderingStyle, 'forest' | 'runs' | 'buildings' | 'landCover'>;
+          style: Pick<RenderingStyle, 'forest' | 'runs' | 'buildings' | 'roads' | 'water' | 'landCover'>;
       }
     | {
           kind: 'rocks';
