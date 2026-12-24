@@ -1,0 +1,124 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CameraRig, type CameraRigOptions } from '@/adapters/out/three/camera-rig';
+import type { ViewState } from '@/domain/view/view-state';
+import { flatTerrain, sizedElement } from './three-fixtures';
+
+const VIEW: ViewState = { cameraPosition: { x: 0, y: 3000, z: 2000 }, target: { x: 0, y: 1000, z: 0 } };
+const CENTRE = { left: 0, top: 0, right: 800, bottom: 600 };
+
+function setup(options: Partial<CameraRigOptions> = {}): { rig: CameraRig; element: HTMLElement } {
+    const element = sizedElement();
+    const rig = new CameraRig(element, {
+        reducedMotion: () => false,
+        centreIn: () => undefined,
+        onChange: () => undefined,
+        onClick: () => undefined,
+        ...options,
+    });
+    rig.resize(800, 600);
+    rig.setTerrain(flatTerrain());
+    rig.setView(VIEW);
+    rig.camera.updateMatrixWorld();
+    return { rig, element };
+}
+
+const press = (type: string, code: string): boolean => window.dispatchEvent(new KeyboardEvent(type, { code }));
+
+const mouse = (element: HTMLElement, type: string, clientX: number, clientY: number): boolean =>
+    element.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', button: 0, clientX, clientY }));
+
+describe('CameraRig', () => {
+    afterEach(() => window.dispatchEvent(new Event('blur')));
+
+    it('shows the view it was given and stays there', () => {
+        const { rig } = setup();
+
+        expect(rig.advance(0.1, undefined)).toBe(false);
+        expect(rig.view.cameraPosition.y).toBeCloseTo(3000);
+        expect(rig.view.cameraPosition.z).toBeCloseTo(2000);
+        expect(rig.view.target).toEqual(VIEW.target);
+    });
+
+    it('flies north while the forward key is pressed (FR-CAM-005)', () => {
+        const { rig } = setup();
+
+        press('keydown', 'KeyW');
+        const moved = rig.advance(0.1, undefined);
+        press('keyup', 'KeyW');
+
+        expect(moved).toBe(true);
+        expect(rig.view.target.z).toBeLessThan(0);
+        expect(rig.advance(0.1, undefined)).toBe(false);
+    });
+
+    it('keeps the camera above the ground and the target on the terrain (FR-CAM-008)', () => {
+        const { rig } = setup();
+
+        rig.setView({ cameraPosition: { x: 0, y: 900, z: 500 }, target: { x: 0, y: 1000, z: 0 } });
+        rig.constrain();
+        expect(rig.view.cameraPosition.y).toBeGreaterThanOrEqual(1030);
+
+        rig.setView({ cameraPosition: { x: 90_000, y: 3000, z: 0 }, target: { x: 89_000, y: 1000, z: 0 } });
+        rig.constrain();
+        expect(rig.view.target.x).toBeCloseTo(flatTerrain().bounds.max.x);
+    });
+
+    it('holds the ground under the pointer while dragging (FR-CAM-003)', () => {
+        const { rig, element } = setup();
+        const groundAt = (x: number, y: number): { x: number; z: number } => {
+            const { origin, direction } = rig.pointerRay(x, y);
+            const t = (1000 - origin.y) / direction.y;
+            return { x: origin.x + t * direction.x, z: origin.z + t * direction.z };
+        };
+        const grabbed = groundAt(400, 300);
+
+        mouse(element, 'pointerdown', 400, 300);
+        mouse(element, 'pointermove', 460, 340);
+
+        expect(groundAt(460, 340).x).toBeCloseTo(grabbed.x, 0);
+        expect(groundAt(460, 340).z).toBeCloseTo(grabbed.z, 0);
+        expect(rig.advance(0.01, undefined)).toBe(true);
+    });
+
+    it('passes on a click, but not a drag', () => {
+        const onClick = vi.fn();
+        const { element } = setup({ onClick });
+
+        mouse(element, 'pointerdown', 400, 300);
+        mouse(element, 'pointermove', 460, 340);
+        mouse(element, 'pointerup', 460, 340);
+        expect(onClick).not.toHaveBeenCalled();
+
+        mouse(element, 'pointerdown', 400, 300);
+        mouse(element, 'pointerup', 400, 300);
+        expect(onClick).toHaveBeenCalledExactlyOnceWith(400, 300, false);
+    });
+
+    it('moves a flag to the centre step by step, at once with reduced motion (FR-CAM-009)', () => {
+        const flag = { x: 500, y: 1000, z: 0 };
+        const steps = (reduced: boolean): number => {
+            const { rig } = setup({ centreIn: () => CENTRE, reducedMotion: () => reduced });
+            rig.startCentring();
+            let count = 0;
+            while (rig.advance(0.05, flag) && count < 100) count++;
+            expect(rig.view.target.x).toBeCloseTo(500, -1);
+            return count;
+        };
+
+        expect(steps(true)).toBe(1);
+        expect(steps(false)).toBeGreaterThan(5);
+    });
+
+    it('does not centre where no area is given, or once it was stopped', () => {
+        const flag = { x: 500, y: 1000, z: 0 };
+        const { rig } = setup();
+        rig.startCentring();
+        expect(rig.advance(0.05, flag)).toBe(false);
+
+        const stopped = setup({ centreIn: () => CENTRE }).rig;
+        stopped.startCentring();
+        stopped.stopCentring();
+        expect(stopped.advance(0.05, flag)).toBe(false);
+    });
+});

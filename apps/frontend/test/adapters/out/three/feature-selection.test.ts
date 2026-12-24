@@ -1,0 +1,149 @@
+// @vitest-environment happy-dom
+import { describe, expect, it, vi } from 'vitest';
+import { Scene } from 'three';
+import { CameraRig } from '@/adapters/out/three/camera-rig';
+import { FeatureSelection } from '@/adapters/out/three/feature-selection';
+import { HtmlLabelView } from '@/adapters/out/three/html-label-view';
+import { layerGeometry } from '@/domain/layers/layer-geometry';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
+import { flatTerrain, liftTarget, sizedElement } from './three-fixtures';
+
+const LIFT = liftTarget('lift', [
+    { x: -500, y: 1000, z: 0 },
+    { x: 500, y: 1000, z: 0 },
+]);
+const STOP = liftTarget('stop', [], {
+    flagAnchor: { x: 0, y: 1000, z: 600 },
+    busLines: [
+        {
+            id: '850',
+            lines: [
+                [
+                    { x: 0, y: 1000, z: 600 },
+                    { x: 300, y: 1000, z: 600 },
+                ],
+            ],
+            stops: [
+                { targetId: 'stop', position: { x: 0, y: 1000, z: 600 } },
+                { targetId: 'next', position: { x: 300, y: 1000, z: 600 } },
+            ],
+        },
+    ],
+    pickPins: [{ position: { x: 0, y: 1000, z: 600 } }],
+});
+const NEXT = liftTarget('next', []);
+
+/** The lift crosses the middle of the canvas (400, 300); a halo and a core line are in the scene per highlight. */
+function setup(): { selection: FeatureSelection; scene: Scene; canvas: HTMLElement; container: HTMLElement; at: (z: number) => number } {
+    const canvas = sizedElement();
+    const container = sizedElement();
+    const scene = new Scene();
+    const terrain = flatTerrain();
+    const rig = new CameraRig(canvas, {
+        reducedMotion: () => true,
+        centreIn: () => undefined,
+        onChange: () => undefined,
+        onClick: () => undefined,
+    });
+    rig.resize(800, 600);
+    rig.setTerrain(terrain);
+    rig.setView({ cameraPosition: { x: 0, y: 3000, z: 2000 }, target: { x: 0, y: 1000, z: 0 } });
+    rig.camera.updateMatrixWorld();
+    const selection = new FeatureSelection({
+        canvas,
+        scene,
+        container,
+        rig,
+        labels: new HtmlLabelView(container, DEFAULT_RENDERING_STYLE.labels),
+        terrain: () => terrain,
+        reducedMotion: () => true,
+        render: () => undefined,
+    });
+    selection.setLayer('lifts', layerGeometry({ targets: [LIFT] }));
+    selection.setLayer('transport', layerGeometry({ targets: [STOP, NEXT] }));
+    /** Canvas row of the ground at `z` metres south of the origin, on the vertical middle line. */
+    const at = (z: number): number => 300 - 300 * rig.camera.position.clone().set(0, 1000, z).project(rig.camera).y;
+    return { selection, scene, canvas, container, at };
+}
+
+const hoverAt = (canvas: HTMLElement, clientX: number, clientY: number): boolean =>
+    canvas.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', buttons: 0, clientX, clientY }));
+
+describe('FeatureSelection (FR-FEAT-008)', () => {
+    it('highlights a clicked lift and reports it', () => {
+        const { selection, scene } = setup();
+        const listener = vi.fn();
+        selection.onSelect(listener);
+
+        selection.select(400, 300, false);
+
+        expect(listener).toHaveBeenCalledExactlyOnceWith(LIFT.info, undefined);
+        expect(selection.flag!.x).toBeCloseTo(0, 0);
+        expect(scene.children).toHaveLength(2);
+    });
+
+    it('clears the selection with a click beside everything, and reports nothing when there was none', () => {
+        const { selection, scene } = setup();
+        const listener = vi.fn();
+        selection.onSelect(listener);
+
+        selection.select(400, 100, false);
+        expect(listener).not.toHaveBeenCalled();
+
+        selection.select(400, 300, false);
+        selection.select(400, 100, false);
+        expect(listener).toHaveBeenLastCalledWith(undefined, undefined);
+        expect(selection.flag).toBeUndefined();
+        expect(scene.children).toHaveLength(0);
+    });
+
+    it('highlights the lift under the mouse once per frame and hands it over to the selection', () => {
+        const { selection, scene, canvas } = setup();
+
+        hoverAt(canvas, 400, 300);
+        expect(scene.children).toHaveLength(0);
+        selection.update(0);
+        expect(scene.children).toHaveLength(2);
+        expect(canvas.style.cursor).toBe('pointer');
+
+        // the hover highlight gives way to that of the selection
+        selection.select(400, 300, false);
+        expect(scene.children).toHaveLength(2);
+
+        hoverAt(canvas, 400, 100);
+        selection.update(16);
+        expect(canvas.style.cursor).toBe('');
+        expect(scene.children).toHaveLength(2);
+    });
+
+    it('ends the selection when its layer is removed, but not with another layer', () => {
+        const { selection, scene } = setup();
+        const listener = vi.fn();
+        selection.onSelect(listener);
+        selection.select(400, 300, false);
+
+        selection.removeLayer('transport');
+        expect(selection.flag).toBeDefined();
+
+        selection.removeLayer('lifts');
+        expect(listener).toHaveBeenLastCalledWith(undefined);
+        expect(selection.flag).toBeUndefined();
+        expect(scene.children).toHaveLength(0);
+    });
+
+    it('shows a bus line of the selected stop and selects another stop of it (FR-FEAT-020)', () => {
+        const { selection, scene, at } = setup();
+        selection.select(400, at(600), false);
+        expect(selection.flag).toEqual(STOP.flagAnchor);
+        const withoutLine = scene.children.length;
+
+        selection.highlightBusLine('850');
+        expect(scene.children).toHaveLength(withoutLine + 2);
+        selection.highlightBusLine(undefined);
+        expect(scene.children).toHaveLength(withoutLine);
+
+        expect(selection.selectBusStop('unknown', '850')).toBeUndefined();
+        expect(selection.selectBusStop('next', '850')).toBe(NEXT.info);
+        expect(selection.flag).toEqual({ x: 300, y: 1000, z: 600 });
+    });
+});

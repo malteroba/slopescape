@@ -1,5 +1,19 @@
 # Rendering (Three.js)
 
+## Parts of the Renderer
+
+`ThreeSceneRenderer` (`adapters/out/three`) implements the `SceneRenderer` port. It owns the WebGL renderer, the lights,
+the fog and the frame loop, and hands everything else to its parts:
+
+| Part | Does |
+|------|------|
+| `TerrainSurface` | Terrain mesh and base block, colours or texture, baked light; ground added by the layers |
+| `LayerObjects` | Meshes and lines of the map layers, their render order and stencil values, hiding by distance |
+| `CameraRig` | Camera and `OrbitControls`, panning, gliding, flying, centring a flag, limits, depth range |
+| `FeatureSelection` | Picking, hover, selection and shown bus line; `FeatureHighlights` draws their highlights |
+| `HtmlLabelView` | Flags and pins as HTML over the canvas |
+| `RenderStats` | Measurements for the performance stats panel |
+
 ## Coordinate System
 
 - Scene units: **metres**.
@@ -327,7 +341,7 @@ colours (see "Look" below):
     the low-poly look;
   - sky visibility: 1 − the mean sine of the highest horizon in 8 directions, searched at 1, 2, 4 … 64 cells.
 
-  `ThreeSceneRenderer.setTerrainLight` gives the terrain surface one light per facet (taken at the facet centre, the
+  `TerrainSurface.setLight` gives the terrain surface one light per facet (taken at the facet centre, the
   sun rounded to 0 or 1, so shadows end at facet edges, `facetLight`; per vertex on the full grid, `vertexLight`) as a normalised two-byte attribute, and the objects on
   the terrain (solids, small objects, draped surfaces) look it up in an RG8 texture of the light grid at their world
   x/z (`terrain-light-shading.ts`, uniforms shared by all materials). The Lambert shader multiplies the direct
@@ -369,7 +383,7 @@ colours (see "Look" below):
   - rotate: right drag (or Ctrl/Shift + left drag) / two-finger drag / double tap and drag with one finger.
     The one-finger variant (as in map apps): a tap (lifted within 300 ms, moved < 10 px) followed within
     300 ms by a second touch at most 40 px away rotates instead of panning while that finger is down;
-    `GrabPanInput` recognises it and the renderer passes the drag on to `OrbitControls.rotateLeft/rotateUp`
+    `GrabPanInput` recognises it and `CameraRig` passes the drag on to `OrbitControls.rotateLeft/rotateUp`
     with the controls' own angle per pixel (canvas height = full turn), so it is damped like the two-finger
     rotation and pivots on the terrain. A second finger hands over to pinch/rotate as when panning. No
     glide afterwards; the next touch pans again.
