@@ -29,6 +29,8 @@ const LEVEL_GROUND_M = 1;
 /** The dark mouth lies this far behind the front of the portal. */
 const MOUTH_RECESS_M = 0.5;
 const ARCH_SEGMENTS = 12;
+/** The body of a tunnel is drawn in pieces of at most this length. */
+const TUNNEL_STEP_M = 5;
 /** The ground around a portal starts this far behind its front, so that a concrete rim stays visible. */
 const COVER_BEHIND_FRONT_M = 1;
 /** The ground lies this much higher than the roof of the portal. */
@@ -41,6 +43,7 @@ const COVER_FALL = 1.5;
 const COVER_MAX_FALL = 3;
 /** How far the added ground goes to the sides and behind; most of that lies below the terrain. */
 const COVER_REACH_M = 20;
+const COVER_DEPTH_M = COVER_REACH_M * COVER_FALL;
 /** The cheeks beside the opening lean back by this part of their reach. */
 const COVER_LEAN = 0.5;
 /** Portals and added ground end this far before a run or road on the surface. */
@@ -108,18 +111,13 @@ export function buildRoadStructures(
         const points = project(line, projection);
         if (lengthOf(points) < style.minTunnelLength) continue;
         const portal = roundPortal(style.widths[roadClass] + 2 * SIDE_ROOM_M);
-        for (const [end, inwards] of [
-            [line[0]!, points],
-            [line.at(-1)!, points.toReversed()],
-        ] as const) {
-            if (onSurface.has(pointKey(end)))
-                addEmbeddedPortal({ solids, ground }, inwards, portal, model, style.structureColor, style.offset, obstacles);
-        }
+        const open = [line[0]!, line.at(-1)!].map((end) => onSurface.has(pointKey(end)));
+        const bodyAt = addTunnel({ solids, ground }, points, open, portal, model, style.structureColor, style.offset, obstacles);
         for (const piece of clipToBounds(points, model.bounds)) {
             for (const dash of dashes(piece, style.tunnelDashM)) {
-                const draped = densify(dash, spacing).map((p) => ({
+                const draped = densify(dash, Math.min(spacing, TUNNEL_STEP_M)).map((p) => ({
                     ...p,
-                    y: terrainHeightAt(model, p.x, p.z) + style.offset + DASH_ABOVE_ROADS_M,
+                    y: Math.max(terrainHeightAt(model, p.x, p.z), bodyAt(p)) + style.offset + DASH_ABOVE_ROADS_M,
                 }));
                 lines.addPolyline(draped, style.color);
             }
@@ -157,9 +155,7 @@ export function buildRunPortals(
         for (const line of run.lines) {
             const points = project(line, projection);
             if (lengthOf(points) < style.roads.minTunnelLength) continue;
-            for (const inwards of [points, points.toReversed()]) {
-                addEmbeddedPortal({ solids, ground }, inwards, portal, model, style.roads.structureColor, style.runs.offset, obstacles);
-            }
+            addTunnel({ solids, ground }, points, [true, true], portal, model, style.roads.structureColor, style.runs.offset, obstacles);
         }
     }
     return { solids: solids.build(), ground: ground.build().positions };
@@ -204,22 +200,117 @@ function freeLength(start: Point2, along: Point2, limit: number, obstacles: read
     return Infinity;
 }
 
-/** A portal at the first point of `line`, which leads into the slope, with ground around it. */
-function addEmbeddedPortal(
+/**
+ * A tunnel along `line`: a portal with ground around it at each end that is `open`, and between the ends a solid body, seen
+ * where the terrain is lower. Its height goes evenly from one end to the other. Without the height of both ends (one lies
+ * outside the terrain) there are only the portals. Returns the height of the body above a point of the line, minus infinity where it is not drawn.
+ */
+function addTunnel(
     { solids, ground }: { solids: SolidBuilder; ground: SolidBuilder },
     line: readonly Point2[],
+    open: readonly boolean[],
     shape: PortalShape,
     model: TerrainModel,
     color: HexColor,
     offset: number,
     obstacles: readonly Obstacle[]
-): void {
-    const at = line[0]!;
-    // what lies at the end of the tunnel leads into it
-    const others = obstaclesNear(obstacles, at, COVER_MAX_INSIDE_M + COVER_REACH_M).filter(({ covers }) => !covers(at));
-    const freeM = freeLength(at, directionInto(line), COVER_MAX_INSIDE_M, others);
-    const placed = addPortal(solids, line, shape, model, color, offset, freeM);
-    if (placed) addCover(ground, placed, shape, model, freeM, others);
+): (p: Point2) => number {
+    const hasBody = [line[0]!, line.at(-1)!].every((end) => isInside(end, model));
+    const inside = hasBody ? 0 : PORTAL_INSIDE_M;
+    const ends = [line, line.toReversed()].map((inwards, i) => {
+        const at = inwards[0]!;
+        // what lies at the end of the tunnel leads into it
+        const others = obstaclesNear(obstacles, at, COVER_MAX_INSIDE_M + COVER_REACH_M).filter(({ covers }) => !covers(at));
+        const freeM = freeLength(at, directionInto(inwards), COVER_MAX_INSIDE_M, others);
+        const placed = open[i] ? addPortal(solids, inwards, shape, model, color, offset, { inside, freeM }) : undefined;
+        const y = placed?.ground ?? terrainHeightAt(model, at.x, at.z) + offset;
+        return { at, others, freeM, placed, y };
+    });
+    const [from, to] = [ends[0]!.y, ends[1]!.y];
+    const rise = hasBody ? (to - from) / lengthOf(line) : 0;
+    ends.forEach(({ others, freeM, placed }, i) => {
+        // the body of the tunnel goes on right behind the portal
+        const extent = { freeM, inside, maxInside: hasBody ? inside : COVER_MAX_INSIDE_M, rise: i === 0 ? rise : -rise };
+        if (placed) addCover(ground, placed, shape, model, extent, others);
+    });
+    if (!hasBody) return () => -Infinity;
+    const crossing = obstacles.filter(({ covers }) => !ends.some(({ at }) => covers(at)));
+    return addTunnelBody(ground, line, { from, to }, shape, model, crossing);
+}
+
+/**
+ * The body of a tunnel in the look of the terrain: as wide and high as the portals, with sides that fall like the ground
+ * around them. Left out where the terrain hides it and below what crosses it on the surface.
+ */
+function addTunnelBody(
+    ground: SolidBuilder,
+    line: readonly Point2[],
+    { from, to }: { from: number; to: number },
+    shape: PortalShape,
+    model: TerrainModel,
+    obstacles: readonly Obstacle[]
+): (p: Point2) => number {
+    const points = densify(line, TUNNEL_STEP_M);
+    const total = lengthOf(points);
+    const half = shape.half + PORTAL_WALL_M;
+    let gone = 0;
+    const stations = points.map((p, i) => {
+        if (i > 0) gone += Math.hypot(p.x - points[i - 1]!.x, p.z - points[i - 1]!.z);
+        const direction = unit(points[Math.max(i - 1, 0)]!, points[Math.min(i + 1, points.length - 1)]!);
+        const beside = (across: number): Point2 => ({ x: p.x - direction.z * across, z: p.z + direction.x * across });
+        const roof = from + ((to - from) * gone) / total + shape.height + PORTAL_WALL_M + COVER_ABOVE_ROOF_M;
+        const across = [-half, 0, half].map(beside);
+        const near = obstaclesNear(obstacles, p, half + COVER_REACH_M);
+        const corner = (side: number, y: number): Xyz => [beside(side).x, y, beside(side).z];
+        const foot = (side: number): Xyz => {
+            const sideways = { x: -direction.z * side, z: direction.x * side };
+            const reach = COVER_DEPTH_M / fallBeside(beside(side * half), sideways, roof, model, near);
+            return corner(side * (half + reach), roof - COVER_DEPTH_M);
+        };
+        return {
+            direction,
+            isCrossed: near.some(({ covers }) => across.some(covers)),
+            roof,
+            at: p,
+            isBuried: across.every(({ x, z }) => terrainHeightAt(model, x, z) >= roof),
+            outline: [foot(-1), corner(-half, roof), corner(half, roof), foot(1)],
+        };
+    });
+    const isDrawn = (i: number): boolean => {
+        const [a, b] = [stations[i], stations[i + 1]];
+        return a !== undefined && b !== undefined && !a.isCrossed && !b.isCrossed && !(a.isBuried && b.isBuried);
+    };
+    const none: Rgb = [0, 0, 0];
+    stations.forEach(({ outline, direction }, i) => {
+        if (isDrawn(i)) {
+            const next = stations[i + 1]!.outline;
+            for (let k = 0; k + 1 < outline.length; k++) {
+                addFace(ground, [outline[k]!, outline[k + 1]!, next[k + 1]!, next[k]!], [0, 1, 0], none);
+            }
+        }
+        // closed where the body starts and ends
+        if (isDrawn(i) !== isDrawn(i - 1)) {
+            const sign = isDrawn(i) ? -1 : 1;
+            addFace(ground, outline, [direction.x * sign, 0, direction.z * sign], none);
+        }
+    });
+    const drawn = stations.filter((_, i) => isDrawn(i) || isDrawn(i - 1));
+    return (p) => {
+        let [nearest, roof] = [TUNNEL_STEP_M, -Infinity];
+        for (const station of drawn) {
+            const distance = Math.hypot(station.at.x - p.x, station.at.z - p.z);
+            if (distance <= nearest) [nearest, roof] = [distance, station.roof];
+        }
+        return roof;
+    };
+}
+
+/** Metres per metre by which added ground falls from `edge` at the height `roof`: more where an obstacle lies beside it. */
+function fallBeside(edge: Point2, sideways: Point2, roof: number, model: TerrainModel, obstacles: readonly Obstacle[]): number {
+    const free = freeLength(edge, sideways, COVER_REACH_M, obstacles);
+    if (!Number.isFinite(free)) return COVER_FALL;
+    const terrain = terrainHeightAt(model, edge.x + sideways.x * free, edge.z + sideways.z * free);
+    return Math.min(Math.max((roof - terrain) / Math.max(free, 1), COVER_FALL), COVER_MAX_FALL);
 }
 
 /** Joins the pieces of a tunnel (same class, common end) unless a road on the surface meets them there. */
@@ -331,8 +422,8 @@ interface PlacedPortal {
 }
 
 /**
- * A concrete portal at the first point of `line`, which leads into the slope, with a dark mouth; it reaches at most `freeM`
- * into the slope. It stands on the surface of the road or run, `offset` above the terrain at its front. Undefined outside the terrain.
+ * A concrete portal at the first point of `line`, which leads into the slope, with a dark mouth; it reaches `inside`
+ * metres into the slope, at most `freeM`. It stands on the surface of the road or run, `offset` above the terrain at its front. Undefined outside the terrain.
  */
 function addPortal(
     solids: SolidBuilder,
@@ -341,7 +432,7 @@ function addPortal(
     model: TerrainModel,
     color: HexColor,
     offset: number,
-    freeM = Infinity
+    { inside, freeM }: { inside: number; freeM: number }
 ): PlacedPortal | undefined {
     const at = line[0]!;
     if (!isInside(at, model)) return undefined;
@@ -349,7 +440,7 @@ function addPortal(
     const { half, height, profile } = shape;
     const { outside, centre: middleGround, highest, lowest } = portalFront(at, along, half, model);
     const mouth = MOUTH_RECESS_M - outside;
-    const back = Math.min(PORTAL_INSIDE_M, freeM);
+    const back = Math.min(inside, freeM);
     // raised where a slope across the opening would cover too much of it; the walls go down to the lowest ground
     const ground = Math.max(middleGround, highest - height * (1 - MIN_OPEN_FRACTION)) + offset;
     const foot = lowest - ground - FOUNDATION_M;
@@ -390,14 +481,14 @@ function addPortal(
 /**
  * Ground around a portal that would stand on the slope as a block: level with its roof, falling to both sides (steeper where
  * an obstacle lies beside it) and, unless one crosses there, behind it. It goes on along the tunnel until the slope is higher. Whatever lies below the terrain is
- * hidden by it.
+ * hidden by it. Like the tunnel it rises by `rise` metres per metre.
  */
 function addCover(
     cover: SolidBuilder,
     placed: PlacedPortal,
     shape: PortalShape,
     model: TerrainModel,
-    freeM: number,
+    { freeM, inside: portalInside, maxInside, rise }: { freeM: number; inside: number; maxInside: number; rise: number },
     obstacles: readonly Obstacle[]
 ): void {
     const { at, along, outside, ground, foot } = placed;
@@ -411,27 +502,25 @@ function addCover(
     const isBuried = (inside: number): boolean =>
         [-half, 0, half].every((across) => {
             const [x, , z] = point(inside, across, 0);
-            return terrainHeightAt(model, x, z) >= roof;
+            return terrainHeightAt(model, x, z) >= roof + rise * Math.max(inside, 0);
         });
     const front = COVER_BEHIND_FRONT_M - outside;
-    const end = Math.min(COVER_MAX_INSIDE_M, freeM);
-    let back = Math.min(PORTAL_INSIDE_M, freeM);
+    const end = Math.min(maxInside, freeM);
+    let back = Math.min(portalInside, freeM);
     while (back < end && !isBuried(back)) back = Math.min(back + 1, end);
     if (back <= front) return;
+    const backRoof = roof + rise * Math.max(back, 0);
 
-    const low = roof - COVER_REACH_M * COVER_FALL;
+    const low = roof - COVER_DEPTH_M;
     /** How far one side reaches: less where it has to fall more steeply to meet the terrain before an obstacle. */
     const reachTo = (side: number): number => {
         const sideways = { x: -along.z * side, z: along.x * side };
         let fall = COVER_FALL;
         for (let inside = front; inside <= back; inside++) {
             const [x, , z] = point(inside, side * half, 0);
-            const free = freeLength({ x, z }, sideways, COVER_REACH_M, obstacles);
-            if (!Number.isFinite(free)) continue;
-            const terrain = terrainHeightAt(model, x + sideways.x * free, z + sideways.z * free);
-            fall = Math.max(fall, Math.min((roof - terrain) / Math.max(free, 1), COVER_MAX_FALL));
+            fall = Math.max(fall, fallBeside({ x, z }, sideways, roof, model, obstacles));
         }
-        return (roof - low) / fall;
+        return COVER_DEPTH_M / fall;
     };
     // what crosses above the tunnel keeps its ground: the cover ends upright before it
     const behind = Number.isFinite(freeM) ? back : back + COVER_REACH_M;
@@ -439,7 +528,7 @@ function addCover(
     const inwards: Xyz = [along.x, 1, along.z];
     addFace(
         cover,
-        [point(front, -half, roof), point(back, -half, roof), point(back, half, roof), point(front, half, roof)],
+        [point(front, -half, roof), point(back, -half, backRoof), point(back, half, backRoof), point(front, half, roof)],
         [0, 1, 0],
         none
     );
@@ -458,16 +547,21 @@ function addCover(
         const [edge, far] = [side * half, side * (half + reach)];
         const lean = front + Math.min(reach * COVER_LEAN, back - front);
         const sideways: Xyz = [-along.z * side, 0.01, along.x * side];
-        addFace(cover, [point(front, edge, roof), point(back, edge, roof), point(behind, far, low), point(lean, far, low)], sideways, none);
+        addFace(
+            cover,
+            [point(front, edge, roof), point(back, edge, backRoof), point(behind, far, low), point(lean, far, low)],
+            sideways,
+            none
+        );
         addFace(cover, [point(front, edge, roof), point(front, edge, ground + foot), point(lean, far, low)], outwards, none);
         if (behind === back) {
-            addFace(cover, [point(back, edge, roof), point(back, edge, low), point(back, far, low)], inwards, none);
+            addFace(cover, [point(back, edge, backRoof), point(back, edge, low), point(back, far, low)], inwards, none);
         }
     }
     const [left, right] = behind === back ? [half, half] : [half + reaches[0]!, half + reaches[1]!];
     addFace(
         cover,
-        [point(back, -half, roof), point(back, half, roof), point(behind, right, low), point(behind, -left, low)],
+        [point(back, -half, backRoof), point(back, half, backRoof), point(behind, right, low), point(behind, -left, low)],
         inwards,
         none
     );

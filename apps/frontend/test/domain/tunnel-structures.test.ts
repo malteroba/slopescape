@@ -152,7 +152,64 @@ describe('added ground of roads (FR-FEAT-022)', () => {
         };
 
         expect(southernReach()).toBeGreaterThan(20);
-        expect(southernReach(roadOf(line(-100, 100, 14)))).toBeLessThan(southernReach() - 5);
+        expect(southernReach(roadOf(line(-100, 190, 14)))).toBeLessThan(southernReach() - 5);
+    });
+
+    it('draws the body of a tunnel at a height between its ends, with the dashed line on top', () => {
+        // from north to south, uphill, on the surface
+        const model = slope(0.2);
+        const northSouth = (z0: number, z1: number): GeoPoint[] => [z0, z1].map((z) => ({ lon: 9.86, lat: 47.3 - z * metre }));
+        const { ground, lines } = buildRoadStructures(
+            [roadOf(northSouth(-150, -100)), roadOf(northSouth(100, 150))],
+            [roadOf(northSouth(-100, 100))],
+            model,
+            style
+        );
+        const roofAt = (z: number): number =>
+            Math.max(
+                ...corners(ground)
+                    .filter((p) => Math.abs(p.z - z) < 4)
+                    .map(({ y }) => y)
+            );
+
+        expect(roofAt(50) - roofAt(-50)).toBeCloseTo(0.2 * 100, 0);
+        expect(roofAt(0)).toBeGreaterThan(terrainHeightAt(model, 0, 0) + 6);
+        const middle = corners(lines.positions).filter(({ z }) => Math.abs(z) < 20);
+        expect(middle.length).toBeGreaterThan(0);
+        for (const { y, z } of middle) expect(y).toBeGreaterThan(terrainHeightAt(model, 0, z) + 6);
+    });
+
+    it('leaves out the body of a tunnel below higher ground', () => {
+        const count = 201;
+        const values = Float32Array.from({ length: count * count }, (_, i) => {
+            const x = (i % count) * 2 - 200;
+            return GROUND_M + (Math.abs(x) < 60 ? 50 : 0);
+        });
+        const flat = slope(0);
+        const ridge = buildTerrainModel(
+            {
+                bbox: {
+                    minLon: 9.86 - 200 * lonMetre,
+                    minLat: 47.3 - 200 * metre,
+                    maxLon: 9.86 + 200 * lonMetre,
+                    maxLat: 47.3 + 200 * metre,
+                },
+                width: count,
+                height: count,
+                values,
+                minElevation: GROUND_M,
+                maxElevation: GROUND_M + 50,
+            },
+            new HypsometricPalette()
+        );
+        const inTheMiddle = (model: TerrainModel): number => {
+            const roads = [roadOf(line(-150, -100)), roadOf(line(100, 150))];
+            const { ground } = buildRoadStructures(roads, [roadOf(line(-100, 100))], model, style);
+            return corners(ground).filter(({ x }) => Math.abs(x) < 40).length;
+        };
+
+        expect(inTheMiddle(flat)).toBeGreaterThan(0);
+        expect(inTheMiddle(ridge)).toBe(0);
     });
 
     it('closes the gap between a gallery and the slope above it, but not over a road', () => {
@@ -280,10 +337,9 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
             expect(Math.max(...axis(ground, 1))).toBeCloseTo(GROUND_M + offset + tunnelHeight + 1.5, 1);
             expect(Math.min(...axis(ground, 1))).toBeLessThan(GROUND_M);
             expect(Math.min(...alongWestPortal(ground))).toBeCloseTo(-2, 1);
-            expect(Math.max(...alongWestPortal(ground))).toBeCloseTo(60, 0);
         });
 
-        it('ends before a run that crosses above the tunnel', () => {
+        it('leaves out the ground below a run that crosses above the tunnel', () => {
             const lon = 9.86 + 30 * lonMetre;
             const crossing = run({
                 lines: [
@@ -295,7 +351,11 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
             });
             const { estimatedWidth } = DEFAULT_RENDERING_STYLE.runs;
 
-            expect(Math.max(...alongWestPortal(groundOf(tunnel, crossing)))).toBeLessThan(30 - estimatedWidth / 2);
+            const isBelow = (x: number): boolean => Math.abs(x - 30) < estimatedWidth / 2;
+
+            expect(alongWestPortal(groundOf(tunnel)).some(isBelow)).toBe(true);
+            expect(alongWestPortal(groundOf(tunnel, crossing)).some(isBelow)).toBe(false);
+            expect(alongWestPortal(groundOf(tunnel, crossing)).some((x) => x > 40)).toBe(true);
         });
 
         it('is not added without tunnels', () => {

@@ -452,7 +452,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.scene.add(mesh);
     }
 
-    /** Takes colour and light of every triangle from the terrain below its centre. */
+    /** Takes colour and light of every flat face (one triangle, or two in a row) from the terrain below its first triangle. */
     private colorAddedGround(mesh: Mesh<BufferGeometry, MeshLambertMaterial>): void {
         const [model, terrain] = [this.terrainModel, this.terrainMeshes[0]?.geometry];
         if (!model || !terrain) return;
@@ -460,10 +460,13 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const colors = new Float32Array(count * 3);
         const light = new Uint8Array(count * 2);
         const from = { color: terrain.getAttribute('color').array, light: terrain.getAttribute('terrainLight').array };
+        const { array: normals } = mesh.geometry.getAttribute('normal');
+        let element = 0;
         for (let i = 0; i < count; i += 3) {
             const centre = (axis: number): number =>
                 (positions[3 * i + axis]! + positions[3 * i + 3 + axis]! + positions[3 * i + 6 + axis]!) / 3;
-            const element = terrainElementAt(model, centre(0), centre(2)) * (this.terrainCorners ? 3 : 1);
+            const goesOn = i > 0 && [0, 1, 2].every((axis) => Math.abs(normals[3 * i + axis]! - normals[3 * i - 3 + axis]!) < 0.02);
+            if (!goesOn) element = terrainElementAt(model, centre(0), centre(2)) * (this.terrainCorners ? 3 : 1);
             for (let k = i; k < i + 3; k++) {
                 for (let c = 0; c < 3; c++) colors[3 * k + c] = from.color[3 * element + c]!;
                 for (let c = 0; c < 2; c++) light[2 * k + c] = from.light[2 * element + c]!;

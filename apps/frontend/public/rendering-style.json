@@ -199,7 +199,7 @@
     "centerLineWidth": 5,
     "tunnelDashM": 8,
     "tunnelWidth": 14,
-    "tunnelHeight": 5,
+    "tunnelHeight": 7,
     "estimatedWidth": 20,
     "offset": 1,
     "coveredFraction": 1,
