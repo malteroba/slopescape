@@ -159,7 +159,6 @@ If a change seems to require breaking these rules, stop and ask.
   in `specs/05-data-sources.md`. If the terms are missing or unclear, or need
   consent, do not connect it; ask the maintainer (NFR-DATA-001). This also holds
   for a further operator, dataset or layer of a source already in use.
-
 - Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/` (public COG;
   each tile downloaded once and cached). BEV ALS-DTM (Austria): COG range
   requests, blocks cached.
