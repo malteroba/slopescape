@@ -43,7 +43,8 @@ describe('RoadLayer (FR-FEAT-014)', () => {
         expect(repository.requests).toEqual([bbox]);
         expect(loaded.attribution).toBe('© OpenStreetMap contributors');
         expect(geometry.lines[0]!.positions.length).toBeGreaterThan(0);
-        expect(geometry.solids[0]!.positions.length).toBeGreaterThan(0);
+        // a ramp, as the ground is level
+        expect(geometry.solids.some(({ positions }) => positions.length > 0)).toBe(true);
         expect(geometry.surfaces).toHaveLength(1);
         expect(geometry.surfaces[0]!.positions.length).toBeGreaterThan(0);
     });

@@ -889,16 +889,21 @@ so they cut no forest aisle either.
 dashed line is described under Pistes. Surface lifts through tunnels have no portals: some are tagged as a whole, so the
 mouths are unknown. A see-through tunnel tube was tried and rejected: it dominated the overview.
 
+**Ramps**: a portal needs a slope to lead into. Where the terrain above the tunnel does not reach its roof within 50 m, or a run or road
+crosses before that (Wäldletunnel in Damüls, the motorway near Flumserberg), the end gets a ramp instead: a strip of 16 m on the
+surface that gets darker towards the tunnel, within a concrete kerb of up to 1.5 m;
+ramps of tubes side by side share one kerb. Drawing the tunnel as a body from end to
+end was tried and rejected: on level ground and side slopes it stood on the terrain as a dam, cut by every road across it.
+
+Buildings whose centre lies on the road within 16 m before a road tunnel, or 8 m behind its end, are not drawn
+(`withoutBuildingsInPortals`): they would stand in the opening.
+
 Ground is added (`LayerGeometry.ground`), so that tunnels and galleries do not stand on the slope as blocks; the terrain hides
 what lies below it:
 
-- **Tunnels** of runs and roads are solid bodies along their whole line, from portal to portal: as wide and high as these,
-  with a height that goes evenly from one end to the other, and sides falling at 1.5 m per metre. So the body shows where
-  the slope is lower than the roof of the tunnel; the dashed line of roads then lies on it. It is left out below runs (for run tunnels)
-  or roads (for road tunnels) that cross above (Wäldletunnel in Damüls), as they would disappear in it. Where one lies
-  beside it, the side falls more steeply, up to 3 m per metre. Buildings are not looked at. A body of concrete was tried
-  first, but looked like a pipeline on the slope. Tunnels that leave the region have ground around the portal only, until the
-  slope is higher (at most 40 m).
+- **Portals** of runs and roads: level with the roof, it goes on along the tunnel until the terrain is higher, and falls at
+  1.5 m per metre to the sides. Where a run (for run tunnels) or road (for road tunnels) lies beside the portal, that side
+  falls more steeply, up to 3 m per metre. Buildings are not looked at.
 - **Galleries**: level from the roof to the slope beside it, on each side where that is as high within 20 m and no road lies
   between. The roof lies 6 m above the road, or more where the slope would lift the edge of the road band through it.
 

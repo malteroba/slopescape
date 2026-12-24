@@ -31,7 +31,7 @@ import { withSnow } from './snow';
 import type { TerrainModel } from './terrain-model';
 import { buildTransport } from './transport';
 import type { Tree } from './tree';
-import { buildRoadStructures, buildRunPortals } from './tunnel-structures';
+import { buildRoadStructures, buildRunPortals, withoutBuildingsInPortals } from './tunnel-structures';
 import type { UnitSystem } from './units';
 import { buildStreamLines, buildWater } from './water-surfaces';
 
@@ -62,7 +62,10 @@ export type LayerBuild =
     | {
           kind: 'buildings';
           buildings: readonly Building[];
-          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects' | 'landCover'>;
+          /** Buildings in front of road tunnels are left out. */
+          roads: readonly Road[];
+          tunnels: readonly Road[];
+          style: Pick<RenderingStyle, 'buildings' | 'roads' | 'lifts' | 'smallObjects' | 'landCover'>;
       }
     | {
           kind: 'forest';
@@ -222,7 +225,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 surfaces: [buildRoads(build.roads, model, roads)],
                 lines: [structures.lines],
                 ground: structures.ground,
-                solids: [withSnow(structures.solids, roads.structureSnowCover, landCover.background)],
+                solids: [withSnow(structures.solids, roads.structureSnowCover, landCover.background), structures.ramps],
             });
         }
         case 'streams':
@@ -232,7 +235,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const { roads, landCover } = build.style;
             const portals = buildRunPortals(build.features, model, build.style);
             return layerGeometry({
-                solids: [withSnow(portals.solids, roads.structureSnowCover, landCover.background)],
+                solids: [withSnow(portals.solids, roads.structureSnowCover, landCover.background), portals.ramps],
                 ground: portals.ground,
                 lines: [pistes.centerLines, pistes.tunnels],
                 surfaces: pistes.surfaces,
@@ -240,8 +243,9 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             });
         }
         case 'buildings': {
-            const { buildings, lifts, smallObjects } = build.style;
-            const blocks = buildBuildingBlocks(build.buildings, model, buildings, lifts.cableHeight);
+            const { buildings, lifts, smallObjects, roads } = build.style;
+            const shown = withoutBuildingsInPortals(build.buildings, build.roads, build.tunnels, model, roads);
+            const blocks = buildBuildingBlocks(shown, model, buildings, lifts.cableHeight);
             const snowy = withSnow(blocks, buildings.snowCover, build.style.landCover.background);
             return layerGeometry({
                 smallObjects: tileSolid(snowy, smallObjects.tileSize, { distancePerMetre: smallObjects.buildingDistancePerMetre }),

@@ -1,3 +1,4 @@
+import type { Building } from './building';
 import { groupRings, openRing } from './draped-surface';
 import { type FeatureLayer, type Point2, SegmentBuilder, clipToBounds, dashes, densify, project, sampleSpacing } from './feature-layers';
 import type { GeoPoint } from './geo';
@@ -29,21 +30,25 @@ const LEVEL_GROUND_M = 1;
 /** The dark mouth lies this far behind the front of the portal. */
 const MOUTH_RECESS_M = 0.5;
 const ARCH_SEGMENTS = 12;
-/** The body of a tunnel is drawn in pieces of at most this length. */
-const TUNNEL_STEP_M = 5;
+/** The strip before a tunnel under level ground. */
+const RAMP_LENGTH_M = 16;
+const RAMP_STEPS = 8;
+/** The kerb is this high at the end of the tunnel, and lower where the ramp starts. */
+const RAMP_KERB_HEIGHT_M = 1.5;
+const RAMP_ABOVE_SURFACE_M = 0.4;
+const RAMP_OVERLAP_STEP_M = 0.1;
 /** The ground around a portal starts this far behind its front, so that a concrete rim stays visible. */
 const COVER_BEHIND_FRONT_M = 1;
 /** The ground lies this much higher than the roof of the portal. */
 const COVER_ABOVE_ROOF_M = 0.3;
 /** The ground follows the tunnel until the slope is higher, but at most this far from its end. */
-const COVER_MAX_INSIDE_M = 40;
+const COVER_MAX_INSIDE_M = 50;
 /** Added ground falls this many metres per metre: steeper than most slopes, so that it meets them soon. */
 const COVER_FALL = 1.5;
 /** Beside a run or road it falls more steeply, up to this. */
 const COVER_MAX_FALL = 3;
 /** How far the added ground goes to the sides and behind; most of that lies below the terrain. */
 const COVER_REACH_M = 20;
-const COVER_DEPTH_M = COVER_REACH_M * COVER_FALL;
 /** The cheeks beside the opening lean back by this part of their reach. */
 const COVER_LEAN = 0.5;
 /** Portals and added ground end this far before a run or road on the surface. */
@@ -80,6 +85,8 @@ const DASH_ABOVE_ROADS_M = 0.75;
 export interface RoadStructures {
     /** Portals and galleries. */
     solids: SolidMesh;
+    /** Ramps of tunnels under level ground; dark, so without snow. */
+    ramps: SolidMesh;
     /** Added around the portals and between galleries and the slope above them. */
     ground: Float32Array;
     /** The way of the tunnels as dashed lines on the surface above them. */
@@ -100,6 +107,7 @@ export function buildRoadStructures(
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
     const solids = new SolidBuilder();
+    const ramps: Ramp[] = [];
     const ground = new SolidBuilder();
     const lines = new SegmentBuilder(style.tunnelLineWidth);
     const obstacles = roads
@@ -111,13 +119,18 @@ export function buildRoadStructures(
         const points = project(line, projection);
         if (lengthOf(points) < style.minTunnelLength) continue;
         const portal = roundPortal(style.widths[roadClass] + 2 * SIDE_ROOM_M);
-        const open = [line[0]!, line.at(-1)!].map((end) => onSurface.has(pointKey(end)));
-        const bodyAt = addTunnel({ solids, ground }, points, open, portal, model, style.structureColor, style.offset, obstacles);
+        for (const [end, inwards] of [
+            [line[0]!, points],
+            [line.at(-1)!, points.toReversed()],
+        ] as const) {
+            if (onSurface.has(pointKey(end)))
+                addTunnelEnd({ solids, ramps, ground }, inwards, portal, model, style.structureColor, style.offset, obstacles);
+        }
         for (const piece of clipToBounds(points, model.bounds)) {
             for (const dash of dashes(piece, style.tunnelDashM)) {
-                const draped = densify(dash, Math.min(spacing, TUNNEL_STEP_M)).map((p) => ({
+                const draped = densify(dash, spacing).map((p) => ({
                     ...p,
-                    y: Math.max(terrainHeightAt(model, p.x, p.z), bodyAt(p)) + style.offset + DASH_ABOVE_ROADS_M,
+                    y: terrainHeightAt(model, p.x, p.z) + style.offset + DASH_ABOVE_ROADS_M,
                 }));
                 lines.addPolyline(draped, style.color);
             }
@@ -134,6 +147,7 @@ export function buildRoadStructures(
     }
     return {
         solids: solids.build(),
+        ramps: buildRamps(ramps, model),
         ground: ground.build().positions,
         lines: { ...lines.build(), maxViewDistance: style.tunnelMaxViewDistance },
     };
@@ -144,9 +158,10 @@ export function buildRunPortals(
     features: readonly SkiFeature[],
     model: TerrainModel,
     style: { runs: PisteStyle; roads: RoadStyle }
-): { solids: SolidMesh; ground: Float32Array } {
+): Omit<RoadStructures, 'lines'> {
     const projection = new LocalProjection(model.origin);
     const solids = new SolidBuilder();
+    const ramps: Ramp[] = [];
     const ground = new SolidBuilder();
     const portal = squarePortal(style.runs.tunnelWidth, style.runs.tunnelHeight);
     const obstacles = runsOnSurface(features, projection, style.runs.estimatedWidth);
@@ -155,10 +170,12 @@ export function buildRunPortals(
         for (const line of run.lines) {
             const points = project(line, projection);
             if (lengthOf(points) < style.roads.minTunnelLength) continue;
-            addTunnel({ solids, ground }, points, [true, true], portal, model, style.roads.structureColor, style.runs.offset, obstacles);
+            for (const inwards of [points, points.toReversed()]) {
+                addTunnelEnd({ solids, ramps, ground }, inwards, portal, model, style.roads.structureColor, style.runs.offset, obstacles);
+            }
         }
     }
-    return { solids: solids.build(), ground: ground.build().positions };
+    return { solids: solids.build(), ramps: buildRamps(ramps, model), ground: ground.build().positions };
 }
 
 /** A run or road on the surface that added ground must not bury. */
@@ -201,116 +218,180 @@ function freeLength(start: Point2, along: Point2, limit: number, obstacles: read
 }
 
 /**
- * A tunnel along `line`: a portal with ground around it at each end that is `open`, and between the ends a solid body, seen
- * where the terrain is lower. Its height goes evenly from one end to the other. Without the height of both ends (one lies
- * outside the terrain) there are only the portals. Returns the height of the body above a point of the line, minus infinity where it is not drawn.
+ * The end of a tunnel at the first point of `line`: a portal with ground around it where the terrain soon rises above its
+ * roof, else (level ground, or something crosses before) a ramp, as a portal would stand there as a block.
  */
-function addTunnel(
-    { solids, ground }: { solids: SolidBuilder; ground: SolidBuilder },
+function addTunnelEnd(
+    { solids, ramps, ground }: { solids: SolidBuilder; ramps: Ramp[]; ground: SolidBuilder },
     line: readonly Point2[],
-    open: readonly boolean[],
     shape: PortalShape,
     model: TerrainModel,
     color: HexColor,
     offset: number,
     obstacles: readonly Obstacle[]
-): (p: Point2) => number {
-    const hasBody = [line[0]!, line.at(-1)!].every((end) => isInside(end, model));
-    const inside = hasBody ? 0 : PORTAL_INSIDE_M;
-    const ends = [line, line.toReversed()].map((inwards, i) => {
-        const at = inwards[0]!;
-        // what lies at the end of the tunnel leads into it
-        const others = obstaclesNear(obstacles, at, COVER_MAX_INSIDE_M + COVER_REACH_M).filter(({ covers }) => !covers(at));
-        const freeM = freeLength(at, directionInto(inwards), COVER_MAX_INSIDE_M, others);
-        const placed = open[i] ? addPortal(solids, inwards, shape, model, color, offset, { inside, freeM }) : undefined;
-        const y = placed?.ground ?? terrainHeightAt(model, at.x, at.z) + offset;
-        return { at, others, freeM, placed, y };
-    });
-    const [from, to] = [ends[0]!.y, ends[1]!.y];
-    const rise = hasBody ? (to - from) / lengthOf(line) : 0;
-    ends.forEach(({ others, freeM, placed }, i) => {
-        // the body of the tunnel goes on right behind the portal
-        const extent = { freeM, inside, maxInside: hasBody ? inside : COVER_MAX_INSIDE_M, rise: i === 0 ? rise : -rise };
-        if (placed) addCover(ground, placed, shape, model, extent, others);
-    });
-    if (!hasBody) return () => -Infinity;
-    const crossing = obstacles.filter(({ covers }) => !ends.some(({ at }) => covers(at)));
-    return addTunnelBody(ground, line, { from, to }, shape, model, crossing);
+): void {
+    const at = line[0]!;
+    if (!isInside(at, model)) return;
+    // what lies at the end of the tunnel leads into it
+    const others = obstaclesNear(obstacles, at, COVER_MAX_INSIDE_M + COVER_REACH_M).filter(({ covers }) => !covers(at));
+    const freeM = Math.min(freeLength(at, directionInto(line), COVER_MAX_INSIDE_M, others), COVER_MAX_INSIDE_M);
+    const placed = placePortal(line, shape, model, offset);
+    const buriedAt = buriedFrom(placed, shape, model, freeM);
+    if (buriedAt === undefined) {
+        ramps.push({ at, along: placed.along, half: shape.half, color, offset });
+        return;
+    }
+    addPortal(solids, placed, shape, color, Math.min(PORTAL_INSIDE_M, freeM));
+    addCover(ground, placed, shape, model, Math.max(buriedAt, Math.min(PORTAL_INSIDE_M, freeM)), others);
 }
 
-/**
- * The body of a tunnel in the look of the terrain: as wide and high as the portals, with sides that fall like the ground
- * around them. Left out where the terrain hides it and below what crosses it on the surface.
- */
-function addTunnelBody(
-    ground: SolidBuilder,
-    line: readonly Point2[],
-    { from, to }: { from: number; to: number },
-    shape: PortalShape,
-    model: TerrainModel,
-    obstacles: readonly Obstacle[]
-): (p: Point2) => number {
-    const points = densify(line, TUNNEL_STEP_M);
-    const total = lengthOf(points);
-    const half = shape.half + PORTAL_WALL_M;
-    let gone = 0;
-    const stations = points.map((p, i) => {
-        if (i > 0) gone += Math.hypot(p.x - points[i - 1]!.x, p.z - points[i - 1]!.z);
-        const direction = unit(points[Math.max(i - 1, 0)]!, points[Math.min(i + 1, points.length - 1)]!);
-        const beside = (across: number): Point2 => ({ x: p.x - direction.z * across, z: p.z + direction.x * across });
-        const roof = from + ((to - from) * gone) / total + shape.height + PORTAL_WALL_M + COVER_ABOVE_ROOF_M;
-        const across = [-half, 0, half].map(beside);
-        const near = obstaclesNear(obstacles, p, half + COVER_REACH_M);
-        const corner = (side: number, y: number): Xyz => [beside(side).x, y, beside(side).z];
-        const foot = (side: number): Xyz => {
-            const sideways = { x: -direction.z * side, z: direction.x * side };
-            const reach = COVER_DEPTH_M / fallBeside(beside(side * half), sideways, roof, model, near);
-            return corner(side * (half + reach), roof - COVER_DEPTH_M);
-        };
-        return {
-            direction,
-            isCrossed: near.some(({ covers }) => across.some(covers)),
-            roof,
-            at: p,
-            isBuried: across.every(({ x, z }) => terrainHeightAt(model, x, z) >= roof),
-            outline: [foot(-1), corner(-half, roof), corner(half, roof), foot(1)],
-        };
+/** Metres into the slope from where the terrain above the tunnel is as high as the ground added around the portal; undefined if not up to `limit`. */
+function buriedFrom({ at, along, ground }: PlacedPortal, shape: PortalShape, model: TerrainModel, limit: number): number | undefined {
+    for (let inside = 1; inside <= limit; inside++) {
+        const terrain = terrainHeightAt(model, at.x + along.x * inside, at.z + along.z * inside);
+        if (terrain >= ground + coverHeight(shape)) return inside;
+    }
+    return undefined;
+}
+
+/** Height of the ground around a portal above the road or run in it. */
+const coverHeight = (shape: PortalShape): number => shape.height + PORTAL_WALL_M + COVER_ABOVE_ROOF_M;
+
+/** A strip on the surface before the end of a tunnel that gets darker towards it, within a kerb that rises. */
+interface Ramp {
+    /** The end of the tunnel. */
+    at: Point2;
+    /** Into the tunnel. */
+    along: Point2;
+    half: number;
+    color: HexColor;
+    /** Height of the surface of the road or run above the terrain. */
+    offset: number;
+}
+
+/** Ramps of tubes side by side may overlap: they share the strip then, without a kerb in it. */
+function buildRamps(ramps: readonly Ramp[], model: TerrainModel): SolidMesh {
+    const solids = new SolidBuilder();
+    ramps.forEach((ramp, i) => {
+        const near = ramps.filter(({ at }, k) => k !== i && Math.hypot(at.x - ramp.at.x, at.z - ramp.at.z) < 2 * RAMP_LENGTH_M + ramp.half);
+        const isCovered = ({ x, z }: Point2): boolean =>
+            near.some(({ at, along, half }) => {
+                const before = -((x - at.x) * along.x + (z - at.z) * along.z);
+                return before >= 0 && before <= RAMP_LENGTH_M && Math.abs((z - at.z) * along.x - (x - at.x) * along.z) < half;
+            });
+        // the later one lies a little lower, so that they do not flicker
+        const lower = near.filter((other) => ramps.indexOf(other) < i).length * RAMP_OVERLAP_STEP_M;
+        addRamp(solids, { ...ramp, offset: ramp.offset - Math.min(lower, RAMP_ABOVE_SURFACE_M / 2) }, model, isCovered);
     });
-    const isDrawn = (i: number): boolean => {
-        const [a, b] = [stations[i], stations[i + 1]];
-        return a !== undefined && b !== undefined && !a.isCrossed && !b.isCrossed && !(a.isBuried && b.isBuried);
+    return solids.build();
+}
+
+function addRamp(
+    ramps: SolidBuilder,
+    { at, along, half, color, offset }: Ramp,
+    model: TerrainModel,
+    isCovered: (p: Point2) => boolean
+): void {
+    const [light, dark] = [hexToRgb(color), hexToRgb(MOUTH_COLOR)];
+    /** `before` metres before the end, on the surface of the road or run or `up` above it. */
+    const point = (before: number, across: number, up: number): Xyz => {
+        const [x, z] = [at.x - along.x * before - along.z * across, at.z - along.z * before + along.x * across];
+        return [x, terrainHeightAt(model, x, z) + offset + up, z];
     };
-    const none: Rgb = [0, 0, 0];
-    stations.forEach(({ outline, direction }, i) => {
-        if (isDrawn(i)) {
-            const next = stations[i + 1]!.outline;
-            for (let k = 0; k + 1 < outline.length; k++) {
-                addFace(ground, [outline[k]!, outline[k + 1]!, next[k + 1]!, next[k]!], [0, 1, 0], none);
+    const step = RAMP_LENGTH_M / RAMP_STEPS;
+    const kerbAt = (before: number): number => RAMP_KERB_HEIGHT_M * (1 - (before / RAMP_LENGTH_M) * 0.8);
+    const widths = Array.from({ length: GROUND_SAMPLES }, (_, i) => half * ((2 * i) / (GROUND_SAMPLES - 1) - 1));
+    const inwards: Xyz = [along.x, 0, along.z];
+    for (let k = 0; k < RAMP_STEPS; k++) {
+        const [far, near] = [RAMP_LENGTH_M - k * step, RAMP_LENGTH_M - (k + 1) * step];
+        const share = Math.min(((k + 1) / RAMP_STEPS) * 1.2, 1);
+        const mixed = (i: 0 | 1 | 2): number => light[i] + (dark[i] - light[i]) * share;
+        const shade: Rgb = [mixed(0), mixed(1), mixed(2)];
+        for (let i = 0; i + 1 < widths.length; i++) {
+            const [a, b] = [widths[i]!, widths[i + 1]!];
+            const up = RAMP_ABOVE_SURFACE_M;
+            addFace(ramps, [point(far, a, up), point(far, b, up), point(near, b, up), point(near, a, up)], [0, 1, 0], shade);
+        }
+        for (const side of [-1, 1]) {
+            const [inner, outer] = [side * half, side * (half + PORTAL_WALL_M)];
+            const [x, , z] = point((far + near) / 2, (inner + outer) / 2, 0);
+            if (isCovered({ x, z })) continue;
+            const outwards: Xyz = [-along.z * side, 0, along.x * side];
+            const [farUp, nearUp] = [kerbAt(far), kerbAt(near)];
+            const low = -offset - FOUNDATION_M;
+            addFace(
+                ramps,
+                [point(far, inner, farUp), point(far, outer, farUp), point(near, outer, nearUp), point(near, inner, nearUp)],
+                [0, 1, 0],
+                light
+            );
+            addFace(
+                ramps,
+                [point(far, outer, low), point(near, outer, low), point(near, outer, nearUp), point(far, outer, farUp)],
+                outwards,
+                light
+            );
+            addFace(
+                ramps,
+                [point(far, inner, low), point(near, inner, low), point(near, inner, nearUp), point(far, inner, farUp)],
+                negated(outwards),
+                light
+            );
+            if (k === 0) {
+                addFace(
+                    ramps,
+                    [point(far, inner, low), point(far, outer, low), point(far, outer, farUp), point(far, inner, farUp)],
+                    negated(inwards),
+                    light
+                );
             }
         }
-        // closed where the body starts and ends
-        if (isDrawn(i) !== isDrawn(i - 1)) {
-            const sign = isDrawn(i) ? -1 : 1;
-            addFace(ground, outline, [direction.x * sign, 0, direction.z * sign], none);
-        }
-    });
-    const drawn = stations.filter((_, i) => isDrawn(i) || isDrawn(i - 1));
-    return (p) => {
-        let [nearest, roof] = [TUNNEL_STEP_M, -Infinity];
-        for (const station of drawn) {
-            const distance = Math.hypot(station.at.x - p.x, station.at.z - p.z);
-            if (distance <= nearest) [nearest, roof] = [distance, station.roof];
-        }
-        return roof;
-    };
+    }
+    // the wall across the end of the ramp
+    const outerHalf = half + PORTAL_WALL_M;
+    const across = [-outerHalf, ...widths, outerHalf];
+    for (let i = 0; i + 1 < across.length; i++) {
+        const [a, b] = [across[i]!, across[i + 1]!];
+        const [up, low, back] = [RAMP_KERB_HEIGHT_M, -offset - FOUNDATION_M, -PORTAL_WALL_M];
+        addFace(ramps, [point(0, a, up), point(0, b, up), point(back, b, up), point(back, a, up)], [0, 1, 0], light);
+        addFace(ramps, [point(0, a, low), point(0, b, low), point(0, b, up), point(0, a, up)], negated(inwards), dark);
+        addFace(ramps, [point(back, a, low), point(back, b, low), point(back, b, up), point(back, a, up)], inwards, light);
+    }
+    for (const side of [-1, 1]) {
+        const [edge, low, up] = [side * outerHalf, -offset - FOUNDATION_M, RAMP_KERB_HEIGHT_M];
+        const wall = [point(0, edge, low), point(-PORTAL_WALL_M, edge, low), point(-PORTAL_WALL_M, edge, up), point(0, edge, up)];
+        addFace(ramps, wall, [-along.z * side, 0, along.x * side], light);
+    }
 }
 
-/** Metres per metre by which added ground falls from `edge` at the height `roof`: more where an obstacle lies beside it. */
-function fallBeside(edge: Point2, sideways: Point2, roof: number, model: TerrainModel, obstacles: readonly Obstacle[]): number {
-    const free = freeLength(edge, sideways, COVER_REACH_M, obstacles);
-    if (!Number.isFinite(free)) return COVER_FALL;
-    const terrain = terrainHeightAt(model, edge.x + sideways.x * free, edge.z + sideways.z * free);
-    return Math.min(Math.max((roof - terrain) / Math.max(free, 1), COVER_FALL), COVER_MAX_FALL);
+/** The buildings without those on the road in front of a tunnel, which would stand in the opening. */
+export function withoutBuildingsInPortals(
+    buildings: readonly Building[],
+    roads: readonly Road[],
+    tunnels: readonly Road[],
+    model: TerrainModel,
+    style: RoadStyle
+): Building[] {
+    const projection = new LocalProjection(model.origin);
+    const onSurface = new Set(roads.filter((road) => !road.gallery).flatMap((road) => road.line.map(pointKey)));
+    const mouths = joinTunnels(tunnels, onSurface).flatMap(({ line, roadClass }) => {
+        const points = project(line, projection);
+        if (lengthOf(points) < style.minTunnelLength) return [];
+        return [points, points.toReversed()]
+            .filter((_, i) => onSurface.has(pointKey(line.at(-i)!)))
+            .map((inwards) => ({ at: inwards[0]!, along: directionInto(inwards), half: style.widths[roadClass] / 2 }));
+    });
+    return buildings.filter(({ shape }) => {
+        if (shape.type !== 'footprint' || mouths.length === 0) return true;
+        const ring = project(shape.ring, projection);
+        const mean = (axis: 'x' | 'z'): number => ring.reduce((sum, p) => sum + p[axis], 0) / ring.length;
+        const centre = { x: mean('x'), z: mean('z') };
+        return !mouths.some(({ at, along, half }) => {
+            const [dx, dz] = [centre.x - at.x, centre.z - at.z];
+            const inside = dx * along.x + dz * along.z;
+            return inside >= -RAMP_LENGTH_M && inside <= PORTAL_INSIDE_M && Math.abs(dz * along.x - dx * along.z) <= half;
+        });
+    });
 }
 
 /** Joins the pieces of a tunnel (same class, common end) unless a road on the surface meets them there. */
@@ -421,29 +502,21 @@ interface PlacedPortal {
     foot: number;
 }
 
-/**
- * A concrete portal at the first point of `line`, which leads into the slope, with a dark mouth; it reaches `inside`
- * metres into the slope, at most `freeM`. It stands on the surface of the road or run, `offset` above the terrain at its front. Undefined outside the terrain.
- */
-function addPortal(
-    solids: SolidBuilder,
-    line: readonly Point2[],
-    shape: PortalShape,
-    model: TerrainModel,
-    color: HexColor,
-    offset: number,
-    { inside, freeM }: { inside: number; freeM: number }
-): PlacedPortal | undefined {
+/** The portal at the first point of `line`; it stands on the surface of the road or run, `offset` above the terrain at its front. */
+function placePortal(line: readonly Point2[], { half, height }: PortalShape, model: TerrainModel, offset: number): PlacedPortal {
     const at = line[0]!;
-    if (!isInside(at, model)) return undefined;
     const along = directionInto(line);
-    const { half, height, profile } = shape;
-    const { outside, centre: middleGround, highest, lowest } = portalFront(at, along, half, model);
-    const mouth = MOUTH_RECESS_M - outside;
-    const back = Math.min(inside, freeM);
+    const { outside, centre, highest, lowest } = portalFront(at, along, half, model);
     // raised where a slope across the opening would cover too much of it; the walls go down to the lowest ground
-    const ground = Math.max(middleGround, highest - height * (1 - MIN_OPEN_FRACTION)) + offset;
-    const foot = lowest - ground - FOUNDATION_M;
+    const ground = Math.max(centre, highest - height * (1 - MIN_OPEN_FRACTION)) + offset;
+    return { at, along, outside, ground, foot: lowest - ground - FOUNDATION_M };
+}
+
+/** A concrete portal with a dark mouth that reaches `back` metres into the slope. */
+function addPortal(solids: SolidBuilder, placed: PlacedPortal, shape: PortalShape, color: HexColor, back: number): void {
+    const { at, along, outside, ground, foot } = placed;
+    const { half, height, profile } = shape;
+    const mouth = MOUTH_RECESS_M - outside;
     const [rgb, dark] = [hexToRgb(color), hexToRgb(MOUTH_COLOR)];
     /** `inside` metres into the slope, `across` to the side and `up` above the ground. */
     const point = (inside: number, across: number, up: number): Xyz => [
@@ -475,60 +548,49 @@ function addPortal(
     ] as const) {
         addFace(solids, [point(inside, -r, foot), point(inside, r, foot), point(inside, ...centre)], normal, faceColor);
     }
-    return { at, along, outside, ground, foot };
 }
 
 /**
- * Ground around a portal that would stand on the slope as a block: level with its roof, falling to both sides (steeper where
- * an obstacle lies beside it) and, unless one crosses there, behind it. It goes on along the tunnel until the slope is higher. Whatever lies below the terrain is
- * hidden by it. Like the tunnel it rises by `rise` metres per metre.
+ * Ground around a portal that would stand on the slope as a block: level with its roof up to `back` metres into the slope,
+ * falling behind and to both sides (steeper where an obstacle lies beside it). The terrain hides what lies below it.
  */
 function addCover(
     cover: SolidBuilder,
     placed: PlacedPortal,
     shape: PortalShape,
     model: TerrainModel,
-    { freeM, inside: portalInside, maxInside, rise }: { freeM: number; inside: number; maxInside: number; rise: number },
+    back: number,
     obstacles: readonly Obstacle[]
 ): void {
     const { at, along, outside, ground, foot } = placed;
     const half = shape.half + PORTAL_WALL_M;
-    const roof = ground + shape.height + PORTAL_WALL_M + COVER_ABOVE_ROOF_M;
+    const roof = ground + coverHeight(shape);
     const point = (inside: number, across: number, y: number): Xyz => [
         at.x + along.x * inside - along.z * across,
         y,
         at.z + along.z * inside + along.x * across,
     ];
-    const isBuried = (inside: number): boolean =>
-        [-half, 0, half].every((across) => {
-            const [x, , z] = point(inside, across, 0);
-            return terrainHeightAt(model, x, z) >= roof + rise * Math.max(inside, 0);
-        });
     const front = COVER_BEHIND_FRONT_M - outside;
-    const end = Math.min(maxInside, freeM);
-    let back = Math.min(portalInside, freeM);
-    while (back < end && !isBuried(back)) back = Math.min(back + 1, end);
-    if (back <= front) return;
-    const backRoof = roof + rise * Math.max(back, 0);
-
-    const low = roof - COVER_DEPTH_M;
+    const low = roof - COVER_REACH_M * COVER_FALL;
     /** How far one side reaches: less where it has to fall more steeply to meet the terrain before an obstacle. */
     const reachTo = (side: number): number => {
         const sideways = { x: -along.z * side, z: along.x * side };
         let fall = COVER_FALL;
         for (let inside = front; inside <= back; inside++) {
             const [x, , z] = point(inside, side * half, 0);
-            fall = Math.max(fall, fallBeside({ x, z }, sideways, roof, model, obstacles));
+            const free = freeLength({ x, z }, sideways, COVER_REACH_M, obstacles);
+            if (!Number.isFinite(free)) continue;
+            const terrain = terrainHeightAt(model, x + sideways.x * free, z + sideways.z * free);
+            fall = Math.max(fall, Math.min((roof - terrain) / Math.max(free, 1), COVER_MAX_FALL));
         }
-        return COVER_DEPTH_M / fall;
+        return (roof - low) / fall;
     };
-    // what crosses above the tunnel keeps its ground: the cover ends upright before it
-    const behind = Number.isFinite(freeM) ? back : back + COVER_REACH_M;
+    const behind = back + COVER_REACH_M;
     const none: Rgb = [0, 0, 0];
     const inwards: Xyz = [along.x, 1, along.z];
     addFace(
         cover,
-        [point(front, -half, roof), point(back, -half, backRoof), point(back, half, backRoof), point(front, half, roof)],
+        [point(front, -half, roof), point(back, -half, roof), point(back, half, roof), point(front, half, roof)],
         [0, 1, 0],
         none
     );
@@ -547,21 +609,13 @@ function addCover(
         const [edge, far] = [side * half, side * (half + reach)];
         const lean = front + Math.min(reach * COVER_LEAN, back - front);
         const sideways: Xyz = [-along.z * side, 0.01, along.x * side];
-        addFace(
-            cover,
-            [point(front, edge, roof), point(back, edge, backRoof), point(behind, far, low), point(lean, far, low)],
-            sideways,
-            none
-        );
+        addFace(cover, [point(front, edge, roof), point(back, edge, roof), point(behind, far, low), point(lean, far, low)], sideways, none);
         addFace(cover, [point(front, edge, roof), point(front, edge, ground + foot), point(lean, far, low)], outwards, none);
-        if (behind === back) {
-            addFace(cover, [point(back, edge, backRoof), point(back, edge, low), point(back, far, low)], inwards, none);
-        }
     }
-    const [left, right] = behind === back ? [half, half] : [half + reaches[0]!, half + reaches[1]!];
+    const [left, right] = [half + reaches[0]!, half + reaches[1]!];
     addFace(
         cover,
-        [point(back, -half, backRoof), point(back, half, backRoof), point(behind, right, low), point(behind, -left, low)],
+        [point(back, -half, roof), point(back, half, roof), point(behind, right, low), point(behind, -left, low)],
         inwards,
         none
     );

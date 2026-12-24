@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import type { Building } from '@/domain/building';
 import type { FeatureLayer } from '@/domain/feature-layers';
 import type { ElevationGrid, GeoPoint } from '@/domain/geo';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { SolidMesh } from '@/domain/layer-geometry';
-import { LocalProjection } from '@/domain/local-projection';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
 import type { Road } from '@/domain/road';
 import type { SkiRun } from '@/domain/ski-feature';
 import { type TerrainModel, buildTerrainModel, terrainHeightAt } from '@/domain/terrain-model';
-import { buildRoadStructures, buildRunPortals } from '@/domain/tunnel-structures';
+import { buildRoadStructures, buildRunPortals, withoutBuildingsInPortals } from '@/domain/tunnel-structures';
 
 const GROUND_M = 1500;
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -29,7 +29,29 @@ const road = (from: number, to: number, extra: Partial<Road> = {}): Road => ({
     line: [at(from), at(to)],
     ...extra,
 });
-const vertices = (roads: Road[], tunnels: Road[]): number => buildRoadStructures(roads, tunnels, model, style).solids.positions.length;
+/** On this level ground tunnels get ramps. */
+const vertices = (roads: Road[], tunnels: Road[]): number => buildRoadStructures(roads, tunnels, model, style).ramps.positions.length;
+
+const metre = 1 / 111_195;
+const lonMetre = metre / Math.cos((47.3 * Math.PI) / 180);
+/** 400 × 400 m at 2 m around 9.86/47.3, with the height above `GROUND_M` at x (east) and z (south). */
+function terrain(heightAt: (x: number, z: number) => number): TerrainModel {
+    const count = 201;
+    const values = Float32Array.from(
+        { length: count * count },
+        (_, i) => GROUND_M + heightAt((i % count) * 2 - 200, Math.floor(i / count) * 2 - 200)
+    );
+    const area = {
+        minLon: 9.86 - 200 * lonMetre,
+        minLat: 47.3 - 200 * metre,
+        maxLon: 9.86 + 200 * lonMetre,
+        maxLat: 47.3 + 200 * metre,
+    };
+    const [minElevation, maxElevation] = [values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b))];
+    return buildTerrainModel({ bbox: area, width: count, height: count, values, minElevation, maxElevation }, new HypsometricPalette());
+}
+/** Level for x < 0, from there rising by 1 m per metre up to 60 m. */
+const rising = (x: number): number => Math.min(Math.max(x, 0), 60);
 /** Tunnel with a road on the surface at its western end only. */
 const onePortal = vertices([road(9.85, 9.86)], [road(9.86, 9.88)]);
 
@@ -52,7 +74,7 @@ function areaFacingUp({ positions }: SolidMesh): number {
 }
 
 describe('buildRoadStructures (FR-FEAT-022)', () => {
-    it('puts a portal at each end that meets a road on the surface', () => {
+    it('marks each end that meets a road on the surface', () => {
         expect(onePortal).toBeGreaterThan(0);
         expect(vertices([road(9.85, 9.86), road(9.88, 9.89)], [road(9.86, 9.88)])).toBe(2 * onePortal);
         // e.g. cut off at the edge of the region
@@ -64,7 +86,7 @@ describe('buildRoadStructures (FR-FEAT-022)', () => {
         const pieces = [road(9.866, 9.872), road(9.866, 9.86), road(9.88, 9.872)];
         const joined = buildRoadStructures(surface, pieces, model, style);
 
-        expect(joined.solids.positions.length).toBe(2 * onePortal);
+        expect(joined.ramps.positions.length).toBe(2 * onePortal);
         const whole = buildRoadStructures(surface, [road(9.86, 9.88)], model, style);
         expect(drawnLength(joined.lines)).toBeCloseTo(drawnLength(whole.lines), 0);
     });
@@ -108,9 +130,7 @@ describe('buildRoadStructures (FR-FEAT-022)', () => {
     });
 });
 
-describe('added ground of roads (FR-FEAT-022)', () => {
-    const metre = 1 / 111_195;
-    const lonMetre = metre / Math.cos((47.3 * Math.PI) / 180);
+describe('ends of road tunnels and galleries (FR-FEAT-022)', () => {
     const line = (x0: number, x1: number, z = 0): GeoPoint[] => [x0, x1].map((x) => ({ lon: 9.86 + x * lonMetre, lat: 47.3 - z * metre }));
     const roadOf = (points: GeoPoint[], extra: Partial<Road> = {}): Road => ({
         id: String(points[0]!.lon + points[0]!.lat),
@@ -118,22 +138,8 @@ describe('added ground of roads (FR-FEAT-022)', () => {
         line: points,
         ...extra,
     });
-    /** 400 × 400 m at 2 m around the origin, rising by `rise` metres per metre to the south. */
-    const slope = (rise: number): TerrainModel => {
-        const count = 201;
-        const span = 200;
-        const values = Float32Array.from({ length: count * count }, (_, i) => GROUND_M + Math.floor(i / count) * 2 * rise);
-        const small = {
-            minLon: 9.86 - span * lonMetre,
-            minLat: 47.3 - span * metre,
-            maxLon: 9.86 + span * lonMetre,
-            maxLat: 47.3 + span * metre,
-        };
-        return buildTerrainModel(
-            { bbox: small, width: count, height: count, values, minElevation: GROUND_M, maxElevation: GROUND_M + 400 * rise },
-            new HypsometricPalette()
-        );
-    };
+    /** Rising by `rise` metres per metre to the south. */
+    const slope = (rise: number): TerrainModel => terrain((_, z) => (z + 200) * rise);
     const corners = (positions: Float32Array): { x: number; y: number; z: number }[] =>
         Array.from({ length: positions.length / 3 }, (_, i) => ({
             x: positions[3 * i]!,
@@ -142,74 +148,66 @@ describe('added ground of roads (FR-FEAT-022)', () => {
         }));
     const { roads: style } = DEFAULT_RENDERING_STYLE;
 
-    it('surrounds the portals and falls more steeply beside a road', () => {
-        const flat = slope(0);
-        const approach = roadOf(line(-100, 0));
-        const tunnel = roadOf(line(0, 150));
-        const southernReach = (...others: Road[]): number => {
-            const { ground } = buildRoadStructures([approach, ...others], [tunnel], flat, style);
-            return Math.max(...corners(ground).map(({ z }) => z));
-        };
+    const hill = (): TerrainModel => terrain(rising);
+    const intoHill = { approach: roadOf(line(-100, 0)), tunnel: roadOf(line(0, 150)) };
 
-        expect(southernReach()).toBeGreaterThan(20);
-        expect(southernReach(roadOf(line(-100, 190, 14)))).toBeLessThan(southernReach() - 5);
+    it('puts a portal with ground around it where the terrain rises, falling more steeply beside a road', () => {
+        const model = hill();
+        const built = (...others: Road[]): ReturnType<typeof buildRoadStructures> =>
+            buildRoadStructures([intoHill.approach, ...others], [intoHill.tunnel], model, style);
+        const southernReach = (ground: Float32Array): number => Math.max(...corners(ground).map(({ z }) => z));
+
+        expect(built().ramps.positions).toHaveLength(0);
+        expect(built().solids.positions.length).toBeGreaterThan(0);
+        expect(southernReach(built().ground)).toBeGreaterThan(20);
+        expect(southernReach(built(roadOf(line(-100, 190, 14))).ground)).toBeLessThan(southernReach(built().ground) - 5);
     });
 
-    it('draws the body of a tunnel at a height between its ends, with the dashed line on top', () => {
-        // from north to south, uphill, on the surface
-        const model = slope(0.2);
-        const northSouth = (z0: number, z1: number): GeoPoint[] => [z0, z1].map((z) => ({ lon: 9.86, lat: 47.3 - z * metre }));
-        const { ground, lines } = buildRoadStructures(
-            [roadOf(northSouth(-150, -100)), roadOf(northSouth(100, 150))],
-            [roadOf(northSouth(-100, 100))],
-            model,
+    it('puts a low ramp instead of a portal on level ground', () => {
+        const { solids, ramps, ground } = buildRoadStructures([intoHill.approach], [intoHill.tunnel], slope(0), style);
+
+        expect(solids.positions).toHaveLength(0);
+        expect(ground).toHaveLength(0);
+        expect(Math.max(...corners(ramps.positions).map(({ y }) => y))).toBeLessThan(GROUND_M + style.offset + 2);
+        const xs = corners(ramps.positions).map(({ x }) => x);
+        expect(Math.min(...xs)).toBeCloseTo(-16, 0);
+        expect(Math.max(...xs)).toBeLessThan(2);
+    });
+
+    it('puts no kerb into the ramps of two tubes side by side', () => {
+        const built = (z: number): number => {
+            const roads = [roadOf(line(-100, 0)), roadOf(line(-100, 0, z))];
+            const tunnels = [roadOf(line(0, 150)), roadOf(line(0, 150, z))];
+            return buildRoadStructures(roads, tunnels, slope(0), style).ramps.positions.length;
+        };
+        expect(built(8)).toBeLessThan(built(60));
+    });
+
+    it('puts a ramp where a road crosses before the terrain is high enough', () => {
+        const crossing = roadOf([
+            { lon: 9.86 + 10 * lonMetre, lat: 47.3 - 100 * metre },
+            { lon: 9.86 + 10 * lonMetre, lat: 47.3 + 100 * metre },
+        ]);
+        const { solids, ramps } = buildRoadStructures([intoHill.approach, crossing], [intoHill.tunnel], hill(), style);
+
+        expect(solids.positions).toHaveLength(0);
+        expect(ramps.positions.length).toBeGreaterThan(0);
+    });
+
+    it('leaves out buildings in front of a tunnel', () => {
+        const building = (x: number, z: number): Building => {
+            const square = [line(x - 3, x + 3, z - 3), line(x - 3, x + 3, z + 3).toReversed()].flat();
+            return { id: `${x},${z}`, category: 'other', shape: { type: 'footprint', ring: [...square, square[0]!] } };
+        };
+        const left = withoutBuildingsInPortals(
+            [building(-5, 1), building(-5, 15), building(-50, 1)],
+            [intoHill.approach],
+            [intoHill.tunnel],
+            hill(),
             style
         );
-        const roofAt = (z: number): number =>
-            Math.max(
-                ...corners(ground)
-                    .filter((p) => Math.abs(p.z - z) < 4)
-                    .map(({ y }) => y)
-            );
 
-        expect(roofAt(50) - roofAt(-50)).toBeCloseTo(0.2 * 100, 0);
-        expect(roofAt(0)).toBeGreaterThan(terrainHeightAt(model, 0, 0) + 6);
-        const middle = corners(lines.positions).filter(({ z }) => Math.abs(z) < 20);
-        expect(middle.length).toBeGreaterThan(0);
-        for (const { y, z } of middle) expect(y).toBeGreaterThan(terrainHeightAt(model, 0, z) + 6);
-    });
-
-    it('leaves out the body of a tunnel below higher ground', () => {
-        const count = 201;
-        const values = Float32Array.from({ length: count * count }, (_, i) => {
-            const x = (i % count) * 2 - 200;
-            return GROUND_M + (Math.abs(x) < 60 ? 50 : 0);
-        });
-        const flat = slope(0);
-        const ridge = buildTerrainModel(
-            {
-                bbox: {
-                    minLon: 9.86 - 200 * lonMetre,
-                    minLat: 47.3 - 200 * metre,
-                    maxLon: 9.86 + 200 * lonMetre,
-                    maxLat: 47.3 + 200 * metre,
-                },
-                width: count,
-                height: count,
-                values,
-                minElevation: GROUND_M,
-                maxElevation: GROUND_M + 50,
-            },
-            new HypsometricPalette()
-        );
-        const inTheMiddle = (model: TerrainModel): number => {
-            const roads = [roadOf(line(-150, -100)), roadOf(line(100, 150))];
-            const { ground } = buildRoadStructures(roads, [roadOf(line(-100, 100))], model, style);
-            return corners(ground).filter(({ x }) => Math.abs(x) < 40).length;
-        };
-
-        expect(inTheMiddle(flat)).toBeGreaterThan(0);
-        expect(inTheMiddle(ridge)).toBe(0);
+        expect(left.map(({ id }) => id)).toEqual(['-5,15', '-50,1']);
     });
 
     it('closes the gap between a gallery and the slope above it, but not over a road', () => {
@@ -245,121 +243,76 @@ describe('added ground of roads (FR-FEAT-022)', () => {
 });
 
 describe('buildRunPortals (FR-FEAT-022)', () => {
-    const buildPortals = (...args: Parameters<typeof buildRunPortals>): SolidMesh => buildRunPortals(...args).solids;
+    const run = (extra: Partial<SkiRun>): SkiRun => ({ kind: 'run', uses: ['downhill'], isArea: false, lines: [], ...extra });
+    /** From x = 0 to the east. */
+    const tunnel = run({ tunnel: true, lines: [[at(9.86), at(9.86 + 150 * lonMetre)]] });
+    const axis = (positions: Float32Array, k: number): number[] => [...positions].filter((_, i) => i % 3 === k);
+    const { runs: style } = DEFAULT_RENDERING_STYLE;
 
-    it('moves a portal forward to level ground', () => {
-        // 200 × 200 m at 2 m; level up to 8 m west of the tunnel's end, from there on a slope across the run
-        const count = 101;
-        const metre = 1 / 111_195;
-        const lonMetre = metre / Math.cos((47.3 * Math.PI) / 180);
-        const small = {
-            minLon: 9.86 - 100 * lonMetre,
-            minLat: 47.3 - 100 * metre,
-            maxLon: 9.86 + 100 * lonMetre,
-            maxLat: 47.3 + 100 * metre,
-        };
-        const front = (levelUntilX: number): number => {
-            const values = Float32Array.from({ length: count * count }, (_, i) => {
-                const x = ((i % count) / (count - 1)) * 200 - 100;
-                return x <= levelUntilX ? GROUND_M : GROUND_M + 100 - Math.floor(i / count);
-            });
-            const model = buildTerrainModel(
-                { bbox: small, width: count, height: count, values, minElevation: GROUND_M, maxElevation: GROUND_M + 100 },
-                new HypsometricPalette()
-            );
-            const tunnel = run({ tunnel: true, lines: [[at(9.86), at(9.86 + 80 * lonMetre)]] });
-            const { positions } = buildPortals([tunnel], model, DEFAULT_RENDERING_STYLE);
-            return Math.min(...positions.filter((_, i) => i % 3 === 0));
-        };
+    it('puts square portals where the terrain rises', () => {
+        const { solids, ramps } = buildRunPortals([tunnel], terrain(rising), DEFAULT_RENDERING_STYLE);
+        const [xs, ys, zs] = [0, 1, 2].map((k) => axis(solids.positions, k)) as [number[], number[], number[]];
 
-        expect(front(100)).toBeCloseTo(-3, 1);
-        expect(front(-8)).toBeLessThan(-7);
-        expect(front(-8)).toBeGreaterThan(-13);
+        // the slope ends before the eastern end of the tunnel
+        expect(Math.min(...axis(ramps.positions, 0))).toBeGreaterThan(100);
+        // a wall on each side and a roof
+        expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(style.tunnelWidth + 2 * 1.2, 1);
+        expect(Math.max(...ys)).toBeCloseTo(GROUND_M + style.offset + style.tunnelHeight + 1.2, 1);
+        expect(Math.min(...xs)).toBeCloseTo(-3, 1);
     });
 
-    it('raises the portals on a slope across the opening, so that the ground does not cover it', () => {
-        // rises steeply from south to north, across the run
-        const slopeM = 0.105 * 111_195;
-        const values = Float32Array.from({ length: 9 }, (_, i) => GROUND_M + slopeM * (1 - Math.floor(i / 3) / 2));
-        const slope = buildTerrainModel(
-            { ...grid, values, minElevation: GROUND_M, maxElevation: GROUND_M + slopeM },
-            new HypsometricPalette()
-        );
-        const { tunnelWidth, tunnelHeight, offset } = DEFAULT_RENDERING_STYLE.runs;
-        const { z } = new LocalProjection(slope.origin).toLocal(at(9.86), 0);
-        const highest = terrainHeightAt(slope, 0, z - tunnelWidth / 2);
-        const lowest = terrainHeightAt(slope, 0, z + tunnelWidth / 2);
-        const { positions } = buildPortals([run({ tunnel: true })], slope, DEFAULT_RENDERING_STYLE);
-        const ys = positions.filter((_, i) => i % 3 === 1);
+    it('puts ramps on level ground, and nothing without a tunnel', () => {
+        const level = terrain(() => 0);
+        const { solids, ramps, ground } = buildRunPortals([tunnel], level, DEFAULT_RENDERING_STYLE);
 
-        expect(Math.max(...ys) - 1.2 - offset - highest).toBeCloseTo(0.6 * tunnelHeight, 0);
+        expect(solids.positions).toHaveLength(0);
+        expect(ground).toHaveLength(0);
+        // one at each end
+        expect(Math.min(...axis(ramps.positions, 0))).toBeLessThan(0);
+        expect(Math.max(...axis(ramps.positions, 0))).toBeGreaterThan(150);
+        expect(buildRunPortals([run({ lines: tunnel.lines })], level, DEFAULT_RENDERING_STYLE).ramps.positions).toHaveLength(0);
+    });
+
+    it('moves a portal forward to level ground', () => {
+        // on a slope across the run from 8 m before the end of the tunnel
+        const model = terrain((x, z) => (x <= -8 ? 0 : 50 - z / 2) + 3 * rising(x));
+        const front = Math.min(...axis(buildRunPortals([tunnel], model, DEFAULT_RENDERING_STYLE).solids.positions, 0));
+
+        expect(front).toBeLessThan(-7);
+        expect(front).toBeGreaterThan(-13);
+    });
+
+    it('raises a portal on a slope across the opening, so that the ground does not cover it', () => {
+        const model = terrain((x, z) => 200 - z + 3 * rising(x));
+        const highest = terrainHeightAt(model, -3, -style.tunnelWidth / 2);
+        const lowest = terrainHeightAt(model, -3, style.tunnelWidth / 2);
+        const ys = axis(buildRunPortals([tunnel], model, DEFAULT_RENDERING_STYLE).solids.positions, 1);
+
+        expect(Math.max(...ys) - 1.2 - style.offset - highest).toBeCloseTo(0.6 * style.tunnelHeight, 0);
         expect(Math.min(...ys)).toBeLessThan(lowest);
     });
 
-    const run = (extra: Partial<SkiRun>): SkiRun => ({
-        kind: 'run',
-        uses: ['downhill'],
-        isArea: false,
-        lines: [[at(9.86), at(9.87)]],
-        ...extra,
+    it('surrounds a portal with ground up to its roof, leaves the front free and follows the tunnel into the slope', () => {
+        const { ground } = buildRunPortals([tunnel], terrain(rising), DEFAULT_RENDERING_STYLE);
+
+        expect(Math.max(...axis(ground, 1))).toBeCloseTo(GROUND_M + style.offset + style.tunnelHeight + 1.5, 1);
+        expect(Math.min(...axis(ground, 1))).toBeLessThan(GROUND_M);
+        expect(Math.min(...axis(ground, 0))).toBeCloseTo(-2, 1);
     });
 
-    it('puts portals at both ends of runs through tunnels only', () => {
-        const { positions } = buildPortals([run({ tunnel: true })], model, DEFAULT_RENDERING_STYLE);
-        const { tunnelWidth, tunnelHeight, offset } = DEFAULT_RENDERING_STYLE.runs;
-        const xs = positions.filter((_, i) => i % 3 === 0);
-        const ys = positions.filter((_, i) => i % 3 === 1);
-        const zs = positions.filter((_, i) => i % 3 === 2);
-
-        expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(700);
-        // the line runs from west to east; a wall on each side and a roof
-        expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(tunnelWidth + 2 * 1.2, 1);
-        expect(Math.max(...ys)).toBeCloseTo(GROUND_M + offset + tunnelHeight + 1.2, 1);
-        expect(buildPortals([run({})], model, DEFAULT_RENDERING_STYLE).positions).toHaveLength(0);
-    });
-
-    describe('added ground', () => {
-        const lonMetre = 1 / (111_195 * Math.cos((47.3 * Math.PI) / 180));
-        const tunnel = run({ tunnel: true });
-        const groundOf = (...runs: SkiRun[]): Float32Array => buildRunPortals(runs, model, DEFAULT_RENDERING_STYLE).ground;
-        const axis = (ground: Float32Array, k: number): number[] => [...ground].filter((_, i) => i % 3 === k);
-        const westEnd = new LocalProjection(model.origin).toLocal(at(9.86), 0).x;
-        /** How far the added ground around the western portal reaches along the tunnel, metres from its end. */
-        const alongWestPortal = (ground: Float32Array): number[] =>
-            axis(ground, 0)
-                .map((x) => x - westEnd)
-                .filter((x) => x < 300);
-
-        it('surrounds the portals up to their roof and leaves the front free', () => {
-            const ground = groundOf(tunnel);
-            const { tunnelHeight, offset } = DEFAULT_RENDERING_STYLE.runs;
-
-            expect(Math.max(...axis(ground, 1))).toBeCloseTo(GROUND_M + offset + tunnelHeight + 1.5, 1);
-            expect(Math.min(...axis(ground, 1))).toBeLessThan(GROUND_M);
-            expect(Math.min(...alongWestPortal(ground))).toBeCloseTo(-2, 1);
-        });
-
-        it('leaves out the ground below a run that crosses above the tunnel', () => {
-            const lon = 9.86 + 30 * lonMetre;
-            const crossing = run({
-                lines: [
-                    [
-                        { lat: 47.29, lon },
-                        { lat: 47.31, lon },
-                    ],
+    it('puts a ramp where another run crosses before the terrain is high enough', () => {
+        const lon = 9.86 + 18 * lonMetre;
+        const crossing = run({
+            lines: [
+                [
+                    { lat: 47.299, lon },
+                    { lat: 47.301, lon },
                 ],
-            });
-            const { estimatedWidth } = DEFAULT_RENDERING_STYLE.runs;
-
-            const isBelow = (x: number): boolean => Math.abs(x - 30) < estimatedWidth / 2;
-
-            expect(alongWestPortal(groundOf(tunnel)).some(isBelow)).toBe(true);
-            expect(alongWestPortal(groundOf(tunnel, crossing)).some(isBelow)).toBe(false);
-            expect(alongWestPortal(groundOf(tunnel, crossing)).some((x) => x > 40)).toBe(true);
+            ],
         });
+        const { solids, ramps } = buildRunPortals([tunnel, crossing], terrain(rising), DEFAULT_RENDERING_STYLE);
 
-        it('is not added without tunnels', () => {
-            expect(groundOf(run({}))).toHaveLength(0);
-        });
+        expect(solids.positions).toHaveLength(0);
+        expect(ramps.positions.length).toBeGreaterThan(0);
     });
 });
