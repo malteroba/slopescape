@@ -1,6 +1,6 @@
 # ADR-0018: Cache Entries Store Their Creation Time; Max Age Is Checked on Read
 
-- **Status:** accepted
+- **Status:** accepted; Mapterhorn elevation tiles expire too ([ADR-0046](0046-mapterhorn-elevation.md))
 - **Date:** 2026-12-12
 - **Amended:** 2026-12-20 – entries may be compressed (`<key>.zst`), the sidecar keeps its name
   ([ADR-0036](0036-compressed-cache-entries.md)).
@@ -20,8 +20,7 @@ were already cached, so the longer lifetime only paid off after all old entries 
 - Lifetimes are configurable in days: raw Overpass elements `OSM_ELEMENTS_CACHE_DAYS` (365), map-layer
   features `MAP_LAYER_CACHE_DAYS` (14), rendered textures `TEXTURE_CACHE_DAYS` (30),
   finished terrain grids `TERRAIN_CACHE_DAYS` (30), OSM/OpenTopoMap
-  tiles `MAP_TILE_CACHE_DAYS` (30); imagery tiles and DEM tiles never expire (Mapterhorn tiles do,
-  [ADR-0046](0046-mapterhorn-elevation.md)).
+  tiles `MAP_TILE_CACHE_DAYS` (30); imagery tiles and DEM tiles never expire.
 
 ## Consequences
 - A changed lifetime applies to existing entries at once, in both directions.
