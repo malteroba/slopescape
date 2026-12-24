@@ -387,8 +387,11 @@ Damüls-Mellau.
 Snow on building roofs, forest canopy and boulders (`snowCover` in `rendering-style.json`), implemented 2026-12-24.
 
 Weather on the ski-area card: forecast and measured snow depth (FR-WEATHER-001 to 003, ADR-0043), implemented 2026-12-24;
-checked in the browser (Chromium) on desktop and phone sizes. Next: a new layout of the sheets (side sheet on desktop, a
-stage of its own for the weather on phones).
+checked in the browser (Chromium) on desktop and phone sizes.
+
+Details and filters of the map of ski areas as side sheets that share one place, beside or over the map
+(FR-SEARCH-015/017), implemented 2026-12-24. Later: a stage of its own for the weather in the bottom
+sheet, and the side sheet in the 3D view (see "Later Ideas").
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
@@ -406,7 +409,7 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ### Feature info (left from M6, Q10)
 
-- Side sheet on desktop, once content gets long (lists of runs and lifts, huts); until then floating cards.
+- Side sheet on desktop in the 3D view too, as on the map of ski areas (FR-SEARCH-017); until then floating cards.
 - Run groups by number can join different runs sharing a short number nearby (e.g. "1" at the Sellaronda): also require
   the same name where both have one?
 - Keep the selection in the URL (see also "Share this view" below).

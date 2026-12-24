@@ -59,7 +59,7 @@ describe('HttpSkiAreaCatalog', () => {
 
     it('lists the ski areas (FR-SEARCH-015)', async () => {
         const urls: string[] = [];
-        const item = { id: 'osm-way-1', name: 'Lift', countryCode: 'AT', country: 'Austria', liftCount: 1 };
+        const item = { id: 'osm-way-1', name: 'Lift', countryCode: 'AT', country: 'Austria', liftCount: 1, website: 'https://a.at/' };
         const dto: SkiAreaListItemDto = { ...item, location: [11.5, 47.2] };
         const catalog = new HttpSkiAreaCatalog('', async (url) => {
             urls.push(url);

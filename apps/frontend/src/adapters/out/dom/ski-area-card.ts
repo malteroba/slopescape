@@ -36,6 +36,8 @@ export interface SkiAreaCardOptions {
     action?: HTMLElement;
     /** Snow depth and forecast, below everything else (`DomWeatherPanel`). */
     weather?: HTMLElement;
+    /** Elevation and runs as sections with a heading each, like the weather, and the website in the header (FR-SEARCH-017). */
+    sections?: boolean;
 }
 
 /**
@@ -44,7 +46,7 @@ export interface SkiAreaCardOptions {
  * range, also on a scale, the website and the weather (FR-WEATHER-003).
  */
 export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, options: SkiAreaCardOptions): void {
-    const { colors, units, computed, onClose, action, weather } = options;
+    const { colors, units, computed, onClose, action, weather, sections = false } = options;
     const doc = card.ownerDocument;
     const figures = skiAreaFigures(area.statistics, colors, computed, area.runConvention);
 
@@ -53,6 +55,7 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
     const location = doc.createElement('div');
     location.className = 'card-subtitle';
     location.textContent = skiAreaLocation(area);
+    if (sections && area.website !== undefined) location.append(' · ', externalLink(doc, websiteName(area.website), area.website));
     const heading = doc.createElement('div');
     heading.className = 'card-heading';
     heading.append(title, location);
@@ -75,6 +78,12 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
         hint.setAttribute('role', 'note');
         hint.textContent = EXCERPT_HINT;
         parts.push(hint);
+    }
+    if (sections) {
+        parts.push(...figureSections(doc, figures, units));
+        if (weather) parts.push(weather);
+        card.replaceChildren(header, cardBody(doc, ...parts));
+        return;
     }
     if (figures.runLengths.length > 0) parts.push(runLengthBar(doc, figures.runLengths), runLengthList(doc, figures.runLengths, units));
 
@@ -120,6 +129,27 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
     if (weather) parts.push(weather);
     card.replaceChildren(header, cardBody(doc, ...parts));
 }
+
+/** The elevation range and the run lengths, as far as known. */
+function figureSections(doc: Document, figures: SkiAreaFigures, units: UnitSystem): HTMLElement[] {
+    const { minElevationM: min, maxElevationM: max, runLengths } = figures;
+    const section = (title: string, value: string, ...content: HTMLElement[]): HTMLElement => {
+        const element = doc.createElement('section');
+        element.className = 'card-section';
+        const heading = doc.createElement('h3');
+        heading.append(title);
+        if (value) heading.append(textSpan(doc, 'card-section-value', value));
+        element.append(heading, ...content);
+        return element;
+    };
+    return [
+        ...(min !== undefined && max !== undefined
+            ? [section('Elevation', `${groupedElevation(min, units)} – ${groupedElevation(max, units)}`, elevationBar(doc, min, max))]
+            : []),
+        ...(runLengths.length > 0 ? [section('Runs', '', runLengthBar(doc, runLengths), runLengthList(doc, runLengths, units))] : []),
+    ];
+}
+
 /** A link in a new tab, so the map stays as it is. */
 function externalLink(doc: Document, text: string, href: string): HTMLAnchorElement {
     const link = doc.createElement('a');

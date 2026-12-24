@@ -51,7 +51,17 @@ export interface SkiAreaSummaryDto {
  */
 export interface SkiAreaListItemDto extends Pick<
     SkiAreaSummaryDto,
-    'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics'
+    | 'id'
+    | 'name'
+    | 'countryCode'
+    | 'country'
+    | 'region'
+    | 'locality'
+    | 'otherPlaces'
+    | 'runConvention'
+    | 'liftCount'
+    | 'statistics'
+    | 'website'
 > {
     /** Position on the map (centre of the lifts): `[lon, lat]` in WGS84 degrees. */
     location: [lon: number, lat: number];
