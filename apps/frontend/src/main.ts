@@ -368,10 +368,12 @@ const welcome = new DomWelcomeView(
     () => void urlSelector.selectList()
 );
 const listStore = new UrlSkiAreaListStore(window);
+/** The map of ski areas has room for its details beside it on wide touch screens too. */
+const compactListLayout = window.matchMedia('(max-width: 768px), ((pointer: coarse) and (max-width: 1199px))');
 const skiAreaMap = new DomSkiAreaMapPanel(document, {
     colors: style.runs.colors,
     units: units(),
-    compactLayout,
+    compactLayout: compactListLayout,
     // the map library is only loaded for the map (ADR-0039)
     createMap: async (container, onSelect) => {
         const [{ DomSkiAreaMap }, tileUrl] = await Promise.all([
@@ -391,8 +393,8 @@ const skiAreaList = new DomSkiAreaList(byId('ski-area-list'), {
     map: skiAreaMap,
     colors: style.runs.colors,
     units: units(),
-    wideLayout: window.matchMedia('(min-width: 1280px)'),
-    compactLayout,
+    wideLayout: window.matchMedia('(min-width: 1200px)'),
+    compactLayout: compactListLayout,
     onSelect: (area) => void urlSelector.selectSkiArea(area),
     onQueryChange: (query) => listStore.save(query),
 });

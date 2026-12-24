@@ -1,10 +1,11 @@
 /* --- list of ski areas (FR-SEARCH-015) ------------------------------------------------------------- */
 
 /*
- * Phones (below 600px): cards, filters in a bottom sheet; tablets: table, filters in a side sheet; from 1280px on the
- * filters are a column of the page (`wideLayout` in main.ts).
+ * Phones (below 600px): cards, filters in a bottom sheet; tablets: table, filters in a side sheet; from 1200px on the
+ * filters are a panel of the page (`wideLayout` in main.ts).
  */
 #ski-area-list {
+    --side-sheet-width: 22rem;
     position: fixed;
     inset: 0;
     display: grid;
@@ -272,26 +273,25 @@ body.listing #search {
     font-size: 0.75rem;
 }
 
-@media (min-width: 1280px) {
+/* two places below the header: a large one for table or map, a small one for the filters or the details of a ski area */
+@media (min-width: 1200px) {
     #ski-area-list {
-        grid-template-columns: minmax(0, 1fr) 22.5rem;
-        padding-right: 0;
+        grid-template-columns: minmax(0, 1fr) var(--side-sheet-width);
+        column-gap: 1rem;
     }
 
-    .list-header {
+    .list-header,
+    .list-tools {
         grid-column: 1 / -1;
     }
 
-    .list-tools {
+    .list-results {
+        grid-row: 3;
         grid-column: 1;
     }
 
-    .list-results,
-    .list-map {
-        grid-column: 1;
-    }
-
-    .list-filter-button {
+    /* the filters show, unless the details have taken their place; the button brings them back */
+    #ski-area-list:not([data-tab='map']:has(.map-cards > .card:not([hidden]))) .list-filter-button {
         display: none;
     }
 }

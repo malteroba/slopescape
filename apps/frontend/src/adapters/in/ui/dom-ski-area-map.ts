@@ -186,9 +186,8 @@ export class DomSkiAreaMap implements SkiAreaMap {
         });
     }
 
-    resize(leftBy = 0): void {
+    resize(): void {
         this.map.invalidateSize({ animate: false, pan: false });
-        if (leftBy !== 0) this.map.panBy([leftBy, 0], { animate: false });
     }
 
     private fit(extent: BBox, animate: boolean): void {

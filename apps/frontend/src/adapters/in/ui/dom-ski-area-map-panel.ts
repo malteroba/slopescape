@@ -21,8 +21,8 @@ export interface SkiAreaMap {
     setCovered(covered: { top: number; right: number }): void;
     /** Moves the map, if necessary, so that neither its covered parts nor the bottom sheet hide the ski area. */
     reveal(id: string, coveredBottom: number): void;
-    /** To be called when the map is shown again or has another size; `leftBy`: its left edge has moved to the right by this. */
-    resize(leftBy?: number): void;
+    /** To be called when the map is shown again. */
+    resize(): void;
 }
 
 export interface DomSkiAreaMapPanelOptions {
@@ -39,8 +39,8 @@ export const NO_MAP = 'The map could not be loaded.';
 
 /**
  * The map tab of the ski-area list (FR-SEARCH-017): the map with the results and the details of the chosen one, in a
- * sheet as high as the page: at the left of the map on wide screens, over its right part on others, and on phones in a
- * bottom sheet like the one of the 3D view (`DomBottomSheet`). Position, zoom and
+ * sheet as high as the map: beside it on wide screens, in the place of the filters, over its right part on others, and on
+ * phones in a bottom sheet like the one of the 3D view (`DomBottomSheet`). Position, zoom and
  * selection are kept while the page shows something else.
  */
 export class DomSkiAreaMapPanel {
@@ -120,6 +120,11 @@ export class DomSkiAreaMapPanel {
         this.element.hidden = true;
     }
 
+    /** For filters shown in their place. */
+    closeDetails(): void {
+        if (this.selected) this.select(undefined);
+    }
+
     setUnits(units: UnitSystem): void {
         this.units = units;
         this.options.weather.setUnits(units);
@@ -159,8 +164,8 @@ export class DomSkiAreaMapPanel {
     private measureCovered(): void {
         const map = this.container.getBoundingClientRect();
         const cardLeft = this.selected && !this.options.compactLayout.matches ? this.card.getBoundingClientRect().left : undefined;
-        // on wide screens the details lie at the left of the map, not over it
-        const overMap = [cardLeft, this.filtersLeft()].filter((left) => left !== undefined && left >= map.left) as number[];
+        // on wide screens both are at the right of the map, not over it
+        const overMap = [cardLeft, this.filtersLeft()].filter((left) => left !== undefined);
         this.map?.setCovered({
             top: this.free.getBoundingClientRect().top - map.top,
             right: Math.max(0, map.right - Math.min(map.right, ...overMap)),
@@ -178,11 +183,7 @@ export class DomSkiAreaMapPanel {
         this.selected = this.entries?.find(({ area }) => area.id === id)?.area;
         this.map?.select(this.selected?.id);
         this.options.weather.showSkiArea(this.selected?.id);
-        const { left } = this.container.getBoundingClientRect();
         this.renderCard();
-        // on wide screens the details take a part of the map's room; what it shows stays where it is
-        const leftBy = this.container.getBoundingClientRect().left - left;
-        if (leftBy !== 0) this.map?.resize(leftBy);
         // the sheet takes the card after the current task
         if (this.selected) setTimeout(() => this.reveal());
     }

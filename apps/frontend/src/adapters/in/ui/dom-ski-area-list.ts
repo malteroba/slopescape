@@ -74,7 +74,7 @@ export interface DomSkiAreaListOptions {
     units: UnitSystem;
     /** Wide screens, where the filters are part of the page (same query as in `styles/`). */
     wideLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
-    /** Phones and touch screens (same query as in `styles/`). */
+    /** Phones and tablets (same query as in `styles/`). */
     compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     /** The results on a map (FR-SEARCH-017). */
     map: DomSkiAreaMapPanel;
@@ -170,8 +170,11 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.filters = new DomSkiAreaFilters(doc, (filter) => this.changeFilter(filter));
         const { wideLayout, compactLayout, map } = options;
         filterButton.addEventListener('click', () => {
-            if (this.query.tab === 'map' && !compactLayout.matches) this.filters.toggleOverMap();
-            else this.filters.open();
+            if (this.query.tab === 'map' && !compactLayout.matches) {
+                // filters and details share one place: the last one chosen shows
+                map.closeDetails();
+                this.filters.toggleOverMap();
+            } else this.filters.open();
         });
         map.filtersLeft = () => (this.filters.isOverMap ? this.filters.element.getBoundingClientRect().left : undefined);
         map.onChoose = () => this.filters.close();

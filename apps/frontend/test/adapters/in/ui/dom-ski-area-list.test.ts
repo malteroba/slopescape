@@ -318,6 +318,25 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             expect(query('.ski-area-card').hidden).toBe(false);
         });
 
+        it('take the place of the details, also on wide screens', async () => {
+            await openMap();
+            const card = query('.ski-area-card');
+            chooseOnMap('id-Large');
+            button('Filters').click();
+            expect(card.hidden).toBe(true);
+            expect(dialog().open).toBe(true);
+            button('Filters').click();
+            expect(dialog().open).toBe(false);
+
+            wide.matches = true;
+            layoutChanged();
+            chooseOnMap('id-Large');
+            expect(card.hidden).toBe(false);
+            button('Filters').click();
+            expect(card.hidden).toBe(true);
+            expect(dialog().open).toBe(true);
+        });
+
         it('stay a modal dialog on phones and in the list', async () => {
             compact = true;
             await openMap();

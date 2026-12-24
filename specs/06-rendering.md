@@ -98,10 +98,9 @@ colours (see "Look" below):
     come last. Below 840 px the vertical drop has no column. Below 600 px the rows are cards, below a row with the
     number of ski areas and a select for the sorting, with the lifts at the right end of the name's line.
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
-    sheet from the right, not modal as a column from 1280 px on, where the filter button is hidden. Over the map (below 1280 px,
-    not on phones and touch screens) they are a sheet at the right, below the filter button, without a dimmed page (`toggleOverMap`): in the place of the
-    details and covering them, so the map shows the results at once. The filter button, × or Escape closes it, and so does
-    choosing a ski area, whose details show then. The ready-made filters are chips at
+    sheet from the right. Not modal in the map tab (not on phones and tablets): a sheet over the right part of the map, below the
+    filter button and without a dimmed page (`toggleOverMap`), so the map shows the results at once; the filter button, × or
+    Escape closes it. Not modal from 1200 px on either: a panel at the right of table and map. The ready-made filters are chips at
     the top.
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
@@ -111,11 +110,13 @@ colours (see "Look" below):
     map has come to rest. The first view shows the Alps, at zoom 6 or more. The closest zoom is 10 (a phone shows about
     40 km): the map is an overview of the region, the 3D view has the details. Zoomed out it shows about a continent
     (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
-    mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1280 px the map takes the whole page,
+    mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,
     and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
-    free when it moves to results. Details: a sheet of 22 rem (`--map-sheet-width`), always as high as the map. From
-    1280 px on it is a column at the left, and the map gets narrower while what it shows stays in place; below, it lies over the right part of the map,
-    and zoom buttons and attribution move beside it. Below 768 px and on touch screens it is a bottom sheet that starts in the peek with the button
+    free when it moves to results. Details: a sheet of 22 rem (`--side-sheet-width`), always as high as the map, in the
+    same place as the filters. Only one of them shows, the last one chosen: choosing a ski area replaces the filters, the
+    filter button closes the details. From 1200 px on this place is beside the map, which keeps its size, and never empty: ×
+    brings the filters back, and the filter button only shows while they are replaced. Below, it lies over the right part of
+    the map, and zoom buttons and attribution move beside it. Below 768 px, and on touch screens below 1200 px, it is a bottom sheet that starts in the peek with the button
     “Open in 3D”; × or pulling it down closes it. The card differs from the one of the 3D view (`sections`): the website is in
     the header after the location, and elevation, runs, snow depth and forecast are sections with one heading each. The map moves if a sheet would hide the chosen ski area. The map takes the focus without scrolling:
     Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a

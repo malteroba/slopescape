@@ -37,8 +37,8 @@ class FakeMap implements SkiAreaMap {
     reveal(id: string): void {
         this.calls.push(`reveal ${id}`);
     }
-    resize(leftBy?: number): void {
-        this.calls.push(leftBy === undefined ? 'resize' : `resize ${leftBy}`);
+    resize(): void {
+        this.calls.push('resize');
     }
 }
 
@@ -166,18 +166,6 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         expect(card().querySelector('dl')).toBeNull();
     });
 
-    it('keeps what the map shows in place when the details take room beside it', async () => {
-        const panel = setup();
-        panel.show(ENTRIES, QUERY);
-        await settle();
-        const canvas = document.querySelector('.map-canvas')!;
-        vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => new DOMRect(card().hidden ? 24 : 392, 0, 500, 500));
-        choose('a');
-        expect(map.calls).toContain('resize 368');
-        choose(undefined);
-        expect(map.calls).toContain('resize -368');
-    });
-
     it('tells the map how far details and filters lie over it', async () => {
         const panel = setup();
         panel.show(ENTRIES, QUERY);
@@ -190,7 +178,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         expect(map.covered!.right).toBe(364);
 
         // beside the map
-        cardBox.mockImplementation(() => new DOMRect(-368, 0, 352, 500));
+        cardBox.mockImplementation(() => new DOMRect(1016, 0, 352, 500));
         panel.show(ENTRIES, QUERY);
         expect(map.covered!.right).toBe(0);
 

@@ -11,17 +11,20 @@
     display: flex;
 }
 
-/* the column at the right of wide screens */
+/* the panel at the right of wide screens */
 .filter-sheet.permanent {
     position: static;
-    grid-row: 2 / -1;
+    /* over the map's part of the page */
+    z-index: 1;
+    grid-row: 3;
     grid-column: 2;
     width: auto;
     height: auto;
     max-width: none;
     max-height: none;
     margin: 0;
-    background: none;
+    border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+    background: var(--surface-container-low);
     box-shadow: none;
 }
 
@@ -56,7 +59,7 @@
     border-top: 1px solid var(--outline-variant);
 }
 
-/* column and sheet over the map show the results at once and need no footer; the modal sheets reset in it */
+/* panel and sheet over the map show the results at once and need no footer; the modal sheets reset in it */
 .filter-sheet:is(.permanent, .over-map) footer,
 .filter-sheet.permanent .filter-sheet-close,
 .filter-sheet:not(.permanent, .over-map) .filter-sheet-reset {
@@ -75,12 +78,12 @@
     animation: filter-sheet-from-right 0.25s ease-out;
 }
 
-/* over the map, in the place of the details and covering them */
+/* over the map, in the place of the details */
 .filter-sheet.over-map {
     position: absolute;
     inset: calc(var(--map-covered-top) + 0.75rem) 0.75rem 0.75rem auto;
     z-index: 2;
-    width: var(--map-sheet-width);
+    width: var(--side-sheet-width);
     height: auto;
     border-radius: var(--corner-extra-large);
     box-shadow: var(--elevation-2);
@@ -365,8 +368,4 @@
 /* the colour behind the bars */
 .filter-sheet {
     --sheet: var(--surface-container-low);
-}
-
-.filter-sheet.permanent {
-    --sheet: var(--page);
 }
