@@ -1,5 +1,4 @@
-import type { MapLayerDto } from '@slopescape/contracts';
-import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { BuildingRepository } from '@/application/ports/building-repository';
 import type { Building, Buildings } from '@/domain/building';
 import type { BBox } from '@/domain/geo';
@@ -10,17 +9,8 @@ export class HttpBuildingRepository implements BuildingRepository {
         private readonly fetchFn: FetchFn = (input, init) => fetch(input, init)
     ) {}
 
-    load(bbox: BBox): Promise<Buildings> {
-        const key = bboxParam(bbox);
-        return this.fetch(key);
-    }
-
-    private async fetch(bboxKey: string): Promise<Buildings> {
-        const response = await this.fetchFn(`${this.baseUrl}/api/v1/layers/buildings?bbox=${bboxKey}`);
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Buildings'));
-        }
-        const layer = (await response.json()) as MapLayerDto<'buildings'>;
+    async load(bbox: BBox): Promise<Buildings> {
+        const layer = await fetchLayer(this.fetchFn, this.baseUrl, 'buildings', bbox, 'Buildings');
         return {
             attribution: layer.attribution,
             buildings: layer.features.map(({ id, category, shape, name, height, levels }): Building => ({

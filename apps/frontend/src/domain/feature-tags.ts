@@ -1,4 +1,4 @@
-import type { FactIcon, FeatureTag } from './feature-info';
+import type { FactIcon, FeatureFact, FeatureTag } from './feature-info';
 import type { Poi } from './poi';
 
 /**
@@ -23,4 +23,18 @@ export const wheelchairTag = ({ wheelchair }: Pick<Poi, 'wheelchair'>): FeatureT
 export function withTags(...candidates: readonly (FeatureTag | undefined)[]): { tags?: FeatureTag[] } {
     const tags = candidates.filter((tag) => tag !== undefined);
     return tags.length > 0 ? { tags } : {};
+}
+
+/** Collects the `facts` of a `FeatureInfo`; `add` leaves out those without a value. */
+export function factList(): {
+    facts: FeatureFact[];
+    add: (icon: FactIcon, label: string, value: string | undefined, href?: string) => void;
+} {
+    const facts: FeatureFact[] = [];
+    return {
+        facts,
+        add: (icon, label, value, href) => {
+            if (value !== undefined) facts.push({ icon, label, value, ...(href !== undefined && { href }) });
+        },
+    };
 }

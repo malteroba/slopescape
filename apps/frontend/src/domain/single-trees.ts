@@ -1,4 +1,4 @@
-import type { Point2 } from './feature-layers';
+import { type Point2, isWithinBounds } from './feature-layers';
 import type { GeoPoint } from './geo';
 import { hashString } from './hash';
 import type { SolidMesh } from './layer-geometry';
@@ -41,7 +41,7 @@ export function buildTrees(trees: readonly Tree[], model: TerrainModel, style: T
         broadleaved: hexToRgb(style.colors.broadleaved),
     };
     for (const tree of placeTrees(trees, projection, style.rowSpacing)) {
-        if (!inside(tree.at, model)) continue;
+        if (!isWithinBounds(tree.at, model.bounds)) continue;
         const height = tree.height ?? defaultHeight(tree, style);
         const ground = terrainHeightAt(model, tree.at.x, tree.at.z);
         const shape = SHAPES[tree.leafType];
@@ -130,9 +130,4 @@ function addDoublePyramid(builder: SolidBuilder, center: Point2, radius: number,
         builder.addTriangle(a, b, apex, rgb);
         builder.addTriangle(b, a, nadir, rgb);
     });
-}
-
-function inside(p: Point2, model: TerrainModel): boolean {
-    const { min, max } = model.bounds;
-    return p.x >= min.x && p.x <= max.x && p.z >= min.z && p.z <= max.z;
 }

@@ -1,29 +1,21 @@
 import type { Point2 } from './feature-layers';
 import { type ForestClearings, forestAisles } from './forest-aisles';
-import type { Vec3 } from './geo';
+import { gridHash } from './hash';
 import type { LandCoverFeature } from './land-cover';
 import type { SolidMesh } from './layer-geometry';
 import { LocalProjection } from './local-projection';
+import { ISO, MaskGrid, keepOffIso } from './mask-grid';
 import { simplifyOutlines, traceOutlines } from './mask-outline';
 import { pointInRegion, region, ringArea, signedArea } from './polygon-2d';
 import { PolygonMesh } from './polygon-mesh';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from './rendering-style';
 import { hexToRgb } from './ski-feature-style';
-import { type Rgb, SolidBuilder } from './solid-builder';
+import { type Rgb, SolidBuilder, shaded } from './solid-builder';
 import { type TerrainModel, terrainHeightAt } from './terrain-model';
 
-/** Mask value of the forest edge. */
-const ISO = 0.5;
-/**
- * Smallest distance of a mask value from `ISO`. The blurred mask often hits `ISO` exactly; the edge would then run
- * through a grid point and leave a vertical sliver between canopy and edge height there.
- */
-const MIN_ISO_DISTANCE = 0.05;
-/** Caps the mask grid for large regions; `cellSize` grows instead. */
-const MAX_POINTS_PER_SIDE = 1024;
 /**
  * Smallest width of an aisle in the mask, in cells. Above one cell every grid row or column crossing the aisle has a
- * point inside it, so the aisle stays continuous wherever its line runs.
+ * point inside it, so the aisle stays continuous wherever its line runs; a narrower one could miss every grid point.
  */
 const MIN_AISLE_CELLS = 1.2;
 /** Canopy height at the forest edge as a fraction of `canopyHeight`; the canopy rounds off towards its edge. */
@@ -80,176 +72,17 @@ export function buildForest(
     mask.blur(forest);
 
     const open = mask.layer(1);
+    const minHalfWidth = (MIN_AISLE_CELLS * mask.cellSize) / 2;
     for (const aisle of forestAisles(clearings, projection, style)) {
         if (aisle.type === 'area') mask.fill(open, aisle.rings, 0);
-        else mask.clearAround(open, aisle.line, aisle.halfWidthM, aisle.closed);
+        else mask.clearAround(open, aisle.line, Math.max(aisle.halfWidthM, minHalfWidth), aisle.closed);
     }
     for (let k = 0; k < forest.length; k++) forest[k] = Math.min(forest[k]!, open[k]!);
     mask.clearBorder(forest);
     mask.removeSmallPatches(forest, ISO, style.forest.minPatchAreaM2);
-    for (let k = 0; k < forest.length; k++) {
-        const value = forest[k]!;
-        if (Math.abs(value - ISO) < MIN_ISO_DISTANCE) forest[k] = value >= ISO ? ISO + MIN_ISO_DISTANCE : ISO - MIN_ISO_DISTANCE;
-    }
+    keepOffIso(forest);
 
     return new ForestBuilder(mask, forest, model, style.forest).build();
-}
-
-/** Values at grid points spanning the terrain bounds; `i` runs east, `j` south. */
-class MaskGrid {
-    readonly nx: number;
-    readonly nz: number;
-    readonly dx: number;
-    readonly dz: number;
-    readonly min: Point2;
-    readonly max: Point2;
-
-    constructor(bounds: { min: Vec3; max: Vec3 }, cellSize: number) {
-        const width = bounds.max.x - bounds.min.x;
-        const depth = bounds.max.z - bounds.min.z;
-        const size = Math.max(cellSize, Math.max(width, depth) / (MAX_POINTS_PER_SIDE - 1));
-        this.nx = Math.max(2, Math.round(width / size) + 1);
-        this.nz = Math.max(2, Math.round(depth / size) + 1);
-        this.dx = width / (this.nx - 1);
-        this.dz = depth / (this.nz - 1);
-        this.min = { x: bounds.min.x, z: bounds.min.z };
-        this.max = { x: bounds.max.x, z: bounds.max.z };
-    }
-
-    get cellSize(): number {
-        return Math.max(this.dx, this.dz);
-    }
-
-    x(i: number): number {
-        return this.min.x + i * this.dx;
-    }
-
-    z(j: number): number {
-        return this.min.z + j * this.dz;
-    }
-
-    layer(value: number): Float32Array {
-        return new Float32Array(this.nx * this.nz).fill(value);
-    }
-
-    /** Sets the points inside the rings (combined even-odd) to `value`. */
-    fill(values: Float32Array, rings: readonly (readonly Point2[])[], value: number): void {
-        const crossings: number[][] = Array.from({ length: this.nz }, () => []);
-        for (const ring of rings) {
-            for (let k = 0; k < ring.length; k++) {
-                const a = ring[k]!;
-                const b = ring[(k + 1) % ring.length]!;
-                if (a.z === b.z) continue;
-                const j0 = Math.max(0, Math.ceil((Math.min(a.z, b.z) - this.min.z) / this.dz));
-                const j1 = Math.min(this.nz - 1, Math.floor((Math.max(a.z, b.z) - this.min.z) / this.dz));
-                for (let j = j0; j <= j1; j++) {
-                    const z = this.z(j);
-                    // half-open, so that a vertex on the row counts once
-                    if (a.z <= z === b.z <= z) continue;
-                    crossings[j]!.push(a.x + ((z - a.z) * (b.x - a.x)) / (b.z - a.z));
-                }
-            }
-        }
-        crossings.forEach((xs, j) => {
-            xs.sort((a, b) => a - b);
-            for (let k = 0; k + 1 < xs.length; k += 2) {
-                const i0 = Math.max(0, Math.ceil((xs[k]! - this.min.x) / this.dx));
-                const i1 = Math.min(this.nx - 1, Math.floor((xs[k + 1]! - this.min.x) / this.dx));
-                // a span beside the grid gives i1 < i0; a negative end would count from the array's end
-                if (i1 >= i0) values.fill(value, j * this.nx + i0, j * this.nx + i1 + 1);
-            }
-        });
-    }
-
-    /**
-     * Clears a band of `radius` around a line (or a closed ring), with a soft border, so that the traced edge lies
-     * at `radius` even between grid points. The band is at least `MIN_AISLE_CELLS` cells wide: a narrower one could
-     * miss every grid point and vanish, depending on where the line runs between them.
-     */
-    clearAround(values: Float32Array, line: readonly Point2[], bandRadius: number, closed: boolean): void {
-        const radius = Math.max(bandRadius, (MIN_AISLE_CELLS * this.cellSize) / 2);
-        const reach = radius + this.cellSize / 2;
-        const segments = closed ? line.length : line.length - 1;
-        for (let k = 0; k < segments; k++) {
-            const a = line[k]!;
-            const b = line[(k + 1) % line.length]!;
-            const i0 = Math.max(0, Math.ceil((Math.min(a.x, b.x) - reach - this.min.x) / this.dx));
-            const i1 = Math.min(this.nx - 1, Math.floor((Math.max(a.x, b.x) + reach - this.min.x) / this.dx));
-            const j0 = Math.max(0, Math.ceil((Math.min(a.z, b.z) - reach - this.min.z) / this.dz));
-            const j1 = Math.min(this.nz - 1, Math.floor((Math.max(a.z, b.z) + reach - this.min.z) / this.dz));
-            for (let j = j0; j <= j1; j++) {
-                for (let i = i0; i <= i1; i++) {
-                    const distance = distanceToSegment({ x: this.x(i), z: this.z(j) }, a, b);
-                    if (distance >= reach) continue;
-                    const soft = Math.min(Math.max((distance - radius) / this.cellSize + ISO, 0), 1);
-                    const index = j * this.nx + i;
-                    values[index] = Math.min(values[index]!, soft);
-                }
-            }
-        }
-    }
-
-    /** Separable [1, 2, 1] / 4 blur; rounds off the staircase of the rasterised areas. */
-    blur(values: Float32Array): void {
-        const { nx, nz } = this;
-        const copy = Float32Array.from(values);
-        for (let j = 0; j < nz; j++) {
-            for (let i = 0; i < nx; i++) {
-                const row = j * nx;
-                values[row + i] = (copy[row + Math.max(i - 1, 0)]! + 2 * copy[row + i]! + copy[row + Math.min(i + 1, nx - 1)]!) / 4;
-            }
-        }
-        copy.set(values);
-        for (let j = 0; j < nz; j++) {
-            for (let i = 0; i < nx; i++) {
-                const up = Math.max(j - 1, 0) * nx;
-                const down = Math.min(j + 1, nz - 1) * nx;
-                values[j * nx + i] = (copy[up + i]! + 2 * copy[j * nx + i]! + copy[down + i]!) / 4;
-            }
-        }
-    }
-
-    /**
-     * Clears connected patches of points at or above `iso` (4-neighbourhood) whose area, one cell per point, is
-     * below `minAreaM2`.
-     */
-    removeSmallPatches(values: Float32Array, iso: number, minAreaM2: number): void {
-        const { nx, nz } = this;
-        const minPoints = minAreaM2 / (this.dx * this.dz);
-        const visited = new Uint8Array(values.length);
-        const patch: number[] = [];
-        for (let start = 0; start < values.length; start++) {
-            if (visited[start] || values[start]! < iso) continue;
-            patch.length = 0;
-            visited[start] = 1;
-            patch.push(start);
-            for (let n = 0; n < patch.length; n++) {
-                const k = patch[n]!;
-                const i = k % nx;
-                const j = (k - i) / nx;
-                const neighbours = [i > 0 ? k - 1 : -1, i < nx - 1 ? k + 1 : -1, j > 0 ? k - nx : -1, j < nz - 1 ? k + nx : -1];
-                for (const m of neighbours) {
-                    if (m < 0 || visited[m] || values[m]! < iso) continue;
-                    visited[m] = 1;
-                    patch.push(m);
-                }
-            }
-            if (patch.length < minPoints) for (const k of patch) values[k] = 0;
-        }
-    }
-
-    /** Closes the canopy at the region border. */
-    clearBorder(values: Float32Array): void {
-        const { nx, nz } = this;
-        for (let i = 0; i < nx; i++) {
-            values[i] = 0;
-            values[(nz - 1) * nx + i] = 0;
-        }
-        for (let j = 0; j < nz; j++) {
-            values[j * nx] = 0;
-            values[j * nx + nx - 1] = 0;
-        }
-    }
 }
 
 /** A stretch of forest: its outline with the clearings in it. */
@@ -280,7 +113,7 @@ class ForestBuilder {
         private readonly style: RenderingStyle['forest']
     ) {
         this.canopy = hexToRgb(style.colors.canopy);
-        this.wall = scale(this.canopy, WALL_SHADE);
+        this.wall = shaded(this.canopy, WALL_SHADE);
     }
 
     build(): SolidMesh {
@@ -320,8 +153,8 @@ class ForestBuilder {
             for (let column = 0; column < columns; column++) {
                 // the corner of the terrain nearest to a random point of the cell, else that point itself
                 const target = {
-                    x: min.x + (column + 0.15 + 0.7 * hash(column, row, 0)) * style.facetSize,
-                    z: min.z + (row + 0.15 + 0.7 * hash(column, row, 1)) * style.facetSize,
+                    x: min.x + (column + 0.15 + 0.7 * gridHash(column, row, 0)) * style.facetSize,
+                    z: min.z + (row + 0.15 + 0.7 * gridHash(column, row, 1)) * style.facetSize,
                 };
                 let best: number | undefined;
                 let bestDistance = Infinity;
@@ -426,8 +259,8 @@ class ForestBuilder {
         for (let k = 0; k < triangles.length; k += 3) {
             const corners = [triangles[k]!, triangles[k + 1]!, triangles[k + 2]!].map((v) => [points[v]!.x, heights[v]!, points[v]!.z]);
             const [x, z] = [0, 2].map((axis) => Math.round(corners.reduce((sum, corner) => sum + corner[axis]!, 0)));
-            const shade = 1 + FACET_VARIATION * (2 * hash(x!, z!, 2) - 1);
-            this.builder.addTriangle(corners[0]!, corners[1]!, corners[2]!, scale(this.canopy, shade));
+            const shade = 1 + FACET_VARIATION * (2 * gridHash(x!, z!, 2) - 1);
+            this.builder.addTriangle(corners[0]!, corners[1]!, corners[2]!, shaded(this.canopy, shade));
         }
     }
 
@@ -472,7 +305,7 @@ class ForestBuilder {
     }
 
     private variation(point: Point2): number {
-        return 1 + this.style.heightVariation * (2 * hash(Math.round(point.x), Math.round(point.z), 3) - 1);
+        return 1 + this.style.heightVariation * (2 * gridHash(Math.round(point.x), Math.round(point.z), 3) - 1);
     }
 
     private groundAt(point: Point2): number {
@@ -495,23 +328,4 @@ function groupRings(traced: readonly Point2[][], simplified: readonly Point2[][]
         owner?.stand.holes.push(simplified[k]!);
     });
     return outers.map((outer) => outer.stand);
-}
-
-const scale = (rgb: Rgb, factor: number): Rgb => [Math.min(rgb[0] * factor, 1), Math.min(rgb[1] * factor, 1), Math.min(rgb[2] * factor, 1)];
-
-function distanceToSegment(p: Point2, a: Point2, b: Point2): number {
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const lengthSq = dx * dx + dz * dz;
-    const t = lengthSq === 0 ? 0 : Math.min(Math.max(((p.x - a.x) * dx + (p.z - a.z) * dz) / lengthSq, 0), 1);
-    return Math.hypot(p.x - (a.x + t * dx), p.z - (a.z + t * dz));
-}
-
-/** Deterministic pseudo-random number in [0, 1) for integer inputs. */
-function hash(a: number, b: number, c: number): number {
-    let h = Math.imul(a, 0x27d4eb2d) ^ Math.imul(b, 0x165667b1) ^ Math.imul(c, 0x9e3779b1);
-    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-    h ^= h >>> 16;
-    return (h >>> 0) / 4294967296;
 }

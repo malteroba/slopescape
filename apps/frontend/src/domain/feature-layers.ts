@@ -238,6 +238,19 @@ export function densify(points: readonly Point2[], spacing: number): Point2[] {
     return result;
 }
 
+/** The line without points that repeat the one before. */
+export function withoutRepeats(line: readonly Point2[]): Point2[] {
+    return line.filter((p, i) => {
+        const before = line[i - 1];
+        return before === undefined || before.x !== p.x || before.z !== p.z;
+    });
+}
+
+/** Whether a point lies in the x/z rectangle of `bounds`. */
+export function isWithinBounds(p: Point2, { min, max }: { min: Vec3; max: Vec3 }): boolean {
+    return p.x >= min.x && p.x <= max.x && p.z >= min.z && p.z <= max.z;
+}
+
 /** Splits a polyline into the pieces inside the x/z rectangle of `bounds` (Liang–Barsky per segment). */
 export function clipToBounds(points: readonly Point2[], bounds: { min: Vec3; max: Vec3 }): Point2[][] {
     return clipPolyline(points, bounds, lerp2);

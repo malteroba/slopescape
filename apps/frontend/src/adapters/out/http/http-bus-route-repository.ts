@@ -1,5 +1,5 @@
-import type { LonLatDto, MapLayerDto } from '@slopescape/contracts';
-import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import type { LonLatDto } from '@slopescape/contracts';
+import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { BusRouteRepository } from '@/application/ports/bus-route-repository';
 import type { BusRoute, BusRoutes } from '@/domain/bus-route';
 import type { BBox, GeoPoint } from '@/domain/geo';
@@ -14,11 +14,7 @@ export class HttpBusRouteRepository implements BusRouteRepository {
     ) {}
 
     async load(bbox: BBox): Promise<BusRoutes> {
-        const response = await this.fetchFn(`${this.baseUrl}/api/v1/layers/bus-routes?bbox=${bboxParam(bbox)}`);
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Bus routes'));
-        }
-        const layer = (await response.json()) as MapLayerDto<'bus-routes'>;
+        const layer = await fetchLayer(this.fetchFn, this.baseUrl, 'bus-routes', bbox, 'Bus routes');
         return {
             attribution: layer.attribution,
             routes: layer.features.map(({ stops, lines, ...route }): BusRoute => ({

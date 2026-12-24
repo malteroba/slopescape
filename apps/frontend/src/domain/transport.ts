@@ -1,8 +1,8 @@
 import type { Building, BuildingCategory } from './building';
 import type { BusRoute } from './bus-route';
-import type { BusLineDirection, BusLineInfo, FactIcon, FeatureFact, FeatureInfo, FeatureTarget } from './feature-info';
+import type { BusLineDirection, BusLineInfo, FeatureInfo, FeatureTarget } from './feature-info';
 import { clipToBounds, densify, project, sampleSpacing } from './feature-layers';
-import { wheelchairTag, withTags, yesNoTag } from './feature-tags';
+import { factList, wheelchairTag, withTags, yesNoTag } from './feature-tags';
 import type { GeoPoint, Vec3 } from './geo';
 import type { PinIcon } from './labels';
 import { LocalProjection } from './local-projection';
@@ -488,10 +488,7 @@ function transportInfo(
     const allRefs = [...routeRefs, ...otherRefs].sort(naturalOrder);
     const lines = allRefs.length > 0 ? allRefs.join(', ') : undefined;
     const network = poi.network ?? commonValue(routes.map((route) => route.network));
-    const facts: FeatureFact[] = [];
-    const add = (icon: FactIcon, label: string, value: string | undefined): void => {
-        if (value !== undefined) facts.push({ icon, label, value });
-    };
+    const { facts, add } = factList();
     add('spaces', 'Spaces', poi.capacity !== undefined ? String(poi.capacity) : undefined);
     add('wheelchair', 'Disabled spaces', poi.disabledSpaces !== undefined ? String(poi.disabledSpaces) : undefined);
     add(

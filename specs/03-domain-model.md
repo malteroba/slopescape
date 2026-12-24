@@ -184,7 +184,8 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`), written by the OpenSkiDa
   per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
 - `run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins
   up to 150 m, pieces meeting within 1 m share a node, edges directed downhill, longest path in one pass from the highest node), with its measures and its `path`.
-- `feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties).
+- `feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties); `factList`
+  – collects its facts, leaving out those without a value.
 - `elevation-profile.ts`: `elevationProfile` – heights over the distance along that path, thinned out to 100 points;
   `elevationAt`, `gradientAt` – height and gradient at a distance (FR-FEAT-021).
 - `descent-track.ts`: `positionOnTrack`, `distanceOnTrack` – from a distance on the elevation profile to the place on the map

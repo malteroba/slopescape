@@ -1,4 +1,4 @@
-import { faGlobe, faMountain, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faGlobe, faMountain } from '@fortawesome/free-solid-svg-icons';
 import type { KeyFigure } from '@/domain/feature-info';
 import type { RunColors } from '@/domain/rendering-style';
 import { websiteName } from '@/domain/restaurants';
@@ -12,6 +12,7 @@ import {
 } from '@/domain/ski-area-figures';
 import { type UnitSystem, formatElevation, formatLength } from '@/domain/units';
 import { cardBody } from './card-body';
+import { cardCloseButton } from './card-close';
 import { elevationBar } from './elevation-bar';
 import { createIcon } from './icons';
 import { keyFigureList } from './key-figures';
@@ -59,12 +60,7 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
     const heading = doc.createElement('div');
     heading.className = 'card-heading';
     heading.append(title, location);
-    const close = doc.createElement('button');
-    close.type = 'button';
-    close.className = 'card-close';
-    close.setAttribute('aria-label', 'Close');
-    close.append(createIcon(doc, faXmark));
-    close.addEventListener('click', onClose);
+    const close = cardCloseButton(doc, onClose);
     const header = doc.createElement('header');
     header.append(heading, close);
     const keyFigures = keyFiguresOf(area, figures, units);

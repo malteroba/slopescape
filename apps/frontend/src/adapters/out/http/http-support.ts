@@ -1,4 +1,4 @@
-import type { ProblemDto } from '@slopescape/contracts';
+import type { MapLayerDto, MapLayerId, ProblemDto } from '@slopescape/contracts';
 import type { BBox } from '@/domain/geo';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
@@ -13,4 +13,21 @@ export async function problemMessage(response: Response, subject: string): Promi
     } catch {
         return `${subject} request failed with HTTP ${response.status}`;
     }
+}
+
+/** The JSON body of a response; a failed request throws its `problemMessage`. */
+export async function readJson<T>(response: Response, subject: string): Promise<T> {
+    if (!response.ok) throw new Error(await problemMessage(response, subject));
+    return (await response.json()) as T;
+}
+
+/** Loads a map layer of the region; `subject` names it in the message of a failed request. */
+export async function fetchLayer<L extends MapLayerId>(
+    fetchFn: FetchFn,
+    baseUrl: string,
+    id: L,
+    bbox: BBox,
+    subject: string
+): Promise<MapLayerDto<L>> {
+    return readJson(await fetchFn(`${baseUrl}/api/v1/layers/${id}?bbox=${bboxParam(bbox)}`), subject);
 }

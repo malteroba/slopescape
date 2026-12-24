@@ -1,8 +1,9 @@
-import { faArrowLeft, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import type { FeatureDetailsView } from '@/application/ports/feature-details-view';
 import type { BusLineInfo, FeatureInfo, FeatureTag } from '@/domain/feature-info';
 import { sameStopName } from '@/domain/transport';
 import { cardBody } from './card-body';
+import { cardCloseButton } from './card-close';
 import { START_IN_PEEK } from './dom-bottom-sheet';
 import { elevationProfileChart } from './elevation-profile-chart';
 import { FACT_ICONS } from './fact-icons';
@@ -245,12 +246,7 @@ export class DomFeatureDetailsView implements FeatureDetailsView {
         category.className = 'card-subtitle';
         category.textContent = subtitle;
         heading.append(title, category);
-        const close = doc.createElement('button');
-        close.type = 'button';
-        close.className = 'card-close';
-        close.setAttribute('aria-label', 'Close');
-        close.append(createIcon(doc, faXmark));
-        close.addEventListener('click', () => this.onClose());
+        const close = cardCloseButton(doc, () => this.onClose());
         header.append(leading, heading, close);
         return header;
     }

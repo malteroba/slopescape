@@ -1,5 +1,5 @@
-import type { MapLayerDto, PoiDto } from '@slopescape/contracts';
-import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
+import type { PoiDto } from '@slopescape/contracts';
+import { type FetchFn, fetchLayer } from '@/adapters/out/http/http-support';
 import type { PoiRepository } from '@/application/ports/poi-repository';
 import type { BBox } from '@/domain/geo';
 import type { Poi, Pois } from '@/domain/poi';
@@ -49,11 +49,7 @@ export class HttpPoiRepository implements PoiRepository {
     ) {}
 
     async load(bbox: BBox): Promise<Pois> {
-        const response = await this.fetchFn(`${this.baseUrl}/api/v1/layers/pois?bbox=${bboxParam(bbox)}`);
-        if (!response.ok) {
-            throw new Error(await problemMessage(response, 'Points of interest'));
-        }
-        const layer = (await response.json()) as MapLayerDto<'pois'>;
+        const layer = await fetchLayer(this.fetchFn, this.baseUrl, 'pois', bbox, 'Points of interest');
         return {
             attribution: layer.attribution,
             pois: layer.features.map((feature): Poi => {
