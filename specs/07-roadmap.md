@@ -156,7 +156,7 @@ textures. Land cover from OSM replaces the textures as the default look:
 - ✅ Canopy patches below `forest.minPatchAreaM2` are left out (no single green pillars).
 - ✅ Unmapped ground from the DEM: snow tinted by elevation, rock on steep slopes and sharp crests
   (FR-FEAT-009, `landCover.valley` / `rockAboveDegrees` / `ridgeRockDegrees`); added 2026-12-13, checked in
-  the browser by the maintainer.
+  the browser by the maintainer. Since 2026-12-24 from the shape of the relief, without `ridgeRockDegrees` (ADR-0042).
 
 Verified 2026-12-12: automated tests; forest aisles in the texture checked in the browser by the
 maintainer.
