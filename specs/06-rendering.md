@@ -252,25 +252,27 @@ Floating white cards with a soft shadow over the full-screen view, in the style 
 - Land cover ([ADR-0012](adr/0012-client-side-land-cover-texture.md)): the domain lays out a
   `LandCoverDrawing` in pixels (equirectangular like the terrain uvs, north up; size from the
   region in metres at `landCover.metresPerPixel`, coarser to stay ≤ 4096 px, 2048 px on phones).
-  Below the areas lies the ground from the DEM (`groundImage`, one pixel per terrain sample, stretched
-  over the texture with bilinear smoothing): snow from `valley` at the region's lowest point linearly
-  to `background` at its highest, and `groundRock` from `rockAboveDegrees` slope on (true slope as in
-  the slope mode, blended softly) and on sharp crests from `ridgeRockDegrees` (`crestDegrees`: in the
-  sharpest of four profiles through a sample — east-west, north-south, both diagonals — that falls to
-  both sides, the sum of both fall angles to the neighbouring samples, as the angle between the flank
-  faces; blended softly), so regions with little OSM land cover (e.g. Obertauern) are not plain
-  white. On the low-poly surface (ADR-0023, [ADR-0024](adr/0024-ground-as-facet-colours.md)) the ground is
+  Below the areas lies the ground from the DEM ([ADR-0042](adr/0042-ground-from-relief.md)): snow from
+  `valley` at the region's lowest point linearly to `background` at its highest, and rock where it is too steep for
+  snow. `groundRelief` gives the slope of the face (elevations smoothed over ≈ 25 m) and the exposure (height above the
+  mean of ≈ 110 m around, per metre) at every sample. The rock angle is that of the elevation (`rockThresholds`,
+  interpolated linearly by the true elevation, the first entry below and the last above), minus up to
+  `ridgeBonusDegrees` on ridges and ribs, plus as much in gullies and bowls, ∓ 2.5° for slopes facing south or north,
+  ± 3° slow noise (450 m); snow turns into rock over 9° around it. Rock is `groundRock` to `groundRockWarm`
+  (areas of ≈ 1.4 km), mixed with `groundRockDark` in steep walls and in layers ≈ 45 m thick along the elevation, tilted
+  and bent. Mapped rock, scree and grassland (`groundCover`, rasterised onto the samples; rock over scree over
+  grassland) are part of the ground: rock lowers the angle by 16°, scree is snow mixed with `colors.scree` (more on
+  slopes), grassland takes `colors.grassland`; both raise the angle slightly.
+  On the low-poly surface (ADR-0023, [ADR-0024](adr/0024-ground-as-facet-colours.md)) the ground is
   not part of the texture: every rendered triangle gets one colour (`groundFacets`, `facetChannels`) as the
   vertex colour of its own three vertices, so colour edges are exactly the mesh edges, and the texture holds
-  only the mapped shapes on a transparent canvas (no `background`, no `ground`), laid over the facet colours by
-  its alpha (shader patch `withGroundUnderMap`, premultiplied alpha). Each facet: the snow tint from its mean
-  elevation, rock where the triangle itself is steeper than
-  `rockAboveDegrees` or where two of its corners lie on a crest sharper than `ridgeRockDegrees` (the
-  facets along a crest edge); no blending. Both rock angles depend on the elevation, in both variants (`rockThresholds`: a list of
-  `fromM`, `rockAboveDegrees`, `ridgeRockDegrees`, interpolated linearly between the entries by the true
-  elevation of the sample or the triangle's mean, the first entry below and the last above), so rock can
-  show earlier higher up, where wind and sun keep slopes and crests barer. Areas are filled
-  per feature even-odd in the order grassland, scrub, forest, scree, rock, glacier. Water areas and
+  only the other mapped shapes on a transparent canvas (no `background`, no `ground`), laid over the facet colours by
+  its alpha (shader patch `withGroundUnderMap`, premultiplied alpha). A facet takes the mean relief around it and 40 % of
+  its own slope. It is coloured without the mapped ground first and again when the land cover has arrived.
+  The full grid uses `groundImage` instead (one pixel per terrain sample, stretched over the texture with bilinear
+  smoothing). Areas are filled
+  per feature even-odd in the order scrub, forest, scree, rock, glacier; scree and rock
+  erase to the ground. Water areas and
   waterways are not drawn into the texture; the water layer drapes them as surfaces (see Map Layers,
   [ADR-0025](adr/0025-water-as-draped-surfaces.md)).
   Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
@@ -911,7 +913,8 @@ small objects (see "Small Objects"):
 
 - `buildBoulders(features, model, style)`: `rock` and `scree` areas are covered by a world-aligned
   grid (`rockSpacing` / `screeSpacing` m); each cell holds one boulder at a stable hash-based
-  position, kept if it lies inside the area (even-odd) and the terrain. The even-odd test uses only
+  position, kept if it lies inside the area (even-odd) and the terrain and the ground there is at most 38° steep,
+  so rock faces stay free. The even-odd test uses only
   the edges of the cell's grid row (`rowBands`), and hashes continue the state of the key prefix
   instead of building strings per cell (≈ 3.5× faster for Ski Arlberg, same boulders). Diameter `rockSize` /
   `screeSize` true metres ± `sizeVariation`. Shape: an irregular five-corner waist ring placed on
@@ -984,9 +987,10 @@ run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color
 `maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `snowCover` 0–1, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories
 `lift-station`, `hut`, `accommodation`, `religious`, `residential`, `outbuilding`, `other`) and
-`landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` = rock
-of the unmapped ground (mapped rock areas use `colors.rock`),
-`rockThresholds` = list of `{ fromM, rockAboveDegrees, ridgeRockDegrees }`: rock on steeper unmapped ground and sharper crests by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`, `rock`,
+`landCover` (`background` = snow at the highest point, `valley` = snow at the lowest point, `groundRock` /
+`groundRockWarm` / `groundRockDark` = rock of the ground, mapped or not, `ridgeBonusDegrees` = how much earlier ridges
+show rock and how much later gullies do,
+`rockThresholds` = list of `{ fromM, rockAboveDegrees }`: slope from which the ground shows rock by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`,
 `scree`, `glacier`, `metresPerPixel`)
 and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
 `buildingClearing` m, `snowCover` 0–1, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,

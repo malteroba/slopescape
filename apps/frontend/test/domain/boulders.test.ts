@@ -5,7 +5,7 @@ import { HypsometricPalette } from '@/domain/hypsometric-palette';
 import type { LandCoverFeature } from '@/domain/land-cover';
 import { LocalProjection } from '@/domain/local-projection';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
-import { buildTerrainModel } from '@/domain/terrain-model';
+import { type TerrainModel, buildTerrainModel } from '@/domain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const size = 9;
@@ -73,6 +73,19 @@ describe('buildBoulders (FR-FEAT-012)', () => {
     it('limits the number of boulders', () => {
         expect(count(buildBoulders([area('scree')], model, { ...style, maxBoulders: 7 }).positions)).toBe(7);
         expect(buildBoulders([area('scree')], model, { ...style, maxBoulders: 0 }).positions).toHaveLength(0);
+    });
+
+    it('leaves steep rock faces free, independent of the vertical exaggeration', () => {
+        // rising eastwards by `degrees`
+        const rampOf = (degrees: number, exaggeration = 1): TerrainModel => {
+            const cellM = (model.bounds.max.x - model.bounds.min.x) / (size - 1);
+            const rise = cellM * Math.tan((degrees * Math.PI) / 180);
+            const values = Float32Array.from({ length: size * size }, (_, i) => 1000 + (i % size) * rise);
+            return buildTerrainModel({ ...grid, values, maxElevation: 1000 + (size - 1) * rise }, new HypsometricPalette(), exaggeration);
+        };
+
+        expect(count(buildBoulders([area('rock')], rampOf(30, 2), style).positions)).toBeGreaterThan(0);
+        expect(count(buildBoulders([area('rock')], rampOf(45), style).positions)).toBe(0);
     });
 
     it('leaves out areas outside the terrain', () => {

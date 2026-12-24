@@ -1,216 +1,150 @@
 import { describe, expect, it } from 'vitest';
-import type { ElevationGrid } from '@/domain/geo';
+import { GROUND_COVER_KINDS, type GroundCoverKind } from '@/domain/ground-cover';
 import { HypsometricPalette } from '@/domain/hypsometric-palette';
-import { type GroundStyle, crestDegrees, facetChannels, groundFacets, groundImage, rockThresholdsAt } from '@/domain/land-cover-ground';
+import { type GroundStyle, facetChannels, groundFacets, groundImage, rockAngleAt } from '@/domain/land-cover-ground';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain-model';
 
-const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
+const SIZE = 61;
+/** ≈ 10 m per sample. */
+const bbox = { minLon: 10, minLat: 47, maxLon: 10.0081, maxLat: 47.0055 };
+/** Snow is pure red, rock pure blue, mapped scree and grassland green: every channel is the share of one of them. */
 const style: GroundStyle = {
-    background: 0xffffff,
-    valley: 0x808080,
-    // the same angles at every elevation unless a test sets more entries
-    rockThresholds: [{ fromM: 0, rockAboveDegrees: 40, ridgeRockDegrees: 55 }],
-    groundRock: 0x000000,
+    background: 0xff0000,
+    valley: 0xff0000,
+    groundRock: 0x0000ff,
+    groundRockDark: 0x0000ff,
+    groundRockWarm: 0x0000ff,
+    ridgeBonusDegrees: 0,
+    rockThresholds: [{ fromM: 0, rockAboveDegrees: 40 }],
+    colors: { scree: 0x00ff00, grassland: 0x00ff00 },
 };
 
-/** Grid rising eastwards by `rise` metres per cell (≈ 1.9 km). */
-function eastRamp(rise: number, width = 3, height = 2): ElevationGrid {
-    const values = Float32Array.from({ length: width * height }, (_, i) => 1000 + (i % width) * rise);
-    return { bbox, width, height, values, minElevation: 1000, maxElevation: 1000 + (width - 1) * rise };
-}
-
-function pixels(grid: ElevationGrid, exaggeration = 1): number[][] {
-    const { width, height, data } = groundImage(buildTerrainModel(grid, new HypsometricPalette(), exaggeration), style);
-    return Array.from({ length: width * height }, (_, i) => Array.from(data.subarray(i * 4, i * 4 + 4)));
-}
-
-describe('groundImage (unmapped ground, FR-FEAT-009)', () => {
-    it('has one pixel per terrain sample', () => {
-        const image = groundImage(buildTerrainModel(eastRamp(10, 4, 3), new HypsometricPalette()), style);
-        expect([image.width, image.height, image.data.length]).toEqual([4, 3, 48]);
-    });
-
-    it('shades the snow from the valley colour at the lowest to the background at the highest point', () => {
-        const [low, middle, high] = pixels(eastRamp(10));
-        expect(low).toEqual([128, 128, 128, 255]);
-        expect(middle).toEqual([192, 192, 192, 255]);
-        expect(high).toEqual([255, 255, 255, 255]);
-    });
-
-    it('shows the background on flat ground', () => {
-        expect(pixels(eastRamp(0))[0]).toEqual([255, 255, 255, 255]);
-    });
-
-    it('shows rock above the rock angle, independent of the vertical exaggeration', () => {
-        // ≈ 60° slope
-        for (const exaggeration of [1, 2]) expect(pixels(eastRamp(3300), exaggeration)[1]).toEqual([0, 0, 0, 255]);
-    });
-
-    it('keeps snow below the rock angle', () => {
-        // ≈ 30° slope: halfway in elevation, no rock
-        expect(pixels(eastRamp(1100))[1]).toEqual([192, 192, 192, 255]);
-    });
-});
-
-/** A north-south ridge along the middle column: falling by `fall`° to the west and east (5 × 3 samples). */
-function ridge(fall: number, exaggeration = 1): TerrainModel {
-    const flat = buildTerrainModel(eastRamp(0, 5, 3), new HypsometricPalette());
-    const cellM = (flat.bounds.max.x - flat.bounds.min.x) / 4;
-    const rise = cellM * Math.tan((fall * Math.PI) / 180);
-    const values = Float32Array.from({ length: 15 }, (_, i) => 1000 + (2 - Math.abs((i % 5) - 2)) * rise);
+/** `heightAt` of metres east and south of the centre. */
+function terrain(heightAt: (x: number, z: number) => number, exaggeration = 1): TerrainModel {
+    const values = Float32Array.from({ length: SIZE * SIZE }, (_, i) => heightAt(((i % SIZE) - 30) * 10, (Math.floor(i / SIZE) - 30) * 10));
     return buildTerrainModel(
-        { bbox, width: 5, height: 3, values, minElevation: 1000, maxElevation: 1000 + 2 * rise },
+        { bbox, width: SIZE, height: SIZE, values, minElevation: Math.min(...values), maxElevation: Math.max(...values) },
         new HypsometricPalette(),
         exaggeration
     );
 }
+const face = (degrees: number, exaggeration = 1, base = 2000): TerrainModel =>
+    terrain((x) => base + x * Math.tan((degrees * Math.PI) / 180), exaggeration);
+const covered = (kind: GroundCoverKind): Uint8Array => new Uint8Array(SIZE * SIZE).fill(GROUND_COVER_KINDS.indexOf(kind) + 1);
 
-describe('crestDegrees', () => {
-    it('sums the fall angles to both sides of a crest, independent of the vertical exaggeration', () => {
-        for (const exaggeration of [1, 3]) expect(crestDegrees(ridge(35, exaggeration))[5 + 2]).toBeCloseTo(70, 3);
-    });
-
-    it('is 0 on flanks, even slopes and in gullies', () => {
-        const crests = crestDegrees(ridge(35));
-        expect(crests[5 + 1]).toBe(0);
-        const values = Float32Array.from({ length: 15 }, (_, i) => 1000 + Math.abs((i % 5) - 2) * 100);
-        const gully = buildTerrainModel({ ...eastRamp(0, 5, 3), values, maxElevation: 1200 }, new HypsometricPalette());
-        expect(crestDegrees(gully)[5 + 2]).toBe(0);
-        expect(crestDegrees(buildTerrainModel(eastRamp(3300, 5, 3), new HypsometricPalette()))[5 + 2]).toBe(0);
-    });
-
-    it('computes only the given samples, the same as for the whole grid', () => {
-        const model = ridge(35);
-        const all = crestDegrees(model);
-        const some = crestDegrees(model, Uint32Array.of(5 + 2, 5 + 2, 5 + 3));
-        expect(Array.from(some)).toEqual(Array.from(all).map((value, i) => (i === 5 + 2 || i === 5 + 3 ? value : 0)));
-    });
+const shares = (color: number): { snow: number; mapped: number; rock: number } => ({
+    snow: (color >> 16) / 255,
+    mapped: ((color >> 8) & 0xff) / 255,
+    rock: (color & 0xff) / 255,
 });
-
-describe('groundImage on crests', () => {
-    const pixel = (fall: number): number[] => Array.from(groundImage(ridge(fall), style).data.subarray((5 + 2) * 4, (5 + 2) * 4 + 4));
-
-    it('shows rock on crests sharper than ridgeRockDegrees, even where the slope itself is gentle', () => {
-        expect(pixel(35)).toEqual([0, 0, 0, 255]);
+/** Facets of the inner cells within `reachM` of the centre column (two per cell); at the edges the smoothing is cut off. */
+function inner(model: TerrainModel, options: Partial<GroundStyle> = {}, cover?: Uint8Array, reachM = 150): ReturnType<typeof shares>[] {
+    const colors = groundFacets(model, { ...style, ...options }, cover);
+    return Array.from(colors, shares).filter((_, t) => {
+        const col = Math.floor(t / 2) % (SIZE - 1);
+        const row = Math.floor(t / 2 / (SIZE - 1));
+        return Math.abs(col - 29.5) * 10 < reachM && row > 14 && row < 45;
     });
+}
 
-    it('keeps snow on rounded ridges', () => {
-        expect(pixel(15)).toEqual([255, 255, 255, 255]);
-    });
-});
-
-describe('groundFacets (low-poly ground, ADR-0023)', () => {
-    const colorsOf = (model: TerrainModel): number[] => Array.from(groundFacets(model, style));
-    const corners = (model: TerrainModel, t: number): number[] => [0, 1, 2].map((k) => model.indices[3 * t + k]!);
-
-    it('colours every rendered triangle once', () => {
-        const model = buildTerrainModel(eastRamp(10, 4, 3), new HypsometricPalette());
+describe('groundFacets (low-poly ground, ADR-0042)', () => {
+    it('colours every rendered triangle once, always the same', () => {
+        const model = face(35);
 
         expect(groundFacets(model, style)).toHaveLength(model.indices.length / 3);
+        expect(groundFacets(model, style)).toEqual(groundFacets(model, style));
     });
 
-    it('tints the snow by the mean elevation of each triangle, without rock below the rock angle', () => {
-        // ≈ 30° slope: grey between the valley colour (0x80) and the background (0xff), lighter higher up
-        const model = buildTerrainModel(eastRamp(1100), new HypsometricPalette());
-        const colors = colorsOf(model);
-        const grey = (color: number): number => color & 0xff;
+    it('tints the snow from the valley colour at the lowest to the background at the highest point', () => {
+        const colors = groundFacets(face(20), { ...style, valley: 0x000000 });
+        const row = Array.from(colors.subarray(0, 2 * (SIZE - 1)), (color) => shares(color).snow);
 
-        for (const color of colors) {
-            expect(color).toBe(grey(color) * 0x010101);
-            expect(grey(color)).toBeGreaterThan(0x80);
-            expect(grey(color)).toBeLessThan(0xff);
-        }
-        const west = colors.filter((_, t) => Math.max(...corners(model, t).map((v) => v % 3)) === 1);
-        const east = colors.filter((_, t) => Math.min(...corners(model, t).map((v) => v % 3)) === 1);
-        expect(Math.max(...west.map(grey))).toBeLessThan(Math.min(...east.map(grey)));
+        expect(row[0]).toBeLessThan(0.05);
+        expect(row.at(-1)).toBeGreaterThan(0.95);
+        expect(row[60]).toBeCloseTo(0.5, 1);
     });
 
-    it('shows rock on triangles steeper than the rock angle, independent of the vertical exaggeration', () => {
+    it('shows snow well below and rock well above the rock angle, independent of the vertical exaggeration', () => {
         for (const exaggeration of [1, 2]) {
-            expect(new Set(colorsOf(buildTerrainModel(eastRamp(3300), new HypsometricPalette(), exaggeration)))).toEqual(new Set([0]));
+            expect(inner(face(28, exaggeration)).every(({ rock }) => rock === 0)).toBe(true);
+            expect(inner(face(52, exaggeration)).every(({ rock }) => rock === 1)).toBe(true);
         }
     });
 
-    it('shows rock on the triangles along a sharp crest edge, snow on the flanks', () => {
-        // north-south crest along column 2 of a 5 × 5 grid; flanks of 35° (below the rock angle) meet at 70° (above
-        // the crest angle); its inner samples 7, 12 and 17 have neighbours on both sides
-        const flat = buildTerrainModel(eastRamp(0, 5, 5), new HypsometricPalette());
-        const rise = ((flat.bounds.max.x - flat.bounds.min.x) / 4) * Math.tan((35 * Math.PI) / 180);
-        const values = Float32Array.from({ length: 25 }, (_, i) => 1000 + (2 - Math.abs((i % 5) - 2)) * rise);
-        const model = buildTerrainModel(
-            { bbox, width: 5, height: 5, values, minElevation: 1000, maxElevation: 1000 + 2 * rise },
-            new HypsometricPalette()
-        );
-        const colors = colorsOf(model);
-        const crestCorners = colors.map((_, t) => corners(model, t).filter((v) => [7, 12, 17].includes(v)).length);
+    it('takes the rock angle of the elevation', () => {
+        const rockThresholds = [
+            { fromM: 1000, rockAboveDegrees: 60 },
+            { fromM: 2500, rockAboveDegrees: 25 },
+        ];
+        expect(inner(face(42, 1, 500), { rockThresholds }).every(({ rock }) => rock === 0)).toBe(true);
+        expect(inner(face(42, 1, 3000), { rockThresholds }).every(({ rock }) => rock === 1)).toBe(true);
+    });
 
-        colors.forEach((color, t) => expect(color === 0, `triangle ${t}`).toBe(crestCorners[t]! >= 2));
-        expect(crestCorners.some((n) => n >= 2)).toBe(true);
+    it('bares ridges and keeps the snow in gullies of the same steepness', () => {
+        const mean = (model: TerrainModel): number => {
+            const facets = inner(model, { ridgeBonusDegrees: 15 }, undefined, 40);
+            return facets.reduce((sum, { rock }) => sum + rock, 0) / facets.length;
+        };
+        const flank = Math.tan((42 * Math.PI) / 180);
+
+        expect(mean(terrain((x) => 2000 - Math.abs(x) * flank))).toBeGreaterThan(mean(terrain((x) => 2000 + Math.abs(x) * flank)) + 0.2);
+    });
+
+    it('does not turn single steep facets in gentle ground into rock', () => {
+        // steps of 10 m, one sample wide: facets of 45° in level ground
+        const rough = terrain((x, z) => 2000 + (Math.round(x / 10) % 8 === 0 && Math.round(z / 10) % 8 === 0 ? 10 : 0));
+
+        expect(inner(rough).every(({ rock }) => rock === 0)).toBe(true);
+    });
+
+    it('shows mapped rock on gentler slopes, but keeps snow on level ground within it', () => {
+        expect(inner(face(33), {}, covered('rock')).every(({ rock }) => rock === 1)).toBe(true);
+        expect(inner(face(5), {}, covered('rock')).every(({ rock }) => rock === 0)).toBe(true);
+    });
+
+    it('mixes scree with snow, more of it on slopes, and colours grassland', () => {
+        const level = inner(face(0), {}, covered('scree'))[0]!.mapped;
+        const slope = inner(face(25), {}, covered('scree'))[0]!.mapped;
+        expect(level).toBeGreaterThan(0);
+        expect(slope).toBeGreaterThan(level);
+        expect(slope).toBeLessThan(1);
+        expect(inner(face(10), {}, covered('grassland')).every(({ mapped }) => mapped === 1)).toBe(true);
+    });
+
+    it('lays dark and light layers through a rock face', () => {
+        const model = terrain((x) => 2000 + x * Math.tan((55 * Math.PI) / 180));
+        const reds = inner(model, { groundRock: 0xff0000, groundRockWarm: 0xff0000, groundRockDark: 0x000000 }).map(({ snow }) => snow);
+
+        expect(Math.max(...reds) - Math.min(...reds)).toBeGreaterThan(0.3);
     });
 });
 
-describe('rock angles by elevation (rockThresholds)', () => {
-    const high: GroundStyle = {
-        ...style,
-        rockThresholds: [
-            { fromM: 1800, rockAboveDegrees: 40, ridgeRockDegrees: 55 },
-            { fromM: 2600, rockAboveDegrees: 30, ridgeRockDegrees: 45 },
-        ],
+describe('groundImage (ground of the full grid, FR-FEAT-009)', () => {
+    const centrePixel = (model: TerrainModel, cover?: Uint8Array): number[] => {
+        const { data } = groundImage(model, style, cover);
+        return Array.from(data.subarray((30 * SIZE + 30) * 4, (30 * SIZE + 30) * 4 + 4));
     };
 
+    it('has one pixel per terrain sample', () => {
+        const { width, height, data } = groundImage(face(10), style);
+        expect([width, height, data.length]).toEqual([SIZE, SIZE, SIZE * SIZE * 4]);
+    });
+
+    it('shows snow, rock and mapped ground like the facets', () => {
+        expect(centrePixel(face(20))).toEqual([255, 0, 0, 255]);
+        expect(centrePixel(face(55))).toEqual([0, 0, 255, 255]);
+        expect(centrePixel(face(10), covered('grassland'))).toEqual([0, 255, 0, 255]);
+    });
+});
+
+describe('rockAngleAt', () => {
     it('interpolates linearly between the entries and holds the first below and the last above', () => {
-        expect([1000, 1800, 2200, 2600, 3500].map((m) => rockThresholdsAt(m, high.rockThresholds))).toEqual([
-            { rockAboveDegrees: 40, ridgeRockDegrees: 55 },
-            { rockAboveDegrees: 40, ridgeRockDegrees: 55 },
-            { rockAboveDegrees: 35, ridgeRockDegrees: 50 },
-            { rockAboveDegrees: 30, ridgeRockDegrees: 45 },
-            { rockAboveDegrees: 30, ridgeRockDegrees: 45 },
-        ]);
-    });
-
-    it('supports more than two entries', () => {
-        const three = [
-            { fromM: 1000, rockAboveDegrees: 50, ridgeRockDegrees: 60 },
-            { fromM: 2000, rockAboveDegrees: 40, ridgeRockDegrees: 50 },
-            { fromM: 3000, rockAboveDegrees: 20, ridgeRockDegrees: 30 },
+        const thresholds = [
+            { fromM: 1000, rockAboveDegrees: 50 },
+            { fromM: 2000, rockAboveDegrees: 40 },
+            { fromM: 3000, rockAboveDegrees: 20 },
         ];
-        expect(rockThresholdsAt(1500, three)).toEqual({ rockAboveDegrees: 45, ridgeRockDegrees: 55 });
-        expect(rockThresholdsAt(2500, three)).toEqual({ rockAboveDegrees: 30, ridgeRockDegrees: 40 });
-    });
-
-    it('shows rock on a 35° slope high up, but not low down', () => {
-        // ≈ 35° (cells ≈ 2.5 km wide): between the rock angle 40° and 40° − 10°
-        const slope = (base: number): ElevationGrid => {
-            const ramp = eastRamp(1760);
-            return { ...ramp, values: ramp.values.map((v) => v - 1000 + base) };
-        };
-        const rock = (base: number, exaggeration = 1): boolean[] =>
-            Array.from(groundFacets(buildTerrainModel(slope(base), new HypsometricPalette(), exaggeration), high), (c) => c === 0);
-
-        // the ramp rises by 3.5 km: entirely below 1800 m from −2000 m, entirely above 2600 m from 3000 m
-        expect(rock(-2000).some(Boolean)).toBe(false);
-        expect(rock(3000).every(Boolean)).toBe(true);
-        expect(rock(3000, 2).every(Boolean)).toBe(true);
-        const image = groundImage(buildTerrainModel(slope(3000), new HypsometricPalette()), high);
-        expect(Array.from(image.data.subarray(4, 7))).toEqual([0, 0, 0]);
-    });
-
-    it('lowers the crest angle too', () => {
-        // a crest of 50° (below 55°) counts above 2600 m (55° − 10°)
-        const flat = buildTerrainModel(eastRamp(0, 5, 5), new HypsometricPalette());
-        const rise = ((flat.bounds.max.x - flat.bounds.min.x) / 4) * Math.tan((25 * Math.PI) / 180);
-        const crestAt = (base: number): boolean => {
-            const values = Float32Array.from({ length: 25 }, (_, i) => base + (2 - Math.abs((i % 5) - 2)) * rise);
-            const model = buildTerrainModel(
-                { bbox, width: 5, height: 5, values, minElevation: base, maxElevation: base + 2 * rise },
-                new HypsometricPalette()
-            );
-            const crestOnly = high.rockThresholds.map((entry) => ({ ...entry, rockAboveDegrees: 89 }));
-            return Array.from(groundFacets(model, { ...high, rockThresholds: crestOnly })).some((c) => c === 0);
-        };
-
-        expect(crestAt(500)).toBe(false);
-        expect(crestAt(3000)).toBe(true);
+        expect([500, 1000, 1500, 2000, 2500, 3500].map((m) => rockAngleAt(m, thresholds))).toEqual([50, 50, 45, 40, 30, 20]);
     });
 });
 
