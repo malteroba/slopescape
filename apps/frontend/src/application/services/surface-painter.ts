@@ -7,6 +7,8 @@ import { logDuration } from '@/application/services/log-duration';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
 import { type Attributions, NO_ATTRIBUTIONS } from '@/domain/attributions';
 import { type ForestAisleStyle, forestAisles } from '@/domain/forest-aisles';
+import { groundCover } from '@/domain/ground-cover';
+import { groundRelief } from '@/domain/ground-relief';
 import { type LandCoverStyle, landCoverDrawing, landCoverProjection } from '@/domain/land-cover';
 import { facetChannels, groundFacets, groundImage } from '@/domain/land-cover-ground';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/rendering-style';
@@ -136,21 +138,21 @@ export class SurfacePainter {
         showGround: (facetColors: Float32Array) => Promise<void>
     ): Promise<SurfaceImage> {
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
-        // the low-poly surface gets its ground as facet colours of the mesh, shown before the land cover is loaded;
-        // the land cover is drawn transparent over it (ADR-0023)
-        const facetColors =
-            model.surface === 'simplified'
-                ? logDuration('Land cover ground computed', () => facetChannels(groundFacets(model, style)))
-                : undefined;
-        if (facetColors) await showGround(facetColors);
+        // the low-poly surface gets its ground as facet colours of the mesh, shown before the land cover is loaded and
+        // refined by the mapped rock, scree and grassland; the rest is drawn transparent over it (ADR-0024, ADR-0042)
+        const relief = model.surface === 'simplified' ? logDuration('Ground relief computed', () => groundRelief(model)) : undefined;
+        if (relief) await showGround(logDuration('Ground computed', () => facetChannels(groundFacets(model, style, undefined, relief))));
         const [landCover, clearings] = await Promise.all([data.landCover(), data.forestClearings()]);
         const aisles = forestAisles(clearings, landCoverProjection(bbox), this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE);
         const shapes = logDuration('Land cover drawing built', () =>
             landCoverDrawing(landCover, bbox, style, this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE, aisles)
         );
+        const cover = logDuration('Mapped ground computed', () => groundCover(landCover.features, bbox, model.width, model.height));
+        const facetColors =
+            relief && logDuration('Land cover ground computed', () => facetChannels(groundFacets(model, style, cover, relief)));
         const drawing = facetColors
             ? { ...shapes, background: undefined }
-            : { ...shapes, ground: logDuration('Land cover ground computed', () => groundImage(model, style)) };
+            : { ...shapes, ground: logDuration('Land cover ground computed', () => groundImage(model, style, cover)) };
         const image = await logDuration('Land cover texture rasterized', () => this.deps.rasterizer.rasterize(drawing));
         return facetColors
             ? { image, attributions: { onMap: [landCover.attribution], about: [] }, facetColors }

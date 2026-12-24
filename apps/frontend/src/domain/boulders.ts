@@ -14,6 +14,11 @@ const SIDES = 5;
 /** Brightness deviation between boulders, as a fraction. */
 const SHADE_VARIATION = 0.12;
 
+/** Boulders lie on ground up to 38° (tangent), about the angle of repose; steeper rock faces stay free of them. */
+const MAX_REST_SLOPE = Math.tan((38 * Math.PI) / 180);
+/** Distance from the boulder at which the ground heights are compared for its slope. */
+const STEEPNESS_REACH_M = 10;
+
 interface PlacedBoulder {
     key: string;
     at: Point2;
@@ -23,7 +28,7 @@ interface PlacedBoulder {
 /**
  * Boulders in bare-rock and scree areas (FR-FEAT-012) as irregular low-poly double pyramids, sunk into the terrain.
  * The areas are covered by a world-aligned grid of `rockSpacing` / `screeSpacing`; each cell holds one boulder at a
- * stable random position, kept if it lies inside the area (even-odd) and the terrain. Above `maxBoulders` a stable
+ * stable random position, kept if it lies inside the area (even-odd) and the terrain and could rest there (`isTooSteep`). Above `maxBoulders` a stable
  * random selection is kept. Sizes are true metres.
  */
 export function buildBoulders(
@@ -87,15 +92,27 @@ function placeBoulders(features: readonly LandCoverFeature[], model: TerrainMode
             }
         }
     }
-    const kept =
+    const ordered =
         candidates.length <= style.maxBoulders
             ? candidates
             : candidates
                   .map((candidate) => ({ candidate, rank: finishHash(continueHash(candidate.key, ':rank')) }))
                   .sort((a, b) => a.rank - b.rank)
-                  .slice(0, style.maxBoulders)
                   .map(({ candidate }) => candidate);
+    const kept: Candidate[] = [];
+    for (const candidate of ordered) {
+        if (kept.length >= style.maxBoulders) break;
+        if (!isTooSteep(model, candidate.at)) kept.push(candidate);
+    }
     return kept.map(({ kind, i, j, at, diameter }) => ({ key: `${kind}:${i}:${j}`, at, diameter }));
+}
+
+/** Whether the ground is so steep that a boulder would not come to rest there. */
+function isTooSteep(model: TerrainModel, { x, z }: Point2): boolean {
+    const d = STEEPNESS_REACH_M;
+    const dx = terrainHeightAt(model, x + d, z) - terrainHeightAt(model, x - d, z);
+    const dz = terrainHeightAt(model, x, z + d) - terrainHeightAt(model, x, z - d);
+    return Math.hypot(dx, dz) / (2 * d * model.verticalExaggeration) > MAX_REST_SLOPE;
 }
 
 interface Candidate {

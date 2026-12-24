@@ -32,20 +32,17 @@ describe('parseRenderingStyle', () => {
         [{ terrain: { maxErrorM: -1 } }, 'terrain.maxErrorM must be a number ≥ 0'],
         [{ landCover: { rockThresholds: [] } }, 'landCover.rockThresholds must be a non-empty list'],
         [
-            { landCover: { rockThresholds: [{ fromM: 0, rockAboveDegrees: 95, ridgeRockDegrees: 30 }] } },
+            { landCover: { rockThresholds: [{ fromM: 0, rockAboveDegrees: 95 }] } },
             'landCover.rockThresholds[0].rockAboveDegrees must be an angle between 0 and 90',
         ],
-        [
-            { landCover: { rockThresholds: [{ fromM: 0, rockAboveDegrees: 30, ridgeRockDegrees: -1 }] } },
-            'landCover.rockThresholds[0].ridgeRockDegrees must be an angle between 0 and 180',
-        ],
-        [{ landCover: { rockThresholds: [{ fromM: 0, rockAboveDegrees: 30 }] } }, 'Missing landCover.rockThresholds[0].ridgeRockDegrees'],
+        [{ landCover: { ridgeBonusDegrees: -1 } }, 'landCover.ridgeBonusDegrees must be an angle between 0 and 90'],
+        [{ landCover: { rockThresholds: [{ fromM: 0 }] } }, 'Missing landCover.rockThresholds[0].rockAboveDegrees'],
         [
             {
                 landCover: {
                     rockThresholds: [
-                        { fromM: 100, rockAboveDegrees: 30, ridgeRockDegrees: 30 },
-                        { fromM: 100, rockAboveDegrees: 20, ridgeRockDegrees: 20 },
+                        { fromM: 100, rockAboveDegrees: 30 },
+                        { fromM: 100, rockAboveDegrees: 20 },
                     ],
                 },
             },
@@ -101,8 +98,8 @@ describe('parseRenderingStyle', () => {
     });
 
     it('reads rock thresholds sorted by elevation', () => {
-        const high = { fromM: 2600, rockAboveDegrees: 25, ridgeRockDegrees: 25 };
-        const low = { fromM: 1800, rockAboveDegrees: 35, ridgeRockDegrees: 35 };
+        const high = { fromM: 2600, rockAboveDegrees: 25 };
+        const low = { fromM: 1800, rockAboveDegrees: 35 };
 
         expect(parseRenderingStyle({ landCover: { rockThresholds: [high, low] } })).toEqual({ landCover: { rockThresholds: [low, high] } });
     });

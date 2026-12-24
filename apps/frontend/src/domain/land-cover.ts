@@ -1,6 +1,7 @@
 import type { Point2 } from './feature-layers';
 import type { ForestAisle } from './forest-aisles';
 import type { BBox, GeoPoint } from './geo';
+import { isGroundCoverKind } from './ground-cover';
 import type { RgbaImage } from './land-cover-ground';
 import { LocalProjection } from './local-projection';
 import type { HexColor } from './rendering-style';
@@ -8,8 +9,11 @@ import type { HexColor } from './rendering-style';
 export const LAND_COVER_AREA_KINDS = ['forest', 'scrub', 'grassland', 'rock', 'scree', 'glacier', 'water'] as const;
 export type LandCoverAreaKind = (typeof LAND_COVER_AREA_KINDS)[number];
 
-/** Area kinds drawn into the land-cover texture; water is drawn by the water layer (ADR-0025). */
-export const LAND_COVER_COLOR_KINDS = ['forest', 'scrub', 'grassland', 'rock', 'scree', 'glacier'] as const;
+/**
+ * Area kinds with a colour of their own. Rock takes the rock colours of the ground (`groundRock` …), water is drawn by
+ * the water layer (ADR-0025).
+ */
+export const LAND_COVER_COLOR_KINDS = ['forest', 'scrub', 'grassland', 'scree', 'glacier'] as const;
 export type LandCoverColorKind = (typeof LAND_COVER_COLOR_KINDS)[number];
 
 export const WATERWAY_KINDS = ['river', 'stream'] as const;
@@ -25,14 +29,12 @@ export interface LandCover {
     attribution: string;
 }
 
-/** Rock angles of unmapped ground from an elevation on. */
+/** Rock angle of the ground from an elevation on. */
 export interface RockThreshold {
     /** True elevation in metres. */
     fromM: number;
     /** Slope angle in degrees from which the ground shows rock, since snow does not stay. */
     rockAboveDegrees: number;
-    /** Crest sharpness in degrees (sum of the fall angles to both sides) from which ridges show rock. */
-    ridgeRockDegrees: number;
 }
 
 export interface LandCoverStyle {
@@ -40,11 +42,21 @@ export interface LandCoverStyle {
     background: HexColor;
     /** Snow at the lowest point of the region; blends linearly into `background` with the elevation. */
     valley: HexColor;
-    /** Rock of the unmapped ground (steep slopes, sharp crests); mapped rock areas use `colors.rock`. */
+    /** Snow turned away from the sun and in hollows. */
+    snowShade: HexColor;
+    /** Light grey rock of the ground, mapped or not; varies to `groundRockWarm` over the region … */
     groundRock: HexColor;
+    /** … and to this in dark layers and steep walls. */
+    groundRockDark: HexColor;
+    /** Rock with a warm (ochre) tint. */
+    groundRockWarm: HexColor;
+    /** Dry alpine grass where snow slides off steep ground that is no rock. */
+    groundTurf: HexColor;
+    /** How many degrees earlier ridges and ribs show rock, and how many later gullies and bowls do. */
+    ridgeBonusDegrees: number;
     /**
-     * From which angles unmapped ground shows rock (`groundRock`), by elevation: ascending by `fromM`, interpolated
-     * linearly in between, the first and last entry hold below and above (see `rockThresholdsAt`).
+     * From which slope the ground shows rock, by elevation: ascending by `fromM`, interpolated linearly in between,
+     * the first and last entry hold below and above (see `rockAngleAt`).
      */
     rockThresholds: readonly RockThreshold[];
     colors: Record<LandCoverColorKind, HexColor>;
@@ -54,9 +66,10 @@ export interface LandCoverStyle {
 
 /**
  * Areas drawn later cover earlier ones, e.g. rock inside a forest polygon; forest aisles are drawn right after forests.
+ * Bare ground (`GROUND_COVER_KINDS`) erases what lies below it, since it is part of the ground colours (`groundCover`).
  * Water is not part of the texture: lakes, rivers and streams are surfaces of the water layer (`buildWater`).
  */
-const DRAW_ORDER: readonly LandCoverColorKind[] = ['grassland', 'scrub', 'forest', 'scree', 'rock', 'glacier'];
+const DRAW_ORDER = ['grassland', 'scrub', 'forest', 'scree', 'rock', 'glacier'] as const satisfies readonly LandCoverAreaKind[];
 const MIN_STROKE_PX = 1.5;
 
 /** A fill (rings flat `[x0, y0, x1, y1, …]`, even-odd) or a stroke with round caps and joins, in pixels. */
@@ -133,7 +146,10 @@ export function landCoverDrawing(
     const shapes: LandCoverShape[] = [];
     for (const kind of DRAW_ORDER) {
         const fills = areas.filter((area) => area.kind === kind).map((area) => area.rings.map(toPixels));
-        shapes.push(...fills.map((rings): LandCoverShape => ({ type: 'fill', color: style.colors[kind], rings })));
+        // nothing lies below the first kind, so it need not erase anything
+        if (kind === 'grassland') continue;
+        const color = isGroundCoverKind(kind) ? 'ground' : style.colors[kind];
+        shapes.push(...fills.map((rings): LandCoverShape => ({ type: 'fill', color, rings })));
         if (kind !== 'forest' || aislePaints.length === 0) continue;
         // clipped per forest, since overlapping forest polygons would cancel out in one even-odd clip path
         for (const rings of fills) {

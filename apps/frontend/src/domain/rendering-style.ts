@@ -401,14 +401,13 @@ const LIFT_STATION_NUMBERS = { length: positive, width: positive, height: positi
 >;
 const BUILDING_HEIGHTS = Object.fromEntries(BUILDING_CATEGORIES.map((category) => [category, positive])) as Record<BuildingCategory, Check>;
 const BUILDING_KEYS = [...Object.keys(BUILDING_NUMBERS), 'liftStation', 'colors', 'defaultHeights'];
+const GROUND_COLOR_KEYS = ['background', 'valley', 'snowShade', 'groundRock', 'groundRockDark', 'groundRockWarm', 'groundTurf'] as const;
 const LAND_COVER_NUMBERS = {
     metresPerPixel: positive,
-} satisfies Record<Exclude<keyof LandCoverStyle, 'background' | 'valley' | 'groundRock' | 'rockThresholds' | 'colors'>, Check>;
-const LAND_COVER_KEYS = [...Object.keys(LAND_COVER_NUMBERS), 'background', 'valley', 'groundRock', 'rockThresholds', 'colors'];
-const ROCK_THRESHOLD_NUMBERS = { rockAboveDegrees: angle, ridgeRockDegrees: halfTurn } satisfies Record<
-    Exclude<keyof RockThreshold, 'fromM'>,
-    Check
->;
+    ridgeBonusDegrees: angle,
+} satisfies Record<Exclude<keyof LandCoverStyle, (typeof GROUND_COLOR_KEYS)[number] | 'rockThresholds' | 'colors'>, Check>;
+const LAND_COVER_KEYS = [...Object.keys(LAND_COVER_NUMBERS), ...GROUND_COLOR_KEYS, 'rockThresholds', 'colors'];
+const ROCK_THRESHOLD_NUMBERS = { rockAboveDegrees: angle } satisfies Record<Exclude<keyof RockThreshold, 'fromM'>, Check>;
 const FOREST_NUMBERS = {
     cellSize: positive,
     facetSize: positive,
@@ -591,9 +590,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         const landCover = section(root.landCover, 'landCover', LAND_COVER_KEYS);
         overrides.landCover = {
             ...numbers(landCover, 'landCover', LAND_COVER_NUMBERS),
-            ...(landCover.background !== undefined && { background: color(landCover.background, 'landCover.background') }),
-            ...(landCover.valley !== undefined && { valley: color(landCover.valley, 'landCover.valley') }),
-            ...(landCover.groundRock !== undefined && { groundRock: color(landCover.groundRock, 'landCover.groundRock') }),
+            ...groundColors(landCover),
             ...(landCover.rockThresholds !== undefined && {
                 rockThresholds: rockThresholds(landCover.rockThresholds, 'landCover.rockThresholds'),
             }),
@@ -779,8 +776,13 @@ function slopeClasses(value: unknown, path: string): SlopeClass[] {
     return classes;
 }
 
+function groundColors(landCover: Record<string, unknown>): Partial<Record<(typeof GROUND_COLOR_KEYS)[number], HexColor>> {
+    const keys = GROUND_COLOR_KEYS.filter((key) => landCover[key] !== undefined);
+    return Object.fromEntries(keys.map((key) => [key, color(landCover[key], `landCover.${key}`)]));
+}
+
 /**
- * `[{ "fromM": …, "rockAboveDegrees": …, "ridgeRockDegrees": … }, …]`, at least one entry, distinct elevations;
+ * `[{ "fromM": …, "rockAboveDegrees": … }, …]`, at least one entry, distinct elevations;
  * sorted by `fromM`. A list replaces the default as a whole.
  */
 function rockThresholds(value: unknown, path: string): RockThreshold[] {

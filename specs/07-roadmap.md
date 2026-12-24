@@ -376,6 +376,10 @@ Recently viewed ski areas in the menu (FR-MENU-004) implemented 2026-12-23.
 Baked terrain light, cast shadows and ambient occlusion (FR-TERRAIN-011, ADR-0040), implemented 2026-12-24; checked in the
 browser (Chromium) on Damüls-Mellau.
 
+Ground from the shape of the relief: coherent rock faces, layers, snow in gullies, mapped rock and scree as part of it
+(FR-FEAT-009, ADR-0042), implemented 2026-12-24; checked in the browser (Chromium) on Ski Arlberg, Obertauern and
+Damüls-Mellau.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
