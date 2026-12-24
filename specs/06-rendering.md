@@ -533,7 +533,8 @@ union (the parts of every polygon not inside another one). Bands are outlined li
   0.59 M area points, Ski Arlberg 0.16 M instead of 0.80 M.
 - The renderer draws each surface as a `MeshLambertMaterial` (transparent if its opacity is < 1) (no depth write,
   negative `polygonOffset`) with its own stencil value (`NotEqual` / `Replace`), so overlapping
-  triangles of a surface are blended once. The surface material has a positive `polygonOffset`.
+  triangles of a surface are blended once. Both sides are drawn in one pass (`forceSinglePass`); Three.js would draw a
+  transparent double-sided mesh twice, with every triangle of the runs, roads and water. The surface material has a positive `polygonOffset`.
   Lines are `LineSegments2`: outlines (borders of runs mapped as areas and of the bands) and centre lines (runs mapped as
   lines) are separate layers with their own width and opacity. A line layer with
   opacity < 1 gets a stencil value after the surfaces as well, so segment joints are not darkened.
