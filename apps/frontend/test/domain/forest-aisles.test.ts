@@ -77,7 +77,7 @@ describe('forestAisles', () => {
         ]);
     });
 
-    it('cuts bands along rivers and streams and fills water areas, but not other land cover', () => {
+    it('cuts bands along rivers and fills water areas, but not streams and other land cover', () => {
         const water: LandCoverFeature[] = [
             { id: 'way/1', type: 'line', kind: 'river', line },
             { id: 'way/2', type: 'line', kind: 'stream', line },
@@ -89,16 +89,7 @@ describe('forestAisles', () => {
 
         expect(aisles.map((aisle) => (aisle.type === 'band' ? aisle.halfWidthM : aisle.type))).toEqual([
             style.water.riverWidth / 2 + style.forest.wayClearing,
-            style.forest.streamClearingWidth / 2,
             'area',
         ]);
-    });
-
-    it('leaves the forest along streams uncut at a clearing width of 0', () => {
-        const uncut = { ...style, forest: { ...style.forest, streamClearingWidth: 0 } };
-
-        expect(forestAisles({ ...noClearings, water: [{ id: 'way/2', type: 'line', kind: 'stream', line }] }, projection, uncut)).toEqual(
-            []
-        );
     });
 });

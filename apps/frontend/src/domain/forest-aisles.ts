@@ -14,7 +14,7 @@ export interface ForestClearings {
     skiFeatures: readonly SkiFeature[];
     buildings: readonly Building[];
     roads: readonly Road[];
-    /** Water areas, rivers and streams; other land cover is ignored. */
+    /** Water areas and rivers; streams (too many, they would break up the forests) and other land cover are ignored. */
     water: readonly LandCoverFeature[];
 }
 
@@ -51,7 +51,7 @@ export function forestAisles(clearings: ForestClearings, projection: LocalProjec
         aisles.push({ type: 'area', rings: [footprint] });
         aisles.push({ type: 'band', line: footprint, halfWidthM: style.forest.buildingClearing, closed: true });
     }
-    const { wayClearing, streamClearingWidth } = style.forest;
+    const { wayClearing } = style.forest;
     for (const road of clearings.roads) {
         aisles.push({
             type: 'band',
@@ -63,9 +63,8 @@ export function forestAisles(clearings: ForestClearings, projection: LocalProjec
     for (const feature of clearings.water) {
         if (feature.type === 'area') {
             if (feature.kind === 'water') aisles.push({ type: 'area', rings: feature.rings.map(toLocal) });
-        } else {
-            const halfWidthM = feature.kind === 'river' ? style.water.riverWidth / 2 + wayClearing : streamClearingWidth / 2;
-            if (halfWidthM > 0) aisles.push({ type: 'band', line: toLocal(feature.line), halfWidthM, closed: false });
+        } else if (feature.kind === 'river') {
+            aisles.push({ type: 'band', line: toLocal(feature.line), halfWidthM: style.water.riverWidth / 2 + wayClearing, closed: false });
         }
     }
     return aisles;

@@ -163,7 +163,7 @@ export class RegionData {
                     () => []
                 ),
                 this.landCover().then(
-                    ({ features }) => features.filter(({ kind }) => kind === 'water' || kind === 'river' || kind === 'stream'),
+                    ({ features }) => features.filter(({ kind }) => kind === 'water' || kind === 'river'),
                     () => []
                 ),
             ]);

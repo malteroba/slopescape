@@ -198,7 +198,7 @@ describe('buildForest', () => {
         expect(buildForest([forest], { ...noClearings, skiFeatures: [tour] }, model, style).positions).toEqual(uncut.positions);
     });
 
-    it('cuts aisles for roads, rivers and streams', () => {
+    it('cuts aisles for roads and rivers, but not for streams', () => {
         const uncut = coveredArea(buildForest([forest], noClearings, model, style));
         const cutBy = (clearings: Partial<ForestClearings>): number =>
             uncut - coveredArea(buildForest([forest], { ...noClearings, ...clearings }, model, style));
@@ -208,7 +208,7 @@ describe('buildForest', () => {
             0.5 * 445 * style.roads.widths.primary
         );
         expect(river).toBeGreaterThan(0.5 * 445 * style.water.riverWidth);
-        expect(cutBy({ water: [{ id: 'way/2', type: 'line', kind: 'stream', line: throughTheMiddle }] })).toBeGreaterThan(0);
+        expect(cutBy({ water: [{ id: 'way/2', type: 'line', kind: 'stream', line: throughTheMiddle }] })).toBe(0);
     });
 
     it('clears the ground around buildings', () => {

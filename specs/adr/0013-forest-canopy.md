@@ -14,7 +14,7 @@ of a dense forest looks like a closed canopy from above anyway.
   at most 1024² points), smoothed, and traced with marching squares into a canopy following the
   terrain, closed by walls down to the ground.
 - Lifts, runs (except ski tours/hikes) and buildings cut aisles and clearings into the mask; since 2026-12-24 also
-  roads, rivers, streams and water areas.
+  roads, rivers and water areas.
 - Mask values close to the threshold are pushed away from it, so the traced edge never runs
   through a grid point (no vertical slivers); shared points are computed identically from every
   cell, so the mesh is closed apart from the wall bottoms below the ground.

@@ -16,6 +16,7 @@ const lift: SkiFeature = { kind: 'lift', lines: [[{ lon: 9.86, lat: 47.27 }]] };
 const hut: Building = { id: 'way/1', category: 'hut', shape: { type: 'point', position: { lon: 9.87, lat: 47.28 } } };
 const road: Road = { id: 'way/2', roadClass: 'primary', line: [{ lon: 9.86, lat: 47.27 }] };
 const river: LandCoverFeature = { id: 'way/3', type: 'line', kind: 'river', line: [{ lon: 9.86, lat: 47.27 }] };
+const stream: LandCoverFeature = { id: 'way/5', type: 'line', kind: 'stream', line: [{ lon: 9.86, lat: 47.27 }] };
 const scrub: LandCoverFeature = { id: 'way/4', type: 'area', kind: 'scrub', rings: [] };
 
 interface Sources {
@@ -33,7 +34,7 @@ function sources(): Sources {
     const roads = new FakeRoadRepository();
     roads.result = { roads: [road], attribution: 'road data' };
     const landCover = new FakeLandCoverRepository();
-    landCover.result = { features: [river, scrub], attribution: 'land cover data' };
+    landCover.result = { features: [river, stream, scrub], attribution: 'land cover data' };
     return { landCover, skiFeatures, buildings, roads };
 }
 

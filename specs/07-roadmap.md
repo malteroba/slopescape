@@ -389,7 +389,7 @@ Snow on building roofs, forest canopy and boulders (`snowCover` in `rendering-st
 Weather on the ski-area card: forecast and measured snow depth (FR-WEATHER-001 to 003, ADR-0043), implemented 2026-12-24;
 checked in the browser (Chromium) on desktop and phone sizes.
 
-Forest aisles for roads, rivers, streams and lakes (FR-FEAT-005), implemented 2026-12-24; checked in the browser (Chromium) on
+Forest aisles for roads, rivers and lakes (FR-FEAT-005), implemented 2026-12-24; checked in the browser (Chromium) on
 Damüls-Mellau and Ski Arlberg.
 
 Details and filters of the map of ski areas as side sheets that share one place, beside or over the map

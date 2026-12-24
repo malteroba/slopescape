@@ -889,9 +889,10 @@ triangles with sRGB colours by category):
 - Clearings (`forestAisles`, shared with the land-cover texture) set the mask to 0: lifts
   (`liftClearingWidth`; not surface lifts through tunnels), runs (`runs.estimatedWidth`, real areas filled; not ski tours/hikes/tunnels),
   buildings (footprint + `buildingClearing`), roads (class width + `wayClearing` on both sides), rivers
-  (`water.riverWidth` + `wayClearing` on both sides), streams (`streamClearingWidth`; 0 = uncut) and water areas.
+  (`water.riverWidth` + `wayClearing` on both sides) and water areas. Streams cut nothing: they are so many that they
+  would break up the forests.
   Roads and waterways in tunnels are not in the data, so the forest above them stays. Tracks and paths are not drawn
-  and cut nothing. Bands (lifts, runs without area, building rings, roads, waterways) are at least 1.2 cells wide in the mask; a band narrower than a cell can miss every grid
+  and cut nothing; whether the layers are switched on does not matter. Bands (lifts, runs without area, building rings, roads, waterways) are at least 1.2 cells wide in the mask; a band narrower than a cell can miss every grid
   point and vanish or break up (at 20 m cells a lift aisle would be ≥ 24 m wide; the texture keeps the
   true width). The region border is cleared too.
 - Connected canopy patches (grid points ≥ 0.5, 4-neighbourhood) smaller than
@@ -1029,7 +1030,7 @@ show rock and how much later gullies do,
 `rockThresholds` = list of `{ fromM, rockAboveDegrees }`: slope from which the ground shows rock by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`,
 `scree`, `glacier`, `metresPerPixel`)
 and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
-`buildingClearing` m, `wayClearing` m, `streamClearingWidth` m, `snowCover` 0–1, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
+`buildingClearing` m, `wayClearing` m, `snowCover` 0–1, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
 `screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `snowCover` 0–1, `color`) and
