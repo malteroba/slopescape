@@ -198,7 +198,7 @@
     "centerLineOpacity": 0.3,
     "centerLineWidth": 5,
     "tunnelDashM": 8,
-    "tunnelWidth": 14,
+    "tunnelWidth": 15,
     "estimatedWidth": 20,
     "offset": 1,
     "coveredFraction": 1,

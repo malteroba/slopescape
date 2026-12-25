@@ -120,6 +120,7 @@ export class LayerObjects {
         // flat shading takes the normal of each triangle in the shader; vertex normals would only cost memory
         const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
         if (solid.snow) applySnowShading(material, solid.snow);
+        if (solid.onGround) Object.assign(material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
         return new Mesh(geometry, this.withTerrainLight(material));
     }
 

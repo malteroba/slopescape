@@ -49,6 +49,17 @@ describe('LayerObjects', () => {
         expect(runSurface!).toBeLessThan(runLine!);
     });
 
+    it('pulls solids on the ground towards the camera, more than the surfaces', () => {
+        const { layers, scene } = setup();
+
+        layers.show('runs', layerGeometry({ surfaces: [surface()], solids: [{ ...triangle, onGround: true }, triangle] }), 1);
+
+        const materials = (scene.children as Mesh<never, MeshLambertMaterial>[]).map((mesh) => mesh.material);
+        const offsets = materials.map((material) => (material.polygonOffset ? material.polygonOffsetFactor : 0));
+        expect(offsets[0]!).toBeLessThan(offsets[2]!);
+        expect(offsets[1]).toBe(0);
+    });
+
     it('gives every transparent surface a stencil value of its own', () => {
         const { layers, scene } = setup();
 

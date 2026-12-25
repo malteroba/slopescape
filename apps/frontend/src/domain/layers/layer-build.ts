@@ -27,6 +27,7 @@ import { buildTransport } from '@/domain/map-features/transport';
 import {
     buildRoadStructures,
     buildRunPortals,
+    shortenRoadsToPortals,
     shortenRunsToPortals,
     withoutBuildingsInPortals,
 } from '@/domain/map-features/tunnel-structures';
@@ -226,10 +227,10 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const { roads, landCover } = build.style;
             const structures = buildRoadStructures(build.roads, build.tunnels, model, roads);
             return layerGeometry({
-                surfaces: [buildRoads(build.roads, model, roads)],
+                surfaces: [buildRoads(shortenRoadsToPortals(build.roads, build.tunnels, model, roads), model, roads)],
                 lines: [structures.lines],
                 ground: structures.ground,
-                solids: [withSnow(structures.solids, roads.structureSnowCover, landCover.background), structures.ramps],
+                solids: [withSnow(structures.solids, roads.structureSnowCover, landCover.background), structures.openings],
             });
         }
         case 'streams':
@@ -244,7 +245,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const { roads, landCover } = build.style;
             const portals = buildRunPortals(build.features, model, build.style);
             return layerGeometry({
-                solids: [withSnow(portals.solids, roads.structureSnowCover, landCover.background), portals.ramps],
+                solids: [withSnow(portals.solids, roads.structureSnowCover, landCover.background), portals.openings],
                 ground: portals.ground,
                 lines: [pistes.centerLines, pistes.tunnels],
                 surfaces: pistes.surfaces,

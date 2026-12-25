@@ -906,16 +906,28 @@ changes (speed limit, bridge, …) and every band ends flat, so a bend at such a
   ends, without pillars (decided by the maintainer 2026-12-24).
 - Tunnels and galleries shorter than `roads.minTunnelLength` are left out.
 
-`buildRunPortals` puts the same round portals (`runs.tunnelWidth` wide and half as high, as OSM has no size; narrower than the
+`buildRunPortals` puts the same round portals (`runs.tunnelWidth` wide, as OSM has no size; narrower than the
 20 m estimated for runs, which would look oversized) at both ends of runs through tunnels, as part of the runs layer; their
 dashed line is described under Pistes. Surface lifts through tunnels have no portals: some are tagged as a whole, so the
 mouths are unknown. A see-through tunnel tube was tried and rejected: it dominated the overview.
 
-**Ramps**: a portal needs a slope to lead into. Where the terrain above the tunnel does not reach its roof within 35 m, or a run or road
-crosses before that (Wäldletunnel in Damüls, the motorway near Flumserberg), the end gets a ramp instead: a dark strip of 16 m on the
-surface (one colour: a gradient was tried and distracted), within a concrete kerb of up to 1.5 m; ramps of tubes
-side by side share one kerb. Such tubes (ends within 45 m, same direction) always get the same: portals if one has enough slope and
-the others have it within 60 m, else ramps. Drawing the tunnel as a body from end to
+**By slope** (decided by the maintainer 2026-12-25): what a tunnel end looks like depends on the distance from the front of the
+portal to where the terrain above the tunnel is as high as the ground above its roof (`findPortals`), so a portal is never higher
+than the terrain behind it:
+
+- **Steep** (up to 1.3 times that height, from about 38°): an upright portal.
+- **Less steep** (up to 3 times, from about 18°): the same portal leans back, by up to 1 m per metre of height, and always less than
+  the terrain. The terrain rises into such an opening, so the dark lies over it there.
+- **Level**, or a run or road crosses before (Wäldletunnel in Damüls): a **ramp**, a dark strip of 16 m on the surface (one colour:
+  a gradient was tried and distracted), within a concrete kerb of up to 1.5 m; ramps of tubes side by side share one kerb.
+
+The arch is 8 m high, or 2 m higher than a semicircle if that is more. Where the slope ends below its roof it is lower, down to
+5.5 m or a semicircle; if that does not fit either, there is a ramp. Tubes side by side (ends within 45 m, same direction) always get the
+same: portals if one has enough slope and the others up to 4 times the height, else ramps.
+
+Runs and roads end where the portal or ramp starts (`shortenRunsToPortals`, `shortenRoadsToPortals`): their bands would show beside
+the portals and cover the ramps. Ramps and dark openings are drawn with a polygon offset (`SolidMesh.onGround`), so the terrain does not
+cover them from afar. Drawing the tunnel as a body from end to
 end was tried and rejected: on level ground and side slopes it stood on the terrain as a dam, cut by every road across it.
 
 Buildings whose centre lies on the road within 40 m before a road tunnel, or 8 m behind its end, are not drawn
@@ -924,11 +936,11 @@ Buildings whose centre lies on the road within 40 m before a road tunnel, or 8 m
 Ground is added (`LayerGeometry.ground`), so that tunnels and galleries do not stand on the slope as blocks; the terrain hides
 what lies below it:
 
-- **Portals** of runs and roads: a mound of 4 m facets in the shape of the arch, with sides that fall at 1.2 m per metre. It
-  goes on along the tunnel until the terrain is higher and passes smoothly into it. From the front of the portal it rises
-  steeply (at most 4 m per metre), so the opening stays free without a wall beside it; beside a run (for run
+- **Portals** of runs and roads: a mound of 4 m facets in the shape of the arch, with sides that fall at 1.2 m per metre. Above
+  the tunnel it rises into the slope, at up to 60 % of the steepness of that, until the terrain is higher, and passes
+  smoothly into it. From the front of the portal it rises
+  steeply (at most 4 m per metre, and behind a leaning opening), so the opening stays free without a wall beside it; beside a run (for run
   tunnels) or road (for road tunnels) and at its outer edge it rises by at most 2.5 m per metre. Buildings are not looked at.
-  The bands of runs are wider than the portals, so runs that lead into one are cut at its front (`shortenRunsToPortals`).
 - **Galleries**: level from the roof to the slope beside it, on each side where that is as high within 20 m and no road lies
   between. The roof lies 6 m above the road, or more where the slope would lift the edge of the road band through it.
 
