@@ -1,5 +1,6 @@
 import { LocalStorageRecentSkiAreaStore } from '@/adapters/out/storage/local-storage-recent-ski-area-store';
 import { LocalStorageSettingsStore } from '@/adapters/out/storage/local-storage-settings-store';
+import { LocalStorageSkiAreaListStore } from '@/adapters/out/storage/local-storage-ski-area-list-store';
 import { LocalStorageViewStore } from '@/adapters/out/storage/local-storage-view-store';
 import { UrlLabelCategoryStore } from '@/adapters/out/url/url-label-category-store';
 import { UrlObjectCategoryStore } from '@/adapters/out/url/url-object-category-store';
@@ -22,6 +23,7 @@ function browserStorage(): Storage | undefined {
 export interface ViewerStores {
     views: LocalStorageViewStore;
     recentSkiAreas: LocalStorageRecentSkiAreaStore;
+    lastList: LocalStorageSkiAreaListStore;
     textureModes: UrlTextureModeStore;
     runCategories: UrlRunCategoryStore;
     labelCategories: UrlLabelCategoryStore;
@@ -34,6 +36,7 @@ export function createViewerState(style: RenderingStyle): { state: ViewerState; 
     const storage = browserStorage();
     const views = new LocalStorageViewStore(storage);
     const recentSkiAreas = new LocalStorageRecentSkiAreaStore(storage);
+    const lastList = new LocalStorageSkiAreaListStore(storage);
     const textureModes = new UrlTextureModeStore(window);
     const runCategories = new UrlRunCategoryStore(window);
     const labelCategories = new UrlLabelCategoryStore(window);
@@ -51,5 +54,5 @@ export function createViewerState(style: RenderingStyle): { state: ViewerState; 
         state.settings = { ...state.settings, showStats: true };
         settings.save(state.settings);
     }
-    return { state, stores: { views, recentSkiAreas, textureModes, runCategories, labelCategories, objectCategories, settings } };
+    return { state, stores: { views, recentSkiAreas, lastList, textureModes, runCategories, labelCategories, objectCategories, settings } };
 }

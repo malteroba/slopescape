@@ -51,44 +51,52 @@ export class UrlSkiAreaListStore implements SkiAreaListStore {
     constructor(private readonly window: UrlWindow) {}
 
     load(): SkiAreaListQuery {
-        const params = new URL(this.window.location.href).searchParams;
-        const countries = [...new Set((params.get(COUNTRY_PARAM) ?? '').split(',').filter((code) => /^[A-Z]{2}$/.test(code)))];
-        const slopes = SLOPE_CHARACTERS.find((character) => character === params.get(SLOPES_PARAM));
-        const ranges: Partial<Record<ListFigure, FigureRange>> = {};
-        for (const figure of LIST_FIGURES) {
-            const range = parseRange(params.get(RANGE_PARAMS[figure]));
-            if (range) ranges[figure] = range;
-        }
-        return {
-            filter: {
-                text: params.get(TEXT_PARAM) ?? '',
-                countries,
-                // one parameter each, as names can contain commas
-                regions: [...new Set(params.getAll(REGION_PARAM))].filter((key) => countries.includes(key.split(':', 1)[0]!)),
-                ranges,
-                ...(slopes && { slopes }),
-            },
-            tab: LIST_TABS.find((tab) => tab === params.get(TAB_PARAM)) ?? DEFAULT_TAB,
-            sort: parseSort(params.get(SORT_PARAM)),
-        };
+        return readListQuery(new URL(this.window.location.href).searchParams);
     }
 
-    save({ tab, filter, sort }: SkiAreaListQuery): void {
+    save(query: SkiAreaListQuery): void {
         const url = new URL(this.window.location.href);
-        const params = url.searchParams;
-        for (const param of LIST_PARAMS) params.delete(param);
-        if (tab !== DEFAULT_TAB) params.set(TAB_PARAM, tab);
-        if (filter.text.trim() !== '') params.set(TEXT_PARAM, filter.text.trim());
-        if (filter.countries.length > 0) params.set(COUNTRY_PARAM, filter.countries.join(','));
-        for (const region of filter.regions) params.append(REGION_PARAM, region);
-        for (const figure of LIST_FIGURES) {
-            const range = filter.ranges[figure];
-            if (range) params.set(RANGE_PARAMS[figure], `${range.min ?? ''}..${range.max ?? ''}`);
-        }
-        if (filter.slopes) params.set(SLOPES_PARAM, filter.slopes);
-        if (sort.key !== DEFAULT_SORT.key || sort.descending !== DEFAULT_SORT.descending) params.set(SORT_PARAM, formatSort(sort));
+        writeListQuery(url.searchParams, query);
         if (url.href !== this.window.location.href) this.window.history.replaceState(this.window.history.state, '', url);
     }
+}
+
+/** Missing and invalid parameters give the defaults. */
+export function readListQuery(params: URLSearchParams): SkiAreaListQuery {
+    const countries = [...new Set((params.get(COUNTRY_PARAM) ?? '').split(',').filter((code) => /^[A-Z]{2}$/.test(code)))];
+    const slopes = SLOPE_CHARACTERS.find((character) => character === params.get(SLOPES_PARAM));
+    const ranges: Partial<Record<ListFigure, FigureRange>> = {};
+    for (const figure of LIST_FIGURES) {
+        const range = parseRange(params.get(RANGE_PARAMS[figure]));
+        if (range) ranges[figure] = range;
+    }
+    return {
+        filter: {
+            text: params.get(TEXT_PARAM) ?? '',
+            countries,
+            // one parameter each, as names can contain commas
+            regions: [...new Set(params.getAll(REGION_PARAM))].filter((key) => countries.includes(key.split(':', 1)[0]!)),
+            ranges,
+            ...(slopes && { slopes }),
+        },
+        tab: LIST_TABS.find((tab) => tab === params.get(TAB_PARAM)) ?? DEFAULT_TAB,
+        sort: parseSort(params.get(SORT_PARAM)),
+    };
+}
+
+/** Replaces the parameters of the list, without the defaults; the other parameters are kept. */
+export function writeListQuery(params: URLSearchParams, { tab, filter, sort }: SkiAreaListQuery): void {
+    for (const param of LIST_PARAMS) params.delete(param);
+    if (tab !== DEFAULT_TAB) params.set(TAB_PARAM, tab);
+    if (filter.text.trim() !== '') params.set(TEXT_PARAM, filter.text.trim());
+    if (filter.countries.length > 0) params.set(COUNTRY_PARAM, filter.countries.join(','));
+    for (const region of filter.regions) params.append(REGION_PARAM, region);
+    for (const figure of LIST_FIGURES) {
+        const range = filter.ranges[figure];
+        if (range) params.set(RANGE_PARAMS[figure], `${range.min ?? ''}..${range.max ?? ''}`);
+    }
+    if (filter.slopes) params.set(SLOPES_PARAM, filter.slopes);
+    if (sort.key !== DEFAULT_SORT.key || sort.descending !== DEFAULT_SORT.descending) params.set(SORT_PARAM, formatSort(sort));
 }
 
 function parseRange(value: string | null): FigureRange | undefined {

@@ -105,7 +105,7 @@ colours (see "Look" below):
   region shows.
 
 - List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view
-  (`body.listing`), opened from the menu or the start screen.
+  (`body.listing`), opened from the menu or the start screen with the last used tab, filters and sorting (FR-SEARCH-018).
   - Above the list: title, text field and a row with the tabs List and Map, the number of ski areas
     and the filter button (without a background, with the number of active filters), which keeps its place in both tabs.
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
@@ -572,6 +572,8 @@ interface MapLayer {
     title: string;
     loadingSubject?: LoadingSubject; // shown in the status while the layer loads and builds (only `runs`)
     objectCategory?: ObjectCategory; // not loaded while switched off (FR-FEAT-006)
+    dependsOn?: readonly LayerSetting[]; // built again when one of them changes: units, label or run categories
+    urgent?: boolean;                // built before the others (lifts, runs)
     load(data: RegionData): Promise<LoadedLayer> | undefined;
 }
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style

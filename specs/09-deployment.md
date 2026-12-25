@@ -20,10 +20,10 @@ finished (about a minute, downloads ≈ 300 MB from OpenSkiData); later starts l
 | `.github/workflows/ci.yml` | push to `main`, pull requests, manual | `npm ci`, format check, lint, typecheck, tests, build |
 | `.github/workflows/docker.yml` | manual (`workflow_dispatch`) | builds the image (`linux/amd64`) and pushes it to `ghcr.io/malteroba/slopescape` |
 
-Image tags come from `version` in the root `package.json`: e.g. `1.2.0`, `1.2` and `latest` (only when
+Image tags come from `version` in the root `package.json`: e.g. `1.3.0`, `1.3` and `latest` (only when
 run on `main`), plus `sha-<short>` on every run. Release: bump the version (`npm version minor
---no-git-tag-version` or by hand), commit, push, then run the workflow (Actions → Docker → Run
-workflow). Update on the server: `docker compose pull && docker compose up -d`.
+--no-git-tag-version` or by hand), commit, push, tag the commit `v<version>`, publish a GitHub release with the changes
+and the notes for operators, then run the workflow (Actions → Docker → Run workflow). Update on the server: `docker compose pull && docker compose up -d`.
 
 Dependency updates: Dependabot (`.github/dependabot.yml`) opens weekly pull requests for npm (all workspaces via the
 root lockfile; minor and patch grouped, majors one by one), GitHub Actions (grouped) and the Dockerfile base images.
@@ -48,12 +48,18 @@ Target: own server, run with Docker Compose (example service in the root
   Files from 1.1.0 or older: `runs.colors.difficulty` now has the keys `green`, `blue`, `red`, `black`, `orange`
   instead of the difficulties, and `labels.pinMaxDistance` is replaced by `labels.categoryMaxDistances.<category>`; with
   an old key the whole file is invalid and the defaults apply.
+  Files from 1.2.0 or older: `landCover.rockThresholds[].ridgeRockDegrees` and `landCover.colors.rock` are gone
+  ([ADR-0042](adr/0042-ground-from-relief.md)); with one of them the whole file is invalid too. Take over the new
+  `rockThresholds` as well: the old angles were made for another calculation and show far too much rock.
 - Map-layer features are cached per layer version (`layers/<id>-v<version>/`). Folders of older versions, and those
   without a version from 1.1.0 or older, are no longer read and can be deleted.
 - Terrain from Mapterhorn ([ADR-0046](adr/0046-mapterhorn-elevation.md)), when updating from 1.2.0 or older: the server needs
   access to `tiles.mapterhorn.com`. `BEV_ALS_DTM_URL` is gone, and an `ELEVATION_SOURCES` that still names `bev-als-dtm`
   keeps the backend from starting: remove it. The cache folders `bev-als-dtm/` and those in `terrain/` other than the highest
   version are no longer read and can be deleted.
+- Weather ([ADR-0043](adr/0043-weather-from-several-sources.md)), when updating from 1.2.0 or older: a server with restricted
+  outgoing access also needs `api.open-meteo.com` and the hosts of the measuring networks
+  ([05 – Data Sources](05-data-sources.md#5-weather--m9)). See also [Before Going Public](#before-going-public).
 
 ## Image
 
@@ -87,6 +93,9 @@ All environment variables, and the values the image sets: [10 – Configuration]
   `./data/legal/` (`legal-notice.md`, `privacy.md`), fill in the placeholders and adapt them; the menu links a page
   only while its file exists ([ADR-0034](adr/0034-operator-legal-pages.md)). Pages already hosted elsewhere: set
   `LEGAL_NOTICE_URL` / `PRIVACY_URL` instead.
+  Privacy policies copied from the template of 1.2.0 or older lack the weather among the data loaded through the server
+  (section 2) and, in the browser's `localStorage` (section 4), the performance stats setting (`slopescape.settings`) and the
+  remembered filters of the list of ski areas (`slopescape.skiAreaList`): add them from the template.
 
 - **Licences:** serving the derived OpenSkiData catalog publicly (search API) is a distribution of
   a derived database under ODbL 1.0 → share-alike obligations (see [open-questions.md](open-questions.md) Q3).

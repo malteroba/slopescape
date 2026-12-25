@@ -1,4 +1,5 @@
-import { LIST_PARAMS, LIST_VIEW, VIEW_PARAM } from '@/adapters/out/url/url-ski-area-list-store';
+import { LIST_PARAMS, LIST_VIEW, VIEW_PARAM, writeListQuery } from '@/adapters/out/url/url-ski-area-list-store';
+import type { SkiAreaListStore } from '@/application/ports/ski-area-list-store';
 import type { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
 import type { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import type { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
@@ -14,6 +15,8 @@ export interface UrlRegionSelectorDependencies {
     selectRegion: Pick<SelectRegionUseCase, 'execute'>;
     showWelcome: Pick<ShowWelcomeUseCase, 'execute'>;
     showSkiAreaList: Pick<ShowSkiAreaListUseCase, 'execute'>;
+    /** The last used filters of the list. */
+    lastList: Pick<SkiAreaListStore, 'load'>;
 }
 
 export type BrowserWindow = Pick<Window, 'location' | 'history' | 'addEventListener'>;
@@ -46,12 +49,13 @@ export class UrlRegionSelector {
         return this.deps.openSkiArea.execute(area.id).then(() => undefined);
     }
 
-    /** Puts the unfiltered list of ski areas into the URL and shows it; does nothing while it shows. */
+    /** Puts the list of ski areas with the last used filters (FR-SEARCH-018) into the URL and shows it; does nothing while it shows. */
     async selectList(): Promise<void> {
         const url = new URL(this.window.location.href);
         if (isListUrl(url)) return;
-        for (const param of [SKI_AREA_PARAM, BBOX_PARAM, ...LIST_PARAMS]) url.searchParams.delete(param);
+        for (const param of [SKI_AREA_PARAM, BBOX_PARAM]) url.searchParams.delete(param);
         url.searchParams.set(VIEW_PARAM, LIST_VIEW);
+        writeListQuery(url.searchParams, this.deps.lastList.load());
         this.window.history.pushState(null, '', url);
         return this.deps.showSkiAreaList.execute();
     }

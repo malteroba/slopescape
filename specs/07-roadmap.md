@@ -156,7 +156,7 @@ textures. Land cover from OSM replaces the textures as the default look:
 - ✅ Canopy patches below `forest.minPatchAreaM2` are left out (no single green pillars).
 - ✅ Unmapped ground from the DEM: snow tinted by elevation, rock on steep slopes and sharp crests
   (FR-FEAT-009, `landCover.valley` / `rockAboveDegrees` / `ridgeRockDegrees`); added 2026-12-13, checked in
-  the browser by the maintainer.
+  the browser by the maintainer. Since 2026-12-24 from the shape of the relief, without `ridgeRockDegrees` (ADR-0042).
 
 Verified 2026-12-12: automated tests; forest aisles in the texture checked in the browser by the
 maintainer.
@@ -418,6 +418,9 @@ Roads without gaps at bends where OSM splits them into ways (FR-FEAT-014), imple
 Details and filters of the map of ski areas as side sheets that share one place, beside or over the map
 (FR-SEARCH-015/017), implemented 2026-12-24. Later: a stage of its own for the weather in the bottom
 sheet, and the side sheet in the 3D view (see "Later Ideas").
+
+Last used filters of the list of ski areas remembered on the device (FR-SEARCH-018), implemented 2026-12-24; checked in the
+browser (Chromium).
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 

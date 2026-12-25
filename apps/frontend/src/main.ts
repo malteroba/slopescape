@@ -68,6 +68,7 @@ const { searchBox, skiAreaView, skiAreaList, urlSelector } = createSkiAreas({
     style,
     state,
     recentSkiAreas: stores.recentSkiAreas,
+    lastList: stores.lastList,
     loader,
     status,
     reducedMotion,
