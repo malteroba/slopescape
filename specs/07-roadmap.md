@@ -426,8 +426,8 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
 
-- Further map layers (ADR-0011): power lines, protected areas.
-- Sun position by date/time (shadows), snow coverage styling.
+- Protected areas as a further map layer (ADR-0011).
+- Snow coverage styling.
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Heights finer than Mapterhorn for single countries as `ElevationSource` adapters (ADR-0022), Japan in Mapterhorn
   once the use of its data is clarified (ADR-0046).
