@@ -50,7 +50,6 @@ export class DomCompassView implements CompassView {
         }
         const direction = COMPASS_DIRECTIONS[heading / LETTERS_DEGREES]!;
         mark.className = direction.includes('-') ? 'compass-letters' : 'compass-letters main';
-        mark.classList.toggle('north', direction === 'north');
         mark.textContent = direction
             .split('-')
             .map((word) => word.charAt(0).toUpperCase())
