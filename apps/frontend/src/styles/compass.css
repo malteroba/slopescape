@@ -1,0 +1,104 @@
+/* --- compass along the top edge of the 3D view (FR-CAM-010) ---------------------------------------- */
+
+#compass {
+    --compass-width: 20rem;
+    /* half a turn is visible */
+    --compass-degree: calc(var(--compass-width) / 180);
+    position: fixed;
+    top: var(--gap);
+    /* in the middle, but not over the search field (#top-left) */
+    left: max(50%, calc(24rem + 2 * var(--gap) + var(--compass-width) / 2));
+    width: var(--compass-width);
+    height: 2.25rem;
+    border-radius: var(--corner-full);
+    font-size: 0.8rem;
+    line-height: 1;
+    color: var(--on-surface-variant);
+    background: var(--surface-translucent);
+    box-shadow: var(--elevation-2);
+    transform: translateX(-50%);
+    /* the map below it can be dragged as everywhere */
+    pointer-events: none;
+    user-select: none;
+}
+
+#compass[hidden] {
+    display: none;
+}
+
+/* the direction the camera looks in */
+#compass::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    border: 0.35rem solid transparent;
+    border-top-width: 0;
+    border-bottom-color: var(--primary);
+    transform: translateX(-50%);
+}
+
+.compass-window {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    mask-image: linear-gradient(to right, transparent 3%, #000 25% 75%, transparent 97%);
+}
+
+.compass-strip {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 100%;
+    transform: translateX(calc(var(--compass-degree) * var(--heading, 0) * -1));
+}
+
+.compass-strip > * {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--compass-degree) * var(--at));
+    transform: translate(-50%, -50%);
+}
+
+.compass-tick {
+    width: 1px;
+    height: 0.5rem;
+    background: var(--outline);
+}
+
+.compass-letters.main {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--on-surface);
+}
+
+.compass-letters.north {
+    color: var(--primary);
+}
+
+/* loading messages go below the compass */
+#compass:not([hidden]) ~ #status {
+    top: calc(var(--gap) + 2.75rem);
+}
+
+/* no room for the render statistics beside it */
+@media (max-width: 960px) {
+    #compass:not([hidden]) ~ #top-right {
+        top: calc(var(--gap) + 2.75rem);
+    }
+}
+
+/* phones: below the search field, which spans the width */
+@media (max-width: 768px), (pointer: coarse) {
+    #compass {
+        --compass-width: 15rem;
+        top: calc(var(--gap) + 4rem);
+        left: 50%;
+        height: 2rem;
+    }
+
+    #compass:not([hidden]) ~ :is(#status, #top-right) {
+        top: calc(var(--gap) + 6.5rem);
+    }
+}

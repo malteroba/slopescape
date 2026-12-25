@@ -1,3 +1,4 @@
+import { DomCompassView } from '@/adapters/out/dom/dom-compass-view';
 import { DomFeatureDetailsView } from '@/adapters/out/dom/dom-feature-details-view';
 import { LazySceneRenderer } from '@/adapters/out/three/lazy-scene-renderer';
 import type { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
@@ -9,6 +10,7 @@ import { PreviewBusStopUseCase } from '@/application/usecases/preview-bus-stop-u
 import { RememberViewUseCase } from '@/application/usecases/remember-view-use-case';
 import { SelectBusStopUseCase } from '@/application/usecases/select-bus-stop-use-case';
 import { SelectFeatureUseCase } from '@/application/usecases/select-feature-use-case';
+import { ShowCompassUseCase } from '@/application/usecases/show-compass-use-case';
 import type { QualityProfile } from '@/domain/settings/settings';
 import type { RenderingStyle } from '@/domain/style/rendering-style';
 import type { VisibleArea } from '@/domain/view/centre-view';
@@ -24,7 +26,7 @@ export interface SceneOptions {
     centreIn: () => VisibleArea | undefined;
 }
 
-/** The 3D scene and the details panel of what is selected in it. */
+/** The 3D scene with its compass, and the details panel of what is selected in it. */
 export function createScene({ style, state, views, quality, reducedMotion, centreIn }: SceneOptions): {
     renderer: LazySceneRenderer<ThreeSceneRenderer>;
     selectFeature: SelectFeatureUseCase;
@@ -46,6 +48,8 @@ export function createScene({ style, state, views, quality, reducedMotion, centr
     });
     const rememberView = new RememberViewUseCase(state, views);
     renderer.onViewChange((view) => rememberView.execute(view));
+    const showCompass = new ShowCompassUseCase(new DomCompassView(byId('compass')));
+    renderer.onViewRender((view) => showCompass.execute(view));
     const featureDetails = new DomFeatureDetailsView(byId('feature-details'), () => selectFeature.execute(undefined), {
         onBusLine: (id) => highlightBusLine.execute(id),
         onStopHover: (targetId) => previewBusStop.execute(targetId),
