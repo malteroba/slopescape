@@ -917,7 +917,8 @@ than the terrain behind it:
 
 - **Steep** (up to 1.3 times that height, from about 38°): an upright portal.
 - **Less steep** (up to 3 times, from about 18°): the same portal leans back, by up to 1 m per metre of height, and always less than
-  the terrain. The terrain rises into such an opening, so the dark lies over it there.
+  the terrain. The terrain rises into such an opening, so the dark lies over it there. Where the ground is
+  higher at one side, the dark starts where the opening leaves the ground, so no dark corner lies before the portal.
 - **Level**, or a run or road crosses before (Wäldletunnel in Damüls): a **ramp**, a dark strip of 16 m on the surface (one colour:
   a gradient was tried and distracted), within a concrete kerb of up to 1.5 m; ramps of tubes side by side share one kerb.
 
@@ -925,8 +926,9 @@ The arch is 8 m high, or 2 m higher than a semicircle if that is more. Where the
 5.5 m or a semicircle; if that does not fit either, there is a ramp. Tubes side by side (ends within 45 m, same direction) always get the
 same: portals if one has enough slope and the others up to 4 times the height, else ramps.
 
-Runs and roads end where the portal or ramp starts (`shortenRunsToPortals`, `shortenRoadsToPortals`): their bands would show beside
-the portals and cover the ramps. Ramps and dark openings are drawn with a polygon offset (`SolidMesh.onGround`), so the terrain does not
+Runs and roads end 5 m behind the front of the portal or ramp (at most at the end of the tunnel), under the dark, so that no gap
+shows where they meet it at an angle (`shortenRunsToPortals`, `shortenRoadsToPortals`). Farther in, their
+bands would show beside the portals and cover the ramps. Ramps and dark openings are drawn with a polygon offset (`SolidMesh.onGround`), so the terrain does not
 cover them from afar. Drawing the tunnel as a body from end to
 end was tried and rejected: on level ground and side slopes it stood on the terrain as a dam, cut by every road across it.
 

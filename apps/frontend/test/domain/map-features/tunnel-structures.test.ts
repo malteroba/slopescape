@@ -222,14 +222,15 @@ describe('ends of road tunnels and galleries (FR-FEAT-022)', () => {
         expect(openings.positions.length).toBeGreaterThan(0);
     });
 
-    it('cuts the roads that lead into a tunnel at its front', () => {
+    it('lets the roads that lead into a tunnel end a little under its dark opening', () => {
         const end = (model: TerrainModel): number => {
             const [road] = shortenRoadsToPortals([intoHill.approach], [intoHill.tunnel], model, style);
             return (road!.line.at(-1)!.lon - 9.86) / lonMetre;
         };
 
-        expect(end(hill())).toBeCloseTo(-2.5, 0);
-        expect(end(slope(0))).toBeCloseTo(-16, 0);
+        // the front is at -3 m, the ramp starts at -16 m
+        expect(end(hill())).toBeCloseTo(0, 0);
+        expect(end(slope(0))).toBeCloseTo(-11, 0);
     });
 
     it('leaves out buildings in front of a tunnel', () => {
@@ -358,6 +359,16 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
         }
     });
 
+    it('starts the dark of a leaning opening where that leaves the ground, higher on the side where the ground is higher', () => {
+        const model = terrain((x, z) => 0.5 * rising(x) + 0.2 * z);
+        const { positions } = buildRunPortals([tunnel], model, DEFAULT_RENDERING_STYLE).openings;
+        /** How far before the tunnel the dark begins between two distances to the side. */
+        const start = (from: number, to: number): number =>
+            Math.min(...axis(positions, 0).filter((_, i) => positions[3 * i + 2]! > from && positions[3 * i + 2]! < to));
+
+        expect(start(6, 8)).toBeGreaterThan(start(-8, -6) + 0.5);
+    });
+
     it('moves a portal forward to level ground', () => {
         // on a slope across the run from 8 m before the end of the tunnel
         const model = terrain((x, z) => (x <= -8 ? 0 : 50 - z / 2) + 3 * rising(x));
@@ -395,7 +406,7 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
         xs.forEach((x, i) => x > end - 1 && expect(above[i]).toBeLessThanOrEqual(0));
     });
 
-    it('cuts the runs that lead into a portal at its front, and at the start of a ramp', () => {
+    it('lets the runs that lead into a portal or ramp end a little under its dark opening', () => {
         const approach = run({ lines: [[at(9.86 - 100 * lonMetre), at(9.86)]] });
         const beside = run({ lines: [[at(9.86 - 100 * lonMetre), at(9.86 - 50 * lonMetre)]] });
         const ends = (model: TerrainModel): number[] =>
@@ -405,9 +416,9 @@ describe('buildRunPortals (FR-FEAT-022)', () => {
 
         const [tunnelEnd, approachEnd, besideEnd] = ends(terrain(rising));
         expect(tunnelEnd).toBeCloseTo(150, 0);
-        expect(approachEnd).toBeCloseTo(-2.5, 0);
+        expect(approachEnd).toBeCloseTo(0, 0);
         expect(besideEnd).toBeCloseTo(-50, 0);
-        expect(ends(terrain(() => 0))[1]).toBeCloseTo(-16, 0);
+        expect(ends(terrain(() => 0))[1]).toBeCloseTo(-11, 0);
     });
 
     it('puts a ramp where another run crosses before the terrain is high enough', () => {

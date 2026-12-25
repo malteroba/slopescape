@@ -37,7 +37,9 @@ const LEVEL_GROUND_M = 1;
 /** The dark mouth lies this far behind the front of the portal. */
 const MOUTH_RECESS_M = 0.5;
 const ARCH_SEGMENTS = 12;
-/** Runs that lead into a portal are cut at its front to this accuracy. */
+/** Runs and roads reach this far under the dark of a portal or ramp, so that no gap shows where they meet it at an angle. */
+const BAND_OVERLAP_M = 5;
+/** They are cut there to this accuracy. */
 const SHORTEN_STEP_M = 0.25;
 /** The strip before a tunnel under level ground. */
 const RAMP_LENGTH_M = 16;
@@ -64,6 +66,7 @@ const MAX_LEAN = 1;
 /** The dark surface in a leaning opening consists of this many strips and lies at least this far above road or run. */
 const OPENING_STEPS = 10;
 const OPENING_ABOVE_SURFACE_M = 0.3;
+const OPENING_START_STEP_M = 0.1;
 /** The terrain in front of a leaning portal stays at least this much behind its opening, as a part of the distance. */
 const LEAN_BEFORE_TERRAIN = 0.9;
 /** The ground above a portal rises into the slope by up to this part of the steepness of that. */
@@ -239,7 +242,7 @@ function shortener(found: readonly FoundPortal[], projection: LocalProjection): 
         found.some(({ half, placed: { at, along, outside }, fit }) => {
             const [dx, dz] = [x - at.x, z - at.z];
             const inside = dx * along.x + dz * along.z;
-            const front = fit ? MOUTH_RECESS_M - outside : -RAMP_LENGTH_M;
+            const front = (fit ? MOUTH_RECESS_M - outside : -RAMP_LENGTH_M) + BAND_OVERLAP_M;
             return inside > front && inside < PORTAL_INSIDE_M && Math.abs(dz * along.x - dx * along.z) < half;
         });
     const shortenStart = (line: readonly GeoPoint[]): readonly GeoPoint[] => {
@@ -745,17 +748,27 @@ function addPortal(
     }
     if (lean > 0) {
         // the terrain rises into a leaning opening: the dark covers it there
-        const at = (step: number, share: number): Xyz => {
-            const up = (height * step) / OPENING_STEPS;
+        const inOpening = (up: number, share: number): Xyz => {
             const width = Math.min(half, Math.sqrt(Math.max(half ** 2 - Math.max(up - height + half, 0) ** 2, 0)));
-            const [x, y, z] = point(leaning(mouth, up), width * share, up);
-            return [x, Math.max(y, terrainHeightAt(model, x, z) + offset + OPENING_ABOVE_SURFACE_M), z];
+            return point(leaning(mouth, up), width * share, up);
+        };
+        const surfaceAt = ([x, , z]: Xyz): number => terrainHeightAt(model, x, z) + offset;
+        /** Where the ground is higher at a side, the dark starts where the opening leaves it, so that no corner lies before the portal. */
+        const startOf = (share: number): number => {
+            let up = 0;
+            while (up < height / 2 && inOpening(up, share)[1] < surfaceAt(inOpening(up, share))) up += OPENING_START_STEP_M;
+            return up;
+        };
+        const at = (step: number, share: number): Xyz => {
+            const start = startOf(share);
+            const p = inOpening(start + ((height - start) * step) / OPENING_STEPS, share);
+            return [p[0], Math.max(p[1], surfaceAt(p) + (step === 0 ? 0 : OPENING_ABOVE_SURFACE_M)), p[2]];
         };
         const shares = Array.from({ length: GROUND_SAMPLES }, (_, i) => (2 * i) / (GROUND_SAMPLES - 1) - 1);
         // down to the feet, where the ground falls to a side
         for (let i = 0; i + 1 < shares.length; i++) {
             const [a, b] = [at(0, shares[i]!), at(0, shares[i + 1]!)];
-            addFace(openings, [a, b, [b[0], ground + foot, b[2]], [a[0], ground + foot, a[2]]], outwards, dark);
+            addFace(solids, [a, b, [b[0], ground + foot, b[2]], [a[0], ground + foot, a[2]]], outwards, dark);
         }
         for (let step = 0; step < OPENING_STEPS; step++) {
             for (let i = 0; i + 1 < shares.length; i++) {
