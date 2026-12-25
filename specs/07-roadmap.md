@@ -439,8 +439,7 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 - **Search within the ski area**: find runs, lifts, huts and peaks by name and fly to them. Their names are already in
   the frontend.
-- **Orientation in the 3D view**: a compass, e.g. as a strip along the top edge as in many games, and a scale for
-  distances.
+- **Scale in the 3D view**: shows distances, for better orientation.
 - **Offline use**: save a ski area on the device in advance, as the mobile network is often missing on the mountain.
   Needs the app itself and the data of the area stored in the browser.
 - **Own position** (nice to have, low priority): show the GPS position in the 3D view.
