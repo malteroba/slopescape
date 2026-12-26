@@ -187,7 +187,7 @@ colours (see "Look" below):
   (`--header`), only this card's: name, location with the website after it (link in a new tab) and the key figures (length of all runs, lifts, vertical; runs without
   difficulty are left out, Q11). Below it the excerpt hint, then sections with one heading each (`.card-section`): the elevation range with a bar on a
   scale from 0 to 4000 m (`elevationBar`), the run lengths by difficulty as a bar of their shares and a list in two columns
-  (dot in the run colour), and the weather. It cannot be closed (no ×).
+  (dot in the run colour), without a line between these two, and the weather. It cannot be closed (no ×).
 - Weather (FR-WEATHER-001 to 003, `DomWeatherPanel`, `src/styles/weather.css`): the last part of the ski-area card, here and on the map
   of ski areas; the panel does not know where it sits. Two sections, each below a line and with one heading:
   - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked

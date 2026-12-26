@@ -114,9 +114,9 @@
     font-size: 0.875rem;
 }
 
+/* no line between the two: they belong together, the weather below is set off by one */
 .card-section + .card-section {
-    padding-top: 1rem;
-    border-top: 1px solid var(--outline-variant);
+    margin-top: 1.5rem;
 }
 
 .card-section h3 {
