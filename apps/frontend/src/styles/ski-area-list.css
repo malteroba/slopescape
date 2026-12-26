@@ -273,12 +273,13 @@ body.listing #search {
     font-size: 0.75rem;
 }
 
-/* the same column at the left as in the 3D view: the text field and below it the filters or the details of a ski area; beside
-   it title, tabs and number in one line, right above table or map, which get the height that saves */
+/* a column at the left as wide as in the 3D view: the title and below it the filters or the details of a ski area; beside it, in
+   one line above table or map, what decides about them: text field, tabs and the number of results */
 @media (--list-wide) {
     #ski-area-list {
         --side-sheet-width: var(--panel-width);
-        grid-template: var(--search-height) minmax(0, 1fr) / var(--side-sheet-width) auto minmax(0, 1fr);
+        /* the text field gets the room first, but no more than 35rem */
+        grid-template: var(--search-height) minmax(0, 1fr) / var(--side-sheet-width) minmax(0, 35rem) minmax(max-content, 1fr);
         gap: 0.5rem var(--gap);
         padding: var(--gap) var(--gap) 0;
     }
@@ -288,16 +289,17 @@ body.listing #search {
         display: contents;
     }
 
-    .list-search {
-        grid-row: 1;
-        grid-column: 1;
-    }
-
     .list-header h1 {
         grid-row: 1;
-        grid-column: 2;
+        grid-column: 1;
         align-self: center;
-        padding-left: 0.5rem;
+        /* in line with the text of the filters */
+        padding-left: 1.5rem;
+    }
+
+    .list-search {
+        grid-row: 1;
+        grid-column: 2;
     }
 
     .list-tools {
@@ -308,16 +310,17 @@ body.listing #search {
         padding-right: calc(4.5rem - var(--menu-shift) * 4 / 22.5);
     }
 
+    /* the text field keeps its width while the number changes */
     .list-count {
-        overflow: hidden;
-        text-overflow: ellipsis;
+        min-width: 6.5rem;
+        text-align: right;
         white-space: nowrap;
     }
 
-    /* after the tabs, which then stay where they are when it shows */
+    /* after the tabs, which stay where they are when it shows and there is room */
     .list-filter-button {
         order: 0;
-        margin-left: 0;
+        margin: 0 0 0 -0.75rem;
     }
 
     .list-results {
@@ -331,15 +334,10 @@ body.listing #search {
     }
 }
 
-/* no room for the title beside the open menu */
+/* beside the open menu the text field needs the room; × in the details brings the filters back too */
 @media (min-width: 1200px) and (max-width: 1399px) {
-    .menu-open .list-header h1 {
+    #ski-area-list:is(.menu-open *) :is(.list-count, .list-filter-button) {
         display: none;
-    }
-
-    .menu-open .list-tools {
-        grid-column: 2 / -1;
-        gap: 0.5rem;
     }
 }
 

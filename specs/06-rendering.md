@@ -121,9 +121,9 @@ colours (see "Look" below):
   - Above the list: title, text field and, right above table or map, a row with the filter button (without a background, with the
     number of active filters), the tabs List and Map and, at its right end, the number of ski areas. On phones the filter button is at
     the right end.
-    From 1200 px on the page has the column of the 3D view at its left (`--panel-width`): the text field in the place of the search
-    field, below it filters or details. Beside it are title, tabs and number in one line, and below them table or map.
-    Beside the open menu there is no room for the title below 1400 px.
+    From 1200 px on the page has a column at its left, as wide as the one of the 3D view (`--panel-width`): the title, below it filters
+    or details. Beside it are text field (at most 35 rem wide), tabs and, at the right end, number in one line right above table or map, whose contents they decide about; this
+    also sets the text field apart from the search of the 3D view. Below 1400 px number and filter button are left out while the menu is open.
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
     (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other; the plain numbers
     come last. A table narrower than 46 rem has no column for the vertical drop, one narrower than 34 rem (beside the open menu)
@@ -132,7 +132,7 @@ colours (see "Look" below):
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
     sheet from the left. In the map tab, except on phones and touch screens, it is not modal but a sheet over the left
     part of the map, below the filter button and without a dimmed page (`toggleOverMap`), so the map shows the results at
-    once; the filter button, × or Escape closes it. From 1200 px on it is a panel at the left of table and map, not modal
+    once; the filter button, × or Escape closes it. From 1200 px on it is a panel at the left of table and map, on the page without a surface of its own, not modal
     either. The ready-made filters are chips at the top.
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
