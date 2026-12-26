@@ -59,7 +59,7 @@ function waterAreas(features: readonly LandCoverFeature[], projection: LocalProj
 export function buildStreamLines(features: readonly LandCoverFeature[], model: TerrainModel, style: StreamStyle): FeatureLayer {
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
-    const lines = new SegmentBuilder(style.width, style.opacity);
+    const lines = new SegmentBuilder(style.width, style.opacity, { onTerrain: true });
     const areas = waterAreas(features, projection);
     for (const feature of features) {
         if (feature.type !== 'line' || feature.kind !== 'stream') continue;

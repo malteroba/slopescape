@@ -147,7 +147,7 @@ export function buildRoadStructures(
     const solids = new SolidBuilder();
     const openings = new SolidBuilder();
     const ground = new SolidBuilder();
-    const lines = new SegmentBuilder(style.tunnelLineWidth);
+    const lines = new SegmentBuilder(style.tunnelLineWidth, 1, { onTerrain: true });
     const obstacles = roadsOnSurface(roads, projection, style);
     const ends = roadTunnelEnds(roads, tunnels, projection, style);
 
