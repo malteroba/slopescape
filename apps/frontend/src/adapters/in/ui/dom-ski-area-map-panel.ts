@@ -215,7 +215,6 @@ export class DomSkiAreaMapPanel {
             onClose: () => this.select(undefined),
             action: open,
             weather: this.options.weather.element,
-            sections: true,
         });
         card.hidden = false;
     }
