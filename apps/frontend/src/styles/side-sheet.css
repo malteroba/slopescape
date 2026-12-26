@@ -80,7 +80,7 @@
         transition-duration: 0.01s !important;
     }
 
-    /* the middle of the map beside the open card, for loading messages */
+    /* the middle of the map beside the open card, for the loading messages of smaller tablets */
     body.side-panel-open:has(#ski-area-info:not([hidden])) {
         --map-centre: calc((100% + var(--panel-width) + var(--gap)) / 2);
     }
@@ -96,12 +96,6 @@
         box-sizing: border-box;
         max-height: calc(100% - 0.5rem - var(--corner-extra-large) - 3rem - 0.5rem);
         margin-top: auto;
-    }
-
-    /* the search field spans the width, as on phones; the cards keep their column below it */
-    #top-left {
-        right: var(--gap);
-        width: auto;
     }
 
     /* the attribution lies along the whole bottom edge, cards and layers button above it */
@@ -129,5 +123,14 @@
     .layer-panel {
         bottom: calc(var(--attribution-height, 0px) + var(--gap) + 4.5rem + 0.5rem);
         max-height: calc(100dvh - var(--attribution-height, 0px) - 3.5rem - 4.5rem - 1rem - 2 * var(--gap));
+    }
+}
+
+/* smaller tablets: no room for the compass beside the search field, which spans the width as on phones; the cards keep their
+   column below it */
+@media (min-width: 700px) and (max-width: 839px) and (min-height: 500px), (min-width: 700px) and (max-width: 839px) and (pointer: fine) {
+    #top-left {
+        right: var(--gap);
+        width: auto;
     }
 }

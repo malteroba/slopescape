@@ -79,9 +79,23 @@
     top: calc(var(--gap) + 2.75rem);
 }
 
-/* tablets and medium windows: below the search field, which spans the width, in the middle of the map;
+/* medium windows: the messages stay below the compass where that is not in the middle */
+@media (min-width: 840px) and (max-width: 1199px) and (min-height: 500px), (min-width: 840px) and (max-width: 1199px) and (pointer: fine) {
+    #status {
+        left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + 13rem));
+    }
+}
+
+/* no room for the render statistics beside it */
+@media (max-width: 960px) {
+    #compass:not([hidden]) ~ #top-right {
+        top: calc(var(--gap) + 2.75rem);
+    }
+}
+
+/* smaller tablets: below the search field, which spans the width, in the middle of the map;
    an open side sheet lies over it, only the loading messages move beside that */
-@media (min-width: 700px) and (max-width: 1199px) and (min-height: 500px), (min-width: 700px) and (max-width: 1199px) and (pointer: fine) {
+@media (min-width: 700px) and (max-width: 839px) and (min-height: 500px), (min-width: 700px) and (max-width: 839px) and (pointer: fine) {
     #compass {
         --compass-width: 20rem;
         top: calc(var(--gap) + 4rem);
