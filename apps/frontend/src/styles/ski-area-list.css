@@ -278,7 +278,8 @@ body.listing #search {
 @media (--list-wide) {
     #ski-area-list {
         --side-sheet-width: var(--panel-width);
-        grid-template: var(--search-height) minmax(0, 1fr) / var(--side-sheet-width) minmax(0, 1fr) auto;
+        /* the text field gets the room first, but no more than 35rem */
+        grid-template: var(--search-height) minmax(0, 1fr) / var(--side-sheet-width) minmax(0, 35rem) minmax(max-content, 1fr);
         gap: 0.5rem var(--gap);
         padding: var(--gap) var(--gap) 0;
     }
@@ -316,9 +317,10 @@ body.listing #search {
         white-space: nowrap;
     }
 
-    /* before the tabs, which stay where they are when it shows */
+    /* after the tabs, which stay where they are when it shows and there is room */
     .list-filter-button {
-        margin: 0 -0.75rem 0 0;
+        order: 0;
+        margin: 0 0 0 -0.75rem;
     }
 
     .list-results {
