@@ -445,6 +445,16 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 - Estimate the width of line runs from the forest gap around them (replaces the fixed estimate
   of ADR-0010).
 
+### Ideas from 2026-12-25
+
+- **Search within the ski area**: find runs, lifts, huts and peaks by name and fly to them. Their names are already in
+  the frontend.
+- **Scale in the 3D view**: shows distances, for better orientation.
+- **Offline use**: save a ski area on the device in advance, as the mobile network is often missing on the mountain.
+  Needs the app itself and the data of the area stored in the browser.
+- **Own position** (nice to have, low priority): show the GPS position in the 3D view.
+- **Summer mode** (much later): green meadows, hiking trails and bike routes.
+
 ### Feature info (left from M6, Q10)
 
 - Side sheet on desktop in the 3D view too, as on the map of ski areas (FR-SEARCH-017); until then floating cards.
