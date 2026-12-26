@@ -7,7 +7,8 @@
     /* half a turn is visible */
     --compass-degree: calc(var(--compass-width) / 180);
     position: fixed;
-    top: var(--gap);
+    /* its letters are level with the text of the search field: half of that field's height minus half of its own */
+    top: calc(var(--gap) + 3.5rem / 2 - 2.25rem / 2);
     /* in the middle, but not over the search field (#top-left) */
     left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + var(--compass-width) / 2));
     width: var(--compass-width);
@@ -76,7 +77,7 @@
 
 /* loading messages go below the compass */
 #compass:not([hidden]) ~ #status {
-    top: calc(var(--gap) + 2.75rem);
+    top: calc(var(--gap) + 3.375rem);
 }
 
 /* medium windows: the messages stay below the compass where that is not in the middle */
@@ -89,7 +90,7 @@
 /* no room for the render statistics beside it */
 @media (max-width: 960px) {
     #compass:not([hidden]) ~ #top-right {
-        top: calc(var(--gap) + 2.75rem);
+        top: calc(var(--gap) + 3.375rem);
     }
 }
 
