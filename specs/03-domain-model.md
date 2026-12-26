@@ -211,11 +211,12 @@ circle: a folder only imports from folders above it in this table. Types used in
 #### Feature info (FR-FEAT-008, [ADR-0028](adr/0028-feature-picking-in-screen-space.md))
 - `feature-info/feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`,
   optional `pickAreas`: solids hit inside the screen hull of their corners, the flag on their `anchor`; optional `flagAnchor`, a
-  fixed foot of the flag wherever the target is hit; a run's `track`, its longest descent on the map) and
+  fixed foot of the flag wherever the target is hit; a run's `track`, the way down on the map, and its `runId`, shared by the ways of a forked run) and
   `FeatureInfo` (title, number `ref`, flag subtitle, panel category, colours, `keyFigures`, `tags`, a run's `elevationProfile`, `facts` with a `FactIcon`, the icon's meaning, mapped to a Font Awesome icon in the DOM adapter).
-- `ski/ski-targets.ts`: `buildLiftTargets`: one per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
-- `ski/run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins
-  up to 150 m, pieces meeting within 1 m share a node, edges directed downhill, longest path in one pass from the highest node), with its measures and its `path`.
+- `ski/ski-targets.ts`: `buildLiftTargets`: one per lift; `buildRunTargets`: one per longest way through a run group (`groupRuns`, `longestDescents`), picked on the parts it is the longest way through; `stationEdgesOf`: the station outlines of a lift.
+- `ski/run-descent.ts`: `longestDescents` – for every part of a run the longest way down through it, each way once, without forks (graph of the pieces, joins
+  up to 150 m, pieces meeting within 1 m share a node, edges in riding direction, loops opened at their highest node, longest paths in one pass over the nodes per direction),
+  with its measures, its `path`, its `parts` and those of them it is the longest way through (`ownParts`).
 - `feature-info/feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties); `factList`
   – collects its facts, leaving out those without a value.
 - `feature-info/elevation-profile.ts`: `elevationProfile` – heights over the distance along that path, thinned out to 100 points;
