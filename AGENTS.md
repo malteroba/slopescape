@@ -90,6 +90,7 @@ that change behaviour:
 2. Go through the places that are easily missed: `specs/` including `README.md`,
    `glossary.md`, `open-questions.md` and `07-roadmap.md`; `README.md`,
    `apps/backend/README.md`, `AGENTS.md`, `.github/instructions/`,
+   `.github/ISSUE_TEMPLATE/` (names of layers and settings, URL parameters),
    `examples/legal/`, and the sources on the start screen
    (`apps/frontend/index.html`).
 3. If operators have to do something when updating (variables, network access,

@@ -1,0 +1,84 @@
+name: Problem in the app
+description:
+  Search, list or map of ski areas, details, weather, menu, loading or server.
+labels: [bug]
+body:
+  - type: dropdown
+    id: affected
+    attributes:
+      label: What is affected?
+      multiple: true
+      options:
+        - Search
+        - List or map of all ski areas
+        - Ski area card or details of a lift, run or place
+        - Weather and snow depths
+        - Layer panel
+        - Menu and settings
+        - Loading, error messages or crashes
+        - Speed or memory use
+        - Server, Docker or data import
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happens, and what did you expect?
+      description: Include the exact text of any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Say so if it only happens sometimes.
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: >-
+        The full address from the browser while the problem is visible, if there
+        is one.
+      placeholder: https://…/?skiArea=…
+  - type: input
+    id: ski-area
+    attributes:
+      label: Ski area
+      description: Name and country, if the problem concerns a certain one.
+      placeholder: Damüls-Mellau, Austria
+  - type: textarea
+    id: device
+    attributes:
+      label: Device and browser
+      description: >-
+        Device, operating system, browser and version. For layout problems also
+        the window size or whether the phone is held upright.
+      placeholder: Windows 11, Firefox 146, window 1280 × 800
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: >-
+        Drag images or a short video in here. For speed problems, switch on
+        `Performance stats` in the settings first.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console output or server log
+      description: >-
+        Errors from the browser console (F12), or the server log if you run
+        SlopeScape yourself. Remove passwords and other private data first.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: 'Only if you run SlopeScape yourself: image tag or commit.'
+      placeholder: 1.3.0
