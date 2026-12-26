@@ -168,6 +168,13 @@ colours (see "Look" below):
   the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is long enough to
   search, the suggestions list up to 5 recently viewed ski areas, without the shown one (FR-SEARCH-011), under a
   "Recently viewed" caption, with a clock instead of the pin.
+- Search in the shown region (FR-SEARCH-021/022, `domain/map-search/`): up to 20 results under the caption "In <ski area>" ("On the
+  map" for a `?bbox=` region), above the ski areas ("Ski areas"), with their pin (`PIN_ICONS`, in the colour of the
+  category, for a run of its difficulty) and the subtitle of their flag. Order: exact name, whole words, beginning of the name, beginnings
+  of words, parts of words, category, typos; then lifts, runs, restaurants, ski services, peaks and places, transport, medical.
+  A run that forks is listed once, by the name of the way that matches best; runs without name and number, and stations named only after their lift, are left out. All
+  named peaks are found, also those without a flag (`peakTopFraction`, `peakDominance`). While a ski area is shown, the
+  placeholder names what can be searched.
 - On-screen keyboard: the page never scrolls (`overflow: hidden`, `overscroll-behavior: none` on `html`/`body`); the
   keyboard only shrinks the visual viewport (no `interactive-widget=resizes-content`: resizing the layout resized the
   3D view, which jumped). `trackVisualViewportHeight` publishes `--visual-height`, which caps the suggestions above
@@ -427,6 +434,9 @@ colours (see "Look" below):
     motion at once). In a flat view, where the centre looks at the sky or farther than 2 × the camera-target distance, the flag
     goes to the next lower place. The limit of FR-CAM-008 holds, so near the edge of the region the flag may stay off the
     centre. Any drag, rotation, zoom or key stops it. Opening or folding the sheet by hand does not move the view.
+  - flight (FR-SEARCH-023): a result of the search is approached in 1 s, slow at both ends (`viewBetween`), from the side the camera is
+    on, at least 35° from above so that mountains do not hide it, and from at most 2 km, or 1.2 to 2 times the extent of a
+    long run or lift (`placeView`). Then the flag is centred as above. Any drag, rotation, zoom or key ends the flight.
   - rotate: right drag (or Ctrl/Shift + left drag) / two-finger drag / double tap and drag with one finger.
     The one-finger variant (as in map apps): a tap (lifted within 300 ms, moved < 10 px) followed within
     300 ms by a second touch at most 40 px away rotates instead of panning while that finger is down;
@@ -695,6 +705,8 @@ interface LayerGeometry {
   build. The others follow in this order: lakes, rivers and main roads have a large visual effect and come early. Data is shared through
   `RegionData`: land cover, ski features and buildings are fetched once per selection although
   the texture and several layers use them; the HTTP adapters do not cache.
+- `searchLayers` (`application/layers/search-layers.ts`) lists the layers the search is built from (FR-SEARCH-021): a new layer with
+  things to find belongs there too. They are never shown; for the runs `RunTargetLayer` builds the targets without surfaces.
 - **Solids must be closed meshes.** They are rendered single-sided (`FrontSide`) with flat
   shading, so every missing, flipped or vertical sliver triangle shows as a hole. Triangles are
   counter-clockwise seen from outside (`SolidBuilder.addTriangle`); points shared by neighbouring
@@ -840,6 +852,9 @@ share how they load and hide their places (`loadPlaces`). All build on `buildPoi
   green: bus, train) or `parking` (blue: a white P) is shown; up to their `labels.categoryMaxDistances` (3 km each).
 - A hidden label category (`restaurants`, `ski-services`, `medical`, `public-transport`, `parking`) is not hovered or selected either: its layer
   carries no targets (lifts stay hoverable without their station pins).
+- A result of the search (FR-SEARCH-023) brings its own target (`showFoundPlace`), so it is highlighted and flagged although no layer
+  has it; it stays selected when layers are switched, until the terrain goes. A peak or place gets a flag like a selection
+  (full size, in front, from any distance); the flag of the labels layer is hidden meanwhile.
   Pins at the same point (within 2 m, e.g. a restaurant in a lift station, or two lifts sharing a station) are fanned
   out side by side on the screen, 1.75 rem apart at full size (scaled like the pins), centred on the point and ordered
   by id; picking hits each where it is drawn (`HtmlLabelView.pinShiftPx`), pins of any kind before areas and lines (so a

@@ -460,6 +460,9 @@ place; checked in the browser (Chromium, Firefox).
 Bluish haze that sets distant mountains apart (FR-TERRAIN-013), implemented 2026-12-26; checked in the browser (Chromium) on the
 Arlberg and Obertauern, light and dark.
 
+Search within the ski area (FR-SEARCH-021 to 023), implemented 2026-12-26: lifts, runs, peaks and places above the ski areas, also
+those the layer panel hides; checked in the browser (Chromium) on Obertauern, desktop and phone sizes.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
@@ -479,8 +482,6 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ### Ideas from 2026-12-25
 
-- **Search within the ski area**: find runs, lifts, huts and peaks by name and fly to them. Their names are already in
-  the frontend.
 - **Scale in the 3D view**: shows distances, for better orientation.
 - **Offline use**: save a ski area on the device in advance, as the mobile network is often missing on the mountain.
   Needs the app itself and the data of the area stored in the browser.

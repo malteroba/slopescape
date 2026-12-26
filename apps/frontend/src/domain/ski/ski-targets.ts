@@ -103,7 +103,7 @@ export function buildLiftTargets(
 }
 
 /** Names of the stations, put after the lift's name on their pins and flags when OSM names none. */
-const STATION_NAMES = { bottom: 'Bottom station', top: 'Top station' } as const;
+export const STATION_NAMES = { bottom: 'Bottom station', top: 'Top station' } as const;
 
 /**
  * Title of a lift station's pin and flag: the station's own OSM name (e.g. `Talstation Uga-Express`), else the lift's
@@ -571,6 +571,7 @@ function runInfo(
         kind: 'run',
         icon: 'run',
         title,
+        ...(name === undefined && ref === undefined && { unnamed: true as const }),
         ...(ref !== undefined && name !== undefined && !containsNumber(name, ref) && { ref }),
         subtitle: [difficulty ?? (use !== 'Run' ? use : undefined), lengthText].filter((part) => part !== undefined).join(' · '),
         category: difficulty !== undefined ? `${use} · ${difficulty}` : use,

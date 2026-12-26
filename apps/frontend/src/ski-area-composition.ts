@@ -13,14 +13,17 @@ import { UrlSkiAreaListStore } from '@/adapters/out/url/url-ski-area-list-store'
 import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-store';
 import type { SkiAreaListStore } from '@/application/ports/ski-area-list-store';
 import type { StatusView } from '@/application/ports/status-view';
+import type { MapSearchIndex } from '@/application/services/map-search-index';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
 import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
 import { GetWeatherForecastUseCase } from '@/application/usecases/get-weather-forecast-use-case';
 import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
+import { SearchMapUseCase } from '@/application/usecases/search-map-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
+import type { ShowFoundPlaceUseCase } from '@/application/usecases/show-found-place-use-case';
 import { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
 import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
 import type { RenderingStyle } from '@/domain/style/rendering-style';
@@ -35,6 +38,9 @@ export interface SkiAreaOptions {
     lastList: SkiAreaListStore;
     loader: RegionLoader;
     status: StatusView;
+    /** What the search finds in the shown region, and how it is shown (FR-SEARCH-021). */
+    searchIndex: MapSearchIndex;
+    showFoundPlace: ShowFoundPlaceUseCase;
     reducedMotion: () => boolean;
 }
 
@@ -54,6 +60,8 @@ export function createSkiAreas({
     lastList,
     loader,
     status,
+    searchIndex,
+    showFoundPlace,
     reducedMotion,
 }: SkiAreaOptions): SkiAreaComponents {
     const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
@@ -61,7 +69,10 @@ export function createSkiAreas({
         byId('search'),
         new SearchSkiAreasUseCase(catalog),
         (area) => void urlSelector.selectSkiArea(area),
-        { recent: new ListRecentSkiAreasUseCase(recentSkiAreas) }
+        {
+            recent: new ListRecentSkiAreasUseCase(recentSkiAreas),
+            map: { search: new SearchMapUseCase(searchIndex), onSelect: (entry) => showFoundPlace.execute(entry) },
+        }
     );
     const weather = new HttpWeatherRepository(apiBaseUrl);
     const getForecast = new GetWeatherForecastUseCase(weather);

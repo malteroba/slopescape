@@ -1,6 +1,7 @@
-import type { FeatureInfo } from '@/domain/feature-info/feature-info';
+import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info/feature-info';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { LandCoverDrawnKind } from '@/domain/map-data/land-cover';
+import type { FoundPlace } from '@/domain/map-search/map-search';
 import type { HexColor } from '@/domain/shared/color';
 import type { TerrainLight } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
@@ -74,4 +75,10 @@ export interface SceneRenderer {
      * the stop's details, undefined if it is not shown.
      */
     selectBusStop(targetId: string, lineId: string): FeatureInfo | undefined;
+    /**
+     * Flies to a result of the search and selects it (highlight, flag; a peak or place gets its flag alone), whether its
+     * layer shows it or not, without calling the select listeners (FR-SEARCH-023). `others`: everything that can be found,
+     * so that a bus stop leads to the stops of its lines while they are hidden.
+     */
+    showFoundPlace(found: FoundPlace, others: readonly FeatureTarget[]): void;
 }

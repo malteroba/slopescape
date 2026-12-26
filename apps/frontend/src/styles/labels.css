@@ -190,7 +190,8 @@
     filter: grayscale(1);
 }
 
-.pin.pin-hidden {
+.pin.pin-hidden,
+.flag.flag-hidden {
     display: none;
 }
 

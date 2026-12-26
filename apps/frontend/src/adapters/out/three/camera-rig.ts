@@ -7,6 +7,7 @@ import { flyView, isFlyInputIdle } from '@/domain/view/camera-fly';
 import { type VisibleArea, approach, centreShift } from '@/domain/view/centre-view';
 import { depthRange } from '@/domain/view/depth-range';
 import { type GroundShift, type PanSample, glide, grabPanShift, isGlideOver, releaseVelocity } from '@/domain/view/grab-pan';
+import { placeView, viewBetween } from '@/domain/view/place-view';
 import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view/view-state';
 import { GrabPanInput } from './grab-pan-input';
 import { KeyboardFlyInput } from './keyboard-fly-input';
@@ -25,6 +26,8 @@ const FLAG_BELOW_CENTRE_PX = 50;
 const CENTRE_REACH_FACTOR = 2;
 /** The flag is centred when less than this is left, per metre of camera distance (about half a pixel). */
 const CENTRED_PER_DISTANCE = 0.0005;
+/** Duration of the flight to a place found by the search. */
+const FLIGHT_SECONDS = 1;
 
 export interface CameraRigOptions {
     /** Asked before the view moves by itself (FR-SET-003). */
@@ -49,6 +52,8 @@ export class CameraRig {
     private glideVelocity: GroundShift | undefined;
     /** The view is moving the flag of the selection to the centre of the visible area (FR-CAM-009). */
     private centring = false;
+    /** The flight to a place found by the search (FR-SEARCH-023). */
+    private flight: { from: ViewState; to: ViewState; seconds: number } | undefined;
     /** The view was panned since the last frame. */
     private panned = false;
 
@@ -106,6 +111,7 @@ export class CameraRig {
 
     setView({ cameraPosition, target }: ViewState): void {
         this.centring = false;
+        this.flight = undefined;
         this.moveTo({ cameraPosition, target });
         this.controls.update();
     }
@@ -118,7 +124,11 @@ export class CameraRig {
     /** Moves the camera on by one frame, towards `flag` while centring it; returns whether it moved. */
     advance(seconds: number, flag: Vec3 | undefined): boolean {
         const flew = this.fly(seconds);
-        if (flew) this.centring = false;
+        if (flew) {
+            this.centring = false;
+            this.flight = undefined;
+        }
+        this.flyOn(seconds);
         this.centreOn(flag, seconds);
         const panned = this.glideOn(seconds) || this.panned;
         this.panned = false;
@@ -133,13 +143,39 @@ export class CameraRig {
     }
 
     startCentring(): void {
-        if (!this.options.centreIn()) return;
+        // a flight centres the flag when it has arrived
+        if (!this.options.centreIn() || this.flight) return;
         this.glideVelocity = undefined;
         this.centring = true;
     }
 
+    /** The selection changes or goes: neither centring nor a flight to it goes on. */
     stopCentring(): void {
         this.centring = false;
+        this.flight = undefined;
+    }
+
+    /** Flies to a place where something `sizeM` across is to be seen, then centres it like a selection; with reduced motion at once. */
+    flyTo(place: Vec3, sizeM: number): void {
+        this.stopMoving();
+        const from = this.view;
+        this.flight = { from, to: placeView(from, place, sizeM), seconds: this.options.reducedMotion() ? FLIGHT_SECONDS : 0 };
+    }
+
+    /** One step of the flight; any input of the user ends it. */
+    private flyOn(seconds: number): void {
+        if (!this.flight) return;
+        const { from, to } = this.flight;
+        this.flight.seconds += seconds;
+        const share = Math.min(this.flight.seconds / FLIGHT_SECONDS, 1);
+        this.moveTo(viewBetween(from, to, share));
+        this.keepTargetOnTerrain();
+        this.clampAboveTerrain();
+        this.camera.updateMatrixWorld();
+        this.panned = true;
+        if (share < 1) return;
+        this.flight = undefined;
+        this.startCentring();
     }
 
     /** Ray from the camera through a point of the canvas, in the local frame. */
@@ -264,10 +300,11 @@ export class CameraRig {
         return true;
     }
 
-    /** The user takes over: neither glide nor centring goes on. */
+    /** The user takes over: neither glide nor centring nor flight goes on. */
     private stopMoving(): void {
         this.glideVelocity = undefined;
         this.centring = false;
+        this.flight = undefined;
     }
 
     /**

@@ -67,6 +67,14 @@ export type LayerBuild =
           style: Pick<RenderingStyle, 'runs' | 'roads' | 'landCover'>;
       }
     | {
+          /** The runs to find, nothing drawn (FR-SEARCH-021). */
+          kind: 'run-targets';
+          features: readonly SkiFeature[];
+          runConvention?: RunConvention;
+          units?: UnitSystem;
+          style: Pick<RenderingStyle, 'runs'>;
+      }
+    | {
           kind: 'buildings';
           buildings: readonly Building[];
           /** Buildings in front of road tunnels are left out. */
@@ -275,6 +283,10 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 targets: buildRunTargets(build.features, model, build.style.runs, build.units, build.runConvention),
             });
         }
+        case 'run-targets':
+            return layerGeometry({
+                targets: buildRunTargets(build.features, model, build.style.runs, build.units, build.runConvention),
+            });
         case 'buildings': {
             const { buildings, lifts, smallObjects, roads } = build.style;
             const shown = withoutBuildingsInPortals(build.buildings, build.roads, build.tunnels, model, roads);
