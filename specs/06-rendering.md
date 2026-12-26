@@ -132,7 +132,7 @@ colours (see "Look" below):
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
     sheet from the left. In the map tab, except on phones and touch screens, it is not modal but a sheet over the left
     part of the map, below the filter button and without a dimmed page (`toggleOverMap`), so the map shows the results at
-    once; the filter button, × or Escape closes it. From 1200 px on it is a panel at the left of table and map, not modal
+    once; the filter button, × or Escape closes it. From 1200 px on it is a panel at the left of table and map, on the page without a surface of its own, not modal
     either. The ready-made filters are chips at the top.
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
