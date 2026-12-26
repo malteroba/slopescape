@@ -168,7 +168,7 @@ describe('buildWater', () => {
 });
 
 describe('buildStreamLines', () => {
-    const style = { color: 0x5f9fd6, width: 1.5, opacity: 0.6, maxViewDistance: 3000, offset: 0.5 };
+    const style = { color: 0x5f9fd6, width: 1.5, opacity: 0.6, maxViewDistance: 3000, channelDepth: 0, offset: 0.5 };
     const stream: LandCoverFeature = {
         id: 's',
         type: 'line',
@@ -218,6 +218,7 @@ describe('buildStreamLines', () => {
             width: 1.5,
             opacity: 0.6,
             maxViewDistance: 3000,
+            channelDepth: 0,
             offset: 0.5,
         });
 

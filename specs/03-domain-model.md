@@ -166,6 +166,8 @@ circle: a folder only imports from folders above it in this table. Types used in
   `maxErrorM` true metres, grid edges kept).
 - `terrainHeightAt(model, x, z): number` – lookup in the rendered mesh triangle in local coordinates, clamped
   to the grid edge (used for camera collision and draping features).
+- `channelDepths` – how far each sample was lowered under water (`carveWater`, ADR-0049), if at all;
+  `naturalElevation(model, sample)` and `naturalElevationAt(model, x, z)` give the true elevation without it.
 - `base: TerrainBase` – side walls and bottom (`buildTerrainBase`, `baseYFor`) that
   close the surface into a solid block.
 
@@ -177,6 +179,7 @@ circle: a folder only imports from folders above it in this table. Types used in
 - `terrain/draped-surface.ts`: `DrapedSurface` and `DrapedSurfaceBuilder`, `addDrapedPolygon` (triangulate a polygon and cut
   it along the terrain triangles), `groupRings`; shared by the runs and the water (ADR-0025).
 - `map-features/water-surfaces.ts`: `buildWater` – water areas and waterway bands as one draped surface.
+- `map-features/water-channels.ts`: `carveWater` – lowers the elevation grid under water (ADR-0049).
 - `geometry/band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
   (see 06-rendering, Pistes); `bandJoints` closes the gaps between bands ending at the same point (roads).
 - `map-features/tunnel-structures.ts`: `buildRoadStructures`, `buildRunPortals` – portals, ramps, galleries and added ground of tunnels;

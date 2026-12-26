@@ -429,6 +429,9 @@ Chairs, gondolas and cable cars on the aerial lifts, their movement switched off
 ADR-0048), implemented 2026-12-25; checked in the
 browser (Chromium) on Damüls-Mellau and Ischgl.
 
+Shallow channels for rivers, streams and lakes in the terrain (FR-TERRAIN-012, ADR-0049), implemented 2026-12-26; checked
+in the browser (Chromium) on Damüls, Obertauern and the Arlberg.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas

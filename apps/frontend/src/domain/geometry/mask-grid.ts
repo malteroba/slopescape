@@ -21,12 +21,13 @@ export class MaskGrid {
     readonly min: Point2;
     readonly max: Point2;
 
-    constructor(bounds: { min: Vec3; max: Vec3 }, cellSize: number) {
+    /** `cellSize` as a target, or exactly `points` per side, e.g. those of the terrain grid. */
+    constructor(bounds: { min: Vec3; max: Vec3 }, cellSize: number, points?: { nx: number; nz: number }) {
         const width = bounds.max.x - bounds.min.x;
         const depth = bounds.max.z - bounds.min.z;
         const size = Math.max(cellSize, Math.max(width, depth) / (MAX_POINTS_PER_SIDE - 1));
-        this.nx = Math.max(2, Math.round(width / size) + 1);
-        this.nz = Math.max(2, Math.round(depth / size) + 1);
+        this.nx = points?.nx ?? Math.max(2, Math.round(width / size) + 1);
+        this.nz = points?.nz ?? Math.max(2, Math.round(depth / size) + 1);
         this.dx = width / (this.nx - 1);
         this.dz = depth / (this.nz - 1);
         this.min = { x: bounds.min.x, z: bounds.min.z };

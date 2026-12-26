@@ -5,7 +5,7 @@ import type { HexColor } from '@/domain/shared/color';
 import type { Point2 } from '@/domain/shared/point';
 import { DIFFICULTY_ORDER, difficultyColor, difficultyName } from '@/domain/ski/ski-feature-style';
 import type { RunColors } from '@/domain/style/rendering-style';
-import { type TerrainModel, sampleSpacing, terrainHeightAt } from '@/domain/terrain/terrain-model';
+import { type TerrainModel, naturalElevationAt, sampleSpacing } from '@/domain/terrain/terrain-model';
 import type { SkiAreaStatistics } from './ski-area';
 
 /** Key for downhill runs without a difficulty, as in OpenSkiData's statistics. */
@@ -105,7 +105,7 @@ const hasRated = (lengths: Readonly<Record<string, number>>): boolean =>
 export function computeSkiAreaStatistics(features: readonly SkiFeature[], model: TerrainModel): ComputedSkiAreaStatistics {
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
-    const heightOf = (p: Point2): number => terrainHeightAt(model, p.x, p.z) / model.verticalExaggeration;
+    const heightOf = (p: Point2): number => naturalElevationAt(model, p.x, p.z);
     const lengthsM = new Map<string, number>();
     const estimatedM = new Map<string, number>();
     let min = Infinity;

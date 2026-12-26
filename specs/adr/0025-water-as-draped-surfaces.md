@@ -35,6 +35,7 @@ on it as surfaces (`buildPistes`).
 - + The same code can later drape roads and paths.
 - − Water now also shows over the map-tile modes (aerial, OpenTopoMap), like the runs.
 - − More geometry built in the worker; a lake follows the DEM, so an uneven lake surface in the DEM stays uneven.
+- Since 2026-12-26 the terrain below the water is lowered into shallow channels (ADR-0049).
 
 ## Alternatives Considered
 - **Water as facet colours (like the ground rock):** lakes would become coarse zigzag shapes of a few large flat

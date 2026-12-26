@@ -13,8 +13,10 @@ import { RegionData, type RegionDataSources } from '@/application/services/regio
 import type { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
-import type { BBox } from '@/domain/shared/geo';
+import { type CarvedTerrain, type WaterChannelStyle, carveWater, isWater } from '@/domain/map-features/water-channels';
+import type { BBox, ElevationGrid } from '@/domain/shared/geo';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
+import type { TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
 import { type TerrainModel, buildTerrainModel, simplifyTerrainModel, terrainMeshInput } from '@/domain/terrain/terrain-model';
 import { type ViewState, initialViewFor, isViewWithin, scaleViewHeight } from '@/domain/view/view-state';
 
@@ -25,6 +27,10 @@ export interface RegionLoaderOptions {
     verticalExaggeration?: number;
     /** Low-poly surface: largest vertical error of the simplified mesh in metres; 0 or unset = full grid (ADR-0023). */
     maxErrorM?: number;
+    /** Lowers the ground under rivers, streams and lakes (ADR-0049); unset = as surveyed. */
+    waterChannels?: WaterChannelStyle;
+    /** How long the terrain waits for the water before it is shown without channels at first. */
+    waterWaitMs?: number;
     /** Bake cast shadows and sky visibility into the terrain's light (ADR-0040) once the layers are shown. */
     terrainLight?: boolean;
     /** At most this many light cells per side; smaller on phones, where the bake is slower. */
@@ -54,6 +60,8 @@ export interface RegionLoaderDependencies {
 
 /** Tells whether a region selection is still the latest one; its signal is aborted when a newer one begins. */
 export type SelectionTicket = (() => boolean) & { readonly signal?: AbortSignal };
+
+const DEFAULT_WATER_WAIT_MS = 3000;
 
 type Settled = { value: LoadedLayer } | { error: unknown };
 
@@ -196,15 +204,20 @@ export class RegionLoader {
         status.showLoading(step);
         let model: TerrainModel;
         try {
-            const { grid, attribution } = await terrain.load(bbox, this.options.maxGridSize);
+            const { grid: surveyed, attribution } = await terrain.load(bbox, this.options.maxGridSize);
             if (!isCurrent()) return;
+            const carved = await this.carved(surveyed, data, isCurrent);
+            if (!isCurrent()) return;
+            const grid = carved?.grid ?? surveyed;
             status.showLoading('model');
             status.done(step);
             step = 'model';
-            model = logDuration('Terrain model built', () => buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1));
+            model = logDuration('Terrain model built', () =>
+                buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1, carved?.depths)
+            );
             const { maxErrorM = 0 } = this.options;
             if (maxErrorM > 0 && this.deps.meshes) {
-                model = await simplified(this.deps.meshes, model, grid.values, maxErrorM, isCurrent);
+                model = await simplified(this.deps.meshes, terrainMeshInput(grid.values, model, maxErrorM, carved?.fine), model, isCurrent);
                 if (!isCurrent()) return;
             }
             data.setTerrain(model);
@@ -226,6 +239,25 @@ export class RegionLoader {
         await Promise.all([painter.paint(), ...layers.map((pending) => this.showLayer(pending, model, isCurrent))]);
         // last, so it does not hold up the layers in the worker; the terrain is lit evenly until then
         await this.showLight(model, isCurrent);
+    }
+
+    /**
+     * The terrain with channels for its water. The water comes from a source that can be slow the first time a region is
+     * opened: after `waterWaitMs` the terrain is shown as surveyed, and built again once the water is there.
+     */
+    private async carved(grid: ElevationGrid, data: RegionData, isCurrent: SelectionTicket): Promise<CarvedTerrain | undefined> {
+        const { waterChannels, waterWaitMs = DEFAULT_WATER_WAIT_MS } = this.options;
+        if (!waterChannels) return undefined;
+        const loading = data.landCover().then(
+            ({ features }) => features,
+            () => []
+        );
+        const water = await withinTime(loading, waterWaitMs);
+        if (water) return logDuration('Water channels carved', () => carveWater(grid, water, waterChannels));
+        void loading.then((late) => {
+            if (isCurrent() && late.some(isWater)) void this.reload();
+        });
+        return undefined;
     }
 
     /** Bakes and shows the terrain light; without it the terrain stays lit evenly (it is only a look, ADR-0040). */
@@ -324,19 +356,26 @@ export class RegionLoader {
 const sameBBox = (a: BBox, b: BBox): boolean =>
     a.minLon === b.minLon && a.minLat === b.minLat && a.maxLon === b.maxLon && a.maxLat === b.maxLat;
 
+/** The value if it is there within `ms`, else `undefined`. */
+async function withinTime<T>(loading: Promise<T>, ms: number): Promise<T | undefined> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<undefined>((resolve) => (timer = setTimeout(() => resolve(undefined), ms)));
+    try {
+        return await Promise.race([loading, timeout]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 /** The low-poly model; the full grid if the mesh cannot be built (it is only a look, ADR-0023). */
 async function simplified(
     meshes: TerrainMeshBuilder,
+    input: TerrainMeshInput,
     model: TerrainModel,
-    elevations: Float32Array,
-    maxErrorM: number,
     isCurrent: SelectionTicket
 ): Promise<TerrainModel> {
     try {
-        const mesh = await meshes.build(
-            terrainMeshInput(elevations, model, maxErrorM),
-            isCurrent.signal ? { signal: isCurrent.signal } : {}
-        );
+        const mesh = await meshes.build(input, isCurrent.signal ? { signal: isCurrent.signal } : {});
         return logDuration('Low-poly terrain model built', () => simplifyTerrainModel(model, mesh));
     } catch {
         return model;

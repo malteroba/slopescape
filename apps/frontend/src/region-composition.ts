@@ -118,6 +118,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
                 return state.settings.verticalExaggeration;
             },
             maxErrorM: style.terrain.maxErrorM,
+            waterChannels: style,
             terrainLight: style.terrain.shadowStrength > 0 || style.terrain.occlusionStrength > 0,
             get maxLightSize() {
                 return quality().maxGridSize / 2;

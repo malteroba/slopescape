@@ -2,7 +2,7 @@ import { LocalProjection } from '@/domain/geometry/local-projection';
 import { type ElevationGrid, type GeoPoint, type Vec3, bboxCenter } from '@/domain/shared/geo';
 import type { HypsometricPalette } from './hypsometric-palette';
 import { type TerrainBase, baseYFor, buildTerrainBase } from './terrain-base';
-import type { TerrainMesh, TerrainMeshInput } from './terrain-mesh';
+import type { FineSamples, TerrainMesh, TerrainMeshInput } from './terrain-mesh';
 import { type TriangleIndex, buildTriangleIndex, interpolateInMesh, locateInMesh } from './triangle-index';
 
 /**
@@ -24,6 +24,8 @@ export interface TerrainModel {
     /** Texture coordinates of the cell centres: a texture exactly covering the bbox lines up with the samples. */
     uvs: Float32Array;
     verticalExaggeration: number;
+    /** How far the ground was lowered under water, in true metres per grid sample (ADR-0049); unset = nowhere. */
+    channelDepths?: Float32Array;
     /** Geographic origin of the local frame (see `LocalProjection`). */
     origin: GeoPoint;
     /** Surface bounds; the base extends below `bounds.min.y`. */
@@ -32,7 +34,12 @@ export interface TerrainModel {
     base: TerrainBase;
 }
 
-export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalette, verticalExaggeration = 1): TerrainModel {
+export function buildTerrainModel(
+    grid: ElevationGrid,
+    palette: HypsometricPalette,
+    verticalExaggeration = 1,
+    channelDepths?: Float32Array
+): TerrainModel {
     const { width, height, bbox, values } = grid;
     const origin = bboxCenter(bbox);
     const projection = new LocalProjection(origin);
@@ -91,11 +98,24 @@ export function buildTerrainModel(grid: ElevationGrid, palette: HypsometricPalet
     }
 
     const base = buildTerrainBase(width, height, positions, baseYFor(min.y, max.y));
-    return { width, height, positions, indices, surface: 'grid', colors, uvs, verticalExaggeration, origin, bounds: { min, max }, base };
+    return {
+        width,
+        height,
+        positions,
+        indices,
+        surface: 'grid',
+        colors,
+        uvs,
+        verticalExaggeration,
+        ...(channelDepths && { channelDepths }),
+        origin,
+        bounds: { min, max },
+        base,
+    };
 }
 
 /** Input of `buildTerrainMesh` for the grid of `model` (true elevations `elevations`) with the grid spacing in metres. */
-export function terrainMeshInput(elevations: Float32Array, model: TerrainModel, maxErrorM: number): TerrainMeshInput {
+export function terrainMeshInput(elevations: Float32Array, model: TerrainModel, maxErrorM: number, fine?: FineSamples): TerrainMeshInput {
     const { width, height, bounds } = model;
     return {
         elevations,
@@ -104,6 +124,7 @@ export function terrainMeshInput(elevations: Float32Array, model: TerrainModel, 
         maxErrorM,
         cellX: (bounds.max.x - bounds.min.x) / Math.max(width - 1, 1),
         cellZ: (bounds.max.z - bounds.min.z) / Math.max(height - 1, 1),
+        ...(fine && { fine }),
     };
 }
 
@@ -198,6 +219,29 @@ export function terrainHeightAt(model: TerrainModel, x: number, z: number): numb
     }
     if (tx + tz <= 1) return nw + tx * (ne - nw) + tz * (sw - nw);
     return se + (1 - tx) * (sw - se) + (1 - tz) * (ne - se);
+}
+
+/** True elevation of a grid sample before the ground was lowered under water. */
+export function naturalElevation(model: TerrainModel, sample: number): number {
+    return model.positions[sample * 3 + 1]! / model.verticalExaggeration + (model.channelDepths?.[sample] ?? 0);
+}
+
+/**
+ * True elevation at local (x, z) without the channels of the water, for what is measured on the terrain (gradients,
+ * lengths): the channels are a look, not surveyed. With channels it comes from the grid samples, as the rendered surface
+ * only approximates them.
+ */
+export function naturalElevationAt(model: TerrainModel, x: number, z: number): number {
+    const { channelDepths, width, height, bounds } = model;
+    if (!channelDepths) return terrainHeightAt(model, x, z) / model.verticalExaggeration;
+    const col = gridCoordinate(x, bounds.min.x, bounds.max.x, width);
+    const row = gridCoordinate(z, bounds.min.z, bounds.max.z, height);
+    const col0 = Math.floor(col);
+    const row0 = Math.floor(row);
+    const at = (r: number, c: number): number => naturalElevation(model, Math.min(r, height - 1) * width + Math.min(c, width - 1));
+    const north = at(row0, col0) + (col - col0) * (at(row0, col0 + 1) - at(row0, col0));
+    const south = at(row0 + 1, col0) + (col - col0) * (at(row0 + 1, col0 + 1) - at(row0 + 1, col0));
+    return north + (row - row0) * (south - north);
 }
 
 /**
