@@ -28,7 +28,6 @@ const grid: ElevationGrid = {
 };
 const style: WaterChannelStyle = {
     water: { ...DEFAULT_RENDERING_STYLE.water, riverWidth: 12, channelDepth: 3 },
-    streams: { ...DEFAULT_RENDERING_STYLE.streams, channelDepth: 2 },
 };
 const middle = degrees / 2;
 const line = (kind: 'river' | 'stream'): LandCoverFeature => ({
@@ -58,42 +57,40 @@ const eastwards = (values: Float32Array): number[] =>
     Array.from(values.slice(20 * size + 20, 20 * size + 25), (v) => Math.round(v * 10) / 10);
 
 describe('carveWater (FR-TERRAIN-012)', () => {
-    it('cuts a narrow channel under a stream and leaves the ground beside it', () => {
-        const carved = carveWater(grid, [line('stream')], style)!;
+    it('cuts a narrow channel under a river and leaves the ground beside it', () => {
+        const carved = carveWater(grid, [line('river')], style)!;
 
-        expect(eastwards(carved.grid.values)).toEqual([998, 1000, 1000, 1000, 1000]);
-        expect(eastwards(carved.depths)).toEqual([2, 0, 0, 0, 0]);
-        expect(carved.grid).toMatchObject({ minElevation: 998, maxElevation: 1000 });
+        expect(eastwards(carved.grid.values)).toEqual([997, 997, 1000, 1000, 1000]);
+        expect(eastwards(carved.depths)).toEqual([3, 3, 0, 0, 0]);
+        expect(carved.grid).toMatchObject({ minElevation: 997, maxElevation: 1000 });
         expect(grid.values[20 * size + 20]).toBe(1000);
     });
 
-    it('cuts a deeper and wider channel under a river', () => {
-        expect(eastwards(carveWater(grid, [line('river')], style)!.grid.values)).toEqual([997, 997, 1000, 1000, 1000]);
-    });
-
-    it('lowers lakes as a whole; a stream through one does not make it uneven', () => {
-        const { values } = carveWater(grid, [line('stream'), lake], style)!.grid;
+    it('lowers lakes as a whole, not twice where a river runs through', () => {
+        const { values } = carveWater(grid, [line('river'), lake], style)!.grid;
 
         expect(eastwards(values)).toEqual([997, 997, 997, 997, 997]);
         expect(values[20 * size + 35]).toBe(1000);
-        expect(values[3 * size + 20]).toBe(998);
+        expect(values[3 * size + 20]).toBe(997);
     });
 
-    it('returns nothing without water or with depths of 0', () => {
-        const dry = { water: { ...style.water, channelDepth: 0 }, streams: { ...style.streams, channelDepth: 0 } };
-        const forest: LandCoverFeature = { ...lake, kind: 'forest' };
+    it('leaves the ground under streams as it is', () => {
+        expect(carveWater(grid, [line('stream')], style)).toBeUndefined();
+        expect(carveWater(grid, [line('stream'), lake], style)!.grid.values[3 * size + 20]).toBe(1000);
+    });
 
-        expect(carveWater(grid, [forest], style)).toBeUndefined();
-        expect(carveWater(grid, [lake, line('stream')], dry)).toBeUndefined();
+    it('returns nothing without water or with a depth of 0', () => {
+        expect(carveWater(grid, [{ ...lake, kind: 'forest' }], style)).toBeUndefined();
+        expect(carveWater(grid, [lake], { water: { ...style.water, channelDepth: 0 } })).toBeUndefined();
     });
 
     it('stays in the low-poly mesh, although it is shallower than the error of the mesh', () => {
-        const carved = carveWater(grid, [line('stream')], style)!;
+        const carved = carveWater(grid, [line('river')], style)!;
         const full = buildTerrainModel(carved.grid, new HypsometricPalette(), 1, carved.depths);
         const model = simplifyTerrainModel(full, buildTerrainMeshFrom(terrainMeshInput(carved.grid.values, full, 4, carved.fine)));
 
-        expect(terrainHeightAt(model, 0, 0)).toBeCloseTo(998, 0);
-        expect(terrainHeightAt(model, 30, 0)).toBeCloseTo(1000, 0);
+        expect(terrainHeightAt(model, 0, 0)).toBeCloseTo(997, 0);
+        expect(terrainHeightAt(model, 40, 0)).toBeCloseTo(1000, 0);
     });
 
     it('does not change what is measured on the terrain', () => {

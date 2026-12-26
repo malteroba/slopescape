@@ -8,7 +8,7 @@ import type { Point2 } from '@/domain/shared/point';
 import type { RenderingStyle } from '@/domain/style/rendering-style';
 import type { FineSamples } from '@/domain/terrain/terrain-mesh';
 
-export type WaterChannelStyle = Pick<RenderingStyle, 'water' | 'streams'>;
+export type WaterChannelStyle = Pick<RenderingStyle, 'water'>;
 
 export interface CarvedTerrain {
     grid: ElevationGrid;
@@ -27,15 +27,15 @@ const EDGE_CELLS = 0.5;
 /** Error of the low-poly mesh along the channels as a share of their depth. */
 const FINE_ERROR_SHARE = 0.35;
 
-/** Whether a feature is water that `carveWater` lowers the ground for. */
+/** Whether a feature is water that `carveWater` lowers the ground for: streams are too many. */
 export function isWater({ kind }: LandCoverFeature): boolean {
-    return kind === 'water' || kind === 'river' || kind === 'stream';
+    return kind === 'water' || kind === 'river';
 }
 
 /**
- * Lowers the ground under rivers and water areas (`water.channelDepth`) and streams (`streams.channelDepth`), so that they
- * lie in a shallow channel (ADR-0049). The channels are as narrow as the grid allows: about two cells for a stream.
- * `undefined` if there is nothing to lower.
+ * Lowers the ground under rivers and water areas by `water.channelDepth`, so that they lie in a shallow channel
+ * (ADR-0049), as narrow as the grid allows. Streams stay on the ground as it is: they are so many that their channels
+ * would make it restless. `undefined` if there is nothing to lower.
  */
 export function carveWater(
     grid: ElevationGrid,
@@ -43,9 +43,8 @@ export function carveWater(
     style: WaterChannelStyle
 ): CarvedTerrain | undefined {
     const { bbox, width, height } = grid;
-    const riverDepth = style.water.channelDepth;
-    const streamDepth = style.streams.channelDepth;
-    if (width < 2 || height < 2 || (riverDepth <= 0 && streamDepth <= 0)) return undefined;
+    const { channelDepth, riverWidth } = style.water;
+    if (width < 2 || height < 2 || channelDepth <= 0) return undefined;
 
     const projection = new LocalProjection(bboxCenter(bbox));
     const halfLon = ((bbox.maxLon - bbox.minLon) / 2) * (1 - 1 / width);
@@ -59,16 +58,13 @@ export function carveWater(
         1,
         { nx: width, nz: height }
     );
-    const channels = new Channels(samples);
+    const channels = new Channels(samples, channelDepth);
     for (const feature of features) {
-        if (feature.type !== 'area' || feature.kind !== 'water' || riverDepth <= 0) continue;
-        const rings = feature.rings.map((ring) => project(ring, projection));
-        channels.area(rings, riverDepth);
-    }
-    for (const feature of features) {
-        if (feature.type !== 'line') continue;
-        const [depth, waterWidth] = feature.kind === 'river' ? [riverDepth, style.water.riverWidth] : [streamDepth, 0];
-        if (depth > 0) channels.line(project(feature.line, projection), waterWidth / 2, depth, false);
+        if (feature.type === 'area') {
+            if (feature.kind === 'water') channels.area(feature.rings.map((ring) => project(ring, projection)));
+        } else if (feature.kind === 'river') {
+            channels.line(project(feature.line, projection), riverWidth / 2, false);
+        }
     }
     if (!channels.any) return undefined;
 
@@ -79,36 +75,37 @@ export function carveWater(
         if (value < minElevation) minElevation = value;
         if (value > maxElevation) maxElevation = value;
     }
-    const shallowest = Math.min(...[riverDepth, streamDepth].filter((depth) => depth > 0));
     return {
         grid: { ...grid, values, minElevation, maxElevation },
         depths: channels.depths,
-        fine: { mask: channels.fine, errorM: shallowest * FINE_ERROR_SHARE },
+        fine: { mask: channels.fine, errorM: channelDepth * FINE_ERROR_SHARE },
     };
 }
 
-/** Collects how deep each terrain sample lies in a channel; where channels meet, the deeper one counts. */
+/** Collects how deep each terrain sample lies in a channel; where channels meet, the deeper sample counts. */
 class Channels {
     readonly depths: Float32Array;
     readonly fine: Uint8Array;
     any = false;
 
-    constructor(private readonly samples: MaskGrid) {
+    constructor(
+        private readonly samples: MaskGrid,
+        private readonly depth: number
+    ) {
         this.depths = samples.layer(0);
         this.fine = new Uint8Array(this.depths.length);
     }
 
     /**
-     * A water area (rings combined even-odd): its inside is lowered as a whole, with the bank outside its shore. Areas go
-     * before the lines, whose depth may be larger.
+     * A water area (rings combined even-odd): its inside is lowered as a whole, with the bank outside its shore.
      */
-    area(rings: readonly (readonly Point2[])[], depth: number): void {
-        this.samples.fill(this.depths, rings, depth);
-        for (const ring of rings) this.line(ring, 0, depth, true);
+    area(rings: readonly (readonly Point2[])[]): void {
+        this.samples.fill(this.depths, rings, this.depth);
+        for (const ring of rings) this.line(ring, 0, true);
     }
 
     /** A band of `halfWidth` around a line or closed ring. */
-    line(line: readonly Point2[], halfWidth: number, depth: number, closed: boolean): void {
+    line(line: readonly Point2[], halfWidth: number, closed: boolean): void {
         const { nx, nz, dx, dz, min, cellSize } = this.samples;
         const bed = halfWidth + BED_MARGIN_CELLS * cellSize;
         const bank = BANK_CELLS * cellSize;
@@ -128,7 +125,7 @@ class Channels {
                     const sample = j * nx + i;
                     this.fine[sample] = 1;
                     this.any = true;
-                    const lowered = depth * Math.min(1, (bed + bank - distance) / bank);
+                    const lowered = this.depth * Math.min(1, (bed + bank - distance) / bank);
                     if (lowered > this.depths[sample]!) this.depths[sample] = lowered;
                 }
             }

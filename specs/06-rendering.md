@@ -37,8 +37,8 @@ the fog and the frame loop, and hands everything else to its parts:
   mesh edges for the base walls. `terrainHeightAt` interpolates in the mesh triangle (bucket index), the piste
   surfaces are cut along mesh triangles. With `maxErrorM = 0` the full grid below is rendered.
 - Water channels (FR-TERRAIN-012, [ADR-0049](adr/0049-water-channels-in-the-terrain.md)): `carveWater` lowers the grid samples
-  under rivers and water areas (`water.channelDepth`) and streams (`streams.channelDepth`) before the model is built. The
-  channels are as narrow as the grid allows (a stream about two cells); the mesh follows them more closely than
+  under rivers and water areas (`water.channelDepth`), not under streams, before the model is built. The channels are as
+  narrow as the grid allows; the mesh follows them more closely than
   `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover; if that takes longer, it is
   shown as surveyed and built again once the water is there. Slope colours, rock of the ground, estimated run
   difficulties and run lengths ignore the channels (`naturalElevation`, `naturalElevationAt`).
@@ -901,8 +901,9 @@ there when the pointer leaves or the finger is lifted.
 ## Water
 
 Two layers (ADR-0025): the `WaterLayer` (water areas and rivers: few features with a large visual effect, built
-early) and the `StreamLayer` (streams: many small features with little visual weight, built late). Both lie in shallow
-channels of the terrain (ADR-0049, see Terrain Mesh), which stay when the water is switched off.
+early) and the `StreamLayer` (streams: many small features with little visual weight, built late). Water areas and rivers
+lie in shallow channels of the terrain (ADR-0049, see Terrain Mesh), which stay when the water is switched off; streams
+lie on the ground as it is.
 
 `buildWater(features, model, paint)` returns one opaque `DrapedSurface` for the `WaterLayer` (style `water`: lakes
 in `lakeColor`, rivers in `riverColor` as bands of `riverWidth` m; as shipped, lakes, rivers and streams share one light
@@ -1170,7 +1171,7 @@ run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color
 `roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `residential`,
 `unclassified`, `service`, `offset` m, `minTunnelLength` m, `minBridgeHeight` m, `tunnelDashM` m, `tunnelLineWidth` px,
 `tunnelMaxViewDistance` m, `structureColor`, `structureSnowCover` 0–1) and
-`streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `channelDepth` m, 0 = no channels, `offset` m) and `labels` (`peakTopFraction`
+`streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
 `maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `snowCover` 0–1, `liftStation.length` /
 `width` / `height` m, `colors.<category>`, `defaultHeights.<category>` m for the categories

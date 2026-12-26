@@ -27,7 +27,7 @@ export interface RegionLoaderOptions {
     verticalExaggeration?: number;
     /** Low-poly surface: largest vertical error of the simplified mesh in metres; 0 or unset = full grid (ADR-0023). */
     maxErrorM?: number;
-    /** Lowers the ground under rivers, streams and lakes (ADR-0049); unset = as surveyed. */
+    /** Lowers the ground under rivers and lakes (ADR-0049); unset = as surveyed. */
     waterChannels?: WaterChannelStyle;
     /** How long the terrain waits for the water before it is shown without channels at first. */
     waterWaitMs?: number;

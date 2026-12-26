@@ -247,8 +247,6 @@ export interface StreamStyle {
     opacity: number;
     /** Hidden while the camera is farther than this from its target, in metres (zoomed out to an overview). */
     maxViewDistance: number;
-    /** How far the ground is lowered under streams, in metres; 0 = not at all (ADR-0049). */
-    channelDepth: number;
     /** Height above the terrain in metres. */
     offset: number;
 }
@@ -403,7 +401,6 @@ const STREAM_NUMBERS = {
     width: positive,
     opacity: fraction,
     maxViewDistance: positive,
-    channelDepth: nonNegative,
     offset: nonNegative,
 } satisfies Record<Exclude<keyof StreamStyle, 'color'>, Check>;
 const STREAM_KEYS = [...Object.keys(STREAM_NUMBERS), 'color'];

@@ -165,7 +165,6 @@
     "width": 2,
     "opacity": 0.5,
     "maxViewDistance": 3000,
-    "channelDepth": 2,
     "offset": 0.5
   },
   "labels": {
