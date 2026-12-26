@@ -1112,8 +1112,8 @@ Dam walls (FR-FEAT-025, [ADR-0053](adr/0053-dam-walls-as-bodies.md)) are drawn a
   is well below the ground beside the footprint, e.g. 76 m at the Grande Dixence.
 - The faces are divided into rows of about 20 m: a vertex takes the baked light of the ground below it, so on a face in one piece
   the shadow at its foot would reach up to the crown.
-- Straight walls (the middle half bends less than an arch of 500 m radius) get a pillar at every joint (4 m wide, standing out 3 m,
-  ending 4 m below the crown) and blocks that differ by ± 5 % in brightness. Arches show their facets without that.
+- Straight walls (the middle half bends less than an arch of 500 m radius) are made of blocks that
+  differ by up to ± 5 % in brightness, without pillars (decided by the maintainer 2026-12-26). Arches show their facets without that.
 - `layDamShores` leads the reservoir up to the wall: thin walls lie between two terrain samples, so the terrain already falls before
   them. Level pieces cover that dip, as water in the surface of the `WaterLayer` where a lake borders on them, else as added
   ground (`LayerGeometry.ground`).

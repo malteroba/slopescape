@@ -138,7 +138,7 @@ describe('buildDamWalls (FR-FEAT-025)', () => {
         }
     });
 
-    it('gives straight walls pillars and blocks in different shades, arches neither', () => {
+    it('gives straight walls blocks in different shades, arches one shade', () => {
         const straight = buildDamWalls([dam()], model(terrainGrid()), style);
         const curved = buildDamWalls([arch], model(terrainGrid(CROWN_M, bow)), style);
         const shades = ({ colors }: SolidMesh): number =>
@@ -146,7 +146,6 @@ describe('buildDamWalls (FR-FEAT-025)', () => {
 
         expect(shades(straight)).toBeGreaterThan(5);
         expect(shades(curved)).toBe(1);
-        expect(straight.positions.length).toBeGreaterThan(curved.positions.length * 1.5);
     });
 
     it('goes down to where the face meets the ground in a gorge beyond the footprint', () => {

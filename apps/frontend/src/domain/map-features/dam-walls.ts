@@ -55,8 +55,6 @@ const MAX_FACE_HEIGHTS = 2;
 const ROW_M = 20;
 /** Walls bending less than an arch of this radius are straight: without help their face looks like one flat plane. */
 const STRAIGHT_RADIUS_M = 500;
-/** Straight walls get a pillar at every joint: its width, how far it stands out and how far below the crown it ends. */
-const PILLAR = { width: 4, depth: 3, belowCrown: 4 } as const;
 /** Brightness of the blocks of a straight wall varies by up to this share. */
 const BLOCK_SHADES = 0.05;
 /** A road runs on the crown if it follows the wall for this part of its length, up to this far beside the footprint. */
@@ -72,7 +70,6 @@ type Corner = readonly [number, number, number];
  * 132 m high, lowered by 52 m from 2011 to 2015.
  */
 const CUT_DOWN_M: ReadonlyMap<string, number> = new Map([['way/130854449', 52]]);
-const NOWHERE: Point2 = { x: 0, z: 0 };
 
 /** True elevation at a place in local metres. */
 type ElevationAt = (x: number, z: number) => number;
@@ -252,11 +249,11 @@ export function buildDamWalls(dams: readonly Dam[], model: TerrainModel, style: 
         const rows = Math.max(Math.round((crownM - bottomM) / ROW_M), 1);
         const levels = Array.from({ length: rows + 1 }, (_, k) => bottomM + ((crownM - bottomM) * k) / rows);
         const widthAt = (y: number): number => style.crownWidth + batter * (crownM - y);
-        /** The point of section `i` at the elevation `y`, `width` metres from the reservoir side and `aside` along the wall. */
-        const corner = (i: number, width: number, y: number, along: Point2 = NOWHERE, aside = 0): Corner => [
-            drawn[i]!.upstream.x + across[i]!.x * width + along.x * aside,
+        /** The point of section `i` at the elevation `y`, `width` metres from the reservoir side. */
+        const corner = (i: number, width: number, y: number): Corner => [
+            drawn[i]!.upstream.x + across[i]!.x * width,
             y * model.verticalExaggeration,
-            drawn[i]!.upstream.z + across[i]!.z * width + along.z * aside,
+            drawn[i]!.upstream.z + across[i]!.z * width,
         ];
         const isPlain = !isStraight(drawn);
         builder.startObject();
@@ -299,25 +296,6 @@ export function buildDamWalls(dams: readonly Dam[], model: TerrainModel, style: 
                 const side = [corner(i, 0, low), corner(i, widthAt(low), low), corner(i, widthAt(high), high), corner(i, 0, high)];
                 addFace(builder, side, [out.x, 0, out.z], rgb);
             }
-        }
-        if (isPlain) continue;
-        const top = crownM - PILLAR.belowCrown;
-        const heights = [...levels.filter((y) => y < top), top];
-        for (let i = 1; i < last; i++) {
-            const along = unit(drawn[i - 1]!.upstream, drawn[i + 1]!.upstream);
-            const { x, z } = across[i]!;
-            const at = (y: number, depth: number, side: number): Corner =>
-                corner(i, widthAt(y) + depth, y, along, (side * PILLAR.width) / 2);
-            for (let k = 1; k < heights.length; k++) {
-                const [low, high] = [heights[k - 1]!, heights[k]!];
-                const front = [at(low, PILLAR.depth, -1), at(low, PILLAR.depth, 1), at(high, PILLAR.depth, 1), at(high, PILLAR.depth, -1)];
-                addFace(builder, front, [x, 0, z], rgb);
-                for (const side of [-1, 1]) {
-                    const flank = [at(low, 0, side), at(low, PILLAR.depth, side), at(high, PILLAR.depth, side), at(high, 0, side)];
-                    addFace(builder, flank, [along.x * side, 0, along.z * side], rgb);
-                }
-            }
-            addFace(builder, [at(top, 0, -1), at(top, 0, 1), at(top, PILLAR.depth, 1), at(top, PILLAR.depth, -1)], [0, 1, 0], rgb);
         }
     }
     return builder.build();
