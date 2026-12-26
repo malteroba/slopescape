@@ -158,11 +158,6 @@
     --label-column: fit-content(60%);
 }
 
-/* the ski-area card stays in the sheet; it shrinks to its peek instead of closing */
-#sheet .ski-area-card .card-close {
-    display: none;
-}
-
 /* while searching, the suggestions get the screen: no cards, no sheet (phones also no layers button, below) */
 body:has(#search:focus-within) #cards,
 body:has(#search:focus-within) #sheet {

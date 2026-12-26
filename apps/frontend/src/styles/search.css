@@ -4,7 +4,14 @@
     position: fixed;
     top: var(--gap);
     left: var(--gap);
-    width: min(24rem, calc(100vw - 2 * var(--gap)));
+    width: min(var(--panel-width), calc(100vw - 2 * var(--gap)));
+    /* as high as the window with #cards: what is below stays usable where nothing is shown */
+    pointer-events: none;
+}
+
+#menu,
+#search {
+    pointer-events: auto;
 }
 
 #search {
