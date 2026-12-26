@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SORT, NO_FILTER, type SkiAreaListEntry, type SkiAreaListQuery, toListEntry } from '@/domain/ski-areas/ski-area-list';
 import { areasToName, densestPart, dotScale, extentOf, nearestPoint, placeLabels, shouldFitResults } from '@/domain/ski-areas/ski-area-map';
 
-const query = (countries: string[], regions: string[] = [], text = ''): SkiAreaListQuery => ({
+const query = (countries: string[], text = ''): SkiAreaListQuery => ({
     tab: 'map',
-    filter: { ...NO_FILTER, countries, regions, text },
+    filter: { ...NO_FILTER, countries, text },
     sort: DEFAULT_SORT,
 });
 
@@ -30,14 +30,14 @@ describe('map of ski areas (FR-SEARCH-017)', () => {
         ).toEqual({ minLon: 7, minLat: 45, maxLon: 12, maxLat: 47 });
     });
 
-    it('moves to the results for another place or when none is visible, else stays', () => {
+    it('moves to the results for another country or when none is visible, else stays', () => {
         expect(shouldFitResults(query([]), undefined, true)).toBe(false);
         expect(shouldFitResults(query(['AT']), undefined, true)).toBe(true);
         expect(shouldFitResults(query(['AT']), query([]), true)).toBe(true);
-        expect(shouldFitResults(query(['AT'], ['AT:Tyrol']), query(['AT']), true)).toBe(true);
-        expect(shouldFitResults(query(['AT'], [], 'a'), query(['AT']), true)).toBe(false);
+        expect(shouldFitResults(query(['AT', 'CH']), query(['AT']), true)).toBe(true);
+        expect(shouldFitResults(query(['AT'], 'a'), query(['AT']), true)).toBe(false);
         expect(shouldFitResults(query([]), query(['AT']), true)).toBe(false);
-        expect(shouldFitResults(query([], [], 'a'), query([]), false)).toBe(true);
+        expect(shouldFitResults(query([], 'a'), query([]), false)).toBe(true);
     });
 
     it('finds the part with the most ski areas where not all fit', () => {

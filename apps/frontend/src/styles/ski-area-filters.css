@@ -199,10 +199,6 @@
     background: transparent;
 }
 
-.filter-sheet select[hidden] {
-    display: none;
-}
-
 .filter-sheet select:focus-visible {
     outline: 3px solid var(--primary);
     outline-offset: -2px;
@@ -212,13 +208,13 @@
     background: var(--surface-container);
 }
 
-.filter-places {
+.filter-countries {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
 }
 
-.filter-places:not(:empty) {
+.filter-countries:not(:empty) {
     margin-top: 0.75rem;
 }
 

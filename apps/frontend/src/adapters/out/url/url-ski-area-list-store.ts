@@ -26,7 +26,8 @@ const RANGE_PARAMS: Readonly<Record<ListFigure, string>> = {
 };
 const TEXT_PARAM = 'q';
 const COUNTRY_PARAM = 'country';
-const REGION_PARAM = 'region';
+/** A former filter: ignored, but still removed from the URL of older links. */
+const FORMER_REGION_PARAM = 'region';
 const SLOPES_PARAM = 'slopes';
 const SORT_PARAM = 'sort';
 const TAB_PARAM = 'tab';
@@ -35,7 +36,7 @@ const TAB_PARAM = 'tab';
 export const LIST_PARAMS: readonly string[] = [
     TEXT_PARAM,
     COUNTRY_PARAM,
-    REGION_PARAM,
+    FORMER_REGION_PARAM,
     ...Object.values(RANGE_PARAMS),
     SLOPES_PARAM,
     SORT_PARAM,
@@ -44,7 +45,7 @@ export const LIST_PARAMS: readonly string[] = [
 
 /**
  * Keeps tab, filters and sorting of the list in the URL (FR-SEARCH-016), in km and metres whatever the units:
- * `?tab=map&country=AT,CH&region=AT:Tyrol&runLength=50..&lifts=..20&slopes=easy&sort=-runs`. Defaults are left out, invalid values
+ * `?tab=map&country=AT,CH&runLength=50..&lifts=..20&slopes=easy&sort=-runs`. Defaults are left out, invalid values
  * ignored. Changes replace the history entry.
  */
 export class UrlSkiAreaListStore implements SkiAreaListStore {
@@ -74,8 +75,6 @@ export function readListQuery(params: URLSearchParams): SkiAreaListQuery {
         filter: {
             text: params.get(TEXT_PARAM) ?? '',
             countries,
-            // one parameter each, as names can contain commas
-            regions: [...new Set(params.getAll(REGION_PARAM))].filter((key) => countries.includes(key.split(':', 1)[0]!)),
             ranges,
             ...(slopes && { slopes }),
         },
@@ -90,7 +89,6 @@ export function writeListQuery(params: URLSearchParams, { tab, filter, sort }: S
     if (tab !== DEFAULT_TAB) params.set(TAB_PARAM, tab);
     if (filter.text.trim() !== '') params.set(TEXT_PARAM, filter.text.trim());
     if (filter.countries.length > 0) params.set(COUNTRY_PARAM, filter.countries.join(','));
-    for (const region of filter.regions) params.append(REGION_PARAM, region);
     for (const figure of LIST_FIGURES) {
         const range = filter.ranges[figure];
         if (range) params.set(RANGE_PARAMS[figure], `${range.min ?? ''}..${range.max ?? ''}`);

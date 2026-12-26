@@ -26,7 +26,6 @@ describe('LocalStorageSkiAreaListStore (FR-SEARCH-018)', () => {
             filter: {
                 text: 'ski & fun',
                 countries: ['AT', 'CH'],
-                regions: ['AT:Tyrol', 'CH:Valais, upper'],
                 ranges: { runs: { min: 50 }, lifts: { max: 20 } },
                 slopes: 'easy',
             },
