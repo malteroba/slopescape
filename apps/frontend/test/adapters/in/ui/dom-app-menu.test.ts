@@ -50,6 +50,10 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
 
     const entries = (): HTMLElement[] => Array.from(menu.menu.querySelectorAll<HTMLElement>('nav li > :is(a, button)'));
 
+    it('puts nothing but the button into its root, which the layout places at the right (FR-MENU-001)', () => {
+        expect(Array.from(document.querySelector('div')!.children)).toEqual([menu.button]);
+    });
+
     it('renders a menu button that opens the menu', () => {
         expect(menu.button.getAttribute('aria-label')).toBe('Menu');
         expect(menu.button.getAttribute('aria-controls')).toBe(menu.menu.id);

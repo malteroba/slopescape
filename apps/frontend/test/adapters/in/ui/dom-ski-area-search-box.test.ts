@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { faClockRotateLeft, faLocationDot } from '@fortawesome/free-solid-svg-icons';
+import { faClockRotateLeft, faLocationDot, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
@@ -90,6 +90,13 @@ describe('DomSkiAreaSearchBox', () => {
         expect(list.getAttribute('role')).toBe('listbox');
         expect(list.hidden).toBe(true);
         expect(input.previousElementSibling).toBeNull();
+    });
+
+    it('always shows a magnifier, hidden from screen readers', () => {
+        const icon = setup().input.parentElement!.querySelector('.search-icon')!;
+
+        expect(icon.querySelector('path')!.getAttribute('d')).toBe(faMagnifyingGlass.icon[4]);
+        expect(icon.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('debounces the input and shows the suggestions', async () => {

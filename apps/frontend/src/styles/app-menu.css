@@ -1,20 +1,33 @@
 /* --- app menu and About dialog (FR-MENU-001/002) ---------------------------------------------------- */
 
-/* menu button at the left end of the search field, above it */
+/* menu button in the right end of the search field, which spans the width */
 #menu {
-    position: absolute;
-    top: calc(var(--search-height) / 2);
-    left: 0.5rem;
-    z-index: 2;
+    position: fixed;
+    top: calc(var(--gap) + var(--search-height) / 2);
+    right: calc(var(--gap) + 0.5rem);
     transform: translateY(-50%);
 }
 
-/* in place of the button while the menu is open beside the page, see below */
-.menu-search-icon {
-    display: none;
+/* where that field is narrower, the button floats in the upper right corner */
+@media (--medium-roomy), (--wide) {
+    #menu {
+        right: var(--gap);
+    }
+
+    #menu .icon-button {
+        width: var(--search-height);
+        height: var(--search-height);
+        color: var(--on-surface);
+        background: var(--surface-container-high);
+        box-shadow: var(--elevation-2);
+    }
+
+    #menu .icon-button:hover {
+        background: color-mix(in srgb, currentColor 8%, var(--surface-container-high));
+    }
 }
 
-/* how far the open menu moves the page to the right on wide windows, see below; animated here, so all that follows it
+/* how much of the right side the open menu takes on wide windows, see below; animated here, so all that follows it
    moves as one */
 @property --menu-shift {
     syntax: '<length>';
@@ -22,9 +35,9 @@
     initial-value: 0px;
 }
 
-/* full height at the left edge */
+/* full height at the right edge */
 .app-menu {
-    inset: 0 auto 0 0;
+    inset: 0 0 0 auto;
     box-sizing: border-box;
     width: min(22.5rem, 85vw);
     max-width: none;
@@ -32,7 +45,7 @@
     max-height: none;
     margin: 0;
     overflow-y: auto;
-    border-radius: 0 var(--corner-large) var(--corner-large) 0;
+    border-radius: var(--corner-large) 0 0 var(--corner-large);
     background: var(--surface-container-low);
 }
 
@@ -42,7 +55,7 @@
 
 @keyframes app-menu-in {
     from {
-        transform: translateX(-100%);
+        transform: translateX(100%);
     }
 }
 
@@ -65,33 +78,23 @@
         transition: none;
     }
 
-    /* the open menu has its own ×: a magnifier takes the place of the button, on the list of ski areas nothing does */
-    .menu-open #menu {
-        pointer-events: none;
-    }
-
+    /* the menu slides over its button, whose place its × takes */
     .menu-open #menu .icon-button {
         visibility: hidden;
-    }
-
-    .menu-open body:not(.listing) .menu-search-icon {
-        position: absolute;
-        inset: 0;
-        display: block;
-        margin: auto;
-        font-size: 1.1rem;
-        color: var(--on-surface-variant);
+        transition: visibility 0s 0.3s;
     }
 
     /* the messages: in the middle of what the open menu leaves, not over the cards */
     #status {
-        left: max(50% + var(--menu-shift) / 2, var(--layers-left) + 7rem);
+        left: max(50% - var(--menu-shift) / 2, var(--layers-left) + 7rem);
     }
 
     /* closed, it is hidden with `visibility`: not every browser (Firefox) can change `display` after the slide */
     .app-menu,
     .app-menu[open] {
-        left: calc(var(--menu-shift) - var(--menu-width));
+        /* not modal it would be `absolute`: the page would scroll to its focused × at once, without the slide */
+        position: fixed;
+        right: calc(var(--menu-shift) - var(--menu-width));
         z-index: 5;
         display: block;
         width: var(--menu-width);
@@ -115,7 +118,8 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.75rem 0.75rem 0.5rem 1.75rem;
+    /* the × is where the menu button was */
+    padding: calc(var(--gap) + (var(--search-height) - 2.5rem) / 2) calc(var(--gap) + (var(--search-height) - 2.5rem) / 2) 0.5rem 1.75rem;
 }
 
 .app-menu header img {
