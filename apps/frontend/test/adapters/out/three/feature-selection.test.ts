@@ -71,6 +71,19 @@ const hoverAt = (canvas: HTMLElement, clientX: number, clientY: number): boolean
     canvas.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', buttons: 0, clientX, clientY }));
 
 describe('FeatureSelection (FR-FEAT-008)', () => {
+    it.each([
+        { ref: '2', title: 'Uga', shown: '2 Uga' },
+        { ref: undefined, title: 'Run 10', shown: 'Run 10' },
+    ])('shows a run on its flag as $shown', ({ ref, title, shown }) => {
+        const { selection, container } = setup();
+        const info = { ...LIFT.info, kind: 'run' as const, title, ...(ref !== undefined && { ref }) };
+        selection.setLayer('lifts', layerGeometry({ targets: [{ ...LIFT, info }] }));
+
+        selection.select(400, 300, false);
+
+        expect(container.querySelector('.flag-title')!.textContent).toBe(shown);
+    });
+
     it('highlights a clicked lift and reports it', () => {
         const { selection, scene } = setup();
         const listener = vi.fn();

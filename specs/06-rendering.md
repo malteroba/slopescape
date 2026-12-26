@@ -885,7 +885,7 @@ top of everything; a raised pin stands just in front of the flag that raises it.
 
 **Hover flag**: a flag like the peak flags (`HtmlLabelView`, kind `feature`, always full size) with the title and a
 short subtitle (lift: type · seats · ride time; run: difficulties · length; restaurant: category; transport: kind · spaces), standing on the
-picked point; it follows the pointer along the line (`move`). An unnamed restaurant or transport stop is titled by its
+picked point; a run's number stands before its name as in the details panel (`2 Uga`), not repeated where the title has it already (`Run 10`); it follows the pointer along the line (`move`). An unnamed restaurant or transport stop is titled by its
 category, without the category in the subtitle.
 
 **Transport category** (`transportCategory`): `Bus stop`, `Train station`, and for parking by `parking`:

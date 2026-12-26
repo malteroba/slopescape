@@ -288,6 +288,8 @@ export class FeatureSelection {
             position: point,
             // a lift hovered on its station pin names the station
             title: title ?? target.info.title,
+            // left out where the title has it already (`FeatureInfo.ref`)
+            ...(target.info.kind === 'run' && target.info.ref !== undefined && { ref: target.info.ref }),
             // e.g. an unnamed restaurant: its category is the title
             ...(target.info.subtitle !== '' && { subtitle: target.info.subtitle }),
             priority: Infinity,

@@ -226,6 +226,12 @@ describe('HtmlLabelView', () => {
         expect(flags[0]!.classList.contains('label-instant')).toBe(true);
     });
 
+    it('puts the number of a run before its name', () => {
+        const { flags } = setup([{ ...label('Uga', -1000), ref: '2' }]);
+
+        expect(flags.get('2 Uga')!.querySelector('.flag-ref')!.textContent).toBe('2');
+    });
+
     it('puts the icon of a peak or place flag as a pin on its pole', () => {
         const { flags } = setup([{ ...label('Valluga', -1000, '2809 m'), icon: 'peak' }]);
 
