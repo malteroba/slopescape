@@ -177,12 +177,12 @@ colours (see "Look" below):
   placeholder names what can be searched.
 - On-screen keyboard: the page never scrolls (`overflow: hidden`, `overscroll-behavior: none` on `html`/`body`); the
   keyboard only shrinks the visual viewport (no `interactive-widget=resizes-content`: resizing the layout resized the
-  3D view, which jumped). `trackVisualViewportHeight` publishes `--visual-height`, which caps the suggestions above
+  3D view, which jumped). `trackVisualViewportHeight` publishes `--visual-height`, which caps the suggestions (they take the whole height below the search field, on phones and medium sizes down to the attribution) above
   the keyboard (they scroll inside, `overscroll-behavior: contain`). `lockPagePanning` cancels touch moves that no
   element can scroll (and pinch zoom of the page), so the browser neither pans the visual viewport nor hides its
   address bar (Firefox on Android). The bottom sheet uses `dvh` against the iOS browser bars. Both helpers live in
   `adapters/in/ui/` and are called from `phone-layout-composition.ts`.
-- While the search field has the focus, the cards (desktop) or the bottom sheet and the layers button (phones) fade
+- While the search field has the focus, the cards (desktop) or the bottom sheet and the layers button (phones and medium sizes) fade
   out, so the suggestions do not overlap them; the attribution stays (on phones back at the bottom edge).
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`). Its header is coloured
   (`--header`), only this card's: name, location and the key figures (length of all runs, lifts, vertical; runs without
