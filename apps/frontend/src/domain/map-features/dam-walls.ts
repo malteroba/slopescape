@@ -14,14 +14,13 @@ import type { DamStyle, RoadStyle } from '@/domain/style/rendering-style';
 import type { FineSamples } from '@/domain/terrain/terrain-mesh';
 import { type TerrainModel, naturalElevationAt, terrainHeightAt } from '@/domain/terrain/terrain-model';
 
-/** Length of the straight pieces a wall is drawn in. */
-const PIECE_M = 40;
+/** Fewest straight pieces a wall is drawn in. */
 const MIN_PIECES = 4;
-/** The footprint and the elevations beside it are read at this finer distance. */
-const STEP_M = 12;
+/** The footprint and the elevations beside it are read at this distance, finer than the pieces drawn. */
+const STEP_M = 4;
 const MIN_STEPS = 4;
 /** Faces are smoothed over this many steps to both sides. */
-const SMOOTHED_STEPS = 3;
+const SMOOTHED_STEPS = 9;
 /** Edges at more than 75° to the axis of the footprint close its ends; the sides of an arch are not that steep there. */
 const MIN_COS_TO_AXIS = Math.cos((75 * Math.PI) / 180);
 /** The crown and the ground beside the wall are taken along this middle part, away from the valley sides. */
@@ -108,9 +107,9 @@ export function layDam(footprint: readonly Point2[], elevationAt: ElevationAt, c
 }
 
 /** Only the sections between the straight pieces of the wall, evenly spread, with both ends. */
-function inPieces(sections: readonly DamSection[]): DamSection[] {
+function inPieces(sections: readonly DamSection[], pieceM: number): DamSection[] {
     const steps = sections.length - 1;
-    const pieces = Math.min(Math.max(Math.round(lengthOf(sections.map((s) => s.upstream)) / PIECE_M), MIN_PIECES), steps);
+    const pieces = Math.min(Math.max(Math.round(lengthOf(sections.map((s) => s.upstream)) / pieceM), MIN_PIECES), steps);
     return Array.from({ length: pieces + 1 }, (_, i) => sections[Math.round((i * steps) / pieces)]!);
 }
 
@@ -173,7 +172,7 @@ export function buildDamWalls(dams: readonly Dam[], model: TerrainModel, style: 
         const groundM = Math.min(...sections.flatMap(({ upstreamM, downstreamM }) => [upstreamM, downstreamM]));
         const [crown, bottom] = [crownM, groundM - FOUNDATION_M].map((y) => y * model.verticalExaggeration) as [number, number];
         const bottomWidth = style.crownWidth + batter * (crownM - groundM + FOUNDATION_M);
-        const drawn = inPieces(sections);
+        const drawn = inPieces(sections, style.pieceLength);
         const across = squareAcross(drawn);
         /** Corners of the cross section from the bottom on the reservoir side over the crown to that on the valley side. */
         const corners = drawn.map(({ upstream: u }, i) => {

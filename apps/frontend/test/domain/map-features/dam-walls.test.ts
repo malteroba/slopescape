@@ -106,14 +106,14 @@ describe('buildDamWalls (FR-FEAT-025)', () => {
         expect(volume(mesh)).toBeGreaterThan(0);
     });
 
-    it('draws an arch in few pieces with flat faces', () => {
+    it('draws an arch in pieces of the set length with flat faces', () => {
         const bow = (x: number): number => 15 * (1 - (x / 180) ** 2);
         const xs = Array.from({ length: 37 }, (_, i) => -180 + i * 10);
         const arch: Dam = {
             id: 'way/1',
             ring: [...xs.map((x) => at(x, bow(x) - 12)), ...xs.map((x) => at(x, bow(x) + 10)).reverse()],
         };
-        const points = corners(buildDamWalls([arch], model(terrainGrid()), style));
+        const points = corners(buildDamWalls([arch], model(terrainGrid()), { ...style, pieceLength: 40 }));
         const crown = Math.max(...points.map((p) => p.y));
         const joints = new Set(points.filter((p) => p.y > crown - 0.01).map((p) => `${p.x.toFixed(1)}/${p.z.toFixed(1)}`));
 

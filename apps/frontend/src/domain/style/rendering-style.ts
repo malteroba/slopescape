@@ -165,6 +165,8 @@ export interface AvalancheBarrierStyle {
 export interface DamStyle {
     /** Width of the level crown. */
     crownWidth: number;
+    /** Length of the straight pieces a wall is drawn in; longer ones give fewer, larger facets. */
+    pieceLength: number;
     /** Lower dams are left to the terrain. */
     minHeight: number;
     /** Snow on the crown, 0–1. */
@@ -493,7 +495,7 @@ const AVALANCHE_BARRIER_NUMBERS = { height: positive, thickness: positive } sati
     Check
 >;
 const AVALANCHE_BARRIER_KEYS = [...Object.keys(AVALANCHE_BARRIER_NUMBERS), 'color'];
-const DAM_NUMBERS = { crownWidth: positive, minHeight: positive, snowCover: fraction } satisfies Record<
+const DAM_NUMBERS = { crownWidth: positive, pieceLength: positive, minHeight: positive, snowCover: fraction } satisfies Record<
     Exclude<keyof DamStyle, 'color'>,
     Check
 >;

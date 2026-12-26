@@ -165,6 +165,7 @@
   },
   "dams": {
     "crownWidth": 6,
+    "pieceLength": 20,
     "minHeight": 10,
     "snowCover": 0.6,
     "color": "#bdbcb6"
