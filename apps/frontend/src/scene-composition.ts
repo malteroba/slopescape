@@ -32,12 +32,14 @@ export interface SceneOptions {
 export function createScene({ style, state, views, quality, reducedMotion, darkSky, centreIn }: SceneOptions): {
     renderer: LazySceneRenderer<ThreeSceneRenderer>;
     selectFeature: SelectFeatureUseCase;
+    featureDetails: DomFeatureDetailsView;
 } {
     // Three.js is a chunk of its own, loaded while the page starts and the data loads (NFR-PERF-007)
     const renderer = new LazySceneRenderer(async () => {
         const { ThreeSceneRenderer } = await import('@/adapters/out/three/three-scene-renderer');
         return new ThreeSceneRenderer(byId('viewport'), {
             creaseAngleDegrees: style.terrain.creaseAngleDegrees,
+            calmShare: style.terrain.calmShare,
             lightStrength: { shadow: style.terrain.shadowStrength, occlusion: style.terrain.occlusionStrength },
             labels: style.labels,
             maxPixelRatio: quality().maxPixelRatio,
@@ -67,5 +69,5 @@ export function createScene({ style, state, views, quality, reducedMotion, darkS
     const previewBusStop = new PreviewBusStopUseCase(renderer);
     const selectBusStop = new SelectBusStopUseCase({ renderer, details: featureDetails });
     renderer.onFeatureSelect((info, distanceM) => selectFeature.execute(info, distanceM));
-    return { renderer, selectFeature };
+    return { renderer, selectFeature, featureDetails };
 }

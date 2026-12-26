@@ -7,9 +7,11 @@
     /* half a turn is visible */
     --compass-degree: calc(var(--compass-width) / 180);
     position: fixed;
-    top: var(--gap);
-    /* in the middle, but not over the search field (#top-left) */
-    left: max(50%, calc(24rem + 2 * var(--gap) + var(--compass-width) / 2));
+    /* its letters are level with the text of the search field: half of that field's height minus half of its own */
+    top: calc(var(--gap) + var(--search-height) / 2 - 2.25rem / 2);
+    /* in the middle, but beside the search field (#top-left). Only the window's size decides: the compass stays
+       with the menu or the side sheet open */
+    left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + var(--compass-width) / 2));
     width: var(--compass-width);
     height: 2.25rem;
     font-size: 0.85rem;
@@ -76,18 +78,19 @@
 
 /* loading messages go below the compass */
 #compass:not([hidden]) ~ #status {
-    top: calc(var(--gap) + 2.75rem);
+    top: calc(var(--gap) + 3.375rem);
 }
 
-/* no room for the render statistics beside it */
-@media (max-width: 960px) {
-    #compass:not([hidden]) ~ #top-right {
-        top: calc(var(--gap) + 2.75rem);
+/* medium windows: the messages stay below the compass where that is not in the middle */
+@media (--medium-roomy) {
+    #status {
+        left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + 13rem));
     }
 }
 
-/* phones: below the search field, which spans the width */
-@media (max-width: 768px), (pointer: coarse) {
+/* phones and smaller tablets: below the search field, which spans the width, in the middle of the map; an open side sheet
+   lies over it */
+@media (--phone), (--medium-narrow) {
     #compass {
         --compass-width: 20rem;
         top: calc(var(--gap) + 4rem);
@@ -98,5 +101,13 @@
 
     #compass:not([hidden]) ~ :is(#status, #top-right) {
         top: calc(var(--gap) + 6.5rem);
+    }
+}
+
+/* only the loading messages move beside the open side sheet */
+@media (--medium-narrow) {
+    #status {
+        left: var(--map-centre, 50%);
+        top: calc(var(--gap) + 4rem);
     }
 }

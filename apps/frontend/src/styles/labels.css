@@ -145,6 +145,11 @@
     color: var(--on-surface-variant);
 }
 
+/* the number before a run's name, as in its details panel */
+.flag-ref {
+    color: var(--on-surface-variant);
+}
+
 /* Lifts and runs: hover/selection flag (FR-FEAT-008) */
 .flag-feature .flag-title {
     font-size: 1.05rem;
@@ -190,7 +195,8 @@
     filter: grayscale(1);
 }
 
-.pin.pin-hidden {
+.pin.pin-hidden,
+.flag.flag-hidden {
     display: none;
 }
 

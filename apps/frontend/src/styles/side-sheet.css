@@ -1,0 +1,151 @@
+/* --- the ski-area card as a side sheet on tablets and in medium windows (FR-SEARCH-020, DomSidePanelToggle) ------- */
+
+#panel-toggle {
+    display: none;
+}
+
+/* between the bottom sheet of phones and the fixed card of wide screens */
+@media (--medium) {
+    /* card, handle and layers button move as one: the same way in the same time, all with `translate`, which stays smooth while
+       the 3D view is drawn */
+    :root {
+        --side-sheet-way: calc(var(--panel-width) + var(--gap));
+        --side-sheet-move: 0.3s cubic-bezier(0.2, 0.9, 0.25, 1);
+    }
+
+    /* only where a ski area is shown: there is nothing to open for a `?bbox=` */
+    body:has(#ski-area-info:not([hidden])) #panel-toggle {
+        position: fixed;
+        /* where the upper card's edge is straight: search field, space, then the card's round corner */
+        top: calc(var(--gap) + var(--search-height) + var(--column-gap) + var(--corner-extra-large) + 2rem);
+        left: 0;
+        display: grid;
+        place-items: center;
+        width: 1.75rem;
+        height: 3rem;
+        padding: 0;
+        border: none;
+        border-radius: 0 var(--corner-large) var(--corner-large) 0;
+        color: var(--on-surface-variant);
+        background: var(--surface-container-low);
+        /* the edge towards the card stays without shadow */
+        clip-path: inset(-1rem -1rem -1rem 0);
+        box-shadow: var(--elevation-2);
+        cursor: pointer;
+        pointer-events: auto;
+        transition: translate var(--side-sheet-move);
+    }
+
+    #panel-toggle:hover {
+        background: color-mix(in srgb, currentColor 8%, var(--surface-container-low));
+    }
+
+    #panel-toggle:focus-visible {
+        outline: 3px solid var(--primary);
+        outline-offset: -3px;
+    }
+
+    /* a wider target for fingers */
+    #panel-toggle::after {
+        content: '';
+        position: absolute;
+        inset: 0 -1rem 0 0;
+    }
+
+    /* beside the open ski-area card */
+    body.side-panel-open:has(#ski-area-info:not([hidden])) #panel-toggle {
+        translate: var(--side-sheet-way) 0;
+    }
+
+    #panel-toggle .icon {
+        transition: rotate 0.3s ease;
+    }
+
+    .side-panel-open #panel-toggle .icon {
+        rotate: 180deg;
+    }
+
+    /* closed, it keeps its place in the column but cannot be seen or focused: `visibility` instead of `display`, which not
+       every browser (Firefox) can change after the slide */
+    #cards #ski-area-info {
+        transition:
+            translate var(--side-sheet-move),
+            visibility 0.3s;
+    }
+
+    body:not(.side-panel-open) #cards #ski-area-info {
+        visibility: hidden;
+        translate: calc(-1 * var(--side-sheet-way)) 0;
+        /* gives way to long details, only after the slide */
+        min-height: 0 !important;
+        transition:
+            translate var(--side-sheet-move),
+            visibility 0.3s,
+            min-height 0s 0.3s;
+    }
+
+    :where([data-motion='reduced']) :is(#panel-toggle, #panel-toggle .icon, #cards #ski-area-info, #layers) {
+        transition-duration: 0.01s !important;
+        transition-delay: 0s !important;
+    }
+
+    /* the middle of the map beside the open card, for the loading messages of smaller tablets */
+    body.side-panel-open:has(#ski-area-info:not([hidden])) {
+        --map-centre: calc((100% + var(--panel-width) + var(--gap)) / 2);
+    }
+
+    /* without any card, the layers button is in the corner */
+    body:not(.side-panel-open, :has(#feature-details:not([hidden]))) {
+        --layers-left: var(--gap);
+    }
+
+    /* the details stay at the bottom, where they are below the open ski-area card too, and end below the handle, which
+       belongs to that card (space of the column's top, round corner, handle, gap) */
+    body:not(.side-panel-open) #cards #feature-details {
+        box-sizing: border-box;
+        max-height: calc(100% - 0.5rem - var(--corner-extra-large) - 3rem - 0.5rem);
+        margin-top: auto;
+    }
+
+    /* the attribution lies along the whole bottom edge, cards and layers button above it */
+    #cards {
+        width: var(--panel-width);
+        height: calc(100dvh - var(--search-height) - 2 * var(--gap) - var(--attribution-height, 0px));
+    }
+
+    #bottom {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    #layers {
+        align-self: flex-start;
+        margin-left: var(--gap);
+        translate: calc(var(--layers-left) - var(--gap)) 0;
+        transition:
+            translate var(--side-sheet-move),
+            opacity 0.15s ease,
+            visibility 0.15s;
+    }
+
+    #attribution {
+        max-width: none;
+        border-radius: 0;
+    }
+
+    /* above the button, below the search field */
+    .layer-panel {
+        bottom: calc(var(--attribution-height, 0px) + var(--gap) + var(--layer-button) + 0.5rem);
+        max-height: calc(100dvh - var(--attribution-height, 0px) - var(--search-height) - var(--layer-button) - 1rem - 2 * var(--gap));
+    }
+}
+
+/* smaller tablets: no room for the compass beside the search field, which spans the width as on phones; the cards keep their
+   column below it */
+@media (--medium-narrow) {
+    #top-left {
+        right: var(--gap);
+        width: auto;
+    }
+}

@@ -158,13 +158,9 @@
     --label-column: fit-content(60%);
 }
 
-/* the ski-area card stays in the sheet; it shrinks to its peek instead of closing */
-#sheet .ski-area-card .card-close {
-    display: none;
-}
-
-/* while searching, the suggestions get the screen: no cards, no sheet (phones also no layers button, below) */
+/* while searching, the suggestions get the screen: no cards, no sheet (up to medium sizes also no layers button, below) */
 body:has(#search:focus-within) #cards,
+body:has(#search:focus-within) #panel-toggle,
 body:has(#search:focus-within) #sheet {
     visibility: hidden;
     opacity: 0;
@@ -178,12 +174,14 @@ body:has(#search:focus-within) #sheet {
         visibility 0.15s;
 }
 
-@media (max-width: 768px), (pointer: coarse) {
+@media (--phone), (--medium) {
     body:has(#search:focus-within) #layers {
         visibility: hidden;
         opacity: 0;
     }
+}
 
+@media (--phone) {
     /* without the sheet, the attribution goes back to the bottom edge */
     body:has(#search:focus-within) #bottom {
         bottom: 0;

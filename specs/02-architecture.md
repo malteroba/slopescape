@@ -28,6 +28,7 @@ GeoTIFF parsing and multi-megabyte tile downloads (see [ADR-0004](adr/0004-serve
 slopescape/
 ├── AGENTS.md                      # agent instructions (tool-agnostic)
 ├── .github/
+│   ├── ISSUE_TEMPLATE/            # issue forms: problem in the 3D model, problem in the app
 │   ├── copilot-instructions.md
 │   └── instructions/              # path-scoped agent instructions
 ├── specs/                         # this documentation
@@ -172,6 +173,8 @@ slopescape/
 | `SetObjectCategoriesUseCase` | Show the objects of the chosen categories (forests, buildings, water, …; FR-FEAT-006): keep them in the URL and build or remove the layers of the changed ones | `DomObjectCategoryToggles` |
 | `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, slope angle, elevation) and keep it in the URL | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |
+| `SearchMapUseCase` | Find lifts, runs, peaks and places of the shown region (FR-SEARCH-021) in the `MapSearchIndex` | `DomSkiAreaSearchBox` |
+| `ShowFoundPlaceUseCase` | Fly to a result of that search and select it, also while its category is hidden (FR-SEARCH-023) | `DomSkiAreaSearchBox` |
 | `ListRecentSkiAreasUseCase` | The recently shown ski areas, offered before anything is typed (FR-SEARCH-011) and in the menu (FR-MENU-004) | `DomSkiAreaSearchBox`, whose list `DomAppMenu` shows too |
 | `GetWeatherForecastUseCase`, `GetSnowDepthUseCase` | Weather of a ski area (FR-WEATHER-001/002) | `DomWeatherPanel`, once visible |
 
@@ -183,13 +186,17 @@ Shared services:
   textures, drops superseded results, falls back to elevation colours on errors); used by
   `RegionLoader` and `SetTextureModeUseCase`.
 - `RegionData` holds the data of one region selection: each resource (land cover, ski
-  features, buildings, cliffs, trees, avalanche barriers, roads, landmarks, points of interest, bus routes) is loaded at most once, on first use;
+  features, buildings, cliffs, dams, trees, avalanche barriers, roads, landmarks, points of interest, bus routes) is loaded at most once, on first use;
   `buildingsIfLoaded()` gives the buildings, or none if they failed to load; `forestClearings()` derives what cuts
   aisles into forests (never fails); `skiFeaturesOnTerrain()` gives the ski
   features with missing run difficulties estimated (ADR-0032), once the `RegionLoader` has handed it the terrain
   (`setTerrain`, `failTerrain`). Created by the
   `RegionLoader`, used by the map layers and the `SurfacePainter`
   ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
+- `MapSearchIndex` holds what the search finds in the shown region (FR-SEARCH-021). It is built when the search field is first
+  focused, from the `RegionData` of the shown terrain: `searchLayers` are the map layers with names, with every category
+  switched on, built by the `LayerGeometryBuilder` but not shown. It grows layer by layer, leaves out a layer that fails, and is
+  built anew for another terrain or other units.
 - `RegionLoader` loads the terrain of a bbox, shows it (with the saved camera view of the same bbox if it is
   plausible, FR-CAM-007, else the initial view), paints the surface and builds the map layers, then bakes the
   terrain light (ADR-0040); its status has two steps until the terrain is visible, `terrain` (the elevation data)
@@ -211,7 +218,7 @@ Shared services:
 | `SkiAreaView` | Show the selected ski area (or none) and computed figures (`showComputedStatistics`) | `DomSkiAreaView` (search field emptied, ski-area card `#ski-area-info` with excerpt hint and figures, tab title); on phones `DomBottomSheet` (`#sheet`) takes this card and the details panel (FR-SEARCH-014) |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
-| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or land cover over the colours of the ground, ADR-0050), report the resting camera view and the view of every rendered frame, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `onViewRender`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`); `showTerrain` may resolve later, once a renderer that is still loading shows the terrain | `ThreeSceneRenderer` (flags via `HtmlLabelView`), loaded in a chunk of its own through `LazySceneRenderer` (NFR-PERF-007, ADR-0044) |
+| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or land cover over the colours of the ground, ADR-0050), report the resting camera view and the view of every rendered frame, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028), fly to a result of the search and select it (`showFoundPlace`, FR-SEARCH-023) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `onViewRender`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`); `showTerrain` may resolve later, once a renderer that is still loading shows the terrain | `ThreeSceneRenderer` (flags via `HtmlLabelView`), loaded in a chunk of its own through `LazySceneRenderer` (NFR-PERF-007, ADR-0044) |
 | `FeatureDetailsView` | Show or hide the details of the selected lift, run or point of interest (FR-FEAT-008), or of a bus line (FR-FEAT-020) | `DomFeatureDetailsView` (`#feature-details`) |
 | `StatusView` | Show what is loading (ski area, terrain = its elevation data, model = the 3D model until it is shown, texture, runs; several at once, each ended by `done`) or an error; hidden when nothing loads | `DomStatusView` |
 | `LegalPageRepository` | Which legal pages the operator has provided, with their links (ADR-0034) | `HttpLegalPageRepository` (`GET /api/v1/legal`) |
@@ -225,7 +232,7 @@ Shared services:
 | `RecentSkiAreaStore` | Keep the recently shown ski areas, most recent first (FR-SEARCH-011); a ski area that is no longer found is forgotten | `LocalStorageRecentSkiAreaStore` (`localStorage` key `slopescape.recentSkiAreas`, up to 6 entries with name and location: 5 listed plus the shown one) |
 | `WelcomeView` | Show/hide the start screen (logo, introduction; FR-SEARCH-012) | `DomWelcomeView` (`#welcome`) |
 | `SkiAreaListView` | Show/hide the list of ski areas with its filters (FR-SEARCH-015) | `DomSkiAreaList` (`#ski-area-list`, an inbound adapter too: it filters and sorts by `domain/ski-areas/ski-area-list.ts`), with the map tab `DomSkiAreaMapPanel` and, loaded on demand, `DomSkiAreaMap` (Leaflet, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
-| `SkiAreaListStore` | Keep tab, filters and sorting of the list in the URL (FR-SEARCH-016) and, for the next time it is opened from the menu or the start screen, on this device (FR-SEARCH-018) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `region`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `sort`; defaults left out, `replaceState`), `LocalStorageSkiAreaListStore` (`localStorage` key `slopescape.skiAreaList`, the same parameters as text) |
+| `SkiAreaListStore` | Keep tab, filters and sorting of the list in the URL (FR-SEARCH-016) and, for the next time it is opened from the menu or the start screen, on this device (FR-SEARCH-018) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `sort`; defaults left out, `replaceState`), `LocalStorageSkiAreaListStore` (`localStorage` key `slopescape.skiAreaList`, the same parameters as text) |
 | `TextureModeStore` | Keep the chosen texture mode (FR-TEX-007) | `UrlTextureModeStore` (`?texture=<mode>`, default left out, `replaceState`) |
 | `RunCategoryStore` | Keep the shown run categories (FR-FEAT-013); a `CategoryStore<RunCategory>` | `UrlRunCategoryStore` (`?runs=<category,…>`, default left out, `replaceState`) |
 | `CategoryStore<LabelCategory>` | Keep the shown label categories (FR-FEAT-019) | `UrlLabelCategoryStore` (`?labels=<category,…>`) |
@@ -234,7 +241,7 @@ Shared services:
 | `PoiRepository` | Points of interest of a region (FR-FEAT-017); the restaurants, ski services, medical places and transport (bus stops, stations, parking) are hovered (FR-FEAT-008) | `HttpPoiRepository` (`pois` layer) |
 | `BusRouteRepository` | Bus routes of a region, cut to it; the lines at the bus stops (FR-FEAT-020) | `HttpBusRouteRepository` (`bus-routes` layer) |
 | `WeatherRepository` | Forecast and snow depth of a ski area (FR-WEATHER-001/002) | `HttpWeatherRepository` |
-| `SkiFeatureRepository`, `BuildingRepository`, `CliffRepository`, `TreeRepository`, `AvalancheBarrierRepository`, `RoadRepository`, `LandCoverRepository` | Fetch the ski features or one map layer of a region | `HttpSkiFeatureRepository`, `HttpBuildingRepository`, … (`adapters/out/http/`) |
+| `SkiFeatureRepository`, `BuildingRepository`, `CliffRepository`, `DamRepository`, `TreeRepository`, `AvalancheBarrierRepository`, `RoadRepository`, `LandCoverRepository` | Fetch the ski features or one map layer of a region | `HttpSkiFeatureRepository`, `HttpBuildingRepository`, … (`adapters/out/http/`) |
 | `RenderingStyleRepository` | Load `rendering-style.json` | `HttpRenderingStyleRepository` |
 | `SurfaceBuilder` | Compute the ground of the terrain and draw the land cover over it, possibly in another thread, abortable (ADR-0045) | `WorkerLayerGeometryBuilder` (same workers and queue), `SameThreadLayerGeometryBuilder` |
 | `LandCoverRasterizer` | Draw a `LandCoverDrawing` into an image (ADR-0012), used by the `SurfaceBuilder` adapters | `CanvasLandCoverRasterizer` (`OffscreenCanvas`) |

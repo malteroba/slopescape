@@ -67,8 +67,8 @@ export class DomSkiAreaMap implements SkiAreaMap {
     private entries: readonly SkiAreaListEntry[] = [];
     private selectedId: string | undefined;
     private dotScale: number;
-    /** Height of the search field and the tabs over the map. */
-    private covered = { top: 0, right: 0 };
+    /** Height of the search field and the tabs over the map, width of details or filters over it. */
+    private covered = { top: 0, left: 0 };
 
     constructor(
         private readonly container: HTMLElement,
@@ -92,8 +92,8 @@ export class DomSkiAreaMap implements SkiAreaMap {
         if (defaultView) new SmoothZoom(this.map, defaultView);
         // stays at the lower right, as EOX asks for
         this.map.attributionControl.setPrefix(false);
-        // at the left, where neither details nor filters cover it
-        control.zoom({ position: 'bottomleft' }).addTo(this.map);
+        // at the right above the attribution, where neither details nor filters cover it
+        control.zoom({ position: 'bottomright' }).addTo(this.map);
         // sharp screens get the tiles of the next zoom level at half their size
         const sharp = (defaultView?.devicePixelRatio ?? 1) > 1;
         const tileSize = sharp ? TILE_SIZE / 2 : TILE_SIZE;
@@ -113,6 +113,11 @@ export class DomSkiAreaMap implements SkiAreaMap {
         const first = toBounds(FIRST_MAP_EXTENT);
         this.map.setView(first.getCenter(), Math.max(FIRST_MIN_ZOOM, this.map.getBoundsZoom(first)), { animate: false });
         this.dotScale = dotScale(this.map.getZoom());
+
+        // Leaflet only follows the window, but the menu changes the width too; hidden, there is nothing to measure
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => container.clientWidth > 0 && this.resize()).observe(container);
+        }
 
         this.map.on('moveend', () => this.renderLabels());
         this.map.on('zoomend', () => this.scaleDots());
@@ -148,8 +153,8 @@ export class DomSkiAreaMap implements SkiAreaMap {
     get anyVisible(): boolean {
         const { x, y } = this.map.getSize();
         const bounds = new LatLngBounds(
-            this.map.containerPointToLatLng([0, y]),
-            this.map.containerPointToLatLng([x - this.covered.right, this.covered.top])
+            this.map.containerPointToLatLng([this.covered.left, y]),
+            this.map.containerPointToLatLng([x, this.covered.top])
         );
         return this.entries.some(({ area }) => bounds.contains(toLatLng(area.location)));
     }
@@ -162,7 +167,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
             const position = this.map.project(toLatLng(location), zoom);
             return { x: position.x, y: position.y, location };
         });
-        const part = densestPart(points, x - this.covered.right - 2 * FIT_PADDING[0], y - this.covered.top - 2 * FIT_PADDING[1]);
+        const part = densestPart(points, x - this.covered.left - 2 * FIT_PADDING[0], y - this.covered.top - 2 * FIT_PADDING[1]);
         const extent = extentOf(part.map(({ location }) => location));
         if (extent) this.fit(extent, !this.options.reducedMotion());
     }
@@ -171,7 +176,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
      * The middle of the shown part stays in the middle of the part below `top`; details and filters come and go, so the map
      * does not move for them.
      */
-    setCovered(covered: { top: number; right: number }): void {
+    setCovered(covered: { top: number; left: number }): void {
         const { top } = this.covered;
         this.covered = covered;
         if (covered.top !== top) this.map.panBy([0, (top - covered.top) / 2], { animate: false });
@@ -182,8 +187,8 @@ export class DomSkiAreaMap implements SkiAreaMap {
         if (!entry) return;
         const side = this.labelWidth(entry) / 2 + 8;
         this.map.panInside(toLatLng(entry.area.location), {
-            paddingTopLeft: [side, this.covered.top + LABEL.height + LABEL.offset + 8],
-            paddingBottomRight: [this.covered.right + side, coveredBottom + 24],
+            paddingTopLeft: [this.covered.left + side, this.covered.top + LABEL.height + LABEL.offset + 8],
+            paddingBottomRight: [side, coveredBottom + 24],
             animate: !this.options.reducedMotion(),
         });
     }
@@ -194,8 +199,8 @@ export class DomSkiAreaMap implements SkiAreaMap {
 
     private fit(extent: BBox, animate: boolean): void {
         this.map.fitBounds(toBounds(extent), {
-            paddingTopLeft: [FIT_PADDING[0], FIT_PADDING[1] + this.covered.top],
-            paddingBottomRight: [FIT_PADDING[0] + this.covered.right, FIT_PADDING[1]],
+            paddingTopLeft: [FIT_PADDING[0] + this.covered.left, FIT_PADDING[1] + this.covered.top],
+            paddingBottomRight: [FIT_PADDING[0], FIT_PADDING[1]],
             maxZoom: FIT_MAX_ZOOM,
             animate,
         });

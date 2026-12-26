@@ -3,6 +3,7 @@ import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-b
 import type { BuildingRepository } from '@/application/ports/building-repository';
 import type { BusRouteRepository } from '@/application/ports/bus-route-repository';
 import type { CliffRepository } from '@/application/ports/cliff-repository';
+import type { DamRepository } from '@/application/ports/dam-repository';
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { LandmarkRepository } from '@/application/ports/landmark-repository';
@@ -23,7 +24,7 @@ import type { TextureImage, TextureRepository } from '@/application/ports/textur
 import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { ViewStore } from '@/application/ports/view-store';
 import { RegionData, type RegionDataSources } from '@/application/services/region-data';
-import type { FeatureInfo } from '@/domain/feature-info/feature-info';
+import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info/feature-info';
 import type { LayerBuild } from '@/domain/layers/layer-build';
 import { type LayerGeometry, layerGeometry } from '@/domain/layers/layer-geometry';
 import type { Attributions } from '@/domain/legal/attributions';
@@ -31,6 +32,7 @@ import type { AvalancheBarriers } from '@/domain/map-data/avalanche-barrier';
 import type { Buildings } from '@/domain/map-data/building';
 import type { BusRoutes } from '@/domain/map-data/bus-route';
 import type { Cliffs } from '@/domain/map-data/cliff';
+import type { Dams } from '@/domain/map-data/dam';
 import type { LandCover, LandCoverStyle } from '@/domain/map-data/land-cover';
 import type { Landmarks } from '@/domain/map-data/landmark';
 import type { Pois } from '@/domain/map-data/poi';
@@ -39,6 +41,7 @@ import type { SkiAreaFeatures, SkiFeature } from '@/domain/map-data/ski-feature'
 import type { Trees } from '@/domain/map-data/tree';
 import type { LandCoverDrawing } from '@/domain/map-features/land-cover-drawing';
 import { type LandCoverSurfaceInput, bareGround, landCoverSurface } from '@/domain/map-features/land-cover-surface';
+import type { FoundPlace } from '@/domain/map-search/map-search';
 import type { ObjectCategory } from '@/domain/settings/object-category';
 import type { RemoteTextureStyle } from '@/domain/settings/texture-mode';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/shared/geo';
@@ -161,6 +164,12 @@ export class FakeSceneRenderer implements SceneRenderer {
 
     previewBusStop(targetId: string | undefined): void {
         this.previewedStops.push(targetId);
+    }
+
+    readonly foundPlaces: { found: FoundPlace; others: readonly FeatureTarget[] }[] = [];
+
+    showFoundPlace(found: FoundPlace, others: readonly FeatureTarget[]): void {
+        this.foundPlaces.push({ found, others });
     }
 }
 
@@ -293,6 +302,18 @@ export class FakeCliffRepository implements CliffRepository {
     }
 }
 
+export class FakeDamRepository implements DamRepository {
+    readonly requests: BBox[] = [];
+    failWith: Error | undefined;
+    result: Dams = { dams: [], attribution: 'dam data' };
+
+    async load(bbox: BBox): Promise<Dams> {
+        this.requests.push(bbox);
+        if (this.failWith) throw this.failWith;
+        return this.result;
+    }
+}
+
 /** Records drawings and returns bitmaps that remember whether they were closed. */
 export class FakeLandCoverRasterizer implements LandCoverRasterizer {
     readonly drawings: LandCoverDrawing[] = [];
@@ -337,6 +358,7 @@ export function fakeRegionSources(overrides: Partial<RegionDataSources> = {}): R
         skiFeatures: new FakeSkiFeatureRepository(),
         buildings: new FakeBuildingRepository(),
         cliffs: new FakeCliffRepository(),
+        dams: new FakeDamRepository(),
         trees: new FakeTreeRepository(),
         avalancheBarriers: new FakeAvalancheBarrierRepository(),
         roads: new FakeRoadRepository(),

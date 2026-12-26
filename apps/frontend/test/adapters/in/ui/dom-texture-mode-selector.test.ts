@@ -67,6 +67,17 @@ describe('DomTextureModeSelector', () => {
         expect(panel().hidden).toBe(true);
     });
 
+    it('closes when a button elsewhere, like the one of the menu, is pressed with the keyboard (FR-MENU-001)', () => {
+        const other = document.createElement('button');
+        document.body.append(other);
+        toggle().click();
+
+        // Enter and Space send a click without a pointer event
+        other.click();
+
+        expect(panel().hidden).toBe(true);
+    });
+
     it('puts the panel outside its root, so it can lie above the sheet of the cards', () => {
         expect(panel().parentElement).toBe(document.body);
     });

@@ -31,7 +31,7 @@
     --run-outline: var(--surface-container-low);
     /* share of the run colour in bars and dots of run lengths, the rest is white */
     --run-strength: 80%;
-    /* sky behind the 3D view; the colour at 75 % is the haze of the renderer (HORIZON_COLOR, DARK_HORIZON_COLOR) */
+    /* sky behind the 3D view; the haze of the renderer (HAZE_COLOR, DARK_HAZE_COLOR) is close to the colour at 45 % */
     --sky: linear-gradient(to bottom, #6fa3dc 0%, #a9cbeb 45%, #e6eef4 75%, #f2f4f5 100%);
     /* flags on the map */
     --flag: rgb(245 250 253 / 70%);
@@ -51,6 +51,14 @@
     --corner-extra-large: 1.75rem;
     --corner-full: 100vmax;
     --gap: 1rem;
+    /* the search field, and the space between it and the cards */
+    --search-height: 3.5rem;
+    --column-gap: 0.5rem;
+    --layer-button: 4.5rem;
+    /* the column with the search field and the cards on wide screens */
+    --panel-width: 24rem;
+    /* the layers button beside that column */
+    --layers-left: calc(var(--panel-width) + 2 * var(--gap));
 }
 
 :root[data-theme='dark'] {
@@ -122,8 +130,8 @@ body {
 
 #top-right {
     position: fixed;
-    top: var(--gap);
-    right: var(--gap);
+    top: calc(var(--gap) + 4rem);
+    right: calc(var(--menu-shift) + var(--gap));
 }
 
 .render-stats {
@@ -168,7 +176,7 @@ body {
 }
 
 /* phones (also in landscape) */
-@media (max-width: 768px), (pointer: coarse) {
+@media (--phone) {
     :root {
         --gap: 0.75rem;
     }

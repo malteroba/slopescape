@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LandCoverAreaKind, LandCoverFeature } from '@/domain/map-data/land-cover';
-import { GROUND_COVER_KINDS, groundCover } from '@/domain/map-features/ground-cover';
+import { CLIFF_COVER, GROUND_COVER_KINDS, groundCover } from '@/domain/map-features/ground-cover';
 import type { GeoPoint } from '@/domain/shared/geo';
 
 const bbox = { minLon: 10, minLat: 47, maxLon: 10.6, maxLat: 47.4 };
@@ -41,5 +41,20 @@ describe('groundCover (FR-FEAT-009)', () => {
             area('forest', box(0, 0, 6, 4)),
         ];
         expect(rows(features)[0]).toBe(`${grassland}${grassland}${scree}${scree}${rock}${rock}`);
+    });
+
+    it('puts the ground along cliffs over the other kinds (FR-FEAT-012)', () => {
+        // eastward between the second and the third row: the lower side is the third
+        const cliff = {
+            id: 'way/1',
+            line: [
+                { lon: 10.1, lat: 47.2 },
+                { lon: 10.5, lat: 47.2 },
+            ],
+        };
+        const cover = groundCover([area('rock', box(0, 0, 6, 4))], bbox, 6, 4, [cliff]);
+
+        expect(cover[2 * 6 + 2]).toBe(CLIFF_COVER);
+        expect(cover[0]).toBe(rock);
     });
 });

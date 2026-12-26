@@ -20,11 +20,13 @@ export interface TerrainModel {
     surface: 'grid' | 'simplified';
     /** Triangles of the simplified mesh by grid bucket, for height lookups; only for `surface: 'simplified'`. */
     triangleIndex?: TriangleIndex;
+    /** Normals (true elevations) gentle ground is shaded with, see `calmNormals`; only for `surface: 'simplified'`. */
+    calmNormals?: Int8Array;
     colors: Float32Array;
     /** Texture coordinates of the cell centres: a texture exactly covering the bbox lines up with the samples. */
     uvs: Float32Array;
     verticalExaggeration: number;
-    /** How far the ground was lowered under water, in true metres per grid sample (ADR-0049); unset = nowhere. */
+    /** How far the ground was lowered under water (ADR-0049) and dams, in true metres per grid sample; unset = nowhere. */
     channelDepths?: Float32Array;
     /** Geographic origin of the local frame (see `LocalProjection`). */
     origin: GeoPoint;
@@ -115,7 +117,12 @@ export function buildTerrainModel(
 }
 
 /** Input of `buildTerrainMesh` for the grid of `model` (true elevations `elevations`) with the grid spacing in metres. */
-export function terrainMeshInput(elevations: Float32Array, model: TerrainModel, maxErrorM: number, fine?: FineSamples): TerrainMeshInput {
+export function terrainMeshInput(
+    elevations: Float32Array,
+    model: TerrainModel,
+    maxErrorM: number,
+    { fine, steepErrorM }: { fine?: FineSamples; steepErrorM?: number } = {}
+): TerrainMeshInput {
     const { width, height, bounds } = model;
     return {
         elevations,
@@ -125,6 +132,7 @@ export function terrainMeshInput(elevations: Float32Array, model: TerrainModel, 
         cellX: (bounds.max.x - bounds.min.x) / Math.max(width - 1, 1),
         cellZ: (bounds.max.z - bounds.min.z) / Math.max(height - 1, 1),
         ...(fine && { fine }),
+        ...(steepErrorM !== undefined && { steepErrorM }),
     };
 }
 
@@ -143,6 +151,7 @@ export function simplifyTerrainModel(model: TerrainModel, mesh: TerrainMesh): Te
         indices,
         surface: 'simplified',
         triangleIndex: buildTriangleIndex(indices, model.width, model.height),
+        ...(mesh.calmNormals && { calmNormals: mesh.calmNormals }),
         base,
     };
 }
@@ -221,19 +230,19 @@ export function terrainHeightAt(model: TerrainModel, x: number, z: number): numb
     return se + (1 - tx) * (sw - se) + (1 - tz) * (ne - se);
 }
 
-/** True elevation of a grid sample before the ground was lowered under water. */
+/** True elevation of a grid sample before the ground was lowered under water and dams. */
 export function naturalElevation(model: TerrainModel, sample: number): number {
     return model.positions[sample * 3 + 1]! / model.verticalExaggeration + (model.channelDepths?.[sample] ?? 0);
 }
 
 /**
- * True elevation at local (x, z) without the channels of the water, for what is measured on the terrain (gradients,
- * lengths): the channels are a look, not surveyed. With channels it comes from the grid samples, as the rendered surface
- * only approximates them.
+ * True elevation at local (x, z) as surveyed, without the channels of the water and with the dams, for what is measured on the terrain (gradients,
+ * lengths): the channels are a look, not surveyed. It comes from the grid samples, as a low-poly surface only
+ * approximates them.
  */
 export function naturalElevationAt(model: TerrainModel, x: number, z: number): number {
-    const { channelDepths, width, height, bounds } = model;
-    if (!channelDepths) return terrainHeightAt(model, x, z) / model.verticalExaggeration;
+    const { channelDepths, surface, width, height, bounds } = model;
+    if (!channelDepths && surface === 'grid') return terrainHeightAt(model, x, z) / model.verticalExaggeration;
     const col = gridCoordinate(x, bounds.min.x, bounds.max.x, width);
     const row = gridCoordinate(z, bounds.min.z, bounds.max.z, height);
     const col0 = Math.floor(col);

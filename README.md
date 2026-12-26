@@ -15,12 +15,12 @@ rentals, schools), medical places (doctors, pharmacies, defibrillators, mountain
 rescue), bus stops, train stations and parking. Chairs and gondolas hang on the
 lifts near the camera. Hover or tap a lift, run, restaurant, ski service,
 medical place or stop for its details, e.g. a run's elevation profile or a bus
-stop's lines. Rotate, zoom and fly the camera with mouse, touch or keyboard; a
-compass shows where you are looking. To find a ski area, browse all of them as a
-list or on a map, filtered and sorted by country, run length, lifts or
-elevation. The details of a ski area show the measured snow depth of a station
-nearby and a weather forecast. Light and dark mode, units, terrain height and
-graphics quality are in the settings.
+stop's lines, or search for it by name. Rotate, zoom and fly the camera with
+mouse, touch or keyboard; a compass shows where you are looking. To find a ski
+area, browse all of them as a list or on a map, filtered and sorted by country,
+run length, lifts or elevation. The details of a ski area show the measured snow
+depth of a station nearby and a weather forecast. Light and dark mode, units,
+terrain height and graphics quality are in the settings.
 
 [![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
 [![Docker](https://github.com/malteroba/slopescape/actions/workflows/docker.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/docker.yml)
@@ -144,6 +144,10 @@ ssh user@server 'sudo chown -R 1000:1000 /srv/slopescape/data/osm'
 | `apps/frontend`      | Vite + Three.js app                                                           |
 | `packages/contracts` | DTOs and binary terrain codec shared by both apps                             |
 | `specs/`             | Specifications, ADRs, roadmap – start with [specs/README.md](specs/README.md) |
+
+Found a bug?
+[Open an issue](https://github.com/malteroba/slopescape/issues/new/choose); the
+forms ask for what is needed to reproduce it.
 
 Deployment: [specs/09-deployment.md](specs/09-deployment.md). Contributor and
 agent guidelines: [AGENTS.md](AGENTS.md).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type TerrainMesh, buildTerrainMesh } from '@/domain/terrain/terrain-mesh';
+import { type TerrainMesh, buildTerrainMesh, buildTerrainMeshFrom, mergedFineSamples } from '@/domain/terrain/terrain-mesh';
 
 /** Deterministic hilly test terrain: two bumps, a ridge and some noise (metres). */
 function hills(width: number, height: number): Float32Array {
@@ -133,5 +133,46 @@ describe('buildTerrainMesh (ADR-0023)', () => {
         const small = hills(9, 7);
 
         expect(maxDeviation(buildTerrainMesh(small, 9, 7, 0), small, 9, 7)).toBeLessThan(1e-3);
+    });
+});
+
+describe('buildTerrainMeshFrom: steep and gentle ground (ADR-0052)', () => {
+    const size = 41;
+    /** The same bumps on a gentle slope in the west and a steep one in the east. */
+    const slopes = Float32Array.from({ length: size * size }, (_, i) => {
+        const col = i % size;
+        return 1000 + 2 * col + 18 * Math.max(col - 20, 0) + (((col * 7919 + Math.floor(i / size) * 104729) % 97) / 97) * 6;
+    });
+    const input = { elevations: slopes, width: size, height: size, maxErrorM: 8, cellX: 10, cellZ: 10 };
+    const verticesIn = (mesh: TerrainMesh, from: number, to: number): number =>
+        [...mesh.samples].filter((sample) => sample % size >= from && sample % size < to).length;
+
+    it('gives steep ground smaller facets', () => {
+        const even = buildTerrainMeshFrom(input);
+        const mesh = buildTerrainMeshFrom({ ...input, steepErrorM: 2 });
+
+        expect(verticesIn(mesh, 28, 40)).toBeGreaterThan(3 * verticesIn(even, 28, 40));
+        expect(verticesIn(mesh, 1, 13)).toBeLessThan(verticesIn(mesh, 28, 40) / 3);
+    });
+
+    it('never makes them larger than elsewhere', () => {
+        expect(buildTerrainMeshFrom({ ...input, steepErrorM: 20 })).toEqual(buildTerrainMeshFrom(input));
+    });
+
+    it('adds a calm normal per triangle', () => {
+        const { indices, calmNormals } = buildTerrainMeshFrom(input);
+
+        expect(calmNormals).toHaveLength(indices.length);
+    });
+});
+
+describe('mergedFineSamples', () => {
+    it('joins the samples and keeps the smaller error', () => {
+        const a = { mask: Uint8Array.of(1, 0, 0), errorM: 2 };
+        const b = { mask: Uint8Array.of(0, 0, 1), errorM: 1 };
+
+        expect(mergedFineSamples(a, b)).toEqual({ mask: Uint8Array.of(1, 0, 1), errorM: 1 });
+        expect(mergedFineSamples(a, undefined)).toBe(a);
+        expect(mergedFineSamples(undefined, undefined)).toBeUndefined();
     });
 });

@@ -103,7 +103,13 @@ export class HtmlLabelView {
             panel.className = 'flag-panel';
             const title = document.createElement('div');
             title.className = 'flag-title';
-            title.textContent = label.title;
+            if (label.ref !== undefined) {
+                const number = document.createElement('span');
+                number.className = 'flag-ref';
+                number.textContent = label.ref;
+                title.append(number, ' ');
+            }
+            title.append(label.title);
             panel.appendChild(title);
             if (label.subtitle !== undefined) {
                 const subtitle = document.createElement('div');
@@ -136,6 +142,15 @@ export class HtmlLabelView {
         this.applyFocus();
         this.raisePins();
         this.fanOut();
+        this.hideTwins();
+    }
+
+    /** A peak or place found by the search shows its flag in the selection's layer; the one of its own layer gives way (FR-SEARCH-023). */
+    private hideTwins(): void {
+        const selected = new Set(this.entries.filter((e) => e.label.kind === 'feature').map((e) => e.label.id));
+        for (const { label, element } of this.entries) {
+            if (label.kind === 'peak' || label.kind === 'place') element.classList.toggle('flag-hidden', selected.has(label.id));
+        }
     }
 
     /**

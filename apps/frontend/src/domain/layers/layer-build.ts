@@ -1,9 +1,11 @@
 import { type Label, buildLabels } from '@/domain/feature-info/labels';
+import { LocalProjection } from '@/domain/geometry/local-projection';
 import { tileSolid } from '@/domain/geometry/small-objects';
 import type { AvalancheBarrier } from '@/domain/map-data/avalanche-barrier';
 import type { Building } from '@/domain/map-data/building';
 import type { BusRoute } from '@/domain/map-data/bus-route';
 import type { Cliff } from '@/domain/map-data/cliff';
+import type { Dam } from '@/domain/map-data/dam';
 import type { LabelCategory } from '@/domain/map-data/label-category';
 import type { LandCoverFeature } from '@/domain/map-data/land-cover';
 import type { Landmarks } from '@/domain/map-data/landmark';
@@ -16,7 +18,9 @@ import { buildBoulders } from '@/domain/map-features/boulders';
 import { buildBridges, layBridges } from '@/domain/map-features/bridges';
 import { buildBuildingBlocks, buildBuildingOutlines, buildLiftStationOutlines } from '@/domain/map-features/building-blocks';
 import { buildCliffFaces } from '@/domain/map-features/cliff-faces';
-import type { ForestClearings } from '@/domain/map-features/forest-aisles';
+import { damShoreGround } from '@/domain/map-features/dam-shores';
+import { buildDamWalls, layDams, layRoadsOnDams } from '@/domain/map-features/dam-walls';
+import { type ForestClearings, forestAisles } from '@/domain/map-features/forest-aisles';
 import { buildForest } from '@/domain/map-features/forest-canopy';
 import { buildMedical } from '@/domain/map-features/medical';
 import { buildRestaurants } from '@/domain/map-features/restaurants';
@@ -32,7 +36,7 @@ import {
     shortenRunsToPortals,
     withoutBuildingsInPortals,
 } from '@/domain/map-features/tunnel-structures';
-import { buildStreamLines, buildWater } from '@/domain/map-features/water-surfaces';
+import { buildStreamLines, buildWater, damShores } from '@/domain/map-features/water-surfaces';
 import type { UnitSystem } from '@/domain/shared/units';
 import { buildLifts } from '@/domain/ski/lifts';
 import { buildPistes } from '@/domain/ski/piste-surfaces';
@@ -46,7 +50,7 @@ import { type LayerGeometry, layerGeometry } from './layer-geometry';
  * (ADR-0021). The rendering style is part of it, and for layers with texts the units (metric if not given, FR-SET-004).
  */
 export type LayerBuild =
-    | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts'> }
+    | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts' | 'smallObjects'> }
     | {
           kind: 'lift-targets';
           features: readonly SkiFeature[];
@@ -66,6 +70,14 @@ export type LayerBuild =
           style: Pick<RenderingStyle, 'runs' | 'roads' | 'landCover'>;
       }
     | {
+          /** The runs to find, nothing drawn (FR-SEARCH-021). */
+          kind: 'run-targets';
+          features: readonly SkiFeature[];
+          runConvention?: RunConvention;
+          units?: UnitSystem;
+          style: Pick<RenderingStyle, 'runs'>;
+      }
+    | {
           kind: 'buildings';
           buildings: readonly Building[];
           /** Buildings in front of road tunnels are left out. */
@@ -83,14 +95,31 @@ export type LayerBuild =
           kind: 'rocks';
           landCover: readonly LandCoverFeature[];
           cliffs: readonly Cliff[];
-          /** Water areas and rivers, which the cliffs leave free. */
-          water: readonly LandCoverFeature[];
-          style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'water' | 'smallObjects' | 'landCover'>;
+          /** Open ground the rock faces leave free: runs, buildings, roads and water. */
+          clearings: ForestClearings;
+          style: Pick<
+              RenderingStyle,
+              'rocks' | 'cliffs' | 'forest' | 'runs' | 'buildings' | 'roads' | 'water' | 'smallObjects' | 'landCover'
+          >;
       }
     | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
-    | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
+    | {
+          kind: 'water';
+          landCover: readonly LandCoverFeature[];
+          /** The water is led up to their walls. */
+          dams: readonly Dam[];
+          style: Pick<RenderingStyle, 'water' | 'dams'>;
+      }
     | { kind: 'streams'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'streams'> }
-    | { kind: 'roads'; roads: readonly Road[]; tunnels: readonly Road[]; style: Pick<RenderingStyle, 'roads' | 'landCover'> }
+    | {
+          kind: 'roads';
+          roads: readonly Road[];
+          tunnels: readonly Road[];
+          /** Roads along them run over their crown. */
+          dams: readonly Dam[];
+          style: Pick<RenderingStyle, 'roads' | 'dams' | 'landCover'>;
+      }
+    | { kind: 'dams'; dams: readonly Dam[]; water: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'dams' | 'landCover'> }
     | { kind: 'labels'; landmarks: Landmarks; units?: UnitSystem; style: Pick<RenderingStyle, 'labels'> }
     | {
           kind: 'restaurants';
@@ -142,6 +171,9 @@ export type LayerBuild =
           style: Pick<RenderingStyle, 'avalancheBarriers' | 'smallObjects'>;
       };
 
+/** Pylons stand far apart: in the tiles of the other small objects there would be a draw call for every few of them. */
+const PYLON_TILE_SIZE_M = 1000;
+
 /** Flags and pins with the visibility distance of their label category. */
 const withDistance = (
     labels: readonly Label[],
@@ -149,12 +181,16 @@ const withDistance = (
     categoryOf: (label: Label) => LabelCategory
 ): Label[] => labels.map((label) => ({ ...label, maxDistance: categoryMaxDistances[categoryOf(label)] }));
 
-/** Places a layer on the terrain; boulders, single trees, buildings and avalanche barriers as small objects. */
+/** Places a layer on the terrain; boulders, single trees, buildings, avalanche barriers and lift pylons as small objects. */
 export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): LayerGeometry {
     switch (build.kind) {
         case 'lifts': {
             const lifts = buildLifts(build.features, model, build.style.lifts);
-            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons], vehicles: lifts.vehicles });
+            return layerGeometry({
+                lines: [lifts.lines],
+                smallObjects: tileSolid(lifts.pylons, PYLON_TILE_SIZE_M, { distance: build.style.smallObjects.pylonDistance }),
+                vehicles: lifts.vehicles,
+            });
         }
         case 'lift-targets': {
             const { lifts, buildings, labels } = build.style;
@@ -171,7 +207,9 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'water': {
             const { lakeColor, riverColor, riverWidth, offset } = build.style.water;
             const paint = { areaColor: lakeColor, waterways: { river: { color: riverColor, width: riverWidth } }, offset };
-            return layerGeometry({ surfaces: [buildWater(build.landCover, model, paint)] });
+            return layerGeometry({
+                surfaces: [buildWater(build.landCover, model, paint, damShores(build.dams, build.landCover, model, build.style.dams))],
+            });
         }
         case 'labels':
             return layerGeometry({
@@ -229,7 +267,10 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'roads': {
             const { roads, landCover } = build.style;
             const structures = buildRoadStructures(build.roads, build.tunnels, model, roads);
-            const { bridges, roads: onGround } = layBridges(build.roads, model, roads);
+            const onDams = layRoadsOnDams(build.roads, layDams(build.dams, model, build.style.dams), model, roads);
+            const overValleys = layBridges(onDams.roads, model, roads);
+            const bridges = [...overValleys.bridges, ...onDams.bridges];
+            const onGround = overValleys.roads;
             const { deck, solid } = buildBridges(bridges, onGround, model, roads);
             return layerGeometry({
                 surfaces: [
@@ -243,6 +284,14 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                     withSnow(solid, roads.structureSnowCover, landCover.background),
                     structures.openings,
                 ],
+            });
+        }
+        case 'dams': {
+            const { dams, landCover } = build.style;
+            // large enough to shape the view from afar, so they are not small objects
+            return layerGeometry({
+                solids: [withSnow(buildDamWalls(build.dams, model, dams), dams.snowCover, landCover.background)],
+                ground: damShoreGround(damShores(build.dams, build.water, model, dams)),
             });
         }
         case 'streams':
@@ -264,6 +313,10 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 targets: buildRunTargets(build.features, model, build.style.runs, build.units, build.runConvention),
             });
         }
+        case 'run-targets':
+            return layerGeometry({
+                targets: buildRunTargets(build.features, model, build.style.runs, build.units, build.runConvention),
+            });
         case 'buildings': {
             const { buildings, lifts, smallObjects, roads } = build.style;
             const shown = withoutBuildingsInPortals(build.buildings, build.roads, build.tunnels, model, roads);
@@ -285,11 +338,13 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 ],
             });
         case 'rocks': {
-            const { rocks, cliffs, water, smallObjects } = build.style;
-            const boulders = withSnow(buildBoulders(build.landCover, model, rocks), rocks.snowCover, build.style.landCover.background);
+            const { rocks, cliffs, smallObjects, landCover } = build.style;
+            const openGround = forestAisles(build.clearings, new LocalProjection(model.origin), build.style);
+            const faces = buildCliffFaces(build.cliffs, model, cliffs, landCover, openGround);
+            const boulders = withSnow(buildBoulders(build.landCover, model, rocks), rocks.snowCover, landCover.background);
             return layerGeometry({
                 // rock faces shape the view from afar, so they are not small objects
-                solids: [buildCliffFaces(build.cliffs, model, cliffs, build.water, water.riverWidth)],
+                solids: [withSnow(faces, cliffs.snowCover, landCover.background)],
                 smallObjects: tileSolid(boulders, smallObjects.tileSize, { distancePerMetre: smallObjects.boulderDistancePerMetre }),
             });
         }

@@ -1,17 +1,43 @@
 /* --- app menu and About dialog (FR-MENU-001/002) ---------------------------------------------------- */
 
-/* menu button at the left end of the search field, above it */
+/* menu button in the right end of the search field, which spans the width */
 #menu {
-    position: absolute;
-    top: 1.75rem;
-    left: 0.5rem;
-    z-index: 2;
+    position: fixed;
+    top: calc(var(--gap) + var(--search-height) / 2);
+    right: calc(var(--gap) + 0.5rem);
     transform: translateY(-50%);
 }
 
-/* full height at the left edge */
+/* where that field is narrower, the button floats in the upper right corner */
+@media (--medium-roomy), (--wide) {
+    #menu {
+        right: var(--gap);
+    }
+
+    #menu .icon-button {
+        width: var(--search-height);
+        height: var(--search-height);
+        color: var(--on-surface);
+        background: var(--surface-container-high);
+        box-shadow: var(--elevation-2);
+    }
+
+    #menu .icon-button:hover {
+        background: color-mix(in srgb, currentColor 8%, var(--surface-container-high));
+    }
+}
+
+/* how much of the right side the open menu takes on wide windows, see below; animated here, so all that follows it
+   moves as one */
+@property --menu-shift {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
+/* full height at the right edge */
 .app-menu {
-    inset: 0 auto 0 0;
+    inset: 0 0 0 auto;
     box-sizing: border-box;
     width: min(22.5rem, 85vw);
     max-width: none;
@@ -19,7 +45,7 @@
     max-height: none;
     margin: 0;
     overflow-y: auto;
-    border-radius: 0 var(--corner-large) var(--corner-large) 0;
+    border-radius: var(--corner-large) 0 0 var(--corner-large);
     background: var(--surface-container-low);
 }
 
@@ -29,7 +55,7 @@
 
 @keyframes app-menu-in {
     from {
-        transform: translateX(-100%);
+        transform: translateX(100%);
     }
 }
 
@@ -37,11 +63,76 @@
     animation: none;
 }
 
+/* wide windows: beside the search field and the cards, not over them (`beside` in main.ts) */
+@media (--wide) {
+    :root {
+        --menu-width: 22.5rem;
+        transition: --menu-shift 0.3s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    :root.menu-open {
+        --menu-shift: var(--menu-width);
+    }
+
+    :root[data-motion='reduced'] {
+        transition: none;
+    }
+
+    /* the menu slides over its button, whose place its × takes */
+    .menu-open #menu .icon-button {
+        visibility: hidden;
+        transition: visibility 0s 0.3s;
+    }
+
+    /* its background goes on behind the round lower corner of the menu */
+    #attribution {
+        position: relative;
+    }
+
+    #attribution::after {
+        position: absolute;
+        inset: 0 auto 0 100%;
+        width: var(--corner-large);
+        background: inherit;
+        content: '';
+    }
+
+    /* the messages: in the middle of what the open menu leaves, not over the cards */
+    #status {
+        left: max(50% - var(--menu-shift) / 2, var(--layers-left) + 7rem);
+    }
+
+    /* closed, it is hidden with `visibility`: not every browser (Firefox) can change `display` after the slide */
+    .app-menu,
+    .app-menu[open] {
+        /* not modal it would be `absolute`: the page would scroll to its focused × at once, without the slide */
+        position: fixed;
+        right: calc(var(--menu-shift) - var(--menu-width));
+        z-index: 5;
+        display: block;
+        width: var(--menu-width);
+        visibility: hidden;
+        animation: none;
+        transition: visibility 0.3s;
+    }
+
+    .app-menu[open] {
+        visibility: visible;
+        /* at once: it could not take the focus while still hidden */
+        transition: none;
+    }
+
+    :root[data-motion='reduced'] .app-menu {
+        transition: none;
+    }
+}
+
 .app-menu header {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.75rem 0.75rem 0.5rem 1.75rem;
+    /* the × is where the menu button was */
+    padding: calc(var(--gap) + (var(--search-height) - 2.5rem) / 2) calc(var(--gap) + (var(--search-height) - 2.5rem) / 2) 0.5rem 1.75rem;
 }
 
 .app-menu header img {

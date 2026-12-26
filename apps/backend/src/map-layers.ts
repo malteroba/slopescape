@@ -3,6 +3,7 @@ import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { BUS_ROUTES_LAYER } from '@/domain/bus-routes';
 import { CLIFFS_LAYER } from '@/domain/cliffs';
+import { DAMS_LAYER } from '@/domain/dams';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { PATHS_LAYER } from '@/domain/paths';
 import { PEAKS_LAYER } from '@/domain/peaks';
@@ -21,6 +22,7 @@ export const MAP_LAYERS: MapLayers = {
     'trees': TREES_LAYER,
     'avalanche-barriers': AVALANCHE_BARRIERS_LAYER,
     'cliffs': CLIFFS_LAYER,
+    'dams': DAMS_LAYER,
     'roads': ROADS_LAYER,
     'peaks': PEAKS_LAYER,
     'places': PLACES_LAYER,

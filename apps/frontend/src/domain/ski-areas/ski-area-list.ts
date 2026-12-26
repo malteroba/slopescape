@@ -49,8 +49,6 @@ export interface SkiAreaFilter {
     readonly text: string;
     /** ISO 3166-1 alpha-2; none: all. */
     readonly countries: readonly string[];
-    /** `regionKey`s within the countries; a country without a chosen region counts as a whole. */
-    readonly regions: readonly string[];
     readonly ranges: Readonly<Partial<Record<ListFigure, FigureRange>>>;
     readonly slopes?: SlopeCharacter;
 }
@@ -66,7 +64,7 @@ export interface SkiAreaListQuery {
     readonly sort: ListSort;
 }
 
-export const NO_FILTER: SkiAreaFilter = { text: '', countries: [], regions: [], ranges: {} };
+export const NO_FILTER: SkiAreaFilter = { text: '', countries: [], ranges: {} };
 export const DEFAULT_SORT: ListSort = { key: 'runs', descending: true };
 
 /** Names start with A, figures with the largest. */
@@ -121,16 +119,11 @@ const searchText = (text: string): string =>
         .replace(/[^\p{L}\p{N}]+/gu, ' ')
         .trim();
 
-/** Identifies a region by its country: the same name can occur in several. */
-export const regionKey = (countryCode: string, region: string): string => `${countryCode}:${region}`;
-export const regionName = (key: string): string => key.slice(key.indexOf(':') + 1);
-const countryOf = (key: string): string => key.slice(0, key.indexOf(':'));
-
 /** The entries passing the filter; `except` leaves out one criterion, to count what its other values would give. */
 export function filterEntries(
     entries: readonly SkiAreaListEntry[],
     filter: SkiAreaFilter,
-    except?: ListFigure | 'places'
+    except?: ListFigure | 'countries'
 ): SkiAreaListEntry[] {
     const words = searchText(filter.text)
         .split(' ')
@@ -139,11 +132,11 @@ export function filterEntries(
         const range = filter.ranges[figure];
         return range && figure !== except ? [{ figure, min: range.min ?? -Infinity, max: range.max ?? Infinity }] : [];
     });
-    const inPlaces = placeFilter(except === 'places' ? NO_FILTER : filter);
+    const inCountries = countryFilter(except === 'countries' ? NO_FILTER : filter);
     return entries.filter(
         (entry) =>
             words.every((word) => entry.text.includes(word)) &&
-            inPlaces(entry.area) &&
+            inCountries(entry.area) &&
             (filter.slopes === undefined || entry.slopes.includes(filter.slopes)) &&
             ranges.every(({ figure, min, max }) => {
                 const value = entry.figures[figure];
@@ -152,16 +145,10 @@ export function filterEntries(
     );
 }
 
-function placeFilter({ countries, regions }: SkiAreaFilter): (area: SkiAreaOverview) => boolean {
+function countryFilter({ countries }: SkiAreaFilter): (area: SkiAreaOverview) => boolean {
     if (countries.length === 0) return () => true;
-    const narrowed = new Set(regions.map(countryOf));
-    // across a border, one of the places is enough
-    return (area) =>
-        skiAreaPlaces(area).some(
-            ({ countryCode, region }) =>
-                countries.includes(countryCode) &&
-                (!narrowed.has(countryCode) || (region !== undefined && regions.includes(regionKey(countryCode, region))))
-        );
+    // across a border, one of the countries is enough
+    return (area) => skiAreaPlaces(area).some(({ countryCode }) => countries.includes(countryCode));
 }
 
 const byName = new Intl.Collator('en');
@@ -178,60 +165,40 @@ export function sortEntries(entries: readonly SkiAreaListEntry[], { key, descend
     });
 }
 
-/** A country or region to filter by, with the number of ski areas passing the other filters. */
-export interface PlaceOption {
+/** A country to filter by, with the number of ski areas passing the other filters. */
+export interface CountryOption {
     readonly value: string;
     readonly name: string;
     readonly count: number;
 }
 
-export function countryOptions(entries: readonly SkiAreaListEntry[], filter: SkiAreaFilter): PlaceOption[] {
-    return placeOptions(
-        filterEntries(entries, filter, 'places').flatMap(({ area }) => {
-            // several regions of one country count once
-            const countries = new Map(skiAreaPlaces(area).map(({ countryCode, country }) => [countryCode, country]));
-            return [...countries].map(([value, name]) => ({ value, name }));
-        })
-    );
-}
-
-/** The regions of the chosen countries. */
-export function regionOptions(entries: readonly SkiAreaListEntry[], filter: SkiAreaFilter): PlaceOption[] {
-    return placeOptions(
-        filterEntries(entries, filter, 'places').flatMap(({ area }) =>
-            skiAreaPlaces(area).flatMap(({ countryCode, region }) =>
-                region !== undefined && filter.countries.includes(countryCode)
-                    ? [{ value: regionKey(countryCode, region), name: region }]
-                    : []
-            )
-        )
-    );
-}
-
-function placeOptions(places: readonly { value: string; name: string }[]): PlaceOption[] {
+export function countryOptions(entries: readonly SkiAreaListEntry[], filter: SkiAreaFilter): CountryOption[] {
     const options = new Map<string, { value: string; name: string; count: number }>();
-    for (const place of places) {
-        const option = options.get(place.value);
-        if (option) option.count++;
-        else options.set(place.value, { ...place, count: 1 });
+    for (const { area } of filterEntries(entries, filter, 'countries')) {
+        // several regions of one country count once
+        const countries = new Map(skiAreaPlaces(area).map(({ countryCode, country }) => [countryCode, country]));
+        for (const [value, name] of countries) {
+            const option = options.get(value);
+            if (option) option.count++;
+            else options.set(value, { value, name, count: 1 });
+        }
     }
     return [...options.values()].sort((a, b) => byName.compare(a.name, b.name));
 }
 
 /** The filter with another character of the slopes, `undefined` for all. */
-export function withSlopes({ text, countries, regions, ranges }: SkiAreaFilter, slopes: SlopeCharacter | undefined): SkiAreaFilter {
-    return { text, countries, regions, ranges, ...(slopes && { slopes }) };
+export function withSlopes({ text, countries, ranges }: SkiAreaFilter, slopes: SlopeCharacter | undefined): SkiAreaFilter {
+    return { text, countries, ranges, ...(slopes && { slopes }) };
 }
 
 /** Adds a country to the filter. */
 export const withCountry = (filter: SkiAreaFilter, countryCode: string): SkiAreaFilter =>
     filter.countries.includes(countryCode) ? filter : { ...filter, countries: [...filter.countries, countryCode] };
 
-/** Removes a country with its regions from the filter. */
+/** Removes a country from the filter. */
 export const withoutCountry = (filter: SkiAreaFilter, countryCode: string): SkiAreaFilter => ({
     ...filter,
     countries: filter.countries.filter((code) => code !== countryCode),
-    regions: filter.regions.filter((key) => countryOf(key) !== countryCode),
 });
 
 const KM_PER_MILE = 1.609344;
@@ -293,7 +260,7 @@ export function histogram(entries: readonly SkiAreaListEntry[], figure: ListFigu
     return counts;
 }
 
-/** A ready-made filter; it sets the ranges and the slopes and keeps the text and the places. */
+/** A ready-made filter; it sets the ranges and the slopes and keeps the text and the countries. */
 export interface ListPreset {
     readonly label: string;
     readonly filter: Pick<SkiAreaFilter, 'ranges' | 'slopes'>;
@@ -319,8 +286,8 @@ export function listPresets(units: UnitSystem): ListPreset[] {
 
 /** The filter with the preset applied, or without its ranges and slopes if it is applied already. */
 export function togglePreset(filter: SkiAreaFilter, preset: ListPreset): SkiAreaFilter {
-    const { text, countries, regions } = filter;
-    return { text, countries, regions, ...(isPresetActive(filter, preset) ? { ranges: {} } : preset.filter) };
+    const { text, countries } = filter;
+    return { text, countries, ...(isPresetActive(filter, preset) ? { ranges: {} } : preset.filter) };
 }
 
 export const isPresetActive = (filter: SkiAreaFilter, { filter: preset }: ListPreset): boolean =>
@@ -337,7 +304,7 @@ export function withRange(filter: SkiAreaFilter, figure: ListFigure, range: Figu
 
 /** Number of criteria set in the filter panel (the text has its own field). */
 export const criteriaCount = (filter: SkiAreaFilter): number =>
-    filter.countries.length + filter.regions.length + Object.keys(filter.ranges).length + (filter.slopes ? 1 : 0);
+    filter.countries.length + Object.keys(filter.ranges).length + (filter.slopes ? 1 : 0);
 
 export const sameQuery = (a: SkiAreaListQuery, b: SkiAreaListQuery): boolean =>
     a.tab === b.tab &&
@@ -346,5 +313,4 @@ export const sameQuery = (a: SkiAreaListQuery, b: SkiAreaListQuery): boolean =>
     a.filter.text === b.filter.text &&
     a.filter.slopes === b.filter.slopes &&
     a.filter.countries.join() === b.filter.countries.join() &&
-    a.filter.regions.join() === b.filter.regions.join() &&
     LIST_FIGURES.every((figure) => sameRange(a.filter.ranges[figure], b.filter.ranges[figure]));

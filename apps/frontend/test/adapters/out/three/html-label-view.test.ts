@@ -226,6 +226,12 @@ describe('HtmlLabelView', () => {
         expect(flags[0]!.classList.contains('label-instant')).toBe(true);
     });
 
+    it('puts the number of a run before its name', () => {
+        const { flags } = setup([{ ...label('Uga', -1000), ref: '2' }]);
+
+        expect(flags.get('2 Uga')!.querySelector('.flag-ref')!.textContent).toBe('2');
+    });
+
     it('puts the icon of a peak or place flag as a pin on its pole', () => {
         const { flags } = setup([{ ...label('Valluga', -1000, '2809 m'), icon: 'peak' }]);
 
@@ -332,5 +338,18 @@ describe('HtmlLabelView', () => {
         moved.updateMatrixWorld();
         view.update(moved, 800, 600);
         expect(container.querySelector<HTMLElement>('.flag')!.style.visibility).toBe('hidden');
+    });
+
+    it('hides the flag of a peak while the search shows it as the selection (FR-SEARCH-023)', () => {
+        const container = document.createElement('div');
+        const view = new HtmlLabelView(container, style);
+        view.show('labels', [label('Valluga', -1000), label('Schindler', -1200)]);
+        const hidden = (): string[] => Array.from(container.querySelectorAll('.flag-hidden'), (flag) => flag.textContent ?? '');
+
+        view.show('feature-selection', [{ ...label('Valluga', -1000), kind: 'feature' }]);
+        expect(hidden()).toEqual(['Valluga']);
+
+        view.show('feature-selection', []);
+        expect(hidden()).toEqual([]);
     });
 });

@@ -1,5 +1,6 @@
 import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
 import { DomSettingsDialog } from '@/adapters/in/ui/dom-settings-dialog';
+import { MEDIA_QUERIES } from '@/adapters/in/ui/media-queries';
 import { DomAppearanceView } from '@/adapters/out/dom/dom-appearance-view';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomMotionView } from '@/adapters/out/dom/dom-motion-view';
@@ -7,6 +8,7 @@ import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { HttpLegalPageRepository } from '@/adapters/out/http/http-legal-page-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import { ChangeSettingsUseCase } from '@/application/usecases/change-settings-use-case';
+import { ShowFoundPlaceUseCase } from '@/application/usecases/show-found-place-use-case';
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
 import { type QualityProfile, qualityProfile } from '@/domain/settings/settings';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
@@ -41,7 +43,7 @@ const appearance = new DomAppearanceView(
 );
 const motion = new DomMotionView(document.documentElement, window.matchMedia('(prefers-reduced-motion: reduce)'), state.settings.motion);
 const reducedMotion = (): boolean => motion.reduced;
-const { renderer, selectFeature } = createScene({
+const { renderer, selectFeature, featureDetails } = createScene({
     style,
     state,
     views: stores.views,
@@ -53,7 +55,7 @@ const { renderer, selectFeature } = createScene({
 const status = new DomStatusView(byId('status'));
 const viewSources = document.createElement('ul');
 const attributions = new DomAttributionView(byId('attribution'), viewSources, () => appMenu.openAbout());
-const { loader, painter } = createRegionLoader({
+const { loader, painter, searchIndex } = createRegionLoader({
     apiBaseUrl,
     style,
     state,
@@ -72,6 +74,8 @@ const { searchBox, skiAreaView, skiAreaList, urlSelector } = createSkiAreas({
     lastList: stores.lastList,
     loader,
     status,
+    searchIndex,
+    showFoundPlace: new ShowFoundPlaceUseCase({ renderer, details: featureDetails, index: searchIndex }),
     reducedMotion,
 });
 const phoneLayout = createPhoneLayout(() => selectFeature.execute(undefined));
@@ -89,6 +93,7 @@ const changeSettings = new ChangeSettingsUseCase({
 const settingsDialog = new DomSettingsDialog(document, changeSettings, state.settings, style.terrain.verticalExaggeration);
 // the menu (FR-MENU-001/002); the legal pages come from the operator's Markdown on the server (ADR-0034)
 const appMenu = new DomAppMenu(byId('menu'), {
+    beside: window.matchMedia(MEDIA_QUERIES.wide),
     logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
     sourceCodeUrl: 'https://github.com/malteroba/slopescape',
     onExplore: () => void urlSelector.selectList(),
@@ -99,6 +104,7 @@ const appMenu = new DomAppMenu(byId('menu'), {
     viewSources,
 });
 appMenu.start();
+searchBox.onShown = () => appMenu.updateRecent();
 void new ShowLegalPagesUseCase(new HttpLegalPageRepository(apiBaseUrl), appMenu).execute();
 searchBox.start();
 void urlSelector.start();

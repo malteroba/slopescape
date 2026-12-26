@@ -36,12 +36,18 @@ the fog and the frame loop, and hands everything else to its parts:
   coloured per facet ([ADR-0024](adr/0024-ground-as-facet-colours.md)); the grid edges stay
   mesh edges for the base walls. `terrainHeightAt` interpolates in the mesh triangle (bucket index), the piste
   surfaces are cut along mesh triangles. With `maxErrorM = 0` the full grid below is rendered.
+- Calm gentle ground ([ADR-0052](adr/0052-calm-gentle-ground.md)): `slopeFaces` measures the slope over about 35 m. On steep ground (from 32°,
+  fully from 42°) the mesh stays within `terrain.steepErrorM`, so rock has small facets and snow large ones. The facets of gentle ground
+  are lit with a normal turned towards that of their face by `terrain.calmShare` (`calmNormals`, one per triangle, attribute `calmNormal`,
+  `calm-shading.ts`).
 - Water channels (FR-TERRAIN-012, [ADR-0049](adr/0049-water-channels-in-the-terrain.md)): `carveWater` lowers the grid samples
   under rivers and water areas (`water.channelDepth`), not under streams, before the model is built. The channels are as
   narrow as the grid allows; the mesh follows them more closely than
-  `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover; if that takes longer, it is
-  shown as surveyed and built again once the water is there. Slope colours, rock of the ground, estimated run
-  difficulties, run lengths and the elevations shown for places and POIs ignore the channels (`naturalElevation`, `naturalElevationAt`).
+  `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover, the cliffs and the dams; if that takes longer, it is
+  shown without them and built again once they are there. The mesh also follows the ground along cliffs closely
+  (`cliffFineSamples`, `cliffs.groundErrorM`, [ADR-0051](adr/0051-sculpted-cliff-faces.md)); `mergedFineSamples` joins them. Under dam walls the ground is
+  lowered to that beside them (`clearDamGround`, see "Dams"). Slope colours, rock of the ground, estimated run
+  difficulties, run lengths and the elevations shown for places and POIs ignore the channels and the ground lowered under dams (`naturalElevation`, `naturalElevationAt`).
 - Full grid: one vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
   the diagonal whose midpoint height lies closer to a bicubic (Catmull-Rom) estimate of the cell centre
   from the 4 × 4 samples around it, so diagonal ridges and gullies follow triangle edges instead of
@@ -108,21 +114,26 @@ colours (see "Look" below):
   IDs left out; a click opens the ski area like a search result), a button to the list of all ski areas and, below, the data
   sources of the model and the weather
   (FR-ATTR-001; the attribution bar is empty without a region). While the start screen shows (`body.welcome`), the
-  search field stays top left without a shadow, and the layer button is hidden. It hides once a ski area or `?bbox=`
+  search field stays top left without a shadow, the menu button top right, and the layer button is hidden. It hides once a ski area or `?bbox=`
   region shows.
 
 - List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view
   (`body.listing`), opened from the menu or the start screen with the last used tab, filters and sorting (FR-SEARCH-018).
-  - Above the list: title, text field and a row with the tabs List and Map, the number of ski areas
-    and the filter button (without a background, with the number of active filters), which keeps its place in both tabs.
+  - Above the list: title, text field and, right above table or map, a row with the filter button (without a background, with the
+    number of active filters), the tabs List and Map and, at its right end, the number of ski areas. On phones the filter button is at
+    the right end.
+    From 1200 px on the page has a column at its left, as wide as the one of the 3D view (`--panel-width`): the title, below it filters
+    or details. Beside it are text field (at most 35 rem wide), tabs and, at the right end, number in one line right above table or map, whose contents they decide about; this
+    also sets the text field apart from the search of the 3D view. Below 1400 px number and filter button are left out while the menu is open.
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
     (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other; the plain numbers
-    come last. Below 840 px the vertical drop has no column. Below 600 px the rows are cards, below a row with the
+    come last. A table narrower than 46 rem has no column for the vertical drop, one narrower than 34 rem (beside the open menu)
+    none for the elevation either (container queries). Below 600 px the rows are cards, below a row with the
     number of ski areas and a select for the sorting, with the lifts at the right end of the name's line.
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
-    sheet from the right. In the map tab, except on phones and touch screens, it is not modal but a sheet over the right
+    sheet from the left. In the map tab, except on phones and touch screens, it is not modal but a sheet over the left
     part of the map, below the filter button and without a dimmed page (`toggleOverMap`), so the map shows the results at
-    once; the filter button, × or Escape closes it. From 1200 px on it is a panel at the right of table and map, not modal
+    once; the filter button, × or Escape closes it. From 1200 px on it is a panel at the left of table and map, on the page without a surface of its own, not modal
     either. The ready-made filters are chips at the top.
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
@@ -134,12 +145,11 @@ colours (see "Look" below):
     (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
     mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,
     and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
-    free when it moves to results. Details: a sheet of 22 rem (`--side-sheet-width`), always as high as the map, in the
+    free when it moves to results. Details: a sheet of 22 rem (`--side-sheet-width`; 24 rem from 1200 px on), always as high as the map, in the
     same place as the filters. Only one of them shows, the last one chosen: choosing a ski area replaces the filters, the
     filter button closes the details. From 1200 px on this place is beside the map, which keeps its size, and never empty: ×
-    brings the filters back, and the filter button only shows while they are replaced. Below, it lies over the right part of
-    the map; the attribution moves beside it (EOX asks for the lower right corner), the zoom buttons at the lower left stay in
-    place. Up to 768 px, and on touch screens below 1200 px, the details are a bottom sheet that starts in the peek with the
+    brings the filters back, and the filter button only shows while they are replaced. Below, it lies over the left part of
+    the map; attribution (EOX asks for the lower right corner) and the zoom buttons above it stay free at the lower right. Up to 768 px, and on touch screens below 1200 px, the details are a bottom sheet that starts in the peek with the
     button “Open in 3D”; × or pulling it down closes it. The card differs from the one of the 3D view (`sections`): the
     website is in the header after the location, and elevation, runs, snow depth and forecast are sections with one heading
     each. The map moves if a sheet would hide the chosen ski area. The map takes the focus without scrolling:
@@ -153,26 +163,33 @@ colours (see "Look" below):
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only
   the icons used are bundled. Used for the menu button (bars), the menu entries, the suggestions (pin, clock for recently viewed),
   the close button and the facts of the details panel. Layer previews, logo and favicon are own SVG drawings.
-- Top left: search field (pill with the menu button at its left end, FR-MENU-001; the suggestions are a separate rounded card below it), below it the
+- Top left: search field (pill with a magnifier at its left end; the suggestions are a separate rounded card below it), below it the
   ski-area card. The field stays empty while a ski area is shown (the card or the bottom sheet names it); on phones
   it spans the width. Focusing the field clears it for a new search; leaving it without choosing a ski area shows
   the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is long enough to
   search, the suggestions list up to 5 recently viewed ski areas, without the shown one (FR-SEARCH-011), under a
   "Recently viewed" caption, with a clock instead of the pin.
+- Search in the shown region (FR-SEARCH-021/022, `domain/map-search/`): up to 20 results under the caption "In <ski area>" ("On the
+  map" for a `?bbox=` region), above the ski areas ("Ski areas"), with their pin (`PIN_ICONS`, in the colour of the
+  category, for a run of its difficulty) and the subtitle of their flag. Order: exact name, whole words, beginning of the name, beginnings
+  of words, parts of words, category, typos; then lifts, runs, restaurants, ski services, peaks and places, transport, medical.
+  A run that forks is listed once, by the name of the way that matches best; what has no name or number of its own (parking lots, defibrillators, runs, lifts, …) and stations named only after their lift are left out, as they would be many equal rows. All
+  named peaks are found, also those without a flag (`peakTopFraction`, `peakDominance`). While a ski area is shown, the
+  placeholder names what can be searched.
 - On-screen keyboard: the page never scrolls (`overflow: hidden`, `overscroll-behavior: none` on `html`/`body`); the
   keyboard only shrinks the visual viewport (no `interactive-widget=resizes-content`: resizing the layout resized the
-  3D view, which jumped). `trackVisualViewportHeight` publishes `--visual-height`, which caps the suggestions above
+  3D view, which jumped). `trackVisualViewportHeight` publishes `--visual-height`, which caps the suggestions (they take the whole height below the search field, on phones and medium sizes down to the attribution) above
   the keyboard (they scroll inside, `overscroll-behavior: contain`). `lockPagePanning` cancels touch moves that no
   element can scroll (and pinch zoom of the page), so the browser neither pans the visual viewport nor hides its
   address bar (Firefox on Android). The bottom sheet uses `dvh` against the iOS browser bars. Both helpers live in
   `adapters/in/ui/` and are called from `phone-layout-composition.ts`.
-- While the search field has the focus, the cards (desktop) or the bottom sheet and the layers button (phones) fade
+- While the search field has the focus, the cards (desktop) or the bottom sheet and the layers button (phones and medium sizes) fade
   out, so the suggestions do not overlap them; the attribution stays (on phones back at the bottom edge).
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`). Its header is coloured
   (`--header`), only this card's: name, location and the key figures (length of all runs, lifts, vertical; runs without
   difficulty are left out, Q11). Below it the excerpt hint, the run lengths by difficulty as a bar of their shares and a
   list in two columns (dot in the run colour), the elevation range with a bar on a scale from 0 to 4000 m (`elevationBar`)
-  and the website (link in a new tab), then the weather; × closes it until the next ski area.
+  and the website (link in a new tab), then the weather. It cannot be closed (no ×).
 - Weather (FR-WEATHER-001 to 003, `DomWeatherPanel`, `src/styles/weather.css`): the last part of the ski-area card, here and on the map
   of ski areas; the panel does not know where it sits. Two sections, each below a line and with one heading:
   - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked
@@ -185,12 +202,22 @@ colours (see "Look" below):
     mostly when the sheet is opened. Both sections load on their own: placeholders about as high as the contents (pulsing,
     still with reduced motion), on failure a message with "Try again". The bottom sheet follows the changed height (`ResizeObserver`).
 - Below it: the details panel of the selected lift, run or point of interest (`DomFeatureDetailsView`,
-  `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
-  height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,
-  `overscroll-behavior: contain`, a soft shadow below the header once scrolled). While details are shown, the
-  ski-area card shrinks to its header and leaves them the rest. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
+  `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which has the window's
+  height below the search field, down to the gap at the bottom edge (the layer button is beside it). On high windows the
+  ski-area card grows to fill it, with empty space at its end. Each card keeps its header in place and scrolls only its body (`.card-body`,
+  `overscroll-behavior: contain`, a soft shadow below the header once scrolled). The details take the
+  height they need; the ski-area card above them gives way and scrolls, but keeps at least 16 rem (40 % of a low window),
+  only then the details scroll too. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
   runs, huts).
-- Phones (FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
+- Medium sizes (700 to 1199 px wide; FR-SEARCH-020, `src/styles/side-sheet.css`): the ski-area card is a side sheet, closed at
+  first. A handle (`#panel-toggle`, `DomSidePanelToggle`) at the left screen edge opens it; it then sits at the card's right
+  edge and closes it. Card, handle and layer button slide as one (same way, same time). The state is the class `side-panel-open` of `body` and stays for the next ski area. While closed, the
+  details panel shows alone at the bottom of the column, the same place as below the open card, and at most as high as
+  the handle leaves free, which stays at the screen edge. Without either card the layer button is in the bottom left corner. Below 920 px the search field spans the
+  width as on phones, with the menu button in its right end and the compass below it; from 920 px on it is as wide as the cards, the compass is beside it and
+  the menu button in the upper right corner. The attribution lies along the whole bottom edge; cards and layer button end above it (`--attribution-height`,
+  `trackElementHeight`). The size decides, not the kind of pointer. The map of ski areas keeps its own limits.
+- Phones (less than 700 px wide, or touch and less than 500 px high; FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
   card header (for the ski area with its key figures, each in one line with its label to keep the peek low; the grabber has the header's colour); open: the whole
   card, at most 70 % of the screen, its body scrolling below the fixed header (`.card-body`). Grabber and header are
@@ -200,19 +227,20 @@ colours (see "Look" below):
   as it was (`keepTopEdge`), so switching between features does not jump; a tap (< 6 px)
   toggles; a tap outside the sheet (not a drag of the map) folds the open ski-area card back to peek. A selected
   feature opens the sheet, except a lift or run, which shows in peek first (the main figures are in the header); its ×, Escape, a flick down from peek or pulling it below the peek closes it and
-  returns to the ski area in peek. The ski-area card has no × in the sheet. The sheet publishes its peek height as
+  returns to the ski area in peek. The sheet publishes its peek height as
   `--sheet-peek`; `#bottom` (layers, attribution) sits above it, so the attribution is only covered while the sheet
   is open. The attribution's background reaches down to the screen edge behind the sheet (`#attribution::after`),
   so the rounded corners of the sheet show no gaps.
-- Top right: the render stats if switched on (FR-SET-007) (on phones below the search field).
-- Bottom left: layer button (square, preview of the current texture mode, label
-  "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
+- Top right: the menu button (`#menu`, FR-MENU-001), round and as high as the search field; on phones, in windows below 920 px (on the list of ski areas
+  below 840 px) in the right end of that field. Below it the render stats if switched on (FR-SET-007).
+- Bottom, to the right of the column with search field and cards (`--panel-width`; at the left edge on phones and beside a closed side sheet): layer button
+  (square, preview of the current texture mode, label "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
   `role="radiogroup"`): Terrain (`landcover`), Aerial, OpenTopoMap and Slope angle (aerial and
   OpenTopoMap for comparing the model with reality while it is developed). Elevation (the
   placeholder while the land cover loads) is only reachable with `?texture=elevation`;
   the button then shows that mode and no tile is checked. The panel stays open while switching
   and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
-  button. On phones it is a bottom sheet of its own over the sheet of the cards (ADR-0030), at most 80 % of the screen:
+  button, in windows below 1200 px above it. On phones it is a bottom sheet of its own over the sheet of the cards (ADR-0030), at most 80 % of the screen:
   a fixed header (grabber, "Layers", ×) and the content scrolling below it, fading out at the lower edge while there is
   more; ×, pulling the header down or a tap elsewhere closes it. Below the tiles the panel lists the run categories as switches (styled checkboxes, `role="switch"`)
   ("Runs", `DomRunCategoryToggles`, FR-FEAT-013): Pistes, Freeride, Snow park, Nordic, Ski touring, Sledding,
@@ -223,18 +251,25 @@ colours (see "Look" below):
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
-- Menu (`DomAppMenu`, FR-MENU-001/002): the button at the left end of the search field opens a modal `<dialog>`
-  sliding in from the left (`min(22.5rem, 85vw)`, full height, dimmed backdrop; no slide with
+- Menu (`DomAppMenu`, FR-MENU-001/002): the button at the top right opens a modal `<dialog>`
+  sliding in from the right (`min(22.5rem, 85vw)`, full height, dimmed backdrop; no slide with
   reduced motion) with logo, name, × and the entries `Browse ski areas`, `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
+  The × is where the button was.
+  From 1200 px on (`beside`) it is not modal and has no backdrop: `--menu-shift` (0 to `--menu-width`, set by the class `menu-open` of the
+  root element) keeps the start screen, the list of ski areas, the attribution and the render stats to the left of the menu.
+  Only this registered property is animated, so everything slides as one. Search field, cards, layer button and compass keep their place, the 3D view its size.
+  The menu then stays open until × or Escape inside it, choosing an entry does not close it. The background of the attribution goes on behind the round corner of the menu. The layer panel lies over the menu;
+  in smaller windows, where the menu lies over the page, opening it closes the layer panel.
   Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
-  location under a "Recently viewed" caption; read each time the menu opens, left out without any.
-  `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the
+  location under a "Recently viewed" caption; read each time the menu opens or another ski area shows, left out without any.
+  `About & data sources` opens the About dialog, a centred card with a short introduction, the
   data sources of the start screen (copied from `.welcome-sources`), the further sources of the current view (kept up to date by
   `DomAttributionView`) and the same links. The legal notice and the
   privacy policy are linked only if the operator provides them (`GET /api/v1/legal`, ADR-0034): at the operator's URL
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
-- Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop);
+- Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop), over the page or beside it
+  (`openBeside`: the menu on wide windows, the filters over the map of ski areas);
   `createCardDialog` makes the centred card with a title, as for About.
 - Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a list of groups: Appearance, Units,
   Animations, Terrain height, Graphics quality, Performance stats. A group shows its name and the chosen option; a click
@@ -258,7 +293,9 @@ colours (see "Look" below):
   - Performance stats: the renderer asks for the setting with every frame and adds or removes the panel; without a terrain
     (start screen, list of ski areas) it stays hidden.
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
-  are in its file.
+  are in its file. The window sizes have names (`@custom-media --phone`, `--medium`, `--wide`, … in `styles/media.css`),
+  resolved at build time by Lightning CSS (`css.transformer` in `vite.config.ts`); `adapters/in/ui/media-queries.ts` has
+  the ones the code needs, a test keeps both the same.
 - Look: Material 3 ([ADR-0037](adr/0037-material-3-design.md)), drawn with plain CSS. `styles/base.css` holds the design
   tokens as variables; components use only these, no colours of their own (exceptions: pins, the compass and texts on images):
   - Colour roles (`--primary`, `--surface-container-low`, `--on-surface`, …) from the seed colour petrol `#0b5566`, for
@@ -273,9 +310,9 @@ colours (see "Look" below):
   and the bright terrain does not look too bright against it.
   The terrain and its light are the same in both. The start screen hides the sky and has a plain page colour.
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
-  sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
+  sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones and in medium windows along the whole bottom
   edge, with the layer button above it.
-- Top centre: status / error message (on phones below the search field, which spans the width):
+- Top centre: status / error message (on phones and in windows below 920 px below the search field, which spans the width):
   "Loading ski area / terrain / texture / runs…". Several can load at once (e.g. texture and
   runs); the status shows the latest one still loading and hides when nothing loads. A map layer
   shows its `loadingSubject` while it loads and builds; only `RunLayer` has one (`runs`), the
@@ -317,7 +354,8 @@ colours (see "Look" below):
   (areas of ≈ 1.4 km), mixed with `groundRockDark` in steep walls and in layers ≈ 45 m thick along the elevation, tilted
   and bent. Mapped rock, scree and grassland (`groundCover`, rasterised onto the samples; rock over scree over
   grassland) are part of the ground: rock lowers the angle by 16°, scree is snow mixed with `colors.scree` (more on
-  slopes), grassland takes `colors.grassland`; both raise the angle slightly.
+  slopes), grassland takes `colors.grassland`; both raise the angle slightly. The ground up to 28 m below a cliff (`CLIFF_COVER`, over all
+  other kinds) is rock from 26° on, or earlier where the rock angle is lower.
   The ground is not part of the texture but colours of the mesh. On the low-poly surface (ADR-0023,
   [ADR-0024](adr/0024-ground-as-facet-colours.md)) every rendered triangle gets one colour (`groundFacets`, `facetChannels`)
   as the vertex colour of its own three vertices, so colour edges are exactly the mesh edges. A facet takes the mean relief
@@ -365,8 +403,13 @@ colours (see "Look" below):
   bakes in ≈ 0.3 s in the worker on a desktop.
 - Background: sky gradient behind the transparent canvas (CSS variable `--sky` on `#viewport`, from `#6fa3dc` at the top to
   `#e6eef4` and `#f2f4f5` at the bottom, in dark mode from `#1d3550` to `#6c8299` and `#7a8fa3`, lighter than the base walls;
-  no extra render pass). `Fog` in the horizon colour (`#e6eef4`, dark `#6c8299`) from
-  0.9 × to 3 × the region diagonal, so far terrain fades into the haze at the horizon.
+  no extra render pass).
+- Haze (FR-TERRAIN-013, `hazeFor` in `domain/view/haze.ts`, `haze-shading.ts`): `Fog` in the blue of the sky behind the
+  mountains (`#b4cce6`, dark `#4f6c89`). It starts at the distance of the camera from its target, at least 1,500 m, and thickens
+  exponentially: 63 % of its colour after a reach of 13 km, in overviews 1.6 × the distance to the target, so that
+  they stay clear up to their far edge. Start and reach follow the camera with every rendered frame. Three offers a start only with
+  a linear curve, so `ShaderChunk.fog_fragment` is replaced before the first material compiles, for all materials; `Fog.near` and
+  `Fog.far` carry start and reach.
 
 ## Camera & Controls
 
@@ -390,12 +433,15 @@ colours (see "Look" below):
     100 ms (`releaseVelocity`), slowing down exponentially (time constant 0.3 s, `glide`), at most
     4 × camera-target distance per second, and ends below 1 % of that distance per second
     (`isGlideOver`). Any new drag, rotation or zoom stops it.
-  - centring (FR-CAM-009, phones): a selection and every move of its flag start shifting the view on the ground plane until
+  - centring (FR-CAM-009, phones and touch screens): a selection and every move of its flag start shifting the view on the ground plane until
     the flag is in the centre of the visible area (`centreShift`, domain; `visibleMapArea` in `phone-layout-composition.ts`: between the search field and the
-    height the bottom sheet comes to rest at). It covers the way in an exponential approach (time constant 0.15 s, with reduced
+    height the bottom sheet comes to rest at, or on larger touch screens beside the column of the cards). It covers the way in an exponential approach (time constant 0.15 s, with reduced
     motion at once). In a flat view, where the centre looks at the sky or farther than 2 × the camera-target distance, the flag
     goes to the next lower place. The limit of FR-CAM-008 holds, so near the edge of the region the flag may stay off the
     centre. Any drag, rotation, zoom or key stops it. Opening or folding the sheet by hand does not move the view.
+  - flight (FR-SEARCH-023): a result of the search is approached in 1 s, slow at both ends (`viewBetween`), from the side the camera is
+    on, at least 35° from above so that mountains do not hide it, and from at most 2 km, or 1.2 to 2 times the extent of a
+    long run or lift (`placeView`). Then the flag is centred as above. Any drag, rotation, zoom or key ends the flight.
   - rotate: right drag (or Ctrl/Shift + left drag) / two-finger drag / double tap and drag with one finger.
     The one-finger variant (as in map apps): a tap (lifted within 300 ms, moved < 10 px) followed within
     300 ms by a second touch at most 40 px away rotates instead of panning while that finger is down;
@@ -431,14 +477,15 @@ colours (see "Look" below):
   faded out at both ends. The viewing direction (`headingDegrees`, domain) is at the marker in its centre.
 - The renderer reports the view with every rendered frame (`onViewRender`), and `undefined` without a terrain, which hides the
   compass. Only a changed heading touches the page: the strip is shifted by a CSS transform.
-- Top centre, on narrower windows beside the search field, on phones below it; the loading message goes below the compass.
+- Top centre, or beside the search field where the middle is not free, its letters level with the text of that field; in windows below 920 px and on phones below the search field, which spans the width there. Only the size of the window decides its place: it stays there while a side sheet lies over it or the menu is open; the loading message goes below the compass.
   It takes no pointer input, so the map can be dragged through it.
 - White with a light shadow and no background in both themes, as it lies on the sky and the terrain (chosen by the maintainer
   2026-12-25 over a strip on a surface, a small needle icon, a compass rose and a needle with the direction as text).
 
 ## Performance Guidelines
 
-- The low-poly terrain is a single draw call: ≈ 76 k triangles for the default region at `maxErrorM` 4.
+- The low-poly terrain is a single draw call: ≈ 77 k triangles for Obertauern and 265 k for the Arlberg at `maxErrorM` 8 and
+  `steepErrorM` 2.5.
 - The full grid (`maxErrorM` 0) has up to 1024² ≈ 1 M vertices, still fine on WebGL2; above that use LOD or
   down-sampling.
 - `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))` at rest, 1 while the camera moves
@@ -449,7 +496,7 @@ colours (see "Look" below):
   the GPU's `MAX_TEXTURE_SIZE` (`maxRemoteTextureSize`): 4096 px over a region left the 0.3 m orthophoto at ~3 m/px,
   blurry close up and on steep slopes. At most 256 MB RGBA (Damüls 4660 × 7217 ≈ 135 MB); the land cover drawn in
   the browser stays at 4096 px.
-- The setting `Performance stats` (FR-SET-007) shows a panel top right (`RenderStatsOverlay`, refreshed every
+- The setting `Performance stats` (FR-SET-007) shows a panel top right below the menu button (`RenderStatsOverlay`, refreshed every
   0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only, or about 30 per second while lifts in view move),
   mean CPU time per `render` call, draw calls and triangles of the last frame, geometries and
   textures in GPU memory, depth range and pixel ratio. Meant for measuring on a device.
@@ -475,7 +522,7 @@ colours (see "Look" below):
 - Pylon heights (`cableProfile`): pylons start at `pylonMinHeight` and are raised until the
   straight cable keeps `cableClearance` above the ground along every span, capped at
   `pylonMaxHeight`. The profile is computed on the whole line before clipping to the terrain.
-- Pylons are solid boxes in the layer's `solids`: a square mast (`pylonWidth`) from just below
+- Pylons are solid boxes in the layer's `smallObjects`, hidden from afar (see "Small Objects"): a square mast (`pylonWidth`) from just below
   the ground up to the cable, and a crossbar across the lift (bisector of the adjacent spans)
   10 % longer than `cableSpacing`. Surface lifts stay single lines draped at `surfaceOffset`.
 - Surface lifts through tunnels (`tunnel`, mostly funiculars, e.g. the Gletscherexpress in the Pitztal): dashed on the
@@ -639,7 +686,7 @@ interface LayerGeometry {
 ```
 
 - Objects are switched by category (FR-FEAT-006, domain `object-category.ts`; a layer names its `objectCategory`): `forests`
-  (forest, single trees), `buildings`, `water` (water, streams), `roads`, `rocks`, `avalanche-barriers`. Layers of a category
+  (forest, single trees), `buildings` (buildings, dams), `water` (water, streams), `roads`, `rocks`, `avalanche-barriers`. Layers of a category
   switched off are neither loaded nor built; switching removes them from the scene (`SceneRenderer.removeLayer`) with their
   attribution, or builds them from the shared `RegionData`. Kept as `?objects=<category,…>` (`?objects=` for none).
 - `RegionLoader` creates one `RegionData` per selection and starts all layers with it, together
@@ -655,7 +702,7 @@ interface LayerGeometry {
 - The renderer draws only these primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
   flat shading; no vertex normals, the shader takes each triangle's normal), `ground` (triangles added to the terrain, see "Tunnels and galleries"), `smallObjects` (solids in tiles, see "Small Objects"), `vehicles` (instanced meshes, see "Lift vehicles") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
-- Listed in `mapLayers` (`application/layers/map-layers.ts`), in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
+- Listed in `mapLayers` (`application/layers/map-layers.ts`), in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `DamLayer` (`dams`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). This is the drawing order (`drawOrder`):
   surfaces and lines of later layers cover those of earlier ones at the same height, so the runs lie over roads and water.
@@ -663,6 +710,8 @@ interface LayerGeometry {
   build. The others follow in this order: lakes, rivers and main roads have a large visual effect and come early. Data is shared through
   `RegionData`: land cover, ski features and buildings are fetched once per selection although
   the texture and several layers use them; the HTTP adapters do not cache.
+- `searchLayers` (`application/layers/search-layers.ts`) lists the layers the search is built from (FR-SEARCH-021): a new layer with
+  things to find belongs there too. They are never shown; for the runs `RunTargetLayer` builds the targets without surfaces.
 - **Solids must be closed meshes.** They are rendered single-sided (`FrontSide`) with flat
   shading, so every missing, flipped or vertical sliver triangle shows as a hole. Triangles are
   counter-clockwise seen from outside (`SolidBuilder.addTriangle`); points shared by neighbouring
@@ -733,10 +782,14 @@ share how they load and hide their places (`loadPlaces`). All build on `buildPoi
 - Lift stations: a station building belongs to the lift whose end (centre line) is nearest to its footprint (0
   inside), at most 40 m; lifts whose ends are within 3 m of that distance share it. Highlighted as roof ring and
   corner edges, 0.5 m outside the block.
-- Runs are grouped (`groupRuns`): pieces with the same number (`ref`, case-insensitive) belong together within
+- Runs are grouped (`runPieces`): pieces with the same number (`ref`, case-insensitive) belong together within
   150 m of each other, whatever their names and difficulties; without a number the same name, likewise; unnamed
   pieces only where they touch (25 m) and have the same uses and difficulty. The number wins over the name
-  (Obertauern: "Panorama" is 10a to 10d). Only centre lines are targets: run areas and tunnels are left out (a large
+  (Obertauern: "Panorama" is 10a to 10d). A piece with several numbers (`41, 43`, also with `;` or `/`) belongs to every one of these runs;
+  it is hit for the one with the longest way through it, and title and number are those of that run. Entries of the list without a
+  digit (longer than two letters) are tours along many runs (Saalbach: `The Challenge`) and are left aside; a piece with a tour only
+  goes by its name, without one by the tour. Pieces without number and name that start and end within 25 m of the same run are
+  variants of it and belong to it, with their difficulty (Damüls: 2 "Uga"); those linking two different runs stay on their own. Only centre lines are targets: run areas and tunnels are left out (a large
   area may hold several runs, and switching between area and line while hovering was irritating). Picked by the
   centre lines with a band of half `runs.estimatedWidth`.
 
@@ -808,6 +861,9 @@ share how they load and hide their places (`loadPlaces`). All build on `buildPoi
   green: bus, train) or `parking` (blue: a white P) is shown; up to their `labels.categoryMaxDistances` (3 km each).
 - A hidden label category (`restaurants`, `ski-services`, `medical`, `public-transport`, `parking`) is not hovered or selected either: its layer
   carries no targets (lifts stay hoverable without their station pins).
+- A result of the search (FR-SEARCH-023) brings its own target (`showFoundPlace`), so it is highlighted and flagged although no layer
+  has it; it stays selected when layers are switched, until the terrain goes. A peak or place gets a flag like a selection
+  (full size, in front, from any distance); the flag of the labels layer is hidden meanwhile.
   Pins at the same point (within 2 m, e.g. a restaurant in a lift station, or two lifts sharing a station) are fanned
   out side by side on the screen, 1.75 rem apart at full size (scaled like the pins), centred on the point and ordered
   by id; picking hits each where it is drawn (`HtmlLabelView.pinShiftPx`), pins of any kind before areas and lines (so a
@@ -834,7 +890,7 @@ top of everything; a raised pin stands just in front of the flag that raises it.
 
 **Hover flag**: a flag like the peak flags (`HtmlLabelView`, kind `feature`, always full size) with the title and a
 short subtitle (lift: type · seats · ride time; run: difficulties · length; restaurant: category; transport: kind · spaces), standing on the
-picked point; it follows the pointer along the line (`move`). An unnamed restaurant or transport stop is titled by its
+picked point; a run's number stands before its name as in the details panel (`2 Uga`), not repeated where the title has it already (`Run 10`); it follows the pointer along the line (`move`). An unnamed restaurant or transport stop is titled by its
 category, without the category in the subtitle.
 
 **Transport category** (`transportCategory`): `Bus stop`, `Train station`, and for parking by `parking`:
@@ -888,20 +944,26 @@ the panel removes line and pins. Hovering a stop of the list shows its hover fla
 place, keeps the line and shows the line's panel at that stop in the same direction (`SelectBusStopUseCase` →
 `SceneRenderer.selectBusStop`, `FeatureDetailsView.showBusLine`).
 
-Yes/no properties whose default is no (heating, hood, detachable grip, lights of a run) show only when yes. Run measures follow
-the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are
-bridged, pieces meeting within 1 m share their junction, so the order of the pieces does not matter), with the length along the slope and the mean gradient on that way; the max gradient is the steepest
-30 m window of any piece.
+Yes/no properties whose default is no (heating, hood, detachable grip, lights of a run) show only when yes. Highlight, facts and
+elevation profile of a run follow the longest way down through the place hovered or selected (`longestDescents`), without forks: above and
+below that place the way takes the longer branch. A forked run thus has one `FeatureTarget` per way; each is hit on the parts it is the longest
+way through, so every part of the run can be selected and is in a profile; the trunk selects the longest way of all. Moving the pointer from one
+way of a run to another changes the highlight, while the flag stays up. Pieces are ridden in the direction they are mapped (in OSM downhill; measured in seven Alpine ski
+areas: right for 99 % of the pieces), so short rises do not end a way; a piece climbing more than 20 m is taken as mapped the wrong way
+round. Trails taken both ways (all uses but downhill) lead from the higher to the lower end of every part instead. Pieces meeting within 1 m share their junction; gaps up to
+150 m are bridged where more of the run follows than the gap is long (they count with their length, but are not highlighted). Title and number come from the whole
+run, difficulty, colours, grooming and lights from the pieces on the way. Length is measured along the slope; the max gradient is the steepest
+30 m window of the way.
 
 **Elevation profile** (FR-FEAT-021, `elevationProfileChart`): an area chart below the facts of a run, inline SVG without
-a chart library. It shows the heights along the longest descent, top on the left, over the distance along the slope, so
+a chart library. It shows the heights along the selected way, top on the left, over the distance along the slope, so
 it ends at the length in the facts (`FeatureInfo.elevationProfile`, at most 100 points). Heights are drawn twice
 as large as lengths, the same for every run, so steepness can be compared; the plot gets as high as that takes, at most
 10 rem (phones 12 rem): a steeper run is drawn narrower instead. An almost flat run gets room above it (the axis spans at
 least 10 % of the length). The place read (pointer, finger, arrow keys) is
 marked on the line, its height and gradient (mean over 30 m, ↘ down or ↗ up; the distance is on the axis) stand beside
 the title; on touch, up and down still scrolls the panel. Chart and flag show the same place: selecting a run marks where
-its flag stands (if that is on the longest descent, not on another branch), and reading the chart moves the flag along the
+its flag stands, and reading the chart moves the flag along the
 run (`FollowProfileUseCase` → `SceneRenderer.moveSelectionFlag`, by `FeatureTarget.track`); the camera follows on phones only
 (FR-CAM-009). Both stay
 there when the pointer leaves or the finger is lifted.
@@ -913,7 +975,7 @@ early) and the `StreamLayer` (streams: many small features with little visual we
 lie in shallow channels of the terrain (ADR-0049, see Terrain Mesh), which stay when the water is switched off; streams
 lie on the ground as it is.
 
-`buildWater(features, model, paint)` returns one opaque `DrapedSurface` for the `WaterLayer` (style `water`: lakes
+`buildWater(features, model, paint, shores)` returns one opaque `DrapedSurface` for the `WaterLayer` (style `water`: lakes
 in `lakeColor`, rivers in `riverColor` as bands of `riverWidth` m; as shipped, lakes, rivers and streams share one light
 blue: icy, as lakes freeze in winter, but blue enough to stand out from the snow). Water
 areas get their
@@ -1038,6 +1100,33 @@ triangles with sRGB colours by category):
   that sloping cables do not clip through the roof.
 - Buildings not entirely inside the terrain bounds are skipped.
 
+## Dams (M8)
+
+Dam walls (FR-FEAT-025, [ADR-0053](adr/0053-dam-walls-as-bodies.md)) are drawn as closed bodies, one solid for all:
+
+- `layDams(dams, model, style)` finds their shape: the footprint is split at its two corners farthest apart into two long
+  sides (without the short edges across the ends); the side with the higher ground beside it faces the reservoir. Both are
+  smoothed, so small towers and stairs in the footprint leave no dents.
+- The crown is level, `dams.crownWidth` wide, at the highest elevation on the middle half of the wall. The face towards the
+  reservoir is upright; that towards the valley leans the same way all along, so its facets are even, and ends in the ground.
+- `buildDamWalls` draws a wall in straight pieces of about `dams.pieceLength` (20 m), mitred at the joints, so that an arch shows few, flat facets.
+  The shape, the lowered ground and roads on the crown use the finer sections (4 m).
+- Dams below `dams.minHeight` (crown above the lowest ground beside it) or more than 1.2 times as thick as high stay terrain.
+- The body reaches 12 m below the lowest place where the face towards the valley meets the ground (`DamWall.footM`). In a gorge that
+  is well below the ground beside the footprint, e.g. 76 m at the Grande Dixence.
+- The faces are divided into rows of about 20 m: a vertex takes the baked light of the ground below it, so on a face in one piece
+  the shadow at its foot would reach up to the crown.
+- Straight walls (the middle half bends less than an arch of 500 m radius) are made of blocks that
+  differ by up to ± 5 % in brightness, without pillars (decided by the maintainer 2026-12-26). Arches show their facets without that.
+- `layDamShores` leads the reservoir up to the wall: thin walls lie between two terrain samples, so the terrain already falls before
+  them. Level pieces cover that dip, as water in the surface of the `WaterLayer` where a lake borders on them, else as added
+  ground (`LayerGeometry.ground`).
+- `clearDamGround` lowers the terrain samples the wall is smeared over to the ground on their side; without that the old wall
+  would stick out. The mesh follows the ground there within 1 m.
+- `layRoadsOnDams` leads roads that follow a wall for at least half its length over the crown, drawn like bridges.
+- Colour `dams.color`, snow on the crown (`dams.snowCover`). Dams belong to the "Buildings" of the layer panel; the ground stays
+  lowered while these are switched off.
+
 ## Forests (M5)
 
 `buildForest(forests, clearings, model, style)` returns one `SolidMesh`
@@ -1117,26 +1206,28 @@ small objects (see "Small Objects"):
   convex); brightness ±12 % of `rocks.color`. Above `maxBoulders` a stable random selection is
   kept: the lowest hash-based ranks. Only cells below a rank limit estimated from the size of the areas are looked at; it
   is doubled until enough boulders are found (same boulders as with all cells).
-- `buildCliffFaces(cliffs, model, style)` (style section `cliffs`): a flat rock band draped on the terrain, built like the
-  forest canopy with the shared mask (`mask-grid.ts`: `MaskGrid`; `draped-mask.ts`: `buildDrapedSolid`). Cliffs
+- `buildCliffFaces(cliffs, model, style, ground, clearings)` (style section `cliffs`,
+  [ADR-0051](adr/0051-sculpted-cliff-faces.md)): sculpted faces on the terrain. Cliffs
   continuing each other (end of one = start of the next, as OSM splits long cliffs) are joined
-  into one line; lines are clipped to the terrain. The lower side is the right of the line
-  direction. Mask cell `width` / 3 (grows with the region like the forest mask); the band
-  reaches max(`width`, 2 cells) to the lower and a quarter of that (≥ ½ cell) to the upper
-  side: a rectangle per segment plus two wedges at every vertex (also where a ring closes), filled
-  as a union, blurred and traced with marching squares. Bends, rings and joints therefore need no
-  special geometry and leave no gaps. Water areas and rivers (`water.riverWidth`, at least 1.2 cells) are cleared from the
-  mask afterwards and remains of fewer than 3 points dropped, otherwise the bands of both sides of a gorge would cover the river. Surface `height` true metres ± `heightVariation`
-  per grid point, edge at 0.5 × `height`, walls 1 m into the ground (open bottom),
-  brightness 1 ± `shadeVariation` per grid point, blended between the points (default 0: on the
-  flat band it shows the regular mask grid), walls 0.8; colour `color`. Indexed mesh like the
-  forest canopy had before ADR-0041: every grid and edge point is stored once (≈ 28 % of the corners).
+  into one line; lines are clipped to the terrain. The lower side is the right of the line direction. Stations lie
+  unevenly about every `ribWidth` along the line (at least 0.8 terrain cells, at most twice `ribWidth`). Across each, the
+  face starts at the first steep ground (≥ 40°) from 12 m above to 18 m below the line and ends where the steep ground
+  ends, at most `maxReach` further (6 m without steep ground). Eight rows of points per station: behind the crest, crest, five
+  inner ones with two ledges between them, foot; ribs and chimneys alternate and stand out by 24 % of the height, more on
+  buttresses and less in bays of ≈ 70 m (at most `maxDepth` and 30 % of the reach). The inner points are shifted at random, along the wall
+  too. Ends sink into the ground over 30 m; rings are closed; inside tight bends the foot is
+  drawn in so that it does not cross. Faces stop above or in front of open ground (`clearings`: `forestAisles` without
+  lifts, on a mask of ≥ 5 m cells) and go on behind it. Colour per facet: rock of the ground at that place
+  (`rockColors`), darkened by `brightness` (0.85), more in chimneys than on ribs; this fades out over the lower half, so
+  that the face passes into the ground. Snow on crests and ledges (`snowCover`).
+- The ground along the cliffs is rock too (`CLIFF_COVER`, see Texture Modes), and the low-poly mesh follows it within `groundErrorM`.
 
 ## Snow on Solids
 
 Winter look: snow lies on the upward faces of the building roofs (`buildings.snowCover`, default 0.9), the forest
-canopy (`forest.snowCover`, 0.25, so the forest still reads as forest) and the boulders (`rocks.snowCover`, 0.7);
-single trees (steep cones), cliff faces and avalanche barriers stay free. `withSnow` (domain, `snow.ts`) marks the
+canopy (`forest.snowCover`, 0.25, so the forest still reads as forest), the boulders (`rocks.snowCover`, 0.7), the crowns of dams (`dams.snowCover`, 0.6) and the crests and
+ledges of the cliff faces (`cliffs.snowCover`, 0.85);
+single trees (steep cones) and avalanche barriers stay free. `withSnow` (domain, `snow.ts`) marks the
 `SolidMesh` with a `SnowCover` (amount, colour = `landCover.background`, the snow of the ground; full cover up to 25°
 of slope, none above 50°); the small-object tiles keep it. The renderer mixes it in per face in the fragment shader
 (`snow-shading.ts`, after `normal_fragment_begin`: flat-shading normal against the world's up axis, before the
@@ -1144,8 +1235,8 @@ lighting), so it costs no memory and stays sharp per facet. 0 = no snow.
 
 ## Small Objects
 
-Boulders, single trees, buildings and avalanche barriers are hidden beyond a distance from the
-camera where they would be only a few pixels (NFR-PERF-005); cliff faces, forest and pistes stay,
+Boulders, single trees, buildings, avalanche barriers and lift pylons are hidden beyond a distance from the
+camera where they would be only a few pixels (NFR-PERF-005); cliff faces, forest, pistes and lift cables stay,
 they shape the view from afar.
 
 - Their builders mark every object (`SolidBuilder.startObject`, `SolidMesh.objectStarts`).
@@ -1155,14 +1246,16 @@ they shape the view from afar.
 - Range per object kind (`ObjectRange`): boulders, trees and buildings stay visible for
   `…DistancePerMetre` × their size (largest bounding-box extent), so larger objects stay longer;
   they are grouped by size class (powers of two) as well, and a tile takes the range of its
-  largest object. Avalanche barriers – long but low – use a fixed `avalancheBarrierDistance`.
+  largest object. Avalanche barriers – long but low – use a fixed `avalancheBarrierDistance`,
+  lift pylons – high but thin – a fixed `pylonDistance`.
 - The renderer makes one mesh per tile and, before every frame, shows it only while
   `isTileInRange(tile, camera)`: the camera is within `maxDistance` of the tile's bounds. Tiles
   also let Three.js skip those outside the view.
 - Defaults in `smallObjects`: boulders 1000 m per metre (5 m rock boulder → 5 km, 2.5 m scree
   boulder → 2.5 km), trees 300 m per metre (16 m spruce → ≈ 5 km), buildings 500 m per metre
-  (7 m hut → 3.5 km, 17 m house → 8.5 km, 150 m complex → 75 km), avalanche barriers 5 km; tiles
-  500 m. Everything is still built and uploaded; building only near tiles is the LOD step (Q8).
+  (7 m hut → 3.5 km, 17 m house → 8.5 km, 150 m complex → 75 km), avalanche barriers and
+  lift pylons 5 km; tiles 500 m, for pylons 1 km (`PYLON_TILE_SIZE_M`), because they stand far apart: 78 instead of 165
+  tiles for the 768 pylons of Ski Arlberg. Everything is still built and uploaded; building only near tiles is the LOD step (Q8).
 
 ## Rendering Style
 
@@ -1170,7 +1263,7 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 `DEFAULT_RENDERING_STYLE`, shipped as `public/rendering-style.json`). There is one section per map layer, in layer
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
-true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
+true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `steepErrorM` m > 0, the same on steep ground; `calmShare` 0–1, 0 = every facet lit on its own; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
 `outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m, `tunnelWidth` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the
@@ -1194,11 +1287,11 @@ show rock and how much later gullies do,
 and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
 `buildingClearing` m, `wayClearing` m, `snowCover` 0–1, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
-`avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
+`avalancheBarriers` (`height` m, `thickness` m, `color`) and `dams` (`crownWidth` m, `pieceLength` m, `minHeight` m, `snowCover` 0–1, `color`) and `rocks` (`rockSpacing` /
 `screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `snowCover` 0–1, `color`) and
-`cliffs` (`width` m, `height` m, `heightVariation` 0–1, `shadeVariation` 0–1, `color`) and
+`cliffs` (`ribWidth` m, `maxReach` m, `maxDepth` m, `groundErrorM` m, `snowCover` 0–1, `brightness`) and
 `smallObjects` (`tileSize` m, `boulderDistancePerMetre` / `treeDistancePerMetre` /
-`buildingDistancePerMetre`, `avalancheBarrierDistance` m).
+`buildingDistancePerMetre`, `avalancheBarrierDistance` m, `pylonDistance` m).
 
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port

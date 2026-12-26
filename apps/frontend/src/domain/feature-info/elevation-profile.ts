@@ -5,7 +5,7 @@ const MAX_POINTS = 100;
 /** The gradient at a place is the mean over this length around it, as for the steepest part in the facts of a run. */
 const GRADIENT_WINDOW_M = 30;
 
-/** The heights along the longest descent of a run, from its top (FR-FEAT-021). */
+/** The heights along one way down a run (`longestDescents`), from its top (FR-FEAT-021). */
 export interface ElevationProfile {
     /** At least two; distances ascend from 0 and are measured along the slope, like the length of the run. */
     points: readonly ElevationProfilePoint[];

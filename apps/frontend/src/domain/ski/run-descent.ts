@@ -2,8 +2,20 @@ import type { ProfilePoint } from '@/domain/feature-info/elevation-profile';
 
 /** Ends this close are the same place, not a gap to bridge. */
 const SAME_PLACE_M = 1;
+/**
+ * Runs are mapped in the direction they are ridden. A piece climbing more than this from its first to its last point is
+ * taken as mapped the wrong way round; less is a rise on the way, or noise of the terrain on a flat piece.
+ */
+const MAX_CLIMB_M = 20;
 
-/** The longest way down along the pieces of a run, measured along the slope. */
+/** A stretch of one piece of a run between two junctions, in riding direction. */
+export interface RunPart {
+    /** Index of the piece. */
+    piece: number;
+    points: ProfilePoint[];
+}
+
+/** One way down along the pieces of a run, without forks, measured along the slope. */
 export interface Descent {
     /** Length along the slope (horizontal distance and height difference). */
     slopeLengthM: number;
@@ -12,114 +24,226 @@ export interface Descent {
     climbAndDropM: number;
     topM: number;
     bottomM: number;
-    /** The way itself, from its start at the top to its end. */
+    /** The way itself, from its start to its end, across bridged gaps. */
     path: ProfilePoint[];
+    /** The parts ridden, in order, without the bridged gaps. */
+    parts: RunPart[];
+    /** Those of `parts` through which this is the longest way; every part of the run belongs to exactly one descent so. */
+    ownParts: RunPart[];
 }
 
 /**
- * The longest descent through the pieces of one run (FR-FEAT-008): what a skier rides from top to bottom, taking the
- * longer branch where the run forks, instead of the sum of all branches.
+ * The longest ways down through the pieces of one run (FR-FEAT-008), the longest first: for every part of the run the
+ * longest way through it, each way once. Above and below a part the way takes the longer branch where the run forks.
  *
  * The pieces become a graph: every end of a piece is joined to the nearest point of another piece within `joinM`
- * (OSM pieces often end short of each other, or join a piece in its middle), which splits that piece there. Every part
- * between two such nodes is ridden from its higher to its lower end, so the graph has no cycles and the longest path
- * follows from one pass over the nodes from the highest to the lowest. Gaps bridged by a join count with their length.
+ * (OSM pieces often end short of each other, or join a piece in its middle), which splits that piece there. The parts
+ * between the nodes lead in the direction their piece is ridden (see `MAX_CLIMB_M`), a gap from the end of a piece on to the
+ * next, or from another piece to its start. A gap is bridged only where more of the run follows than the gap is long; it
+ * counts with its length. Loops are opened at their highest node, so the graph has no cycles and the longest
+ * ways follow from one pass over the nodes in each direction.
+ *
+ * Trails taken both ways (`oneWay` false, e.g. winter hiking) are mapped in any direction: there every part and gap leads from
+ * its higher to its lower end.
  */
-export function longestDescent(pieces: readonly (readonly ProfilePoint[])[], joinM: number): Descent | undefined {
-    const lines = pieces.filter((piece) => piece.length >= 2);
-    if (lines.length === 0) return undefined;
+export function longestDescents(pieces: readonly (readonly ProfilePoint[])[], joinM: number, oneWay = true): Descent[] {
+    const { heights, edges } = runGraph(pieces, joinM, oneWay);
+    const order = openLoops(heights, edges);
+    const into = longestWays(order, edges, 'from', 'to');
+    const onwards = longestWays([...order].reverse(), edges, 'to', 'from');
+
+    const descents = new Map<string, { way: Edge[]; own: Edge[] }>();
+    for (const edge of edges) {
+        if (!edge.part) continue;
+        const way = [...follow(into, edge.from, 'from').reverse(), edge, ...follow(onwards, edge.to, 'to')];
+        const key = way.map(({ id }) => id).join();
+        const known = descents.get(key);
+        if (known) known.own.push(edge);
+        else descents.set(key, { way, own: [edge] });
+    }
+    return [...descents.values()].map(({ way, own }) => toDescent(way, own)).sort((a, b) => b.slopeLengthM - a.slopeLengthM);
+}
+
+interface Edge {
+    id: number;
+    from: number;
+    to: number;
+    /** From `from` to `to`. */
+    points: ProfilePoint[];
+    slopeM: number;
+    /** Undefined: a gap. */
+    part?: RunPart;
+}
+
+/** The parts of the pieces and the gaps between them as directed edges, and the height of every node. */
+function runGraph(pieces: readonly (readonly ProfilePoint[])[], joinM: number, oneWay: boolean): { heights: number[]; edges: Edge[] } {
+    const lines = pieces.flatMap((points, piece) =>
+        points.length >= 2 ? [{ piece, points: oneWay ? inRidingDirection(points) : points }] : []
+    );
+    const lineCoordinates = lines.map(({ points }) => points);
 
     // positions along each line where it is split: vertex index + fraction of the following segment
-    const splits = lines.map((line) => new Set<number>([0, line.length - 1]));
-    const joins: { from: { line: number; at: number }; to: { line: number; at: number }; distance: number }[] = [];
-    lines.forEach((line, l) => {
-        for (const end of [0, line.length - 1]) {
-            const nearest = nearestOnOtherLines(lines, l, line[end]!);
+    const splits = lines.map(({ points }) => new Set<number>([0, points.length - 1]));
+    const joins: { line: number; end: number; to: { line: number; at: number }; distance: number }[] = [];
+    lines.forEach(({ points }, line) => {
+        for (const end of [0, points.length - 1]) {
+            const nearest = nearestOnOtherLines(lineCoordinates, line, points[end]!);
             if (!nearest || nearest.distance > joinM) continue;
             splits[nearest.line]!.add(nearest.at);
-            joins.push({ from: { line: l, at: end }, to: { line: nearest.line, at: nearest.at }, distance: nearest.distance });
+            joins.push({ line, end, to: nearest, distance: nearest.distance });
         }
     });
 
-    // nodes: one per split position; parts between consecutive splits and the joins are the edges
-    const nodes: ProfilePoint[] = [];
+    const places: ProfilePoint[] = [];
     const nodeIds = new Map<string, number>();
     const nodeAt = (line: number, at: number): number => {
         const key = `${line}:${at}`;
         let id = nodeIds.get(key);
         if (id === undefined) {
-            id = nodes.length;
-            nodes.push(pointAt(lines[line]!, at));
+            id = places.length;
+            places.push(pointAt(lineCoordinates[line]!, at));
             nodeIds.set(key, id);
         }
         return id;
     };
-    const parts = lines.flatMap((line, l) => {
+    const parts = lines.flatMap(({ piece, points: line }, l) => {
         const at = [...splits[l]!].sort((a, b) => a - b);
         return at.slice(1).map((to, i) => {
             const points = subLine(line, at[i]!, to);
-            return { a: nodeAt(l, at[i]!), b: nodeAt(l, to), points, slope: measure(points).slope };
+            const [from, end] = [nodeAt(l, at[i]!), nodeAt(l, to)];
+            if (oneWay || places[from]!.h >= places[end]!.h) return { from, to: end, points, part: { piece, points } };
+            points.reverse();
+            return { from: end, to: from, points, part: { piece, points } };
         });
     });
-    // pieces meeting at one place share its node: as two nodes of the same height, joined by an edge that leads one way only,
-    // they would cut the descent in half of the cases
-    const shared = nodes.map((_, i) => i);
-    const gaps: { a: number; b: number }[] = [];
-    for (const join of joins) {
-        const a = nodeAt(join.from.line, join.from.at);
-        const b = nodeAt(join.to.line, join.to.at);
-        const [placeA, placeB] = [shared[a]!, shared[b]!];
-        if (placeA === placeB) continue;
-        // the two ends of a loop stay apart, else it would lead nowhere
-        const closesLoop = parts.some(
-            (part) =>
-                part.slope > SAME_PLACE_M &&
-                ((shared[part.a] === placeA && shared[part.b] === placeB) || (shared[part.a] === placeB && shared[part.b] === placeA))
-        );
-        if (join.distance <= SAME_PLACE_M && !closesLoop) {
+    // pieces meeting at one place share its node
+    const shared = places.map((_, i) => i);
+    const gaps: { from: number; to: number }[] = [];
+    for (const { line, end, to, distance } of joins) {
+        const own = nodeAt(line, end);
+        const other = nodeAt(to.line, to.at);
+        if (distance <= SAME_PLACE_M) {
+            const [kept, merged] = [shared[own]!, shared[other]!];
             shared.forEach((place, i) => {
-                if (place === placeB) shared[i] = placeA;
+                if (place === merged) shared[i] = kept;
             });
-        } else {
-            gaps.push({ a, b });
+            continue;
         }
+        const [from, onwards] = (oneWay ? end !== 0 : places[own]!.h >= places[other]!.h) ? [own, other] : [other, own];
+        if (places[onwards]!.h - places[from]!.h <= MAX_CLIMB_M) gaps.push({ from, to: onwards });
     }
-    const edges: Edge[] = [...parts, ...gaps.map(({ a, b }) => ({ a, b, points: [nodes[a]!, nodes[b]!] }))]
-        .filter(({ a, b }) => shared[a] !== shared[b])
-        .map(({ a, b, points }) => downhill(shared[a]!, shared[b]!, nodes, points));
+    const toEdge = (id: number, from: number, to: number, points: ProfilePoint[], part?: RunPart): Edge => ({
+        id,
+        from: shared[from]!,
+        to: shared[to]!,
+        points,
+        slopeM: measure(points).slope,
+        ...(part && { part }),
+    });
+    const edges = parts
+        .map(({ from, to, points, part }, i) => toEdge(i, from, to, points, part))
+        // within one place: no way at all, unless it is a loop
+        .filter(({ from, to, slopeM }) => from !== to || slopeM > SAME_PLACE_M);
+    gaps.forEach(({ from, to }, i) => {
+        const gap = toEdge(parts.length + i, from, to, [places[from]!, places[to]!]);
+        // a gap back to where the way came from leads nowhere
+        if (!reaches(gap.to, gap.from, edges, true)) edges.push(gap);
+    });
+    return { heights: places.map(({ h }) => h), edges };
+}
 
-    // longest path, nodes from the highest down (ties by id, so the order is strict and the graph acyclic)
-    const order = nodes.map((_, i) => i).sort((a, b) => nodes[b]!.h - nodes[a]!.h || a - b);
-    const outgoing = new Map<number, Edge[]>();
-    for (const edge of edges) outgoing.set(edge.from, [...(outgoing.get(edge.from) ?? []), edge]);
-    const best = nodes.map((node): Way => ({ slope: 0, horizontal: 0, climbAndDrop: 0, top: node.h, bottom: node.h }));
-    for (const id of order) {
-        const here = best[id]!;
-        for (const edge of outgoing.get(id) ?? []) {
-            const there = best[edge.to]!;
-            if (here.slope + edge.slope <= there.slope) continue;
-            best[edge.to] = {
-                slope: here.slope + edge.slope,
-                horizontal: here.horizontal + edge.horizontal,
-                climbAndDrop: here.climbAndDrop + edge.climbAndDrop,
-                top: Math.max(here.top, edge.top),
-                bottom: Math.min(here.bottom, edge.bottom),
-                last: edge,
-            };
+function inRidingDirection(line: readonly ProfilePoint[]): readonly ProfilePoint[] {
+    return line.at(-1)!.h - line[0]!.h > MAX_CLIMB_M ? [...line].reverse() : line;
+}
+
+/**
+ * The nodes in an order in which every edge leads onwards. Where none is left without an edge into it, the rest contains a
+ * loop: it is opened at its highest node, and the edges coming back to
+ * it then end in a new node (added to `heights`, the edges are changed).
+ */
+function openLoops(heights: number[], edges: readonly Edge[]): number[] {
+    const order: number[] = [];
+    const left = new Set(heights.keys());
+    let open = [...edges];
+    while (left.size > 0) {
+        const entered = new Set(open.map(({ to }) => to));
+        const free = [...left].filter((node) => !entered.has(node));
+        if (free.length === 0) {
+            const loop = [...left].filter((node) => reaches(node, node, open));
+            const highest = loop.reduce((a, b) => (heights[b]! > heights[a]! ? b : a));
+            const end = heights.push(heights[highest]!) - 1;
+            left.add(end);
+            for (const edge of open) {
+                if (edge.to === highest && reaches(highest, edge.from, open, true)) edge.to = end;
+            }
+            continue;
+        }
+        for (const node of free) {
+            order.push(node);
+            left.delete(node);
+        }
+        open = open.filter(({ from }) => left.has(from));
+    }
+    return order;
+}
+
+/** Whether edges lead from one node to another; `orSame`: a node reaches itself without any. */
+function reaches(from: number, to: number, edges: readonly Edge[], orSame = false): boolean {
+    if (orSame && from === to) return true;
+    const seen = new Set<number>([from]);
+    const next = [from];
+    for (let node = next.pop(); node !== undefined; node = next.pop()) {
+        for (const edge of edges) {
+            if (edge.from !== node) continue;
+            if (edge.to === to) return true;
+            if (!seen.has(edge.to)) {
+                seen.add(edge.to);
+                next.push(edge.to);
+            }
         }
     }
-    const end = best.reduce((a, b) => (b.slope > a.slope ? b : a));
-    if (end.slope <= 0) return undefined;
-    const way: ProfilePoint[][] = [];
-    for (let edge = end.last; edge; edge = best[edge.from]!.last) way.unshift(edge.points);
+    return false;
+}
+
+/** For every node the last edge of the longest way to it (with `near` and `far` swapped: the first of the longest way from it). */
+function longestWays(order: readonly number[], edges: readonly Edge[], near: 'from' | 'to', far: 'from' | 'to'): (Edge | undefined)[] {
+    const leaving = new Map<number, Edge[]>();
+    for (const edge of edges) leaving.set(edge[near], [...(leaving.get(edge[near]) ?? []), edge]);
+    const best: (Edge | undefined)[] = [];
+    const gained: number[] = [];
+    for (const node of order) {
+        for (const edge of leaving.get(node) ?? []) {
+            // a gap costs its length, so that none is bridged for less than that
+            const gain = (gained[node] ?? 0) + (edge.part ? edge.slopeM : -edge.slopeM);
+            if (gain <= (gained[edge[far]] ?? 0)) continue;
+            gained[edge[far]] = gain;
+            best[edge[far]] = edge;
+        }
+    }
+    return best;
+}
+
+/** The edges of a longest way, starting at `node`. */
+function follow(best: readonly (Edge | undefined)[], node: number, onwards: 'from' | 'to'): Edge[] {
+    const way: Edge[] = [];
+    for (let edge = best[node]; edge; edge = best[edge[onwards]]) way.push(edge);
+    return way;
+}
+
+function toDescent(way: readonly Edge[], own: readonly Edge[]): Descent {
+    const partsOf = (edges: readonly Edge[]): RunPart[] => edges.flatMap(({ part }) => (part ? [part] : []));
+    // consecutive edges share their node
+    const path = way.flatMap(({ points }, i) => (i === 0 ? points : points.slice(1)));
+    const { slope, horizontal, climbAndDrop, top, bottom } = measure(path);
     return {
-        slopeLengthM: end.slope,
-        horizontalLengthM: end.horizontal,
-        climbAndDropM: end.climbAndDrop,
-        topM: end.top,
-        bottomM: end.bottom,
-        // consecutive parts share their node
-        path: way.flatMap((points, i) => (i === 0 ? points : points.slice(1))),
+        slopeLengthM: slope,
+        horizontalLengthM: horizontal,
+        climbAndDropM: climbAndDrop,
+        topM: top,
+        bottomM: bottom,
+        path,
+        parts: partsOf(way),
+        ownParts: partsOf(own),
     };
 }
 
@@ -129,25 +253,6 @@ interface Measure {
     climbAndDrop: number;
     top: number;
     bottom: number;
-}
-
-interface Edge extends Measure {
-    from: number;
-    to: number;
-    /** From `from` to `to`. */
-    points: ProfilePoint[];
-}
-
-/** The longest way to a node, with the edge it arrives by. */
-interface Way extends Measure {
-    last?: Edge;
-}
-
-/** The edge along `points` between two nodes, directed from the higher to the lower one. */
-function downhill(a: number, b: number, nodes: readonly ProfilePoint[], points: ProfilePoint[]): Edge {
-    const forwards = nodes[a]!.h > nodes[b]!.h || (nodes[a]!.h === nodes[b]!.h && a < b);
-    const [from, to] = forwards ? [a, b] : [b, a];
-    return { from, to, points: forwards ? points : [...points].reverse(), ...measure(points) };
 }
 
 function measure(points: readonly ProfilePoint[]): Measure {

@@ -13,10 +13,16 @@ import { RegionData, type RegionDataSources } from '@/application/services/regio
 import type { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
-import { type CarvedTerrain, type WaterChannelStyle, carveWater, isWater } from '@/domain/map-features/water-channels';
+import type { Cliff } from '@/domain/map-data/cliff';
+import type { Dam } from '@/domain/map-data/dam';
+import type { LandCoverFeature } from '@/domain/map-data/land-cover';
+import { cliffFineSamples } from '@/domain/map-features/cliff-ground';
+import { clearDamGround } from '@/domain/map-features/dam-walls';
+import { type WaterChannelStyle, carveWater, isWater } from '@/domain/map-features/water-channels';
 import type { BBox, ElevationGrid } from '@/domain/shared/geo';
+import type { DamStyle } from '@/domain/style/rendering-style';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
-import type { TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
+import { type FineSamples, type TerrainMeshInput, mergedFineSamples } from '@/domain/terrain/terrain-mesh';
 import { type TerrainModel, buildTerrainModel, simplifyTerrainModel, terrainMeshInput } from '@/domain/terrain/terrain-model';
 import { type ViewState, initialViewFor, isViewWithin, scaleViewHeight } from '@/domain/view/view-state';
 
@@ -27,10 +33,16 @@ export interface RegionLoaderOptions {
     verticalExaggeration?: number;
     /** Low-poly surface: largest vertical error of the simplified mesh in metres; 0 or unset = full grid (ADR-0023). */
     maxErrorM?: number;
+    /** The same for steep faces, if smaller. */
+    steepErrorM?: number;
     /** Lowers the ground under rivers and lakes (ADR-0049); unset = as surveyed. */
     waterChannels?: WaterChannelStyle;
-    /** How long the terrain waits for the water before it is shown without channels at first. */
-    waterWaitMs?: number;
+    /** Low-poly surface: largest error along the cliffs in metres (ADR-0051); unset = as elsewhere. */
+    cliffErrorM?: number;
+    /** Lowers the ground under dam walls, which are drawn as bodies (FR-FEAT-025); unset = as surveyed. */
+    dams?: DamStyle;
+    /** How long the terrain waits for the water, the cliffs and the dams before it is shown without them at first. */
+    mapWaitMs?: number;
     /** Bake cast shadows and sky visibility into the terrain's light (ADR-0040) once the layers are shown. */
     terrainLight?: boolean;
     /** At most this many light cells per side; smaller on phones, where the bake is slower. */
@@ -61,7 +73,7 @@ export interface RegionLoaderDependencies {
 /** Tells whether a region selection is still the latest one; its signal is aborted when a newer one begins. */
 export type SelectionTicket = (() => boolean) & { readonly signal?: AbortSignal };
 
-const DEFAULT_WATER_WAIT_MS = 3000;
+const DEFAULT_MAP_WAIT_MS = 3000;
 
 type Settled = { value: LoadedLayer } | { error: unknown };
 
@@ -208,19 +220,27 @@ export class RegionLoader {
         try {
             const { grid: surveyed, attribution } = await terrain.load(bbox, this.options.maxGridSize);
             if (!isCurrent()) return;
-            const carved = await this.carved(surveyed, data, isCurrent);
+            const shaped = await this.shaped(surveyed, data, isCurrent);
             if (!isCurrent()) return;
-            const grid = carved?.grid ?? surveyed;
+            const { grid, depths, fine } = shaped;
             buildStarted = performance.now();
             status.showLoading('model');
             status.done(step);
             step = 'model';
             model = logDuration('Terrain model built', () =>
-                buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1, carved?.depths)
+                buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1, depths)
             );
-            const { maxErrorM = 0 } = this.options;
+            const { maxErrorM = 0, steepErrorM } = this.options;
             if (maxErrorM > 0 && this.deps.meshes) {
-                model = await simplified(this.deps.meshes, terrainMeshInput(grid.values, model, maxErrorM, carved?.fine), model, isCurrent);
+                model = await simplified(
+                    this.deps.meshes,
+                    terrainMeshInput(grid.values, model, maxErrorM, {
+                        ...(fine && { fine }),
+                        ...(steepErrorM !== undefined && { steepErrorM }),
+                    }),
+                    model,
+                    isCurrent
+                );
                 if (!isCurrent()) return;
             }
             data.setTerrain(model);
@@ -246,22 +266,39 @@ export class RegionLoader {
     }
 
     /**
-     * The terrain with channels for its water. The water comes from a source that can be slow the first time a region is
-     * opened: after `waterWaitMs` the terrain is shown as surveyed, and built again once the water is there.
+     * The terrain with channels for its water, without the dams drawn as bodies, and the samples its mesh follows closely:
+     * channels, cliffs and the ground at the dams. They come from a source that can be slow the first time a region is opened: after `mapWaitMs` the terrain is shown without what is
+     * missing, and built again once it is there.
      */
-    private async carved(grid: ElevationGrid, data: RegionData, isCurrent: SelectionTicket): Promise<CarvedTerrain | undefined> {
-        const { waterChannels, waterWaitMs = DEFAULT_WATER_WAIT_MS } = this.options;
-        if (!waterChannels) return undefined;
-        const loading = data.landCover().then(
-            ({ features }) => features,
-            () => []
-        );
-        const water = await withinTime(loading, waterWaitMs);
-        if (water) return logDuration('Water channels carved', () => carveWater(grid, water, waterChannels));
-        void loading.then((late) => {
-            if (isCurrent() && late.some(isWater)) void this.reload();
-        });
-        return undefined;
+    private async shaped(surveyed: ElevationGrid, data: RegionData, isCurrent: SelectionTicket): Promise<ShapedTerrain> {
+        const { waterChannels, cliffErrorM, dams: damStyle, mapWaitMs = DEFAULT_MAP_WAIT_MS } = this.options;
+        const loadingWater: Promise<LandCoverFeature[]> = waterChannels
+            ? data.landCover().then(
+                  ({ features }) => features.filter(isWater),
+                  () => []
+              )
+            : Promise.resolve([]);
+        const loadingCliffs: Promise<Cliff[]> = cliffErrorM === undefined ? Promise.resolve([]) : data.cliffsIfLoaded();
+        const loadingDams: Promise<Dam[]> = damStyle ? data.damsIfLoaded() : Promise.resolve([]);
+        const [water, cliffs, dams] = await Promise.all([
+            withinTime(loadingWater, mapWaitMs),
+            withinTime(loadingCliffs, mapWaitMs),
+            withinTime(loadingDams, mapWaitMs),
+        ]);
+        if (!water || !cliffs || !dams) {
+            void Promise.all([loadingWater, loadingCliffs, loadingDams]).then(([lateWater, lateCliffs, lateDams]) => {
+                const isMissing = (!water && lateWater.length > 0) || (!cliffs && lateCliffs.length > 0) || (!dams && lateDams.length > 0);
+                if (isCurrent() && isMissing) void this.reload();
+            });
+        }
+        const cleared = dams && damStyle ? clearDamGround(surveyed, dams, damStyle) : undefined;
+        const ground = cleared?.grid ?? surveyed;
+        const carved =
+            water && waterChannels ? logDuration('Water channels carved', () => carveWater(ground, water, waterChannels)) : undefined;
+        const alongCliffs = cliffs && cliffErrorM !== undefined ? cliffFineSamples(surveyed, cliffs, cliffErrorM) : undefined;
+        const fine = mergedFineSamples(mergedFineSamples(carved?.fine, alongCliffs), cleared?.fine);
+        const depths = sum(cleared?.depths, carved?.depths);
+        return { grid: carved?.grid ?? ground, ...(depths && { depths }), ...(fine && { fine }) };
     }
 
     /** Bakes and shows the terrain light; without it the terrain stays lit evenly (it is only a look, ADR-0040). */
@@ -365,6 +402,18 @@ function logTotal(requested: number, buildStarted: number): void {
 
 const sameBBox = (a: BBox, b: BBox): boolean =>
     a.minLon === b.minLon && a.minLat === b.minLat && a.maxLon === b.maxLon && a.maxLat === b.maxLat;
+
+/** The surveyed terrain with what is lowered in it and what its mesh follows closely. */
+interface ShapedTerrain {
+    grid: ElevationGrid;
+    /** How far each sample was lowered under water and dams, in metres. */
+    depths?: Float32Array;
+    fine?: FineSamples;
+}
+
+/** Both added up, if there are both. */
+const sum = (a: Float32Array | undefined, b: Float32Array | undefined): Float32Array | undefined =>
+    a && b ? a.map((value, i) => value + b[i]!) : (a ?? b);
 
 /** The value if it is there within `ms`, else `undefined`. */
 async function withinTime<T>(loading: Promise<T>, ms: number): Promise<T | undefined> {

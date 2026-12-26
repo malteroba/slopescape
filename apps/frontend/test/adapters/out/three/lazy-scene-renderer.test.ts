@@ -24,6 +24,7 @@ function recordingRenderer(calls: string[]): SceneRenderer {
         onFeatureSelect: () => void calls.push('onFeatureSelect'),
         clearFeatureSelection: () => void calls.push('clearFeatureSelection'),
         highlightBusLine: () => void calls.push('highlightBusLine'),
+        showFoundPlace: () => void calls.push('showFoundPlace'),
         previewBusStop: () => void calls.push('previewBusStop'),
         selectBusStop: () => {
             calls.push('selectBusStop');

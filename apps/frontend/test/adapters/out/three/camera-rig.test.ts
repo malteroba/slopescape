@@ -121,4 +121,37 @@ describe('CameraRig', () => {
         stopped.stopCentring();
         expect(stopped.advance(0.05, flag)).toBe(false);
     });
+
+    it('flies to a place found by the search from the same side, then stays (FR-SEARCH-023)', () => {
+        const { rig } = setup();
+        const place = { x: 1500, y: 1000, z: -1000 };
+
+        rig.flyTo(place, 0);
+        rig.advance(0.5, place);
+        expect(rig.view.target.x).toBeCloseTo(750);
+        rig.advance(0.6, place);
+
+        expect(rig.view.target.x).toBeCloseTo(1500);
+        expect(rig.view.target.z).toBeCloseTo(-1000);
+        expect(rig.distanceToTarget).toBeCloseTo(2000);
+        expect(rig.advance(0.1, place)).toBe(false);
+    });
+
+    it('is there at once with reduced motion, and ends the flight with a key', () => {
+        const place = { x: 1500, y: 1000, z: 0 };
+        const still = setup({ reducedMotion: () => true }).rig;
+        still.flyTo(place, 0);
+        still.advance(0.01, place);
+        expect(still.view.target.x).toBeCloseTo(1500);
+
+        const { rig } = setup();
+        rig.flyTo(place, 0);
+        rig.advance(0.5, place);
+        press('keydown', 'KeyW');
+        rig.advance(0.1, place);
+        press('keyup', 'KeyW');
+        const { x } = rig.view.target;
+        rig.advance(0.5, place);
+        expect(rig.view.target.x).toBeCloseTo(x);
+    });
 });

@@ -1,34 +1,59 @@
-import { faClockRotateLeft, faLocationDot } from '@fortawesome/free-solid-svg-icons';
+import { faClockRotateLeft, faLocationDot, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import { createIcon } from '@/adapters/out/dom/icons';
+import { PIN_ICONS } from '@/adapters/out/dom/pin-icons';
 import type { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
+import type { SearchMapUseCase } from '@/application/usecases/search-map-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
+import type { MapSearchEntry } from '@/domain/map-search/map-search';
 import { type SkiArea, skiAreaLocation } from '@/domain/ski-areas/ski-area';
 
 /** At most this many recent ski areas are listed. */
 const MAX_RECENT_SHOWN = 5;
+/** Ski areas are searched from this many characters on; what the map shows from the first, e.g. run 5. */
+const MIN_AREA_QUERY_LENGTH = 2;
+
+/** A row of the suggestions: something in the shown region, or a ski area. */
+type Suggestion = { kind: 'place'; entry: MapSearchEntry } | { kind: 'area'; area: SkiArea };
+
+/** Rows below a caption, which is not selectable. */
+interface SuggestionGroup {
+    heading?: string;
+    items: Suggestion[];
+}
 
 export interface SkiAreaSearchBoxOptions {
     /** Delay between the last keystroke and the request. */
     debounceMs?: number;
     /** Ski areas offered while there is nothing to search for yet (FR-SEARCH-011). */
     recent?: Pick<ListRecentSkiAreasUseCase, 'execute'>;
+    /** Search in the shown region, its results above the ski areas (FR-SEARCH-021/022). */
+    map?: { search: Pick<SearchMapUseCase, 'execute'>; onSelect: (entry: MapSearchEntry) => void };
 }
 
 /**
  * Search field with a suggestion list (ARIA combobox, FR-SEARCH-001): debounced requests, stale requests are
  * aborted, keyboard navigation with arrows/Enter/Escape. Reports the chosen ski area to `onSelect`. Until a search
- * text is long enough, it lists the recently shown ski areas except the shown one (FR-SEARCH-011).
+ * text is long enough, it lists the recently shown ski areas except the shown one (FR-SEARCH-011). While a region is
+ * shown, its runs, lifts, peaks and places are found too, above the ski areas (FR-SEARCH-021/022).
  */
 export class DomSkiAreaSearchBox {
     private readonly input: HTMLInputElement;
     private readonly list: HTMLUListElement;
     private readonly message: HTMLDivElement;
-    private items: SkiArea[] = [];
+    private items: Suggestion[] = [];
+    /** Results of the last searches, in the region and for ski areas. */
+    private places: MapSearchEntry[] = [];
+    private areas: SkiArea[] = [];
+    /** Why there are no ski areas, once their search has ended. */
+    private areasHint: string | undefined;
     private activeIndex = -1;
     private timer: ReturnType<typeof setTimeout> | undefined;
     private pending: AbortController | undefined;
     /** ID of the ski area shown; left out of the recent ski areas. */
     private shownId: string | undefined;
+    private shownName: string | undefined;
+    /** Another ski area shows, or none, so `recentSkiAreas` has changed. */
+    onShown?: () => void;
 
     constructor(
         private readonly root: HTMLElement,
@@ -44,21 +69,25 @@ export class DomSkiAreaSearchBox {
 
     start(): void {
         const listId = `${this.root.id || 'search'}-listbox`;
-        Object.assign(this.input, { type: 'search', placeholder: 'Search ski area…', autocomplete: 'off', spellcheck: false });
+        Object.assign(this.input, { type: 'search', autocomplete: 'off', spellcheck: false });
         this.input.setAttribute('role', 'combobox');
-        this.input.setAttribute('aria-label', 'Search ski area');
         this.input.setAttribute('aria-autocomplete', 'list');
         this.input.setAttribute('aria-controls', listId);
         this.input.setAttribute('aria-expanded', 'false');
         this.list.id = listId;
         this.list.setAttribute('role', 'listbox');
-        this.list.setAttribute('aria-label', 'Ski areas');
+        this.list.setAttribute('aria-label', 'Suggestions');
+        this.labelInput();
         this.list.hidden = true;
         this.message.className = 'search-message';
         this.message.setAttribute('role', 'status');
         this.message.hidden = true;
-        // no magnifier: the menu button sits at the field's left end (FR-MENU-001)
-        this.root.replaceChildren(this.input, this.list, this.message);
+        this.root.replaceChildren(
+            this.input,
+            createIcon(this.root.ownerDocument, faMagnifyingGlass, 'search-icon'),
+            this.list,
+            this.message
+        );
 
         this.input.addEventListener('input', () => this.onInput());
         this.input.addEventListener('keydown', (event) => this.onKeyDown(event));
@@ -67,6 +96,8 @@ export class DomSkiAreaSearchBox {
         this.input.addEventListener('focus', () => {
             this.clear();
             this.showRecent();
+            // gets the search in the region ready while the user types
+            this.searchPlaces();
         });
         // Keep the focus in the input while clicking a suggestion.
         this.list.addEventListener('mousedown', (event) => event.preventDefault());
@@ -80,7 +111,17 @@ export class DomSkiAreaSearchBox {
     /** Remembers the shown ski area (e.g. opened via deep link); the field stays empty, as the card names it (FR-SEARCH-013). */
     showSkiArea(area: SkiArea | undefined): void {
         this.shownId = area?.id;
+        this.shownName = area?.name;
+        this.labelInput();
+        this.onShown?.();
         this.clear();
+    }
+
+    /** Tells what can be searched. */
+    private labelInput(): void {
+        const shown = this.options.map && this.shownName !== undefined;
+        this.input.placeholder = shown ? 'Search runs, lifts, places…' : 'Search ski area…';
+        this.input.setAttribute('aria-label', shown ? 'Search runs, lifts, places and ski areas' : 'Search ski area');
     }
 
     /** Empties the field and drops the search. */
@@ -88,35 +129,79 @@ export class DomSkiAreaSearchBox {
         clearTimeout(this.timer);
         this.pending?.abort();
         this.input.value = '';
-        this.showItems([]);
+        this.dropResults();
+        this.showGroups([]);
         this.showMessage(undefined);
     }
 
     private onInput(): void {
         clearTimeout(this.timer);
         this.pending?.abort();
+        // another text, another choice
+        this.setActive(-1);
         const query = this.input.value;
-        if (query.trim().length < 2) {
-            this.showRecent();
-            this.showMessage(undefined);
+        this.searchPlaces();
+        if (query.trim().length < MIN_AREA_QUERY_LENGTH) {
+            this.areas = [];
+            this.areasHint = undefined;
+            this.showResults();
             return;
         }
+        // the last ski areas stay until the new ones are there; without results in the region, the list waits for them
+        if (this.places.length > 0) this.showResults();
         this.timer = setTimeout(() => void this.runSearch(query), this.options.debounceMs ?? 150);
+    }
+
+    /** Searches the shown region; again when more of it can be found. */
+    private searchPlaces(): void {
+        const search = (): MapSearchEntry[] =>
+            this.options.map?.search.execute(this.input.value, () => {
+                if (this.input.value.trim() === '') return;
+                this.places = search();
+                this.showResults();
+            }) ?? [];
+        this.places = search();
     }
 
     private async runSearch(query: string): Promise<void> {
         const controller = new AbortController();
         this.pending = controller;
         try {
-            const items = await this.search.execute(query, controller.signal);
+            const areas = await this.search.execute(query, controller.signal);
             if (controller.signal.aborted) return;
-            this.showItems(items);
-            this.showMessage(items.length === 0 ? 'No ski areas found' : undefined);
+            this.areas = areas;
+            this.areasHint = areas.length > 0 ? undefined : this.shownName !== undefined ? 'Nothing found' : 'No ski areas found';
         } catch (error) {
             if (controller.signal.aborted) return;
-            this.showItems([]);
-            this.showMessage(error instanceof Error ? error.message : String(error));
+            this.areas = [];
+            this.areasHint = error instanceof Error ? error.message : String(error);
         }
+        this.showResults();
+    }
+
+    private dropResults(): void {
+        this.places = [];
+        this.areas = [];
+        this.areasHint = undefined;
+    }
+
+    /** What was found in the region above the ski areas (FR-SEARCH-022); the recent ones while there is nothing to search for. */
+    private showResults(): void {
+        const { places, areas } = this;
+        if (places.length === 0 && this.input.value.trim().length < MIN_AREA_QUERY_LENGTH) {
+            this.showRecent();
+            this.showMessage(undefined);
+            return;
+        }
+        const found = places.length > 0;
+        this.showGroups([
+            {
+                heading: this.shownName !== undefined ? `In ${this.shownName}` : 'On the map',
+                items: places.map((entry) => ({ kind: 'place', entry })),
+            },
+            { ...(found && { heading: 'Ski areas' }), items: areas.map((area) => ({ kind: 'area', area })) },
+        ]);
+        this.showMessage(found || areas.length > 0 ? undefined : this.areasHint);
     }
 
     private onKeyDown(event: KeyboardEvent): void {
@@ -149,16 +234,19 @@ export class DomSkiAreaSearchBox {
     }
 
     private select(index: number): void {
-        const area = this.items[index];
-        if (!area) return;
+        const item = this.items[index];
+        if (!item) return;
         clearTimeout(this.timer);
         this.pending?.abort();
         this.input.value = '';
-        this.shownId = area.id;
-        this.close();
+        this.dropResults();
+        if (item.kind === 'area') this.shownId = item.area.id;
+        this.showGroups([]);
+        this.showMessage(undefined);
         // a following click into the field starts a new search again; on phones the keyboard closes
         this.input.blur();
-        this.onSelect(area);
+        if (item.kind === 'area') this.onSelect(item.area);
+        else this.options.map?.onSelect(item.entry);
     }
 
     /** The recently shown ski areas except the shown one, also listed in the menu (FR-SEARCH-011, FR-MENU-004). */
@@ -168,41 +256,58 @@ export class DomSkiAreaSearchBox {
     }
 
     private showRecent(): void {
-        this.showItems(this.recentSkiAreas(), 'Recently viewed');
+        this.showGroups([{ heading: 'Recently viewed', items: this.recentSkiAreas().map((area) => ({ kind: 'area', area })) }], true);
     }
 
-    /** `heading`: a caption above the items, not selectable. */
-    private showItems(items: SkiArea[], heading?: string): void {
-        this.items = items;
+    /** `recent`: recently viewed ski areas get a clock instead of the pin. */
+    private showGroups(groups: readonly SuggestionGroup[], recent = false): void {
+        const active = this.items[this.activeIndex];
+        this.items = groups.flatMap(({ items }) => items);
         this.activeIndex = -1;
         this.input.removeAttribute('aria-activedescendant');
-        const doc = this.root.ownerDocument;
-        const caption = doc.createElement('li');
+        this.list.classList.toggle('recent', recent);
+        let index = 0;
+        this.list.replaceChildren(
+            ...groups.flatMap(({ heading, items }) => [
+                ...(heading !== undefined && items.length > 0 ? [this.captionElement(heading)] : []),
+                ...items.map((item) => this.optionElement(item, index++, recent)),
+            ])
+        );
+        if (this.items.length === 0) {
+            this.close();
+            return;
+        }
+        this.open();
+        // results that come later do not take the choice of the keyboard away
+        const same = active ? this.items.findIndex((item) => isSameSuggestion(item, active)) : -1;
+        if (same >= 0) this.setActive(same);
+    }
+
+    private captionElement(heading: string): HTMLElement {
+        const caption = this.root.ownerDocument.createElement('li');
         caption.className = 'search-heading';
         caption.setAttribute('role', 'presentation');
-        caption.textContent = heading ?? '';
-        this.list.classList.toggle('recent', heading !== undefined);
-        this.list.replaceChildren(
-            ...(heading !== undefined && items.length > 0 ? [caption] : []),
-            ...items.map((area, index) => {
-                const option = doc.createElement('li');
-                option.id = `${this.list.id}-${index}`;
-                option.dataset['index'] = String(index);
-                option.setAttribute('role', 'option');
-                option.setAttribute('aria-selected', 'false');
-                const name = doc.createElement('span');
-                name.className = 'name';
-                name.textContent = area.name;
-                const location = doc.createElement('span');
-                location.className = 'location';
-                location.textContent = skiAreaLocation(area);
-                // recently viewed ski areas get a clock instead of the pin
-                option.append(createIcon(doc, heading !== undefined ? faClockRotateLeft : faLocationDot, 'option-icon'), name, location);
-                return option;
-            })
-        );
-        if (items.length > 0) this.open();
-        else this.close();
+        caption.textContent = heading;
+        return caption;
+    }
+
+    private optionElement(item: Suggestion, index: number, recent: boolean): HTMLElement {
+        const doc = this.root.ownerDocument;
+        const option = doc.createElement('li');
+        option.id = `${this.list.id}-${index}`;
+        option.dataset['index'] = String(index);
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        const name = doc.createElement('span');
+        name.className = 'name';
+        name.textContent = item.kind === 'area' ? item.area.name : item.entry.title;
+        const detail = doc.createElement('span');
+        detail.className = 'location';
+        detail.textContent = item.kind === 'area' ? skiAreaLocation(item.area) : item.entry.subtitle;
+        const icon =
+            item.kind === 'area' ? createIcon(doc, recent ? faClockRotateLeft : faLocationDot, 'option-icon') : pinElement(doc, item.entry);
+        option.append(icon, name, ...(detail.textContent !== '' ? [detail] : []));
+        return option;
     }
 
     private showMessage(text: string | undefined): void {
@@ -212,6 +317,7 @@ export class DomSkiAreaSearchBox {
 
     private setActive(index: number): void {
         this.list.querySelector('[aria-selected="true"]')?.setAttribute('aria-selected', 'false');
+        this.input.removeAttribute('aria-activedescendant');
         this.activeIndex = index;
         const option = this.list.querySelector(`[data-index="${index}"]`);
         if (!option) return;
@@ -230,4 +336,16 @@ export class DomSkiAreaSearchBox {
         this.message.hidden = true;
         this.input.setAttribute('aria-expanded', 'false');
     }
+}
+
+const isSameSuggestion = (a: Suggestion, b: Suggestion): boolean =>
+    a.kind === 'place' ? b.kind === 'place' && a.entry === b.entry : b.kind === 'area' && a.area.id === b.area.id;
+
+/** The icon of a result in the region: the pin it has on the map. */
+function pinElement(doc: Document, { icon, color }: MapSearchEntry): HTMLElement {
+    const pin = doc.createElement('span');
+    pin.className = `option-pin pin-${icon}`;
+    if (color !== undefined) pin.style.background = `#${color.toString(16).padStart(6, '0')}`;
+    pin.append(createIcon(doc, PIN_ICONS[icon]));
+    return pin;
 }

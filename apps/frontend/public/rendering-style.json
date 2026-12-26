@@ -3,7 +3,9 @@
     "verticalExaggeration": 1,
     "slopeGradient": true,
     "creaseAngleDegrees": 10,
-    "maxErrorM": 4,
+    "maxErrorM": 8,
+    "steepErrorM": 2.5,
+    "calmShare": 0.75,
     "shadowStrength": 0.9,
     "occlusionStrength": 0.8,
     "slopeColors": {
@@ -138,11 +140,12 @@
     "color": "#999ca0"
   },
   "cliffs": {
-    "width": 10,
-    "height": 3,
-    "heightVariation": 0.9,
-    "shadeVariation": 0,
-    "color": "#888b90"
+    "ribWidth": 13,
+    "maxReach": 45,
+    "maxDepth": 10,
+    "groundErrorM": 1,
+    "snowCover": 0.85,
+    "brightness": 0.85
   },
   "trees": {
     "needleleavedHeight": 16,
@@ -159,6 +162,13 @@
     "height": 3.5,
     "thickness": 0.4,
     "color": "#5b5f66"
+  },
+  "dams": {
+    "crownWidth": 6,
+    "pieceLength": 20,
+    "minHeight": 10,
+    "snowCover": 0.6,
+    "color": "#bdbcb6"
   },
   "streams": {
     "color": "#aacde4",
@@ -231,6 +241,7 @@
     "boulderDistancePerMetre": 1000,
     "treeDistancePerMetre": 300,
     "buildingDistancePerMetre": 500,
-    "avalancheBarrierDistance": 5000
+    "avalancheBarrierDistance": 5000,
+    "pylonDistance": 5000
   }
 }

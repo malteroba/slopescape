@@ -33,6 +33,7 @@ import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
 import { BUS_ROUTES_LAYER } from '@/domain/bus-routes';
 import { CLIFFS_LAYER } from '@/domain/cliffs';
+import { DAMS_LAYER } from '@/domain/dams';
 import { LAND_COVER_LAYER } from '@/domain/land-cover';
 import { PATHS_LAYER } from '@/domain/paths';
 import { PEAKS_LAYER } from '@/domain/peaks';
@@ -151,6 +152,17 @@ const osm = new FakeOsmElementSource([
             [9.885, 47.284],
         ],
     },
+    {
+        type: 'way',
+        id: 12,
+        tags: { waterway: 'dam' },
+        geometry: [
+            [9.886, 47.284],
+            [9.887, 47.284],
+            [9.887, 47.2841],
+            [9.886, 47.284],
+        ],
+    },
 ]);
 
 const createApp = (
@@ -187,6 +199,7 @@ const createApp = (
                     'trees': TREES_LAYER,
                     'avalanche-barriers': AVALANCHE_BARRIERS_LAYER,
                     'cliffs': CLIFFS_LAYER,
+                    'dams': DAMS_LAYER,
                     'roads': ROADS_LAYER,
                     'peaks': PEAKS_LAYER,
                     'places': PLACES_LAYER,
@@ -753,6 +766,25 @@ describe('GET /api/v1/layers/:layer', () => {
                     line: [
                         [9.884, 47.284],
                         [9.885, 47.284],
+                    ],
+                },
+            ],
+        });
+    });
+
+    it('returns the dams in the box', async () => {
+        const response = await (await createApp()).inject({ url: '/api/v1/layers/dams?bbox=9.87,47.27,9.89,47.29' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toMatchObject({
+            layer: 'dams',
+            features: [
+                {
+                    id: 'way/12',
+                    ring: [
+                        [9.886, 47.284],
+                        [9.887, 47.284],
+                        [9.887, 47.2841],
                     ],
                 },
             ],

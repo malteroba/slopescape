@@ -66,7 +66,13 @@ describe('buildLayerGeometry', () => {
                 style,
             },
             { kind: 'forest', landCover: [], clearings: { skiFeatures: [], buildings: [], roads: [], water: [] }, style },
-            { kind: 'rocks', landCover: [], cliffs: [{ id: 'way/1', line }], water: [], style },
+            {
+                kind: 'rocks',
+                landCover: [],
+                cliffs: [{ id: 'way/1', line }],
+                clearings: { skiFeatures: [], buildings: [], roads: [], water: [] },
+                style,
+            },
             { kind: 'trees', trees: [{ id: 'node/2', type: 'tree', position: line[0]! }], style },
             { kind: 'avalanche-barriers', barriers: [{ id: 'way/2', line }], style },
         ];
@@ -80,7 +86,7 @@ describe('buildLayerGeometry', () => {
         expect(geometries[3]!.solids[0]!.positions).toHaveLength(0);
     });
 
-    it('puts snow on the roofs, the forest canopy and the boulders, but not on the cliffs and trees', () => {
+    it('puts snow on the roofs, the forest canopy, the boulders and the cliffs, but not on the trees', () => {
         const forest = buildLayerGeometry(
             { kind: 'forest', landCover: [], clearings: { skiFeatures: [], buildings: [], roads: [], water: [] }, style },
             model
@@ -96,12 +102,36 @@ describe('buildLayerGeometry', () => {
             model
         );
         const trees = buildLayerGeometry({ kind: 'trees', trees: [{ id: 'node/2', type: 'tree', position: line[0]! }], style }, model);
-        const rocks = buildLayerGeometry({ kind: 'rocks', landCover: [], cliffs: [{ id: 'way/1', line }], water: [], style }, model);
+        const rocks = buildLayerGeometry(
+            {
+                kind: 'rocks',
+                landCover: [],
+                cliffs: [{ id: 'way/1', line }],
+                clearings: { skiFeatures: [], buildings: [], roads: [], water: [] },
+                style,
+            },
+            model
+        );
 
         expect(forest.solids[0]!.snow?.amount).toBe(style.forest.snowCover);
         expect(buildings.smallObjects[0]!.mesh.snow?.amount).toBe(style.buildings.snowCover);
         expect(trees.smallObjects[0]!.mesh.snow).toBeUndefined();
-        expect(rocks.solids[0]!.snow).toBeUndefined();
+        expect(rocks.solids[0]!.snow?.amount).toBe(style.cliffs.snowCover);
+    });
+
+    it('hides the pylons of aerial lifts beyond their own distance, the cables never (NFR-PERF-005)', () => {
+        // three pylons on 3 km: the first two are 40 m apart, the third is in another tile
+        const nodes = [9.86, 9.87, 9.8705, 9.89, 9.9].map((lon) => ({ lon, lat: 47.3 }));
+        const own = { ...style, smallObjects: { ...style.smallObjects, pylonDistance: 1234 } };
+        const lift = { kind: 'lift' as const, liftType: 'chair_lift', lines: [nodes] };
+        const { lines, solids, smallObjects } = buildLayerGeometry({ kind: 'lifts', features: [lift], style: own }, model);
+
+        const pylonVertices = 2 * 10 * 3;
+        expect(smallObjects.map((tile) => tile.mesh.positions.length / 3 / pylonVertices).sort()).toEqual([1, 2]);
+        expect(smallObjects.map((tile) => tile.maxDistance)).toEqual([1234, 1234]);
+        expect(solids).toEqual([]);
+        expect(lines[0]!.positions.length).toBeGreaterThan(0);
+        expect(lines[0]!.maxViewDistance).toBeUndefined();
     });
 
     it('adds the hover targets to the lift and run layers and the station outlines to the buildings (FR-FEAT-008)', () => {

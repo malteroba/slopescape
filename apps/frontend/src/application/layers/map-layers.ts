@@ -5,6 +5,7 @@ import type { UnitSystem } from '@/domain/shared/units';
 import type { RenderingStyle } from '@/domain/style/rendering-style';
 import { AvalancheBarrierLayer } from './avalanche-barrier-layer';
 import { BuildingLayer } from './building-layer';
+import { DamLayer } from './dam-layer';
 import { ForestLayer } from './forest-layer';
 import { LabelLayer } from './label-layer';
 import { LiftLayer } from './lift-layer';
@@ -36,6 +37,7 @@ export function mapLayers(
         new WaterLayer(style),
         new RoadLayer(style),
         new BuildingLayer(style),
+        new DamLayer(style),
         new RestaurantLayer(style, shownLabels, units),
         new SkiServiceLayer(style, shownLabels, units),
         new MedicalLayer(style, shownLabels, units),

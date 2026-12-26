@@ -2,6 +2,7 @@ import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanc
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
 import { HttpBusRouteRepository } from '@/adapters/out/http/http-bus-route-repository';
 import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
+import { HttpDamRepository } from '@/adapters/out/http/http-dam-repository';
 import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
 import { HttpLandmarkRepository } from '@/adapters/out/http/http-landmark-repository';
 import { HttpPoiRepository } from '@/adapters/out/http/http-poi-repository';
@@ -15,6 +16,7 @@ import type { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-render
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
 import { WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
 import { mapLayers } from '@/application/layers/map-layers';
+import { searchLayers } from '@/application/layers/search-layers';
 import type { AttributionView } from '@/application/ports/attribution-view';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
@@ -23,6 +25,7 @@ import type { SurfaceBuilder } from '@/application/ports/surface-builder';
 import type { TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { ViewStore } from '@/application/ports/view-store';
+import { MapSearchIndex } from '@/application/services/map-search-index';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
@@ -57,6 +60,7 @@ export interface RegionOptions {
 export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, status, attributions, quality }: RegionOptions): {
     loader: RegionLoader;
     painter: SurfacePainter;
+    searchIndex: MapSearchIndex;
 } {
     const geometry = geometryBuilder();
     const painter = new SurfacePainter(
@@ -96,6 +100,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
                 skiFeatures: new HttpSkiFeatureRepository(apiBaseUrl),
                 buildings: new HttpBuildingRepository(apiBaseUrl),
                 cliffs: new HttpCliffRepository(apiBaseUrl),
+                dams: new HttpDamRepository(apiBaseUrl),
                 trees: new HttpTreeRepository(apiBaseUrl),
                 avalancheBarriers: new HttpAvalancheBarrierRepository(apiBaseUrl),
                 roads: new HttpRoadRepository(apiBaseUrl),
@@ -118,12 +123,16 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
                 return state.settings.verticalExaggeration;
             },
             maxErrorM: style.terrain.maxErrorM,
+            steepErrorM: style.terrain.steepErrorM,
             waterChannels: style,
+            cliffErrorM: style.cliffs.groundErrorM,
+            dams: style.dams,
             terrainLight: style.terrain.shadowStrength > 0 || style.terrain.occlusionStrength > 0,
             get maxLightSize() {
                 return quality().maxGridSize / 2;
             },
         }
     );
-    return { loader, painter };
+    const searchIndex = new MapSearchIndex({ state, geometry, layers: searchLayers(style, state) });
+    return { loader, painter, searchIndex };
 }

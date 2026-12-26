@@ -16,7 +16,7 @@ const PYLON_FOUNDATION_M = 1;
 /** Crossbars are this much longer than the distance between the two cables. */
 const CROSSBAR_OVERHANG = 1.1;
 
-/** Lift lines, and the pylons, chairs and cabins of aerial lifts. */
+/** Lift lines, and the pylons (an object each), chairs and cabins of aerial lifts. */
 export interface LiftGeometry {
     lines: FeatureLayer;
     pylons: SolidMesh;
@@ -97,6 +97,7 @@ function addCable(
         const along = directions[i]!;
         const top = tops[i]!;
         const width = style.pylonWidth;
+        pylons.startObject();
         pylons.addBox(p, along, width, width, groundY(p) - PYLON_FOUNDATION_M, top, style.color);
         pylons.addBox(p, along, width, style.cableSpacing * CROSSBAR_OVERHANG, top - width, top, style.color);
     }

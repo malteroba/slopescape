@@ -2,11 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RegionDataSources } from '@/application/services/region-data';
 import { RegionLoader } from '@/application/services/region-loader';
 import { ViewerState } from '@/application/services/viewer-state';
+import type { Cliffs } from '@/domain/map-data/cliff';
+import type { Dams } from '@/domain/map-data/dam';
 import type { LandCover } from '@/domain/map-data/land-cover';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
+import type { TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
 import { initialViewFor } from '@/domain/view/view-state';
 import {
     FakeAttributionView,
+    type FakeCliffRepository,
+    type FakeDamRepository,
     type FakeLandCoverRepository,
     FakeLayerGeometryBuilder,
     FakeMapLayer,
@@ -123,7 +128,7 @@ describe('RegionLoader', () => {
             let arrive!: (result: LandCover) => void;
             deps.sources.landCover = { load: () => new Promise((resolve) => (arrive = resolve)) };
 
-            await new RegionLoader(deps, { waterChannels, waterWaitMs: 0 }).load({ bbox });
+            await new RegionLoader(deps, { waterChannels, mapWaitMs: 0 }).load({ bbox });
             expect(deps.renderer.shown.map(({ model }) => model.channelDepths)).toEqual([undefined]);
 
             arrive({ features: [river], attribution: 'land cover data' });
@@ -138,6 +143,79 @@ describe('RegionLoader', () => {
             await new RegionLoader(deps, { waterChannels }).load({ bbox });
 
             expect(deps.renderer.shown.map(({ model }) => model.channelDepths)).toEqual([undefined]);
+        });
+    });
+
+    describe('ground under dams (FR-FEAT-025)', () => {
+        it('is built again if the dams come late', async () => {
+            const deps = setup();
+            let arrive!: (result: Dams) => void;
+            deps.sources.dams = { load: () => new Promise((resolve) => (arrive = resolve)) };
+
+            await new RegionLoader(deps, { dams: DEFAULT_RENDERING_STYLE.dams, mapWaitMs: 0 }).load({ bbox });
+            expect(deps.renderer.shown).toHaveLength(1);
+
+            arrive({ dams: [{ id: 'way/1', ring: [] }], attribution: 'dam data' });
+            await vi.waitFor(() => expect(deps.renderer.shown).toHaveLength(2));
+        });
+
+        it('stays as surveyed if the dams fail to load', async () => {
+            const deps = setup();
+            (deps.sources.dams as FakeDamRepository).failWith = new Error('offline');
+
+            await new RegionLoader(deps, { dams: DEFAULT_RENDERING_STYLE.dams }).load({ bbox });
+
+            expect(deps.renderer.shown.map(({ model }) => model.channelDepths)).toEqual([undefined]);
+        });
+    });
+
+    describe('ground along cliffs (FR-FEAT-012)', () => {
+        const middle = (bbox.minLat + bbox.maxLat) / 2;
+        const cliffs: Cliffs = {
+            cliffs: [
+                {
+                    id: 'way/1',
+                    line: [
+                        { lon: bbox.minLon, lat: middle },
+                        { lon: bbox.maxLon, lat: middle },
+                    ],
+                },
+            ],
+            attribution: 'cliff data',
+        };
+        const meshes = (): { inputs: TerrainMeshInput[]; build: (input: TerrainMeshInput) => Promise<never> } => {
+            const inputs: TerrainMeshInput[] = [];
+            return {
+                inputs,
+                build: (input) => {
+                    inputs.push(input);
+                    return Promise.reject(new Error('not needed'));
+                },
+            };
+        };
+
+        it('is followed closely by the low-poly mesh', async () => {
+            const deps = { ...setup(), meshes: meshes() };
+            (deps.sources.cliffs as FakeCliffRepository).result = cliffs;
+
+            await new RegionLoader(deps, { maxErrorM: 4, cliffErrorM: 1 }).load({ bbox });
+
+            expect(deps.meshes.inputs).toHaveLength(1);
+            expect(deps.meshes.inputs[0]!.fine?.errorM).toBe(1);
+            expect(deps.meshes.inputs[0]!.fine?.mask).toContain(1);
+        });
+
+        it('is built again if the cliffs come late', async () => {
+            const deps = { ...setup(), meshes: meshes() };
+            let arrive!: (result: Cliffs) => void;
+            deps.sources.cliffs = { load: () => new Promise((resolve) => (arrive = resolve)) };
+
+            await new RegionLoader(deps, { maxErrorM: 4, cliffErrorM: 1, mapWaitMs: 0 }).load({ bbox });
+            expect(deps.meshes.inputs.map(({ fine }) => fine)).toEqual([undefined]);
+
+            arrive(cliffs);
+            await vi.waitFor(() => expect(deps.meshes.inputs).toHaveLength(2));
+            expect(deps.meshes.inputs[1]!.fine).toBeDefined();
         });
     });
 

@@ -24,12 +24,14 @@ export interface AppMenuOptions {
     sourceCodeUrl: string;
     /** Opens the list of ski areas (FR-SEARCH-015). */
     onExplore: () => void;
-    /** The recently viewed ski areas to offer, asked each time the menu opens (FR-MENU-004). */
+    /** The recently viewed ski areas to offer, asked when the menu opens and by `updateRecent` (FR-MENU-004). */
     recentSkiAreas?: () => readonly SkiArea[];
     /** Opens a recently viewed ski area. */
     onSkiArea?: (area: SkiArea) => void;
     /** Opens the settings (FR-SET-001). */
     onSettings: () => void;
+    /** Matches where the menu opens beside the page instead of over it; without it, it always opens over the page. */
+    beside?: MediaQueryList;
     /** The data sources to show in the About dialog; copied, so the start screen keeps its own. */
     sources?: Element | null;
     /** List of further sources of the current view, kept up to date by the attribution view; its section hides while empty. */
@@ -37,8 +39,10 @@ export interface AppMenuOptions {
 }
 
 /**
- * The app menu (FR-MENU-001/002): a button at the left end of the search field opens a modal `<dialog>` sliding in
- * from the left with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
+ * The app menu (FR-MENU-001/002): a button at the top right opens a modal `<dialog>` sliding in
+ * from the right with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
+ * On wide windows (`beside`) it is not modal: it stays open while the page is used, and the class `menu-open` of the root
+ * element lets `styles/app-menu.css` make room for it at the right and hide the button, whose place the × takes.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
  * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */
@@ -81,9 +85,16 @@ export class DomAppMenu implements LegalPagesView {
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-controls', this.menu.id);
         button.append(createIcon(doc, faBars));
-        button.addEventListener('click', () => {
-            this.updateRecent();
-            menuDialog.open();
+        button.addEventListener('click', () => this.openMenu());
+        this.menu.addEventListener('close', () => {
+            const { activeElement } = doc;
+            doc.documentElement.classList.remove('menu-open');
+            // the dialog could not give the focus back to the button while that was hidden
+            if (!activeElement || activeElement === doc.body || this.menu.contains(activeElement)) button.focus();
+        });
+        // the other way of opening needs another kind of dialog
+        this.options.beside?.addEventListener('change', () => {
+            if (this.menu.open) menuDialog.close();
         });
         this.root.replaceChildren(button);
 
@@ -161,7 +172,16 @@ export class DomAppMenu implements LegalPagesView {
         }
     }
 
-    private updateRecent(): void {
+    private openMenu(): void {
+        this.updateRecent();
+        if (this.options.beside?.matches) this.menuDialog.openBeside();
+        else this.menuDialog.open();
+        this.doc.documentElement.classList.add('menu-open');
+    }
+
+    /** Lists the recently viewed ski areas anew, as they change while the menu stays open. */
+    updateRecent(): void {
+        const focused = Array.from(this.recentList.querySelectorAll('button')).findIndex((entry) => entry === this.doc.activeElement);
         const areas = this.options.recentSkiAreas?.() ?? [];
         this.recentItem.hidden = areas.length === 0;
         this.recentList.replaceChildren(
@@ -180,15 +200,20 @@ export class DomAppMenu implements LegalPagesView {
                 return item;
             })
         );
+        // the chosen entry is gone, as its ski area shows now: the focus stays at its place in the menu
+        if (focused >= 0) {
+            const entries = this.recentList.querySelectorAll('button');
+            (entries[Math.min(focused, entries.length - 1)] ?? this.menu.querySelector<HTMLElement>('nav button'))?.focus();
+        }
     }
 
-    /** An entry that closes the menu and opens something in the app. */
+    /** An entry that opens something in the app; the menu closes if it lies over the page. */
     private dialogEntry(content: string | HTMLElement, icon: IconDefinition, open: () => void): HTMLButtonElement {
         const entry = this.doc.createElement('button');
         entry.type = 'button';
         entry.append(createIcon(this.doc, icon), content);
         entry.addEventListener('click', () => {
-            this.menuDialog.close();
+            if (!this.menuDialog.isBeside) this.menuDialog.close();
             open();
         });
         return entry;

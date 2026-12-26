@@ -247,6 +247,10 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
     the view centres the selected flag (FR-CAM-009).
   - Fixed (2026-12-20): the longest descent of a run lost pieces where two of them meet at the same point, so length,
     vertical and gradient were too small for some runs (Obertauern 3a: 1.2 instead of 1.9 km).
+  - Done (2026-12-26): a forked run is selected by the longest way through the place pointed at (`longestDescents`), so every part
+    of it has its elevation profile; before, about 9 % of the length of the runs was in none (measured in seven ski areas).
+  - Done (2026-12-26): runs are less split up (`runPieces`): sections with several numbers belong to each of their runs, unnamed
+    variants to the run they leave and come back to; in the same seven areas 1118 instead of 1381 runs. Checked by the maintainer.
 - Done (2026-12-19), phones: the layer panel is a bottom sheet of its own (ADR-0030, addendum).
 - Done (2026-12-16), estimated difficulty for downhill runs without one (Q11, ADR-0032): from areas and centre lines,
   the run's other pieces, adjoining runs, else the gradient; coloured as usual, marked "(estimated)" in the details panel,
@@ -299,7 +303,8 @@ Replaced on 2026-12-24: Mapterhorn is the first source worldwide, the adapter fo
   | 2048 | 6 / 10 m | 8.6 / 7.6 MB | 3.6 / 0.8 s | 11.6 / 11.2 MB | 4.1 / 6.5 s | 234 k / 553 k |
   | 4096 | 3 / 5 m | 29 / 23 MB | 11 / 3.8 s | 46 / 45 MB | 8.1 s / – | 307 k / – |
 
-  The mesh may deviate from the grid by 4 m (`terrain.maxErrorM`), which limits the accuracy more than the grid does.
+  The mesh may deviate from the grid by 4 m (`terrain.maxErrorM`; since 2026-12-26 by 8 m on gentle and 2.5 m on steep ground,
+  [ADR-0052](adr/0052-calm-gentle-ground.md)), which limits the accuracy more than the grid does.
   Since 2026-12-25 heights are sent in steps of 10 cm ([ADR-0047](adr/0047-terrain-heights-in-steps.md)), which makes the
   downloads about a quarter as large: 0.7 MB for both regions at 1024.
 
@@ -361,8 +366,8 @@ triangle counts and mesh build times measured (desktop and phone); default `maxE
 
 A menu for everything around the map, starting with the pages a public instance needs (FR-MENU-001 to 003):
 
-- A menu button (Font Awesome `bars`) at the left end of the search field replaces the magnifier; it opens a menu
-  sliding in from the left (modal `<dialog>`: Escape, a click beside it or × close it), on the start screen too.
+- A menu button (Font Awesome `bars`) at the top right, on phones in the right end of the search field, opens a menu
+  sliding in from the right (modal `<dialog>`: Escape, a click beside it or × close it), on the start screen too.
 - Menu entries: `About & data sources` (opens the About dialog), `Legal notice`, `Privacy`, `Source code on GitHub`;
   the pages and GitHub open in a new tab, so the loaded ski area stays.
 - About dialog: short introduction and the data sources of the start screen, with the same links.
@@ -372,8 +377,7 @@ A menu for everything around the map, starting with the pages a public instance 
   German templates in `examples/legal/`.
 
 **Acceptance criteria**
-1. Desktop and phone: the menu button sits in the search field, opens the menu and closes it with ×, Escape and a
-   click beside it; keyboard focus moves into the menu and back to the button.
+1. Desktop and phone: the menu button opens the menu; ×, Escape and, where it lies over the page, a click beside it close it; keyboard focus moves into the menu and back to the button.
 2. `About & data sources` shows the About dialog with the data sources; the legal notice, the privacy policy and
    GitHub open in a new tab. Without `legal-notice.md` / `privacy.md` in `LEGAL_DIR` their links are missing.
 3. The menu is reachable on the start screen and with a ski area shown.
@@ -433,11 +437,39 @@ browser (Chromium) on Damüls-Mellau and Ischgl.
 Shallow channels for rivers and lakes in the terrain (FR-TERRAIN-012, ADR-0049), implemented 2026-12-26; checked
 in the browser (Chromium) on Damüls, Obertauern and the Arlberg.
 
+Sculpted cliff faces and rock in the ground along cliffs (FR-FEAT-012, ADR-0051), implemented 2026-12-26; checked in the
+browser (Chromium) on Damüls-Mellau-Faschina and the Arlberg.
+
+Calmer snow with larger facets, smaller facets on steep ground (FR-TERRAIN-010, ADR-0052), implemented 2026-12-26; checked in the
+browser (Chromium) on Obertauern, the Arlberg and Damüls.
+
+Dam walls as bodies with a level crown (FR-FEAT-025, ADR-0053), implemented 2026-12-26; checked in the browser (Chromium) at the
+Limbergsperre (Kaprun), the Mooserboden, the Grande Dixence, Kops, Fedaia and Beauregard.
+
 Sharp edges of the land cover at any zoom, without grey rims (FR-FEAT-009, ADR-0050), implemented 2026-12-26; checked in the
 browser (Chromium) in Mellau.
 
 Dusk sky and haze behind the 3D view in dark mode (FR-SET-006), implemented 2026-12-26; checked in the browser (Chromium)
 on Obertauern, desktop and phone sizes.
+
+Cards of the 3D view on desktop (FR-SEARCH-013, FR-FEAT-008), implemented 2026-12-26: the ski-area card has no × and stays
+visible, scrolling, above the details panel; both fill the whole height, with the layer button beside them.
+
+Side sheet for the ski area on tablets and in medium windows (FR-SEARCH-020), implemented 2026-12-26: a handle opens and
+closes it, the bottom sheet is for phones only; checked in the browser (Chromium, with touch emulation).
+
+Menu beside the page on desktop (FR-MENU-001), implemented 2026-12-26: it no longer covers
+the page and stays open until it is closed. On the right side in all sizes since the same day, so search field and cards keep their
+place; checked in the browser (Chromium, Firefox).
+
+List and map of ski areas (FR-SEARCH-015/017), implemented 2026-12-26: filters and details at the left, on desktop with the title above
+them, and text field, tabs and number of results in one line above list or map; checked in the browser (Chromium, Firefox).
+
+Bluish haze that sets distant mountains apart (FR-TERRAIN-013), implemented 2026-12-26; checked in the browser (Chromium) on the
+Arlberg and Obertauern, light and dark.
+
+Search within the ski area (FR-SEARCH-021 to 023), implemented 2026-12-26: lifts, runs, peaks and places above the ski areas, also
+those the layer panel hides; checked in the browser (Chromium) on Obertauern, desktop and phone sizes.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
@@ -458,8 +490,6 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ### Ideas from 2026-12-25
 
-- **Search within the ski area**: find runs, lifts, huts and peaks by name and fly to them. Their names are already in
-  the frontend.
 - **Scale in the 3D view**: shows distances, for better orientation.
 - **Offline use**: save a ski area on the device in advance, as the mobile network is often missing on the mountain.
   Needs the app itself and the data of the area stored in the browser.

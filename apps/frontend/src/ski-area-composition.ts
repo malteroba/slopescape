@@ -1,6 +1,7 @@
 import { DomSkiAreaList } from '@/adapters/in/ui/dom-ski-area-list';
 import { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
+import { MEDIA_QUERIES } from '@/adapters/in/ui/media-queries';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomWeatherPanel } from '@/adapters/out/dom/dom-weather-panel';
@@ -12,14 +13,17 @@ import { UrlSkiAreaListStore } from '@/adapters/out/url/url-ski-area-list-store'
 import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-store';
 import type { SkiAreaListStore } from '@/application/ports/ski-area-list-store';
 import type { StatusView } from '@/application/ports/status-view';
+import type { MapSearchIndex } from '@/application/services/map-search-index';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
 import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
 import { GetWeatherForecastUseCase } from '@/application/usecases/get-weather-forecast-use-case';
 import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
+import { SearchMapUseCase } from '@/application/usecases/search-map-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
+import type { ShowFoundPlaceUseCase } from '@/application/usecases/show-found-place-use-case';
 import { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
 import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
 import type { RenderingStyle } from '@/domain/style/rendering-style';
@@ -34,6 +38,9 @@ export interface SkiAreaOptions {
     lastList: SkiAreaListStore;
     loader: RegionLoader;
     status: StatusView;
+    /** What the search finds in the shown region, and how it is shown (FR-SEARCH-021). */
+    searchIndex: MapSearchIndex;
+    showFoundPlace: ShowFoundPlaceUseCase;
     reducedMotion: () => boolean;
 }
 
@@ -53,6 +60,8 @@ export function createSkiAreas({
     lastList,
     loader,
     status,
+    searchIndex,
+    showFoundPlace,
     reducedMotion,
 }: SkiAreaOptions): SkiAreaComponents {
     const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
@@ -60,7 +69,10 @@ export function createSkiAreas({
         byId('search'),
         new SearchSkiAreasUseCase(catalog),
         (area) => void urlSelector.selectSkiArea(area),
-        { recent: new ListRecentSkiAreasUseCase(recentSkiAreas) }
+        {
+            recent: new ListRecentSkiAreasUseCase(recentSkiAreas),
+            map: { search: new SearchMapUseCase(searchIndex), onSelect: (entry) => showFoundPlace.execute(entry) },
+        }
     );
     const weather = new HttpWeatherRepository(apiBaseUrl);
     const getForecast = new GetWeatherForecastUseCase(weather);
@@ -89,7 +101,7 @@ export function createSkiAreas({
     );
     const listStore = new UrlSkiAreaListStore(window);
     /** The map of ski areas has room for its details beside it on wide touch screens too. */
-    const compactListLayout = window.matchMedia('(max-width: 768px), ((pointer: coarse) and (max-width: 1199px))');
+    const compactListLayout = window.matchMedia(MEDIA_QUERIES['list-compact']);
     const skiAreaMap = new DomSkiAreaMapPanel(document, {
         colors: style.runs.colors,
         units: state.settings.units,
@@ -113,7 +125,7 @@ export function createSkiAreas({
         map: skiAreaMap,
         colors: style.runs.colors,
         units: state.settings.units,
-        wideLayout: window.matchMedia('(min-width: 1200px)'),
+        wideLayout: window.matchMedia(MEDIA_QUERIES['list-wide']),
         compactLayout: compactListLayout,
         onSelect: (area) => void urlSelector.selectSkiArea(area),
         onQueryChange: (query) => {

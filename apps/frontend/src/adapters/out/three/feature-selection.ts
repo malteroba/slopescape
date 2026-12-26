@@ -6,6 +6,7 @@ import { type Pick, type ScreenPoint, pickTarget } from '@/domain/feature-info/f
 import type { Label } from '@/domain/feature-info/labels';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { LiftStationOutline } from '@/domain/map-features/building-blocks';
+import type { FoundPlace } from '@/domain/map-search/map-search';
 import type { Vec3 } from '@/domain/shared/geo';
 import { stationEdgesOf } from '@/domain/ski/ski-targets';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
@@ -57,6 +58,10 @@ export class FeatureSelection {
     private readonly highlights: FeatureHighlights;
     private hover: { pick: Pick; highlight: Highlight } | undefined;
     private selection: { pick: Pick; highlight: Highlight } | undefined;
+    /** The flag of a peak or place found by the search, instead of a selection (FR-SEARCH-023). */
+    private landmark: Label | undefined;
+    /** Everything the search finds, given with its last result: also what no layer shows. */
+    private findable: readonly FeatureTarget[] = [];
     /** The bus line of the selected stop chosen in its details panel (FR-FEAT-020). */
     private busLine: Highlight | undefined;
     /** Last pointer position over the canvas while no button is pressed; picked once per frame. */
@@ -71,7 +76,7 @@ export class FeatureSelection {
 
     /** Foot of the flag of the selection, if there is one. */
     get flag(): Vec3 | undefined {
-        return this.selection?.pick.point;
+        return this.selection?.pick.point ?? this.landmark?.position;
     }
 
     onSelect(listener: FeatureSelectListener): void {
@@ -96,6 +101,36 @@ export class FeatureSelection {
         }
     }
 
+    /** The terrain goes: ends hovering and selecting altogether. */
+    reset(): void {
+        this.findable = [];
+        if (this.hover) this.setHover(undefined);
+        if (!this.selection && !this.landmark) return;
+        this.setSelection(undefined);
+        this.listeners.forEach((listener) => listener(undefined));
+    }
+
+    /** Selects a result of the search and flies to it, whether a layer shows it or not (FR-SEARCH-023). */
+    selectFound(found: FoundPlace, others: readonly FeatureTarget[]): void {
+        const { labels, rig, render } = this.context;
+        this.findable = others;
+        this.setHover(undefined);
+        if (found.kind === 'feature') {
+            const { target, point, title } = found;
+            this.setSelection({ target, point, onPin: true, ...(title !== undefined && { title }) });
+            rig.flyTo(point, sizeOf(target));
+            return;
+        }
+        this.setSelection(undefined);
+        // like the flag of a selection: in front, at full size and from any distance; the layer's own flag gives way to it
+        const label = { ...found.label };
+        delete label.maxDistance;
+        this.landmark = label;
+        labels.show(SELECTION_LAYER, [{ ...label, kind: 'feature', priority: Infinity }]);
+        rig.flyTo(label.position, 0);
+        render();
+    }
+
     /** Once per frame: picks under the pointer if it has moved, and grows new highlights. */
     update(time: number): void {
         if (this.hoverDirty) {
@@ -116,7 +151,7 @@ export class FeatureSelection {
     /** A click or tap: selects the lift, run or restaurant under it, or clears the selection (FR-FEAT-008). */
     select(clientX: number, clientY: number, touch: boolean): void {
         const pick = this.pick(clientX, clientY, touch ? PICK_TOLERANCE_TOUCH_PX : PICK_TOLERANCE_MOUSE_PX);
-        if (!pick && !this.selection) return;
+        if (!pick && !this.selection && !this.landmark) return;
         // the hovered flag becomes the selection flag in place, without being lowered and hoisted again
         const handOver = pick !== undefined && pick.target === this.hover?.pick.target;
         this.setSelection(pick, handOver);
@@ -161,10 +196,7 @@ export class FeatureSelection {
     previewBusStop(targetId: string | undefined): void {
         const selected = this.selection?.pick.target;
         // the selected stop shows its flag already
-        const target =
-            targetId !== undefined && targetId !== selected?.id
-                ? this.allTargets().find((candidate) => candidate.id === targetId)
-                : undefined;
+        const target = targetId !== undefined && targetId !== selected?.id ? this.targetOf(targetId) : undefined;
         const stop = selected?.busLines?.flatMap((line) => line.stops).find((candidate) => candidate.targetId === targetId);
         // on its roof, else on its line pin, which the flag then raises
         const point = target?.flagAnchor ?? stop?.position;
@@ -172,7 +204,7 @@ export class FeatureSelection {
     }
 
     selectBusStop(targetId: string, lineId: string): FeatureInfo | undefined {
-        const target = this.allTargets().find((candidate) => candidate.id === targetId);
+        const target = this.targetOf(targetId);
         const stop = this.selection?.pick.target.busLines
             ?.find((line) => line.id === lineId)
             ?.stops.find((candidate) => candidate.targetId === targetId);
@@ -202,7 +234,8 @@ export class FeatureSelection {
     private updateHover(): void {
         const pick = this.hoverPointer && this.pick(this.hoverPointer.x, this.hoverPointer.y, PICK_TOLERANCE_MOUSE_PX);
         // the selected feature already shows its flag and highlight
-        const shown = pick && pick.target !== this.selection?.pick.target ? pick : undefined;
+        const selected = this.selection?.pick.target;
+        const shown = pick && !(selected && isSameFeature(pick.target, selected)) ? pick : undefined;
         // onto or off a pin of the same target (unless the flag stands there anyway), the flag is shown anew: it raises
         // that pin or brings its own
         const previous = this.hover?.pick;
@@ -216,7 +249,9 @@ export class FeatureSelection {
             this.context.labels.move(HOVER_LAYER, shown.target.id, shown.point);
             this.context.render();
         } else {
-            this.setHover(shown);
+            // from one way of a forked run to another, the flag stays up
+            const sameRun = shown?.target.runId !== undefined && shown.target.runId === previous?.target.runId;
+            this.setHover(shown, sameRun);
         }
         if (this.context.canvas.style.cursor !== 'grabbing') this.context.canvas.style.cursor = pick ? 'pointer' : '';
     }
@@ -236,6 +271,7 @@ export class FeatureSelection {
             this.context.labels.focusPins(undefined);
         }
         this.busLine = undefined;
+        this.landmark = undefined;
         this.selection = pick && { pick, highlight: this.highlight(pick.target, 1, !instant) };
         this.context.rig.stopCentring();
         if (pick) this.context.rig.startCentring();
@@ -252,6 +288,8 @@ export class FeatureSelection {
             position: point,
             // a lift hovered on its station pin names the station
             title: title ?? target.info.title,
+            // left out where the title has it already (`FeatureInfo.ref`)
+            ...(target.info.kind === 'run' && target.info.ref !== undefined && { ref: target.info.ref }),
             // e.g. an unnamed restaurant: its category is the title
             ...(target.info.subtitle !== '' && { subtitle: target.info.subtitle }),
             priority: Infinity,
@@ -262,6 +300,12 @@ export class FeatureSelection {
     private highlight(target: FeatureTarget, opacity: number, animate: boolean): Highlight {
         const stations = stationEdgesOf(target, this.allTargets(), [...this.liftStations.values()].flat());
         return this.highlights.add(target, stations, opacity, animate);
+    }
+
+    /** Of the shown layers, else of what the search finds. */
+    private targetOf(id: string): FeatureTarget | undefined {
+        const byId = (candidate: FeatureTarget): boolean => candidate.id === id;
+        return this.allTargets().find(byId) ?? this.findable.find(byId);
     }
 
     private allTargets(): FeatureTarget[] {
@@ -310,3 +354,23 @@ export class FeatureSelection {
 }
 
 const samePoint = (a: Vec3, b: Vec3): boolean => a.x === b.x && a.y === b.y && a.z === b.z;
+
+/** Whether two targets are the same thing, one built for its layer and one for the search; run ids depend on the shown runs. */
+function isSameFeature(a: FeatureTarget, b: FeatureTarget): boolean {
+    if (a === b) return true;
+    if (a.info.kind !== b.info.kind || a.info.title !== b.info.title || a.lines.length !== b.lines.length) return false;
+    const [startA, startB, endA, endB] = [a.lines[0]?.[0], b.lines[0]?.[0], a.lines.at(-1)?.at(-1), b.lines.at(-1)?.at(-1)];
+    return !!startA && !!startB && !!endA && !!endB && samePoint(startA, startB) && samePoint(endA, endB);
+}
+
+/** How far a target reaches on the map, in metres. */
+function sizeOf({ lines }: FeatureTarget): number {
+    let [minX, maxX, minZ, maxZ] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const { x, z } of lines.flat()) {
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minZ = Math.min(minZ, z);
+        maxZ = Math.max(maxZ, z);
+    }
+    return maxX >= minX ? Math.hypot(maxX - minX, maxZ - minZ) : 0;
+}

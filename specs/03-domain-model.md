@@ -141,6 +141,7 @@ circle: a folder only imports from folders above it in this table. Types used in
 | `map-features/` | Geometry and targets of the map layers except lifts and runs |
 | `ski/` | Lifts and runs: geometry, targets, colours, difficulty estimate |
 | `ski-areas/` | Ski areas: search result, list, map, figures, weather |
+| `map-search/` | Search in the shown region: entries from targets and labels, matching and ranking |
 | `layers/` | `LayerBuild` → `LayerGeometry`, for all layers |
 | `view/` | Camera and view state |
 | `settings/` | Settings, object categories, texture modes |
@@ -163,11 +164,14 @@ circle: a folder only imports from folders above it in this table. Types used in
   `'simplified'` (`simplifyTerrainModel(model, mesh)`: the triangles of `buildTerrainMesh` over the grid
   vertices, plus `triangleIndex`, a bucket index of these triangles). `buildTerrainMesh(elevations, width,
   height, maxErrorM)` returns `{ samples, indices }` (Delaunay greedy insertion, every sample within
-  `maxErrorM` true metres, grid edges kept).
+  `maxErrorM` true metres, grid edges kept). `buildTerrainMeshFrom(input)` does so with less error on steep ground (`steepErrorM`) and adds
+  `calmNormals`, the normals gentle ground is shaded with, from `slopeFaces` ([ADR-0052](adr/0052-calm-gentle-ground.md)).
 - `terrainHeightAt(model, x, z): number` – lookup in the rendered mesh triangle in local coordinates, clamped
   to the grid edge (used for camera collision and draping features).
-- `channelDepths` – how far each sample was lowered under rivers and lakes (`carveWater`, ADR-0049), if at all;
-  `naturalElevation(model, sample)` and `naturalElevationAt(model, x, z)` give the true elevation without it.
+- `channelDepths` – how far each sample was lowered under rivers and lakes (`carveWater`, ADR-0049) and dams
+  (`clearDamGround`, ADR-0053), if at all;
+  `naturalElevation(model, sample)` and `naturalElevationAt(model, x, z)` give the true elevation without it,
+  from the grid samples also where the low-poly surface deviates from them.
 - `base: TerrainBase` – side walls and bottom (`buildTerrainBase`, `baseYFor`) that
   close the surface into a solid block.
 
@@ -180,6 +184,8 @@ circle: a folder only imports from folders above it in this table. Types used in
   it along the terrain triangles), `groupRings`; shared by the runs and the water (ADR-0025).
 - `map-features/water-surfaces.ts`: `buildWater` – water areas and waterway bands as one draped surface.
 - `map-features/water-channels.ts`: `carveWater` – lowers the elevation grid under rivers and lakes (ADR-0049).
+- `map-features/cliff-faces.ts`: `buildCliffFaces` – sculpted rock faces along cliffs; `map-features/cliff-ground.ts`: the ground
+  along them as rock (`markCliffs`) and the samples the terrain mesh follows closely (`cliffFineSamples`, ADR-0051).
 - `geometry/band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
   (see 06-rendering, Pistes); `bandJoints` closes the gaps between bands ending at the same point (roads).
 - `map-features/tunnel-structures.ts`: `buildRoadStructures`, `buildRunPortals` – portals, ramps, galleries and added ground of tunnels;
@@ -187,6 +193,10 @@ circle: a folder only imports from folders above it in this table. Types used in
   (FR-FEAT-022, see 06-rendering, Roads). `Roads` holds `roads` (galleries and bridges marked) and `tunnels` apart.
 - `map-features/bridges.ts`: `layBridges` – the bridges to draw and the way of the road over them; `buildBridges` – their
   road, slab, parapets and piers (FR-FEAT-024).
+- `map-features/dam-walls.ts`: `layDams` – the shape of dam walls from their footprint and the elevations; `buildDamWalls` – their
+  bodies; `clearDamGround` – lowers the elevation grid under them; `layRoadsOnDams` – roads over their crown (FR-FEAT-025, ADR-0053).
+- `map-features/dam-shores.ts`: `layDamShores` – level pieces that lead the reservoir up to the walls; `damShoreGround` – those
+  that are ground (the others are water, `buildWater`).
 - `ski/run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
 - `ski/difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
   without one, marked in the frontend `SkiRun.difficultyEstimate` (`area` | `run` | `neighbours` | `gradient`; Q11,
@@ -207,11 +217,14 @@ circle: a folder only imports from folders above it in this table. Types used in
 #### Feature info (FR-FEAT-008, [ADR-0028](adr/0028-feature-picking-in-screen-space.md))
 - `feature-info/feature-info.ts`: `FeatureTarget` (`info`, highlight `lines` + `lineColors`, `pickLines` + `pickHalfWidthM`,
   optional `pickAreas`: solids hit inside the screen hull of their corners, the flag on their `anchor`; optional `flagAnchor`, a
-  fixed foot of the flag wherever the target is hit; a run's `track`, its longest descent on the map) and
+  fixed foot of the flag wherever the target is hit; a run's `track`, the way down on the map, and its `runId`, shared by the ways of a forked run) and
   `FeatureInfo` (title, number `ref`, flag subtitle, panel category, colours, `keyFigures`, `tags`, a run's `elevationProfile`, `facts` with a `FactIcon`, the icon's meaning, mapped to a Font Awesome icon in the DOM adapter).
-- `ski/ski-targets.ts`: `buildLiftTargets`: one per lift; `buildRunTargets`: one per run group (`groupRuns`); `stationEdgesOf`: the station outlines of a lift.
-- `ski/run-descent.ts`: `longestDescent` – the longest way down through the pieces of a run (graph of the pieces, joins
-  up to 150 m, pieces meeting within 1 m share a node, edges directed downhill, longest path in one pass from the highest node), with its measures and its `path`.
+- `ski/ski-targets.ts`: `buildLiftTargets`: one per lift; `buildRunTargets`: one per longest way through a run (`runPieces`, `longestDescents`), picked on the parts it is the longest way through; `stationEdgesOf`: the station outlines of a lift.
+- `ski/run-pieces.ts`: `runPieces` – the runs made of the pieces OSM splits them into, for selecting them; a piece with several numbers is in each of
+  these runs, unnamed variants belong to their run. `groupRuns` – the stricter grouping by one number or name, for estimating difficulties.
+- `ski/run-descent.ts`: `longestDescents` – for every part of a run the longest way down through it, each way once, without forks (graph of the pieces, joins
+  up to 150 m, pieces meeting within 1 m share a node, edges in riding direction, loops opened at their highest node, longest paths in one pass over the nodes per direction),
+  with its measures, its `path`, its `parts` and those of them it is the longest way through (`ownParts`).
 - `feature-info/feature-tags.ts`: `yesNoTag`, `wheelchairTag`, `withTags` – the tags of a `FeatureInfo` (yes/no properties); `factList`
   – collects its facts, leaving out those without a value.
 - `feature-info/elevation-profile.ts`: `elevationProfile` – heights over the distance along that path, thinned out to 100 points;
@@ -220,6 +233,7 @@ circle: a folder only imports from folders above it in this table. Types used in
   and back, by the run's `FeatureTarget.track`.
 - `view/centre-view.ts`: `centreShift`, `approach` – the shift of the view that brings a flag to the centre of the visible map, and
   its part per frame (FR-CAM-009).
+- `view/haze.ts`: `hazeFor` – start and reach of the haze for the distance of the camera from its target (FR-TERRAIN-013).
 - `view/compass.ts`: `headingDegrees`, `compassDirection` – the direction the camera looks in, clockwise from north, and the nearest of
   the eight directions (FR-CAM-010).
 - `feature-info/feature-picking.ts`: `pickTarget` – the target under the pointer in screen space.

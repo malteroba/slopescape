@@ -99,10 +99,13 @@ export class DomTextureModeSelector {
         };
         this.root.addEventListener('keydown', closeOnEscape);
         this.panel.addEventListener('keydown', closeOnEscape);
-        doc.addEventListener('pointerdown', (event) => {
+        const closeOnPressElsewhere = (event: Event): void => {
             const target = event.target as Node | null;
             if (!this.panel.hidden && !this.root.contains(target) && !this.panel.contains(target)) this.setOpen(false);
-        });
+        };
+        doc.addEventListener('pointerdown', closeOnPressElsewhere);
+        // buttons pressed with the keyboard, e.g. the one of the menu, only send a click
+        doc.addEventListener('click', closeOnPressElsewhere);
     }
 
     /** Adds a further section below the texture tiles, e.g. the run categories. */

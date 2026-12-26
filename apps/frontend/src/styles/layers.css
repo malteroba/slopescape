@@ -2,7 +2,8 @@
 
 #bottom {
     position: fixed;
-    right: 0;
+    /* beside the open menu on wide windows */
+    right: var(--menu-shift);
     bottom: 0;
     left: 0;
     display: flex;
@@ -49,14 +50,15 @@
 
 #layers {
     position: relative;
-    margin: 0 0 1.5rem var(--gap);
+    /* to the right of the search field and the cards, which use the whole height */
+    margin: 0 0 var(--gap) var(--layers-left);
 }
 
 .layer-toggle {
     position: relative;
     display: block;
-    width: 4.5rem;
-    height: 4.5rem;
+    width: var(--layer-button);
+    height: var(--layer-button);
     padding: 0;
     overflow: hidden;
     border: 2px solid var(--surface-container-high);
@@ -88,16 +90,16 @@
 }
 
 .layer-panel {
-    /* a child of the body; on wide screens to the right of the button */
+    /* a child of the body, above the button */
     position: fixed;
-    bottom: 1.5rem;
-    left: calc(var(--gap) + 4.5rem + 0.5rem);
+    bottom: calc(var(--gap) + var(--layer-button) + 0.5rem);
+    left: var(--layers-left);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    width: 40rem;
+    width: min(40rem, calc(100vw - var(--layers-left) - var(--gap)));
     /* low windows: scrolls instead of leaving the screen */
-    max-height: calc(100dvh - 1.5rem - var(--gap));
+    max-height: calc(100dvh - var(--layer-button) - 0.5rem - 2 * var(--gap));
     overflow: hidden;
     border-radius: var(--corner-extra-large);
     background: var(--surface-container-low);
@@ -133,7 +135,7 @@
 .layer-categories {
     display: grid;
     flex: none;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
     gap: 0 1.25rem;
     margin: 0;
     padding: 0.6rem 0 0;
@@ -231,8 +233,25 @@
     background-image: url('../assets/layers/elevation.svg');
 }
 
+/* to the right of the button where there is room, over the open menu */
+@media (min-width: 1200px) {
+    .layer-panel {
+        bottom: 1.75rem;
+        left: calc(var(--layers-left) + var(--layer-button) + 0.5rem);
+        z-index: 6;
+        max-height: calc(100dvh - 1.75rem - var(--gap));
+    }
+}
+
+/* larger targets for fingers */
+@media (pointer: coarse) {
+    .layer-categories label {
+        min-height: 3rem;
+    }
+}
+
 /* phones (also in landscape): attribution along the whole bottom edge, layers above it */
-@media (max-width: 768px), (pointer: coarse) {
+@media (--phone) {
     #bottom {
         flex-direction: column;
         align-items: stretch;
@@ -241,7 +260,7 @@
 
     #layers {
         align-self: flex-start;
-        margin-bottom: var(--gap);
+        margin: 0 0 var(--gap) var(--gap);
     }
 
     #attribution {
@@ -261,8 +280,8 @@
         background: inherit;
     }
 
-    /* the panel is a bottom sheet of its own, above the one of the cards (#sheet); it slides in and out where the browser
-       can animate `display`, else it just appears */
+    /* the panel is a bottom sheet of its own, above the one of the cards (#sheet); it slides in and
+       out, closed it is hidden with `visibility`: not every browser (Firefox) can change `display` after the slide */
     .layer-panel {
         right: 0;
         bottom: 0;
@@ -276,18 +295,14 @@
         box-shadow: 0 -2px 12px rgb(0 0 0 / 18%);
         transition:
             transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1),
-            display 0.32s allow-discrete;
+            visibility 0.32s;
     }
 
     .layer-panel[hidden] {
+        display: flex;
+        visibility: hidden;
         transform: translateY(100%);
         pointer-events: none;
-    }
-
-    @starting-style {
-        .layer-panel:not([hidden]) {
-            transform: translateY(100%);
-        }
     }
 
     .layer-panel.pulling {
@@ -332,11 +347,6 @@
         height: 2.5rem;
         background: linear-gradient(transparent, var(--surface-container-low));
         pointer-events: none;
-    }
-
-    /* larger targets for fingers */
-    .layer-categories label {
-        min-height: 3rem;
     }
 
     .layer-categories {

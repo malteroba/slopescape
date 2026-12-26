@@ -1,13 +1,13 @@
 /* --- list of ski areas (FR-SEARCH-015) ------------------------------------------------------------- */
 
 /*
- * Phones (below 600px): cards, filters in a bottom sheet; tablets: table, filters in a side sheet; from 1200px on the
- * filters are a panel of the page (`wideLayout` in main.ts).
+ * Phones (`--list-phone`): cards, filters in a bottom sheet; tablets: table, filters in a side sheet; wide windows
+ * (`--list-wide`): the filters are a panel of the page.
  */
 #ski-area-list {
     --side-sheet-width: 22rem;
     position: fixed;
-    inset: 0;
+    inset: 0 var(--menu-shift) 0 0;
     display: grid;
     grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
     padding: var(--gap) 1.5rem 0;
@@ -20,7 +20,7 @@
     display: none;
 }
 
-/* the page has a search field of its own; the menu button stays, at the left end of the header */
+/* the page has a search field of its own; the menu button stays, at the right end of the header */
 body.listing #search {
     display: none;
 }
@@ -30,8 +30,8 @@ body.listing #search {
     align-items: center;
     gap: 1.5rem;
     min-height: 3.5rem;
-    /* the menu button */
-    padding-left: 2.75rem;
+    /* the menu button; the open menu (22.5rem) covers it, so its place is free then */
+    padding-right: calc(4rem - var(--menu-shift) * 4 / 22.5);
 }
 
 .list-header h1 {
@@ -138,14 +138,14 @@ body.listing #search {
 }
 
 .list-count {
+    margin-left: auto;
     color: var(--on-surface-variant);
 }
 
-/* the text of the button lines up with the edge of the table */
+/* at the left, where the sheet comes from; its icon lines up with the edge of the table */
 .list-filter-button {
-    order: 1;
-    margin-right: -0.75rem;
-    margin-left: auto;
+    order: -1;
+    margin-left: -0.75rem;
 }
 
 .list-sort {
@@ -273,21 +273,59 @@ body.listing #search {
     font-size: 0.75rem;
 }
 
-/* two places below the header: a large one for table or map, a small one for the filters or the details of a ski area */
-@media (min-width: 1200px) {
+/* a column at the left as wide as in the 3D view: the title and below it the filters or the details of a ski area; beside it, in
+   one line above table or map, what decides about them: text field, tabs and the number of results */
+@media (--list-wide) {
     #ski-area-list {
-        grid-template-columns: minmax(0, 1fr) var(--side-sheet-width);
-        column-gap: 1rem;
+        --side-sheet-width: var(--panel-width);
+        /* the text field gets the room first, but no more than 35rem */
+        grid-template: var(--search-height) minmax(0, 1fr) / var(--side-sheet-width) minmax(0, 35rem) minmax(max-content, 1fr);
+        gap: 0.5rem var(--gap);
+        padding: var(--gap) var(--gap) 0;
     }
 
-    .list-header,
+    /* its parts are placed on the grid of the page */
+    .list-header {
+        display: contents;
+    }
+
+    .list-header h1 {
+        grid-row: 1;
+        grid-column: 1;
+        align-self: center;
+        /* in line with the text of the filters */
+        padding-left: 1.5rem;
+    }
+
+    .list-search {
+        grid-row: 1;
+        grid-column: 2;
+    }
+
     .list-tools {
-        grid-column: 1 / -1;
+        grid-row: 1;
+        grid-column: 3;
+        padding: 0;
+        /* the menu button, whose place is free while the menu is open */
+        padding-right: calc(4.5rem - var(--menu-shift) * 4 / 22.5);
+    }
+
+    /* the text field keeps its width while the number changes */
+    .list-count {
+        min-width: 6.5rem;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    /* after the tabs, which stay where they are when it shows and there is room */
+    .list-filter-button {
+        order: 0;
+        margin: 0 0 0 -0.75rem;
     }
 
     .list-results {
-        grid-row: 3;
-        grid-column: 1;
+        grid-row: 2;
+        grid-column: 2 / -1;
     }
 
     /* the filters show, unless the details have taken their place; the button brings them back */
@@ -296,7 +334,46 @@ body.listing #search {
     }
 }
 
+/* beside the open menu the text field needs the room; × in the details brings the filters back too */
+@media (min-width: 1200px) and (max-width: 1399px) {
+    #ski-area-list:is(.menu-open *) :is(.list-count, .list-filter-button) {
+        display: none;
+    }
+}
+
+/* the table leaves out columns there is no room for; what counts is its own width, which the open menu changes too */
+@media (min-width: 600px) {
+    .list-results {
+        container-type: inline-size;
+    }
+
+    @container (max-width: 45.99rem) {
+        .list-results .list-vertical {
+            display: none;
+        }
+    }
+
+    @container (max-width: 33.99rem) {
+        .list-results .list-elevation {
+            display: none;
+        }
+    }
+}
+
 @media (max-width: 839px) {
+    /* the menu button lies in the right end of the search field */
+    .list-header {
+        padding-right: 0;
+    }
+
+    .list-search input {
+        padding-right: 3.5rem;
+    }
+
+    body.listing #menu {
+        right: 2rem;
+    }
+
     .list-header h1 {
         display: none;
     }
@@ -304,24 +381,19 @@ body.listing #search {
     .list-search {
         flex: 1;
     }
-
-    .list-results .list-vertical {
-        display: none;
-    }
 }
 
-@media (max-width: 599px) {
+@media (--list-phone) {
     #ski-area-list {
         padding: var(--gap) 0 0;
     }
 
-    /* like the search field of the other pages: the menu button lies in its left end */
     .list-header {
         padding: 0 var(--gap);
     }
 
-    .list-search .icon {
-        display: none;
+    body.listing #menu {
+        right: calc(var(--gap) + 0.5rem);
     }
 
     /* tabs and filters, then the number and the sorting of the list */
@@ -348,9 +420,14 @@ body.listing #search {
         left: 0.75rem;
     }
 
+    .list-count {
+        margin-left: 0;
+    }
+
     .list-filter-button {
         order: 0;
         margin-right: -0.5rem;
+        margin-left: 0;
     }
 
     [data-tab='map'] .list-count {
@@ -391,6 +468,10 @@ body.listing #search {
 
     /* the select above sorts */
     .list-results thead {
+        display: none;
+    }
+
+    .list-results .list-vertical {
         display: none;
     }
 

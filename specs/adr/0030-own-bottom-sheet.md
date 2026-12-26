@@ -49,6 +49,12 @@ its content and hid that it scrolls. It does not use `DomBottomSheet`: it has no
 lies over the cards' sheet. The panel is a child of `body`, as the stacking context of the fixed `#bottom` would keep it behind the cards' sheet. CSS places and animates the panel (`styles/layers.css`); `pullToClose`
 (`adapters/in/ui/pull-to-close.ts`) adds the gesture, with the same flick threshold.
 
+## Addendum (2026-12-26): Phones Only
+
+Tablets had the bottom sheet too, as every touch screen did, and it covered most of a large one. Now the size decides: the
+sheet is for windows less than 700 px wide and touch screens less than 500 px high (phones in landscape). Larger ones show
+the ski-area card as a side sheet (FR-SEARCH-020) or, from 1200 px on, always.
+
 ## Alternatives Considered
 
 - **React-based sheet libraries** (e.g. vaul, react-modal-sheet): well tuned, but they need React, which the app

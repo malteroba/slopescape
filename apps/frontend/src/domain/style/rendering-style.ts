@@ -84,6 +84,10 @@ export interface TerrainStyle {
      * 0 renders the full grid.
      */
     maxErrorM: number;
+    /** The same on steep faces, so that rock gets small facets and snow large ones (ADR-0052); no effect above `maxErrorM`. */
+    steepErrorM: number;
+    /** How much the facets of gentle ground are shaded like the slope they lie in; 0 = each on its own (ADR-0052). */
+    calmShare: number;
     /** How dark the cast shadows of the relief are: share of the sunlight they take away; 0 = none (ADR-0040). */
     shadowStrength: number;
     /** How much the sky light fades in valleys and gullies (ambient occlusion); 0 = none (ADR-0040). */
@@ -157,6 +161,19 @@ export interface AvalancheBarrierStyle {
     color: HexColor;
 }
 
+/** Dam walls from OSM (FR-FEAT-025); sizes in true metres. */
+export interface DamStyle {
+    /** Width of the level crown. */
+    crownWidth: number;
+    /** Length of the straight pieces a wall is drawn in; longer ones give fewer, larger facets. */
+    pieceLength: number;
+    /** Lower dams are left to the terrain. */
+    minHeight: number;
+    /** Snow on the crown, 0–1. */
+    snowCover: number;
+    color: HexColor;
+}
+
 /** Boulders in rock and scree areas (FR-FEAT-012); sizes in true metres. */
 export interface RockStyle {
     /** Grid spacing of the boulders in bare-rock areas; one boulder per cell. */
@@ -176,31 +193,35 @@ export interface RockStyle {
     color: HexColor;
 }
 
-/** Rock bands draped on the terrain along cliffs (FR-FEAT-012); sizes in true metres. */
+/** Sculpted rock faces along cliffs (FR-FEAT-012), in darker rock colours of the ground (`landCover`); sizes in true metres. */
 export interface CliffStyle {
-    /** Reach of the band from the cliff line to its lower side; a quarter of it to the upper side. */
-    width: number;
-    /** Mean height of the band above the ground. */
-    height: number;
-    /** Random height deviation as a fraction of the mean, 0–1. */
-    heightVariation: number;
-    /** Random brightness deviation per mask grid point, 0–1; blends between the points, shows the mask grid. */
-    shadeVariation: number;
-    color: HexColor;
+    /** Mean distance between the edges of ribs and chimneys; more where the terrain grid is coarser. */
+    ribWidth: number;
+    /** Largest horizontal reach of a face from its crest down. */
+    maxReach: number;
+    /** How far the ribs of the highest faces stand out. */
+    maxDepth: number;
+    /** Largest error of the low-poly terrain along the cliffs. */
+    groundErrorM: number;
+    /** Snow on the crests and ledges, 0–1. */
+    snowCover: number;
+    /** Brightness of the rock compared with that of the ground, so that cliffs stand out from it; 1 = the same. */
+    brightness: number;
 }
 
 /**
  * Small objects are hidden beyond a distance from the camera where they would be only a few pixels; they are grouped
  * into square tiles for this. Boulders, trees and buildings stay visible for a distance per metre of their size
- * (largest extent), avalanche barriers – long but low – for a fixed distance. Sizes in true metres.
+ * (largest extent), avalanche barriers – long but low – and lift pylons – high but thin – for a fixed distance. Sizes in true metres.
  */
 export interface SmallObjectStyle {
-    /** Edge of the tiles; an object belongs to the tile of its centre. */
+    /** Edge of the tiles (pylons have larger ones); an object belongs to the tile of its centre. */
     tileSize: number;
     boulderDistancePerMetre: number;
     treeDistancePerMetre: number;
     buildingDistancePerMetre: number;
     avalancheBarrierDistance: number;
+    pylonDistance: number;
 }
 
 /** Lakes and other water areas and rivers (the `water` layer, ADR-0025). */
@@ -313,6 +334,7 @@ export interface RenderingStyle {
     forest: ForestStyle;
     trees: TreeStyle;
     avalancheBarriers: AvalancheBarrierStyle;
+    dams: DamStyle;
     rocks: RockStyle;
     cliffs: CliffStyle;
     smallObjects: SmallObjectStyle;
@@ -341,6 +363,7 @@ export interface RenderingStyleOverrides {
     forest?: Partial<Omit<ForestStyle, 'colors'>> & { colors?: Partial<ForestStyle['colors']> };
     trees?: Partial<Omit<TreeStyle, 'colors'>> & { colors?: Partial<TreeStyle['colors']> };
     avalancheBarriers?: Partial<AvalancheBarrierStyle>;
+    dams?: Partial<DamStyle>;
     rocks?: Partial<RockStyle>;
     cliffs?: Partial<CliffStyle>;
     smallObjects?: Partial<SmallObjectStyle>;
@@ -364,6 +387,8 @@ const TERRAIN_NUMBERS = {
     verticalExaggeration: positive,
     creaseAngleDegrees: halfTurn,
     maxErrorM: nonNegative,
+    steepErrorM: positive,
+    calmShare: fraction,
     shadowStrength: fraction,
     occlusionStrength: fraction,
 } satisfies Record<Exclude<keyof TerrainStyle, 'slopeColors' | 'slopeGradient'>, Check>;
@@ -470,6 +495,11 @@ const AVALANCHE_BARRIER_NUMBERS = { height: positive, thickness: positive } sati
     Check
 >;
 const AVALANCHE_BARRIER_KEYS = [...Object.keys(AVALANCHE_BARRIER_NUMBERS), 'color'];
+const DAM_NUMBERS = { crownWidth: positive, pieceLength: positive, minHeight: positive, snowCover: fraction } satisfies Record<
+    Exclude<keyof DamStyle, 'color'>,
+    Check
+>;
+const DAM_KEYS = [...Object.keys(DAM_NUMBERS), 'color'];
 const ROCK_NUMBERS = {
     rockSpacing: positive,
     screeSpacing: positive,
@@ -481,18 +511,21 @@ const ROCK_NUMBERS = {
 } satisfies Record<Exclude<keyof RockStyle, 'color'>, Check>;
 const ROCK_KEYS = [...Object.keys(ROCK_NUMBERS), 'color'];
 const CLIFF_NUMBERS = {
-    width: positive,
-    height: positive,
-    heightVariation: fraction,
-    shadeVariation: fraction,
-} satisfies Record<Exclude<keyof CliffStyle, 'color'>, Check>;
-const CLIFF_KEYS = [...Object.keys(CLIFF_NUMBERS), 'color'];
+    ribWidth: positive,
+    maxReach: positive,
+    maxDepth: positive,
+    groundErrorM: positive,
+    snowCover: fraction,
+    brightness: positive,
+} satisfies Record<keyof CliffStyle, Check>;
+const CLIFF_KEYS = Object.keys(CLIFF_NUMBERS);
 const SMALL_OBJECT_NUMBERS = {
     tileSize: positive,
     boulderDistancePerMetre: positive,
     treeDistancePerMetre: positive,
     buildingDistancePerMetre: positive,
     avalancheBarrierDistance: positive,
+    pylonDistance: positive,
 } satisfies Record<keyof SmallObjectStyle, Check>;
 
 /** Validates a rendering style document (all keys optional); unknown keys are rejected to catch typos. */
@@ -513,6 +546,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         'forest',
         'trees',
         'avalancheBarriers',
+        'dams',
         'rocks',
         'cliffs',
         'smallObjects',
@@ -669,6 +703,13 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...(barriers.color !== undefined && { color: color(barriers.color, 'avalancheBarriers.color') }),
         };
     }
+    if (root.dams !== undefined) {
+        const dams = section(root.dams, 'dams', DAM_KEYS);
+        overrides.dams = {
+            ...numbers(dams, 'dams', DAM_NUMBERS),
+            ...(dams.color !== undefined && { color: color(dams.color, 'dams.color') }),
+        };
+    }
     if (root.rocks !== undefined) {
         const rocks = section(root.rocks, 'rocks', ROCK_KEYS);
         overrides.rocks = {
@@ -678,10 +719,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
     }
     if (root.cliffs !== undefined) {
         const cliffs = section(root.cliffs, 'cliffs', CLIFF_KEYS);
-        overrides.cliffs = {
-            ...numbers(cliffs, 'cliffs', CLIFF_NUMBERS),
-            ...(cliffs.color !== undefined && { color: color(cliffs.color, 'cliffs.color') }),
-        };
+        overrides.cliffs = numbers(cliffs, 'cliffs', CLIFF_NUMBERS);
     }
     if (root.smallObjects !== undefined) {
         const smallObjects = section(root.smallObjects, 'smallObjects', Object.keys(SMALL_OBJECT_NUMBERS));
@@ -718,6 +756,7 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('trees', overrides.trees, TREE_KEYS),
         ...missingKeys('trees.colors', overrides.trees?.colors, TREE_COLOR_KEYS),
         ...missingKeys('avalancheBarriers', overrides.avalancheBarriers, AVALANCHE_BARRIER_KEYS),
+        ...missingKeys('dams', overrides.dams, DAM_KEYS),
         ...missingKeys('rocks', overrides.rocks, ROCK_KEYS),
         ...missingKeys('cliffs', overrides.cliffs, CLIFF_KEYS),
         ...missingKeys('smallObjects', overrides.smallObjects, Object.keys(SMALL_OBJECT_NUMBERS)),
@@ -771,6 +810,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
         forest: { ...base.forest, ...forest, colors: { ...base.forest.colors, ...forestColors } },
         trees: { ...base.trees, ...trees, colors: { ...base.trees.colors, ...treeColors } },
         avalancheBarriers: { ...base.avalancheBarriers, ...overrides.avalancheBarriers },
+        dams: { ...base.dams, ...overrides.dams },
         rocks: { ...base.rocks, ...overrides.rocks },
         cliffs: { ...base.cliffs, ...overrides.cliffs },
         smallObjects: { ...base.smallObjects, ...overrides.smallObjects },
