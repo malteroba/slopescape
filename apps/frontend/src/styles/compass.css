@@ -8,7 +8,7 @@
     --compass-degree: calc(var(--compass-width) / 180);
     position: fixed;
     /* its letters are level with the text of the search field: half of that field's height minus half of its own */
-    top: calc(var(--gap) + 3.5rem / 2 - 2.25rem / 2);
+    top: calc(var(--gap) + var(--search-height) / 2 - 2.25rem / 2);
     /* in the middle, but beside the search field (#top-left). Only the window's size decides: the open menu and the side
        sheet move that field and the cards over it, the compass stays */
     left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + var(--compass-width) / 2));
@@ -82,7 +82,7 @@
 }
 
 /* medium windows: the messages stay below the compass where that is not in the middle */
-@media (min-width: 840px) and (max-width: 1199px) and (min-height: 500px), (min-width: 840px) and (max-width: 1199px) and (pointer: fine) {
+@media (--medium-roomy) {
     #status {
         left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + 13rem));
     }
@@ -95,20 +95,15 @@
     }
 }
 
-/* smaller tablets: below the search field, which spans the width, in the middle of the map;
-   an open side sheet lies over it, only the loading messages move beside that */
-@media (min-width: 700px) and (max-width: 839px) and (min-height: 500px), (min-width: 700px) and (max-width: 839px) and (pointer: fine) {
+/* phones and smaller tablets: below the search field, which spans the width, in the middle of the map; an open side sheet
+   lies over it */
+@media (--phone), (--medium-narrow) {
     #compass {
         --compass-width: 20rem;
         top: calc(var(--gap) + 4rem);
         left: 50%;
         height: 2rem;
         font-size: 0.7rem;
-    }
-
-    #status {
-        left: var(--map-centre, 50%);
-        top: calc(var(--gap) + 4rem);
     }
 
     #compass:not([hidden]) ~ :is(#status, #top-right) {
@@ -116,17 +111,10 @@
     }
 }
 
-/* phones: below the search field, which spans the width */
-@media (max-width: 699px), ((pointer: coarse) and (max-height: 499px)) {
-    #compass {
-        --compass-width: 20rem;
+/* only the loading messages move beside the open side sheet */
+@media (--medium-narrow) {
+    #status {
+        left: var(--map-centre, 50%);
         top: calc(var(--gap) + 4rem);
-        left: 50%;
-        height: 2rem;
-        font-size: 0.7rem;
-    }
-
-    #compass:not([hidden]) ~ :is(#status, #top-right) {
-        top: calc(var(--gap) + 6.5rem);
     }
 }

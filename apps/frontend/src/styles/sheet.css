@@ -174,7 +174,7 @@ body:has(#search:focus-within) #sheet {
         visibility 0.15s;
 }
 
-@media (max-width: 699px), ((pointer: coarse) and (max-height: 499px)) {
+@media (--phone) {
     body:has(#search:focus-within) #layers {
         visibility: hidden;
         opacity: 0;

@@ -46,6 +46,11 @@ export default defineConfig(({ mode }) => {
                 },
             },
         },
+        css: {
+            // for the named window sizes of `src/styles/media.css`
+            transformer: 'lightningcss',
+            lightningcss: { drafts: { customMedia: true } },
+        },
         build: {
             // three.js alone is ~500 kB minified; it comes with the scene renderer in a chunk of its own (NFR-PERF-007)
             chunkSizeWarningLimit: 700,

@@ -1,6 +1,7 @@
 import { DomSkiAreaList } from '@/adapters/in/ui/dom-ski-area-list';
 import { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
+import { MEDIA_QUERIES } from '@/adapters/in/ui/media-queries';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomWeatherPanel } from '@/adapters/out/dom/dom-weather-panel';
@@ -89,7 +90,7 @@ export function createSkiAreas({
     );
     const listStore = new UrlSkiAreaListStore(window);
     /** The map of ski areas has room for its details beside it on wide touch screens too. */
-    const compactListLayout = window.matchMedia('(max-width: 768px), ((pointer: coarse) and (max-width: 1199px))');
+    const compactListLayout = window.matchMedia(MEDIA_QUERIES['list-compact']);
     const skiAreaMap = new DomSkiAreaMapPanel(document, {
         colors: style.runs.colors,
         units: state.settings.units,
@@ -113,7 +114,7 @@ export function createSkiAreas({
         map: skiAreaMap,
         colors: style.runs.colors,
         units: state.settings.units,
-        wideLayout: window.matchMedia('(min-width: 1200px)'),
+        wideLayout: window.matchMedia(MEDIA_QUERIES['list-wide']),
         compactLayout: compactListLayout,
         onSelect: (area) => void urlSelector.selectSkiArea(area),
         onQueryChange: (query) => {

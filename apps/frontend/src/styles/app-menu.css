@@ -3,7 +3,7 @@
 /* menu button at the left end of the search field, above it */
 #menu {
     position: absolute;
-    top: 1.75rem;
+    top: calc(var(--search-height) / 2);
     left: 0.5rem;
     z-index: 2;
     transform: translateY(-50%);
@@ -51,7 +51,7 @@
 }
 
 /* wide windows: beside the search field and the cards, not over them (`beside` in main.ts) */
-@media (min-width: 1200px) and (min-height: 500px), (min-width: 1200px) and (pointer: fine) {
+@media (--wide) {
     :root {
         --menu-width: 22.5rem;
         transition: --menu-shift 0.3s cubic-bezier(0.2, 0, 0, 1);

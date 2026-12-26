@@ -5,7 +5,7 @@
 }
 
 /* between the bottom sheet of phones and the fixed card of wide screens */
-@media (min-width: 700px) and (max-width: 1199px) and (min-height: 500px), (min-width: 700px) and (max-width: 1199px) and (pointer: fine) {
+@media (--medium) {
     /* card, handle and layers button move as one: the same way in the same time, all with `translate`, which stays smooth while
        the 3D view is drawn */
     :root {
@@ -17,7 +17,7 @@
     body:has(#ski-area-info:not([hidden])) #panel-toggle {
         position: fixed;
         /* where the upper card's edge is straight: search field, space, then the card's round corner */
-        top: calc(var(--gap) + 3.5rem + 0.5rem + var(--corner-extra-large));
+        top: calc(var(--gap) + var(--search-height) + var(--column-gap) + var(--corner-extra-large));
         left: 0;
         display: grid;
         place-items: center;
@@ -110,7 +110,7 @@
     /* the attribution lies along the whole bottom edge, cards and layers button above it */
     #cards {
         width: var(--panel-width);
-        height: calc(100dvh - 3.5rem - 2 * var(--gap) - var(--attribution-height, 0px));
+        height: calc(100dvh - var(--search-height) - 2 * var(--gap) - var(--attribution-height, 0px));
     }
 
     #bottom {
@@ -136,14 +136,14 @@
 
     /* above the button, below the search field */
     .layer-panel {
-        bottom: calc(var(--attribution-height, 0px) + var(--gap) + 4.5rem + 0.5rem);
-        max-height: calc(100dvh - var(--attribution-height, 0px) - 3.5rem - 4.5rem - 1rem - 2 * var(--gap));
+        bottom: calc(var(--attribution-height, 0px) + var(--gap) + var(--layer-button) + 0.5rem);
+        max-height: calc(100dvh - var(--attribution-height, 0px) - var(--search-height) - var(--layer-button) - 1rem - 2 * var(--gap));
     }
 }
 
 /* smaller tablets: no room for the compass beside the search field, which spans the width as on phones; the cards keep their
    column below it */
-@media (min-width: 700px) and (max-width: 839px) and (min-height: 500px), (min-width: 700px) and (max-width: 839px) and (pointer: fine) {
+@media (--medium-narrow) {
     #top-left {
         right: var(--gap);
         width: auto;

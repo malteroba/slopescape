@@ -51,6 +51,10 @@
     --corner-extra-large: 1.75rem;
     --corner-full: 100vmax;
     --gap: 1rem;
+    /* the search field, and the space between it and the cards */
+    --search-height: 3.5rem;
+    --column-gap: 0.5rem;
+    --layer-button: 4.5rem;
     /* the column with the search field and the cards on wide screens */
     --panel-width: 24rem;
     /* the layers button beside that column */
@@ -172,7 +176,7 @@ body {
 }
 
 /* phones (also in landscape) */
-@media (max-width: 699px), ((pointer: coarse) and (max-height: 499px)) {
+@media (--phone) {
     :root {
         --gap: 0.75rem;
     }
