@@ -56,8 +56,8 @@
 .layer-toggle {
     position: relative;
     display: block;
-    width: 4.5rem;
-    height: 4.5rem;
+    width: var(--layer-button);
+    height: var(--layer-button);
     padding: 0;
     overflow: hidden;
     border: 2px solid var(--surface-container-high);
@@ -89,16 +89,16 @@
 }
 
 .layer-panel {
-    /* a child of the body; on wide screens to the right of the button, above the attribution */
+    /* a child of the body, above the button */
     position: fixed;
-    bottom: 1.75rem;
-    left: calc(var(--layers-left) + 4.5rem + 0.5rem);
+    bottom: calc(var(--gap) + var(--layer-button) + 0.5rem);
+    left: var(--layers-left);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    width: 40rem;
+    width: min(40rem, calc(100vw - var(--layers-left) - var(--gap)));
     /* low windows: scrolls instead of leaving the screen */
-    max-height: calc(100dvh - 1.75rem - var(--gap));
+    max-height: calc(100dvh - var(--layer-button) - 0.5rem - 2 * var(--gap));
     overflow: hidden;
     border-radius: var(--corner-extra-large);
     background: var(--surface-container-low);
@@ -134,7 +134,7 @@
 .layer-categories {
     display: grid;
     flex: none;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
     gap: 0 1.25rem;
     margin: 0;
     padding: 0.6rem 0 0;
@@ -295,31 +295,20 @@
     background-image: url('../assets/layers/elevation.svg');
 }
 
-/* no room to the right of the button: above it */
-@media (max-width: 1199px) {
-    .layer-panel {
-        bottom: calc(var(--gap) + 4.5rem + 0.5rem);
-        left: var(--layers-left);
-        width: min(40rem, calc(100vw - var(--layers-left) - var(--gap)));
-        max-height: calc(100dvh - 4.5rem - 0.5rem - 2 * var(--gap));
-    }
-
-    .layer-categories {
-        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+/* to the right of the button where there is room, which the open menu takes in windows below 1560px */
+@media (min-width: 1200px) {
+    :where(:root:not(.menu-open)) .layer-panel {
+        bottom: 1.75rem;
+        left: calc(var(--layers-left) + var(--layer-button) + 0.5rem);
+        max-height: calc(100dvh - 1.75rem - var(--gap));
     }
 }
 
-/* the same beside the open menu */
-@media (min-width: 1200px) and (max-width: 1559px) {
-    .menu-open .layer-panel {
-        bottom: calc(var(--gap) + 4.5rem + 0.5rem);
-        left: var(--layers-left);
-        width: min(40rem, calc(100vw - var(--layers-left) - var(--gap)));
-        max-height: calc(100dvh - 4.5rem - 0.5rem - 2 * var(--gap));
-    }
-
-    .menu-open .layer-categories {
-        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+@media (min-width: 1560px) {
+    .layer-panel {
+        bottom: 1.75rem;
+        left: calc(var(--layers-left) + var(--layer-button) + 0.5rem);
+        max-height: calc(100dvh - 1.75rem - var(--gap));
     }
 }
 
@@ -331,7 +320,7 @@
 }
 
 /* phones (also in landscape): attribution along the whole bottom edge, layers above it */
-@media (max-width: 699px), ((pointer: coarse) and (max-height: 499px)) {
+@media (--phone) {
     #bottom {
         flex-direction: column;
         align-items: stretch;

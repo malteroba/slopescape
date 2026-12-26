@@ -1,5 +1,6 @@
 import { DomSidePanelToggle } from '@/adapters/in/ui/dom-side-panel-toggle';
 import { trackElementHeight } from '@/adapters/in/ui/element-height';
+import { MEDIA_QUERIES } from '@/adapters/in/ui/media-queries';
 import { lockPagePanning } from '@/adapters/in/ui/page-panning-lock';
 import { trackVisualViewportHeight } from '@/adapters/in/ui/visual-viewport-height';
 import { DomBottomSheet } from '@/adapters/out/dom/dom-bottom-sheet';
@@ -15,8 +16,7 @@ export function createPhoneLayout(closeDetails: () => void): { visibleMapArea: (
     trackVisualViewportHeight(window, document.documentElement);
     trackElementHeight(byId('attribution'), document.documentElement, '--attribution-height');
     lockPagePanning(document);
-    // same query as in `styles/`
-    const compactLayout = window.matchMedia('(max-width: 699px), ((pointer: coarse) and (max-height: 499px))');
+    const compactLayout = window.matchMedia(MEDIA_QUERIES.phone);
     const touch = window.matchMedia('(pointer: coarse)');
     new DomSidePanelToggle(byId('panel-toggle'), document.body, 'ski-area-info');
     const bottomSheet = new DomBottomSheet(

@@ -206,7 +206,7 @@
 }
 
 /* wide screens: the details are beside the map, in the place of the filters (`.filter-sheet.permanent`) */
-@media (min-width: 1200px) {
+@media (--list-wide) {
     .list-map {
         grid-row: 3;
         grid-column: 1 / -1;
@@ -275,7 +275,7 @@
     }
 }
 
-@media (max-width: 599px) {
+@media (--list-phone) {
     #ski-area-list[data-tab='map'] {
         --map-covered-top: calc(var(--gap) + 6.75rem);
     }
@@ -288,7 +288,7 @@
 }
 
 /* phones and tablets: two fingers zoom; the attribution stays above the peek of the sheet */
-@media (max-width: 768px), ((pointer: coarse) and (max-width: 1199px)) {
+@media (--list-compact) {
     .list-map .leaflet-bottom {
         bottom: var(--sheet-peek, 0px);
         transition: bottom 0.2s ease;

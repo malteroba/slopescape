@@ -253,7 +253,8 @@ colours (see "Look" below):
   `DomAttributionView`) and the same links. The legal notice and the
   privacy policy are linked only if the operator provides them (`GET /api/v1/legal`, ADR-0034): at the operator's URL
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
-- Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop);
+- Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop), over the page or beside it
+  (`openBeside`: the menu on wide windows, the filters over the map of ski areas);
   `createCardDialog` makes the centred card with a title, as for About.
 - Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a bar of radio buttons per setting: Appearance,
   Units, Terrain height, Graphics quality, Animations, Performance stats. A choice applies at once (`ChangeSettingsUseCase`):
@@ -273,7 +274,9 @@ colours (see "Look" below):
   - Performance stats: the renderer asks for the setting with every frame and adds or removes the panel; without a terrain
     (start screen, list of ski areas) it stays hidden.
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
-  are in its file.
+  are in its file. The window sizes have names (`@custom-media --phone`, `--medium`, `--wide`, … in `styles/media.css`),
+  resolved at build time by Lightning CSS (`css.transformer` in `vite.config.ts`); `adapters/in/ui/media-queries.ts` has
+  the ones the code needs, a test keeps both the same.
 - Look: Material 3 ([ADR-0037](adr/0037-material-3-design.md)), drawn with plain CSS. `styles/base.css` holds the design
   tokens as variables; components use only these, no colours of their own (exceptions: pins, the compass and texts on images):
   - Colour roles (`--primary`, `--surface-container-low`, `--on-surface`, …) from the seed colour petrol `#0b5566`, for

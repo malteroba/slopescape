@@ -1,0 +1,21 @@
+/* --- names for the window sizes the layout changes at --------------------------------------------- */
+
+/*
+ * Resolved at build time by Lightning CSS (vite.config.ts). `adapters/in/ui/media-queries.ts` has the ones the code needs too; a test
+ * keeps both the same.
+ */
+
+/* the 3D view and the start screen: phones (also in landscape) with the bottom sheet, medium windows and tablets with the side
+   sheet, wide windows with the fixed cards */
+@custom-media --phone (max-width: 699px), ((pointer: coarse) and (max-height: 499px));
+@custom-media --medium (min-width: 700px) and (max-width: 1199px) and ((min-height: 500px) or (pointer: fine));
+@custom-media --wide (min-width: 1200px) and ((min-height: 500px) or (pointer: fine));
+/* medium windows without and with room for the compass beside the search field */
+@custom-media --medium-narrow (min-width: 700px) and (max-width: 839px) and ((min-height: 500px) or (pointer: fine));
+@custom-media --medium-roomy (min-width: 840px) and (max-width: 1199px) and ((min-height: 500px) or (pointer: fine));
+
+/* the list and the map of ski areas, which need other widths: phones show cards instead of a table; the filters are part of
+   the page in wide windows; the details on the map are a bottom sheet in compact ones */
+@custom-media --list-phone (max-width: 599px);
+@custom-media --list-wide (min-width: 1200px);
+@custom-media --list-compact (max-width: 768px), ((pointer: coarse) and (max-width: 1199px));

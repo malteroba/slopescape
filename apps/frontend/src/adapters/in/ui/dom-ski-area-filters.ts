@@ -28,6 +28,7 @@ import {
     withSlopes,
     withoutCountry,
 } from '@/domain/ski-areas/ski-area-list';
+import { ModalDialog } from './modal-dialog';
 
 const FIGURE_LABELS: Readonly<Record<ListFigure, string>> = {
     runs: 'Run length',
@@ -57,7 +58,7 @@ export interface SkiAreaFiltersState {
  * once; the owner answers with `update`.
  */
 export class DomSkiAreaFilters {
-    readonly element: HTMLDialogElement;
+    private readonly dialog: ModalDialog;
     private readonly presets: HTMLElement;
     private readonly countrySelect: HTMLSelectElement;
     private readonly regionSelect: HTMLSelectElement;
@@ -72,18 +73,7 @@ export class DomSkiAreaFilters {
         private readonly doc: Document,
         private readonly onChange: (filter: SkiAreaFilter) => void
     ) {
-        this.element = doc.createElement('dialog');
-        this.element.id = 'ski-area-filters';
-        this.element.className = 'modal-dialog filter-sheet';
-        this.element.setAttribute('aria-label', 'Filters');
-        // a click on the backdrop reaches the dialog itself
-        this.element.addEventListener('click', (event) => {
-            if (event.target === this.element) this.close();
-        });
-        // modal dialogs do this on their own
-        this.element.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && this.isOverMap) this.close();
-        });
+        this.dialog = new ModalDialog(doc, { id: 'ski-area-filters', className: 'filter-sheet', label: 'Filters' });
 
         const header = doc.createElement('header');
         const title = doc.createElement('h2');
@@ -141,7 +131,7 @@ export class DomSkiAreaFilters {
 
     /** Wide screens show the filters all the time, as part of the page; others open them with `open`. */
     setPermanent(permanent: boolean): void {
-        if (this.element.open) this.element.close();
+        if (this.element.open) this.dialog.close();
         this.permanent = permanent;
         this.element.classList.remove('over-map');
         this.element.classList.toggle('permanent', permanent);
@@ -152,7 +142,7 @@ export class DomSkiAreaFilters {
     open(): void {
         if (this.permanent || this.element.open) return;
         this.element.classList.remove('over-map');
-        this.element.showModal();
+        this.dialog.open();
     }
 
     /** Opens the filters over the map, which stays usable and shows the results at once; closes them if they are open. */
@@ -161,16 +151,20 @@ export class DomSkiAreaFilters {
         if (this.element.open) this.close();
         else {
             this.element.classList.add('over-map');
-            this.element.show();
+            this.dialog.openBeside();
         }
     }
 
+    get element(): HTMLDialogElement {
+        return this.dialog.element;
+    }
+
     get isOverMap(): boolean {
-        return this.element.open && this.element.classList.contains('over-map');
+        return this.dialog.isBeside;
     }
 
     close(): void {
-        if (!this.permanent && this.element.open) this.element.close();
+        if (!this.permanent && this.element.open) this.dialog.close();
     }
 
     update({ entries, filter, units, resultCount }: SkiAreaFiltersState): void {

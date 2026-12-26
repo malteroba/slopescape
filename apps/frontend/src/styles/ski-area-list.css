@@ -1,8 +1,8 @@
 /* --- list of ski areas (FR-SEARCH-015) ------------------------------------------------------------- */
 
 /*
- * Phones (below 600px): cards, filters in a bottom sheet; tablets: table, filters in a side sheet; from 1200px on the
- * filters are a panel of the page (`wideLayout` in main.ts).
+ * Phones (`--list-phone`): cards, filters in a bottom sheet; tablets: table, filters in a side sheet; wide windows
+ * (`--list-wide`): the filters are a panel of the page.
  */
 #ski-area-list {
     --side-sheet-width: 22rem;
@@ -274,7 +274,7 @@ body.listing #search {
 }
 
 /* two places below the header: a large one for table or map, a small one for the filters or the details of a ski area */
-@media (min-width: 1200px) {
+@media (--list-wide) {
     #ski-area-list {
         grid-template-columns: minmax(0, 1fr) var(--side-sheet-width);
         column-gap: 1rem;
@@ -310,7 +310,7 @@ body.listing #search {
     }
 }
 
-@media (max-width: 599px) {
+@media (--list-phone) {
     #ski-area-list {
         padding: var(--gap) 0 0;
     }

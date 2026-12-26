@@ -1,5 +1,6 @@
 import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
 import { DomSettingsDialog } from '@/adapters/in/ui/dom-settings-dialog';
+import { MEDIA_QUERIES } from '@/adapters/in/ui/media-queries';
 import { DomAppearanceView } from '@/adapters/out/dom/dom-appearance-view';
 import { DomAttributionView } from '@/adapters/out/dom/dom-attribution-view';
 import { DomMotionView } from '@/adapters/out/dom/dom-motion-view';
@@ -89,8 +90,7 @@ const changeSettings = new ChangeSettingsUseCase({
 const settingsDialog = new DomSettingsDialog(document, changeSettings, state.settings, style.terrain.verticalExaggeration);
 // the menu (FR-MENU-001/002); the legal pages come from the operator's Markdown on the server (ADR-0034)
 const appMenu = new DomAppMenu(byId('menu'), {
-    // same query as in `styles/app-menu.css`
-    beside: window.matchMedia('(min-width: 1200px) and (min-height: 500px), (min-width: 1200px) and (pointer: fine)'),
+    beside: window.matchMedia(MEDIA_QUERIES.wide),
     logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
     sourceCodeUrl: 'https://github.com/malteroba/slopescape',
     onExplore: () => void urlSelector.selectList(),

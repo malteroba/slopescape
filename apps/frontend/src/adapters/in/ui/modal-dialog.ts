@@ -16,7 +16,8 @@ export interface ModalDialogOptions {
  */
 export class ModalDialog {
     readonly element: HTMLDialogElement;
-    private beside = false;
+    /** How it was opened; undefined while closed. */
+    private mode: 'over' | 'beside' | undefined;
 
     constructor(
         private readonly doc: Document,
@@ -28,11 +29,15 @@ export class ModalDialog {
         this.element.setAttribute('aria-label', label);
         // a click on the backdrop reaches the dialog itself, a click into its content one of its children
         this.element.addEventListener('click', (event) => {
-            if (event.target === this.element && !this.beside) this.close();
+            if (event.target === this.element && this.mode === 'over') this.close();
         });
         // the native element does this only while modal
         this.element.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && this.beside) this.close();
+            if (event.key === 'Escape' && this.isBeside) this.close();
+        });
+        this.element.addEventListener('close', () => {
+            // the event comes late: it may be open again
+            if (!this.element.open) this.mode = undefined;
         });
     }
 
@@ -42,16 +47,22 @@ export class ModalDialog {
     }
 
     open(): void {
-        this.beside = false;
+        this.mode = 'over';
         this.element.showModal();
     }
 
     openBeside(): void {
-        this.beside = true;
+        this.mode = 'beside';
         this.element.show();
     }
 
+    /** Open, with the page still usable. */
+    get isBeside(): boolean {
+        return this.element.open && this.mode === 'beside';
+    }
+
     close(): void {
+        this.mode = undefined;
         this.element.close();
     }
 

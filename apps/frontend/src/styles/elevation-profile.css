@@ -121,7 +121,7 @@
 }
 
 /* phones (also in landscape): more room for the finger */
-@media (max-width: 699px), ((pointer: coarse) and (max-height: 499px)) {
+@media (--phone) {
     .elevation-profile {
         --max-height: 12rem;
     }
