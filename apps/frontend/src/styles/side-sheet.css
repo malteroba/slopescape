@@ -45,9 +45,8 @@
         inset: 0 -1rem 0 0;
     }
 
-    /* beside the open ski-area card, or the details shown without it */
-    body.side-panel-open:has(#ski-area-info:not([hidden])) #panel-toggle,
-    body:has(#ski-area-info:not([hidden])):has(#feature-details:not([hidden])) #panel-toggle {
+    /* beside the open ski-area card */
+    body.side-panel-open:has(#ski-area-info:not([hidden])) #panel-toggle {
         left: calc(var(--gap) + var(--panel-width));
     }
 
@@ -81,13 +80,17 @@
         transition-duration: 0.01s !important;
     }
 
-    /* without the card, the layers button is in the corner; the details end above it */
-    body:not(.side-panel-open) {
+    /* without any card, the layers button is in the corner */
+    body:not(.side-panel-open, :has(#feature-details:not([hidden]))) {
         --layers-left: var(--gap);
     }
 
-    body:not(.side-panel-open) #cards {
-        height: calc(100dvh - 3.5rem - 4.5rem - 0.5rem - 2 * var(--gap));
+    /* the details stay at the bottom, where they are below the open ski-area card too, and end below the handle, which
+       belongs to that card (space of the column's top, round corner, handle, gap) */
+    body:not(.side-panel-open) #cards #feature-details {
+        box-sizing: border-box;
+        max-height: calc(100% - 0.5rem - var(--corner-extra-large) - 3rem - 0.5rem);
+        margin-top: auto;
     }
 
     /* loading messages: in the middle of the space beside the column */

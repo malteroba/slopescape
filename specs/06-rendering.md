@@ -196,8 +196,8 @@ colours (see "Look" below):
 - Medium sizes (700 to 1199 px wide; FR-SEARCH-020, `src/styles/side-sheet.css`): the ski-area card is a side sheet, closed at
   first. A handle (`#panel-toggle`, `DomSidePanelToggle`) at the left screen edge opens it; it then sits at the card's right
   edge and closes it. The state is the class `side-panel-open` of `body` and stays for the next ski area. While closed, the
-  layer button is in the bottom left corner, and the details panel shows alone, down to that button, with the handle at its
-  edge. The size decides, not the kind of pointer. The map of ski areas keeps its own limits.
+  details panel shows alone at the bottom of the column, the same place as below the open card, and at most as high as
+  the handle leaves free, which stays at the screen edge. Without either card the layer button is in the bottom left corner. The size decides, not the kind of pointer. The map of ski areas keeps its own limits.
 - Phones (less than 700 px wide, or touch and less than 500 px high; FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
   card header (for the ski area with its key figures, each in one line with its label to keep the peek low; the grabber has the header's colour); open: the whole
