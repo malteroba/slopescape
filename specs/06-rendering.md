@@ -243,8 +243,8 @@ colours (see "Look" below):
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
   From 1200 px on (`beside`) it is not modal and has no backdrop: `--menu-shift` (0 to `--menu-width`, set by the class `menu-open` of the
   root element) moves the search field, the cards, the layer button and panel, the start screen and the list of ski areas to the
-  right. Only this registered property is animated, so everything slides as one. The 3D view keeps its size, the compass
-  only gives way to the search field. The menu then stays open until ×, Escape inside it, the menu button or choosing an entry.
+  right. Only this registered property is animated, so everything slides as one. The 3D view keeps its size and the compass
+  its place: search field and cards then lie over it. The menu then stays open until ×, Escape inside it, the menu button or choosing an entry.
   Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
   location under a "Recently viewed" caption; read each time the menu opens, left out without any.
   `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the
@@ -451,7 +451,7 @@ colours (see "Look" below):
   faded out at both ends. The viewing direction (`headingDegrees`, domain) is at the marker in its centre.
 - The renderer reports the view with every rendered frame (`onViewRender`), and `undefined` without a terrain, which hides the
   compass. Only a changed heading touches the page: the strip is shifted by a CSS transform.
-- Top centre, or beside the search field where the middle is not free, its letters level with the text of that field; in windows below 840 px and on phones below the search field, which spans the width there. It stays there while a side sheet lies over it; the loading message goes below the compass.
+- Top centre, or beside the search field where the middle is not free, its letters level with the text of that field; in windows below 840 px and on phones below the search field, which spans the width there. Only the size of the window decides its place: it stays there while a side sheet, or the cards moved by the open menu, lie over it; the loading message goes below the compass.
   It takes no pointer input, so the map can be dragged through it.
 - White with a light shadow and no background in both themes, as it lies on the sky and the terrain (chosen by the maintainer
   2026-12-25 over a strip on a surface, a small needle icon, a compass rose and a needle with the direction as text).

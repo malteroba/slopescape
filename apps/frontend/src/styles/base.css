@@ -110,7 +110,7 @@ body {
 #status {
     position: fixed;
     top: var(--gap);
-    left: calc(50% + var(--menu-shift) / 2);
+    left: 50%;
     transform: translateX(-50%);
     padding: 0.625rem 1.25rem;
     border-radius: var(--corner-full);

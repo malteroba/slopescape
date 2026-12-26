@@ -60,6 +60,11 @@
         transition: none;
     }
 
+    /* the messages: in the middle of what the open menu leaves, not over the cards */
+    #status {
+        left: max(50% + var(--menu-shift) / 2, var(--layers-left) + 7rem);
+    }
+
     /* closed, it is hidden with `visibility`: not every browser (Firefox) can change `display` after the slide */
     .app-menu,
     .app-menu[open] {
