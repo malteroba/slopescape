@@ -471,6 +471,9 @@ Arlberg and Obertauern, light and dark.
 Search within the ski area (FR-SEARCH-021 to 023), implemented 2026-12-26: lifts, runs, peaks and places above the ski areas, also
 those the layer panel hides; checked in the browser (Chromium) on Obertauern, desktop and phone sizes.
 
+Ski-area card with the same sections next to the 3D model as on the map of ski areas (FR-SEARCH-013), implemented 2026-12-26:
+website in the header, elevation and runs with a heading each; checked in the browser (Chromium) in desktop, tablet and phone sizes.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas

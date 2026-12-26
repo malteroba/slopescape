@@ -150,9 +150,7 @@ colours (see "Look" below):
     filter button closes the details. From 1200 px on this place is beside the map, which keeps its size, and never empty: ×
     brings the filters back, and the filter button only shows while they are replaced. Below, it lies over the left part of
     the map; attribution (EOX asks for the lower right corner) and the zoom buttons above it stay free at the lower right. Up to 768 px, and on touch screens below 1200 px, the details are a bottom sheet that starts in the peek with the
-    button “Open in 3D”; × or pulling it down closes it. The card differs from the one of the 3D view (`sections`): the
-    website is in the header after the location, and elevation, runs, snow depth and forecast are sections with one heading
-    each. The map moves if a sheet would hide the chosen ski area. The map takes the focus without scrolling:
+    button “Open in 3D”; × or pulling it down closes it. The card is the one of the 3D view (`renderSkiAreaCard`), with × and that button. The map moves if a sheet would hide the chosen ski area. The map takes the focus without scrolling:
     Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a
     CSS filter inverts the map images.
     Pinching or scrolling with two fingers on a trackpad and the mouse wheel zoom smoothly around the pointer (`SmoothZoom`:
@@ -186,10 +184,10 @@ colours (see "Look" below):
 - While the search field has the focus, the cards (desktop) or the bottom sheet and the layers button (phones and medium sizes) fade
   out, so the suggestions do not overlap them; the attribution stays (on phones back at the bottom edge).
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`). Its header is coloured
-  (`--header`), only this card's: name, location and the key figures (length of all runs, lifts, vertical; runs without
-  difficulty are left out, Q11). Below it the excerpt hint, the run lengths by difficulty as a bar of their shares and a
-  list in two columns (dot in the run colour), the elevation range with a bar on a scale from 0 to 4000 m (`elevationBar`)
-  and the website (link in a new tab), then the weather. It cannot be closed (no ×).
+  (`--header`), only this card's: name, location with the website after it (link in a new tab) and the key figures (length of all runs, lifts, vertical; runs without
+  difficulty are left out, Q11). Below it the excerpt hint, then sections with one heading each (`.card-section`): the elevation range with a bar on a
+  scale from 0 to 4000 m (`elevationBar`), the run lengths by difficulty as a bar of their shares and a list in two columns
+  (dot in the run colour), without a line between these two, and the weather. It cannot be closed (no ×).
 - Weather (FR-WEATHER-001 to 003, `DomWeatherPanel`, `src/styles/weather.css`): the last part of the ski-area card, here and on the map
   of ski areas; the panel does not know where it sits. Two sections, each below a line and with one heading:
   - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked
@@ -916,8 +914,8 @@ Yes/no properties of every feature and a run's grooming are tags (`FeatureInfo.t
 facts, wrapping where needed. What is mapped as missing says so (`No terrace`, `Free of charge`, `No wheelchair access`); steps in
 between too (`Limited wheelchair access`, `Some vegan dishes`).
 
-In this panel and in the ski area card, the labels (with their icons) sit in one fixed column, a little wider than the longest
-label, so the tables line up (wide screens; in the sheet of phones, which shows one card at a time, as wide as needed); a longer label or value ends in an ellipsis and shows its full text as a tooltip.
+In this panel the labels (with their icons) sit in one fixed column, a little wider than the longest
+label, so the tables of all features line up (wide screens; in the sheet of phones, which shows one card at a time, as wide as needed); a longer label or value ends in an ellipsis and shows its full text as a tooltip.
 
 A restaurant's panel shows its category and the elevation of the terrain at its location (badge in the hut colour with its pin icon).
 A transport stop's panel likewise. A parking lot adds, where mapped: spaces, disabled spaces, fee (yes/no), price

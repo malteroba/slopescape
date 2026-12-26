@@ -134,7 +134,7 @@
 }
 
 .card dl {
-    /* one fixed label column, so the tables of both cards line up: the longest label ("Persons per cabin") with its icon
+    /* one fixed label column, the same for every feature: the longest label ("Persons per cabin") with its icon
        plus some room; longer labels and values end in an ellipsis (full text in their tooltip); the sheet, which shows
        one card at a time, sets its own */
     --label-column: 10.5rem;
