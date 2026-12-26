@@ -4,7 +4,7 @@ import { Mesh, NoColorSpace, SRGBColorSpace, Scene } from 'three';
 import { TerrainLightUniforms } from '@/adapters/out/three/terrain-light-shading';
 import { TerrainSurface } from '@/adapters/out/three/terrain-surface';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
-import { buildTerrainModel } from '@/domain/terrain/terrain-model';
+import { buildTerrainModel, simplifyTerrainModel } from '@/domain/terrain/terrain-model';
 
 const model = buildTerrainModel(
     {
@@ -20,7 +20,7 @@ const model = buildTerrainModel(
 /** One triangle above the middle of the terrain. */
 const ground = Float32Array.from([0, 1510, 0, 0, 1510, 5, 5, 1510, 0]);
 
-function shown(): { scene: Scene; surface: TerrainSurface; meshes: () => Mesh[] } {
+function shown(terrain = model): { scene: Scene; surface: TerrainSurface; meshes: () => Mesh[] } {
     const scene = new Scene();
     const surface = new TerrainSurface(
         scene,
@@ -29,7 +29,7 @@ function shown(): { scene: Scene; surface: TerrainSurface; meshes: () => Mesh[] 
         () => 1,
         () => undefined
     );
-    surface.show(model);
+    surface.show(terrain);
     return { scene, surface, meshes: () => scene.children.filter((child): child is Mesh => child instanceof Mesh) };
 }
 
@@ -59,6 +59,30 @@ describe('TerrainSurface: added ground (FR-FEAT-022)', () => {
         expect(meshes()).toHaveLength(before + 1);
         surface.dispose();
         expect(meshes()).toHaveLength(0);
+    });
+});
+
+describe('TerrainSurface: calm shading (ADR-0052)', () => {
+    const calmNormal = (verticalExaggeration: number): number[] => {
+        const mesh = { samples: Uint32Array.of(0, 2, 6, 8), indices: Uint32Array.of(0, 2, 1, 1, 2, 3) };
+        const calmNormals = Int8Array.of(60, 80, 0, 0, 0, 0);
+        const { meshes } = shown({ ...simplifyTerrainModel(model, { ...mesh, calmNormals }), verticalExaggeration });
+        return [...meshes()[0]!.geometry.getAttribute('calmNormal').array];
+    };
+
+    it('gives the three corners of a triangle its calm normal', () => {
+        expect(calmNormal(1)).toEqual([60, 80, 0, 60, 80, 0, 60, 80, 0, ...new Array<number>(9).fill(0)]);
+    });
+
+    it('tilts it with the exaggerated heights without changing its length, which is its share', () => {
+        const [x, y] = calmNormal(2);
+
+        expect(x! / y!).toBeCloseTo(1.5, 1);
+        expect(Math.hypot(x!, y!)).toBeCloseTo(100, -0.5);
+    });
+
+    it('leaves the full grid as it is', () => {
+        expect(shown().meshes()[0]!.geometry.hasAttribute('calmNormal')).toBe(false);
     });
 });
 

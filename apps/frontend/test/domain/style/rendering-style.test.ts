@@ -36,6 +36,8 @@ describe('parseRenderingStyle', () => {
         [{ forest: { colors: { leaf: '#00ff00' } } }, 'Unknown key "forest.colors.leaf"'],
         [{ terrain: { creaseAngleDegrees: 200 } }, 'terrain.creaseAngleDegrees must be an angle between 0 and 180'],
         [{ terrain: { maxErrorM: -1 } }, 'terrain.maxErrorM must be a number ≥ 0'],
+        [{ terrain: { steepErrorM: 0 } }, 'terrain.steepErrorM must be a number greater than 0'],
+        [{ terrain: { calmShare: 1.5 } }, 'terrain.calmShare must be a number between 0 and 1'],
         [{ landCover: { rockThresholds: [] } }, 'landCover.rockThresholds must be a non-empty list'],
         [
             { landCover: { rockThresholds: [{ fromM: 0, rockAboveDegrees: 95 }] } },

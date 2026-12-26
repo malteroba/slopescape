@@ -87,7 +87,10 @@ describe('carveWater (FR-TERRAIN-012)', () => {
     it('stays in the low-poly mesh, although it is shallower than the error of the mesh', () => {
         const carved = carveWater(grid, [line('river')], style)!;
         const full = buildTerrainModel(carved.grid, new HypsometricPalette(), 1, carved.depths);
-        const model = simplifyTerrainModel(full, buildTerrainMeshFrom(terrainMeshInput(carved.grid.values, full, 4, carved.fine)));
+        const model = simplifyTerrainModel(
+            full,
+            buildTerrainMeshFrom(terrainMeshInput(carved.grid.values, full, 4, { fine: carved.fine }))
+        );
 
         expect(terrainHeightAt(model, 0, 0)).toBeCloseTo(997, 0);
         expect(terrainHeightAt(model, 40, 0)).toBeCloseTo(1000, 0);
@@ -99,5 +102,16 @@ describe('carveWater (FR-TERRAIN-012)', () => {
 
         for (const x of [0, 4, 11, 17, 60]) expect(naturalElevationAt(model, x, 3)).toBeCloseTo(1000, 3);
         expect(Math.max(...slopeDegrees(model))).toBeCloseTo(0, 3);
+    });
+
+    it('measures on the grid samples, not on the coarser low-poly surface', () => {
+        const values = Float32Array.from(grid.values);
+        values[20 * size + 20] = 1005;
+        const full = buildTerrainModel({ ...grid, values, maxElevation: 1005 }, new HypsometricPalette());
+        const model = simplifyTerrainModel(full, buildTerrainMeshFrom(terrainMeshInput(values, full, 8)));
+
+        expect(terrainHeightAt(model, 0, 0)).toBeCloseTo(1000, 3);
+        expect(naturalElevationAt(model, 0, 0)).toBeCloseTo(naturalElevationAt(full, 0, 0), 3);
+        expect(naturalElevationAt(model, 0, 0)).toBeGreaterThan(1002);
     });
 });

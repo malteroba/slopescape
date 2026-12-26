@@ -163,11 +163,13 @@ circle: a folder only imports from folders above it in this table. Types used in
   `'simplified'` (`simplifyTerrainModel(model, mesh)`: the triangles of `buildTerrainMesh` over the grid
   vertices, plus `triangleIndex`, a bucket index of these triangles). `buildTerrainMesh(elevations, width,
   height, maxErrorM)` returns `{ samples, indices }` (Delaunay greedy insertion, every sample within
-  `maxErrorM` true metres, grid edges kept).
+  `maxErrorM` true metres, grid edges kept). `buildTerrainMeshFrom(input)` does so with less error on steep ground (`steepErrorM`) and adds
+  `calmNormals`, the normals gentle ground is shaded with, from `slopeFaces` ([ADR-0052](adr/0052-calm-gentle-ground.md)).
 - `terrainHeightAt(model, x, z): number` – lookup in the rendered mesh triangle in local coordinates, clamped
   to the grid edge (used for camera collision and draping features).
 - `channelDepths` – how far each sample was lowered under rivers and lakes (`carveWater`, ADR-0049), if at all;
-  `naturalElevation(model, sample)` and `naturalElevationAt(model, x, z)` give the true elevation without it.
+  `naturalElevation(model, sample)` and `naturalElevationAt(model, x, z)` give the true elevation without it,
+  from the grid samples also where the low-poly surface deviates from them.
 - `base: TerrainBase` – side walls and bottom (`buildTerrainBase`, `baseYFor`) that
   close the surface into a solid block.
 

@@ -299,7 +299,8 @@ Replaced on 2026-12-24: Mapterhorn is the first source worldwide, the adapter fo
   | 2048 | 6 / 10 m | 8.6 / 7.6 MB | 3.6 / 0.8 s | 11.6 / 11.2 MB | 4.1 / 6.5 s | 234 k / 553 k |
   | 4096 | 3 / 5 m | 29 / 23 MB | 11 / 3.8 s | 46 / 45 MB | 8.1 s / – | 307 k / – |
 
-  The mesh may deviate from the grid by 4 m (`terrain.maxErrorM`), which limits the accuracy more than the grid does.
+  The mesh may deviate from the grid by 4 m (`terrain.maxErrorM`; since 2026-12-26 by 8 m on gentle and 2.5 m on steep ground,
+  [ADR-0052](adr/0052-calm-gentle-ground.md)), which limits the accuracy more than the grid does.
   Since 2026-12-25 heights are sent in steps of 10 cm ([ADR-0047](adr/0047-terrain-heights-in-steps.md)), which makes the
   downloads about a quarter as large: 0.7 MB for both regions at 1024.
 
@@ -444,6 +445,9 @@ on Obertauern, desktop and phone sizes.
 
 Cards of the 3D view on desktop (FR-SEARCH-013, FR-FEAT-008), implemented 2026-12-26: the ski-area card has no × and stays
 visible, scrolling, above the details panel; both fill the whole height, with the layer button beside them.
+
+Calmer snow with larger facets, smaller facets on steep ground (FR-TERRAIN-010, ADR-0052), implemented 2026-12-26; checked in the
+browser (Chromium) on Obertauern, the Arlberg and Damüls.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
