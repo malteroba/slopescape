@@ -172,6 +172,8 @@ slopescape/
 | `SetObjectCategoriesUseCase` | Show the objects of the chosen categories (forests, buildings, water, …; FR-FEAT-006): keep them in the URL and build or remove the layers of the changed ones | `DomObjectCategoryToggles` |
 | `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, slope angle, elevation) and keep it in the URL | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |
+| `SearchMapUseCase` | Find lifts, runs, peaks and places of the shown region (FR-SEARCH-021) in the `MapSearchIndex` | `DomSkiAreaSearchBox` |
+| `ShowFoundPlaceUseCase` | Fly to a result of that search and select it, also while its category is hidden (FR-SEARCH-023) | `DomSkiAreaSearchBox` |
 | `ListRecentSkiAreasUseCase` | The recently shown ski areas, offered before anything is typed (FR-SEARCH-011) and in the menu (FR-MENU-004) | `DomSkiAreaSearchBox`, whose list `DomAppMenu` shows too |
 | `GetWeatherForecastUseCase`, `GetSnowDepthUseCase` | Weather of a ski area (FR-WEATHER-001/002) | `DomWeatherPanel`, once visible |
 
@@ -190,6 +192,10 @@ Shared services:
   (`setTerrain`, `failTerrain`). Created by the
   `RegionLoader`, used by the map layers and the `SurfacePainter`
   ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
+- `MapSearchIndex` holds what the search finds in the shown region (FR-SEARCH-021). It is built when the search field is first
+  focused, from the `RegionData` of the shown terrain: `searchLayers` are the map layers with names, with every category
+  switched on, built by the `LayerGeometryBuilder` but not shown. It grows layer by layer, leaves out a layer that fails, and is
+  built anew for another terrain or other units.
 - `RegionLoader` loads the terrain of a bbox, shows it (with the saved camera view of the same bbox if it is
   plausible, FR-CAM-007, else the initial view), paints the surface and builds the map layers, then bakes the
   terrain light (ADR-0040); its status has two steps until the terrain is visible, `terrain` (the elevation data)
@@ -211,7 +217,7 @@ Shared services:
 | `SkiAreaView` | Show the selected ski area (or none) and computed figures (`showComputedStatistics`) | `DomSkiAreaView` (search field emptied, ski-area card `#ski-area-info` with excerpt hint and figures, tab title); on phones `DomBottomSheet` (`#sheet`) takes this card and the details panel (FR-SEARCH-014) |
 | `TerrainRepository` | Fetch an elevation grid | `HttpTerrainRepository` (uses contracts codec) |
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
-| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or land cover over the colours of the ground, ADR-0050), report the resting camera view and the view of every rendered frame, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `onViewRender`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`); `showTerrain` may resolve later, once a renderer that is still loading shows the terrain | `ThreeSceneRenderer` (flags via `HtmlLabelView`), loaded in a chunk of its own through `LazySceneRenderer` (NFR-PERF-007, ADR-0044) |
+| `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or land cover over the colours of the ground, ADR-0050), report the resting camera view and the view of every rendered frame, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028), fly to a result of the search and select it (`showFoundPlace`, FR-SEARCH-023) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `onViewRender`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`); `showTerrain` may resolve later, once a renderer that is still loading shows the terrain | `ThreeSceneRenderer` (flags via `HtmlLabelView`), loaded in a chunk of its own through `LazySceneRenderer` (NFR-PERF-007, ADR-0044) |
 | `FeatureDetailsView` | Show or hide the details of the selected lift, run or point of interest (FR-FEAT-008), or of a bus line (FR-FEAT-020) | `DomFeatureDetailsView` (`#feature-details`) |
 | `StatusView` | Show what is loading (ski area, terrain = its elevation data, model = the 3D model until it is shown, texture, runs; several at once, each ended by `done`) or an error; hidden when nothing loads | `DomStatusView` |
 | `LegalPageRepository` | Which legal pages the operator has provided, with their links (ADR-0034) | `HttpLegalPageRepository` (`GET /api/v1/legal`) |

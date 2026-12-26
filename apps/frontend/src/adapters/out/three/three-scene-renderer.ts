@@ -1,7 +1,8 @@
 import { DirectionalLight, type Fog, HemisphereLight, Scene, WebGLRenderer } from 'three';
 import type { FeatureSelectListener, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
-import type { FeatureInfo } from '@/domain/feature-info/feature-info';
+import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info/feature-info';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
+import type { FoundPlace } from '@/domain/map-search/map-search';
 import { DEFAULT_RENDERING_STYLE, type LabelStyle } from '@/domain/style/rendering-style';
 import { SUN_DIRECTION, type TerrainLight } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
@@ -225,6 +226,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
         return this.selection.selectBusStop(targetId, lineId);
     }
 
+    showFoundPlace(found: FoundPlace, others: readonly FeatureTarget[]): void {
+        this.selection.selectFound(found, others);
+    }
+
     clearFeatureSelection(): void {
         this.selection.clear();
     }
@@ -280,6 +285,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
     private disposeTerrain(): void {
         for (const id of this.layers.ids) this.disposeLayer(id);
+        this.selection.reset();
         this.layers.resetStencil();
         this.terrain.dispose();
         this.rig.setTerrain(undefined);

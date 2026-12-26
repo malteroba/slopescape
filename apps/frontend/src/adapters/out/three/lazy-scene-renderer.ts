@@ -1,6 +1,7 @@
 import type { FeatureSelectListener, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
-import type { FeatureInfo } from '@/domain/feature-info/feature-info';
+import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info/feature-info';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
+import type { FoundPlace } from '@/domain/map-search/map-search';
 import type { TerrainLight } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import type { ViewState } from '@/domain/view/view-state';
@@ -91,6 +92,10 @@ export class LazySceneRenderer<R extends SceneRenderer = SceneRenderer> implemen
 
     selectBusStop(targetId: string, lineId: string): FeatureInfo | undefined {
         return this.loaded?.selectBusStop(targetId, lineId);
+    }
+
+    showFoundPlace(found: FoundPlace, others: readonly FeatureTarget[]): void {
+        this.call((renderer) => renderer.showFoundPlace(found, others));
     }
 
     /** Now if the renderer is there, else once it is, after the calls made before. */

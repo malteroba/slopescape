@@ -4,6 +4,7 @@ import { Scene } from 'three';
 import { CameraRig } from '@/adapters/out/three/camera-rig';
 import { FeatureSelection } from '@/adapters/out/three/feature-selection';
 import { HtmlLabelView } from '@/adapters/out/three/html-label-view';
+import type { Label } from '@/domain/feature-info/labels';
 import { layerGeometry } from '@/domain/layers/layer-geometry';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { flatTerrain, liftTarget, sizedElement } from './three-fixtures';
@@ -158,5 +159,80 @@ describe('FeatureSelection (FR-FEAT-008)', () => {
         expect(selection.selectBusStop('unknown', '850')).toBeUndefined();
         expect(selection.selectBusStop('next', '850')).toBe(NEXT.info);
         expect(selection.flag).toEqual({ x: 300, y: 1000, z: 600 });
+    });
+
+    describe('results of the search (FR-SEARCH-023)', () => {
+        const HIDDEN = liftTarget('restaurant', [
+            { x: 1000, y: 1000, z: 0 },
+            { x: 1015, y: 1000, z: 0 },
+        ]);
+        const PEAK: Label = {
+            id: 'peak',
+            kind: 'peak',
+            icon: 'peak',
+            title: 'Valluga',
+            position: { x: 100, y: 1000, z: 0 },
+            maxDistance: 1,
+            priority: 2809,
+        };
+        const flags = (container: HTMLElement): string[] =>
+            Array.from(container.querySelectorAll('.flag-feature:not(.label-leaving) .flag-title'), (title) => title.textContent ?? '');
+
+        it('selects one that no layer shows, with highlight, flag and pin, without reporting it', () => {
+            const { selection, scene, container } = setup();
+            const listener = vi.fn();
+            selection.onSelect(listener);
+
+            selection.selectFound({ kind: 'feature', target: HIDDEN, point: { x: 1000, y: 1000, z: 0 } }, [HIDDEN]);
+
+            expect(scene.children).toHaveLength(2);
+            expect(flags(container)).toEqual(['restaurant']);
+            expect(container.querySelector('.flag-pin')).not.toBeNull();
+            expect(selection.flag).toEqual({ x: 1000, y: 1000, z: 0 });
+            expect(listener).not.toHaveBeenCalled();
+
+            // it does not depend on a layer, but on the terrain
+            selection.removeLayer('lifts');
+            expect(selection.flag).toBeDefined();
+            selection.reset();
+            expect(selection.flag).toBeUndefined();
+            expect(listener).toHaveBeenLastCalledWith(undefined);
+        });
+
+        it('knows the same lift under the mouse, although it was built anew for the search', () => {
+            const { selection, scene, canvas } = setup();
+            const copy = structuredClone(LIFT);
+            selection.selectFound({ kind: 'feature', target: copy, point: { x: 0, y: 1000, z: 0 } }, [copy]);
+            selection.update(0);
+
+            hoverAt(canvas, 400, 300);
+            selection.update(16);
+
+            expect(scene.children).toHaveLength(2);
+        });
+
+        it('leads to the hidden stops of a bus line', () => {
+            const { selection } = setup();
+            selection.removeLayer('transport');
+            selection.selectFound({ kind: 'feature', target: STOP, point: STOP.flagAnchor! }, [STOP, NEXT]);
+
+            expect(selection.selectBusStop('next', '850')).toBe(NEXT.info);
+        });
+
+        it('shows a flag for a peak, instead of the selection, until a click beside it', () => {
+            const { selection, scene, container } = setup();
+            const listener = vi.fn();
+            selection.onSelect(listener);
+            selection.select(400, 300, false);
+
+            selection.selectFound({ kind: 'landmark', label: PEAK }, []);
+            expect(scene.children).toHaveLength(0);
+            expect(flags(container)).toEqual(['Valluga']);
+            expect(selection.flag).toEqual(PEAK.position);
+
+            selection.select(400, 100, false);
+            expect(flags(container)).toEqual([]);
+            expect(listener).toHaveBeenLastCalledWith(undefined, undefined);
+        });
     });
 });

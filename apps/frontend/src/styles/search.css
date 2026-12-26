@@ -49,6 +49,26 @@
     pointer-events: none;
 }
 
+/* results in the shown region: their pin on the map */
+#search .option-pin {
+    position: absolute;
+    top: 50%;
+    left: 1.0625rem;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    color: #fff;
+    box-shadow: 0 0 0 0.125rem rgb(255 255 255 / 90%);
+    transform: translateY(-50%);
+}
+
+#search .option-pin .icon {
+    width: 0.8rem;
+    height: 0.8rem;
+}
+
 #search input:focus-visible {
     outline: 3px solid var(--primary);
     outline-offset: -3px;
@@ -73,8 +93,10 @@
 }
 
 #search ul {
-    /* above the on-screen keyboard (visual viewport), below the search field */
-    max-height: min(60vh, calc(var(--visual-height, 100dvh) - 6rem));
+    --suggestions-top: calc(var(--gap) + var(--search-height) + 0.5rem);
+    /* the whole height below the search field, above the on-screen keyboard (visual viewport) */
+    box-sizing: border-box;
+    max-height: calc(var(--visual-height, 100dvh) - var(--suggestions-top) - var(--gap));
     overscroll-behavior: contain;
     padding: 0.5rem 0;
     overflow-y: auto;
@@ -120,10 +142,25 @@
     color: var(--on-surface-variant);
 }
 
+/* one line each, however many lines stop there */
+#search .name,
+#search .location {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 #search .search-message {
     padding: 1rem 1.25rem;
     font-size: 0.875rem;
     color: var(--on-surface-variant);
+}
+
+/* the attribution along the whole bottom edge stays free; with the keyboard open it lies behind that */
+@media (--phone), (--medium) {
+    #search ul {
+        max-height: calc(min(var(--visual-height, 100dvh), 100dvh - var(--attribution-height, 0px)) - var(--suggestions-top) - var(--gap));
+    }
 }
 
 /* phones: the field spans the width */
