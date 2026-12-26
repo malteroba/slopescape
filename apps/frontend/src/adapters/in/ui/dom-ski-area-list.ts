@@ -12,9 +12,11 @@ import type { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { APP_TITLE } from '@/adapters/out/dom/dom-ski-area-view';
 import { elevationBar } from '@/adapters/out/dom/elevation-bar';
+import { favouriteButton, setFavourite } from '@/adapters/out/dom/favourite-button';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { runLengthBar } from '@/adapters/out/dom/run-length-bar';
 import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
+import type { FavouriteSkiAreas } from '@/application/services/favourite-ski-areas';
 import { type UnitSystem, formatElevation, formatElevationRange, formatLength } from '@/domain/shared/units';
 import { skiAreaLocation } from '@/domain/ski-areas/ski-area';
 import { skiAreaFigures } from '@/domain/ski-areas/ski-area-figures';
@@ -43,6 +45,9 @@ import type { RunColors } from '@/domain/style/rendering-style';
 /** Class on `<body>` while the list shows: hides the 3D view with its search and controls. */
 export const LIST_CLASS = 'listing';
 export const LIST_TITLE = `Browse ski areas – ${APP_TITLE}`;
+
+/** Instead of the usual hint, as there is no other filter to remove. */
+const NO_FAVOURITES = 'No favourites yet. Mark a ski area with its star.';
 
 /** Rows added at once; thousands of them would make every change slow. */
 const PAGE_SIZE = 50;
@@ -78,6 +83,8 @@ export interface DomSkiAreaListOptions {
     compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     /** The results on a map (FR-SEARCH-017). */
     map: DomSkiAreaMapPanel;
+    /** Marked in the list and on the map, and to filter by (FR-FAV-002/003). */
+    favourites: Pick<FavouriteSkiAreas, 'has' | 'toggle' | 'onChange'>;
     onSelect: (area: SkiAreaOverview) => void;
     /** The user has changed tab, filters or sorting. */
     onQueryChange: (query: SkiAreaListQuery) => void;
@@ -149,6 +156,10 @@ export class DomSkiAreaList implements SkiAreaListView {
         const table = doc.createElement('table');
         const headRow = doc.createElement('tr');
         for (const key of SORT_KEYS) headRow.append(this.createHeader(key));
+        const favouriteHeader = create('th', 'list-favourite');
+        favouriteHeader.scope = 'col';
+        favouriteHeader.setAttribute('aria-label', 'Favourite');
+        headRow.append(favouriteHeader);
         this.rows = doc.createElement('tbody');
         const head = doc.createElement('thead');
         head.append(headRow);
@@ -182,6 +193,8 @@ export class DomSkiAreaList implements SkiAreaListView {
         wideLayout.addEventListener('change', () => this.filters.setPermanent(wideLayout.matches));
         compactLayout.addEventListener('change', () => this.filters.close());
 
+        options.favourites.onChange(() => this.updateFavourites());
+
         this.asTabPanel(this.results, 'list');
         this.asTabPanel(options.map.element, 'map');
         element.replaceChildren(header, tools, this.results, options.map.element, this.filters.element);
@@ -203,7 +216,7 @@ export class DomSkiAreaList implements SkiAreaListView {
     }
 
     showAreas(areas: readonly SkiAreaOverview[]): void {
-        this.entries = areas.map(toListEntry);
+        this.entries = areas.map((area) => toListEntry(area, this.options.favourites.has(area.id)));
         this.error = undefined;
         this.render();
     }
@@ -223,6 +236,26 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.options.map.hide();
         this.element.hidden = true;
         this.doc.body.classList.remove(LIST_CLASS);
+    }
+
+    /** The stars of list and map, and the results if only favourites show; the focus stays at its row. */
+    private updateFavourites(): void {
+        const { favourites } = this.options;
+        this.entries = this.entries?.map((entry) => {
+            const isFavourite = favourites.has(entry.area.id);
+            return isFavourite === entry.isFavourite ? entry : { ...entry, isFavourite };
+        });
+        // shown again, it is rendered anyway
+        if (this.element.hidden) return;
+        const stars = (): HTMLButtonElement[] => [...this.rows.querySelectorAll<HTMLButtonElement>('.favourite-button')];
+        const focused = stars().findIndex((star) => star === this.doc.activeElement);
+        const { scrollTop } = this.results;
+        this.render();
+        if (this.query.tab !== 'list') return;
+        this.results.scrollTop = scrollTop;
+        if (focused < 0) return;
+        const left = stars();
+        (left[Math.min(focused, left.length - 1)] ?? this.searchField).focus({ preventScroll: true });
     }
 
     setUnits(units: UnitSystem): void {
@@ -384,11 +417,12 @@ export class DomSkiAreaList implements SkiAreaListView {
         if (this.error !== undefined) return this.error;
         if (!this.entries) return 'Loading ski areas…';
         const total = this.shown.length;
+        if (total === 0 && this.query.filter.favourites && !this.entries.some(({ isFavourite }) => isFavourite)) return NO_FAVOURITES;
         if (total === 0) return 'No ski area matches. Remove a filter to see more.';
         return total > this.limit ? `${this.limit} of ${countText(total)}` : countText(total);
     }
 
-    private createRow({ area, figures }: SkiAreaListEntry): HTMLTableRowElement {
+    private createRow({ area, figures, isFavourite }: SkiAreaListEntry): HTMLTableRowElement {
         const { doc, units } = this;
         const row = doc.createElement('tr');
         // the link is there for keyboards, screen readers and new tabs; a click anywhere on the row does the same
@@ -430,6 +464,11 @@ export class DomSkiAreaList implements SkiAreaListView {
         cell('lifts', lifts?.toLocaleString('en-GB'));
         // cards show the number without its label
         if (lifts !== undefined) row.lastElementChild!.setAttribute('data-unit', lifts === 1 ? 'lift' : 'lifts');
+        const star = favouriteButton(doc, () => this.options.favourites.toggle(area));
+        setFavourite(star, area.name, isFavourite);
+        const favourite = row.insertCell();
+        favourite.className = 'list-favourite';
+        favourite.append(star);
         return row;
     }
 }

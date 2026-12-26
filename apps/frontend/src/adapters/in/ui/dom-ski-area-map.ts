@@ -235,19 +235,24 @@ export class DomSkiAreaMap implements SkiAreaMap {
         return {
             fill: style.getPropertyValue('--map-dot').trim() || 'black',
             outline: style.getPropertyValue('--map-dot-outline').trim() || 'white',
+            favourite: style.getPropertyValue('--favourite').trim() || 'orange',
         };
     }
 
     private renderDots(): void {
         const selected = this.entries.filter(({ area }) => area.id === this.selectedId);
-        // the largest last, so they lie on top, and above them the selected one
-        const others = this.entries.filter(({ area }) => area.id !== this.selectedId).toReversed();
+        // the largest last, so they lie on top, above them the favourites and the selected one
+        const others = this.entries
+            .filter(({ area }) => area.id !== this.selectedId)
+            .toReversed()
+            .toSorted((a, b) => Number(a.isFavourite) - Number(b.isFavourite));
         this.dots.show([
             ...others.map((entry) => ({
                 location: entry.area.location,
                 size: isLargeArea(entry) ? ('large' as const) : ('small' as const),
+                isFavourite: entry.isFavourite,
             })),
-            ...selected.map(({ area }) => ({ location: area.location, size: 'selected' as const })),
+            ...selected.map(({ area, isFavourite }) => ({ location: area.location, size: 'selected' as const, isFavourite })),
         ]);
     }
 

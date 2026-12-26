@@ -248,6 +248,11 @@ body.listing #search {
     outline-offset: 2px;
 }
 
+.list-results td.list-favourite {
+    width: 2.5rem;
+    padding: 0 1rem 0 0;
+}
+
 .list-location {
     display: block;
 }
@@ -507,16 +512,24 @@ body.listing #search {
     .list-results td.list-name:first-child {
         grid-column: 1 / -1;
         width: auto;
-        /* the lifts */
-        padding-right: 4.5rem;
+        /* the lifts and the star */
+        padding-right: 7rem;
     }
 
     /* at the right end of the name's line, so the two figures with a bar are next to each other */
     .list-results td.list-lifts {
         position: absolute;
         top: 1.125rem;
-        right: 1rem;
+        right: 3.5rem;
         color: var(--on-surface-variant);
+    }
+
+    .list-results td.list-favourite {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        width: auto;
+        padding: 0;
     }
 
     .list-results td.list-lifts:not([data-unit]) {

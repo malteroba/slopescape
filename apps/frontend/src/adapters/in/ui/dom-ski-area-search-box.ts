@@ -1,19 +1,27 @@
-import { faClockRotateLeft, faLocationDot, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+import { faClockRotateLeft, faLocationDot, faMagnifyingGlass, faStar } from '@fortawesome/free-solid-svg-icons';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { PIN_ICONS } from '@/adapters/out/dom/pin-icons';
+import type { FavouriteSkiAreas } from '@/application/services/favourite-ski-areas';
 import type { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import type { SearchMapUseCase } from '@/application/usecases/search-map-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import type { MapSearchEntry } from '@/domain/map-search/map-search';
+import { type FavouriteSkiArea, searchFavourites } from '@/domain/ski-areas/favourites';
 import { type SkiArea, skiAreaLocation } from '@/domain/ski-areas/ski-area';
 
 /** At most this many recent ski areas are listed. */
 const MAX_RECENT_SHOWN = 5;
+/** At most this many favourites above the results in the region, so they do not push those down. */
+const MAX_FAVOURITES_FOUND = 3;
 /** Ski areas are searched from this many characters on; what the map shows from the first, e.g. run 5. */
 const MIN_AREA_QUERY_LENGTH = 2;
 
 /** A row of the suggestions: something in the shown region, or a ski area. */
-type Suggestion = { kind: 'place'; entry: MapSearchEntry } | { kind: 'area'; area: SkiArea };
+type Suggestion = { kind: 'place'; entry: MapSearchEntry } | { kind: 'area'; area: FavouriteSkiArea; icon: AreaIcon };
+
+/** Favourites have a star, recently viewed ski areas a clock, the others a pin. */
+type AreaIcon = keyof typeof AREA_ICONS;
+const AREA_ICONS = { favourite: faStar, recent: faClockRotateLeft, place: faLocationDot };
 
 /** Rows below a caption, which is not selectable. */
 interface SuggestionGroup {
@@ -26,6 +34,8 @@ export interface SkiAreaSearchBoxOptions {
     debounceMs?: number;
     /** Ski areas offered while there is nothing to search for yet (FR-SEARCH-011). */
     recent?: Pick<ListRecentSkiAreasUseCase, 'execute'>;
+    /** Offered below the recent ski areas, and found above everything else (FR-FAV-004). */
+    favourites?: Pick<FavouriteSkiAreas, 'list' | 'has' | 'onChange'>;
     /** Search in the shown region, its results above the ski areas (FR-SEARCH-021/022). */
     map?: { search: Pick<SearchMapUseCase, 'execute'>; onSelect: (entry: MapSearchEntry) => void };
 }
@@ -33,7 +43,7 @@ export interface SkiAreaSearchBoxOptions {
 /**
  * Search field with a suggestion list (ARIA combobox, FR-SEARCH-001): debounced requests, stale requests are
  * aborted, keyboard navigation with arrows/Enter/Escape. Reports the chosen ski area to `onSelect`. Until a search
- * text is long enough, it lists the recently shown ski areas except the shown one (FR-SEARCH-011). While a region is
+ * text is long enough, it lists the recently shown ski areas and the favourites except the shown one (FR-SEARCH-011, FR-FAV-004). While a region is
  * shown, its runs, lifts, peaks and places are found too, above the ski areas (FR-SEARCH-021/022).
  */
 export class DomSkiAreaSearchBox {
@@ -52,13 +62,13 @@ export class DomSkiAreaSearchBox {
     /** ID of the ski area shown; left out of the recent ski areas. */
     private shownId: string | undefined;
     private shownName: string | undefined;
-    /** Another ski area shows, or none, so `recentSkiAreas` has changed. */
+    /** Another ski area shows, or none, so `recentSkiAreas` and `favouriteSkiAreas` have changed. */
     onShown?: () => void;
 
     constructor(
         private readonly root: HTMLElement,
         private readonly search: Pick<SearchSkiAreasUseCase, 'execute'>,
-        private readonly onSelect: (area: SkiArea) => void,
+        private readonly onSelect: (area: FavouriteSkiArea) => void,
         private readonly options: SkiAreaSearchBoxOptions = {}
     ) {
         const doc = root.ownerDocument;
@@ -147,8 +157,8 @@ export class DomSkiAreaSearchBox {
             this.showResults();
             return;
         }
-        // the last ski areas stay until the new ones are there; without results in the region, the list waits for them
-        if (this.places.length > 0) this.showResults();
+        // the last ski areas stay until the new ones are there; without other results, the list waits for them
+        if (this.places.length > 0 || this.foundFavourites().length > 0) this.showResults();
         this.timer = setTimeout(() => void this.runSearch(query), this.options.debounceMs ?? 150);
     }
 
@@ -187,19 +197,22 @@ export class DomSkiAreaSearchBox {
 
     /** What was found in the region above the ski areas (FR-SEARCH-022); the recent ones while there is nothing to search for. */
     private showResults(): void {
-        const { places, areas } = this;
+        const { places } = this;
         if (places.length === 0 && this.input.value.trim().length < MIN_AREA_QUERY_LENGTH) {
             this.showRecent();
             this.showMessage(undefined);
             return;
         }
-        const found = places.length > 0;
+        const favourites = this.foundFavourites();
+        const areas = this.areas.filter(({ id }) => !favourites.some((favourite) => favourite.id === id));
+        const found = favourites.length + places.length > 0;
         this.showGroups([
+            { heading: 'Favourites', items: this.areaItems(favourites) },
             {
                 heading: this.shownName !== undefined ? `In ${this.shownName}` : 'On the map',
                 items: places.map((entry) => ({ kind: 'place', entry })),
             },
-            { ...(found && { heading: 'Ski areas' }), items: areas.map((area) => ({ kind: 'area', area })) },
+            { ...(found && { heading: 'Ski areas' }), items: this.areaItems(areas) },
         ]);
         this.showMessage(found || areas.length > 0 ? undefined : this.areasHint);
     }
@@ -255,22 +268,42 @@ export class DomSkiAreaSearchBox {
         return recent.filter((area) => area.id !== this.shownId).slice(0, MAX_RECENT_SHOWN);
     }
 
-    private showRecent(): void {
-        this.showGroups([{ heading: 'Recently viewed', items: this.recentSkiAreas().map((area) => ({ kind: 'area', area })) }], true);
+    /** The favourites except the shown one and those among the recent ski areas, also listed in the menu (FR-FAV-004/005). */
+    favouriteSkiAreas(): FavouriteSkiArea[] {
+        const listed = new Set([this.shownId, ...this.recentSkiAreas().map(({ id }) => id)]);
+        return (this.options.favourites?.list() ?? []).filter(({ id }) => !listed.has(id));
     }
 
-    /** `recent`: recently viewed ski areas get a clock instead of the pin. */
-    private showGroups(groups: readonly SuggestionGroup[], recent = false): void {
+    private showRecent(): void {
+        this.showGroups([
+            { heading: 'Recently viewed', items: this.areaItems(this.recentSkiAreas(), 'recent') },
+            { heading: 'Favourites', items: this.areaItems(this.favouriteSkiAreas()) },
+        ]);
+    }
+
+    /** The favourites matching the text, except the shown one. */
+    private foundFavourites(): FavouriteSkiArea[] {
+        const { value } = this.input;
+        if (value.trim().length < MIN_AREA_QUERY_LENGTH) return [];
+        const others = (this.options.favourites?.list() ?? []).filter(({ id }) => id !== this.shownId);
+        return searchFavourites(value, others, MAX_FAVOURITES_FOUND);
+    }
+
+    /** Favourites have their star in every group. */
+    private areaItems(areas: readonly FavouriteSkiArea[], icon: AreaIcon = 'place'): Suggestion[] {
+        return areas.map((area) => ({ kind: 'area', area, icon: this.options.favourites?.has(area.id) ? 'favourite' : icon }));
+    }
+
+    private showGroups(groups: readonly SuggestionGroup[]): void {
         const active = this.items[this.activeIndex];
         this.items = groups.flatMap(({ items }) => items);
         this.activeIndex = -1;
         this.input.removeAttribute('aria-activedescendant');
-        this.list.classList.toggle('recent', recent);
         let index = 0;
         this.list.replaceChildren(
             ...groups.flatMap(({ heading, items }) => [
                 ...(heading !== undefined && items.length > 0 ? [this.captionElement(heading)] : []),
-                ...items.map((item) => this.optionElement(item, index++, recent)),
+                ...items.map((item) => this.optionElement(item, index++)),
             ])
         );
         if (this.items.length === 0) {
@@ -291,7 +324,7 @@ export class DomSkiAreaSearchBox {
         return caption;
     }
 
-    private optionElement(item: Suggestion, index: number, recent: boolean): HTMLElement {
+    private optionElement(item: Suggestion, index: number): HTMLElement {
         const doc = this.root.ownerDocument;
         const option = doc.createElement('li');
         option.id = `${this.list.id}-${index}`;
@@ -305,7 +338,7 @@ export class DomSkiAreaSearchBox {
         detail.className = 'location';
         detail.textContent = item.kind === 'area' ? skiAreaLocation(item.area) : item.entry.subtitle;
         const icon =
-            item.kind === 'area' ? createIcon(doc, recent ? faClockRotateLeft : faLocationDot, 'option-icon') : pinElement(doc, item.entry);
+            item.kind === 'area' ? createIcon(doc, AREA_ICONS[item.icon], `option-icon ${item.icon}`) : pinElement(doc, item.entry);
         option.append(icon, name, ...(detail.textContent !== '' ? [detail] : []));
         return option;
     }

@@ -38,6 +38,8 @@
     --flag-pole: rgb(245 250 253 / 50%);
     /* over the map: attribution, render statistics */
     --surface-translucent: rgb(245 250 253 / 80%);
+    /* the star of favourite ski areas: no role of the scheme, as it has to stand out from the dots on the map */
+    --favourite: #b86e00;
 
     /* state layer below the pointer, on a surface of any colour */
     --state-hover: color-mix(in srgb, currentColor 8%, transparent);
@@ -88,6 +90,7 @@
     --flag: rgb(15 20 22 / 80%);
     --flag-pole: rgb(15 20 22 / 60%);
     --surface-translucent: rgb(15 20 22 / 85%);
+    --favourite: #ffb74a;
 }
 
 html,

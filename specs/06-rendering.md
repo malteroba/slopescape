@@ -138,12 +138,16 @@ colours (see "Look" below):
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
     vertical swipe scrolls the filters.
+  - Favourites (FR-FAV-002/003): a star at the end of each row (`favouriteButton`), on phones at the right end of the name's line after the
+    lifts: an outline, filled with `--favourite` (amber, no role of the colour scheme, as it has to stand out from the dots) for a
+    favourite. The switch "Only favourites" is the first of the filters; a row unmarked then goes at once.
   - Map (FR-SEARCH-017, `DomSkiAreaMapPanel` with `DomSkiAreaMap`, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)):
     dots on a canvas in the primary colour, smaller at low zoom; names as pills above them, placed again whenever the
     map has come to rest. Dots (`DotLayer`) and country borders (`BorderLayer`) are layers of the kind `CanvasLayer`: drawn anew
     in every frame of a zoom, so they stay sharp and keep their size, while Leaflet's own renderers enlarge the finished picture
     until the zoom ends. Country borders (`country-borders.json`, [05-data-sources.md](05-data-sources.md)) are thin lines
-    between the images and the dots, in the colour of secondary text (`--map-border`) at 70 %. The map does not wait for them. The first view shows the Alps, at zoom 6 or more. The closest zoom is 10 (a phone shows about
+    between the images and the dots, in the colour of secondary text (`--map-border`) at 70 %. The map does not wait for them. Favourites have an amber star of the same size at every zoom, above the dots.
+    The first view shows the Alps, at zoom 6 or more. The closest zoom is 10 (a phone shows about
     40 km): the map is an overview of the region, the 3D view has the details. Zoomed out it shows about a continent
     (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
     mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,
@@ -169,7 +173,8 @@ colours (see "Look" below):
   it spans the width. Focusing the field clears it for a new search; leaving it without choosing a ski area shows
   the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is long enough to
   search, the suggestions list up to 5 recently viewed ski areas, without the shown one (FR-SEARCH-011), under a
-  "Recently viewed" caption, with a clock instead of the pin.
+  "Recently viewed" caption, with a clock instead of the pin, and below them all other favourites by name under "Favourites" (FR-FAV-004). A
+  favourite has a star in every group.
 - Search in the shown region (FR-SEARCH-021/022, `domain/map-search/`): up to 20 results under the caption "In <ski area>" ("On the
   map" for a `?bbox=` region), above the ski areas ("Ski areas"), with their pin (`PIN_ICONS`, in the colour of the
   category, for a run of its difficulty) and the subtitle of their flag. Order: exact name, whole words, beginning of the name, beginnings
@@ -177,6 +182,8 @@ colours (see "Look" below):
   A run that forks is listed once, by the name of the way that matches best; what has no name or number of its own (parking lots, defibrillators, runs, lifts, …) and stations named only after their lift are left out, as they would be many equal rows. All
   named peaks are found, also those without a flag (`peakTopFraction`, `peakDominance`). While a ski area is shown, the
   placeholder names what can be searched.
+  Up to three favourites whose name has words beginning with the text come first, under "Favourites" (`searchFavourites`, without
+  typos and parts of words, which the search of all ski areas finds); they are left out below.
 - On-screen keyboard: the page never scrolls (`overflow: hidden`, `overscroll-behavior: none` on `html`/`body`); the
   keyboard only shrinks the visual viewport (no `interactive-widget=resizes-content`: resizing the layout resized the
   3D view, which jumped). `trackVisualViewportHeight` publishes `--visual-height`, which caps the suggestions (they take the whole height below the search field, on phones and medium sizes down to the attribution) above
@@ -190,7 +197,7 @@ colours (see "Look" below):
   (`--header`), only this card's: name, location with the website after it (link in a new tab) and the key figures (length of all runs, lifts, vertical; runs without
   difficulty are left out, Q11). Below it the excerpt hint, then sections with one heading each (`.card-section`): the elevation range with a bar on a
   scale from 0 to 4000 m (`elevationBar`), the run lengths by difficulty as a bar of their shares and a list in two columns
-  (dot in the run colour), without a line between these two, and the weather. It cannot be closed (no ×).
+  (dot in the run colour), without a line between these two, and the weather. It cannot be closed (no ×); the star at the right end of the header makes it a favourite (`DomFavouriteStar`).
 - Weather (FR-WEATHER-001 to 003, `DomWeatherPanel`, `src/styles/weather.css`): the last part of the ski-area card, here and on the map
   of ski areas; the panel does not know where it sits. Two sections, each below a line and with one heading:
   - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked
@@ -263,7 +270,9 @@ colours (see "Look" below):
   The menu then stays open until × or Escape inside it, choosing an entry does not close it. The background of the attribution goes on behind the round corner of the menu. The layer panel lies over the menu;
   in smaller windows, where the menu lies over the page, opening it closes the layer panel.
   Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
-  location under a "Recently viewed" caption; read each time the menu opens or another ski area shows, left out without any.
+  location under a "Recently viewed" caption; read each time the menu opens, another ski area shows or a favourite changes, left out without any.
+  Below them the favourites that are not among them, with a star, under "Favourites" (FR-FAV-005): the first five by name, "Show all" adds
+  the others until the menu is opened again.
   `About & data sources` opens the About dialog, a centred card with a short introduction, the
   data sources of the start screen (copied from `.welcome-sources`), the further sources of the current view (kept up to date by
   `DomAttributionView`) and the same links. The legal notice and the

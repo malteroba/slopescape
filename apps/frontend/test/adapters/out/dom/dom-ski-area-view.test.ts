@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { APP_TITLE, DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
+import { DomFavouriteStar } from '@/adapters/out/dom/favourite-button';
 import { EXCERPT_HINT } from '@/adapters/out/dom/ski-area-card';
 import type { SkiArea, SkiAreaStatistics } from '@/domain/ski-areas/ski-area';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
+import { fakeFavourites } from '~/fakes/fake-favourites';
 import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const area = (extra: Partial<SkiArea> = {}): SkiArea => ({
@@ -42,6 +44,7 @@ function setup(): {
         page,
         colors: DEFAULT_RENDERING_STYLE.runs.colors,
         weather,
+        favourite: new DomFavouriteStar(document, fakeFavourites(area())),
     });
     return { view, card, shown, page, weather };
 }
@@ -192,5 +195,15 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         expect(card.hidden).toBe(true);
         expect(card.children).toHaveLength(0);
         expect(page.title).toBe(APP_TITLE);
+    });
+
+    it('has a star for the shown ski area, filled for a favourite (FR-FAV-002)', () => {
+        const { view, card } = setup();
+        view.showSkiArea(area());
+        const star = card.querySelector<HTMLButtonElement>('header .favourite-button')!;
+        expect(star.getAttribute('aria-pressed')).toBe('true');
+        expect(star.getAttribute('aria-label')).toBe('Favourite: Obertauern');
+        view.showSkiArea(area({ id: 'other', name: 'Other' }));
+        expect(card.querySelector('.favourite-button')!.getAttribute('aria-pressed')).toBe('false');
     });
 });

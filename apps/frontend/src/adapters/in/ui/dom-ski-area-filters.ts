@@ -1,4 +1,4 @@
-import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faStar, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { DomRangeSlider } from '@/adapters/in/ui/dom-range-slider';
 import { pullToClose } from '@/adapters/in/ui/pull-to-close';
 import { createIcon } from '@/adapters/out/dom/icons';
@@ -22,6 +22,7 @@ import {
     listPresets,
     togglePreset,
     withCountry,
+    withFavourites,
     withRange,
     withSlopes,
     withoutCountry,
@@ -57,6 +58,7 @@ export interface SkiAreaFiltersState {
  */
 export class DomSkiAreaFilters {
     private readonly dialog: ModalDialog;
+    private readonly favourites: HTMLInputElement;
     private readonly presets: HTMLElement;
     private readonly countrySelect: HTMLSelectElement;
     private readonly countries: HTMLElement;
@@ -90,6 +92,14 @@ export class DomSkiAreaFilters {
         );
         pullToClose(this.element, header, () => this.close());
 
+        this.favourites = doc.createElement('input');
+        Object.assign(this.favourites, { type: 'checkbox', className: 'switch' });
+        this.favourites.setAttribute('role', 'switch');
+        this.favourites.addEventListener('change', () => this.onChange(withFavourites(this.filter, this.favourites.checked)));
+        const favourites = doc.createElement('label');
+        favourites.className = 'filter-favourites';
+        favourites.append(createIcon(doc, faStar), 'Only favourites', this.favourites);
+
         this.presets = doc.createElement('div');
         this.presets.className = 'filter-presets';
 
@@ -112,6 +122,7 @@ export class DomSkiAreaFilters {
         const body = doc.createElement('div');
         body.className = 'filter-sheet-body';
         body.append(
+            favourites,
             this.createFieldset('Suggestions', this.presets),
             this.createFieldset('Country', this.countrySelect, this.countries),
             ...[...this.sliders.values()].map((slider) => slider.element),
@@ -167,6 +178,7 @@ export class DomSkiAreaFilters {
 
     update({ entries, filter, units, resultCount }: SkiAreaFiltersState): void {
         this.filter = filter;
+        this.favourites.checked = filter.favourites === true;
         this.updatePresets(filter, units);
         fillCountrySelect(this.countrySelect, countryOptions(entries, filter), filter.countries);
         const countryNames = new Map(

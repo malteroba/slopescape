@@ -1,6 +1,7 @@
 import {
     type IconDefinition,
     faBars,
+    faChevronDown,
     faCircleInfo,
     faClockRotateLeft,
     faCode,
@@ -8,14 +9,25 @@ import {
     faList,
     faScaleBalanced,
     faShieldHalved,
+    faStar,
 } from '@fortawesome/free-solid-svg-icons';
 import { ModalDialog, createCardDialog } from '@/adapters/in/ui/modal-dialog';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { LegalPagesView } from '@/application/ports/legal-pages-view';
 import type { LegalPageId, LegalPageLink } from '@/domain/legal/legal-page';
-import { type SkiArea, skiAreaLocation } from '@/domain/ski-areas/ski-area';
+import type { FavouriteSkiArea } from '@/domain/ski-areas/favourites';
+import { skiAreaLocation } from '@/domain/ski-areas/ski-area';
 
 const LEGAL_PAGE_TITLES: Record<LegalPageId, string> = { 'legal-notice': 'Legal notice', 'privacy': 'Privacy' };
+
+/** Favourites listed at first; more would push the other entries out of sight. */
+const MAX_FAVOURITES = 5;
+
+/** A list of ski areas between the entries of the menu, hidden without any. */
+interface SkiAreaGroup {
+    item: HTMLLIElement;
+    list: HTMLUListElement;
+}
 
 export interface AppMenuOptions {
     /** URL of the logo shown in the menu's header. */
@@ -24,10 +36,14 @@ export interface AppMenuOptions {
     sourceCodeUrl: string;
     /** Opens the list of ski areas (FR-SEARCH-015). */
     onExplore: () => void;
-    /** The recently viewed ski areas to offer, asked when the menu opens and by `updateRecent` (FR-MENU-004). */
-    recentSkiAreas?: () => readonly SkiArea[];
-    /** Opens a recently viewed ski area. */
-    onSkiArea?: (area: SkiArea) => void;
+    /** The recently viewed ski areas to offer, asked when the menu opens and by `updateSkiAreas` (FR-MENU-004). */
+    recentSkiAreas?: () => readonly FavouriteSkiArea[];
+    /** The favourites to offer besides, asked likewise (FR-FAV-005). */
+    favouriteSkiAreas?: () => readonly FavouriteSkiArea[];
+    /** Marks the favourites among the recently viewed ones. */
+    isFavourite?: (id: string) => boolean;
+    /** Opens a recently viewed or favourite ski area. */
+    onSkiArea?: (area: FavouriteSkiArea) => void;
     /** Opens the settings (FR-SET-001). */
     onSettings: () => void;
     /** Matches where the menu opens beside the page instead of over it; without it, it always opens over the page. */
@@ -40,7 +56,7 @@ export interface AppMenuOptions {
 
 /**
  * The app menu (FR-MENU-001/002): a button at the top right opens a modal `<dialog>` sliding in
- * from the right with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
+ * from the right with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), the favourites (FR-FAV-005), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
  * On wide windows (`beside`) it is not modal: it stays open while the page is used, and the class `menu-open` of the root
  * element lets `styles/app-menu.css` make room for it at the right and hide the button, whose place the × takes.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
@@ -52,9 +68,10 @@ export class DomAppMenu implements LegalPagesView {
     private readonly doc: Document;
     private readonly menuDialog: ModalDialog;
     private readonly aboutDialog: ModalDialog;
-    /** Menu entry holding the recently viewed ski areas, hidden without any. */
-    private readonly recentItem: HTMLLIElement;
-    private readonly recentList: HTMLUListElement;
+    private readonly recent: SkiAreaGroup;
+    private readonly favourites: SkiAreaGroup;
+    /** All favourites show, not only the first ones. */
+    private allFavourites = false;
     readonly button: HTMLButtonElement;
 
     constructor(
@@ -63,8 +80,8 @@ export class DomAppMenu implements LegalPagesView {
     ) {
         this.doc = root.ownerDocument;
         this.button = this.doc.createElement('button');
-        this.recentItem = this.doc.createElement('li');
-        this.recentList = this.doc.createElement('ul');
+        this.recent = this.createSkiAreaGroup('recent', 'Recently viewed');
+        this.favourites = this.createSkiAreaGroup('favourites', 'Favourites');
         this.menuDialog = new ModalDialog(this.doc, { id: 'app-menu', className: 'app-menu', label: 'Menu' });
         this.aboutDialog = createCardDialog(this.doc, { id: 'about', className: 'about-dialog', title: 'About SlopeScape' });
     }
@@ -121,15 +138,8 @@ export class DomAppMenu implements LegalPagesView {
             item.hidden = entry.hidden;
             list.append(item);
         }
-        const recentTitle = doc.createElement('h2');
-        recentTitle.id = 'app-menu-recent-title';
-        recentTitle.textContent = 'Recently viewed';
-        this.recentItem.className = 'app-menu-recent';
-        this.recentItem.hidden = true;
-        this.recentList.setAttribute('aria-labelledby', recentTitle.id);
-        this.recentItem.append(recentTitle, this.recentList);
         // right below `Browse ski areas`
-        list.firstElementChild!.after(this.recentItem);
+        list.firstElementChild!.after(this.recent.item, this.favourites.item);
         const nav = doc.createElement('nav');
         nav.append(list);
         this.menu.append(header, nav);
@@ -173,38 +183,80 @@ export class DomAppMenu implements LegalPagesView {
     }
 
     private openMenu(): void {
-        this.updateRecent();
+        this.allFavourites = false;
+        this.updateSkiAreas();
         if (this.options.beside?.matches) this.menuDialog.openBeside();
         else this.menuDialog.open();
         this.doc.documentElement.classList.add('menu-open');
     }
 
-    /** Lists the recently viewed ski areas anew, as they change while the menu stays open. */
-    updateRecent(): void {
-        const focused = Array.from(this.recentList.querySelectorAll('button')).findIndex((entry) => entry === this.doc.activeElement);
-        const areas = this.options.recentSkiAreas?.() ?? [];
-        this.recentItem.hidden = areas.length === 0;
-        this.recentList.replaceChildren(
-            ...areas.map((area) => {
-                const name = this.doc.createElement('span');
-                name.className = 'name';
-                name.textContent = area.name;
-                const location = this.doc.createElement('span');
-                location.className = 'location';
-                location.textContent = skiAreaLocation(area);
-                const text = this.doc.createElement('span');
-                text.className = 'app-menu-ski-area';
-                text.append(name, location);
-                const item = this.doc.createElement('li');
-                item.append(this.dialogEntry(text, faClockRotateLeft, () => this.options.onSkiArea?.(area)));
-                return item;
+    /** Lists the recently viewed ski areas and the favourites anew, as they change while the menu stays open. */
+    updateSkiAreas(): void {
+        const recent = this.options.recentSkiAreas?.() ?? [];
+        this.fillGroup(
+            this.recent,
+            recent.map((area) => this.skiAreaEntry(area, this.options.isFavourite?.(area.id) ? faStar : faClockRotateLeft))
+        );
+        const favourites = this.options.favouriteSkiAreas?.() ?? [];
+        // a single one more takes no more room than the button for it
+        const isCut = !this.allFavourites && favourites.length > MAX_FAVOURITES + 1;
+        const entries = favourites.slice(0, isCut ? MAX_FAVOURITES : undefined).map((area) => this.skiAreaEntry(area, faStar));
+        if (isCut) entries.push(this.moreFavouritesEntry(favourites.length));
+        this.fillGroup(this.favourites, entries);
+    }
+
+    private createSkiAreaGroup(id: string, heading: string): SkiAreaGroup {
+        const item = this.doc.createElement('li');
+        item.className = `app-menu-ski-areas app-menu-${id}`;
+        item.hidden = true;
+        const title = this.doc.createElement('h2');
+        title.id = `app-menu-${id}-title`;
+        title.textContent = heading;
+        const list = this.doc.createElement('ul');
+        list.setAttribute('aria-labelledby', title.id);
+        item.append(title, list);
+        return { item, list };
+    }
+
+    private fillGroup({ item, list }: SkiAreaGroup, entries: readonly HTMLButtonElement[]): void {
+        const focused = Array.from(list.querySelectorAll('button')).findIndex((entry) => entry === this.doc.activeElement);
+        item.hidden = entries.length === 0;
+        list.replaceChildren(
+            ...entries.map((entry) => {
+                const row = this.doc.createElement('li');
+                row.append(entry);
+                return row;
             })
         );
         // the chosen entry is gone, as its ski area shows now: the focus stays at its place in the menu
-        if (focused >= 0) {
-            const entries = this.recentList.querySelectorAll('button');
-            (entries[Math.min(focused, entries.length - 1)] ?? this.menu.querySelector<HTMLElement>('nav button'))?.focus();
-        }
+        if (focused >= 0) (entries[Math.min(focused, entries.length - 1)] ?? this.menu.querySelector<HTMLElement>('nav button'))?.focus();
+    }
+
+    private skiAreaEntry(area: FavouriteSkiArea, icon: IconDefinition): HTMLButtonElement {
+        const name = this.doc.createElement('span');
+        name.className = 'name';
+        name.textContent = area.name;
+        const location = this.doc.createElement('span');
+        location.className = 'location';
+        location.textContent = skiAreaLocation(area);
+        const text = this.doc.createElement('span');
+        text.className = 'app-menu-ski-area';
+        text.append(name, location);
+        const entry = this.dialogEntry(text, icon, () => this.options.onSkiArea?.(area));
+        if (icon === faStar) entry.classList.add('favourite');
+        return entry;
+    }
+
+    /** Shows the other favourites in the menu. */
+    private moreFavouritesEntry(count: number): HTMLButtonElement {
+        const entry = this.doc.createElement('button');
+        entry.type = 'button';
+        entry.append(createIcon(this.doc, faChevronDown), `Show all ${count.toLocaleString('en-GB')}`);
+        entry.addEventListener('click', () => {
+            this.allFavourites = true;
+            this.updateSkiAreas();
+        });
+        return entry;
     }
 
     /** An entry that opens something in the app; the menu closes if it lies over the page. */

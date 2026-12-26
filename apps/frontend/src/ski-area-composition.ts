@@ -6,6 +6,7 @@ import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomWeatherPanel } from '@/adapters/out/dom/dom-weather-panel';
 import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
+import { DomFavouriteStar } from '@/adapters/out/dom/favourite-button';
 import { HttpBaseMap } from '@/adapters/out/http/http-base-map';
 import { HttpCountryBorders } from '@/adapters/out/http/http-country-borders';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
@@ -14,6 +15,7 @@ import { UrlSkiAreaListStore } from '@/adapters/out/url/url-ski-area-list-store'
 import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-store';
 import type { SkiAreaListStore } from '@/application/ports/ski-area-list-store';
 import type { StatusView } from '@/application/ports/status-view';
+import type { FavouriteSkiAreas } from '@/application/services/favourite-ski-areas';
 import type { MapSearchIndex } from '@/application/services/map-search-index';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
@@ -36,6 +38,7 @@ export interface SkiAreaOptions {
     style: RenderingStyle;
     state: ViewerState;
     recentSkiAreas: RecentSkiAreaStore;
+    favourites: FavouriteSkiAreas;
     /** The last used filters of the list (FR-SEARCH-018). */
     lastList: SkiAreaListStore;
     loader: RegionLoader;
@@ -59,6 +62,7 @@ export function createSkiAreas({
     style,
     state,
     recentSkiAreas,
+    favourites,
     lastList,
     loader,
     status,
@@ -73,6 +77,7 @@ export function createSkiAreas({
         (area) => void urlSelector.selectSkiArea(area),
         {
             recent: new ListRecentSkiAreasUseCase(recentSkiAreas),
+            favourites,
             map: { search: new SearchMapUseCase(searchIndex), onSelect: (entry) => showFoundPlace.execute(entry) },
         }
     );
@@ -93,6 +98,7 @@ export function createSkiAreas({
             page: document,
             colors: style.runs.colors,
             weather: weatherPanel(),
+            favourite: new DomFavouriteStar(document, favourites),
         },
         state.settings.units
     );
@@ -123,9 +129,11 @@ export function createSkiAreas({
         },
         onOpen: (area) => skiAreaList.select(area),
         weather: weatherPanel(),
+        favourite: new DomFavouriteStar(document, favourites),
     });
     const skiAreaList = new DomSkiAreaList(byId('ski-area-list'), {
         map: skiAreaMap,
+        favourites,
         colors: style.runs.colors,
         units: state.settings.units,
         wideLayout: window.matchMedia(MEDIA_QUERIES['list-wide']),

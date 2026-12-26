@@ -1,0 +1,52 @@
+/* --- favourite ski areas (FR-FAV-002): the star on cards, in the list and on the map ------------------ */
+
+.favourite-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    font: inherit;
+    font-size: 1.25rem;
+    color: var(--on-surface-variant);
+    background: none;
+    cursor: pointer;
+}
+
+.favourite-button:hover {
+    background: var(--state-hover);
+}
+
+.favourite-button:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: -3px;
+}
+
+/* an outline until the ski area is a favourite */
+.favourite-button .icon {
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 44;
+}
+
+.favourite-button[aria-pressed='true'] .icon {
+    fill: var(--favourite);
+    stroke: var(--favourite);
+}
+
+/* in line with the name, without making the header higher */
+.card .favourite-button {
+    margin: -0.375rem -0.5rem -0.375rem 0;
+}
+
+.ski-area-card .favourite-button {
+    color: var(--on-secondary-container);
+}
+
+.ski-area-card .favourite-button + .card-close {
+    margin-left: -0.25rem;
+}

@@ -25,11 +25,13 @@ export function extentOf(points: readonly GeoPoint[]): BBox | undefined {
 const countriesOf = ({ filter }: SkiAreaListQuery): string => filter.countries.join();
 
 /**
- * True if the map should move to the results: another country was chosen, or none of the results is in the
+ * True if the map should move to the results: another country or only the favourites were chosen, or none of the results is in the
  * shown part. Otherwise the map stays where the user has put it.
  */
 export const shouldFitResults = (query: SkiAreaListQuery, previous: SkiAreaListQuery | undefined, anyVisible: boolean): boolean =>
-    (query.filter.countries.length > 0 && (previous === undefined || countriesOf(query) !== countriesOf(previous))) || !anyVisible;
+    (query.filter.favourites && !previous?.filter.favourites) ||
+    (query.filter.countries.length > 0 && (previous === undefined || countriesOf(query) !== countriesOf(previous))) ||
+    !anyVisible;
 
 /** As many ski areas get a name even if they are small, e.g. after zooming in. */
 const MIN_NAMED = 15;

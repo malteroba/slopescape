@@ -7,6 +7,7 @@ import { DomMotionView } from '@/adapters/out/dom/dom-motion-view';
 import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { HttpLegalPageRepository } from '@/adapters/out/http/http-legal-page-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
+import { FavouriteSkiAreas } from '@/application/services/favourite-ski-areas';
 import { ChangeSettingsUseCase } from '@/application/usecases/change-settings-use-case';
 import { ShowFoundPlaceUseCase } from '@/application/usecases/show-found-place-use-case';
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
@@ -66,11 +67,13 @@ const { loader, painter, searchIndex } = createRegionLoader({
     quality,
 });
 startLayerPanel({ state, stores, painter, loader });
+const favourites = new FavouriteSkiAreas(stores.favouriteSkiAreas);
 const { searchBox, skiAreaView, skiAreaList, urlSelector } = createSkiAreas({
     apiBaseUrl,
     style,
     state,
     recentSkiAreas: stores.recentSkiAreas,
+    favourites,
     lastList: stores.lastList,
     loader,
     status,
@@ -98,13 +101,16 @@ const appMenu = new DomAppMenu(byId('menu'), {
     sourceCodeUrl: 'https://github.com/malteroba/slopescape',
     onExplore: () => void urlSelector.selectList(),
     recentSkiAreas: () => searchBox.recentSkiAreas(),
+    favouriteSkiAreas: () => searchBox.favouriteSkiAreas(),
+    isFavourite: (id) => favourites.has(id),
     onSkiArea: (area) => void urlSelector.selectSkiArea(area),
     onSettings: () => settingsDialog.open(),
     sources: document.querySelector('.welcome-sources ul'),
     viewSources,
 });
 appMenu.start();
-searchBox.onShown = () => appMenu.updateRecent();
+searchBox.onShown = () => appMenu.updateSkiAreas();
+favourites.onChange(() => appMenu.updateSkiAreas());
 void new ShowLegalPagesUseCase(new HttpLegalPageRepository(apiBaseUrl), appMenu).execute();
 searchBox.start();
 void urlSelector.start();

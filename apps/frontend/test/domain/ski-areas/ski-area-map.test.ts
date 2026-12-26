@@ -40,6 +40,14 @@ describe('map of ski areas (FR-SEARCH-017)', () => {
         expect(shouldFitResults(query([], 'a'), query([]), false)).toBe(true);
     });
 
+    it('moves to the favourites when only they are chosen', () => {
+        const all = query([]);
+        const favourites: SkiAreaListQuery = { ...all, filter: { ...all.filter, favourites: true } };
+        expect(shouldFitResults(favourites, all, true)).toBe(true);
+        expect(shouldFitResults(favourites, favourites, true)).toBe(false);
+        expect(shouldFitResults(all, favourites, true)).toBe(false);
+    });
+
     it('finds the part with the most ski areas where not all fit', () => {
         const points = [
             { x: 0, y: 0 },

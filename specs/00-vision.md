@@ -26,7 +26,7 @@ points of interest; a list and a map of all ski areas help to find one.
 
 - Global/streaming terrain (no tiled LOD planet rendering like Cesium).
 - User accounts, persistence of user data (on the server; small UI preferences such as the recently
-  viewed ski areas, the last camera view, the last used filters of the list of ski areas and the settings live
+  viewed and the favourite ski areas, the last camera view, the last used filters of the list of ski areas and the settings live
   only in the browser's `localStorage`).
 - Mobile-native apps (the web app should still work on modern mobile browsers).
 - Real-time data of the ski areas (lift status, open runs). Weather forecast and measured snow depths are shown
