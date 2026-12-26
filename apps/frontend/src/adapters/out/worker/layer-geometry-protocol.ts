@@ -106,13 +106,15 @@ export function responseTransferables(response: LayerWorkerResponse): Transferab
 }
 
 /** The buffers of the geometry's typed arrays, to hand them over without copying. */
-export function geometryTransferables({ lines, surfaces, solids, smallObjects }: LayerGeometry): ArrayBuffer[] {
+export function geometryTransferables({ lines, surfaces, solids, ground, smallObjects, vehicles }: LayerGeometry): ArrayBuffer[] {
     const buffers = new Set<ArrayBuffer>();
+    const vehicleParts = vehicles.flatMap(({ mesh, paths, distances }) => [mesh, paths, distances]);
     const outlines = surfaces.flatMap((surface) => (surface.outline ? [surface.outline] : []));
-    for (const part of [...lines, ...surfaces, ...outlines, ...solids, ...smallObjects.map((tile) => tile.mesh)]) {
+    for (const part of [...lines, ...surfaces, ...outlines, ...solids, ...smallObjects.map((tile) => tile.mesh), ...vehicleParts]) {
         for (const value of Object.values(part)) {
             if (ArrayBuffer.isView(value) && value.buffer instanceof ArrayBuffer) buffers.add(value.buffer);
         }
     }
+    if (ground.buffer instanceof ArrayBuffer) buffers.add(ground.buffer);
     return [...buffers];
 }

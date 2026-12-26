@@ -9,16 +9,18 @@ import type { Point2 } from '@/domain/shared/point';
 import { DEFAULT_RENDERING_STYLE, type LiftStyle } from '@/domain/style/rendering-style';
 import { type TerrainModel, sampleSpacing, terrainHeightAt } from '@/domain/terrain/terrain-model';
 import { cableProfile } from './cable-profile';
+import { type LiftVehicles, buildLiftVehicles } from './lift-vehicles';
 
 /** Pylons reach this far below the ground so that they do not float on slopes. */
 const PYLON_FOUNDATION_M = 1;
 /** Crossbars are this much longer than the distance between the two cables. */
 const CROSSBAR_OVERHANG = 1.1;
 
-/** Lift lines and the pylons of aerial lifts. */
+/** Lift lines, and the pylons, chairs and cabins of aerial lifts. */
 export interface LiftGeometry {
     lines: FeatureLayer;
     pylons: SolidMesh;
+    vehicles: LiftVehicles[];
 }
 
 /**
@@ -39,13 +41,15 @@ export function buildLifts(
     const groundY = (p: Point2): number => terrainHeightAt(model, p.x, p.z);
     const lifts = new SegmentBuilder(style.lineWidth);
     const pylons = new SolidBuilder();
+    const vehicles: LiftVehicles[] = [];
 
     for (const lift of features.filter((feature): feature is SkiLift => feature.kind === 'lift')) {
         const aerial = isAerialLift(lift);
         for (const line of lift.lines) {
             const points = project(line, projection);
             if (aerial) {
-                addCable(lifts, pylons, points, model, style, spacing);
+                const cables = addCable(lifts, pylons, points, model, style, spacing);
+                if (cables) vehicles.push(...buildLiftVehicles(lift, cables, model, style));
                 continue;
             }
             for (const piece of clipToBounds(points, model.bounds)) {
@@ -58,10 +62,13 @@ export function buildLifts(
             }
         }
     }
-    return { lines: lifts.build(), pylons: pylons.build() };
+    return { lines: lifts.build(), pylons: pylons.build(), vehicles };
 }
 
-/** The cable is profiled on the whole line, so that cutting the terrain does not change the pylons inside. */
+/**
+ * The cable is profiled on the whole line, so that cutting the terrain does not change the pylons inside. Returns both
+ * cables, not cut to the terrain.
+ */
 function addCable(
     lines: SegmentBuilder,
     pylons: SolidBuilder,
@@ -69,8 +76,8 @@ function addCable(
     model: TerrainModel,
     style: LiftStyle,
     spacing: number
-): void {
-    if (points.length < 2) return;
+): [Vec3[], Vec3[]] | undefined {
+    if (points.length < 2) return undefined;
     const groundY = (p: Point2): number => terrainHeightAt(model, p.x, p.z);
     const tops = cableProfile(points, groundY, {
         stationHeight: style.cableHeight,
@@ -93,6 +100,7 @@ function addCable(
         pylons.addBox(p, along, width, width, groundY(p) - PYLON_FOUNDATION_M, top, style.color);
         pylons.addBox(p, along, width, style.cableSpacing * CROSSBAR_OVERHANG, top - width, top, style.color);
     }
+    return wholeCables(points, tops, style.cableSpacing);
 }
 
 /**
@@ -134,12 +142,15 @@ function cableDirections(points: readonly Point2[]): Point2[] {
  * heights `tops` (see `cableProfile`); clipped to the terrain.
  */
 export function cableLines(points: readonly Point2[], tops: readonly number[], spacing: number, model: TerrainModel): Vec3[][] {
+    return wholeCables(points, tops, spacing).flatMap((cable) => clipPolyline(cable, model.bounds, lerp3));
+}
+
+/** The left-hand and the right-hand cable, seen along the line, inside and outside the terrain. */
+function wholeCables(points: readonly Point2[], tops: readonly number[], spacing: number): [Vec3[], Vec3[]] {
     const directions = cableDirections(points);
-    return [-0.5, 0.5].flatMap((side) => {
-        const offset = side * spacing;
-        const cable = points.map((p, i) => ({ x: p.x - directions[i]!.z * offset, y: tops[i]!, z: p.z + directions[i]!.x * offset }));
-        return clipPolyline(cable, model.bounds, lerp3);
-    });
+    const cable = (offset: number): Vec3[] =>
+        points.map((p, i) => ({ x: p.x - directions[i]!.z * offset, y: tops[i]!, z: p.z + directions[i]!.x * offset }));
+    return [cable(-spacing / 2), cable(spacing / 2)];
 }
 
 /** Unit vector halfway between the directions of the spans before and after `p`. */

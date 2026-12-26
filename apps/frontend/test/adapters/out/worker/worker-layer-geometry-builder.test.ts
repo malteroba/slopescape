@@ -283,7 +283,7 @@ describe('LayerWorkerHandler', () => {
         expect(new Set(buffers).size).toBe(buffers.length);
     });
 
-    it('transfers the outlines of the surfaces too', () => {
+    it('transfers the outlines of the surfaces and the added ground too', () => {
         const line = { positions: new Float32Array(6), colors: new Float32Array(6), width: 1, opacity: 1 };
         const surface = {
             positions: new Float32Array(3),
@@ -293,10 +293,12 @@ describe('LayerWorkerHandler', () => {
             outline: line,
         };
 
-        const buffers = geometryTransferables(layerGeometry({ surfaces: [surface] }));
+        const ground = new Float32Array(9);
+        const buffers = geometryTransferables(layerGeometry({ surfaces: [surface], ground }));
 
         expect(buffers).toContain(line.positions.buffer);
         expect(buffers).toContain(surface.indices.buffer);
+        expect(buffers).toContain(ground.buffer);
     });
 });
 

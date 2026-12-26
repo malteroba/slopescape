@@ -19,6 +19,7 @@ describe('parseRenderingStyle', () => {
         [{ runs: { areaOpacty: 0.3 } }, 'Unknown key "runs.areaOpacty"'],
         [{ runs: { areaOpacity: 1.5 } }, 'runs.areaOpacity must be a number between 0 and 1'],
         [{ runs: { outlineWidth: '2' } }, 'runs.outlineWidth must be a number greater than 0'],
+        [{ lifts: { vehiclesMove: 1 } }, 'lifts.vehiclesMove must be true or false'],
         [{ lifts: { cableHeight: -1 } }, 'lifts.cableHeight must be a number ≥ 0'],
         [{ terrain: { verticalExaggeration: 0 } }, 'terrain.verticalExaggeration must be a number greater than 0'],
         [{ lifts: { color: 'red' } }, 'lifts.color must be a colour like "#1f6fd1"'],
@@ -110,6 +111,13 @@ describe('parseRenderingStyle', () => {
     });
 });
 
+describe('lifts.vehiclesMove (FR-FEAT-023)', () => {
+    it('is off by default and can be switched on', () => {
+        expect(DEFAULT_RENDERING_STYLE.lifts.vehiclesMove).toBe(false);
+        expect(parseRenderingStyle({ lifts: { vehiclesMove: true } })).toEqual({ lifts: { vehiclesMove: true } });
+    });
+});
+
 describe('completeRenderingStyle', () => {
     it('names every missing key', () => {
         const { lifts, ...rest } = DEFAULT_RENDERING_STYLE;
@@ -117,7 +125,7 @@ describe('completeRenderingStyle', () => {
         expect(lifts).toBeDefined();
         expect(unknown).toBeDefined();
         expect(() => completeRenderingStyle({ ...rest, runs: { ...rest.runs, colors } })).toThrow(
-            'missing runs.colors.unknown, lifts.lineWidth, lifts.cableHeight, lifts.cableClearance, lifts.pylonMinHeight, lifts.pylonMaxHeight, lifts.pylonWidth, lifts.cableSpacing, lifts.surfaceOffset, lifts.tunnelDashM, lifts.color'
+            'missing runs.colors.unknown, lifts.lineWidth, lifts.cableHeight, lifts.cableClearance, lifts.pylonMinHeight, lifts.pylonMaxHeight, lifts.pylonWidth, lifts.cableSpacing, lifts.surfaceOffset, lifts.tunnelDashM, lifts.vehicleDistance, lifts.color, lifts.chairColor, lifts.cabinColor, lifts.vehiclesMove'
         );
     });
 });

@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial, SRGBColorSpace, type Scene, Texture } from 'three';
 import type { SurfaceAppearance } from '@/application/ports/scene-renderer';
 import { type TerrainLight, facetLight, vertexLight } from '@/domain/terrain/terrain-light';
-import type { TerrainModel } from '@/domain/terrain/terrain-model';
+import { type TerrainModel, terrainElementAt } from '@/domain/terrain/terrain-model';
 import { applyCreaseShading } from './crease-shading';
 import { withGroundUnderMap } from './ground-under-map';
 import type { TerrainLightUniforms } from './terrain-light-shading';
@@ -10,13 +10,15 @@ import { toLinear } from './vertex-colors';
 /** Light grey with a slight blue tint, to go with the snow. */
 const BASE_COLOR = 0xaab6c4;
 
-/** The terrain in the scene: its surface with colours, texture and baked light, and the block below it. */
+/** The terrain in the scene: its surface with colours, texture and baked light, ground added by the layers, and the block below it. */
 export class TerrainSurface {
     private meshes: Mesh<BufferGeometry, MeshLambertMaterial>[] = [];
     private shown: TerrainModel | undefined;
     /** Triangle corners of the terrain surface when its vertices are not shared (low-poly: colours per facet). */
     private corners: Uint32Array | undefined;
     private texture: Texture<ImageBitmap> | undefined;
+    /** Ground added by the layers, by layer. */
+    private readonly addedGround = new Map<string, Mesh<BufferGeometry, MeshLambertMaterial>>();
 
     /** `creaseAngleDegrees`: terrain edges whose faces meet at this angle or more are shaded sharp (ridges). */
     constructor(
@@ -119,10 +121,45 @@ export class TerrainSurface {
             }
         }
         surface.setAttribute('terrainLight', new BufferAttribute(bytes, 2, true));
+        for (const added of this.addedGround.values()) this.colorAddedGround(added);
         this.render();
     }
 
+    /** Adds ground of a layer (`LayerGeometry.ground`), drawn with the material of the terrain; not rendered yet. */
+    addGround(id: string, positions: Float32Array): void {
+        const [model, terrain] = [this.shown, this.meshes[0]];
+        if (!model || !terrain) return;
+        const { min, max } = model.bounds;
+        const corners = positions.length / 3;
+        const geometry = new BufferGeometry();
+        geometry.setAttribute('position', new BufferAttribute(positions, 3));
+        // the outermost samples lie half a cell inside the texture, so the coordinates run between theirs
+        const [u0, v0] = [model.uvs[0]!, model.uvs[1]!];
+        const [u1, v1] = [model.uvs.at(-2)!, model.uvs.at(-1)!];
+        const uvs = new Float32Array(corners * 2);
+        for (let i = 0; i < corners; i++) {
+            uvs[2 * i] = u0 + ((positions[3 * i]! - min.x) / (max.x - min.x)) * (u1 - u0);
+            uvs[2 * i + 1] = v0 + ((positions[3 * i + 2]! - min.z) / (max.z - min.z)) * (v1 - v0);
+        }
+        geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
+        geometry.computeVertexNormals();
+        const mesh = new Mesh(geometry, terrain.material);
+        this.addedGround.set(id, mesh);
+        this.colorAddedGround(mesh);
+        this.scene.add(mesh);
+    }
+
+    removeGround(id: string): void {
+        const ground = this.addedGround.get(id);
+        if (!ground) return;
+        // its material belongs to the terrain
+        this.scene.remove(ground);
+        ground.geometry.dispose();
+        this.addedGround.delete(id);
+    }
+
     dispose(): void {
+        for (const id of this.addedGround.keys()) this.removeGround(id);
         this.disposeTexture();
         for (const mesh of this.meshes) {
             this.scene.remove(mesh);
@@ -133,6 +170,30 @@ export class TerrainSurface {
         this.shown = undefined;
         this.corners = undefined;
         this.light.reset();
+    }
+
+    /** Takes colour and light of every flat face (one triangle, or two in a row) from the terrain below its first triangle. */
+    private colorAddedGround(mesh: Mesh<BufferGeometry, MeshLambertMaterial>): void {
+        const [model, terrain] = [this.shown, this.meshes[0]?.geometry];
+        if (!model || !terrain) return;
+        const { array: positions, count } = mesh.geometry.getAttribute('position');
+        const colors = new Float32Array(count * 3);
+        const light = new Uint8Array(count * 2);
+        const from = { color: terrain.getAttribute('color').array, light: terrain.getAttribute('terrainLight').array };
+        const { array: normals } = mesh.geometry.getAttribute('normal');
+        let element = 0;
+        for (let i = 0; i < count; i += 3) {
+            const centre = (axis: number): number =>
+                (positions[3 * i + axis]! + positions[3 * i + 3 + axis]! + positions[3 * i + 6 + axis]!) / 3;
+            const goesOn = i > 0 && [0, 1, 2].every((axis) => Math.abs(normals[3 * i + axis]! - normals[3 * i - 3 + axis]!) < 0.02);
+            if (!goesOn) element = terrainElementAt(model, centre(0), centre(2)) * (this.corners ? 3 : 1);
+            for (let k = i; k < i + 3; k++) {
+                for (let c = 0; c < 3; c++) colors[3 * k + c] = from.color[3 * element + c]!;
+                for (let c = 0; c < 2; c++) light[2 * k + c] = from.light[2 * element + c]!;
+            }
+        }
+        mesh.geometry.setAttribute('color', new BufferAttribute(colors, 3));
+        mesh.geometry.setAttribute('terrainLight', new BufferAttribute(light, 2, true));
     }
 
     /** `values` (`size` per vertex) per triangle corner when the surface does not share vertices, else unchanged. */
@@ -170,6 +231,7 @@ export class TerrainSurface {
         mesh.material.vertexColors = texture === undefined || groundUnderMap;
         mesh.material.defines = groundUnderMap ? { GROUND_UNDER_MAP: '' } : {};
         mesh.material.needsUpdate = true;
+        for (const added of this.addedGround.values()) this.colorAddedGround(added);
         this.render();
     }
 

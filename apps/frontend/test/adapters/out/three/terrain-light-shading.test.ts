@@ -16,7 +16,9 @@ describe('withTerrainLightVertex (ADR-0040)', () => {
 
         expect(shader).toContain('uniform sampler2D terrainLightMap;');
         expect(shader).toContain('texture2D( terrainLightMap');
-        expect(shader).toContain('modelMatrix * vec4( transformed, 1.0 )');
+        expect(shader).toContain('modelMatrix * lightPosition');
+        // instances (lift vehicles) take the light at their own place
+        expect(shader).toContain('instanceMatrix * lightPosition');
     });
 
     it('fails loudly for an unexpected shader', () => {

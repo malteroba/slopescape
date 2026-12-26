@@ -72,10 +72,10 @@ export function buildPistes(
     // the opacities are applied against white and the runs drawn opaque, so they look the same on snow, rock or
     // forest: as if on white ground, without letting the ground below show through; a part with opacity 0 is left
     // empty (on white it would be white)
-    const areaOutlines = new SegmentBuilder(style.outlineWidth, 1);
-    const bandOutlines = new SegmentBuilder(style.outlineWidth, 1);
-    const centerLines = new SegmentBuilder(style.centerLineWidth, 1);
-    const tunnels = new SegmentBuilder(style.outlineWidth, 1);
+    const areaOutlines = new SegmentBuilder(style.outlineWidth, 1, { onTerrain: true });
+    const bandOutlines = new SegmentBuilder(style.outlineWidth, 1, { onTerrain: true });
+    const centerLines = new SegmentBuilder(style.centerLineWidth, 1, { onTerrain: true });
+    const tunnels = new SegmentBuilder(style.outlineWidth, 1, { onTerrain: true });
     const areaPolygons: Region[] = [];
     // outlines are drawn once all runs are known: where a run meets another one of the same colour, the border between
     // them is left out, so they read as one run

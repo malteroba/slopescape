@@ -299,6 +299,8 @@ Replaced on 2026-12-24: Mapterhorn is the first source worldwide, the adapter fo
   | 4096 | 3 / 5 m | 29 / 23 MB | 11 / 3.8 s | 46 / 45 MB | 8.1 s / – | 307 k / – |
 
   The mesh may deviate from the grid by 4 m (`terrain.maxErrorM`), which limits the accuracy more than the grid does.
+  Since 2026-12-25 heights are sent in steps of 10 cm ([ADR-0047](adr/0047-terrain-heights-in-steps.md)), which makes the
+  downloads about a quarter as large: 0.7 MB for both regions at 1024.
 
 Acceptance: Obertauern loads from BEV (header `source = bev-als-dtm`) with visibly sharper ridges and peaks; a
 region crossing the Austrian border loads entirely from GLO-30; adapter tests run against a small synthetic
@@ -347,6 +349,8 @@ in the desktop browser.
 Minor roads (2026-12-13): `residential`, `unclassified`, `service` from the `paths` layer join the main roads in
 `RoadLayer` as narrower bands (5 / 5 / 3.5 m); tracks and paths are not shown yet. Roads layer in Damüls-Mellau
 72–100 ms (before: 16 ms), less elsewhere; accepted by the maintainer for the visual gain.
+Tunnels and galleries (FR-FEAT-022, 2026-12-24): round portals and dashed lines for road tunnels, plain blocks for
+galleries, portals for run tunnels.
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.
@@ -420,12 +424,18 @@ sheet, and the side sheet in the 3D view (see "Later Ideas").
 Last used filters of the list of ski areas remembered on the device (FR-SEARCH-018), implemented 2026-12-24; checked in the
 browser (Chromium).
 
+Chairs, gondolas and cable cars on the aerial lifts, their movement switched off for now (`lifts.vehiclesMove`; FR-FEAT-023,
+ADR-0048), implemented 2026-12-25; checked in the
+browser (Chromium) on Damüls-Mellau and Ischgl.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
 
 - Protected areas as a further map layer (ADR-0011).
 - Snow coverage styling.
+- Switch the lift movement (FR-FEAT-023) on, on desktops only or for the selected lift.
+- Moving drag lifts, funiculars and magic carpets (FR-FEAT-023 covers the aerial lifts only).
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Heights finer than Mapterhorn for single countries as `ElevationSource` adapters (ADR-0022), Japan in Mapterhorn
   once the use of its data is clarified (ADR-0046).

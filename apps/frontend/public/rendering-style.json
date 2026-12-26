@@ -52,7 +52,11 @@
     "pylonWidth": 1.2,
     "cableSpacing": 5,
     "surfaceOffset": 2,
-    "tunnelDashM": 8
+    "tunnelDashM": 8,
+    "chairColor": "#f0b429",
+    "cabinColor": "#c8402f",
+    "vehicleDistance": 2000,
+    "vehiclesMove": false
   },
   "water": {
     "lakeColor": "#aacde4",
@@ -72,7 +76,13 @@
       "unclassified": 5,
       "service": 3.5
     },
-    "offset": 0.75
+    "offset": 0.75,
+    "minTunnelLength": 30,
+    "tunnelDashM": 15,
+    "tunnelLineWidth": 3,
+    "tunnelMaxViewDistance": 5000,
+    "structureColor": "#a9adb2",
+    "structureSnowCover": 0.6
   },
   "buildings": {
     "levelHeight": 4,
@@ -192,6 +202,7 @@
     "centerLineOpacity": 0.3,
     "centerLineWidth": 5,
     "tunnelDashM": 8,
+    "tunnelWidth": 15,
     "estimatedWidth": 20,
     "offset": 1,
     "coveredFraction": 1,

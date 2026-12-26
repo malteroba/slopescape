@@ -24,6 +24,13 @@ import { buildTrees } from '@/domain/map-features/single-trees';
 import { buildSkiServices } from '@/domain/map-features/ski-services';
 import { withSnow } from '@/domain/map-features/snow';
 import { buildTransport } from '@/domain/map-features/transport';
+import {
+    buildRoadStructures,
+    buildRunPortals,
+    shortenRoadsToPortals,
+    shortenRunsToPortals,
+    withoutBuildingsInPortals,
+} from '@/domain/map-features/tunnel-structures';
 import { buildStreamLines, buildWater } from '@/domain/map-features/water-surfaces';
 import type { UnitSystem } from '@/domain/shared/units';
 import { buildLifts } from '@/domain/ski/lifts';
@@ -54,12 +61,16 @@ export type LayerBuild =
           features: readonly SkiFeature[];
           runConvention?: RunConvention;
           units?: UnitSystem;
-          style: Pick<RenderingStyle, 'runs'>;
+          /** `roads`: how the portals of tunnels look. */
+          style: Pick<RenderingStyle, 'runs' | 'roads' | 'landCover'>;
       }
     | {
           kind: 'buildings';
           buildings: readonly Building[];
-          style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects' | 'landCover'>;
+          /** Buildings in front of road tunnels are left out. */
+          roads: readonly Road[];
+          tunnels: readonly Road[];
+          style: Pick<RenderingStyle, 'buildings' | 'roads' | 'lifts' | 'smallObjects' | 'landCover'>;
       }
     | {
           kind: 'forest';
@@ -76,7 +87,7 @@ export type LayerBuild =
     | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
     | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
     | { kind: 'streams'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'streams'> }
-    | { kind: 'roads'; roads: readonly Road[]; style: Pick<RenderingStyle, 'roads'> }
+    | { kind: 'roads'; roads: readonly Road[]; tunnels: readonly Road[]; style: Pick<RenderingStyle, 'roads' | 'landCover'> }
     | { kind: 'labels'; landmarks: Landmarks; units?: UnitSystem; style: Pick<RenderingStyle, 'labels'> }
     | {
           kind: 'restaurants';
@@ -140,7 +151,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
     switch (build.kind) {
         case 'lifts': {
             const lifts = buildLifts(build.features, model, build.style.lifts);
-            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons] });
+            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons], vehicles: lifts.vehicles });
         }
         case 'lift-targets': {
             const { lifts, buildings, labels } = build.style;
@@ -212,21 +223,39 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 labels: withDistance(pins, labels, (pin) => (pin.icon === 'parking' ? 'parking' : 'public-transport')),
             });
         }
-        case 'roads':
-            return layerGeometry({ surfaces: [buildRoads(build.roads, model, build.style.roads)] });
+        case 'roads': {
+            const { roads, landCover } = build.style;
+            const structures = buildRoadStructures(build.roads, build.tunnels, model, roads);
+            return layerGeometry({
+                surfaces: [buildRoads(shortenRoadsToPortals(build.roads, build.tunnels, model, roads), model, roads)],
+                lines: [structures.lines],
+                ground: structures.ground,
+                solids: [withSnow(structures.solids, roads.structureSnowCover, landCover.background), structures.openings],
+            });
+        }
         case 'streams':
             return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });
         case 'runs': {
-            const pistes = buildPistes(build.features, model, build.style.runs, build.runConvention);
+            const pistes = buildPistes(
+                shortenRunsToPortals(build.features, model, build.style),
+                model,
+                build.style.runs,
+                build.runConvention
+            );
+            const { roads, landCover } = build.style;
+            const portals = buildRunPortals(build.features, model, build.style);
             return layerGeometry({
+                solids: [withSnow(portals.solids, roads.structureSnowCover, landCover.background), portals.openings],
+                ground: portals.ground,
                 lines: [pistes.centerLines, pistes.tunnels],
                 surfaces: pistes.surfaces,
                 targets: buildRunTargets(build.features, model, build.style.runs, build.units, build.runConvention),
             });
         }
         case 'buildings': {
-            const { buildings, lifts, smallObjects } = build.style;
-            const blocks = buildBuildingBlocks(build.buildings, model, buildings, lifts.cableHeight);
+            const { buildings, lifts, smallObjects, roads } = build.style;
+            const shown = withoutBuildingsInPortals(build.buildings, build.roads, build.tunnels, model, roads);
+            const blocks = buildBuildingBlocks(shown, model, buildings, lifts.cableHeight);
             const snowy = withSnow(blocks, buildings.snowCover, build.style.landCover.background);
             return layerGeometry({
                 smallObjects: tileSolid(snowy, smallObjects.tileSize, { distancePerMetre: smallObjects.buildingDistancePerMetre }),

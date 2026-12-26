@@ -9,20 +9,28 @@ export class BuildingLayer implements MapLayer {
     readonly objectCategory = 'buildings';
 
     constructor(
-        private readonly style: Pick<RenderingStyle, 'buildings' | 'lifts' | 'smallObjects' | 'landCover'> = DEFAULT_RENDERING_STYLE
+        private readonly style: Pick<
+            RenderingStyle,
+            'buildings' | 'lifts' | 'smallObjects' | 'landCover' | 'roads'
+        > = DEFAULT_RENDERING_STYLE
     ) {}
 
     load(data: RegionData): Promise<LoadedLayer> {
-        return data.buildings().then(({ buildings, attribution }) => ({
+        // without roads all buildings are shown
+        const roads = data.roads().catch(() => ({ roads: [], tunnels: [] }));
+        return Promise.all([data.buildings(), roads]).then(([{ buildings, attribution }, { roads, tunnels }]) => ({
             attribution,
             build: {
                 kind: 'buildings',
                 buildings,
+                roads,
+                tunnels,
                 style: {
                     buildings: this.style.buildings,
                     lifts: this.style.lifts,
                     smallObjects: this.style.smallObjects,
                     landCover: this.style.landCover,
+                    roads: this.style.roads,
                 },
             },
         }));

@@ -1,6 +1,6 @@
 # ADR-0014: Aerial Lift Pylons Derived from Cable Clearance
 
-- **Status:** accepted
+- **Status:** accepted; chairs and cabins on the cables since [ADR-0048](0048-moving-lift-vehicles.md)
 - **Date:** 2026-12-11
 
 ## Context

@@ -7,8 +7,9 @@ the fog and the frame loop, and hands everything else to its parts:
 
 | Part | Does |
 |------|------|
-| `TerrainSurface` | Terrain mesh and base block, colours or texture, baked light |
+| `TerrainSurface` | Terrain mesh and base block, colours or texture, baked light; ground added by the layers |
 | `LayerObjects` | Meshes and lines of the map layers, their render order and stencil values, hiding by distance |
+| `LiftTraffic` | Moving chairs, gondolas and cable cars of the lifts, placed and drawn only in view and near the camera (FR-FEAT-023) |
 | `CameraRig` | Camera and `OrbitControls`, panning, gliding, flying, centring a flag, limits, depth range |
 | `FeatureSelection` | Picking, hover, selection and shown bus line; `FeatureHighlights` draws their highlights |
 | `HtmlLabelView` | Flags and pins as HTML over the canvas |
@@ -241,13 +242,14 @@ colours (see "Look" below):
     feature is closed.
   - Units rebuild only the layers with texts; the ski-area card is rendered again.
   - Animations: `DomMotionView` resolves the setting and the system's `prefers-reduced-motion` to `data-motion`
-    (`reduced` or `full`) on the root element. Styles use `:where([data-motion='reduced'])` instead of the media query.
+    (`reduced` or `full`) on the root element. Styles use `:where([data-motion='reduced'])` instead of the media query;
+    the renderer asks for it with every frame, so lift vehicles stop and start at once.
   - Performance stats: the renderer asks for the setting with every frame and adds or removes the panel; without a terrain
     (start screen, list of ski areas) it stays hidden.
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
   are in its file.
 - Look: Material 3 ([ADR-0037](adr/0037-material-3-design.md)), drawn with plain CSS. `styles/base.css` holds the design
-  tokens as variables; components use only these, no colours of their own (exceptions: pins and texts on images):
+  tokens as variables; components use only these, no colours of their own (exceptions: pins, the compass and texts on images):
   - Colour roles (`--primary`, `--surface-container-low`, `--on-surface`, …) from the seed colour petrol `#0b5566`, for
     light and dark. `--page` and `--page-card` are for pages without the 3D view (start screen, legal pages).
   - Roboto from `src/assets/fonts` (`styles/fonts.css`), loaded per script as needed.
@@ -409,6 +411,17 @@ colours (see "Look" below):
   - Speed 0.6 × camera-target distance per second (Shift × 3); time step capped at 0.1 s.
   - Ignored while a form field has focus or with Ctrl/Alt/Meta; all keys are released on window blur.
 
+## Compass
+
+- `DomCompassView` (FR-CAM-010) draws a strip of the eight directions with ticks every 15° in `#compass`, half a turn wide and
+  faded out at both ends. The viewing direction (`headingDegrees`, domain) is at the marker in its centre.
+- The renderer reports the view with every rendered frame (`onViewRender`), and `undefined` without a terrain, which hides the
+  compass. Only a changed heading touches the page: the strip is shifted by a CSS transform.
+- Top centre, on narrower windows beside the search field, on phones below it; the loading message goes below the compass.
+  It takes no pointer input, so the map can be dragged through it.
+- White with a light shadow and no background in both themes, as it lies on the sky and the terrain (chosen by the maintainer
+  2026-12-25 over a strip on a surface, a small needle icon, a compass rose and a needle with the direction as text).
+
 ## Performance Guidelines
 
 - The low-poly terrain is a single draw call: ≈ 76 k triangles for the default region at `maxErrorM` 4.
@@ -423,12 +436,13 @@ colours (see "Look" below):
   blurry close up and on steep slopes. At most 256 MB RGBA (Damüls 4660 × 7217 ≈ 135 MB); the land cover drawn in
   the browser stays at 4096 px.
 - The setting `Performance stats` (FR-SET-007) shows a panel top right (`RenderStatsOverlay`, refreshed every
-  0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only),
+  0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only, or about 30 per second while lifts in view move),
   mean CPU time per `render` call, draw calls and triangles of the last frame, geometries and
   textures in GPU memory, depth range and pixel ratio. Meant for measuring on a device.
   `?stats` in the URL switches the setting on, and it stays on for the device until switched off.
 - Render on demand (only when controls change or on resize) instead of a continuous loop
-  where possible; damping requires rendering while the controls are settling.
+  where possible; damping requires rendering while the controls are settling. Moving lift vehicles need frames at rest
+  too, but only while some are in view and near (see "Lift vehicles").
 - Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as draped
   surfaces (see "Pistes"); forests as one canopy solid (M5, ADR-0013, ADR-0041);
   labels as HTML flags (see "Labels").
@@ -436,7 +450,10 @@ colours (see "Look" below):
 ## Feature Draping (M4+)
 
 - Feature coordinates are projected with `LocalProjection`; `y = terrainHeightAt(model, x, z) + offset`.
-- Lines are densified (e.g. every ≤ 15 m) before draping so they follow the terrain.
+- Lines are densified (e.g. every ≤ 15 m) before draping so they follow the terrain. `SegmentBuilder` then drops the
+  points that lie within 2 cm of the line through the others, i.e. most of those on one terrain triangle: every segment
+  costs six triangles. Measured 2026-12-26 in the same view: 1.04 → 0.76 M triangles per frame in Damüls-Mellau,
+  1.81 → 1.41 M on Ski Arlberg.
 - Aerial lifts are NOT draped (`buildLifts`, [ADR-0014](adr/0014-lift-pylons-from-cable-clearance.md)): two parallel straight cables (one per direction,
   `cableSpacing` apart) between the nodes of the OpenSkiData line. The stations hang the cables
   `cableHeight` above the ground; every inner node counts as a pylon (heuristic: OSM pylon nodes
@@ -451,6 +468,26 @@ colours (see "Look" below):
   surface above like tunnel runs, dashes and gaps of `lifts.tunnelDashM` metres, and no forest aisle. Aerial lifts
   with the flag are drawn as usual: their tunnels are taken as short sections. The hover highlight stays a
   continuous line.
+
+### Lift vehicles (FR-FEAT-023)
+
+Chairs, gondolas and cable cars hang on the drawn cables and can move along them ([ADR-0048](adr/0048-moving-lift-vehicles.md)). The domain
+(`ski/lift-vehicles.ts`) builds them with the lifts as `LayerGeometry.vehicles`, one entry per lift line, and `placeVehicles`
+gives their places at a time; `LiftTraffic` (Three.js adapter) draws each lift as one instanced mesh.
+
+- `chair_lift`, `gondola` and `mixed_lift` (chairs and gondolas in turn) circulate: up on the right-hand cable, half round
+  the wheel, down on the left-hand one. `cable_car` has a cabin on each cable, which wait 25 s at the stations, pass each
+  other half way and speed up and slow down evenly. Zip lines and surface lifts have none.
+- Speed: length / ride time (OSM `duration`), 1–12 m/s; else 2.5 m/s for fixed chairs, 5 m/s for detachable ones (tagged,
+  or from 6 persons), 5.5 m/s for gondolas, 9 m/s for cable cars. Spacing: speed × 3600 × occupancy / capacity, 10–200 m;
+  else 16 m, 36 m and 70 m. Chairs and gondolas get wider with their occupancy.
+- Sizes are true metres, hanging at most 5 m below the cable (`cableClearance` is 6 m). Vehicles outside the terrain are
+  left out.
+- A lift is placed and drawn only while its way is in view and within `lifts.vehicleDistance` of the camera. While one is and
+  the lifts move, the scene is rendered about 30 times per second at rest, without updating the labels; otherwise the renderer stays idle.
+- They move only with `lifts.vehiclesMove` (default `false`, so that phones rest near a lift). Otherwise, and with reduced
+  motion, they are shown but stand still, and no extra frames are rendered. `scene-composition.ts` hands the renderer the
+  condition as `liftsMove`, asked with every frame, so it can depend on more later (device, selection).
 
 ## Pistes (M4)
 
@@ -504,7 +541,8 @@ maintainer 2026-12-13, ADR-0010 had them always on). Any part with opacity 0 is 
 
 - **Tunnels** (`tunnel`, e.g. the Wäldeletunnel in Damüls): no fill, no band, no centre line and no
   forest aisle; instead a dashed line on the surface above (map convention), drawn like the
-  outlines (`outlineOpacity`, `outlineWidth`), dashes and gaps of `tunnelDashM` metres.
+  outlines (`outlineOpacity`, `outlineWidth`), dashes and gaps of `tunnelDashM` metres, and a portal at both ends
+  (see Tunnels and galleries).
 
 - **Areas** (`isArea`): rings are regrouped into outers and holes by containment depth,
   triangulated with `earcut` and cut along the terrain triangles (in grid coordinates), so the
@@ -555,6 +593,9 @@ union (the parts of every polygon not inside another one). Bands are outlined li
   opacity < 1 gets a stencil value after the surfaces as well, so segment joints are not darkened.
   All lines are drawn in the transparent pass after the surfaces, which lie at the same height, so
   opaque lines (e.g. outlines blended against white) are not covered by them.
+  Lines on the terrain (`FeatureLayer.onTerrain`: runs, streams, road tunnels) get a `polygonOffset` of half their width, otherwise the
+  ground and surface lifts show through them from afar. Three.js draws the round end of a segment at the depth of its end
+  point, which only hides that as long as the segments are very short. Lift lines get none, so they do not cover the runs.
 
 All values named above (opacities, widths, offsets, colours) are the initial values of the
 rendering style; the current defaults are in `rendering-style.json`.
@@ -577,7 +618,8 @@ interface MapLayer {
 }
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
 interface LayerGeometry {
-    lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; smallObjects: SolidTile[]; labels: Label[];
+    lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; ground: Float32Array; smallObjects: SolidTile[]; labels: Label[];
+    vehicles: LiftVehicles[];
     targets: FeatureTarget[]; liftStations: LiftStationOutline[]; // for hovering and selecting, see "Feature Info"
 }
 ```
@@ -596,9 +638,9 @@ interface LayerGeometry {
   means "nothing for this region" (e.g. lifts and runs without a ski area). A failing layer only
   reports `<title> unavailable: …`; the terrain and other layers stay. Results of superseded
   selections are dropped.
-- The renderer draws only five primitive kinds: `lines` (`LineSegments2`), `surfaces`
+- The renderer draws only these primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
-  flat shading; no vertex normals, the shader takes each triangle's normal), `smallObjects` (solids in tiles, see "Small Objects") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
+  flat shading; no vertex normals, the shader takes each triangle's normal), `ground` (triangles added to the terrain, see "Tunnels and galleries"), `smallObjects` (solids in tiles, see "Small Objects"), `vehicles` (instanced meshes, see "Lift vehicles") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
 - Listed in `mapLayers` (`application/layers/map-layers.ts`), in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). This is the drawing order (`drawOrder`):
@@ -880,10 +922,73 @@ of ≈ 150 ms for Obertauern. The layer comes after the water, so the parts of s
 (`residential`, `unclassified`, `service` from the `paths` layer; `HttpRoadRepository` loads both) like the rivers: each line, simplified to
 half its width, becomes a band of its class width (`bandShape`, style `roads.widths`) and is triangulated and cut
 along the terrain triangles (`addDrapedPolygon`), as one opaque `DrapedSurface` in `roads.color`, a cleared-road
-grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. The backend
-leaves out tunnels and galleries, so pass roads do not run over the mountain. OSM splits a road into ways wherever a tag
+grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. Tunnels are
+not drawn as bands, so pass roads do not run over the mountain; `Roads` keeps them apart from the roads on the surface,
+so they cut no forest aisle either. OSM splits a road into ways wherever a tag
 changes (speed limit, bridge, …) and every band ends flat, so a bend at such a point would stay open on its outer side:
 `bandJoints` closes it with a wedge, also between roads of different width.
+
+### Tunnels and galleries (FR-FEAT-022)
+
+`buildRoadStructures(roads, tunnels, model, style)` draws them in `roads.structureColor`, with snow on top
+(`roads.structureSnowCover`):
+
+- **Tunnels**: pieces of one class with a common end are joined first, unless a road on the surface meets them there.
+  Each end that meets a road on the surface gets a round portal, a concrete arch with a dark mouth, as wide as the road
+  plus 1 m on both sides (none at the edge of the region or where a gallery goes on). Above the tunnel lies a dashed line
+  in the road colour (`roads.tunnelDashM`, `tunnelLineWidth`), hidden beyond `roads.tunnelMaxViewDistance`, so that long
+  tunnels (Arlberg, 10 km) do not cross the overview.
+  A slope across the opening would cover it: the portal then starts up to 15 m instead of 3 m before the end of the
+  tunnel, where the ground is most level, and where that is not enough it is raised so that at least 60 % of its height stay open
+  above the highest ground in front of it; its walls and the dark mouth reach down to the lowest.
+  It stands on the surface of the road or run (terrain at its front plus `roads.offset` or `runs.offset`), so that the whole
+  opening shows.
+- **Galleries** lie on the surface: the road band goes on, below a plain block with a flat roof and a dark opening at both
+  ends, without pillars (decided by the maintainer 2026-12-24).
+- Tunnels and galleries shorter than `roads.minTunnelLength` are left out.
+
+`buildRunPortals` puts the same round portals (`runs.tunnelWidth` wide, as OSM has no size; narrower than the
+20 m estimated for runs, which would look oversized) at both ends of runs through tunnels, as part of the runs layer; their
+dashed line is described under Pistes. Surface lifts through tunnels have no portals: some are tagged as a whole, so the
+mouths are unknown. A see-through tunnel tube was tried and rejected: it dominated the overview.
+
+**By slope** (decided by the maintainer 2026-12-25): what a tunnel end looks like depends on the distance from the front of the
+portal to where the terrain above the tunnel is as high as the ground above its roof (`findPortals`), so a portal is never higher
+than the terrain behind it:
+
+- **Steep** (up to 1.3 times that height, from about 38°): an upright portal.
+- **Less steep** (up to 3 times, from about 18°): the same portal leans back, by up to 1 m per metre of height, and always less than
+  the terrain. The terrain rises into such an opening, so the dark lies over it there. Where the ground is
+  higher at one side, the dark starts where the opening leaves the ground, so no dark corner lies before the portal.
+- **Level**, or a run or road crosses before (Wäldletunnel in Damüls): a **ramp**, a dark strip of 16 m on the surface (one colour:
+  a gradient was tried and distracted), within a concrete kerb of up to 1.5 m; ramps of tubes side by side share one kerb.
+
+The arch is 8 m high, or 2 m higher than a semicircle if that is more. Where the slope ends below its roof it is lower, down to
+5.5 m or a semicircle; if that does not fit either, there is a ramp. Tubes side by side (ends within 45 m, same direction) always get the
+same: portals if one has enough slope and the others up to 4 times the height, else ramps.
+
+Runs and roads end 5 m behind the front of the portal or ramp (at most at the end of the tunnel), under the dark, so that no gap
+shows where they meet it at an angle (`shortenRunsToPortals`, `shortenRoadsToPortals`). Farther in, their
+bands would show beside the portals and cover the ramps. Ramps and dark openings are drawn with a polygon offset (`SolidMesh.onGround`), so the terrain does not
+cover them from afar. Drawing the tunnel as a body from end to
+end was tried and rejected: on level ground and side slopes it stood on the terrain as a dam, cut by every road across it.
+
+Buildings whose centre lies on the road within 40 m before a road tunnel, or 8 m behind its end, are not drawn
+(`withoutBuildingsInPortals`): they would stand in the opening.
+
+Ground is added (`LayerGeometry.ground`), so that tunnels and galleries do not stand on the slope as blocks; the terrain hides
+what lies below it:
+
+- **Portals** of runs and roads: a mound of 4 m facets in the shape of the arch, with sides that fall at 1.2 m per metre. Above
+  the tunnel it rises into the slope, at up to 60 % of the steepness of that, until the terrain is higher, and passes
+  smoothly into it. From the front of the portal it rises
+  steeply (at most 4 m per metre, and behind a leaning opening), so the opening stays free without a wall beside it; beside a run (for run
+  tunnels) or road (for road tunnels) and at its outer edge it rises by at most 2.5 m per metre. Buildings are not looked at.
+- **Galleries**: level from the roof to the slope beside it, on each side where that is as high within 20 m and no road lies
+  between. The roof lies 6 m above the road, or more where the slope would lift the edge of the road band through it.
+
+The renderer draws added ground with the material of the terrain and takes map coordinates, colour and light from the terrain
+below each flat face, so it follows every surface and light setting. `terrainHeightAt` ignores it.
 
 ## Buildings (M4)
 
@@ -1032,14 +1137,15 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
 true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
-`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m,
+`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m, `tunnelWidth` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the
 run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
-`cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
+`cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m, `chairColor`, `cabinColor`, `vehicleDistance` m, 0 = no vehicles, `vehiclesMove` true/false) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
 `roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `residential`,
-`unclassified`, `service`, `offset` m) and
+`unclassified`, `service`, `offset` m, `minTunnelLength` m, `tunnelDashM` m, `tunnelLineWidth` px,
+`tunnelMaxViewDistance` m, `structureColor`, `structureSnowCover` 0–1) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
 `maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `snowCover` 0–1, `liftStation.length` /

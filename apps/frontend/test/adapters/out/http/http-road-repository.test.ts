@@ -17,6 +17,8 @@ const layer: MapLayerDto<'roads'> = {
                 [9.83, 47.22],
             ],
         },
+        { id: 'way/5', roadClass: 'primary', structure: 'tunnel', line: [[9.81, 47.21]] },
+        { id: 'way/6', roadClass: 'primary', structure: 'gallery', line: [[9.82, 47.21]] },
     ],
 };
 
@@ -51,7 +53,7 @@ const fakeApi =
     };
 
 describe('HttpRoadRepository', () => {
-    it('requests the main roads and the minor roads of the paths layer, without tracks and paths', async () => {
+    it('requests the main roads and the minor roads of the paths layer, without tracks and paths, tunnels apart', async () => {
         const urls: string[] = [];
 
         const result = await new HttpRoadRepository('http://api.test', fakeApi(urls)).load(bbox);
@@ -71,6 +73,7 @@ describe('HttpRoadRepository', () => {
                         { lon: 9.83, lat: 47.22 },
                     ],
                 },
+                { id: 'way/6', roadClass: 'primary', gallery: true, line: [{ lon: 9.82, lat: 47.21 }] },
                 {
                     id: 'way/3',
                     roadClass: 'residential',
@@ -80,6 +83,7 @@ describe('HttpRoadRepository', () => {
                     ],
                 },
             ],
+            tunnels: [{ id: 'way/5', roadClass: 'primary', line: [{ lon: 9.81, lat: 47.21 }] }],
         });
     });
 

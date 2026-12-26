@@ -25,6 +25,21 @@ describe('PATHS_LAYER (FR-FEAT-018)', () => {
         ]);
     });
 
+    it('keeps tunnels and galleries of residential and unclassified roads only (FR-FEAT-022)', () => {
+        const paths = build([
+            way(1, { highway: 'residential', tunnel: 'yes' }),
+            way(2, { highway: 'unclassified', tunnel: 'avalanche_protector' }),
+            way(3, { highway: 'service', tunnel: 'yes' }),
+            way(4, { highway: 'footway', covered: 'yes' }),
+            way(5, { highway: 'residential', tunnel: 'building_passage' }),
+        ]);
+
+        expect(paths.map(({ id, structure }) => [id, structure])).toEqual([
+            ['way/1', 'tunnel'],
+            ['way/2', 'gallery'],
+        ]);
+    });
+
     it('drops main roads, tunnels, parking aisles and driveways', () => {
         const paths = build([
             way(1, { highway: 'primary' }),

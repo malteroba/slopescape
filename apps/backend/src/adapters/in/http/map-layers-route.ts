@@ -103,7 +103,7 @@ export function toCliffDto(cliff: Cliff): CliffDto {
 }
 
 export function toRoadDto(road: Road): RoadDto {
-    return { id: road.id, roadClass: road.roadClass, line: road.line.map(rounded) };
+    return { id: road.id, roadClass: road.roadClass, ...(road.structure && { structure: road.structure }), line: road.line.map(rounded) };
 }
 
 export function toPeakDto(peak: Peak): PeakDto {
@@ -163,7 +163,7 @@ export function toPoiDto(poi: Poi): PoiDto {
 }
 
 export function toPathDto(path: Path): PathDto {
-    return { id: path.id, pathClass: path.pathClass, line: path.line.map(rounded) };
+    return { id: path.id, pathClass: path.pathClass, ...(path.structure && { structure: path.structure }), line: path.line.map(rounded) };
 }
 
 export function toBusRouteDto(route: BusRoute): BusRouteDto {

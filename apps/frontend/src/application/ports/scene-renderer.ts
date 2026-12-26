@@ -40,6 +40,11 @@ export interface SceneRenderer {
     /** Registers a listener called with the camera view whenever the camera comes to rest after moving. */
     onViewChange(listener: (view: ViewState) => void): void;
     /**
+     * Registers a listener called with the camera view of every rendered frame, also while the camera moves, and with undefined
+     * once no terrain is shown; it has to be fast.
+     */
+    onViewRender(listener: (view: ViewState | undefined) => void): void;
+    /**
      * Registers a listener called when the user selects a lift, run or restaurant, or clicks beside one (undefined); with
      * the distance of the flag along a run's elevation profile, if it stands on that way (FR-FEAT-021).
      */

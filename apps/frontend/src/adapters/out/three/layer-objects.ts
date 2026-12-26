@@ -120,7 +120,8 @@ export class LayerObjects {
         // flat shading takes the normal of each triangle in the shader; vertex normals would only cost memory
         const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
         if (solid.snow) applySnowShading(material, solid.snow);
-        return new Mesh(geometry, this.withTerrainLight(material));
+        if (solid.onGround) Object.assign(material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        return new Mesh(geometry, this.light.applyTo(material));
     }
 
     /**
@@ -150,7 +151,7 @@ export class LayerObjects {
             stencilFunc: NotEqualStencilFunc,
             stencilZPass: ReplaceStencilOp,
         });
-        const mesh = new Mesh(geometry, this.withTerrainLight(material));
+        const mesh = new Mesh(geometry, this.light.applyTo(material));
         mesh.renderOrder = ++this.renderOrder;
         return mesh;
     }
@@ -166,6 +167,12 @@ export class LayerObjects {
         geometry.setPositions(layer.positions);
         geometry.setColors(toLinear(layer.colors));
         const material = new LineMaterial({ linewidth: layer.width, vertexColors: true, transparent: true });
+        if (layer.onTerrain) {
+            // three draws the round end of a segment at the depth of its end point, so where the ground rises towards the
+            // viewer it lies in front of the ground by half the line width; the same offset for the whole segment keeps
+            // the look independent of how many segments a line has
+            Object.assign(material, { polygonOffset: true, polygonOffsetFactor: -layer.width / 2 });
+        }
         if (layer.opacity < 1) {
             Object.assign(material, {
                 opacity: layer.opacity,
@@ -181,18 +188,6 @@ export class LayerObjects {
         line.renderOrder = ++this.renderOrder;
         if (layer.maxViewDistance !== undefined) this.maxViewDistances.set(line, layer.maxViewDistance);
         return line;
-    }
-
-    /** Lights a material on the terrain with the baked light of the ground below it (ADR-0040), on top of its own shading. */
-    private withTerrainLight(material: MeshLambertMaterial): MeshLambertMaterial {
-        const ownShading = material.onBeforeCompile.bind(material);
-        const ownKey = material.customProgramCacheKey();
-        material.onBeforeCompile = (shader, renderer): void => {
-            ownShading(shader, renderer);
-            this.light.apply(shader, 'map');
-        };
-        material.customProgramCacheKey = (): string => `terrain-light-map ${ownKey}`;
-        return material;
     }
 
     /** Wraps after 255 objects. */

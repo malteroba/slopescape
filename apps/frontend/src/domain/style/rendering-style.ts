@@ -31,6 +31,8 @@ export interface PisteStyle {
     centerLineWidth: number;
     /** Length of the dashes and gaps of runs through tunnels, in metres; drawn like the outlines. */
     tunnelDashM: number;
+    /** Clear width of the round portals of run tunnels in metres; OpenStreetMap has none. */
+    tunnelWidth: number;
     /** Width of the band around runs mapped as lines only, in metres; OSM has no reliable width for them. */
     estimatedWidth: number;
     /** Height of fills and lines above the terrain in metres. */
@@ -59,6 +61,13 @@ export interface LiftStyle {
     surfaceOffset: number;
     /** Length of the dashes and gaps of surface lifts through tunnels, in metres. */
     tunnelDashM: number;
+    /** Seats of chairlifts, and gondolas and cable cars. */
+    chairColor: HexColor;
+    cabinColor: HexColor;
+    /** Chairs and cabins are shown up to this distance from the camera, in metres; 0 = none. */
+    vehicleDistance: number;
+    /** Whether they move along the cables; else they stand still, which needs no frames at rest. */
+    vehiclesMove: boolean;
 }
 
 export interface TerrainStyle {
@@ -211,6 +220,18 @@ export interface RoadStyle {
     widths: Record<RoadClass, number>;
     /** Height above the terrain in metres; above the water, below the runs. */
     offset: number;
+    /** Shorter tunnels and galleries are not drawn (runs: no portals), in metres. */
+    minTunnelLength: number;
+    /** Length of the dashes and gaps above tunnels, in metres. */
+    tunnelDashM: number;
+    /** Width of the dashed lines above tunnels in CSS pixels. */
+    tunnelLineWidth: number;
+    /** The dashed lines are hidden while the camera is farther than this from its target, in metres. */
+    tunnelMaxViewDistance: number;
+    /** Tunnel portals (of runs, too) and galleries. */
+    structureColor: HexColor;
+    /** Snow on their upward faces, 0–1. */
+    structureSnowCover: number;
 }
 
 /** Streams (the `streams` layer, ADR-0025). */
@@ -349,10 +370,12 @@ const PISTE_NUMBERS = {
     centerLineOpacity: fraction,
     centerLineWidth: positive,
     tunnelDashM: positive,
+    tunnelWidth: positive,
     estimatedWidth: nonNegative,
     offset: nonNegative,
     coveredFraction: fraction,
 } satisfies Record<Exclude<keyof PisteStyle, 'colors'>, Check>;
+const LIFT_COLORS = ['color', 'chairColor', 'cabinColor'] as const;
 const LIFT_NUMBERS = {
     lineWidth: positive,
     cableHeight: nonNegative,
@@ -363,7 +386,8 @@ const LIFT_NUMBERS = {
     cableSpacing: positive,
     surfaceOffset: nonNegative,
     tunnelDashM: positive,
-} satisfies Record<Exclude<keyof LiftStyle, 'color'>, Check>;
+    vehicleDistance: nonNegative,
+} satisfies Record<Exclude<keyof LiftStyle, (typeof LIFT_COLORS)[number] | 'vehiclesMove'>, Check>;
 const WATER_NUMBERS = { riverWidth: positive, offset: nonNegative } satisfies Record<
     Exclude<keyof WaterStyle, 'lakeColor' | 'riverColor'>,
     Check
@@ -388,8 +412,15 @@ const LABEL_NUMBERS = {
 } satisfies Record<Exclude<keyof LabelStyle, 'categoryMaxDistances'>, Check>;
 const LABEL_KEYS = [...Object.keys(LABEL_NUMBERS), 'categoryMaxDistances'];
 const LABEL_DISTANCES = Object.fromEntries(LABEL_CATEGORIES.map((category) => [category, positive])) as Record<LabelCategory, Check>;
-const ROAD_NUMBERS = { offset: nonNegative } satisfies Record<Exclude<keyof RoadStyle, 'color' | 'widths'>, Check>;
-const ROAD_KEYS = [...Object.keys(ROAD_NUMBERS), 'color', 'widths'];
+const ROAD_NUMBERS = {
+    offset: nonNegative,
+    minTunnelLength: nonNegative,
+    tunnelDashM: positive,
+    tunnelLineWidth: positive,
+    tunnelMaxViewDistance: positive,
+    structureSnowCover: fraction,
+} satisfies Record<Exclude<keyof RoadStyle, 'color' | 'structureColor' | 'widths'>, Check>;
+const ROAD_KEYS = [...Object.keys(ROAD_NUMBERS), 'color', 'structureColor', 'widths'];
 const ROAD_WIDTHS = Object.fromEntries(ROAD_CLASSES.map((roadClass) => [roadClass, positive])) as Record<RoadClass, Check>;
 const BUILDING_NUMBERS = { levelHeight: positive, snowCover: fraction } satisfies Record<
     Exclude<keyof BuildingStyle, 'liftStation' | 'colors' | 'defaultHeights'>,
@@ -517,6 +548,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         overrides.roads = {
             ...numbers(roads, 'roads', ROAD_NUMBERS),
             ...(roads.color !== undefined && { color: color(roads.color, 'roads.color') }),
+            ...(roads.structureColor !== undefined && { structureColor: color(roads.structureColor, 'roads.structureColor') }),
         };
         if (roads.widths !== undefined) {
             const widths = section(roads.widths, 'roads.widths', ROAD_CLASSES);
@@ -565,10 +597,16 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         };
     }
     if (root.lifts !== undefined) {
-        const lifts = section(root.lifts, 'lifts', [...Object.keys(LIFT_NUMBERS), 'color']);
+        const lifts = section(root.lifts, 'lifts', [...Object.keys(LIFT_NUMBERS), ...LIFT_COLORS, 'vehiclesMove']);
+        if (lifts.vehiclesMove !== undefined && typeof lifts.vehiclesMove !== 'boolean') {
+            throw new Error('lifts.vehiclesMove must be true or false');
+        }
         overrides.lifts = {
             ...numbers(lifts, 'lifts', LIFT_NUMBERS),
             ...(lifts.color !== undefined && { color: color(lifts.color, 'lifts.color') }),
+            ...(lifts.chairColor !== undefined && { chairColor: color(lifts.chairColor, 'lifts.chairColor') }),
+            ...(lifts.cabinColor !== undefined && { cabinColor: color(lifts.cabinColor, 'lifts.cabinColor') }),
+            ...(lifts.vehiclesMove !== undefined && { vehiclesMove: lifts.vehiclesMove }),
         };
     }
     if (root.buildings !== undefined) {
@@ -652,7 +690,7 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('runs', overrides.runs, Object.keys(PISTE_NUMBERS)),
         ...missingKeys('runs.colors', overrides.runs?.colors, ['difficulty', 'uses', 'unknown']),
         ...missingKeys('runs.colors.difficulty', overrides.runs?.colors?.difficulty, DIFFICULTY_COLOR_NAMES),
-        ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), 'color']),
+        ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), ...LIFT_COLORS, 'vehiclesMove']),
         ...missingKeys('water', overrides.water, WATER_KEYS),
         ...missingKeys('roads', overrides.roads, ROAD_KEYS),
         ...missingKeys('roads.widths', overrides.roads?.widths, ROAD_CLASSES),
