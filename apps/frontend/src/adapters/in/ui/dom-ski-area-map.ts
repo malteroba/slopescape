@@ -1,16 +1,5 @@
-import {
-    Canvas,
-    CircleMarker,
-    DivIcon,
-    LatLngBounds,
-    LayerGroup,
-    Map as LeafletMap,
-    Marker,
-    Polyline,
-    TileLayer,
-    Tooltip,
-    control,
-} from 'leaflet';
+import { Canvas, CircleMarker, DivIcon, LatLngBounds, LayerGroup, Map as LeafletMap, Marker, TileLayer, Tooltip, control } from 'leaflet';
+import { BorderLayer } from '@/adapters/in/ui/border-layer';
 import type { SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { SmoothZoom } from '@/adapters/in/ui/smooth-zoom';
 import type { BBox, GeoPoint } from '@/domain/shared/geo';
@@ -59,8 +48,7 @@ const FIT_PADDING: [number, number] = [32, 48];
 const MAX_LATITUDE = 75;
 const TILE_SIZE = 256;
 
-/** Quiet, but still told from roads and rivers by its dashes. */
-const BORDER_LINE = { weight: 1.5, opacity: 0.7, dashArray: '1 0' };
+const BORDER_LINE = { weight: 1.5, opacity: 0.7 };
 /** Between the images (200) and the dots (400). */
 const BORDER_PANE = { name: 'borders', zIndex: '300' };
 
@@ -81,7 +69,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
     private readonly dots = new LayerGroup();
     private readonly dotsById = new Map<string, CircleMarker>();
     private readonly labels = new Map<string, Marker>();
-    private borders: Polyline | undefined;
+    private borders: BorderLayer | undefined;
     private readonly tooltip = new Tooltip({ className: 'map-tooltip', direction: 'top', offset: [0, -6] });
     /** The largest first. */
     private entries: readonly SkiAreaListEntry[] = [];
@@ -150,7 +138,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
         // the canvas takes its colours from the theme
         new MutationObserver(() => {
             this.renderDots();
-            this.borders?.setStyle({ color: this.borderColor });
+            this.borders?.setColor(this.borderColor);
         }).observe(container.ownerDocument.documentElement, {
             attributes: true,
             attributeFilter: ['data-theme'],
@@ -244,10 +232,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
             pane.style.zIndex = zIndex;
             // clicks and the pointer are for the map
             pane.style.pointerEvents = 'none';
-            this.borders = new Polyline(
-                lines.map((line) => line.map(toLatLng)),
-                { ...BORDER_LINE, color: this.borderColor, interactive: false, renderer: new Canvas({ pane: name, padding: 0.3 }) }
-            ).addTo(this.map);
+            this.borders = new BorderLayer(lines, { ...BORDER_LINE, color: this.borderColor, pane: name }).addTo(this.map);
         } catch (error) {
             console.error(error);
         }

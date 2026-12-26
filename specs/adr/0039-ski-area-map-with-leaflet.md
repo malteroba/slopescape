@@ -19,7 +19,7 @@ and zoomed by mouse, touch and keyboard, with names for as many ski areas as fit
   (as with fonts and textures), and EOX gets each request once. The
   address ends in `.jpg`, so a CDN that caches by file name (e.g. Cloudflare) can keep the images and spare the server's upload. `BASE_MAP_DELIVERY=direct`
   makes the browsers load them from EOX instead. Dark mode inverts the images by a CSS filter.
-- Country borders (added 2026-12-26) are lines drawn by Leaflet on a canvas of their own, from a file shipped with the app
+- Country borders (added 2026-12-26) are lines on a canvas of their own (`BorderLayer`, a layer of Leaflet), from a file shipped with the app
   (`apps/frontend/src/assets/country-borders.json`, loaded with the map), as the images have none.
 - Details of the chosen ski area use the card and the bottom sheet of the 3D view (`renderSkiAreaCard`, `DomBottomSheet`), in
   instances of their own. Amended 2026-12-24: except on phones and tablets they are a side sheet that shares its place with the
