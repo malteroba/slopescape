@@ -100,8 +100,8 @@ export function responseTransferables(response: LayerWorkerResponse): Transferab
     if (response.type === 'lit') return [response.light.values.buffer] as ArrayBuffer[];
     if (response.type === 'grounded') return [response.facetColors.buffer] as ArrayBuffer[];
     if (response.type === 'covered') {
-        const { image, facetColors } = response.surface;
-        return facetColors ? [image, facetColors.buffer as ArrayBuffer] : [image];
+        const { image, groundColors } = response.surface;
+        return [image, groundColors.buffer as ArrayBuffer];
     }
     return [];
 }

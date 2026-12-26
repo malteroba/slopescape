@@ -325,8 +325,8 @@ export class FakeSurfaceBuilder implements SurfaceBuilder {
 
     async buildLandCover(input: LandCoverSurfaceInput, model: TerrainModel, options: SurfaceBuildOptions = {}): Promise<LandCoverImage> {
         this.signals.push(options.signal);
-        const { drawing, facetColors } = landCoverSurface(input, model);
-        return { image: await this.rasterizer.rasterize(drawing), ...(facetColors && { facetColors }) };
+        const { drawing, groundColors } = landCoverSurface(input, model);
+        return { image: await this.rasterizer.rasterize(drawing), groundColors };
     }
 }
 

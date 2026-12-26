@@ -22,7 +22,6 @@ describe('landCoverDrawing', () => {
         // 0.01° is ~758 m east–west and ~1112 m north–south at 47°.
         expect(drawing.width).toBeCloseTo(379, -1);
         expect(drawing.height).toBeCloseTo(556, -1);
-        expect(drawing.background).toBe(style.background);
     });
 
     it('coarsens the resolution to stay within the maximum size', () => {
@@ -44,14 +43,14 @@ describe('landCoverDrawing', () => {
         const drawing = landCoverDrawing(landCover, bbox, style, 4096);
 
         const fills = drawing.shapes.flatMap((shape) => (shape.type === 'fill' ? [shape] : []));
-        expect(fills.map((fill) => fill.color)).toEqual([style.colors.forest, 'ground']);
+        expect(fills.map((fill) => fill.kind)).toEqual(['forest', 'ground']);
         const [x0, y0, x1, y1] = fills[0]!.rings[0]!;
         expect([x0, y0]).toEqual([0, drawing.height]);
         expect(x1).toBeCloseTo(drawing.width);
         expect(y1).toBeCloseTo(drawing.height);
     });
 
-    it('leaves grassland, the lowest kind, to the ground colours', () => {
+    it('leaves grassland to the ground colours', () => {
         const features: LandCover['features'] = [{ id: 'a', type: 'area', kind: 'grassland', rings: [square(10, 47, 0.005)] }];
 
         expect(landCoverDrawing({ attribution: '', features }, bbox, style, 4096).shapes).toEqual([]);
@@ -97,9 +96,9 @@ describe('landCoverDrawing', () => {
 
             const drawing = landCoverDrawing(forestAndRock, bbox, style, 4096, [aisle]);
 
-            expect(drawing.shapes.map((shape) => (shape.type === 'fill' ? shape.color : shape.type))).toEqual([
-                style.colors.forest,
-                style.colors.forest,
+            expect(drawing.shapes.map((shape) => (shape.type === 'fill' ? shape.kind : shape.type))).toEqual([
+                'forest',
+                'forest',
                 'clip',
                 'ground',
             ]);
@@ -109,7 +108,7 @@ describe('landCoverDrawing', () => {
             expect(clip.rings).toEqual(fills[0]!.rings);
             const stroke = clip.shapes[0];
             if (stroke?.type !== 'stroke') throw new Error('expected a stroke');
-            expect(stroke).toMatchObject({ color: 'ground', width: 10, closed: false });
+            expect(stroke).toMatchObject({ kind: 'ground', width: 10, closed: false });
             // 47.0025° lies a quarter of the box above its southern edge
             expect(stroke.points[1]).toBeCloseTo(drawing.height * 0.75, 0);
         });
@@ -121,7 +120,7 @@ describe('landCoverDrawing', () => {
             const without = landCoverDrawing(forestAndRock, bbox, style, 4096);
 
             const clip = withArea.shapes.find((shape) => shape.type === 'clip');
-            expect(clip?.type === 'clip' && clip.shapes).toEqual([{ type: 'fill', color: 'ground', rings: [expect.any(Array)] }]);
+            expect(clip?.type === 'clip' && clip.shapes).toEqual([{ type: 'fill', kind: 'ground', rings: [expect.any(Array)] }]);
             expect(without.shapes.some((shape) => shape.type === 'clip')).toBe(false);
         });
     });
