@@ -47,7 +47,7 @@ import { type LayerGeometry, layerGeometry } from './layer-geometry';
  * (ADR-0021). The rendering style is part of it, and for layers with texts the units (metric if not given, FR-SET-004).
  */
 export type LayerBuild =
-    | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts'> }
+    | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts' | 'smallObjects'> }
     | {
           kind: 'lift-targets';
           features: readonly SkiFeature[];
@@ -146,6 +146,9 @@ export type LayerBuild =
           style: Pick<RenderingStyle, 'avalancheBarriers' | 'smallObjects'>;
       };
 
+/** Pylons stand far apart: in the tiles of the other small objects there would be a draw call for every few of them. */
+const PYLON_TILE_SIZE_M = 1000;
+
 /** Flags and pins with the visibility distance of their label category. */
 const withDistance = (
     labels: readonly Label[],
@@ -153,12 +156,16 @@ const withDistance = (
     categoryOf: (label: Label) => LabelCategory
 ): Label[] => labels.map((label) => ({ ...label, maxDistance: categoryMaxDistances[categoryOf(label)] }));
 
-/** Places a layer on the terrain; boulders, single trees, buildings and avalanche barriers as small objects. */
+/** Places a layer on the terrain; boulders, single trees, buildings, avalanche barriers and lift pylons as small objects. */
 export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): LayerGeometry {
     switch (build.kind) {
         case 'lifts': {
             const lifts = buildLifts(build.features, model, build.style.lifts);
-            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons], vehicles: lifts.vehicles });
+            return layerGeometry({
+                lines: [lifts.lines],
+                smallObjects: tileSolid(lifts.pylons, PYLON_TILE_SIZE_M, { distance: build.style.smallObjects.pylonDistance }),
+                vehicles: lifts.vehicles,
+            });
         }
         case 'lift-targets': {
             const { lifts, buildings, labels } = build.style;

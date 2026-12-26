@@ -16,7 +16,7 @@ should look like real 3D objects to complete M4.
 - Pylon heights follow from the terrain (`cableProfile`): start at `pylonMinHeight`, raise until
   the straight cable keeps `cableClearance` above the ground along every span, cap at
   `pylonMaxHeight`. Computed on the whole line before clipping to the region.
-- Pylons are solid boxes in the layer's `solids`: a square mast (`pylonWidth`) from just below
+- Pylons are solid boxes in the layer's `smallObjects` (until 2026-12-26 `solids`): a square mast (`pylonWidth`) from just below
   the ground up to the cables, and a crossbar across the lift (bisector of the adjacent spans),
   10 % longer than `cableSpacing`.
 - Lift station buildings reach at least `cableHeight` above the ground, so they meet the cables

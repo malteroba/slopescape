@@ -455,7 +455,7 @@ Side sheet for the ski area on tablets and in medium windows (FR-SEARCH-020), im
 closes it, the bottom sheet is for phones only; checked in the browser (Chromium, with touch emulation).
 
 Menu beside the page on desktop (FR-MENU-001), implemented 2026-12-26: it moves search field, cards and layer button to the
-right instead of covering them; checked in the browser (Chromium, Firefox).
+right instead of covering them, and stays open until it is closed; checked in the browser (Chromium, Firefox).
 
 Bluish haze that sets distant mountains apart (FR-TERRAIN-013), implemented 2026-12-26; checked in the browser (Chromium) on the
 Arlberg and Obertauern, light and dark.
