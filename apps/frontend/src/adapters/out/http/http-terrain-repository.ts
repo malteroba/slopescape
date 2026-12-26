@@ -1,4 +1,4 @@
-import { decodeTerrain } from '@slopescape/contracts';
+import { TERRAIN_FORMAT_VERSION, decodeTerrain } from '@slopescape/contracts';
 import { type FetchFn, bboxParam, problemMessage } from '@/adapters/out/http/http-support';
 import type { TerrainRepository } from '@/application/ports/terrain-repository';
 import type { BBox, Terrain } from '@/domain/shared/geo';
@@ -10,7 +10,8 @@ export class HttpTerrainRepository implements TerrainRepository {
     ) {}
 
     async load(bbox: BBox, maxSize?: number): Promise<Terrain> {
-        const params = new URLSearchParams({ bbox: bboxParam(bbox) });
+        // the format in the URL keeps responses in an older one, still in the browser's cache after an update, from being used
+        const params = new URLSearchParams({ bbox: bboxParam(bbox), format: String(TERRAIN_FORMAT_VERSION) });
         if (maxSize !== undefined) {
             params.set('maxSize', String(maxSize));
         }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { TerrainFormatError, type TerrainHeaderDto, decodeTerrain, encodeTerrain } from '../src/terrain';
+import { TERRAIN_HEIGHT_STEP, TerrainFormatError, type TerrainMetadata, decodeTerrain, encodeTerrain } from '../src/terrain';
 
-const header = (width: number, height: number): TerrainHeaderDto => ({
+const header = (width: number, height: number): TerrainMetadata => ({
     bbox: { minLon: 9.8, minLat: 47.2, maxLon: 9.9, maxLat: 47.3 },
     width,
     height,
@@ -15,21 +15,32 @@ const header = (width: number, height: number): TerrainHeaderDto => ({
 });
 
 describe('terrain codec', () => {
-    it('round-trips header and values', () => {
-        const values = new Float32Array([1000, 1250.5, 1500, 2000, 1750.25, 1100]);
+    it('round-trips header and heights to half a height step', () => {
+        const values = new Float32Array([1000, 1250.52, 1500.07, 2000, 1750.25, 1100]);
         const decoded = decodeTerrain(encodeTerrain(header(3, 2), values));
 
-        expect(decoded.header).toEqual(header(3, 2));
-        expect(Array.from(decoded.values)).toEqual(Array.from(values));
+        expect(decoded.header).toEqual({ ...header(3, 2), heightStep: TERRAIN_HEIGHT_STEP });
+        expect(decoded.values).toHaveLength(6);
+        decoded.values.forEach((value, i) => expect(Math.abs(value - values[i]!)).toBeLessThan(TERRAIN_HEIGHT_STEP / 2 + 0.001));
     });
 
-    it('aligns the data section to 4 bytes', () => {
-        const buffer = encodeTerrain(header(1, 1), new Float32Array([42]));
-        const jsonLength = new DataView(buffer).getUint32(8, true);
-        const dataOffset = buffer.byteLength - 4;
+    it('round-trips the largest height differences between neighbours', () => {
+        const heights = [0, 6553.5, 0, 6553.5, 0, 6553.5, 6553.5, 6553.5, 0];
+        const { values } = decodeTerrain(encodeTerrain({ ...header(3, 3), minElevation: 0 }, new Float32Array(heights)));
 
-        expect(dataOffset % 4).toBe(0);
-        expect(dataOffset).toBeGreaterThanOrEqual(12 + jsonLength);
+        expect(Array.from(values)).toEqual(heights);
+    });
+
+    it('stores an even slope as zeros, so that it compresses well', () => {
+        const slope = Float32Array.from({ length: 100 }, (_, i) => 1000 + (i % 10) * 3 + Math.floor(i / 10) * 5);
+        const data = new Uint8Array(encodeTerrain(header(10, 10), slope)).slice(-200);
+
+        // all but the first row and column
+        expect(data.filter((byte) => byte !== 0)).toHaveLength(18);
+    });
+
+    it.each([999, 1000 + 6553.6, Number.NaN])('rejects the height %d outside the range of the format', (value) => {
+        expect(() => encodeTerrain(header(1, 1), new Float32Array([value]))).toThrow(TerrainFormatError);
     });
 
     it('rejects a mismatching value count', () => {
@@ -37,22 +48,22 @@ describe('terrain codec', () => {
     });
 
     it('rejects an invalid magic', () => {
-        const buffer = encodeTerrain(header(1, 1), new Float32Array([1]));
+        const buffer = encodeTerrain(header(1, 1), new Float32Array([1000]));
         new DataView(buffer).setUint8(0, 0x58);
 
         expect(() => decodeTerrain(buffer)).toThrow(/magic/);
     });
 
     it('rejects unknown versions', () => {
-        const buffer = encodeTerrain(header(1, 1), new Float32Array([1]));
-        new DataView(buffer).setUint16(4, 2, true);
+        const buffer = encodeTerrain(header(1, 1), new Float32Array([1000]));
+        new DataView(buffer).setUint16(4, 1, true);
 
-        expect(() => decodeTerrain(buffer)).toThrow(/version 2/);
+        expect(() => decodeTerrain(buffer)).toThrow(/version 1/);
     });
 
     it('rejects truncated buffers', () => {
-        const buffer = encodeTerrain(header(2, 2), new Float32Array(4));
+        const buffer = encodeTerrain(header(2, 2), new Float32Array(4).fill(1000));
 
-        expect(() => decodeTerrain(buffer.slice(0, buffer.byteLength - 4))).toThrow(/truncated/);
+        expect(() => decodeTerrain(buffer.slice(0, buffer.byteLength - 1))).toThrow(/truncated/);
     });
 });
