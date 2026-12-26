@@ -96,7 +96,10 @@ export class LayerWorkerHandler {
 /** The images and the buffers of the typed arrays of a response, to hand them over without copying. */
 export function responseTransferables(response: LayerWorkerResponse): Transferable[] {
     if (response.type === 'built') return geometryTransferables(response.geometry);
-    if (response.type === 'meshed') return [response.mesh.samples.buffer, response.mesh.indices.buffer] as ArrayBuffer[];
+    if (response.type === 'meshed') {
+        const { samples, indices, calmNormals } = response.mesh;
+        return [samples.buffer, indices.buffer, ...(calmNormals ? [calmNormals.buffer] : [])] as ArrayBuffer[];
+    }
     if (response.type === 'lit') return [response.light.values.buffer] as ArrayBuffer[];
     if (response.type === 'grounded') return [response.facetColors.buffer] as ArrayBuffer[];
     if (response.type === 'covered') {

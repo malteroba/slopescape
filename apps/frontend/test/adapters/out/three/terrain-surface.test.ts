@@ -25,7 +25,7 @@ function shown(): { scene: Scene; surface: TerrainSurface; meshes: () => Mesh[] 
     const surface = new TerrainSurface(
         scene,
         new TerrainLightUniforms({ shadow: 1, occlusion: 1 }),
-        30,
+        { creaseAngleDegrees: 30, calmShare: 0.75 },
         () => 1,
         () => undefined
     );
