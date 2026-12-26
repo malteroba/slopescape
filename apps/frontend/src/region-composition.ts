@@ -2,6 +2,7 @@ import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanc
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
 import { HttpBusRouteRepository } from '@/adapters/out/http/http-bus-route-repository';
 import { HttpCliffRepository } from '@/adapters/out/http/http-cliff-repository';
+import { HttpDamRepository } from '@/adapters/out/http/http-dam-repository';
 import { HttpLandCoverRepository } from '@/adapters/out/http/http-land-cover-repository';
 import { HttpLandmarkRepository } from '@/adapters/out/http/http-landmark-repository';
 import { HttpPoiRepository } from '@/adapters/out/http/http-poi-repository';
@@ -99,6 +100,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
                 skiFeatures: new HttpSkiFeatureRepository(apiBaseUrl),
                 buildings: new HttpBuildingRepository(apiBaseUrl),
                 cliffs: new HttpCliffRepository(apiBaseUrl),
+                dams: new HttpDamRepository(apiBaseUrl),
                 trees: new HttpTreeRepository(apiBaseUrl),
                 avalancheBarriers: new HttpAvalancheBarrierRepository(apiBaseUrl),
                 roads: new HttpRoadRepository(apiBaseUrl),
@@ -124,6 +126,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
             steepErrorM: style.terrain.steepErrorM,
             waterChannels: style,
             cliffErrorM: style.cliffs.groundErrorM,
+            dams: style.dams,
             terrainLight: style.terrain.shadowStrength > 0 || style.terrain.occlusionStrength > 0,
             get maxLightSize() {
                 return quality().maxGridSize / 2;

@@ -57,6 +57,8 @@ Target: own server, run with Docker Compose (example service in the root
   `terrain.steepErrorM` and `terrain.calmShare` ([ADR-0052](adr/0052-calm-gentle-ground.md)).
 - Map-layer features are cached per layer version (`layers/<id>-v<version>/`). Folders of older versions, and those
   without a version from 1.1.0 or older, are no longer read and can be deleted.
+- Dams ([ADR-0053](adr/0053-dam-walls-as-bodies.md)), when updating from 1.3.0 or older: the new OSM query `dams` is not in existing
+  caches. The server asks Overpass for it on first use; where the cache was filled from an extract, run `npm run import:osm` again.
 - Terrain from Mapterhorn ([ADR-0046](adr/0046-mapterhorn-elevation.md)), when updating from 1.2.0 or older: the server needs
   access to `tiles.mapterhorn.com`. `BEV_ALS_DTM_URL` is gone, and an `ELEVATION_SOURCES` that still names `bev-als-dtm`
   keeps the backend from starting: remove it. The cache folders `bev-als-dtm/` and those in `terrain/` other than the highest

@@ -161,6 +161,19 @@ export interface AvalancheBarrierStyle {
     color: HexColor;
 }
 
+/** Dam walls from OSM (FR-FEAT-025); sizes in true metres. */
+export interface DamStyle {
+    /** Width of the level crown. */
+    crownWidth: number;
+    /** Length of the straight pieces a wall is drawn in; longer ones give fewer, larger facets. */
+    pieceLength: number;
+    /** Lower dams are left to the terrain. */
+    minHeight: number;
+    /** Snow on the crown, 0–1. */
+    snowCover: number;
+    color: HexColor;
+}
+
 /** Boulders in rock and scree areas (FR-FEAT-012); sizes in true metres. */
 export interface RockStyle {
     /** Grid spacing of the boulders in bare-rock areas; one boulder per cell. */
@@ -321,6 +334,7 @@ export interface RenderingStyle {
     forest: ForestStyle;
     trees: TreeStyle;
     avalancheBarriers: AvalancheBarrierStyle;
+    dams: DamStyle;
     rocks: RockStyle;
     cliffs: CliffStyle;
     smallObjects: SmallObjectStyle;
@@ -349,6 +363,7 @@ export interface RenderingStyleOverrides {
     forest?: Partial<Omit<ForestStyle, 'colors'>> & { colors?: Partial<ForestStyle['colors']> };
     trees?: Partial<Omit<TreeStyle, 'colors'>> & { colors?: Partial<TreeStyle['colors']> };
     avalancheBarriers?: Partial<AvalancheBarrierStyle>;
+    dams?: Partial<DamStyle>;
     rocks?: Partial<RockStyle>;
     cliffs?: Partial<CliffStyle>;
     smallObjects?: Partial<SmallObjectStyle>;
@@ -480,6 +495,11 @@ const AVALANCHE_BARRIER_NUMBERS = { height: positive, thickness: positive } sati
     Check
 >;
 const AVALANCHE_BARRIER_KEYS = [...Object.keys(AVALANCHE_BARRIER_NUMBERS), 'color'];
+const DAM_NUMBERS = { crownWidth: positive, pieceLength: positive, minHeight: positive, snowCover: fraction } satisfies Record<
+    Exclude<keyof DamStyle, 'color'>,
+    Check
+>;
+const DAM_KEYS = [...Object.keys(DAM_NUMBERS), 'color'];
 const ROCK_NUMBERS = {
     rockSpacing: positive,
     screeSpacing: positive,
@@ -526,6 +546,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         'forest',
         'trees',
         'avalancheBarriers',
+        'dams',
         'rocks',
         'cliffs',
         'smallObjects',
@@ -682,6 +703,13 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
             ...(barriers.color !== undefined && { color: color(barriers.color, 'avalancheBarriers.color') }),
         };
     }
+    if (root.dams !== undefined) {
+        const dams = section(root.dams, 'dams', DAM_KEYS);
+        overrides.dams = {
+            ...numbers(dams, 'dams', DAM_NUMBERS),
+            ...(dams.color !== undefined && { color: color(dams.color, 'dams.color') }),
+        };
+    }
     if (root.rocks !== undefined) {
         const rocks = section(root.rocks, 'rocks', ROCK_KEYS);
         overrides.rocks = {
@@ -728,6 +756,7 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('trees', overrides.trees, TREE_KEYS),
         ...missingKeys('trees.colors', overrides.trees?.colors, TREE_COLOR_KEYS),
         ...missingKeys('avalancheBarriers', overrides.avalancheBarriers, AVALANCHE_BARRIER_KEYS),
+        ...missingKeys('dams', overrides.dams, DAM_KEYS),
         ...missingKeys('rocks', overrides.rocks, ROCK_KEYS),
         ...missingKeys('cliffs', overrides.cliffs, CLIFF_KEYS),
         ...missingKeys('smallObjects', overrides.smallObjects, Object.keys(SMALL_OBJECT_NUMBERS)),
@@ -781,6 +810,7 @@ export function resolveRenderingStyle(overrides: RenderingStyleOverrides, base: 
         forest: { ...base.forest, ...forest, colors: { ...base.forest.colors, ...forestColors } },
         trees: { ...base.trees, ...trees, colors: { ...base.trees.colors, ...treeColors } },
         avalancheBarriers: { ...base.avalancheBarriers, ...overrides.avalancheBarriers },
+        dams: { ...base.dams, ...overrides.dams },
         rocks: { ...base.rocks, ...overrides.rocks },
         cliffs: { ...base.cliffs, ...overrides.cliffs },
         smallObjects: { ...base.smallObjects, ...overrides.smallObjects },

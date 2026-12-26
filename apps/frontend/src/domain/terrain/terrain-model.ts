@@ -26,7 +26,7 @@ export interface TerrainModel {
     /** Texture coordinates of the cell centres: a texture exactly covering the bbox lines up with the samples. */
     uvs: Float32Array;
     verticalExaggeration: number;
-    /** How far the ground was lowered under water, in true metres per grid sample (ADR-0049); unset = nowhere. */
+    /** How far the ground was lowered under water (ADR-0049) and dams, in true metres per grid sample; unset = nowhere. */
     channelDepths?: Float32Array;
     /** Geographic origin of the local frame (see `LocalProjection`). */
     origin: GeoPoint;
@@ -230,13 +230,13 @@ export function terrainHeightAt(model: TerrainModel, x: number, z: number): numb
     return se + (1 - tx) * (sw - se) + (1 - tz) * (ne - se);
 }
 
-/** True elevation of a grid sample before the ground was lowered under water. */
+/** True elevation of a grid sample before the ground was lowered under water and dams. */
 export function naturalElevation(model: TerrainModel, sample: number): number {
     return model.positions[sample * 3 + 1]! / model.verticalExaggeration + (model.channelDepths?.[sample] ?? 0);
 }
 
 /**
- * True elevation at local (x, z) without the channels of the water, for what is measured on the terrain (gradients,
+ * True elevation at local (x, z) as surveyed, without the channels of the water and with the dams, for what is measured on the terrain (gradients,
  * lengths): the channels are a look, not surveyed. It comes from the grid samples, as a low-poly surface only
  * approximates them.
  */

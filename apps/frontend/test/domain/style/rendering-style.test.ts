@@ -79,6 +79,8 @@ describe('parseRenderingStyle', () => {
         [{ rocks: { sizeVariation: 1.5 } }, 'rocks.sizeVariation must be a number between 0 and 1'],
         [{ rocks: { maxBoulders: -1 } }, 'rocks.maxBoulders must be a number ≥ 0'],
         [{ rocks: { colors: { boulder: '#888888' } } }, 'Unknown key "rocks.colors"'],
+        [{ dams: { crownWidth: 0 } }, 'dams.crownWidth must be a number greater than 0'],
+        [{ dams: { pieceLength: 0 } }, 'dams.pieceLength must be a number greater than 0'],
         [{ cliffs: { color: '#888888' } }, 'Unknown key "cliffs.color"'],
         [{ cliffs: { snowCover: 2 } }, 'cliffs.snowCover must be a number between 0 and 1'],
         [{ cliffs: { brightness: 0 } }, 'cliffs.brightness must be a number greater than 0'],

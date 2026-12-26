@@ -230,7 +230,7 @@ Errors: as above; `502` only if a network failed and no other one has a station.
 ## `GET /api/v1/layers/{layer}` (M4)
 
 Map layers from OSM via Overpass ([ADR-0011](adr/0011-map-layers.md)). `layer` is one of
-`MAP_LAYER_IDS` (contracts; currently `buildings`, `landcover`, `trees`, `avalanche-barriers`, `cliffs`, `roads`,
+`MAP_LAYER_IDS` (contracts; currently `buildings`, `landcover`, `trees`, `avalanche-barriers`, `cliffs`, `dams`, `roads`,
 `peaks`, `places`, `pois`, `paths`, `bus-routes`), query `bbox=minLon,minLat,maxLon,maxLat`
 (same limits as `/terrain`). Response `application/json`, `Cache-Control: public, max-age=86400`:
 
@@ -262,6 +262,9 @@ type AvalancheBarrierDto =         // coordinates rounded to 7 decimals, lines s
 
 type CliffDto =                    // top edge, lower side to the right; rounded and split like barriers
   { id: string; line: [lon, lat][] };
+
+type DamDto =                      // footprint of a dam wall, open ring; only dams lying in the bbox as a whole; rounded
+  { id: string; ring: [lon, lat][] };
 
 type RoadDto =                     // main road; structure only off the open surface; rounded and split like barriers
   { id: string; roadClass: 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary';

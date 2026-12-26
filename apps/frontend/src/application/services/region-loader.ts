@@ -14,10 +14,13 @@ import type { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { Cliff } from '@/domain/map-data/cliff';
+import type { Dam } from '@/domain/map-data/dam';
 import type { LandCoverFeature } from '@/domain/map-data/land-cover';
 import { cliffFineSamples } from '@/domain/map-features/cliff-ground';
+import { clearDamGround } from '@/domain/map-features/dam-walls';
 import { type WaterChannelStyle, carveWater, isWater } from '@/domain/map-features/water-channels';
 import type { BBox, ElevationGrid } from '@/domain/shared/geo';
+import type { DamStyle } from '@/domain/style/rendering-style';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { type FineSamples, type TerrainMeshInput, mergedFineSamples } from '@/domain/terrain/terrain-mesh';
 import { type TerrainModel, buildTerrainModel, simplifyTerrainModel, terrainMeshInput } from '@/domain/terrain/terrain-model';
@@ -36,7 +39,9 @@ export interface RegionLoaderOptions {
     waterChannels?: WaterChannelStyle;
     /** Low-poly surface: largest error along the cliffs in metres (ADR-0051); unset = as elsewhere. */
     cliffErrorM?: number;
-    /** How long the terrain waits for the water and the cliffs before it is shown without them at first. */
+    /** Lowers the ground under dam walls, which are drawn as bodies (FR-FEAT-025); unset = as surveyed. */
+    dams?: DamStyle;
+    /** How long the terrain waits for the water, the cliffs and the dams before it is shown without them at first. */
     mapWaitMs?: number;
     /** Bake cast shadows and sky visibility into the terrain's light (ADR-0040) once the layers are shown. */
     terrainLight?: boolean;
@@ -261,12 +266,12 @@ export class RegionLoader {
     }
 
     /**
-     * The terrain with channels for its water and the samples its mesh follows closely: channels and cliffs. Both come from a
-     * source that can be slow the first time a region is opened: after `mapWaitMs` the terrain is shown without what is
+     * The terrain with channels for its water, without the dams drawn as bodies, and the samples its mesh follows closely:
+     * channels, cliffs and the ground at the dams. They come from a source that can be slow the first time a region is opened: after `mapWaitMs` the terrain is shown without what is
      * missing, and built again once it is there.
      */
     private async shaped(surveyed: ElevationGrid, data: RegionData, isCurrent: SelectionTicket): Promise<ShapedTerrain> {
-        const { waterChannels, cliffErrorM, mapWaitMs = DEFAULT_MAP_WAIT_MS } = this.options;
+        const { waterChannels, cliffErrorM, dams: damStyle, mapWaitMs = DEFAULT_MAP_WAIT_MS } = this.options;
         const loadingWater: Promise<LandCoverFeature[]> = waterChannels
             ? data.landCover().then(
                   ({ features }) => features.filter(isWater),
@@ -274,18 +279,26 @@ export class RegionLoader {
               )
             : Promise.resolve([]);
         const loadingCliffs: Promise<Cliff[]> = cliffErrorM === undefined ? Promise.resolve([]) : data.cliffsIfLoaded();
-        const [water, cliffs] = await Promise.all([withinTime(loadingWater, mapWaitMs), withinTime(loadingCliffs, mapWaitMs)]);
-        if (!water || !cliffs) {
-            void Promise.all([loadingWater, loadingCliffs]).then(([lateWater, lateCliffs]) => {
-                const isMissing = (!water && lateWater.length > 0) || (!cliffs && lateCliffs.length > 0);
+        const loadingDams: Promise<Dam[]> = damStyle ? data.damsIfLoaded() : Promise.resolve([]);
+        const [water, cliffs, dams] = await Promise.all([
+            withinTime(loadingWater, mapWaitMs),
+            withinTime(loadingCliffs, mapWaitMs),
+            withinTime(loadingDams, mapWaitMs),
+        ]);
+        if (!water || !cliffs || !dams) {
+            void Promise.all([loadingWater, loadingCliffs, loadingDams]).then(([lateWater, lateCliffs, lateDams]) => {
+                const isMissing = (!water && lateWater.length > 0) || (!cliffs && lateCliffs.length > 0) || (!dams && lateDams.length > 0);
                 if (isCurrent() && isMissing) void this.reload();
             });
         }
+        const cleared = dams && damStyle ? clearDamGround(surveyed, dams, damStyle) : undefined;
+        const ground = cleared?.grid ?? surveyed;
         const carved =
-            water && waterChannels ? logDuration('Water channels carved', () => carveWater(surveyed, water, waterChannels)) : undefined;
+            water && waterChannels ? logDuration('Water channels carved', () => carveWater(ground, water, waterChannels)) : undefined;
         const alongCliffs = cliffs && cliffErrorM !== undefined ? cliffFineSamples(surveyed, cliffs, cliffErrorM) : undefined;
-        const fine = mergedFineSamples(carved?.fine, alongCliffs);
-        return { grid: carved?.grid ?? surveyed, ...(carved && { depths: carved.depths }), ...(fine && { fine }) };
+        const fine = mergedFineSamples(mergedFineSamples(carved?.fine, alongCliffs), cleared?.fine);
+        const depths = sum(cleared?.depths, carved?.depths);
+        return { grid: carved?.grid ?? ground, ...(depths && { depths }), ...(fine && { fine }) };
     }
 
     /** Bakes and shows the terrain light; without it the terrain stays lit evenly (it is only a look, ADR-0040). */
@@ -393,10 +406,14 @@ const sameBBox = (a: BBox, b: BBox): boolean =>
 /** The surveyed terrain with what is lowered in it and what its mesh follows closely. */
 interface ShapedTerrain {
     grid: ElevationGrid;
-    /** How far each sample was lowered under water, in metres. */
+    /** How far each sample was lowered under water and dams, in metres. */
     depths?: Float32Array;
     fine?: FineSamples;
 }
+
+/** Both added up, if there are both. */
+const sum = (a: Float32Array | undefined, b: Float32Array | undefined): Float32Array | undefined =>
+    a && b ? a.map((value, i) => value + b[i]!) : (a ?? b);
 
 /** The value if it is there within `ms`, else `undefined`. */
 async function withinTime<T>(loading: Promise<T>, ms: number): Promise<T | undefined> {
