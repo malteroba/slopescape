@@ -61,6 +61,13 @@ export interface LiftStyle {
     surfaceOffset: number;
     /** Length of the dashes and gaps of surface lifts through tunnels, in metres. */
     tunnelDashM: number;
+    /** Seats of chairlifts, and gondolas and cable cars. */
+    chairColor: HexColor;
+    cabinColor: HexColor;
+    /** Chairs and cabins are shown up to this distance from the camera, in metres; 0 = none. */
+    vehicleDistance: number;
+    /** Whether they move along the cables; else they stand still, which needs no frames at rest. */
+    vehiclesMove: boolean;
 }
 
 export interface TerrainStyle {
@@ -368,6 +375,7 @@ const PISTE_NUMBERS = {
     offset: nonNegative,
     coveredFraction: fraction,
 } satisfies Record<Exclude<keyof PisteStyle, 'colors'>, Check>;
+const LIFT_COLORS = ['color', 'chairColor', 'cabinColor'] as const;
 const LIFT_NUMBERS = {
     lineWidth: positive,
     cableHeight: nonNegative,
@@ -378,7 +386,8 @@ const LIFT_NUMBERS = {
     cableSpacing: positive,
     surfaceOffset: nonNegative,
     tunnelDashM: positive,
-} satisfies Record<Exclude<keyof LiftStyle, 'color'>, Check>;
+    vehicleDistance: nonNegative,
+} satisfies Record<Exclude<keyof LiftStyle, (typeof LIFT_COLORS)[number] | 'vehiclesMove'>, Check>;
 const WATER_NUMBERS = { riverWidth: positive, offset: nonNegative } satisfies Record<
     Exclude<keyof WaterStyle, 'lakeColor' | 'riverColor'>,
     Check
@@ -588,10 +597,16 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         };
     }
     if (root.lifts !== undefined) {
-        const lifts = section(root.lifts, 'lifts', [...Object.keys(LIFT_NUMBERS), 'color']);
+        const lifts = section(root.lifts, 'lifts', [...Object.keys(LIFT_NUMBERS), ...LIFT_COLORS, 'vehiclesMove']);
+        if (lifts.vehiclesMove !== undefined && typeof lifts.vehiclesMove !== 'boolean') {
+            throw new Error('lifts.vehiclesMove must be true or false');
+        }
         overrides.lifts = {
             ...numbers(lifts, 'lifts', LIFT_NUMBERS),
             ...(lifts.color !== undefined && { color: color(lifts.color, 'lifts.color') }),
+            ...(lifts.chairColor !== undefined && { chairColor: color(lifts.chairColor, 'lifts.chairColor') }),
+            ...(lifts.cabinColor !== undefined && { cabinColor: color(lifts.cabinColor, 'lifts.cabinColor') }),
+            ...(lifts.vehiclesMove !== undefined && { vehiclesMove: lifts.vehiclesMove }),
         };
     }
     if (root.buildings !== undefined) {
@@ -675,7 +690,7 @@ export function completeRenderingStyle(overrides: RenderingStyleOverrides): Rend
         ...missingKeys('runs', overrides.runs, Object.keys(PISTE_NUMBERS)),
         ...missingKeys('runs.colors', overrides.runs?.colors, ['difficulty', 'uses', 'unknown']),
         ...missingKeys('runs.colors.difficulty', overrides.runs?.colors?.difficulty, DIFFICULTY_COLOR_NAMES),
-        ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), 'color']),
+        ...missingKeys('lifts', overrides.lifts, [...Object.keys(LIFT_NUMBERS), ...LIFT_COLORS, 'vehiclesMove']),
         ...missingKeys('water', overrides.water, WATER_KEYS),
         ...missingKeys('roads', overrides.roads, ROAD_KEYS),
         ...missingKeys('roads.widths', overrides.roads?.widths, ROAD_CLASSES),

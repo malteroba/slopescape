@@ -40,6 +40,8 @@ export function createScene({ style, state, views, quality, reducedMotion, centr
             labels: style.labels,
             maxPixelRatio: quality().maxPixelRatio,
             reducedMotion,
+            // the one place that decides when lifts move, e.g. later on desktops only or for the selected lift
+            liftsMove: () => style.lifts.vehiclesMove,
             centreIn,
             statsContainer: byId('top-right'),
             // not on the start screen and the list of ski areas, where nothing is rendered

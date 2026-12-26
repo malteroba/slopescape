@@ -9,6 +9,7 @@ the fog and the frame loop, and hands everything else to its parts:
 |------|------|
 | `TerrainSurface` | Terrain mesh and base block, colours or texture, baked light; ground added by the layers |
 | `LayerObjects` | Meshes and lines of the map layers, their render order and stencil values, hiding by distance |
+| `LiftTraffic` | Moving chairs, gondolas and cable cars of the lifts, placed and drawn only in view and near the camera (FR-FEAT-023) |
 | `CameraRig` | Camera and `OrbitControls`, panning, gliding, flying, centring a flag, limits, depth range |
 | `FeatureSelection` | Picking, hover, selection and shown bus line; `FeatureHighlights` draws their highlights |
 | `HtmlLabelView` | Flags and pins as HTML over the canvas |
@@ -241,7 +242,8 @@ colours (see "Look" below):
     feature is closed.
   - Units rebuild only the layers with texts; the ski-area card is rendered again.
   - Animations: `DomMotionView` resolves the setting and the system's `prefers-reduced-motion` to `data-motion`
-    (`reduced` or `full`) on the root element. Styles use `:where([data-motion='reduced'])` instead of the media query.
+    (`reduced` or `full`) on the root element. Styles use `:where([data-motion='reduced'])` instead of the media query;
+    the renderer asks for it with every frame, so lift vehicles stop and start at once.
   - Performance stats: the renderer asks for the setting with every frame and adds or removes the panel; without a terrain
     (start screen, list of ski areas) it stays hidden.
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
@@ -434,12 +436,13 @@ colours (see "Look" below):
   blurry close up and on steep slopes. At most 256 MB RGBA (Damüls 4660 × 7217 ≈ 135 MB); the land cover drawn in
   the browser stays at 4096 px.
 - The setting `Performance stats` (FR-SET-007) shows a panel top right (`RenderStatsOverlay`, refreshed every
-  0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only),
+  0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only, or about 30 per second while lifts in view move),
   mean CPU time per `render` call, draw calls and triangles of the last frame, geometries and
   textures in GPU memory, depth range and pixel ratio. Meant for measuring on a device.
   `?stats` in the URL switches the setting on, and it stays on for the device until switched off.
 - Render on demand (only when controls change or on resize) instead of a continuous loop
-  where possible; damping requires rendering while the controls are settling.
+  where possible; damping requires rendering while the controls are settling. Moving lift vehicles need frames at rest
+  too, but only while some are in view and near (see "Lift vehicles").
 - Features (M4/M5): lifts as lines via `LineSegments2`/`LineMaterial` (fat lines); runs as draped
   surfaces (see "Pistes"); forests as one canopy solid (M5, ADR-0013, ADR-0041);
   labels as HTML flags (see "Labels").
@@ -462,6 +465,26 @@ colours (see "Look" below):
   surface above like tunnel runs, dashes and gaps of `lifts.tunnelDashM` metres, and no forest aisle. Aerial lifts
   with the flag are drawn as usual: their tunnels are taken as short sections. The hover highlight stays a
   continuous line.
+
+### Lift vehicles (FR-FEAT-023)
+
+Chairs, gondolas and cable cars hang on the drawn cables and can move along them ([ADR-0048](adr/0048-moving-lift-vehicles.md)). The domain
+(`ski/lift-vehicles.ts`) builds them with the lifts as `LayerGeometry.vehicles`, one entry per lift line, and `placeVehicles`
+gives their places at a time; `LiftTraffic` (Three.js adapter) draws each lift as one instanced mesh.
+
+- `chair_lift`, `gondola` and `mixed_lift` (chairs and gondolas in turn) circulate: up on the right-hand cable, half round
+  the wheel, down on the left-hand one. `cable_car` has a cabin on each cable, which wait 25 s at the stations, pass each
+  other half way and speed up and slow down evenly. Zip lines and surface lifts have none.
+- Speed: length / ride time (OSM `duration`), 1–12 m/s; else 2.5 m/s for fixed chairs, 5 m/s for detachable ones (tagged,
+  or from 6 persons), 5.5 m/s for gondolas, 9 m/s for cable cars. Spacing: speed × 3600 × occupancy / capacity, 10–200 m;
+  else 16 m, 36 m and 70 m. Chairs and gondolas get wider with their occupancy.
+- Sizes are true metres, hanging at most 5 m below the cable (`cableClearance` is 6 m). Vehicles outside the terrain are
+  left out.
+- A lift is placed and drawn only while its way is in view and within `lifts.vehicleDistance` of the camera. While one is and
+  the lifts move, the scene is rendered about 30 times per second at rest, without updating the labels; otherwise the renderer stays idle.
+- They move only with `lifts.vehiclesMove` (default `false`, so that phones rest near a lift). Otherwise, and with reduced
+  motion, they are shown but stand still, and no extra frames are rendered. `scene-composition.ts` hands the renderer the
+  condition as `liftsMove`, asked with every frame, so it can depend on more later (device, selection).
 
 ## Pistes (M4)
 
@@ -590,6 +613,7 @@ interface MapLayer {
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
 interface LayerGeometry {
     lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; ground: Float32Array; smallObjects: SolidTile[]; labels: Label[];
+    vehicles: LiftVehicles[];
     targets: FeatureTarget[]; liftStations: LiftStationOutline[]; // for hovering and selecting, see "Feature Info"
 }
 ```
@@ -608,9 +632,9 @@ interface LayerGeometry {
   means "nothing for this region" (e.g. lifts and runs without a ski area). A failing layer only
   reports `<title> unavailable: …`; the terrain and other layers stay. Results of superseded
   selections are dropped.
-- The renderer draws only five primitive kinds: `lines` (`LineSegments2`), `surfaces`
+- The renderer draws only these primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
-  flat shading; no vertex normals, the shader takes each triangle's normal), `ground` (triangles added to the terrain, see "Tunnels and galleries"), `smallObjects` (solids in tiles, see "Small Objects") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
+  flat shading; no vertex normals, the shader takes each triangle's normal), `ground` (triangles added to the terrain, see "Tunnels and galleries"), `smallObjects` (solids in tiles, see "Small Objects"), `vehicles` (instanced meshes, see "Lift vehicles") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
 - Listed in `mapLayers` (`application/layers/map-layers.ts`), in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). This is the drawing order (`drawOrder`):
@@ -1112,7 +1136,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `s
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the
 run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
-`cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
+`cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m, `chairColor`, `cabinColor`, `vehicleDistance` m, 0 = no vehicles, `vehiclesMove` true/false) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
 `roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `residential`,
 `unclassified`, `service`, `offset` m, `minTunnelLength` m, `tunnelDashM` m, `tunnelLineWidth` px,
 `tunnelMaxViewDistance` m, `structureColor`, `structureSnowCover` 0–1) and

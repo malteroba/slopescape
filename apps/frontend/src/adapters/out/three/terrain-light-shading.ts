@@ -1,4 +1,13 @@
-import { DataTexture, LinearFilter, RGFormat, UnsignedByteType, Vector2, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
+import {
+    DataTexture,
+    LinearFilter,
+    type MeshLambertMaterial,
+    RGFormat,
+    UnsignedByteType,
+    Vector2,
+    Vector4,
+    type WebGLProgramParametersWithUniforms,
+} from 'three';
 import type { TerrainLight } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
@@ -54,6 +63,18 @@ export class TerrainLightUniforms {
         shader.fragmentShader = withTerrainLightFragment(shader.fragmentShader);
     }
 
+    /** Lights a material on the terrain with the baked light of the ground below it, on top of its own shading. */
+    applyTo(material: MeshLambertMaterial): MeshLambertMaterial {
+        const ownShading = material.onBeforeCompile.bind(material);
+        const ownKey = material.customProgramCacheKey();
+        material.onBeforeCompile = (shader, renderer): void => {
+            ownShading(shader, renderer);
+            this.apply(shader, 'map');
+        };
+        material.customProgramCacheKey = (): string => `terrain-light-map ${ownKey}`;
+        return material;
+    }
+
     dispose(): void {
         this.uniforms.terrainLightMap.value.dispose();
     }
@@ -79,7 +100,11 @@ export function withTerrainLightVertex(vertexShader: string, source: TerrainLigh
         source === 'attribute'
             ? 'vTerrainLight = terrainLight;'
             : `{
-        vec2 ground = ( ( modelMatrix * vec4( transformed, 1.0 ) ).xz - terrainLightBounds.xy ) * terrainLightBounds.zw;
+        vec4 lightPosition = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+            lightPosition = instanceMatrix * lightPosition;
+        #endif
+        vec2 ground = ( ( modelMatrix * lightPosition ).xz - terrainLightBounds.xy ) * terrainLightBounds.zw;
         vTerrainLight = terrainLightBounds.z > 0.0 ? texture2D( terrainLightMap, clamp( ground, 0.0, 1.0 ) ).rg : vec2( 1.0 );
     }`;
     return vertexShader.replace('void main() {', `${declarations}\nvoid main() {`).replace(VERTEX_CHUNK, `${VERTEX_CHUNK}\n    ${value}`);

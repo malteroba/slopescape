@@ -151,7 +151,7 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
     switch (build.kind) {
         case 'lifts': {
             const lifts = buildLifts(build.features, model, build.style.lifts);
-            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons] });
+            return layerGeometry({ lines: [lifts.lines], solids: [lifts.pylons], vehicles: lifts.vehicles });
         }
         case 'lift-targets': {
             const { lifts, buildings, labels } = build.style;
