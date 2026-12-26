@@ -80,7 +80,7 @@
         transition-duration: 0.01s !important;
     }
 
-    /* the middle of the map beside the open card, for compass and loading messages */
+    /* the middle of the map beside the open card, for loading messages */
     body.side-panel-open:has(#ski-area-info:not([hidden])) {
         --map-centre: calc((100% + var(--panel-width) + var(--gap)) / 2);
     }

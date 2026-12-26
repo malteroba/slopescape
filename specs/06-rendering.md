@@ -447,7 +447,7 @@ colours (see "Look" below):
   faded out at both ends. The viewing direction (`headingDegrees`, domain) is at the marker in its centre.
 - The renderer reports the view with every rendered frame (`onViewRender`), and `undefined` without a terrain, which hides the
   compass. Only a changed heading touches the page: the strip is shifted by a CSS transform.
-- Top centre; in medium windows and on phones below the search field, which spans the width there, and in the middle of the map beside an open side sheet; the loading message goes below the compass.
+- Top centre; in medium windows and on phones below the search field, which spans the width there. It stays there while a side sheet lies over it; the loading message goes below the compass.
   It takes no pointer input, so the map can be dragged through it.
 - White with a light shadow and no background in both themes, as it lies on the sky and the terrain (chosen by the maintainer
   2026-12-25 over a strip on a surface, a small needle icon, a compass rose and a needle with the direction as text).
