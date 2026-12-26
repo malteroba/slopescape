@@ -236,8 +236,13 @@ colours (see "Look" below):
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop);
   `createCardDialog` makes the centred card with a title, as for About.
-- Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a bar of radio buttons per setting: Appearance,
-  Units, Terrain height, Graphics quality, Animations, Performance stats. A choice applies at once (`ChangeSettingsUseCase`):
+- Settings (`DomSettingsDialog`, FR-SET-001 to 007): a modal side sheet (at most 400 px wide, full height)
+  that slides in from the left over the search field and the cards, as the menu it is opened from; below 600 px width a
+  bottom sheet of always 88 % of the screen, also closed by pulling its header down. It holds a list of groups: Appearance, Units,
+  Animations, Terrain height, Graphics quality, Performance stats. A group shows its name and the chosen option; a click
+  opens its radio buttons, each with a short note, and closes the group open before (0.25 s, at once with reduced
+  motion). All are closed when the sheet opens, and its size never changes with them. What is only on or off (Performance stats) has a switch in place of the
+  group's arrow. A choice applies at once (`ChangeSettingsUseCase`):
   - Appearance: `DomAppearanceView` resolves the setting and the system's `prefers-color-scheme` to `data-theme` (`light`
     or `dark`) on the root element, which switches the colour variables.
   - Quality (`qualityProfile` in `domain/settings/settings.ts`): `High` = grid 1024, land cover 4096 px, remote textures
