@@ -913,20 +913,26 @@ the panel removes line and pins. Hovering a stop of the list shows its hover fla
 place, keeps the line and shows the line's panel at that stop in the same direction (`SelectBusStopUseCase` →
 `SceneRenderer.selectBusStop`, `FeatureDetailsView.showBusLine`).
 
-Yes/no properties whose default is no (heating, hood, detachable grip, lights of a run) show only when yes. Run measures follow
-the longest descent through the group (`longestDescent`: forks take the longer branch, gaps up to 150 m are
-bridged, pieces meeting within 1 m share their junction, so the order of the pieces does not matter), with the length along the slope and the mean gradient on that way; the max gradient is the steepest
-30 m window of any piece.
+Yes/no properties whose default is no (heating, hood, detachable grip, lights of a run) show only when yes. Highlight, facts and
+elevation profile of a run follow the longest way down through the place hovered or selected (`longestDescents`), without forks: above and
+below that place the way takes the longer branch. A forked run thus has one `FeatureTarget` per way; each is hit on the parts it is the longest
+way through, so every part of the run can be selected and is in a profile; the trunk selects the longest way of all. Moving the pointer from one
+way of a run to another changes the highlight, while the flag stays up. Pieces are ridden in the direction they are mapped (in OSM downhill; measured in seven Alpine ski
+areas: right for 99 % of the pieces), so short rises do not end a way; a piece climbing more than 20 m is taken as mapped the wrong way
+round. Trails taken both ways (all uses but downhill) lead from the higher to the lower end of every part instead. Pieces meeting within 1 m share their junction; gaps up to
+150 m are bridged where more of the run follows than the gap is long (they count with their length, but are not highlighted). Title and number come from the whole
+run, difficulty, colours, grooming and lights from the pieces on the way. Length is measured along the slope; the max gradient is the steepest
+30 m window of the way.
 
 **Elevation profile** (FR-FEAT-021, `elevationProfileChart`): an area chart below the facts of a run, inline SVG without
-a chart library. It shows the heights along the longest descent, top on the left, over the distance along the slope, so
+a chart library. It shows the heights along the selected way, top on the left, over the distance along the slope, so
 it ends at the length in the facts (`FeatureInfo.elevationProfile`, at most 100 points). Heights are drawn twice
 as large as lengths, the same for every run, so steepness can be compared; the plot gets as high as that takes, at most
 10 rem (phones 12 rem): a steeper run is drawn narrower instead. An almost flat run gets room above it (the axis spans at
 least 10 % of the length). The place read (pointer, finger, arrow keys) is
 marked on the line, its height and gradient (mean over 30 m, ↘ down or ↗ up; the distance is on the axis) stand beside
 the title; on touch, up and down still scrolls the panel. Chart and flag show the same place: selecting a run marks where
-its flag stands (if that is on the longest descent, not on another branch), and reading the chart moves the flag along the
+its flag stands, and reading the chart moves the flag along the
 run (`FollowProfileUseCase` → `SceneRenderer.moveSelectionFlag`, by `FeatureTarget.track`); the camera follows on phones only
 (FR-CAM-009). Both stay
 there when the pointer leaves or the finger is lifted.

@@ -88,15 +88,15 @@ export interface FeatureInfo {
     facts: FeatureFact[];
     /** Shown above the facts: yes/no properties and a run's grooming. */
     tags?: FeatureTag[];
-    /** Of a run's longest descent (FR-FEAT-021). */
+    /** Of the way through a run (FR-FEAT-021). */
     elevationProfile?: ElevationProfile;
     /** A bus stop's lines, each linked from its fact (`FeatureFact.busLineId`, FR-FEAT-020). */
     busLines?: BusLineInfo[];
 }
 
 /**
- * Something the pointer can hover and select: one lift, the pieces of one run or a restaurant (FR-FEAT-008). `lines` are in the
- * local frame (cables at their height, runs on the surface) and serve for picking and highlighting. Runs mapped as
+ * Something the pointer can hover and select: one lift, one way through a run or a restaurant (FR-FEAT-008). `lines` are in the
+ * local frame (cables at their height, runs on the surface) and serve for highlighting. Runs mapped as
  * areas are left out: their centre lines carry more data, and switching between area and line while hovering is
  * irritating.
  */
@@ -109,7 +109,7 @@ export interface FeatureTarget {
     /**
      * Lines the pointer is matched against, each a band of `pickHalfWidthM` to either side: an aerial lift is picked
      * by the middle between its cables, so hovering between them hits it too; a run by its centre line with the width
-     * of its drawn band.
+     * of its drawn band, where this way is the longest one.
      */
     pickLines: Vec3[][];
     pickHalfWidthM: number;
@@ -131,7 +131,9 @@ export interface FeatureTarget {
     growFrom?: Vec3;
     /** Fixed foot of the flag, wherever the target is hit (e.g. a restaurant's roof); else the picked point. */
     flagAnchor?: Vec3;
-    /** A run's longest descent on the map: where the places of its elevation profile are (FR-FEAT-021). */
+    /** The run this is one of the ways through; the ways of a forked run share it. */
+    runId?: string;
+    /** A run's descent on the map: where the places of its elevation profile are (FR-FEAT-021). */
     track?: TrackPoint[];
 }
 

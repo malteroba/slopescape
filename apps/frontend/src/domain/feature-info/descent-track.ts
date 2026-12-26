@@ -1,9 +1,9 @@
 import type { Vec3 } from '@/domain/shared/geo';
 
-/** A picked point this close to the track (horizontally) lies on it; farther ones are on another branch of the run. */
+/** A picked point this close to the track (horizontally) lies on it; farther ones are beside it. */
 const ON_TRACK_M = 5;
 
-/** A place on the longest descent of a run, with its distance from the top along the slope, as in the elevation profile. */
+/** A place on the way down a run, with its distance from the top along the slope, as in the elevation profile. */
 export interface TrackPoint {
     /** In the local frame, where the flag stands. */
     position: Vec3;

@@ -98,9 +98,10 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
         expect(others).toEqual([]);
         expect(target!.info.title).toBe('Kälberloch');
         expect(target!.info.category).toBe('Run · Easy / Intermediate / Advanced');
-        expect(target!.lineColors).toEqual(pieces.map((piece) => runColor(piece, runStyle.colors)));
         const top = (piece: SkiRun): number => Math.max(...piece.lines[0]!.map((p) => terrainHeightAt(model, ...xz(p))));
         const byHeight = [...pieces].sort((a, b) => top(b) - top(a)).map((piece) => runColor(piece, runStyle.colors));
+        // in the order they are ridden
+        expect(target!.lineColors).toEqual(byHeight);
         expect(target!.info.colors).toEqual(byHeight);
         expect(target!.pickHalfWidthM).toBe(runStyle.estimatedWidth / 2);
     });
@@ -125,6 +126,31 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
             expect(position.y).toBeCloseTo(ends[i]!.y);
             expect(position.z).toBeCloseTo(ends[i]!.z);
         });
+    });
+
+    it('makes one target per way through a forked run, each hit on the parts it is the longest way through', () => {
+        const short = [geo(0, 0), geo(-300, 900)];
+        const pieces = [
+            run({ ref: '4', name: 'Kälberloch', difficulty: 'easy', lines: [middle] }),
+            run({ ref: '4', difficulty: 'intermediate', lines: [south] }),
+            run({ ref: '4', difficulty: 'advanced', lit: true, lines: [short] }),
+        ];
+
+        const targets = buildRunTargets(pieces, model, runStyle);
+
+        expect(targets).toHaveLength(2);
+        const [longest, branch] = targets;
+        expect(longest!.info.category).toBe('Run · Easy / Intermediate');
+        expect(branch!.info.category).toBe('Run · Easy / Advanced');
+        expect(branch!.info.title).toBe('Kälberloch');
+        // facts of the way alone
+        expect(longest!.info.tags).toBeUndefined();
+        expect(branch!.info.tags).toEqual([{ icon: 'floodlit', label: 'Floodlit' }]);
+        // the trunk is highlighted with both, but hit only once
+        expect(targets.map(({ lines }) => lines.length)).toEqual([2, 2]);
+        expect(targets.map(({ pickLines }) => pickLines.length)).toEqual([2, 1]);
+        expect(branch!.runId).toBe(longest!.runId);
+        expect(branch!.id).not.toBe(longest!.id);
     });
 
     it('shows at most three colours', () => {
