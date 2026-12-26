@@ -18,6 +18,7 @@ export class DomCategoryToggles<C extends string> {
         this.boxes = options.categories.map((category) => {
             const box = doc.createElement('input');
             box.type = 'checkbox';
+            box.className = 'switch';
             box.setAttribute('role', 'switch');
             box.value = category;
             box.checked = options.shown.has(category);
