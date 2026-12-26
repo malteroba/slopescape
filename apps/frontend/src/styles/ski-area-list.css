@@ -30,8 +30,8 @@ body.listing #search {
     align-items: center;
     gap: 1.5rem;
     min-height: 3.5rem;
-    /* the menu button */
-    padding-left: 2.75rem;
+    /* the menu button; hidden while the menu is open beside the page (22.5rem), the title takes its place at the same pace */
+    padding-left: calc(2.75rem - var(--menu-shift) * 2.75 / 22.5);
 }
 
 .list-header h1 {

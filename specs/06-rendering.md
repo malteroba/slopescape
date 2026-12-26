@@ -244,7 +244,8 @@ colours (see "Look" below):
   From 1200 px on (`beside`) it is not modal and has no backdrop: `--menu-shift` (0 to `--menu-width`, set by the class `menu-open` of the
   root element) moves the search field, the cards, the layer button and panel, the start screen and the list of ski areas to the
   right. Only this registered property is animated, so everything slides as one. The 3D view keeps its size and the compass
-  its place: search field and cards then lie over it. The menu then stays open until ×, Escape inside it, the menu button or choosing an entry.
+  its place: search field and cards then lie over it. The menu then stays open until ×, Escape inside it or choosing an entry;
+  meanwhile a magnifier replaces the menu button in the search field, and on the list of ski areas the title takes its place.
   Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
   location under a "Recently viewed" caption; read each time the menu opens, left out without any.
   `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the

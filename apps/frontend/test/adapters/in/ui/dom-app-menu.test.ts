@@ -225,20 +225,19 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
 
         const pushed = (): boolean => document.documentElement.classList.contains('menu-open');
 
-        it('opens without blocking the page and closes with the same button', () => {
+        it('opens without blocking the page, moving it aside until it closes', () => {
             const showModal = vi.spyOn(pushing.menu, 'showModal');
             pushing.button.click();
 
             expect(pushing.menu.open).toBe(true);
             expect(showModal).not.toHaveBeenCalled();
             expect(pushed()).toBe(true);
-            expect(pushing.button.getAttribute('aria-expanded')).toBe('true');
 
-            pushing.button.click();
+            pushing.menu.querySelector<HTMLButtonElement>('.dialog-close')!.click();
 
             expect(pushing.menu.open).toBe(false);
             expect(pushed()).toBe(false);
-            expect(pushing.button.getAttribute('aria-expanded')).toBe('false');
+            expect(document.activeElement).toBe(pushing.button);
         });
 
         it('stays open on a click into its empty part, closes with Escape', () => {
