@@ -1,4 +1,5 @@
 import { DomSidePanelToggle } from '@/adapters/in/ui/dom-side-panel-toggle';
+import { trackElementHeight } from '@/adapters/in/ui/element-height';
 import { lockPagePanning } from '@/adapters/in/ui/page-panning-lock';
 import { trackVisualViewportHeight } from '@/adapters/in/ui/visual-viewport-height';
 import { DomBottomSheet } from '@/adapters/out/dom/dom-bottom-sheet';
@@ -12,6 +13,7 @@ import { byId } from './page-element';
  */
 export function createPhoneLayout(closeDetails: () => void): { visibleMapArea: () => VisibleArea | undefined } {
     trackVisualViewportHeight(window, document.documentElement);
+    trackElementHeight(byId('attribution'), document.documentElement, '--attribution-height');
     lockPagePanning(document);
     // same query as in `styles/`
     const compactLayout = window.matchMedia('(max-width: 699px), ((pointer: coarse) and (max-height: 499px))');
@@ -33,9 +35,11 @@ export function createPhoneLayout(closeDetails: () => void): { visibleMapArea: (
         visibleMapArea: () => {
             if (!compactLayout.matches && !touch.matches) return undefined;
             const { left, right, top, bottom } = byId('viewport').getBoundingClientRect();
-            // beside the column of the search field and the cards
-            if (!compactLayout.matches) return { left: byId('search').getBoundingClientRect().right, right, top, bottom };
-            return { left, right, top: byId('search').getBoundingClientRect().bottom, bottom: bottom - bottomSheet.coveredHeight };
+            const search = byId('search').getBoundingClientRect();
+            if (compactLayout.matches) return { left, right, top: search.bottom, bottom: bottom - bottomSheet.coveredHeight };
+            // beside the column of the cards, and below the search field where it is wider than that column
+            const cards = byId('cards').getBoundingClientRect();
+            return { left: cards.right, right, top: search.right > cards.right ? search.bottom : top, bottom };
         },
     };
 }

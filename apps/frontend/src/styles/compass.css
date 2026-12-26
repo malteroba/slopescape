@@ -79,18 +79,30 @@
     top: calc(var(--gap) + 2.75rem);
 }
 
-/* no room for the render statistics beside it */
-@media (max-width: 960px) {
-    #compass:not([hidden]) ~ #top-right {
-        top: calc(var(--gap) + 2.75rem);
+/* tablets and medium windows: below the search field, which spans the width, in the middle of the free map */
+@media (min-width: 700px) and (max-width: 1199px) and (min-height: 500px), (min-width: 700px) and (max-width: 1199px) and (pointer: fine) {
+    #compass {
+        --compass-width: 20rem;
+        top: calc(var(--gap) + 4rem);
+        left: var(--map-centre, 50%);
+        height: 2rem;
+        font-size: 0.7rem;
+    }
+
+    #status {
+        left: var(--map-centre, 50%);
+        top: calc(var(--gap) + 4rem);
+    }
+
+    #compass:not([hidden]) ~ :is(#status, #top-right) {
+        top: calc(var(--gap) + 6.5rem);
     }
 }
 
-/* beside the search field on tablets and in narrower windows */
-@media (max-width: 860px) {
-    #compass {
+/* the narrowest of them have less room beside the open card */
+@media (min-width: 700px) and (max-width: 860px) {
+    .side-panel-open #compass {
         --compass-width: 15rem;
-        font-size: 0.7rem;
     }
 }
 

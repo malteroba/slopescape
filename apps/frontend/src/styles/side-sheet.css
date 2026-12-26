@@ -80,6 +80,11 @@
         transition-duration: 0.01s !important;
     }
 
+    /* the middle of the map beside the open card, for compass and loading messages */
+    body.side-panel-open:has(#ski-area-info:not([hidden])) {
+        --map-centre: calc((100% + var(--panel-width) + var(--gap)) / 2);
+    }
+
     /* without any card, the layers button is in the corner */
     body:not(.side-panel-open, :has(#feature-details:not([hidden]))) {
         --layers-left: var(--gap);
@@ -93,11 +98,36 @@
         margin-top: auto;
     }
 
-    /* loading messages: in the middle of the space beside the column */
-    #status {
-        left: calc((100% + var(--panel-width) + var(--gap)) / 2);
-        box-sizing: border-box;
-        width: max-content;
-        max-width: calc(100% - var(--panel-width) - 3 * var(--gap));
+    /* the search field spans the width, as on phones; the cards keep their column below it */
+    #top-left {
+        right: var(--gap);
+        width: auto;
+    }
+
+    /* the attribution lies along the whole bottom edge, cards and layers button above it */
+    #cards {
+        width: var(--panel-width);
+        height: calc(100dvh - 3.5rem - 2 * var(--gap) - var(--attribution-height, 0px));
+    }
+
+    #bottom {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    #layers {
+        align-self: flex-start;
+    }
+
+    #attribution {
+        max-width: none;
+        border-radius: 0;
+    }
+
+    /* above the button, below the search field */
+    .layer-panel {
+        bottom: calc(var(--attribution-height, 0px) + var(--gap) + 4.5rem + 0.5rem);
+        max-height: calc(100dvh - var(--attribution-height, 0px) - 3.5rem - 4.5rem - 1rem - 2 * var(--gap));
     }
 }
