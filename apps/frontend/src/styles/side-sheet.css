@@ -17,7 +17,7 @@
     body:has(#ski-area-info:not([hidden])) #panel-toggle {
         position: fixed;
         /* where the upper card's edge is straight: search field, space, then the card's round corner */
-        top: calc(var(--gap) + var(--search-height) + var(--column-gap) + var(--corner-extra-large));
+        top: calc(var(--gap) + var(--search-height) + var(--column-gap) + var(--corner-extra-large) + 2rem);
         left: 0;
         display: grid;
         place-items: center;
