@@ -52,6 +52,8 @@ export interface Label {
     /** Foot of the flag on the terrain, in the local frame. */
     position: Vec3;
     title: string;
+    /** Number of a run, shown before the title. */
+    ref?: string;
     /** E.g. the elevation of a peak. */
     subtitle?: string;
     /** Not shown farther from the camera, in metres (its category's, `labels.categoryMaxDistances`); `labels.maxDistance` if not given. */

@@ -103,7 +103,13 @@ export class HtmlLabelView {
             panel.className = 'flag-panel';
             const title = document.createElement('div');
             title.className = 'flag-title';
-            title.textContent = label.title;
+            if (label.ref !== undefined) {
+                const number = document.createElement('span');
+                number.className = 'flag-ref';
+                number.textContent = label.ref;
+                title.append(number, ' ');
+            }
+            title.append(label.title);
             panel.appendChild(title);
             if (label.subtitle !== undefined) {
                 const subtitle = document.createElement('div');
