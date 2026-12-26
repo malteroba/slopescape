@@ -20,6 +20,7 @@ function recordingRenderer(calls: string[]): SceneRenderer {
         moveSelectionFlag: () => void calls.push('moveSelectionFlag'),
         setMaxPixelRatio: () => void calls.push('setMaxPixelRatio'),
         onViewChange: () => void calls.push('onViewChange'),
+        onViewRender: () => void calls.push('onViewRender'),
         onFeatureSelect: () => void calls.push('onFeatureSelect'),
         clearFeatureSelection: () => void calls.push('clearFeatureSelection'),
         highlightBusLine: () => void calls.push('highlightBusLine'),

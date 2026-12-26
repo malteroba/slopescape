@@ -115,6 +115,10 @@ export class FakeSceneRenderer implements SceneRenderer {
         this.viewListeners.push(listener);
     }
 
+    onViewRender(): void {
+        // nothing is rendered
+    }
+
     readonly selectListeners: ((info: FeatureInfo | undefined) => void)[] = [];
     clearedSelections = 0;
 

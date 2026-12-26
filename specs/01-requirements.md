@@ -67,6 +67,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-CAM-007 | After a reload the camera position and rotation SHOULD be restored when the same region is shown again (browser `localStorage`, saved when the camera comes to rest); implausible views fall back to the initial view. | M2 |
 | FR-CAM-008 | Camera movement MUST be limited so that part of the rendered terrain always stays in view: the orbit target stays inside the terrain's bounding box (pan, zoom to cursor, keyboard). | M5 |
 | FR-CAM-009 | On phones, selecting a feature (on release of the tap) and reading a run's elevation profile SHOULD move the view smoothly so that the flag is in the centre of the map left visible between search field and bottom sheet; angle and zoom stay. Wide screens keep the view. | M6 |
+| FR-CAM-010 | The 3D view SHOULD show a compass: a strip of the directions along the top edge that turns with the camera, the viewing direction in its centre. | M9 |
 
 ### Map Texture
 

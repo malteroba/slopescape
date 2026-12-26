@@ -247,7 +247,7 @@ colours (see "Look" below):
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
   are in its file.
 - Look: Material 3 ([ADR-0037](adr/0037-material-3-design.md)), drawn with plain CSS. `styles/base.css` holds the design
-  tokens as variables; components use only these, no colours of their own (exceptions: pins and texts on images):
+  tokens as variables; components use only these, no colours of their own (exceptions: pins, the compass and texts on images):
   - Colour roles (`--primary`, `--surface-container-low`, `--on-surface`, …) from the seed colour petrol `#0b5566`, for
     light and dark. `--page` and `--page-card` are for pages without the 3D view (start screen, legal pages).
   - Roboto from `src/assets/fonts` (`styles/fonts.css`), loaded per script as needed.
@@ -408,6 +408,17 @@ colours (see "Look" below):
     Q/E down/up; camera and target move together, the target is clamped to the terrain bounds (`constrainView`).
   - Speed 0.6 × camera-target distance per second (Shift × 3); time step capped at 0.1 s.
   - Ignored while a form field has focus or with Ctrl/Alt/Meta; all keys are released on window blur.
+
+## Compass
+
+- `DomCompassView` (FR-CAM-010) draws a strip of the eight directions with ticks every 15° in `#compass`, half a turn wide and
+  faded out at both ends. The viewing direction (`headingDegrees`, domain) is at the marker in its centre.
+- The renderer reports the view with every rendered frame (`onViewRender`), and `undefined` without a terrain, which hides the
+  compass. Only a changed heading touches the page: the strip is shifted by a CSS transform.
+- Top centre, on narrower windows beside the search field, on phones below it; the loading message goes below the compass.
+  It takes no pointer input, so the map can be dragged through it.
+- White with a light shadow and no background in both themes, as it lies on the sky and the terrain (chosen by the maintainer
+  2026-12-25 over a strip on a surface, a small needle icon, a compass rose and a needle with the direction as text).
 
 ## Performance Guidelines
 

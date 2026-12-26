@@ -57,6 +57,10 @@ export class LazySceneRenderer<R extends SceneRenderer = SceneRenderer> implemen
         this.call((renderer) => renderer.onViewChange(listener));
     }
 
+    onViewRender(listener: (view: ViewState | undefined) => void): void {
+        this.call((renderer) => renderer.onViewRender(listener));
+    }
+
     removeLayer(id: string): void {
         this.call((renderer) => renderer.removeLayer(id));
     }

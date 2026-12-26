@@ -215,6 +215,8 @@ circle: a folder only imports from folders above it in this table. Types used in
   and back, by the run's `FeatureTarget.track`.
 - `view/centre-view.ts`: `centreShift`, `approach` – the shift of the view that brings a flag to the centre of the visible map, and
   its part per frame (FR-CAM-009).
+- `view/compass.ts`: `headingDegrees`, `compassDirection` – the direction the camera looks in, clockwise from north, and the nearest of
+  the eight directions (FR-CAM-010).
 - `feature-info/feature-picking.ts`: `pickTarget` – the target under the pointer in screen space.
 - `map-features/building-blocks.ts`: `buildLiftStationOutlines` – roof ring and corner edges of the station blocks;
   `buildBuildingOutlines` – the same for any building, with id, roof height and corners.

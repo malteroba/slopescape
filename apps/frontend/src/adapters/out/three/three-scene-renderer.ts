@@ -44,6 +44,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly selection: FeatureSelection;
     private readonly stats: RenderStats;
     private readonly viewListeners: ((view: ViewState) => void)[] = [];
+    private readonly renderListeners: ((view: ViewState | undefined) => void)[] = [];
     private lastFrameTime: number | undefined;
     /** The camera moved since the last view change was reported. */
     private viewMoved = false;
@@ -175,6 +176,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.viewListeners.push(listener);
     }
 
+    onViewRender(listener: (view: ViewState | undefined) => void): void {
+        this.renderListeners.push(listener);
+    }
+
     onFeatureSelect(listener: FeatureSelectListener): void {
         this.selection.onSelect(listener);
     }
@@ -255,6 +260,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.labelView.update(this.rig.camera, clientWidth, clientHeight);
         this.renderer.render(this.scene, this.rig.camera);
         this.stats.count(performance.now() - start);
+        const view = this.terrain.model && this.rig.view;
+        this.renderListeners.forEach((listener) => listener(view));
     }
 
     private restingPixelRatio(): number {
