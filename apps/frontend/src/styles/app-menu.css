@@ -102,6 +102,8 @@
 
     .app-menu[open] {
         visibility: visible;
+        /* at once: it could not take the focus while still hidden */
+        transition: none;
     }
 
     :root[data-motion='reduced'] .app-menu {

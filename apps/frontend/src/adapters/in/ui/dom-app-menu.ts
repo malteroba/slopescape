@@ -25,7 +25,7 @@ export interface AppMenuOptions {
     sourceCodeUrl: string;
     /** Opens the list of ski areas (FR-SEARCH-015). */
     onExplore: () => void;
-    /** The recently viewed ski areas to offer, asked each time the menu opens (FR-MENU-004). */
+    /** The recently viewed ski areas to offer, asked when the menu opens and by `updateRecent` (FR-MENU-004). */
     recentSkiAreas?: () => readonly SkiArea[];
     /** Opens a recently viewed ski area. */
     onSkiArea?: (area: SkiArea) => void;
@@ -183,7 +183,9 @@ export class DomAppMenu implements LegalPagesView {
         this.doc.documentElement.classList.add('menu-open');
     }
 
-    private updateRecent(): void {
+    /** Lists the recently viewed ski areas anew, as they change while the menu stays open. */
+    updateRecent(): void {
+        const focused = Array.from(this.recentList.querySelectorAll('button')).findIndex((entry) => entry === this.doc.activeElement);
         const areas = this.options.recentSkiAreas?.() ?? [];
         this.recentItem.hidden = areas.length === 0;
         this.recentList.replaceChildren(
@@ -202,15 +204,20 @@ export class DomAppMenu implements LegalPagesView {
                 return item;
             })
         );
+        // the chosen entry is gone, as its ski area shows now: the focus stays at its place in the menu
+        if (focused >= 0) {
+            const entries = this.recentList.querySelectorAll('button');
+            (entries[Math.min(focused, entries.length - 1)] ?? this.menu.querySelector<HTMLElement>('nav button'))?.focus();
+        }
     }
 
-    /** An entry that closes the menu and opens something in the app. */
+    /** An entry that opens something in the app; the menu closes if it lies over the page. */
     private dialogEntry(content: string | HTMLElement, icon: IconDefinition, open: () => void): HTMLButtonElement {
         const entry = this.doc.createElement('button');
         entry.type = 'button';
         entry.append(createIcon(this.doc, icon), content);
         entry.addEventListener('click', () => {
-            this.menuDialog.close();
+            if (!this.menuDialog.isBeside) this.menuDialog.close();
             open();
         });
         return entry;
