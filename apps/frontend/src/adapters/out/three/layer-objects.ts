@@ -167,6 +167,12 @@ export class LayerObjects {
         geometry.setPositions(layer.positions);
         geometry.setColors(toLinear(layer.colors));
         const material = new LineMaterial({ linewidth: layer.width, vertexColors: true, transparent: true });
+        if (layer.onTerrain) {
+            // three draws the round end of a segment at the depth of its end point, so where the ground rises towards the
+            // viewer it lies in front of the ground by half the line width; the same offset for the whole segment keeps
+            // the look independent of how many segments a line has
+            Object.assign(material, { polygonOffset: true, polygonOffsetFactor: -layer.width / 2 });
+        }
         if (layer.opacity < 1) {
             Object.assign(material, {
                 opacity: layer.opacity,

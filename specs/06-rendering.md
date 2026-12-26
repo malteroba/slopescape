@@ -450,7 +450,10 @@ colours (see "Look" below):
 ## Feature Draping (M4+)
 
 - Feature coordinates are projected with `LocalProjection`; `y = terrainHeightAt(model, x, z) + offset`.
-- Lines are densified (e.g. every ≤ 15 m) before draping so they follow the terrain.
+- Lines are densified (e.g. every ≤ 15 m) before draping so they follow the terrain. `SegmentBuilder` then drops the
+  points that lie within 2 cm of the line through the others, i.e. most of those on one terrain triangle: every segment
+  costs six triangles. Measured 2026-12-26 in the same view: 1.04 → 0.76 M triangles per frame in Damüls-Mellau,
+  1.81 → 1.41 M on Ski Arlberg.
 - Aerial lifts are NOT draped (`buildLifts`, [ADR-0014](adr/0014-lift-pylons-from-cable-clearance.md)): two parallel straight cables (one per direction,
   `cableSpacing` apart) between the nodes of the OpenSkiData line. The stations hang the cables
   `cableHeight` above the ground; every inner node counts as a pylon (heuristic: OSM pylon nodes
@@ -590,6 +593,9 @@ union (the parts of every polygon not inside another one). Bands are outlined li
   opacity < 1 gets a stencil value after the surfaces as well, so segment joints are not darkened.
   All lines are drawn in the transparent pass after the surfaces, which lie at the same height, so
   opaque lines (e.g. outlines blended against white) are not covered by them.
+  Lines on the terrain (`FeatureLayer.onTerrain`: runs, streams, road tunnels) get a `polygonOffset` of half their width, otherwise the
+  ground and surface lifts show through them from afar. Three.js draws the round end of a segment at the depth of its end
+  point, which only hides that as long as the segments are very short. Lift lines get none, so they do not cover the runs.
 
 All values named above (opacities, widths, offsets, colours) are the initial values of the
 rendering style; the current defaults are in `rendering-style.json`.

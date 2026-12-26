@@ -84,7 +84,8 @@ describe('buildLifts', () => {
             surfaceOffset: 2,
         });
 
-        expect(lifts.positions.length).toBeGreaterThan(12);
+        // the terrain is one even slope here, so no points are needed in between
+        expect(points(lifts.positions)).toHaveLength(2);
         for (const p of points(lifts.positions)) expect(p.y).toBeCloseTo(terrainHeightAt(model, p.x, p.z) + 2, 1);
         expect(Array.from(lifts.colors.slice(0, 3))).toEqual([0x2b / 255, 0x2b / 255, 0x2b / 255].map(Math.fround));
     });
