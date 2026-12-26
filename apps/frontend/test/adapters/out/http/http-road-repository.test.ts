@@ -19,6 +19,7 @@ const layer: MapLayerDto<'roads'> = {
         },
         { id: 'way/5', roadClass: 'primary', structure: 'tunnel', line: [[9.81, 47.21]] },
         { id: 'way/6', roadClass: 'primary', structure: 'gallery', line: [[9.82, 47.21]] },
+        { id: 'way/7', roadClass: 'primary', structure: 'bridge', line: [[9.83, 47.21]] },
     ],
 };
 
@@ -74,6 +75,7 @@ describe('HttpRoadRepository', () => {
                     ],
                 },
                 { id: 'way/6', roadClass: 'primary', gallery: true, line: [{ lon: 9.82, lat: 47.21 }] },
+                { id: 'way/7', roadClass: 'primary', bridge: true, line: [{ lon: 9.83, lat: 47.21 }] },
                 {
                     id: 'way/3',
                     roadClass: 'residential',

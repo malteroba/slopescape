@@ -40,6 +40,15 @@ describe('PATHS_LAYER (FR-FEAT-018)', () => {
         ]);
     });
 
+    it('keeps and marks bridges of all classes (FR-FEAT-024)', () => {
+        const paths = build([way(1, { highway: 'service', bridge: 'yes' }), way(2, { highway: 'track', bridge: 'yes' })]);
+
+        expect(paths.map(({ id, structure }) => [id, structure])).toEqual([
+            ['way/1', 'bridge'],
+            ['way/2', 'bridge'],
+        ]);
+    });
+
     it('drops main roads, tunnels, parking aisles and driveways', () => {
         const paths = build([
             way(1, { highway: 'primary' }),

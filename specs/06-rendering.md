@@ -922,7 +922,7 @@ of ≈ 150 ms for Obertauern. The layer comes after the water, so the parts of s
 (`residential`, `unclassified`, `service` from the `paths` layer; `HttpRoadRepository` loads both) like the rivers: each line, simplified to
 half its width, becomes a band of its class width (`bandShape`, style `roads.widths`) and is triangulated and cut
 along the terrain triangles (`addDrapedPolygon`), as one opaque `DrapedSurface` in `roads.color`, a cleared-road
-grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. Tunnels are
+grey. The roads lie at `roads.offset` above the terrain: above the water, below the runs; high bridges leave it (below). Tunnels are
 not drawn as bands, so pass roads do not run over the mountain; `Roads` keeps them apart from the roads on the surface,
 so they cut no forest aisle either. OSM splits a road into ways wherever a tag
 changes (speed limit, bridge, …) and every band ends flat, so a bend at such a point would stay open on its outer side:
@@ -989,6 +989,22 @@ what lies below it:
 
 The renderer draws added ground with the material of the terrain and takes map coordinates, colour and light from the terrain
 below each flat face, so it follows every surface and light setting. `terrainHeightAt` ignores it.
+
+### Bridges (FR-FEAT-024)
+
+OSM marks bridges, but has no heights; the terrain has no bridges either. `layBridges(roads, model, style)` therefore leads the
+road straight from the terrain at one end to that at the other:
+
+- Pieces of one class with a common end are joined first, unless a road on the ground meets them there.
+- Where the ground (also below the edges of the road) is higher than that line, the road rises over it like a line pulled tight.
+- At its ends the bridge is tilted across like the road on the terrain there, and becomes level within 30 m.
+- A ramp ends at the height of the bridge it meets. Where the edge of the region cuts a bridge, it goes on level.
+- Bridges that nowhere rise `roads.minBridgeHeight` above the drawn terrain (most of those over streams) stay roads on it.
+
+`buildBridges` draws the road as a `DrapedSurface` of its own and below it, in `roads.structureColor` with snow
+(`roads.structureSnowCover`), a slab of 1.5 m with parapets of 1 m. Piers stand about every 45 m where the bridge is at least 6 m
+high, but not on a road below. The types of bridges (arch, suspension, …) are not told apart, and bridges of tracks, paths,
+railways and runs are not drawn. The forest keeps its aisle along the road below a bridge.
 
 ## Buildings (M4)
 
@@ -1144,7 +1160,7 @@ run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
 `cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m, `chairColor`, `cabinColor`, `vehicleDistance` m, 0 = no vehicles, `vehiclesMove` true/false) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
 `roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `residential`,
-`unclassified`, `service`, `offset` m, `minTunnelLength` m, `tunnelDashM` m, `tunnelLineWidth` px,
+`unclassified`, `service`, `offset` m, `minTunnelLength` m, `minBridgeHeight` m, `tunnelDashM` m, `tunnelLineWidth` px,
 `tunnelMaxViewDistance` m, `structureColor`, `structureSnowCover` 0–1) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,

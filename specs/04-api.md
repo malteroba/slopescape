@@ -265,7 +265,7 @@ type CliffDto =                    // top edge, lower side to the right; rounded
 
 type RoadDto =                     // main road; structure only off the open surface; rounded and split like barriers
   { id: string; roadClass: 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary';
-    structure?: 'tunnel' | 'gallery'; line: [lon, lat][] };
+    structure?: 'tunnel' | 'gallery' | 'bridge'; line: [lon, lat][] };
 
 type PeakDto =                     // node; name and elevation (OSM `ele`, metres) only if mapped
   { id: string; kind: 'peak' | 'saddle'; position: [lon, lat]; name?: string; elevationM?: number };
@@ -310,7 +310,7 @@ type PoiDto =                      // node, or the centre of a mapped area; kind
 
 type PathDto =                     // minor road, track or path; structure only for residential, unclassified; rounded and split like barriers
   { id: string; pathClass: 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';
-    structure?: 'tunnel' | 'gallery'; line: [lon, lat][] };
+    structure?: 'tunnel' | 'gallery' | 'bridge'; line: [lon, lat][] };
 
 type BusRouteDto =                 // one direction of a bus line (OSM relation route=bus), as far as it runs through the bbox
   { id: string;                    // "relation/123"

@@ -37,5 +37,6 @@ const toRoad = ({ id, roadClass, structure, line }: Omit<RoadDto, 'roadClass'> &
     id,
     roadClass,
     ...(structure === 'gallery' && { gallery: true as const }),
+    ...(structure === 'bridge' && { bridge: true as const }),
     line: line.map(([lon, lat]) => ({ lon, lat })),
 });

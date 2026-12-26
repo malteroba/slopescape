@@ -187,7 +187,7 @@ The `roads` layer (FR-FEAT-014) selects ways with `highway=motorway`, `trunk`, `
 `secondary`, `tertiary` and their `*_link` ramps (counted as their class) and splits them at the bbox
 edges. Tunnels (`tunnel=*` except `no`) and galleries (`tunnel=avalanche_protector`, `gallery` or `covered`, or
 `covered=yes` without a tunnel) are marked with `structure` (FR-FEAT-022), passages through buildings
-(`tunnel=building_passage`) dropped; bridges are kept and lie on the terrain. Minor roads come from the `paths` layer (below); the frontend shows its `residential`,
+(`tunnel=building_passage`) dropped. Bridges (`bridge=*` except `no`) are marked too (FR-FEAT-024); a roofed one counts as a gallery. Minor roads come from the `paths` layer (below); the frontend shows its `residential`,
 `unclassified` and `service` roads with the main roads. Obertauern (2026): 39 pieces, all `primary` (the Radstädter Tauern pass road).
 
 ### Peaks, places, points of interest, paths (M6)

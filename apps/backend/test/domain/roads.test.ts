@@ -46,6 +46,22 @@ describe('ROADS_LAYER (FR-FEAT-014)', () => {
         ]);
     });
 
+    it('marks bridges, roofed ones as galleries (FR-FEAT-024)', () => {
+        const roads = build([
+            way(1, { highway: 'primary', bridge: 'yes' }),
+            way(2, { highway: 'primary', bridge: 'viaduct' }),
+            way(3, { highway: 'primary', bridge: 'no' }),
+            way(4, { highway: 'primary', bridge: 'yes', covered: 'yes' }),
+        ]);
+
+        expect(roads.map(({ id, structure }) => [id, structure])).toEqual([
+            ['way/1', 'bridge'],
+            ['way/2', 'bridge'],
+            ['way/3', undefined],
+            ['way/4', 'gallery'],
+        ]);
+    });
+
     it('clips roads to the box', () => {
         const roads = build([
             {

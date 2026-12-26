@@ -602,7 +602,7 @@ export function withoutBuildingsInPortals(
 }
 
 /** Joins the pieces of a tunnel (same class, common end) unless a road on the surface meets them there. */
-function joinTunnels(tunnels: readonly Road[], onSurface: ReadonlySet<string>): Pick<Road, 'line' | 'roadClass'>[] {
+export function joinTunnels(tunnels: readonly Road[], onSurface: ReadonlySet<string>): Pick<Road, 'line' | 'roadClass'>[] {
     const left = new Set(tunnels.filter((tunnel) => tunnel.line.length > 1));
     /** The line starting at the end of `line`, taken from the tunnels left. */
     const next = (line: readonly GeoPoint[], roadClass: Road['roadClass']): readonly GeoPoint[] | undefined => {
@@ -969,7 +969,7 @@ function addGallery(
 }
 
 /** A convex polygon as triangles facing `normal` (its rough direction is enough). */
-function addFace(solids: SolidBuilder, corners: readonly Xyz[], normal: Xyz, rgb: Rgb): void {
+export function addFace(solids: SolidBuilder, corners: readonly Xyz[], normal: Xyz, rgb: Rgb): void {
     for (let i = 1; i + 1 < corners.length; i++) {
         const [a, b, c] = [corners[0]!, corners[i]!, corners[i + 1]!];
         const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -983,18 +983,18 @@ function addFace(solids: SolidBuilder, corners: readonly Xyz[], normal: Xyz, rgb
 const negated = ([x, y, z]: Xyz): Xyz => [-x, -y, -z];
 
 /** The same OSM node in two ways, whose coordinates come rounded to 7 decimals. */
-const pointKey = ({ lon, lat }: GeoPoint): string => `${lon.toFixed(6)},${lat.toFixed(6)}`;
+export const pointKey = ({ lon, lat }: GeoPoint): string => `${lon.toFixed(6)},${lat.toFixed(6)}`;
 
 const isInside = ({ x, z }: Point2, { bounds: { min, max } }: TerrainModel): boolean =>
     x >= min.x && x <= max.x && z >= min.z && z <= max.z;
 
-function lengthOf(points: readonly Point2[]): number {
+export function lengthOf(points: readonly Point2[]): number {
     let length = 0;
     for (let i = 1; i < points.length; i++) length += Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.z - points[i - 1]!.z);
     return length;
 }
 
-function unit(a: Point2, b: Point2): Point2 {
+export function unit(a: Point2, b: Point2): Point2 {
     const length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
     return { x: (b.x - a.x) / length, z: (b.z - a.z) / length };
 }
