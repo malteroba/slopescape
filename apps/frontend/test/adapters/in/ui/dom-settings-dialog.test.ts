@@ -5,12 +5,14 @@ import { type Settings, defaultSettings } from '@/domain/settings/settings';
 
 describe('DomSettingsDialog (FR-SET-001)', () => {
     let changes: Partial<Settings>[];
+    let dialog: DomSettingsDialog;
 
     beforeEach(() => {
         document.body.replaceChildren();
         changes = [];
         const changeSettings = { execute: async (change: Partial<Settings>): Promise<void> => void changes.push(change) };
-        new DomSettingsDialog(document, changeSettings, { ...defaultSettings(), units: 'imperial' }, 1).open();
+        dialog = new DomSettingsDialog(document, changeSettings, { ...defaultSettings(), units: 'imperial' }, 1);
+        dialog.open();
     });
 
     const checked = (): string[] => [...document.querySelectorAll<HTMLInputElement>('#settings input:checked')].map((radio) => radio.value);
@@ -22,19 +24,25 @@ describe('DomSettingsDialog (FR-SET-001)', () => {
             .filter((header) => header.getAttribute('aria-expanded') === 'true')
             .map((header) => header.querySelector('.settings-title')!.textContent);
 
-    it('opens with the current settings chosen and named in the closed groups', () => {
+    it('opens with the current settings chosen and named in the groups, the first one open', () => {
         expect(document.querySelector<HTMLDialogElement>('#settings')!.open).toBe(true);
         expect(texts('.settings-title')).toEqual(['Appearance', 'Units', 'Animations', 'Terrain height', 'Graphics quality']);
         expect(texts('.settings-note')).toEqual(['System', 'Imperial', 'System', '1×', 'Automatic']);
         expect(checked()).toEqual(['system', 'imperial', 'system', '1', 'auto']);
-        expect(expanded()).toEqual([]);
+        expect(expanded()).toEqual(['Appearance']);
+    });
+
+    it('opens with the first group again, whichever was open before', () => {
+        headers()[2]!.click();
+        document.querySelector<HTMLButtonElement>('#settings .dialog-close')!.click();
+        dialog.open();
+
+        expect(expanded()).toEqual(['Appearance']);
     });
 
     it('keeps at most one group open', () => {
-        const [appearance, units] = headers();
+        const units = headers()[1];
 
-        appearance!.click();
-        expect(expanded()).toEqual(['Appearance']);
         units!.click();
         expect(expanded()).toEqual(['Units']);
         units!.click();
@@ -54,7 +62,6 @@ describe('DomSettingsDialog (FR-SET-001)', () => {
 
     it('switches a setting that is only on or off right in the list, without closing the open group', () => {
         const box = document.querySelector<HTMLInputElement>('input[name="setting-showStats"]')!;
-        headers()[0]!.click();
         expect(box.checked).toBe(false);
 
         box.click();

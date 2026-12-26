@@ -1,14 +1,33 @@
 /* --- settings dialog (FR-SET-001) ------------------------------------------------------------------ */
 
-/* as high above the middle as if a group were open (42rem), so the rows stay in place while groups open and close */
+/* always the same height, with room for the group with the most options, so it does not change while groups open and close */
 .settings-dialog {
-    margin-top: max(var(--gap), (100dvh - 42rem) / 2);
+    grid-template: auto minmax(0, 1fr) / 1fr auto;
+    height: 42rem;
 }
 
-/* a Material 3 list: filled items with small gaps, round at both ends */
+.settings-dialog[open] {
+    display: grid;
+}
+
+.settings-dialog .dialog-close {
+    grid-area: 1 / 2;
+}
+
+.settings-dialog h2 {
+    grid-area: 1 / 1;
+}
+
+/* a Material 3 list: filled items with small gaps, round at both ends; scrolls below the title on low screens */
 .settings-list {
     display: grid;
+    grid-area: 2 / 1 / auto / span 2;
     gap: 0.125rem;
+    /* not less than their content: the groups clip theirs, so the rows would shrink instead of scroll */
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .settings-group {

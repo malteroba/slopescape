@@ -239,7 +239,8 @@ colours (see "Look" below):
 - Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a list of groups: Appearance, Units,
   Animations, Terrain height, Graphics quality, Performance stats. A group shows its name and the chosen option; a click
   opens its radio buttons, each with a short note, and closes the group open before (0.25 s, at once with reduced
-  motion). All are closed when the dialog opens, and the rows above an open group stay in place. What is only on or off (Performance stats) has a switch in place of the
+  motion). The first group is open when the dialog opens. The dialog always has the same height (42rem, room for the group with
+  the most options); on lower screens it takes the height there is and the list scrolls below the title. What is only on or off (Performance stats) has a switch in place of the
   group's arrow. A choice applies at once (`ChangeSettingsUseCase`):
   - Appearance: `DomAppearanceView` resolves the setting and the system's `prefers-color-scheme` to `data-theme` (`light`
     or `dark`) on the root element, which switches the colour variables.

@@ -65,6 +65,7 @@ interface Group {
 export class DomSettingsDialog {
     private readonly dialog: ModalDialog;
     private readonly groups: readonly Group[];
+    private readonly list: HTMLElement;
 
     constructor(
         private readonly doc: Document,
@@ -101,20 +102,21 @@ export class DomSettingsDialog {
                 options: GRAPHICS_QUALITIES.map((value) => ({ value, ...QUALITY_TEXTS[value] })),
             }),
         ];
-        const list = doc.createElement('div');
-        list.className = 'settings-list';
-        list.append(
+        this.list = doc.createElement('div');
+        this.list.className = 'settings-list';
+        this.list.append(
             ...this.groups.map(({ element }) => element),
             this.toggle(settings, 'showStats', { name: 'Performance stats', note: 'Frame rate and memory use' })
         );
-        this.dialog.element.append(list);
+        this.dialog.element.append(this.list);
         this.dialog.attach();
     }
 
-    /** Opens the dialog with all groups closed. */
+    /** Opens the dialog at its top, with the first group open. */
     open(): void {
-        this.expand(undefined);
+        this.expand(this.groups[0]?.header);
         this.dialog.open();
+        this.list.scrollTop = 0;
     }
 
     /** Opens one group and closes the others; `undefined` closes all. */
@@ -162,7 +164,7 @@ export class DomSettingsDialog {
         panel.id = id;
         panel.className = 'settings-panel';
         panel.append(choices);
-        // on low screens the options may open below the visible part of the dialog
+        // on low screens the options may open below the visible part of the list
         panel.addEventListener('transitionend', ({ target }) => {
             if (target === panel && header.getAttribute('aria-expanded') === 'true') element.scrollIntoView({ block: 'nearest' });
         });
