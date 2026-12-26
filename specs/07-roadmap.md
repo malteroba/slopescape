@@ -436,6 +436,9 @@ in the browser (Chromium) on Damüls, Obertauern and the Arlberg.
 Sharp edges of the land cover at any zoom, without grey rims (FR-FEAT-009, ADR-0050), implemented 2026-12-26; checked in the
 browser (Chromium) in Mellau.
 
+Dusk sky and haze behind the 3D view in dark mode (FR-SET-006), implemented 2026-12-26; checked in the browser (Chromium)
+on Obertauern, desktop and phone sizes.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
