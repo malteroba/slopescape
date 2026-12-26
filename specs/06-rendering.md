@@ -41,7 +41,7 @@ the fog and the frame loop, and hands everything else to its parts:
   narrow as the grid allows; the mesh follows them more closely than
   `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover; if that takes longer, it is
   shown as surveyed and built again once the water is there. Slope colours, rock of the ground, estimated run
-  difficulties and run lengths ignore the channels (`naturalElevation`, `naturalElevationAt`).
+  difficulties, run lengths and the elevations shown for places and POIs ignore the channels (`naturalElevation`, `naturalElevationAt`).
 - Full grid: one vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
   the diagonal whose midpoint height lies closer to a bicubic (Catmull-Rom) estimate of the cell centre
   from the 4 × 4 samples around it, so diagonal ridges and gullies follow triangle edges instead of

@@ -16,7 +16,8 @@ the water to lie in small channels.
 - The samples of the channels and the edges of their banks may deviate from the mesh by about a third of the depth only
   (`FineSamples`); elsewhere `terrain.maxErrorM` holds.
 - The channels are a look, not surveyed. The model keeps the depths (`channelDepths`), and what is measured on the
-  terrain ignores them: slope colours, rock of the ground, estimated run difficulties, run lengths.
+  terrain ignores them: slope colours, rock of the ground, estimated run difficulties, run lengths, the elevations
+  shown for places and POIs.
 - The terrain waits up to 3 s for the land cover. If it takes longer (first visit without cached OSM data), the terrain is
   shown as surveyed and built again with the same data and camera once the water is there.
 
