@@ -13,7 +13,7 @@ import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { AvalancheBarriers } from '@/domain/map-data/avalanche-barrier';
 import type { Building, Buildings } from '@/domain/map-data/building';
 import type { BusRoutes } from '@/domain/map-data/bus-route';
-import type { Cliffs } from '@/domain/map-data/cliff';
+import type { Cliff, Cliffs } from '@/domain/map-data/cliff';
 import type { LandCover } from '@/domain/map-data/land-cover';
 import type { Landmarks } from '@/domain/map-data/landmark';
 import type { Pois } from '@/domain/map-data/poi';
@@ -125,6 +125,14 @@ export class RegionData {
 
     cliffs(): Promise<Cliffs> {
         return this.once('cliffs', () => this.sources.cliffs.load(this.request.bbox));
+    }
+
+    /** The cliffs for what can do without them: none if they failed to load. */
+    cliffsIfLoaded(): Promise<Cliff[]> {
+        return this.cliffs().then(
+            (result) => result.cliffs,
+            () => []
+        );
     }
 
     trees(): Promise<Trees> {

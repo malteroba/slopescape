@@ -139,11 +139,12 @@ export class SurfacePainter {
         const { surfaces } = this.deps;
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
         const drawLandCover = async (): Promise<PaintedSurface> => {
-            const [landCover, clearings] = await Promise.all([data.landCover(), data.forestClearings()]);
+            const [landCover, clearings, cliffs] = await Promise.all([data.landCover(), data.forestClearings(), data.cliffsIfLoaded()]);
             const input = {
                 bbox,
                 landCover,
                 clearings,
+                cliffs,
                 style,
                 aisleStyle: this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE,
                 maxSize: this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE,

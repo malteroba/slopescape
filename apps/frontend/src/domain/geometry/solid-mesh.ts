@@ -8,11 +8,6 @@ export interface SolidMesh {
     colors: Float32Array;
     /** First vertex of every object (ascending), if the mesh is made of separate objects such as boulders. */
     objectStarts?: Uint32Array;
-    /**
-     * Three vertex indices per triangle, if points are shared between triangles (cliff faces); `positions`
-     * then holds every point once. Not combined with `objectStarts`.
-     */
-    indices?: Uint32Array;
     /** Snow on the upward faces (winter look). */
     snow?: SnowCover;
     /** Lies flat on the terrain, runs or roads: drawn over them from afar too, where the depth is too coarse to tell them apart. */

@@ -66,7 +66,13 @@ describe('buildLayerGeometry', () => {
                 style,
             },
             { kind: 'forest', landCover: [], clearings: { skiFeatures: [], buildings: [], roads: [], water: [] }, style },
-            { kind: 'rocks', landCover: [], cliffs: [{ id: 'way/1', line }], water: [], style },
+            {
+                kind: 'rocks',
+                landCover: [],
+                cliffs: [{ id: 'way/1', line }],
+                clearings: { skiFeatures: [], buildings: [], roads: [], water: [] },
+                style,
+            },
             { kind: 'trees', trees: [{ id: 'node/2', type: 'tree', position: line[0]! }], style },
             { kind: 'avalanche-barriers', barriers: [{ id: 'way/2', line }], style },
         ];
@@ -80,7 +86,7 @@ describe('buildLayerGeometry', () => {
         expect(geometries[3]!.solids[0]!.positions).toHaveLength(0);
     });
 
-    it('puts snow on the roofs, the forest canopy and the boulders, but not on the cliffs and trees', () => {
+    it('puts snow on the roofs, the forest canopy, the boulders and the cliffs, but not on the trees', () => {
         const forest = buildLayerGeometry(
             { kind: 'forest', landCover: [], clearings: { skiFeatures: [], buildings: [], roads: [], water: [] }, style },
             model
@@ -96,12 +102,21 @@ describe('buildLayerGeometry', () => {
             model
         );
         const trees = buildLayerGeometry({ kind: 'trees', trees: [{ id: 'node/2', type: 'tree', position: line[0]! }], style }, model);
-        const rocks = buildLayerGeometry({ kind: 'rocks', landCover: [], cliffs: [{ id: 'way/1', line }], water: [], style }, model);
+        const rocks = buildLayerGeometry(
+            {
+                kind: 'rocks',
+                landCover: [],
+                cliffs: [{ id: 'way/1', line }],
+                clearings: { skiFeatures: [], buildings: [], roads: [], water: [] },
+                style,
+            },
+            model
+        );
 
         expect(forest.solids[0]!.snow?.amount).toBe(style.forest.snowCover);
         expect(buildings.smallObjects[0]!.mesh.snow?.amount).toBe(style.buildings.snowCover);
         expect(trees.smallObjects[0]!.mesh.snow).toBeUndefined();
-        expect(rocks.solids[0]!.snow).toBeUndefined();
+        expect(rocks.solids[0]!.snow?.amount).toBe(style.cliffs.snowCover);
     });
 
     it('adds the hover targets to the lift and run layers and the station outlines to the buildings (FR-FEAT-008)', () => {

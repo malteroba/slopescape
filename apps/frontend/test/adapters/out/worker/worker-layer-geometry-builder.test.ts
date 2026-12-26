@@ -149,6 +149,7 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
             bbox,
             landCover: { features: [], attribution: 'land cover data' },
             clearings: { skiFeatures: [], buildings: [], roads: [], water: [] },
+            cliffs: [],
             style: style.landCover,
             aisleStyle: style,
             maxSize: 64,
