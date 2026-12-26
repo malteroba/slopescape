@@ -424,12 +424,18 @@ sheet, and the side sheet in the 3D view (see "Later Ideas").
 Last used filters of the list of ski areas remembered on the device (FR-SEARCH-018), implemented 2026-12-24; checked in the
 browser (Chromium).
 
+Chairs, gondolas and cable cars on the aerial lifts, their movement switched off for now (`lifts.vehiclesMove`; FR-FEAT-023,
+ADR-0048), implemented 2026-12-25; checked in the
+browser (Chromium) on Damüls-Mellau and Ischgl.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
 
 - Protected areas as a further map layer (ADR-0011).
 - Snow coverage styling.
+- Switch the lift movement (FR-FEAT-023) on, on desktops only or for the selected lift.
+- Moving drag lifts, funiculars and magic carpets (FR-FEAT-023 covers the aerial lifts only).
 - GLO-90 fallback for unavailable GLO-30 tiles.
 - Heights finer than Mapterhorn for single countries as `ElevationSource` adapters (ADR-0022), Japan in Mapterhorn
   once the use of its data is clarified (ADR-0046).

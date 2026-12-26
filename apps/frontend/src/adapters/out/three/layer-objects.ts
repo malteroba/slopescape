@@ -121,7 +121,7 @@ export class LayerObjects {
         const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
         if (solid.snow) applySnowShading(material, solid.snow);
         if (solid.onGround) Object.assign(material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-        return new Mesh(geometry, this.withTerrainLight(material));
+        return new Mesh(geometry, this.light.applyTo(material));
     }
 
     /**
@@ -151,7 +151,7 @@ export class LayerObjects {
             stencilFunc: NotEqualStencilFunc,
             stencilZPass: ReplaceStencilOp,
         });
-        const mesh = new Mesh(geometry, this.withTerrainLight(material));
+        const mesh = new Mesh(geometry, this.light.applyTo(material));
         mesh.renderOrder = ++this.renderOrder;
         return mesh;
     }
@@ -182,18 +182,6 @@ export class LayerObjects {
         line.renderOrder = ++this.renderOrder;
         if (layer.maxViewDistance !== undefined) this.maxViewDistances.set(line, layer.maxViewDistance);
         return line;
-    }
-
-    /** Lights a material on the terrain with the baked light of the ground below it (ADR-0040), on top of its own shading. */
-    private withTerrainLight(material: MeshLambertMaterial): MeshLambertMaterial {
-        const ownShading = material.onBeforeCompile.bind(material);
-        const ownKey = material.customProgramCacheKey();
-        material.onBeforeCompile = (shader, renderer): void => {
-            ownShading(shader, renderer);
-            this.light.apply(shader, 'map');
-        };
-        material.customProgramCacheKey = (): string => `terrain-light-map ${ownKey}`;
-        return material;
     }
 
     /** Wraps after 255 objects. */

@@ -238,6 +238,8 @@ circle: a folder only imports from folders above it in this table. Types used in
   `lines`), one direction of a bus line as far as it runs through the region (FR-FEAT-020).
 - `map-data/poi.ts`: `Poi` (`category`, `kind`, `position`, `name?`, `cuisines?`, `website?`, `phone?`, `outdoorSeating?`,
   `vegetarian?`, `vegan?`, `parkingType?`, `capacity?`, `fee?`, `openingHours?`, `operator?`, `wheelchair?`, …).
+- `ski/lift-vehicles.ts`: `buildLiftVehicles` – chairs and cabins of an aerial lift with their way, speed and number;
+  `placeVehicles` – where they are at a time (FR-FEAT-023).
 - `ski/lifts.ts`: `buildLifts`; `cableLines`, `pylonLines` – the cables and pylons as drawn, shared by drawing and highlight.
 
 #### `HypsometricPalette`

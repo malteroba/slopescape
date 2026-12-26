@@ -11,6 +11,7 @@ import { CameraRig } from './camera-rig';
 import { FeatureSelection } from './feature-selection';
 import { HtmlLabelView } from './html-label-view';
 import { LayerObjects } from './layer-objects';
+import { LiftTraffic } from './lift-traffic';
 import { RenderStats } from './render-stats';
 import { type TerrainLightStrength, TerrainLightUniforms } from './terrain-light-shading';
 import { TerrainSurface } from './terrain-surface';
@@ -29,6 +30,8 @@ const DEFAULT_MAX_PIXEL_RATIO = 2;
 const MOVING_PIXEL_RATIO = 1;
 /** Caps a frame's time step so a stalled tab does not jump the camera. */
 const MAX_FRAME_SECONDS = 0.1;
+/** Shortest time between two frames while only lift vehicles move: about 30 per second, whatever the display does. */
+const TRAFFIC_FRAME_MS = 30;
 
 /**
  * Shows the scene with three.js. Holds the parts of it together and renders them; what is in the scene and what moves the
@@ -40,15 +43,18 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly rig: CameraRig;
     private readonly terrain: TerrainSurface;
     private readonly layers: LayerObjects;
+    private readonly traffic: LiftTraffic;
     private readonly labelView: HtmlLabelView;
     private readonly selection: FeatureSelection;
     private readonly stats: RenderStats;
     private readonly viewListeners: ((view: ViewState) => void)[] = [];
     private readonly renderListeners: ((view: ViewState | undefined) => void)[] = [];
     private lastFrameTime: number | undefined;
+    private lastRenderTime = 0;
     /** The camera moved since the last view change was reported. */
     private viewMoved = false;
     private maxPixelRatio: number;
+    private readonly liftsMove: () => boolean;
 
     /** Longest texture side the GPU accepts (WebGL2 guarantees 4096). */
     get maxTextureSize(): number {
@@ -58,6 +64,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     /**
      * `statsContainer`: shows frame rate, draw calls, triangles and memory there while `showStats` says so (FR-SET-007).
      * `reducedMotion`: asked before every animation (FR-SET-003).
+     * `liftsMove`: asked with every frame whether chairs and cabins move (FR-FEAT-023); never with reduced motion.
      * `centreIn`: the part of the canvas to centre the selected flag in (FR-CAM-009); undefined: the view stays.
      */
     constructor(
@@ -71,11 +78,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
             labels?: LabelStyle;
             maxPixelRatio?: number;
             reducedMotion?: () => boolean;
+            liftsMove?: () => boolean;
             centreIn?: () => VisibleArea | undefined;
         } = {}
     ) {
         this.maxPixelRatio = options.maxPixelRatio ?? DEFAULT_MAX_PIXEL_RATIO;
         const reducedMotion = options.reducedMotion ?? ((): boolean => false);
+        const liftsMove = options.liftsMove ?? ((): boolean => false);
+        this.liftsMove = () => liftsMove() && !reducedMotion();
         const render = (): void => this.render();
         this.stats = new RenderStats(options.statsContainer, options.showStats ?? ((): boolean => false));
         // the stencil buffer keeps overlapping piste triangles from darkening each other; transparent, so the sky
@@ -100,6 +110,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
             render
         );
         this.layers = new LayerObjects(this.scene, light, container);
+        this.traffic = new LiftTraffic(this.scene, light);
 
         this.scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMISPHERE_INTENSITY));
         // from the north-west (-x, -z) at 30° elevation; the baked shadows are cast in the same direction
@@ -151,6 +162,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.disposeLayer(id);
         this.layers.show(id, geometry, drawOrder);
         if (geometry.ground.length > 0) this.terrain.addGround(id, geometry.ground);
+        this.traffic.show(id, geometry.vehicles);
         this.selection.setLayer(id, geometry);
         this.labelView.show(id, geometry.labels);
         this.render();
@@ -209,11 +221,13 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.setPixelRatio(this.restingPixelRatio());
     }
 
-    /** One step of the animation loop; the scene is rendered only when something has changed. */
+    /** One step of the animation loop; the scene is rendered only when something has changed or lift vehicles in view move. */
     private frame(time: number): void {
         this.stats.update(time, this.renderer, this.rig.camera);
         const seconds = this.lastFrameTime === undefined ? 0 : Math.min((time - this.lastFrameTime) / 1000, MAX_FRAME_SECONDS);
         this.lastFrameTime = time;
+        const liftsMove = this.liftsMove();
+        if (liftsMove) this.traffic.advance(seconds);
         this.selection.update(time);
         if (this.rig.advance(seconds, this.selection.flag)) {
             // the first frame of a movement is still sharp; the following ones have fewer pixels
@@ -225,6 +239,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
             this.setPixelRatio(this.restingPixelRatio());
             const { view } = this.rig;
             this.viewListeners.forEach((listener) => listener(view));
+        } else if (liftsMove && this.traffic.inView && time - this.lastRenderTime >= TRAFFIC_FRAME_MS) {
+            this.renderScene();
         }
     }
 
@@ -232,6 +248,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.selection.removeLayer(id);
         this.layers.remove(id);
         this.terrain.removeGround(id);
+        this.traffic.remove(id);
         this.labelView.show(id, []);
     }
 
@@ -255,13 +272,20 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.rig.constrain();
         const { x, y, z } = this.rig.camera.position;
         this.layers.updateVisibility({ x, y, z }, this.rig.distanceToTarget);
-        const start = performance.now();
         const { clientWidth, clientHeight } = this.container;
+        const start = performance.now();
         this.labelView.update(this.rig.camera, clientWidth, clientHeight);
-        this.renderer.render(this.scene, this.rig.camera);
-        this.stats.count(performance.now() - start);
+        this.renderScene(start);
         const view = this.terrain.model && this.rig.view;
         this.renderListeners.forEach((listener) => listener(view));
+    }
+
+    /** Draws the scene as the camera sees it; enough on its own while only lift vehicles move. */
+    private renderScene(start = performance.now()): void {
+        this.lastRenderTime = this.lastFrameTime ?? 0;
+        this.traffic.update(this.rig.camera);
+        this.renderer.render(this.scene, this.rig.camera);
+        this.stats.count(performance.now() - start);
     }
 
     private restingPixelRatio(): number {

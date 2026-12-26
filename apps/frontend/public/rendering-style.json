@@ -52,7 +52,11 @@
     "pylonWidth": 1.2,
     "cableSpacing": 5,
     "surfaceOffset": 2,
-    "tunnelDashM": 8
+    "tunnelDashM": 8,
+    "chairColor": "#f0b429",
+    "cabinColor": "#c8402f",
+    "vehicleDistance": 2000,
+    "vehiclesMove": false
   },
   "water": {
     "lakeColor": "#aacde4",
