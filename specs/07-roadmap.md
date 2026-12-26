@@ -479,17 +479,11 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 ## Later Ideas
 
 - Protected areas as a further map layer (ADR-0011).
-- Snow coverage styling.
 - Switch the lift movement (FR-FEAT-023) on, on desktops only or for the selected lift.
-- Moving drag lifts, funiculars and magic carpets (FR-FEAT-023 covers the aerial lifts only).
-- GLO-90 fallback for unavailable GLO-30 tiles.
 - Heights finer than Mapterhorn for single countries as `ElevationSource` adapters (ADR-0022), Japan in Mapterhorn
   once the use of its data is clarified (ADR-0046).
 - Further networks for snow depths (MET Norway, Vorarlberg, Bavaria, …) as `SnowDepthSource` adapters (ADR-0043).
 - Export of the model as glTF.
-- Faster run build (Damüls-Mellau 919 ms, 2026-12-13).
-- Estimate the width of line runs from the forest gap around them (replaces the fixed estimate
-  of ADR-0010).
 
 ### Ideas from 2026-12-25
 
@@ -501,9 +495,6 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ### Feature info (left from M6, Q10)
 
-- Side sheet on desktop in the 3D view too, as on the map of ski areas (FR-SEARCH-017); until then floating cards.
-- Run groups by number can join different runs sharing a short number nearby (e.g. "1" at the Sellaronda): also require
-  the same name where both have one?
 - Keep the selection in the URL (see also "Share this view" below).
 - Show contact details (phone, website) in a different form than the other facts; long opening hours and addresses are
   cut off in the panel.
@@ -512,13 +503,8 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 - **Explore**
   - Favourites (the recently viewed ski areas are in the menu, FR-MENU-004).
-  - A random ski area.
 - **Settings**
-  - Show or hide 3D objects: done as a group of the layer panel (FR-FEAT-006).
-  - Graphics quality, units, vertical exaggeration and reduced motion: done in M9 (FR-SET-001 to 005). Open: tree
-    density as part of the quality.
   - Language (German/English).
-  - Share this view: a link with camera position and selected feature.
 - **Help & info** (beyond the M9 entries, to be refined)
   - Controls: keyboard shortcuts and touch gestures.
   - Report a data error: link to edit OpenStreetMap at the current position.
