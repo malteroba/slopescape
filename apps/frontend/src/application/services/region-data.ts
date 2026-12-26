@@ -2,6 +2,7 @@ import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-b
 import type { BuildingRepository } from '@/application/ports/building-repository';
 import type { BusRouteRepository } from '@/application/ports/bus-route-repository';
 import type { CliffRepository } from '@/application/ports/cliff-repository';
+import type { DamRepository } from '@/application/ports/dam-repository';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { LandmarkRepository } from '@/application/ports/landmark-repository';
 import type { PoiRepository } from '@/application/ports/poi-repository';
@@ -14,6 +15,7 @@ import type { AvalancheBarriers } from '@/domain/map-data/avalanche-barrier';
 import type { Building, Buildings } from '@/domain/map-data/building';
 import type { BusRoutes } from '@/domain/map-data/bus-route';
 import type { Cliff, Cliffs } from '@/domain/map-data/cliff';
+import type { Dam, Dams } from '@/domain/map-data/dam';
 import type { LandCover } from '@/domain/map-data/land-cover';
 import type { Landmarks } from '@/domain/map-data/landmark';
 import type { Pois } from '@/domain/map-data/poi';
@@ -29,6 +31,7 @@ export interface RegionDataSources {
     skiFeatures: SkiFeatureRepository;
     buildings: BuildingRepository;
     cliffs: CliffRepository;
+    dams: DamRepository;
     trees: TreeRepository;
     avalancheBarriers: AvalancheBarrierRepository;
     roads: RoadRepository;
@@ -131,6 +134,18 @@ export class RegionData {
     cliffsIfLoaded(): Promise<Cliff[]> {
         return this.cliffs().then(
             (result) => result.cliffs,
+            () => []
+        );
+    }
+
+    dams(): Promise<Dams> {
+        return this.once('dams', () => this.sources.dams.load(this.request.bbox));
+    }
+
+    /** The dams for what can do without them: none if they failed to load. */
+    damsIfLoaded(): Promise<Dam[]> {
+        return this.dams().then(
+            (result) => result.dams,
             () => []
         );
     }

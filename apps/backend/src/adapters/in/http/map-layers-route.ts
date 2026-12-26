@@ -5,6 +5,7 @@ import {
     type BuildingDto,
     type BusRouteDto,
     type CliffDto,
+    type DamDto,
     type LandCoverDto,
     type LonLatDto,
     MAP_LAYER_IDS,
@@ -23,6 +24,7 @@ import type { AvalancheBarrier } from '@/domain/avalanche-barriers';
 import type { Building } from '@/domain/buildings';
 import type { BusRoute } from '@/domain/bus-routes';
 import type { Cliff } from '@/domain/cliffs';
+import type { Dam } from '@/domain/dams';
 import type { LandCover } from '@/domain/land-cover';
 import type { MapLayerDefinition } from '@/domain/map-layer';
 import type { LonLat } from '@/domain/osm-element';
@@ -42,6 +44,7 @@ export type MapLayers = {
     'trees': MapLayerDefinition<Tree>;
     'avalanche-barriers': MapLayerDefinition<AvalancheBarrier>;
     'cliffs': MapLayerDefinition<Cliff>;
+    'dams': MapLayerDefinition<Dam>;
     'roads': MapLayerDefinition<Road>;
     'peaks': MapLayerDefinition<Peak>;
     'places': MapLayerDefinition<Place>;
@@ -100,6 +103,10 @@ export function toAvalancheBarrierDto(barrier: AvalancheBarrier): AvalancheBarri
 
 export function toCliffDto(cliff: Cliff): CliffDto {
     return { id: cliff.id, line: cliff.line.map(rounded) };
+}
+
+export function toDamDto(dam: Dam): DamDto {
+    return { id: dam.id, ring: dam.ring.map(rounded) };
 }
 
 export function toRoadDto(road: Road): RoadDto {
@@ -187,6 +194,7 @@ const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } 
     'trees': toTreeDto,
     'avalanche-barriers': toAvalancheBarrierDto,
     'cliffs': toCliffDto,
+    'dams': toDamDto,
     'roads': toRoadDto,
     'peaks': toPeakDto,
     'places': toPlaceDto,

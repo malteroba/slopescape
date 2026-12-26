@@ -260,6 +260,14 @@ Boulders need no extra data: they are placed in the `rock` / `scree` areas of th
 layer. Not used: `natural=stone` (only a few nodes), `natural=arete` / `ridge` (lines on the DEM
 crest). Damüls-Mellau (2026): 95 cliff ways, 230 `bare_rock`, 262 `scree`, 16 `shingle` areas.
 
+### Dams (implemented, M8)
+
+The `dams` layer (FR-FEAT-025) selects ways and multipolygon relations with `waterway=dam` and keeps those with a footprint
+that lies in the bbox as a whole. Dams mapped as a line are left out (OSM says nothing about their width), and so are
+embankments: `dam:type` or `dam` naming earth, rock fill or an embankment, or a `material` such as `earth`. `height` and `ele`
+are not used, as `height` counts from the foundation and `ele` is given for the crown or the foot. Kaprun (2026): the Limbergsperre (120 m)
+and, south of the ski area's region, both dams of the Mooserboden (107 and 112 m), all with a footprint.
+
 ### OSM extracts (Geofabrik) for the tile cache
 
 The Overpass tile cache can be filled offline from a regional extract ([ADR-0020](adr/0020-osm-tile-cache-from-extracts.md)),

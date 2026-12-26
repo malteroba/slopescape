@@ -168,7 +168,8 @@ circle: a folder only imports from folders above it in this table. Types used in
   `calmNormals`, the normals gentle ground is shaded with, from `slopeFaces` ([ADR-0052](adr/0052-calm-gentle-ground.md)).
 - `terrainHeightAt(model, x, z): number` – lookup in the rendered mesh triangle in local coordinates, clamped
   to the grid edge (used for camera collision and draping features).
-- `channelDepths` – how far each sample was lowered under rivers and lakes (`carveWater`, ADR-0049), if at all;
+- `channelDepths` – how far each sample was lowered under rivers and lakes (`carveWater`, ADR-0049) and dams
+  (`clearDamGround`, ADR-0053), if at all;
   `naturalElevation(model, sample)` and `naturalElevationAt(model, x, z)` give the true elevation without it,
   from the grid samples also where the low-poly surface deviates from them.
 - `base: TerrainBase` – side walls and bottom (`buildTerrainBase`, `baseYFor`) that
@@ -192,6 +193,8 @@ circle: a folder only imports from folders above it in this table. Types used in
   (FR-FEAT-022, see 06-rendering, Roads). `Roads` holds `roads` (galleries and bridges marked) and `tunnels` apart.
 - `map-features/bridges.ts`: `layBridges` – the bridges to draw and the way of the road over them; `buildBridges` – their
   road, slab, parapets and piers (FR-FEAT-024).
+- `map-features/dam-walls.ts`: `layDams` – the shape of dam walls from their footprint and the elevations; `buildDamWalls` – their
+  bodies; `clearDamGround` – lowers the elevation grid under them; `layRoadsOnDams` – roads over their crown (FR-FEAT-025, ADR-0053).
 - `ski/run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
 - `ski/difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
   without one, marked in the frontend `SkiRun.difficultyEstimate` (`area` | `run` | `neighbours` | `gradient`; Q11,

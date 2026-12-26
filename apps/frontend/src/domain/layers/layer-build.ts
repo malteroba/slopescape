@@ -5,6 +5,7 @@ import type { AvalancheBarrier } from '@/domain/map-data/avalanche-barrier';
 import type { Building } from '@/domain/map-data/building';
 import type { BusRoute } from '@/domain/map-data/bus-route';
 import type { Cliff } from '@/domain/map-data/cliff';
+import type { Dam } from '@/domain/map-data/dam';
 import type { LabelCategory } from '@/domain/map-data/label-category';
 import type { LandCoverFeature } from '@/domain/map-data/land-cover';
 import type { Landmarks } from '@/domain/map-data/landmark';
@@ -17,6 +18,7 @@ import { buildBoulders } from '@/domain/map-features/boulders';
 import { buildBridges, layBridges } from '@/domain/map-features/bridges';
 import { buildBuildingBlocks, buildBuildingOutlines, buildLiftStationOutlines } from '@/domain/map-features/building-blocks';
 import { buildCliffFaces } from '@/domain/map-features/cliff-faces';
+import { buildDamWalls, layDams, layRoadsOnDams } from '@/domain/map-features/dam-walls';
 import { type ForestClearings, forestAisles } from '@/domain/map-features/forest-aisles';
 import { buildForest } from '@/domain/map-features/forest-canopy';
 import { buildMedical } from '@/domain/map-features/medical';
@@ -102,7 +104,15 @@ export type LayerBuild =
     | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
     | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
     | { kind: 'streams'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'streams'> }
-    | { kind: 'roads'; roads: readonly Road[]; tunnels: readonly Road[]; style: Pick<RenderingStyle, 'roads' | 'landCover'> }
+    | {
+          kind: 'roads';
+          roads: readonly Road[];
+          tunnels: readonly Road[];
+          /** Roads along them run over their crown. */
+          dams: readonly Dam[];
+          style: Pick<RenderingStyle, 'roads' | 'dams' | 'landCover'>;
+      }
+    | { kind: 'dams'; dams: readonly Dam[]; style: Pick<RenderingStyle, 'dams' | 'landCover'> }
     | { kind: 'labels'; landmarks: Landmarks; units?: UnitSystem; style: Pick<RenderingStyle, 'labels'> }
     | {
           kind: 'restaurants';
@@ -248,7 +258,10 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'roads': {
             const { roads, landCover } = build.style;
             const structures = buildRoadStructures(build.roads, build.tunnels, model, roads);
-            const { bridges, roads: onGround } = layBridges(build.roads, model, roads);
+            const onDams = layRoadsOnDams(build.roads, layDams(build.dams, model, build.style.dams), model, roads);
+            const overValleys = layBridges(onDams.roads, model, roads);
+            const bridges = [...overValleys.bridges, ...onDams.bridges];
+            const onGround = overValleys.roads;
             const { deck, solid } = buildBridges(bridges, onGround, model, roads);
             return layerGeometry({
                 surfaces: [
@@ -263,6 +276,11 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                     structures.openings,
                 ],
             });
+        }
+        case 'dams': {
+            const { dams, landCover } = build.style;
+            // large enough to shape the view from afar, so they are not small objects
+            return layerGeometry({ solids: [withSnow(buildDamWalls(build.dams, model, dams), dams.snowCover, landCover.background)] });
         }
         case 'streams':
             return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });

@@ -163,6 +163,13 @@
     "thickness": 0.4,
     "color": "#5b5f66"
   },
+  "dams": {
+    "crownWidth": 6,
+    "pieceLength": 20,
+    "minHeight": 10,
+    "snowCover": 0.6,
+    "color": "#bdbcb6"
+  },
   "streams": {
     "color": "#aacde4",
     "width": 2,
