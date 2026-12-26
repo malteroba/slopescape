@@ -1,0 +1,111 @@
+name: Problem in the 3D model
+description:
+  Something in the 3D view of a ski area looks wrong, is missing or flickers.
+labels: [bug]
+body:
+  - type: input
+    id: ski-area
+    attributes:
+      label: Ski area
+      description: Name and country, as shown in the app.
+      placeholder: Damüls-Mellau, Austria
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: >-
+        Copy the full address from the browser while the problem is visible. It
+        contains the ski area, the texture and the shown layers.
+      placeholder: https://…/?skiArea=…&texture=…
+    validations:
+      required: true
+  - type: dropdown
+    id: affected
+    attributes:
+      label: What is affected?
+      multiple: true
+      options:
+        - Terrain (shape, steps, holes)
+        - Ground colours, snow, light or shadows
+        - Aerial image, OpenTopoMap or slope angle texture
+        - Rocks and cliffs
+        - Forests and trees
+        - Water and dams
+        - Roads, bridges and tunnels
+        - Buildings
+        - Avalanche barriers
+        - Runs
+        - Lifts
+        - Labels and pins
+        - Camera and controls
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: place
+    attributes:
+      label: Where in the ski area?
+      description: >-
+        The nearest lift, run, peak or village, and the direction you are
+        looking in. Coordinates or an OpenStreetMap link to the spot help even
+        more.
+      placeholder: Top station of the Hohe Wacht lift, looking north
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What do you see, and what did you expect?
+      description: >-
+        If it only happens sometimes, or only after certain steps, from a
+        certain distance or while moving, please say so.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: >-
+        Drag images or a short video in here, with the spot marked if it is
+        small. A photo, or the same spot with the `Aerial` texture, shows how it
+        should look.
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: Device and browser
+      description: >-
+        Device, operating system, browser and version. For flickering or drawing
+        errors also the graphics card, if you know it.
+      placeholder: iPhone 15, iOS 26, Safari
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Changed settings
+      description: >-
+        The link does not contain the settings. Name those you changed in the
+        menu under `Settings`, above all terrain height, graphics quality and
+        appearance (light or dark).
+      placeholder: Terrain height 1.5×, graphics quality low
+  - type: textarea
+    id: camera
+    attributes:
+      label: Exact camera position
+      description: >-
+        Optional, on a computer: leave the camera where the problem is visible,
+        open the browser console (F12), run
+        `localStorage.getItem('slopescape.view')` and paste the result.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: >-
+        Only if you run SlopeScape yourself: image tag or commit, and whether
+        `rendering-style.json` was changed.
+      placeholder: 1.3.0
