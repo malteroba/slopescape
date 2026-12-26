@@ -346,8 +346,8 @@
         background: inherit;
     }
 
-    /* the panel is a bottom sheet of its own, above the one of the cards (#sheet); it slides in and out where the browser
-       can animate `display`, else it just appears */
+    /* the panel is a bottom sheet of its own, above the one of the cards (#sheet); it slides in and
+       out, closed it is hidden with `visibility`: not every browser (Firefox) can change `display` after the slide */
     .layer-panel {
         right: 0;
         bottom: 0;
@@ -361,18 +361,14 @@
         box-shadow: 0 -2px 12px rgb(0 0 0 / 18%);
         transition:
             transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1),
-            display 0.32s allow-discrete;
+            visibility 0.32s;
     }
 
     .layer-panel[hidden] {
+        display: flex;
+        visibility: hidden;
         transform: translateY(100%);
         pointer-events: none;
-    }
-
-    @starting-style {
-        .layer-panel:not([hidden]) {
-            transform: translateY(100%);
-        }
     }
 
     .layer-panel.pulling {
