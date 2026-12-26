@@ -185,7 +185,7 @@ export function terrainHeightAt(model: TerrainModel, x: number, z: number): numb
     const tz = rowF - row0;
     const y = (row: number, col: number): number => positions[(row * width + col) * 3 + 1]!;
     if (model.triangleIndex) {
-        const meshY = interpolateInMesh(model.triangleIndex, model.indices, width, positions, 3, 1, colF, rowF);
+        const meshY = interpolateInMesh(model.triangleIndex, model.indices, positions, 3, 1, colF, rowF);
         if (!Number.isNaN(meshY)) return meshY;
     }
     const nw = y(row0, col0);

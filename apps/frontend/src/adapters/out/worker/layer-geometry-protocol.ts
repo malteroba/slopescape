@@ -8,18 +8,19 @@ import type { LandCoverStyle } from '@/domain/map-data/land-cover';
 import type { SkiFeature } from '@/domain/map-data/ski-feature';
 import type { LandCoverSurfaceInput } from '@/domain/map-features/land-cover-surface';
 import { type GroundRelief, groundRelief } from '@/domain/terrain/ground-relief';
-import type { TerrainLight } from '@/domain/terrain/terrain-light';
+import type { TerrainLight, TerrainLightStrip } from '@/domain/terrain/terrain-light';
 import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import { bakeLight, buildLayer, buildMesh, computeGround, drawLandCover, estimateDifficulties } from './layer-geometry-jobs';
 
 /** Messages to the geometry worker; a terrain is sent once before the layer builds on it. */
 export type LayerWorkerRequest =
+    /** The model comes without `colors` and `uvs`, which only the renderer needs. */
     | { type: 'terrain'; terrainId: number; model: TerrainModel }
     | { type: 'build'; jobId: number; terrainId: number; build: LayerBuild }
     | { type: 'mesh'; jobId: number; input: TerrainMeshInput }
     | { type: 'estimate'; jobId: number; terrainId: number; features: readonly SkiFeature[] }
-    | { type: 'light'; jobId: number; terrainId: number; maxSize?: number }
+    | { type: 'light'; jobId: number; terrainId: number; strip: TerrainLightStrip; maxSize?: number }
     | { type: 'ground'; jobId: number; terrainId: number; style: LandCoverStyle }
     | { type: 'land-cover'; jobId: number; terrainId: number; input: LandCoverSurfaceInput };
 
@@ -68,7 +69,7 @@ export class LayerWorkerHandler {
             case 'land-cover':
                 return this.surface(request, this.terrain);
             case 'light':
-                return { type: 'lit', jobId, light: bakeLight(model, request.maxSize) };
+                return { type: 'lit', jobId, light: bakeLight(model, request.maxSize, request.strip) };
             case 'estimate':
                 return { type: 'estimated', jobId, features: estimateDifficulties(request.features, model) };
             case 'build':

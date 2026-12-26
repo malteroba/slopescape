@@ -116,18 +116,11 @@ export function outsideRegions(polyline: readonly Point2[], regions: readonly Re
         );
         const cuts = [0, 1];
         for (const r of candidates) {
-            for (const ring of [r.outer, ...r.holes]) {
-                for (let k = 0; k < ring.length; k++) {
-                    const q1 = ring[k]!;
-                    const q2 = ring[(k + 1) % ring.length]!;
-                    // cheap rejection by the boxes of both segments
-                    if (
-                        Math.max(q1.x, q2.x) < minX ||
-                        Math.min(q1.x, q2.x) > maxX ||
-                        Math.max(q1.z, q2.z) < minZ ||
-                        Math.min(q1.z, q2.z) > maxZ
-                    )
-                        continue;
+            const { bands, bandOf } = edgeIndex(r);
+            // an edge in several bands gives the same cut again; equal cuts are skipped below
+            for (let band = bandOf(minZ); band <= bandOf(maxZ); band++) {
+                for (const { a: q1, b: q2 } of bands[band]!) {
+                    if (!boxTouches(q1, q2, minX, minZ, maxX, maxZ)) continue;
                     const t = crossingParameter(a, b, q1, q2);
                     if (t !== undefined) cuts.push(t);
                 }
@@ -159,21 +152,78 @@ function overlaps(r: Region, box: Region, margin: number): boolean {
 function covers(r: Region, p: Point2, borderTolerance: number): boolean {
     const t = borderTolerance;
     if (p.x < r.min.x - t || p.x > r.max.x + t || p.z < r.min.z - t || p.z > r.max.z + t) return false;
-    if (pointInRing(p, r.outer) && !r.holes.some((hole) => pointInRing(p, hole))) return true;
+    const { bands, bandOf } = edgeIndex(r);
+    if (isInsideEdges(p, bands[bandOf(p.z)]!)) return true;
     if (t <= 0) return false;
-    return [r.outer, ...r.holes].some((ring) =>
-        ring.some((q, k) => {
-            const q2 = ring[(k + 1) % ring.length]!;
-            if (
-                Math.min(q.x, q2.x) - t > p.x ||
-                Math.max(q.x, q2.x) + t < p.x ||
-                Math.min(q.z, q2.z) - t > p.z ||
-                Math.max(q.z, q2.z) + t < p.z
-            )
-                return false;
-            return distanceToSegment(p, q, q2) <= t;
-        })
-    );
+    for (let band = bandOf(p.z - t); band <= bandOf(p.z + t); band++) {
+        for (const { a, b } of bands[band]!) {
+            if (boxTouches(a, b, p.x - t, p.z - t, p.x + t, p.z + t) && distanceToSegment(p, a, b) <= t) return true;
+        }
+    }
+    return false;
+}
+
+/** Whether the bounding box of the segment a→b touches the given box. */
+function boxTouches(a: Point2, b: Point2, minX: number, minZ: number, maxX: number, maxZ: number): boolean {
+    return Math.max(a.x, b.x) >= minX && Math.min(a.x, b.x) <= maxX && Math.max(a.z, b.z) >= minZ && Math.min(a.z, b.z) <= maxZ;
+}
+
+/** An edge a→b of a region; `ring` 0 is the outer ring, the holes follow. */
+interface RegionEdge {
+    a: Point2;
+    b: Point2;
+    ring: number;
+}
+
+/** The edges of a region sorted into bands of equal height along z; an edge lies in every band it touches, ring by ring. */
+interface EdgeIndex {
+    bands: RegionEdge[][];
+    bandOf(z: number): number;
+}
+
+const EDGES_PER_BAND = 4;
+const MAX_BANDS = 256;
+
+/** Per region, as the same one is tested many times; its rings must not change after the first test. */
+const edgeIndexes = new WeakMap<Region, EdgeIndex>();
+
+function edgeIndex(r: Region): EdgeIndex {
+    const known = edgeIndexes.get(r);
+    if (known) return known;
+    const rings = [r.outer, ...r.holes];
+    const edgeCount = rings.reduce((sum, ring) => sum + ring.length, 0);
+    const bandCount = Math.min(Math.max(Math.floor(edgeCount / EDGES_PER_BAND), 1), MAX_BANDS);
+    const bandHeight = (r.max.z - r.min.z) / bandCount || 1;
+    const bandOf = (z: number): number => Math.min(Math.max(Math.floor((z - r.min.z) / bandHeight), 0), bandCount - 1);
+    const bands: RegionEdge[][] = Array.from({ length: bandCount }, () => []);
+    for (const [ring, points] of rings.entries()) {
+        for (let k = 0; k < points.length; k++) {
+            const edge = { a: points[k]!, b: points[(k + 1) % points.length]!, ring };
+            const last = bandOf(Math.max(edge.a.z, edge.b.z));
+            for (let band = bandOf(Math.min(edge.a.z, edge.b.z)); band <= last; band++) bands[band]!.push(edge);
+        }
+    }
+    const index = { bands, bandOf };
+    edgeIndexes.set(r, index);
+    return index;
+}
+
+/** `pointInRing` for the outer ring and against every hole, with only the edges of the point's band (ring by ring). */
+function isInsideEdges(p: Point2, edges: readonly RegionEdge[]): boolean {
+    let ring = 0;
+    let inside = false;
+    let insideOuter = false;
+    for (const { a: from, b: to, ring: edgeRing } of edges) {
+        if (edgeRing !== ring) {
+            if (ring === 0) insideOuter = inside;
+            else if (inside) return false;
+            if (!insideOuter) return false;
+            ring = edgeRing;
+            inside = false;
+        }
+        if (to.z > p.z !== from.z > p.z && p.x < ((from.x - to.x) * (p.z - to.z)) / (from.z - to.z) + to.x) inside = !inside;
+    }
+    return ring === 0 ? inside : !inside;
 }
 
 /**

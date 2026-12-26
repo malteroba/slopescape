@@ -8,7 +8,7 @@ import type { SkiFeature } from '@/domain/map-data/ski-feature';
 import { type LandCoverSurfaceInput, bareGround, landCoverSurface } from '@/domain/map-features/land-cover-surface';
 import { withEstimatedDifficulties } from '@/domain/ski/difficulty-estimate';
 import type { GroundRelief } from '@/domain/terrain/ground-relief';
-import { type TerrainLight, buildTerrainLight } from '@/domain/terrain/terrain-light';
+import { type TerrainLight, type TerrainLightStrip, buildTerrainLightStrip } from '@/domain/terrain/terrain-light';
 import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
@@ -23,8 +23,14 @@ export const buildMesh = (input: TerrainMeshInput): TerrainMesh =>
 export const estimateDifficulties = (features: readonly SkiFeature[], model: TerrainModel): SkiFeature[] =>
     logDuration('Run difficulties estimated', () => withEstimatedDifficulties(features, model));
 
-export const bakeLight = (model: TerrainModel, maxSize: number | undefined): TerrainLight =>
-    logDuration('Terrain light baked', () => buildTerrainLight(model, maxSize === undefined ? {} : { maxSize }));
+export const bakeLight = (
+    model: TerrainModel,
+    maxSize: number | undefined,
+    strip: TerrainLightStrip = { index: 0, count: 1 }
+): TerrainLight =>
+    logDuration(`Terrain light baked${strip.count > 1 ? ` (part ${strip.index + 1} of ${strip.count})` : ''}`, () =>
+        buildTerrainLightStrip(model, strip, maxSize === undefined ? {} : { maxSize })
+    );
 
 export const computeGround = (model: TerrainModel, style: LandCoverStyle, relief?: GroundRelief): Float32Array =>
     logDuration('Ground computed', () => bareGround(model, style, relief));

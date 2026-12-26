@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { ElevationGrid } from '@/domain/shared/geo';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
-import { SUN_DIRECTION, buildTerrainLight, facetLight, terrainLightAt, vertexLight } from '@/domain/terrain/terrain-light';
+import {
+    SUN_DIRECTION,
+    buildTerrainLight,
+    buildTerrainLightStrip,
+    facetLight,
+    joinTerrainLight,
+    terrainLightAt,
+    vertexLight,
+} from '@/domain/terrain/terrain-light';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
@@ -90,6 +98,12 @@ describe('buildTerrainLight', () => {
 
         expect(coarse.width).toBe(16);
         expect(coarse.values).toHaveLength(16 * 16 * 2);
+    });
+
+    it.each([1, 3, SIZE + 5])('gives the same light when baked in %i strips (ADR-0045)', (count) => {
+        const strips = Array.from({ length: count }, (_, index) => buildTerrainLightStrip(wall, { index, count }, { maxSize: SIZE }));
+
+        expect(joinTerrainLight(strips)).toEqual(light);
     });
 
     it('is deterministic', () => {

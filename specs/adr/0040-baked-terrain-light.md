@@ -30,7 +30,7 @@ moves, so the light of the relief does not depend on the camera.
 - + Depth in valleys, gullies and behind ridges at no cost per frame: one texture lookup per vertex of the objects,
   2 bytes per terrain corner, a texture of at most 512² × 2 bytes.
 - + The terrain is shown and its layers built as before; the light appears when it is baked.
-- − A bake of ≈ 0.3 s (Damüls-Mellau, desktop) in the worker per terrain; slower on phones, hence the coarser grid
+- − A bake of ≈ 0.3 s (Damüls-Mellau, desktop) in the worker per terrain, shared between the workers since ADR-0045; slower on phones, hence the coarser grid
   there.
 - − Objects take the light of the ground below them: a tall building does not cast its own shadow, and a forest
   canopy's top is as dark as the ground under it.

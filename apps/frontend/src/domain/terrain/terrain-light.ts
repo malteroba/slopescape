@@ -40,6 +40,19 @@ const SUN_RAY_LIFT_M = 1.5;
 
 /** Bakes the sun and sky visibility of the terrain (see `TerrainLight`). Deterministic; pure. */
 export function buildTerrainLight(model: TerrainModel, options: TerrainLightOptions = {}): TerrainLight {
+    return buildTerrainLightStrip(model, WHOLE_LIGHT, options);
+}
+
+/** One of `count` strips of rows of the light, numbered from the north, so that several workers can share the work. */
+export interface TerrainLightStrip {
+    index: number;
+    count: number;
+}
+
+const WHOLE_LIGHT: TerrainLightStrip = { index: 0, count: 1 };
+
+/** The rows of `buildTerrainLight` in a strip; `height` is the number of these rows. `joinTerrainLight` puts them together. */
+export function buildTerrainLightStrip(model: TerrainModel, strip: TerrainLightStrip, options: TerrainLightOptions = {}): TerrainLight {
     const heights = new HeightField(model);
     const maxSize = options.maxSize ?? DEFAULT_MAX_SIZE;
     const width = Math.max(2, Math.min(model.width, maxSize));
@@ -47,16 +60,31 @@ export function buildTerrainLight(model: TerrainModel, options: TerrainLightOpti
     const sun = normalized(options.sunDirection ?? SUN_DIRECTION);
     const { min, max } = model.bounds;
     const cellM = Math.max((max.x - min.x) / (width - 1), (max.z - min.z) / (height - 1));
-    const values = new Uint8Array(width * height * 2);
-    for (let row = 0; row < height; row++) {
+    const firstRow = Math.floor((height * strip.index) / strip.count);
+    const endRow = Math.floor((height * (strip.index + 1)) / strip.count);
+    const values = new Uint8Array(width * (endRow - firstRow) * 2);
+    for (let row = firstRow; row < endRow; row++) {
         const z = min.z + ((max.z - min.z) * row) / (height - 1);
         for (let col = 0; col < width; col++) {
             const x = min.x + ((max.x - min.x) * col) / (width - 1);
             const y = heights.at(x, z);
-            const i = 2 * (row * width + col);
+            const i = 2 * ((row - firstRow) * width + col);
             values[i] = Math.round(255 * sunVisibility(heights, x, y, z, sun, cellM));
             values[i + 1] = Math.round(255 * skyVisibility(heights, x, y, z, cellM));
         }
+    }
+    return { width, height: endRow - firstRow, values };
+}
+
+/** The whole light from all its strips, in their order. */
+export function joinTerrainLight(strips: readonly TerrainLight[]): TerrainLight {
+    const width = strips[0]?.width ?? 0;
+    const height = strips.reduce((sum, strip) => sum + strip.height, 0);
+    const values = new Uint8Array(width * height * 2);
+    let offset = 0;
+    for (const strip of strips) {
+        values.set(strip.values, offset);
+        offset += strip.values.length;
     }
     return { width, height, values };
 }
@@ -136,7 +164,7 @@ function skyVisibility(heights: HeightField, x: number, y: number, z: number, ce
             const pz = z + cz * r;
             if (!heights.contains(px, pz)) break;
             const rise = heights.at(px, pz) - y;
-            if (rise > 0) maxSine = Math.max(maxSine, rise / Math.hypot(rise, r));
+            if (rise > 0) maxSine = Math.max(maxSine, rise / Math.sqrt(rise * rise + r * r)); // much faster than Math.hypot
         }
         blocked += maxSine;
     }
@@ -146,13 +174,19 @@ function skyVisibility(heights: HeightField, x: number, y: number, z: number, ce
 /** Bilinear heights of the elevation grid (the low-poly mesh deviates from it by at most `maxErrorM`). */
 class HeightField {
     readonly maxY: number;
+    /** Only the heights, closer together in memory than in the positions of the model. */
+    private readonly heights: Float32Array;
+    private readonly width: number;
+    private readonly height: number;
     private readonly minX: number;
     private readonly minZ: number;
     private readonly spanX: number;
     private readonly spanZ: number;
 
-    constructor(private readonly model: TerrainModel) {
-        const { min, max } = model.bounds;
+    constructor({ width, height, positions, bounds: { min, max } }: TerrainModel) {
+        this.width = width;
+        this.height = height;
+        this.heights = Float32Array.from({ length: width * height }, (_, i) => positions[3 * i + 1]!);
         this.minX = min.x;
         this.minZ = min.z;
         this.spanX = max.x - min.x;
@@ -167,7 +201,7 @@ class HeightField {
     }
 
     at(x: number, z: number): number {
-        const { width, height, positions } = this.model;
+        const { width, height, heights } = this;
         const colF = Math.min(Math.max((x - this.minX) / this.spanX, 0), 1) * (width - 1);
         const rowF = Math.min(Math.max((z - this.minZ) / this.spanZ, 0), 1) * (height - 1);
         const col0 = Math.min(Math.floor(colF), width - 2);
@@ -175,10 +209,10 @@ class HeightField {
         const tx = colF - col0;
         const tz = rowF - row0;
         const i = row0 * width + col0;
-        const nw = positions[3 * i + 1]!;
-        const ne = positions[3 * i + 4]!;
-        const sw = positions[3 * (i + width) + 1]!;
-        const se = positions[3 * (i + width) + 4]!;
+        const nw = heights[i]!;
+        const ne = heights[i + 1]!;
+        const sw = heights[i + width]!;
+        const se = heights[i + width + 1]!;
         const north = nw + tx * (ne - nw);
         return north + tz * (sw + tx * (se - sw) - north);
     }

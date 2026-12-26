@@ -16,6 +16,20 @@ describe('triangle index (ADR-0023)', () => {
         expect(trianglesInBox(index, 3, 0, 4, 2).sort()).toEqual([0, 1]);
     });
 
+    it('finds a triangle lying in several buckets once and leaves out those beside the box', () => {
+        // two triangles per cell of a 9 × 9 grid, and one large triangle over many buckets
+        const side = 9;
+        const cells = Array.from({ length: (side - 1) ** 2 }, (_, i) => Math.floor(i / (side - 1)) * side + (i % (side - 1)));
+        const fine = [0, side * side - 1, side - 1, ...cells.flatMap((v) => [v, v + side, v + 1, v + 1, v + side, v + side + 1])];
+        const fineIndex = buildTriangleIndex(Uint32Array.from(fine), side, side, 2);
+
+        const found = trianglesInBox(fineIndex, 2.2, 3.2, 4.8, 3.8);
+
+        // cells 2 to 4 of row 3, two triangles each
+        const expected = [2, 3, 4].flatMap((col) => [0, 1].map((half) => 1 + 2 * (3 * (side - 1) + col) + half));
+        expect(found.sort((a, b) => a - b)).toEqual([0, ...expected]);
+    });
+
     it('locates a point with its barycentric weights', () => {
         // (1, 2) lies in the south-western triangle (14, 0, 10)
         const { triangle, weights } = locateInMesh(index, indices, width, 1, 2);

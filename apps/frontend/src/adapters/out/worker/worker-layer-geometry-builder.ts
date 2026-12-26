@@ -8,7 +8,7 @@ import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { LandCoverStyle } from '@/domain/map-data/land-cover';
 import type { SkiFeature } from '@/domain/map-data/ski-feature';
 import type { LandCoverSurfaceInput } from '@/domain/map-features/land-cover-surface';
-import type { TerrainLight } from '@/domain/terrain/terrain-light';
+import { type TerrainLight, type TerrainLightStrip, joinTerrainLight } from '@/domain/terrain/terrain-light';
 import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import type { LayerWorkerRequest, LayerWorkerResponse } from './layer-geometry-protocol';
@@ -29,7 +29,7 @@ type Job = {
     | { kind: 'layer'; build: LayerBuild; model: TerrainModel; resolve(geometry: LayerGeometry): void }
     | { kind: 'mesh'; input: TerrainMeshInput; resolve(mesh: TerrainMesh): void }
     | { kind: 'estimate'; features: readonly SkiFeature[]; model: TerrainModel; resolve(features: SkiFeature[]): void }
-    | { kind: 'light'; model: TerrainModel; maxSize: number | undefined; resolve(light: TerrainLight): void }
+    | { kind: 'light'; model: TerrainModel; strip: TerrainLightStrip; maxSize: number | undefined; resolve(light: TerrainLight): void }
     | { kind: 'ground'; style: LandCoverStyle; model: TerrainModel; resolve(facetColors: Float32Array): void }
     | { kind: 'land-cover'; input: LandCoverSurfaceInput; model: TerrainModel; resolve(surface: LandCoverImage): void }
 );
@@ -101,10 +101,16 @@ export class WorkerLayerGeometryBuilder
         });
     }
 
-    /** Cast shadows and sky visibility of the terrain (ADR-0040), queued like a layer. */
-    bake(model: TerrainModel, options: TerrainLightBakeOptions = {}): Promise<TerrainLight> {
+    /** Cast shadows and sky visibility of the terrain (ADR-0040): one strip per worker, each queued like a layer. */
+    async bake(model: TerrainModel, options: TerrainLightBakeOptions = {}): Promise<TerrainLight> {
+        const count = this.slots.length;
+        return joinTerrainLight(await Promise.all(this.slots.map((_, index) => this.bakeStrip(model, { index, count }, options))));
+    }
+
+    private bakeStrip(model: TerrainModel, strip: TerrainLightStrip, options: TerrainLightBakeOptions): Promise<TerrainLight> {
+        const { maxSize, signal } = options;
         return new Promise((resolve, reject) => {
-            this.queue.push({ kind: 'light', model, maxSize: options.maxSize, signal: options.signal, urgent: false, resolve, reject });
+            this.queue.push({ kind: 'light', model, strip, maxSize, signal, urgent: false, resolve, reject });
             this.next();
         });
     }
@@ -156,12 +162,18 @@ export class WorkerLayerGeometryBuilder
         }
         const terrainId = this.terrainId(job.model);
         if (terrainId !== slot.postedTerrainId) {
-            worker.postMessage({ type: 'terrain', terrainId, model: job.model });
+            worker.postMessage({ type: 'terrain', terrainId, model: withoutAppearance(job.model) });
             slot.postedTerrainId = terrainId;
         }
         if (job.kind === 'estimate') worker.postMessage({ type: 'estimate', jobId, terrainId, features: job.features });
         else if (job.kind === 'light')
-            worker.postMessage({ type: 'light', jobId, terrainId, ...(job.maxSize !== undefined && { maxSize: job.maxSize }) });
+            worker.postMessage({
+                type: 'light',
+                jobId,
+                terrainId,
+                strip: job.strip,
+                ...(job.maxSize !== undefined && { maxSize: job.maxSize }),
+            });
         else if (job.kind === 'ground') worker.postMessage({ type: 'ground', jobId, terrainId, style: job.style });
         else if (job.kind === 'land-cover') worker.postMessage({ type: 'land-cover', jobId, terrainId, input: job.input });
         else worker.postMessage({ type: 'build', jobId, terrainId, build: job.build });
@@ -190,3 +202,6 @@ export class WorkerLayerGeometryBuilder
         return id;
     }
 }
+
+/** Colours and texture coordinates are for the renderer only; without them half as much is copied to each worker. */
+const withoutAppearance = (model: TerrainModel): TerrainModel => ({ ...model, colors: new Float32Array(0), uvs: new Float32Array(0) });

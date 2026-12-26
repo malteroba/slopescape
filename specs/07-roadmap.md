@@ -410,7 +410,7 @@ Weather on the ski-area card: forecast and measured snow depth (FR-WEATHER-001 t
 checked in the browser (Chromium) on desktop and phone sizes.
 
 Map layers built in parallel with the runs first, ground and land cover drawn in the workers (NFR-PERF-005, ADR-0045),
-implemented 2026-12-24.
+implemented 2026-12-24; terrain light shared between the workers and cheaper geometry with the same result since 2026-12-26.
 
 Forest aisles for roads, rivers and lakes (FR-FEAT-005), implemented 2026-12-24; checked in the browser (Chromium) on
 Damüls-Mellau and Ski Arlberg.

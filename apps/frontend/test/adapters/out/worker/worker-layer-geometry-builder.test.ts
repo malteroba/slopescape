@@ -122,6 +122,26 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
         await expect(new SameThreadLayerGeometryBuilder().bake(model)).resolves.toEqual(buildTerrainLight(model));
     });
 
+    it('shares the terrain light between the workers (ADR-0045)', async () => {
+        const workers = [new FakeWorker(), new FakeWorker(), new FakeWorker()];
+        const light = new WorkerLayerGeometryBuilder(...workers).bake(model);
+
+        expect(workers.map(({ posted }) => posted.map(({ type }) => type))).toEqual(workers.map(() => ['terrain', 'light']));
+        for (const worker of workers.reverse()) worker.reply();
+
+        await expect(light).resolves.toEqual(buildTerrainLight(model));
+    });
+
+    it('posts the terrain without the colours and texture coordinates of the renderer', () => {
+        const worker = new FakeWorker();
+        void new WorkerLayerGeometryBuilder(worker).build(build, model);
+
+        expect(worker.posted[0]).toMatchObject({
+            type: 'terrain',
+            model: { positions: model.positions, colors: new Float32Array(0), uvs: new Float32Array(0) },
+        });
+    });
+
     it('computes the ground and draws the land cover on the posted terrain (ADR-0045)', async () => {
         const grid = rampGrid(bbox);
         const lowPoly = simplifyTerrainModel(model, buildTerrainMesh(grid.values, grid.width, grid.height, 1));
@@ -232,7 +252,7 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
             ];
             for (let i = 0; i < jobs.length; i++) {
                 worker.reply();
-                await Promise.resolve();
+                await new Promise((settled) => setTimeout(settled));
             }
             await Promise.all(jobs);
 

@@ -1,4 +1,5 @@
 import { LocalProjection } from '@/domain/geometry/local-projection';
+import { ringArea } from '@/domain/geometry/polygon-2d';
 import { SolidBuilder } from '@/domain/geometry/solid-builder';
 import type { SolidMesh } from '@/domain/geometry/solid-mesh';
 import type { LandCoverFeature } from '@/domain/map-data/land-cover';
@@ -17,6 +18,8 @@ const SHADE_VARIATION = 0.12;
 const MAX_REST_SLOPE = Math.tan((38 * Math.PI) / 180);
 /** Distance from the boulder at which the ground heights are compared for its slope. */
 const STEEPNESS_REACH_M = 10;
+/** Cells looked at first per boulder wanted: some lie on steep ground, outside the terrain or in a hole. */
+const RANK_LIMIT_MARGIN = 2;
 
 interface PlacedBoulder {
     key: string;
@@ -44,7 +47,34 @@ export function buildBoulders(
     return builder.build();
 }
 
+/**
+ * The boulders with the lowest ranks. Large areas have many times more cells than boulders are kept, so only cells below
+ * a rank limit are looked at, estimated from the size of the areas; the limit rises until enough boulders are found.
+ * The result is the same as with all cells.
+ */
 function placeBoulders(features: readonly LandCoverFeature[], model: TerrainModel, style: RockStyle): PlacedBoulder[] {
+    const cells = estimatedCells(features, model, style);
+    for (let limit = cells > 0 ? (RANK_LIMIT_MARGIN * style.maxBoulders) / cells : 1; ; limit *= 2) {
+        const maxRank = limit > 0 ? Math.min(limit, 1) : 1;
+        const placed = placeBelowRank(features, model, style, maxRank);
+        if (placed.length >= style.maxBoulders || maxRank === 1) return placed;
+    }
+}
+
+/** Number of grid cells in the rock and scree areas, without their holes and overlaps. */
+function estimatedCells(features: readonly LandCoverFeature[], model: TerrainModel, style: RockStyle): number {
+    const projection = new LocalProjection(model.origin);
+    let cells = 0;
+    for (const feature of features) {
+        if (feature.type !== 'area' || (feature.kind !== 'rock' && feature.kind !== 'scree')) continue;
+        const spacing = feature.kind === 'rock' ? style.rockSpacing : style.screeSpacing;
+        cells += ringArea((feature.rings[0] ?? []).map((point) => projection.toLocal(point, 0))) / spacing ** 2;
+    }
+    return cells;
+}
+
+/** Places the boulders with a rank below `maxRank` (0–1, 1 for all), at most `maxBoulders`. */
+function placeBelowRank(features: readonly LandCoverFeature[], model: TerrainModel, style: RockStyle, maxRank: number): PlacedBoulder[] {
     const projection = new LocalProjection(model.origin);
     const { min, max } = model.bounds;
     // cells already taken per kind, for overlapping areas of the same kind
@@ -80,6 +110,8 @@ function placeBoulders(features: readonly LandCoverFeature[], model: TerrainMode
                 const cell = cellNumber(i, j);
                 if (taken.has(cell)) continue;
                 const key = continueHash(column, String(j));
+                const rank = finishHash(continueHash(key, ':rank'));
+                if (rank >= maxRank) continue;
                 const at = {
                     x: (i + finishHash(continueHash(key, ':x'))) * spacing,
                     z: (j + finishHash(continueHash(key, ':z'))) * spacing,
@@ -87,17 +119,11 @@ function placeBoulders(features: readonly LandCoverFeature[], model: TerrainMode
                 if (at.x < min.x || at.x > max.x || at.z < min.z || at.z > max.z || !insideEdges(at, band.edges)) continue;
                 taken.add(cell);
                 const diameter = size * (1 + style.sizeVariation * (2 * finishHash(continueHash(key, ':size')) - 1));
-                candidates.push({ kind: feature.kind, i, j, key, at, diameter });
+                candidates.push({ kind: feature.kind, i, j, rank, at, diameter });
             }
         }
     }
-    const ordered =
-        candidates.length <= style.maxBoulders
-            ? candidates
-            : candidates
-                  .map((candidate) => ({ candidate, rank: finishHash(continueHash(candidate.key, ':rank')) }))
-                  .sort((a, b) => a.rank - b.rank)
-                  .map(({ candidate }) => candidate);
+    const ordered = maxRank === 1 && candidates.length <= style.maxBoulders ? candidates : candidates.sort((a, b) => a.rank - b.rank);
     const kept: Candidate[] = [];
     for (const candidate of ordered) {
         if (kept.length >= style.maxBoulders) break;
@@ -118,8 +144,8 @@ interface Candidate {
     kind: string;
     i: number;
     j: number;
-    /** Hash state of the boulder's key `<kind>:<i>:<j>`. */
-    key: number;
+    /** Stable random number (0–1); above `maxBoulders` the lowest ones are kept. */
+    rank: number;
     at: Point2;
     diameter: number;
 }
