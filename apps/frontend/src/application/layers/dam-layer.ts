@@ -11,9 +11,9 @@ export class DamLayer implements MapLayer {
     constructor(private readonly style: Pick<RenderingStyle, 'dams' | 'landCover'> = DEFAULT_RENDERING_STYLE) {}
 
     load(data: RegionData): Promise<LoadedLayer> {
-        return data.dams().then(({ dams, attribution }) => ({
+        return Promise.all([data.dams(), data.waterIfLoaded()]).then(([{ dams, attribution }, water]) => ({
             attribution,
-            build: { kind: 'dams', dams, style: { dams: this.style.dams, landCover: this.style.landCover } },
+            build: { kind: 'dams', dams, water, style: { dams: this.style.dams, landCover: this.style.landCover } },
         }));
     }
 }

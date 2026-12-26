@@ -195,6 +195,8 @@ circle: a folder only imports from folders above it in this table. Types used in
   road, slab, parapets and piers (FR-FEAT-024).
 - `map-features/dam-walls.ts`: `layDams` – the shape of dam walls from their footprint and the elevations; `buildDamWalls` – their
   bodies; `clearDamGround` – lowers the elevation grid under them; `layRoadsOnDams` – roads over their crown (FR-FEAT-025, ADR-0053).
+- `map-features/dam-shores.ts`: `layDamShores` – level pieces that lead the reservoir up to the walls; `damShoreGround` – those
+  that are ground (the others are water, `buildWater`).
 - `ski/run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
 - `ski/difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
   without one, marked in the frontend `SkiRun.difficultyEstimate` (`area` | `run` | `neighbours` | `gradient`; Q11,

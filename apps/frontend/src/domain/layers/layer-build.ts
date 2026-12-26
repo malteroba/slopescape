@@ -18,6 +18,7 @@ import { buildBoulders } from '@/domain/map-features/boulders';
 import { buildBridges, layBridges } from '@/domain/map-features/bridges';
 import { buildBuildingBlocks, buildBuildingOutlines, buildLiftStationOutlines } from '@/domain/map-features/building-blocks';
 import { buildCliffFaces } from '@/domain/map-features/cliff-faces';
+import { damShoreGround } from '@/domain/map-features/dam-shores';
 import { buildDamWalls, layDams, layRoadsOnDams } from '@/domain/map-features/dam-walls';
 import { type ForestClearings, forestAisles } from '@/domain/map-features/forest-aisles';
 import { buildForest } from '@/domain/map-features/forest-canopy';
@@ -35,7 +36,7 @@ import {
     shortenRunsToPortals,
     withoutBuildingsInPortals,
 } from '@/domain/map-features/tunnel-structures';
-import { buildStreamLines, buildWater } from '@/domain/map-features/water-surfaces';
+import { buildStreamLines, buildWater, damShores } from '@/domain/map-features/water-surfaces';
 import type { UnitSystem } from '@/domain/shared/units';
 import { buildLifts } from '@/domain/ski/lifts';
 import { buildPistes } from '@/domain/ski/piste-surfaces';
@@ -102,7 +103,13 @@ export type LayerBuild =
           >;
       }
     | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
-    | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
+    | {
+          kind: 'water';
+          landCover: readonly LandCoverFeature[];
+          /** The water is led up to their walls. */
+          dams: readonly Dam[];
+          style: Pick<RenderingStyle, 'water' | 'dams'>;
+      }
     | { kind: 'streams'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'streams'> }
     | {
           kind: 'roads';
@@ -112,7 +119,7 @@ export type LayerBuild =
           dams: readonly Dam[];
           style: Pick<RenderingStyle, 'roads' | 'dams' | 'landCover'>;
       }
-    | { kind: 'dams'; dams: readonly Dam[]; style: Pick<RenderingStyle, 'dams' | 'landCover'> }
+    | { kind: 'dams'; dams: readonly Dam[]; water: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'dams' | 'landCover'> }
     | { kind: 'labels'; landmarks: Landmarks; units?: UnitSystem; style: Pick<RenderingStyle, 'labels'> }
     | {
           kind: 'restaurants';
@@ -200,7 +207,9 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'water': {
             const { lakeColor, riverColor, riverWidth, offset } = build.style.water;
             const paint = { areaColor: lakeColor, waterways: { river: { color: riverColor, width: riverWidth } }, offset };
-            return layerGeometry({ surfaces: [buildWater(build.landCover, model, paint)] });
+            return layerGeometry({
+                surfaces: [buildWater(build.landCover, model, paint, damShores(build.dams, build.landCover, model, build.style.dams))],
+            });
         }
         case 'labels':
             return layerGeometry({
@@ -280,7 +289,10 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'dams': {
             const { dams, landCover } = build.style;
             // large enough to shape the view from afar, so they are not small objects
-            return layerGeometry({ solids: [withSnow(buildDamWalls(build.dams, model, dams), dams.snowCover, landCover.background)] });
+            return layerGeometry({
+                solids: [withSnow(buildDamWalls(build.dams, model, dams), dams.snowCover, landCover.background)],
+                ground: damShoreGround(damShores(build.dams, build.water, model, dams)),
+            });
         }
         case 'streams':
             return layerGeometry({ lines: [buildStreamLines(build.landCover, model, build.style.streams)] });

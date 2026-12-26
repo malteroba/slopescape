@@ -444,7 +444,7 @@ Calmer snow with larger facets, smaller facets on steep ground (FR-TERRAIN-010, 
 browser (Chromium) on Obertauern, the Arlberg and Damüls.
 
 Dam walls as bodies with a level crown (FR-FEAT-025, ADR-0053), implemented 2026-12-26; checked in the browser (Chromium) at the
-Limbergsperre (Kaprun) and the Mooserboden.
+Limbergsperre (Kaprun), the Mooserboden, the Grande Dixence, Kops, Fedaia and Beauregard.
 
 Sharp edges of the land cover at any zoom, without grey rims (FR-FEAT-009, ADR-0050), implemented 2026-12-26; checked in the
 browser (Chromium) in Mellau.

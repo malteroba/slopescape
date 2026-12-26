@@ -16,7 +16,7 @@ import type { Building, Buildings } from '@/domain/map-data/building';
 import type { BusRoutes } from '@/domain/map-data/bus-route';
 import type { Cliff, Cliffs } from '@/domain/map-data/cliff';
 import type { Dam, Dams } from '@/domain/map-data/dam';
-import type { LandCover } from '@/domain/map-data/land-cover';
+import type { LandCover, LandCoverFeature } from '@/domain/map-data/land-cover';
 import type { Landmarks } from '@/domain/map-data/landmark';
 import type { Pois } from '@/domain/map-data/poi';
 import type { Roads } from '@/domain/map-data/road';
@@ -91,6 +91,14 @@ export class RegionData {
 
     landCover(): Promise<LandCover> {
         return this.once('landCover', () => this.sources.landCover.load(this.request.bbox));
+    }
+
+    /** Water areas and rivers for what can do without them: none if they failed to load. */
+    waterIfLoaded(): Promise<LandCoverFeature[]> {
+        return this.landCover().then(
+            ({ features }) => features.filter(({ kind }) => kind === 'water' || kind === 'river'),
+            () => []
+        );
     }
 
     /** Lifts and runs; `undefined` for regions that were not opened as a ski area. */
@@ -190,10 +198,7 @@ export class RegionData {
                     (result) => result.roads,
                     () => []
                 ),
-                this.landCover().then(
-                    ({ features }) => features.filter(({ kind }) => kind === 'water' || kind === 'river'),
-                    () => []
-                ),
+                this.waterIfLoaded(),
             ]);
             return { skiFeatures, buildings, roads, water };
         });

@@ -3,9 +3,12 @@ import { type FeatureLayer, SegmentBuilder } from '@/domain/geometry/line-segmen
 import { LocalProjection } from '@/domain/geometry/local-projection';
 import { type Region, outsideRegions, region, simplifyPolyline } from '@/domain/geometry/polygon-2d';
 import { clipToBounds, densify, project } from '@/domain/geometry/polyline';
+import type { Dam } from '@/domain/map-data/dam';
 import type { LandCoverFeature, WaterwayKind } from '@/domain/map-data/land-cover';
+import { type DamShore, layDamShores } from '@/domain/map-features/dam-shores';
 import type { HexColor } from '@/domain/shared/color';
-import type { StreamStyle } from '@/domain/style/rendering-style';
+import type { Vec3 } from '@/domain/shared/geo';
+import type { DamStyle, StreamStyle } from '@/domain/style/rendering-style';
 import { type DrapedSurface, DrapedSurfaceBuilder, addDrapedPolygon, groupRings, openRing } from '@/domain/terrain/draped-surface';
 import { type TerrainModel, sampleSpacing, terrainHeightAt } from '@/domain/terrain/terrain-model';
 
@@ -20,11 +23,23 @@ export interface WaterPaint {
  * Water areas with their real shape and waterways as bands of their width, as one opaque surface draped on the
  * terrain: sharp at any zoom, independent of the land-cover texture. Waterway lines are simplified to half their
  * width first; kinds without paint are left out. The water areas come first: the renderer draws each pixel of a
- * surface only once, so a river mapped through a lake does not show in it.
+ * surface only once, so a river mapped through a lake does not show in it. For the same reason the `shores` of dams, which lie
+ * over the lake where the terrain falls towards the wall, come before both.
  */
-export function buildWater(features: readonly LandCoverFeature[], model: TerrainModel, paint: WaterPaint): DrapedSurface {
+export function buildWater(
+    features: readonly LandCoverFeature[],
+    model: TerrainModel,
+    paint: WaterPaint,
+    shores: readonly DamShore[] = []
+): DrapedSurface {
     const projection = new LocalProjection(model.origin);
     const water = new DrapedSurfaceBuilder();
+    for (const { corners, isWater } of shores) {
+        if (!isWater) continue;
+        const [a, b, c, d] = corners.map(({ x, y, z }) => ({ x, y: y + paint.offset, z })) as [Vec3, Vec3, Vec3, Vec3];
+        water.addTriangle(a, b, c, paint.areaColor);
+        water.addTriangle(a, c, d, paint.areaColor);
+    }
     for (const area of waterAreas(features, projection)) addDrapedPolygon(water, area, model, paint.offset, paint.areaColor);
     for (const feature of features) {
         if (feature.type !== 'line') continue;
@@ -38,6 +53,11 @@ export function buildWater(features: readonly LandCoverFeature[], model: Terrain
         }
     }
     return water.build(1);
+}
+
+/** The shores of `dams` at the water areas among `features`. */
+export function damShores(dams: readonly Dam[], features: readonly LandCoverFeature[], model: TerrainModel, style: DamStyle): DamShore[] {
+    return dams.length === 0 ? [] : layDamShores(dams, waterAreas(features, new LocalProjection(model.origin)), model, style);
 }
 
 /** The water areas among `features` as polygons with holes, in local metres. */

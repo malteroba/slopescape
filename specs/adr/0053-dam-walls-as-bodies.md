@@ -22,6 +22,13 @@ slope of the faces.
 - The elevation data smears the wall over the samples around it. `clearDamGround` lowers these to the ground on their side
   before the terrain model is built, like the water channels (ADR-0049): the depths are kept in `channelDepths`, so what is
   measured on the terrain still sees the surveyed heights, and every layer derives the same wall from them.
+- The body goes down to where its face meets the ground, not only to the ground beside the footprint, which in a gorge is higher.
+- The water is led up to the wall by level pieces over the dip that the terrain has before thin walls (up to 82 m deep at Curnera).
+- Straight walls get blocks of slightly different brightness; in one colour they look like a rendering error. Pillars at the
+  joints were tried as well and rejected by the maintainer: the blocks are enough. In the
+  Alpine ski areas arches have radii up to about 380 m and straight walls from 760 m, so the limit is 500 m.
+- A dam cut down after the elevation survey is corrected by its OSM id (`CUT_DOWN_M`), so far only Beauregard. A limit for the height
+  above the reservoir was rejected: reservoirs can be nearly empty in the elevation data.
 - Roads that follow the wall for at least half its length run over the crown, drawn like a bridge.
 
 ## Consequences

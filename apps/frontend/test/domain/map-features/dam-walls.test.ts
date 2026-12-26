@@ -24,11 +24,11 @@ const at = (x: number, z: number): GeoPoint => ({ lon: 9.86 + x * lonMetre, lat:
  * A dam running west to east with the reservoir in the south, in a valley whose sides rise beyond ±150 m; smeared over the
  * samples beside it as in the elevation data.
  */
-function terrainGrid(crownM = CROWN_M): ElevationGrid {
+function terrainGrid(crownM = CROWN_M, bend: (x: number) => number = () => 0): ElevationGrid {
     const half = (COUNT * CELL_M) / 2;
     const values = Float32Array.from({ length: COUNT * COUNT }, (_, i) => {
         const x = ((i % COUNT) + 0.5) * CELL_M - half;
-        const z = (Math.floor(i / COUNT) + 0.5) * CELL_M - half;
+        const z = (Math.floor(i / COUNT) + 0.5) * CELL_M - half - bend(x);
         const side = VALLEY_M + Math.max(Math.abs(x) - 150, 0) * 2;
         const ground = Math.max(z > 0 ? LAKE_M : VALLEY_M, side);
         return Math.abs(z) <= 10 ? Math.max(ground, crownM) : ground;
@@ -55,6 +55,14 @@ const dam = (halfThickness = 11): Dam => ({
 
 type Corner = { x: number; y: number; z: number };
 const minus = (a: Corner, b: Corner): Corner => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+
+/** A dam bent towards the reservoir with a radius of about 270 m. */
+const bow = (x: number): number => 60 * (1 - Math.min(Math.abs(x) / 180, 1) ** 2);
+const alongArch = Array.from({ length: 37 }, (_, i) => -180 + i * 10);
+const arch: Dam = {
+    id: 'way/2',
+    ring: [...alongArch.map((x) => at(x, bow(x) - 12)), ...alongArch.map((x) => at(x, bow(x) + 10)).reverse()],
+};
 
 const corners = ({ positions }: SolidMesh): Corner[] =>
     Array.from({ length: positions.length / 3 }, (_, i) => ({ x: positions[i * 3]!, y: positions[i * 3 + 1]!, z: positions[i * 3 + 2]! }));
@@ -99,29 +107,24 @@ describe('buildDamWalls (FR-FEAT-025)', () => {
         const points = corners(mesh);
         const top = Math.max(...points.map((p) => p.y));
         const crown = points.filter((p) => p.y === top);
-        const bottom = points.filter((p) => p.y < top);
+        const lowest = Math.min(...points.map((p) => p.y));
+        const bottom = points.filter((p) => p.y === lowest);
 
         expect(top).toBeCloseTo(CROWN_M, 0);
         expect(Math.max(...crown.map((p) => p.z)) - Math.min(...crown.map((p) => p.z))).toBeCloseTo(style.crownWidth, 1);
         expect(Math.max(...bottom.map((p) => p.z))).toBeCloseTo(Math.max(...crown.map((p) => p.z)), 1);
         expect(Math.min(...bottom.map((p) => p.z))).toBeLessThan(-12);
-        expect(Math.max(...bottom.map((p) => p.y))).toBeLessThan(VALLEY_M);
+        expect(lowest).toBeLessThan(VALLEY_M);
         expect(volume(mesh)).toBeGreaterThan(0);
     });
 
     it('draws an arch in pieces of the set length with flat faces', () => {
-        const bow = (x: number): number => 15 * (1 - (x / 180) ** 2);
-        const xs = Array.from({ length: 37 }, (_, i) => -180 + i * 10);
-        const arch: Dam = {
-            id: 'way/1',
-            ring: [...xs.map((x) => at(x, bow(x) - 12)), ...xs.map((x) => at(x, bow(x) + 10)).reverse()],
-        };
-        const points = corners(buildDamWalls([arch], model(terrainGrid()), { ...style, pieceLength: 40 }));
+        const points = corners(buildDamWalls([arch], model(terrainGrid(CROWN_M, bow)), { ...style, pieceLength: 40 }));
         const crown = Math.max(...points.map((p) => p.y));
         const joints = new Set(points.filter((p) => p.y > crown - 0.01).map((p) => `${p.x.toFixed(1)}/${p.z.toFixed(1)}`));
 
-        // 360 m in pieces of about 40 m: two corners of the crown at each of the ten joints
-        expect(joints.size).toBe(20);
+        // 385 m in ten pieces of about 40 m: two corners of the crown at each of their eleven ends
+        expect(joints.size).toBe(22);
         // both triangles of a face lie in one plane
         for (let i = 0; i + 5 < points.length; i += 6) {
             const [a, b, c, ...others] = points.slice(i, i + 6) as [Corner, Corner, Corner, Corner, Corner, Corner];
@@ -133,6 +136,54 @@ describe('buildDamWalls (FR-FEAT-025)', () => {
                 expect(Math.abs(d.x * normal.x + d.y * normal.y + d.z * normal.z) / length).toBeLessThan(0.05);
             }
         }
+    });
+
+    it('gives straight walls blocks in different shades, arches one shade', () => {
+        const straight = buildDamWalls([dam()], model(terrainGrid()), style);
+        const curved = buildDamWalls([arch], model(terrainGrid(CROWN_M, bow)), style);
+        const shades = ({ colors }: SolidMesh): number =>
+            new Set(Array.from({ length: colors.length / 3 }, (_, i) => colors[3 * i]!.toFixed(4))).size;
+
+        expect(shades(straight)).toBeGreaterThan(5);
+        expect(shades(curved)).toBe(1);
+    });
+
+    it('goes down to where the face meets the ground in a gorge beyond the footprint', () => {
+        const grid = terrainGrid();
+        // 80 m deep, from 40 m north of the dam
+        const values = grid.values.map((value, i) => {
+            const x = ((i % COUNT) + 0.5 - COUNT / 2) * CELL_M;
+            const z = (Math.floor(i / COUNT) + 0.5 - COUNT / 2) * CELL_M;
+            return Math.abs(x) < 60 && z < -40 ? value - 80 : value;
+        });
+        const thick = dam(28);
+        const [flat] = layDams([thick], model(grid), style);
+        const [deep] = layDams([thick], model({ ...grid, values }), style);
+
+        expect(deep!.footM).toBeLessThan(flat!.footM - 10);
+        expect(Math.min(...corners(buildDamWalls([thick], model({ ...grid, values }), style)).map((p) => p.y))).toBeLessThan(deep!.footM);
+    });
+
+    it('draws a dam that was cut down after the survey lower', () => {
+        const [cut] = layDams([{ ...dam(), id: 'way/130854449' }], model(terrainGrid(CROWN_M + 52)), style);
+
+        expect(cut!.crownM).toBeCloseTo(CROWN_M, 0);
+    });
+
+    it('is closed where the wall thins out to nothing at its ends', () => {
+        const pointed: Dam = { id: 'way/3', ring: [at(-170, 0), at(-60, -12), at(60, -12), at(170, 0), at(60, 10), at(-60, 10)] };
+        const points = corners(buildDamWalls([pointed], model(terrainGrid()), { ...style, pieceLength: 20 }));
+        const reservoirFaces = [];
+        for (let i = 0; i < points.length; i += 3) {
+            const [a, b, c] = [points[i]!, points[i + 1]!, points[i + 2]!];
+            const [u, v] = [minus(b, a), minus(c, a)];
+            const normal = { x: u.y * v.z - u.z * v.y, y: u.z * v.x - u.x * v.z, z: u.x * v.y - u.y * v.x };
+            // upright faces along the wall
+            if (Math.abs(normal.y) < 1e-3 && Math.abs(normal.z) > 5 * Math.abs(normal.x)) reservoirFaces.push(normal.z);
+        }
+
+        expect(reservoirFaces.length).toBeGreaterThan(0);
+        expect(reservoirFaces.every((z) => z > 0)).toBe(true);
     });
 
     it('follows the vertical exaggeration', () => {

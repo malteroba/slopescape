@@ -18,6 +18,7 @@ describe('DamLayer (FR-FEAT-025)', () => {
             build: {
                 kind: 'dams',
                 dams: dams.result.dams,
+                water: [],
                 style: { dams: DEFAULT_RENDERING_STYLE.dams, landCover: DEFAULT_RENDERING_STYLE.landCover },
             },
         });
