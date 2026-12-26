@@ -195,17 +195,25 @@
     text-underline-offset: 0.15em;
 }
 
-/* wide screens: the cards share the height of the window below the search field, down to the bottom gap; a card too long
+/* wide screens: the cards fill the height of the window below the search field, down to the bottom gap; a card too long
    scrolls its body */
 #cards {
     display: flex;
     flex-direction: column;
-    max-height: calc(100vh - 3.5rem - 2 * var(--gap));
-    max-height: calc(100dvh - 3.5rem - 2 * var(--gap));
+    height: calc(100vh - 3.5rem - 2 * var(--gap));
+    height: calc(100dvh - 3.5rem - 2 * var(--gap));
+    /* the map stays usable where no card is */
+    pointer-events: none;
 }
 
 #cards .card {
     flex: 0 1 auto;
+    pointer-events: auto;
+}
+
+/* takes the room left over, with empty space at its end */
+#cards #ski-area-info {
+    flex-grow: 1;
 }
 
 /* the details below take the height they need, the ski-area card gives way: down to its header and a part of its body,

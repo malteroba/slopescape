@@ -186,8 +186,9 @@ colours (see "Look" below):
     mostly when the sheet is opened. Both sections load on their own: placeholders about as high as the contents (pulsing,
     still with reduced motion), on failure a message with "Try again". The bottom sheet follows the changed height (`ResizeObserver`).
 - Below it: the details panel of the selected lift, run or point of interest (`DomFeatureDetailsView`,
-  `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
-  height below the search field, down to the gap at the bottom edge (the layer button is beside it). Each card keeps its header in place and scrolls only its body (`.card-body`,
+  `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which has the window's
+  height below the search field, down to the gap at the bottom edge (the layer button is beside it). On high windows the
+  ski-area card grows to fill it, with empty space at its end. Each card keeps its header in place and scrolls only its body (`.card-body`,
   `overscroll-behavior: contain`, a soft shadow below the header once scrolled). The details take the
   height they need; the ski-area card above them gives way and scrolls, but keeps at least 16 rem (40 % of a low window),
   only then the details scroll too. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of

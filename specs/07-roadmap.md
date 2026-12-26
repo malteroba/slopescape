@@ -443,7 +443,7 @@ Dusk sky and haze behind the 3D view in dark mode (FR-SET-006), implemented 2026
 on Obertauern, desktop and phone sizes.
 
 Cards of the 3D view on desktop (FR-SEARCH-013, FR-FEAT-008), implemented 2026-12-26: the ski-area card has no × and stays
-visible, scrolling, above the details panel; both use the whole height, with the layer button beside them.
+visible, scrolling, above the details panel; both fill the whole height, with the layer button beside them.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
