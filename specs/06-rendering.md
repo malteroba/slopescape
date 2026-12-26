@@ -113,7 +113,7 @@ colours (see "Look" below):
   IDs left out; a click opens the ski area like a search result), a button to the list of all ski areas and, below, the data
   sources of the model and the weather
   (FR-ATTR-001; the attribution bar is empty without a region). While the start screen shows (`body.welcome`), the
-  search field stays top left without a shadow, and the layer button is hidden. It hides once a ski area or `?bbox=`
+  search field stays top left without a shadow, the menu button top right, and the layer button is hidden. It hides once a ski area or `?bbox=`
   region shows.
 
 - List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view
@@ -158,7 +158,7 @@ colours (see "Look" below):
   (`createIcon` in `adapters/out/dom/icons.ts`, class `icon`: fixed width 1.25em, height 1em, `currentColor`); only
   the icons used are bundled. Used for the menu button (bars), the menu entries, the suggestions (pin, clock for recently viewed),
   the close button and the facts of the details panel. Layer previews, logo and favicon are own SVG drawings.
-- Top left: search field (pill with the menu button at its left end, FR-MENU-001; the suggestions are a separate rounded card below it), below it the
+- Top left: search field (pill with a magnifier at its left end; the suggestions are a separate rounded card below it), below it the
   ski-area card. The field stays empty while a ski area is shown (the card or the bottom sheet names it); on phones
   it spans the width. Focusing the field clears it for a new search; leaving it without choosing a ski area shows
   the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is long enough to
@@ -201,8 +201,9 @@ colours (see "Look" below):
   first. A handle (`#panel-toggle`, `DomSidePanelToggle`) at the left screen edge opens it; it then sits at the card's right
   edge and closes it. Card, handle and layer button slide as one (same way, same time). The state is the class `side-panel-open` of `body` and stays for the next ski area. While closed, the
   details panel shows alone at the bottom of the column, the same place as below the open card, and at most as high as
-  the handle leaves free, which stays at the screen edge. Without either card the layer button is in the bottom left corner. Below 840 px the search field spans the
-  width as on phones, with the compass below it; from 840 px on it is as wide as the cards and the compass is beside it. The attribution lies along the whole bottom edge; cards and layer button end above it (`--attribution-height`,
+  the handle leaves free, which stays at the screen edge. Without either card the layer button is in the bottom left corner. Below 920 px the search field spans the
+  width as on phones, with the menu button in its right end and the compass below it; from 920 px on it is as wide as the cards, the compass is beside it and
+  the menu button in the upper right corner. The attribution lies along the whole bottom edge; cards and layer button end above it (`--attribution-height`,
   `trackElementHeight`). The size decides, not the kind of pointer. The map of ski areas keeps its own limits.
 - Phones (less than 700 px wide, or touch and less than 500 px high; FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
@@ -218,7 +219,8 @@ colours (see "Look" below):
   `--sheet-peek`; `#bottom` (layers, attribution) sits above it, so the attribution is only covered while the sheet
   is open. The attribution's background reaches down to the screen edge behind the sheet (`#attribution::after`),
   so the rounded corners of the sheet show no gaps.
-- Top right: the render stats if switched on (FR-SET-007) (on phones below the search field).
+- Top right: the menu button (`#menu`, FR-MENU-001), round and as high as the search field; on phones, in windows below 920 px (on the list of ski areas
+  below 840 px) in the right end of that field. Below it the render stats if switched on (FR-SET-007).
 - Bottom, to the right of the column with search field and cards (`--panel-width`; at the left edge on phones and beside a closed side sheet): layer button
   (square, preview of the current texture mode, label "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
   `role="radiogroup"`): Terrain (`landcover`), Aerial, OpenTopoMap and Slope angle (aerial and
@@ -237,15 +239,16 @@ colours (see "Look" below):
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
-- Menu (`DomAppMenu`, FR-MENU-001/002): the button at the left end of the search field opens a modal `<dialog>`
-  sliding in from the left (`min(22.5rem, 85vw)`, full height, dimmed backdrop; no slide with
+- Menu (`DomAppMenu`, FR-MENU-001/002): the button at the top right opens a modal `<dialog>`
+  sliding in from the right (`min(22.5rem, 85vw)`, full height, dimmed backdrop; no slide with
   reduced motion) with logo, name, × and the entries `Browse ski areas`, `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
+  The × is where the button was.
   From 1200 px on (`beside`) it is not modal and has no backdrop: `--menu-shift` (0 to `--menu-width`, set by the class `menu-open` of the
-  root element) moves the search field, the cards, the layer button and panel, the start screen and the list of ski areas to the
-  right. Only this registered property is animated, so everything slides as one. The 3D view keeps its size and the compass
-  its place: search field and cards then lie over it. The menu then stays open until × or Escape inside it, choosing an entry does not close it;
-  meanwhile a magnifier replaces the menu button in the search field, and on the list of ski areas the title takes its place.
+  root element) keeps the start screen, the list of ski areas, the attribution and the render stats to the left of the menu.
+  Only this registered property is animated, so everything slides as one. Search field, cards, layer button and compass keep their place, the 3D view its size.
+  The menu then stays open until × or Escape inside it, choosing an entry does not close it. The layer panel lies over the menu;
+  in smaller windows, where the menu lies over the page, opening it closes the layer panel.
   Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
   location under a "Recently viewed" caption; read each time the menu opens or another ski area shows, left out without any.
   `About & data sources` opens the About dialog, a centred card with a short introduction, the
@@ -293,7 +296,7 @@ colours (see "Look" below):
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
   sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones and in medium windows along the whole bottom
   edge, with the layer button above it.
-- Top centre: status / error message (on phones and in windows below 840 px below the search field, which spans the width):
+- Top centre: status / error message (on phones and in windows below 920 px below the search field, which spans the width):
   "Loading ski area / terrain / texture / runs…". Several can load at once (e.g. texture and
   runs); the status shows the latest one still loading and hides when nothing loads. A map layer
   shows its `loadingSubject` while it loads and builds; only `RunLayer` has one (`runs`), the
@@ -455,7 +458,7 @@ colours (see "Look" below):
   faded out at both ends. The viewing direction (`headingDegrees`, domain) is at the marker in its centre.
 - The renderer reports the view with every rendered frame (`onViewRender`), and `undefined` without a terrain, which hides the
   compass. Only a changed heading touches the page: the strip is shifted by a CSS transform.
-- Top centre, or beside the search field where the middle is not free, its letters level with the text of that field; in windows below 840 px and on phones below the search field, which spans the width there. Only the size of the window decides its place: it stays there while a side sheet, or the cards moved by the open menu, lie over it; the loading message goes below the compass.
+- Top centre, or beside the search field where the middle is not free, its letters level with the text of that field; in windows below 920 px and on phones below the search field, which spans the width there. Only the size of the window decides its place: it stays there while a side sheet lies over it or the menu is open; the loading message goes below the compass.
   It takes no pointer input, so the map can be dragged through it.
 - White with a light shadow and no background in both themes, as it lies on the sky and the terrain (chosen by the maintainer
   2026-12-25 over a strip on a surface, a small needle icon, a compass rose and a needle with the direction as text).
@@ -474,7 +477,7 @@ colours (see "Look" below):
   the GPU's `MAX_TEXTURE_SIZE` (`maxRemoteTextureSize`): 4096 px over a region left the 0.3 m orthophoto at ~3 m/px,
   blurry close up and on steep slopes. At most 256 MB RGBA (Damüls 4660 × 7217 ≈ 135 MB); the land cover drawn in
   the browser stays at 4096 px.
-- The setting `Performance stats` (FR-SET-007) shows a panel top right (`RenderStatsOverlay`, refreshed every
+- The setting `Performance stats` (FR-SET-007) shows a panel top right below the menu button (`RenderStatsOverlay`, refreshed every
   0.5 s): frames per second while rendering (`idle` at rest – frames are rendered on change only, or about 30 per second while lifts in view move),
   mean CPU time per `render` call, draw calls and triangles of the last frame, geometries and
   textures in GPU memory, depth range and pixel ratio. Meant for measuring on a device.

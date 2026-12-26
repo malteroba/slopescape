@@ -39,11 +39,10 @@ export interface AppMenuOptions {
 }
 
 /**
- * The app menu (FR-MENU-001/002): a button at the left end of the search field opens a modal `<dialog>` sliding in
- * from the left with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
+ * The app menu (FR-MENU-001/002): a button at the top right opens a modal `<dialog>` sliding in
+ * from the right with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
  * On wide windows (`beside`) it is not modal: it stays open while the page is used, and the class `menu-open` of the root
- * element lets `styles/app-menu.css` move the search field and the cards to the right of it and show a magnifier instead of
- * the button, which has nothing to do then.
+ * element lets `styles/app-menu.css` make room for it at the right and hide the button, whose place the × takes.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
  * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */

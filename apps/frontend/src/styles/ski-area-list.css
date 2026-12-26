@@ -20,7 +20,7 @@
     display: none;
 }
 
-/* the page has a search field of its own; the menu button stays, at the left end of the header */
+/* the page has a search field of its own; the menu button stays, at the right end of the header */
 body.listing #search {
     display: none;
 }

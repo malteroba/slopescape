@@ -92,6 +92,8 @@
     /* closed, it is hidden with `visibility`: not every browser (Firefox) can change `display` after the slide */
     .app-menu,
     .app-menu[open] {
+        /* not modal it would be `absolute`: the page would scroll to its focused × at once, without the slide */
+        position: fixed;
         right: calc(var(--menu-shift) - var(--menu-width));
         z-index: 5;
         display: block;
