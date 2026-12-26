@@ -12,6 +12,8 @@ and zoomed by mouse, touch and keyboard, with names for as many ski areas as fit
   attribution. Agreed with the maintainer as an exception to avoiding dependencies. It is wrapped by one adapter
   (`DomSkiAreaMap`) behind the interface `SkiAreaMap`.
 - Leaflet and the adapter are a chunk of their own, loaded when the map tab is first shown.
+- Amended 2026-12-27: dots and country borders are drawn by own layers on a canvas (`CanvasLayer`) in every frame of a zoom; the
+  renderers of Leaflet scale the finished picture, so dots and lines swelled and blurred until the zoom ended.
 - The dots are drawn on a canvas and are not interactive; a click selects the nearest dot within reach, which suits fingers.
   Names are DOM markers, so they can have the focus. Which of them fit is decided by `domain/ski-areas/ski-area-map.ts`, not by a plugin.
 - Map images: **EOX Terrain Light** (OpenStreetMap and elevation data), a quiet relief map without names. They go **through the

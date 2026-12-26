@@ -72,9 +72,8 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
     it('draws the country borders between the images and the dots, out of the way of clicks', async () => {
         await borders;
         const pane = container.querySelector<HTMLElement>('.leaflet-borders-pane')!;
-        expect(pane.querySelector('canvas')).not.toBeNull();
         expect(pane.style.zIndex).toBe('300');
-        expect(pane.style.pointerEvents).toBe('none');
+        expect(pane.querySelector('canvas')!.style.pointerEvents).toBe('none');
     });
 
     it('works without the country borders', async () => {
