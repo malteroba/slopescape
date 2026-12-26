@@ -1,5 +1,5 @@
 import { type Rgb, hexToRgb } from '@/domain/shared/color';
-import type { TerrainModel } from '@/domain/terrain/terrain-model';
+import { type TerrainModel, naturalElevation } from '@/domain/terrain/terrain-model';
 import { DEFAULT_RENDERING_STYLE, type SlopeClass } from './rendering-style';
 
 export interface SlopePalette {
@@ -29,12 +29,13 @@ export function slopeColor(degrees: number, { classes, gradient }: SlopePalette 
 
 /**
  * Slope angle in degrees per vertex (central differences, one-sided at the edges),
- * measured on the true elevation regardless of the vertical exaggeration.
+ * measured on the true elevation regardless of the vertical exaggeration and of the channels of the water.
  */
 export function slopeDegrees(model: TerrainModel): Float32Array {
-    const { width, height, positions, verticalExaggeration } = model;
+    const { width, height, positions } = model;
     const slopes = new Float32Array(width * height);
     const at = (row: number, col: number, axis: number): number => positions[(row * width + col) * 3 + axis]!;
+    const elevation = (row: number, col: number): number => naturalElevation(model, row * width + col);
     for (let row = 0; row < height; row++) {
         const north = Math.max(row - 1, 0);
         const south = Math.min(row + 1, height - 1);
@@ -43,8 +44,8 @@ export function slopeDegrees(model: TerrainModel): Float32Array {
             const east = Math.min(col + 1, width - 1);
             const dx = at(row, east, 0) - at(row, west, 0);
             const dz = at(south, col, 2) - at(north, col, 2);
-            const gx = dx === 0 ? 0 : (at(row, east, 1) - at(row, west, 1)) / verticalExaggeration / dx;
-            const gz = dz === 0 ? 0 : (at(south, col, 1) - at(north, col, 1)) / verticalExaggeration / dz;
+            const gx = dx === 0 ? 0 : (elevation(row, east) - elevation(row, west)) / dx;
+            const gz = dz === 0 ? 0 : (elevation(south, col) - elevation(north, col)) / dz;
             slopes[row * width + col] = (Math.atan(Math.hypot(gx, gz)) * 180) / Math.PI;
         }
     }

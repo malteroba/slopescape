@@ -62,6 +62,7 @@
     "lakeColor": "#aacde4",
     "riverColor": "#aacde4",
     "riverWidth": 12,
+    "channelDepth": 3,
     "offset": 0.5
   },
   "roads": {

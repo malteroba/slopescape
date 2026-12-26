@@ -83,7 +83,9 @@ export type LayerBuild =
           kind: 'rocks';
           landCover: readonly LandCoverFeature[];
           cliffs: readonly Cliff[];
-          style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'smallObjects' | 'landCover'>;
+          /** Water areas and rivers, which the cliffs leave free. */
+          water: readonly LandCoverFeature[];
+          style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'water' | 'smallObjects' | 'landCover'>;
       }
     | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
     | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
@@ -283,11 +285,11 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 ],
             });
         case 'rocks': {
-            const { rocks, cliffs, smallObjects } = build.style;
+            const { rocks, cliffs, water, smallObjects } = build.style;
             const boulders = withSnow(buildBoulders(build.landCover, model, rocks), rocks.snowCover, build.style.landCover.background);
             return layerGeometry({
                 // rock faces shape the view from afar, so they are not small objects
-                solids: [buildCliffFaces(build.cliffs, model, cliffs)],
+                solids: [buildCliffFaces(build.cliffs, model, cliffs, build.water, water.riverWidth)],
                 smallObjects: tileSolid(boulders, smallObjects.tileSize, { distancePerMetre: smallObjects.boulderDistancePerMetre }),
             });
         }

@@ -66,7 +66,7 @@ describe('buildLayerGeometry', () => {
                 style,
             },
             { kind: 'forest', landCover: [], clearings: { skiFeatures: [], buildings: [], roads: [], water: [] }, style },
-            { kind: 'rocks', landCover: [], cliffs: [{ id: 'way/1', line }], style },
+            { kind: 'rocks', landCover: [], cliffs: [{ id: 'way/1', line }], water: [], style },
             { kind: 'trees', trees: [{ id: 'node/2', type: 'tree', position: line[0]! }], style },
             { kind: 'avalanche-barriers', barriers: [{ id: 'way/2', line }], style },
         ];
@@ -96,7 +96,7 @@ describe('buildLayerGeometry', () => {
             model
         );
         const trees = buildLayerGeometry({ kind: 'trees', trees: [{ id: 'node/2', type: 'tree', position: line[0]! }], style }, model);
-        const rocks = buildLayerGeometry({ kind: 'rocks', landCover: [], cliffs: [{ id: 'way/1', line }], style }, model);
+        const rocks = buildLayerGeometry({ kind: 'rocks', landCover: [], cliffs: [{ id: 'way/1', line }], water: [], style }, model);
 
         expect(forest.solids[0]!.snow?.amount).toBe(style.forest.snowCover);
         expect(buildings.smallObjects[0]!.mesh.snow?.amount).toBe(style.buildings.snowCover);

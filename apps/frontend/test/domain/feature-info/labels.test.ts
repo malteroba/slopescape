@@ -98,6 +98,15 @@ describe('buildLabels (FR-FEAT-007)', () => {
         expect(labels.map((label) => label.icon)).toEqual(['town', 'village', 'peak']);
     });
 
+    it('gives places the elevation without the channel of a river beside them (FR-TERRAIN-012)', () => {
+        const depths = new Float32Array(grid.values.length).fill(3);
+        const lowered = { ...grid, values: grid.values.map((value) => value - 3) };
+        const carved = buildTerrainModel(lowered, new HypsometricPalette(), 1, depths);
+        const village = landmarks([], [place('Lech', 'village')]);
+
+        expect(buildLabels(village, carved, style)[0]!.subtitle).toBe(buildLabels(village, model, style)[0]!.subtitle);
+    });
+
     it('gives places the terrain elevation at their node as subtitle', () => {
         const [label] = buildLabels(landmarks([], [place('Lech', 'village')]), model, style);
 

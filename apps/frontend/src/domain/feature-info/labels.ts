@@ -5,7 +5,7 @@ import type { HexColor } from '@/domain/shared/color';
 import type { Vec3 } from '@/domain/shared/geo';
 import { DEFAULT_UNITS, type UnitSystem, formatElevation } from '@/domain/shared/units';
 import type { LabelStyle } from '@/domain/style/rendering-style';
-import { type TerrainModel, terrainHeightAt } from '@/domain/terrain/terrain-model';
+import { type TerrainModel, naturalElevationAt, terrainHeightAt } from '@/domain/terrain/terrain-model';
 
 /** Symbol of a pin; the label view draws it. */
 export type PinIcon =
@@ -90,8 +90,8 @@ export function buildLabels(
             kind: 'place',
             icon: place.kind === 'village' ? 'village' : 'town',
             title: place.name,
-            // OSM rarely maps the elevation of a place; the terrain's at its node (scene heights are exaggerated)
-            subtitle: formatElevation(y / model.verticalExaggeration, units),
+            // OSM rarely maps the elevation of a place; the terrain's at its node, without the channels of the water
+            subtitle: formatElevation(naturalElevationAt(model, at.x, at.z), units),
             priority: PLACE_PRIORITY + rank,
             position: { x: at.x, y, z: at.z },
         });
@@ -102,7 +102,7 @@ export function buildLabels(
         .filter((peak): peak is Peak & { name: string } => peak.kind === 'peak' && peak.name !== undefined)
         .map((peak) => {
             const { x, z } = projection.toLocal(peak.position, 0);
-            return { peak, x, z, elevation: peak.elevationM ?? terrainHeightAt(model, x, z) / exaggeration };
+            return { peak, x, z, elevation: peak.elevationM ?? naturalElevationAt(model, x, z) };
         });
     const minPeakElevation = (max.y - style.peakTopFraction * (max.y - min.y)) / exaggeration;
     for (const candidate of peaks) {

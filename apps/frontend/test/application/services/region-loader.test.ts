@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RegionDataSources } from '@/application/services/region-data';
 import { RegionLoader } from '@/application/services/region-loader';
 import { ViewerState } from '@/application/services/viewer-state';
+import type { LandCover } from '@/domain/map-data/land-cover';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { initialViewFor } from '@/domain/view/view-state';
 import {
     FakeAttributionView,
@@ -92,6 +94,51 @@ describe('RegionLoader', () => {
         expect(deps.state.terrain).toMatchObject({ bbox, attribution: 'fake attribution' });
         expect(deps.status.events).toEqual(['loading:terrain', 'loading:model', 'done:terrain', 'done:model']);
         expect(deps.painter.paints).toBe(1);
+    });
+
+    describe('water channels (FR-TERRAIN-012)', () => {
+        const river = {
+            id: 'river',
+            type: 'line' as const,
+            kind: 'river' as const,
+            line: [
+                { lon: bbox.minLon, lat: (bbox.minLat + bbox.maxLat) / 2 },
+                { lon: bbox.maxLon, lat: (bbox.minLat + bbox.maxLat) / 2 },
+            ],
+        };
+        const waterChannels = DEFAULT_RENDERING_STYLE;
+
+        it('lowers the terrain under the water before it is shown', async () => {
+            const deps = setup();
+            (deps.sources.landCover as FakeLandCoverRepository).result = { features: [river], attribution: 'land cover data' };
+
+            await new RegionLoader(deps, { waterChannels }).load({ bbox });
+
+            expect(deps.renderer.shown).toHaveLength(1);
+            expect(Math.max(...deps.renderer.shown[0]!.model.channelDepths!)).toBe(waterChannels.water.channelDepth);
+        });
+
+        it('shows the terrain as surveyed if the water takes long, and builds it again once it is there', async () => {
+            const deps = setup();
+            let arrive!: (result: LandCover) => void;
+            deps.sources.landCover = { load: () => new Promise((resolve) => (arrive = resolve)) };
+
+            await new RegionLoader(deps, { waterChannels, waterWaitMs: 0 }).load({ bbox });
+            expect(deps.renderer.shown.map(({ model }) => model.channelDepths)).toEqual([undefined]);
+
+            arrive({ features: [river], attribution: 'land cover data' });
+            await vi.waitFor(() => expect(deps.renderer.shown).toHaveLength(2));
+            expect(deps.renderer.shown[1]!.model.channelDepths).toBeDefined();
+        });
+
+        it('shows the terrain as surveyed if the water fails to load', async () => {
+            const deps = setup();
+            (deps.sources.landCover as FakeLandCoverRepository).failWith = new Error('offline');
+
+            await new RegionLoader(deps, { waterChannels }).load({ bbox });
+
+            expect(deps.renderer.shown.map(({ model }) => model.channelDepths)).toEqual([undefined]);
+        });
     });
 
     describe('saved view (FR-CAM-007)', () => {

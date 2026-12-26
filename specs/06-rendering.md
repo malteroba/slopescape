@@ -36,6 +36,12 @@ the fog and the frame loop, and hands everything else to its parts:
   coloured per facet ([ADR-0024](adr/0024-ground-as-facet-colours.md)); the grid edges stay
   mesh edges for the base walls. `terrainHeightAt` interpolates in the mesh triangle (bucket index), the piste
   surfaces are cut along mesh triangles. With `maxErrorM = 0` the full grid below is rendered.
+- Water channels (FR-TERRAIN-012, [ADR-0049](adr/0049-water-channels-in-the-terrain.md)): `carveWater` lowers the grid samples
+  under rivers and water areas (`water.channelDepth`), not under streams, before the model is built. The channels are as
+  narrow as the grid allows; the mesh follows them more closely than
+  `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover; if that takes longer, it is
+  shown as surveyed and built again once the water is there. Slope colours, rock of the ground, estimated run
+  difficulties, run lengths and the elevations shown for places and POIs ignore the channels (`naturalElevation`, `naturalElevationAt`).
 - Full grid: one vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
   the diagonal whose midpoint height lies closer to a bicubic (Catmull-Rom) estimate of the cell centre
   from the 4 × 4 samples around it, so diagonal ridges and gullies follow triangle edges instead of
@@ -895,7 +901,9 @@ there when the pointer leaves or the finger is lifted.
 ## Water
 
 Two layers (ADR-0025): the `WaterLayer` (water areas and rivers: few features with a large visual effect, built
-early) and the `StreamLayer` (streams: many small features with little visual weight, built late).
+early) and the `StreamLayer` (streams: many small features with little visual weight, built late). Water areas and rivers
+lie in shallow channels of the terrain (ADR-0049, see Terrain Mesh), which stay when the water is switched off; streams
+lie on the ground as it is.
 
 `buildWater(features, model, paint)` returns one opaque `DrapedSurface` for the `WaterLayer` (style `water`: lakes
 in `lakeColor`, rivers in `riverColor` as bands of `riverWidth` m; as shipped, lakes, rivers and streams share one light
@@ -1109,7 +1117,8 @@ small objects (see "Small Objects"):
   reaches max(`width`, 2 cells) to the lower and a quarter of that (≥ ½ cell) to the upper
   side: a rectangle per segment plus two wedges at every vertex (also where a ring closes), filled
   as a union, blurred and traced with marching squares. Bends, rings and joints therefore need no
-  special geometry and leave no gaps. Surface `height` true metres ± `heightVariation`
+  special geometry and leave no gaps. Water areas and rivers (`water.riverWidth`, at least 1.2 cells) are cleared from the
+  mask afterwards and remains of fewer than 3 points dropped, otherwise the bands of both sides of a gorge would cover the river. Surface `height` true metres ± `heightVariation`
   per grid point, edge at 0.5 × `height`, walls 1 m into the ground (open bottom),
   brightness 1 ± `shadeVariation` per grid point, blended between the points (default 0: on the
   flat band it shows the regular mask grid), walls 0.8; colour `color`. Indexed mesh like the
@@ -1159,7 +1168,7 @@ true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `s
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the
 run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
-`cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m, `chairColor`, `cabinColor`, `vehicleDistance` m, 0 = no vehicles, `vehiclesMove` true/false) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
+`cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m, `chairColor`, `cabinColor`, `vehicleDistance` m, 0 = no vehicles, `vehiclesMove` true/false) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `channelDepth` m, 0 = no channels, `offset` m) and
 `roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `residential`,
 `unclassified`, `service`, `offset` m, `minTunnelLength` m, `minBridgeHeight` m, `tunnelDashM` m, `tunnelLineWidth` px,
 `tunnelMaxViewDistance` m, `structureColor`, `structureSnowCover` 0–1) and

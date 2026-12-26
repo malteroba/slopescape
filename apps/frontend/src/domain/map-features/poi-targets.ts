@@ -8,7 +8,7 @@ import type { HexColor } from '@/domain/shared/color';
 import type { GeoPoint, Vec3 } from '@/domain/shared/geo';
 import type { Point2 } from '@/domain/shared/point';
 import type { BuildingStyle } from '@/domain/style/rendering-style';
-import { type TerrainModel, terrainHeightAt } from '@/domain/terrain/terrain-model';
+import { type TerrainModel, naturalElevationAt, terrainHeightAt } from '@/domain/terrain/terrain-model';
 import { type BuildingOutline, buildBuildingOutlines } from './building-blocks';
 
 /** The pointer hits a point of interest within this distance of its location (plus the pixel tolerance of the picking). */
@@ -84,7 +84,7 @@ export function buildPoiTargets(
         const roof = house && { x: house.center.x, y: house.top, z: house.center.z };
         // highlighted: the house if there is one, else the circle
         const lines = house ? house.edges : [groundCircle({ x, z }, POI_RADIUS_M, model)];
-        const info = marker.describe(ground.y / model.verticalExaggeration);
+        const info = marker.describe(naturalElevationAt(model, x, z));
         const pin = roof ?? ground;
         const withPin = options.pins && marker.pin;
         targets.push({

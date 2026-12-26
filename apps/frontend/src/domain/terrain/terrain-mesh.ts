@@ -13,6 +13,14 @@ export interface TerrainMeshOptions {
     /** Grid spacing in metres east-west and north-south; the Delaunay criterion is evaluated in metres. */
     cellX?: number;
     cellZ?: number;
+    /** Samples whose error may only be `errorM` (less than the general one), e.g. those of the water channels. */
+    fine?: FineSamples;
+}
+
+export interface FineSamples {
+    /** 1 for each such sample of the grid. */
+    mask: Uint8Array;
+    errorM: number;
 }
 
 /**
@@ -28,7 +36,17 @@ export function buildTerrainMesh(
     maxErrorM: number,
     options: TerrainMeshOptions = {}
 ): TerrainMesh {
-    const triangulation = new Triangulation(elevations, width, height, options.cellX ?? 1, options.cellZ ?? 1);
+    // a fine sample counts as if its error were larger, so all are compared with `maxErrorM`
+    const fineWeight = options.fine ? maxErrorM / options.fine.errorM : 1;
+    const triangulation = new Triangulation(
+        elevations,
+        width,
+        height,
+        options.cellX ?? 1,
+        options.cellZ ?? 1,
+        options.fine?.mask,
+        fineWeight
+    );
     while (triangulation.maxError() > maxErrorM) triangulation.refine();
     return triangulation.mesh();
 }
@@ -75,7 +93,9 @@ class Triangulation {
         private readonly width: number,
         height: number,
         private readonly cellX: number,
-        private readonly cellZ: number
+        private readonly cellZ: number,
+        private readonly fine: Uint8Array | undefined,
+        private readonly fineWeight: number
     ) {
         const x1 = width - 1;
         const y1 = height - 1;
@@ -88,7 +108,7 @@ class Triangulation {
         this.flush();
     }
 
-    /** Largest vertical error of any sample against the current mesh. */
+    /** Largest vertical error (weighted for the fine samples) of any sample against the current mesh. */
     maxError(): number {
         return this.errors[0] ?? 0;
     }
@@ -162,7 +182,8 @@ class Triangulation {
             for (let x = minX + dx; x <= maxX; x++) {
                 if (w0 >= 0 && w1 >= 0 && w2 >= 0) {
                     wasInside = true;
-                    const error = Math.abs(z0 * w0 + z1 * w1 + z2 * w2 - this.heightAt(x, y));
+                    let error = Math.abs(z0 * w0 + z1 * w1 + z2 * w2 - this.heightAt(x, y));
+                    if (this.fine?.[y * this.width + x]) error *= this.fineWeight;
                     if (error > maxError) {
                         maxError = error;
                         mx = x;
@@ -411,8 +432,9 @@ export interface TerrainMeshInput {
     maxErrorM: number;
     cellX: number;
     cellZ: number;
+    fine?: FineSamples;
 }
 
-export function buildTerrainMeshFrom({ elevations, width, height, maxErrorM, cellX, cellZ }: TerrainMeshInput): TerrainMesh {
-    return buildTerrainMesh(elevations, width, height, maxErrorM, { cellX, cellZ });
+export function buildTerrainMeshFrom({ elevations, width, height, maxErrorM, ...options }: TerrainMeshInput): TerrainMesh {
+    return buildTerrainMesh(elevations, width, height, maxErrorM, options);
 }

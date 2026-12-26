@@ -4,7 +4,7 @@ import { densify, project } from '@/domain/geometry/polyline';
 import type { DifficultyEstimate, SkiFeature, SkiRun } from '@/domain/map-data/ski-feature';
 import type { Point2 } from '@/domain/shared/point';
 import { groupRings } from '@/domain/terrain/draped-surface';
-import { type TerrainModel, terrainHeightAt } from '@/domain/terrain/terrain-model';
+import { type TerrainModel, naturalElevationAt } from '@/domain/terrain/terrain-model';
 import { groupKey, groupRuns } from './ski-targets';
 
 /**
@@ -145,7 +145,7 @@ export function lineGradient(lines: readonly (readonly Point2[])[], model: Terra
     for (const line of lines) {
         const points = resample(line, SAMPLE_M);
         if (points.length < 2) continue;
-        const heights = points.map((p) => trueHeightAt(model, p.x, p.z));
+        const heights = points.map((p) => naturalElevationAt(model, p.x, p.z));
         const along = [0];
         for (let i = 1; i < points.length; i++)
             along.push(along[i - 1]! + Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.z - points[i - 1]!.z));
@@ -178,14 +178,10 @@ export function areaGradient(regions: readonly Region[], model: TerrainModel): n
 /** Gradient of the terrain at (x, z) in the fall line, by central differences on the true (unexaggerated) heights. */
 function terrainGradient(model: TerrainModel, x: number, z: number): number {
     const d = GRADIENT_HALF_SPAN_M;
-    const h = (px: number, pz: number): number => trueHeightAt(model, px, pz);
+    const h = (px: number, pz: number): number => naturalElevationAt(model, px, pz);
     const gx = (h(x + d, z) - h(x - d, z)) / (2 * d);
     const gz = (h(x, z + d) - h(x, z - d)) / (2 * d);
     return Math.hypot(gx, gz);
-}
-
-function trueHeightAt(model: TerrainModel, x: number, z: number): number {
-    return terrainHeightAt(model, x, z) / model.verticalExaggeration;
 }
 
 /** Points every `spacingM` along the line, and its last point. */

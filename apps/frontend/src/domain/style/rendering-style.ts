@@ -209,6 +209,8 @@ export interface WaterStyle {
     riverColor: HexColor;
     /** Width of the river bands in metres. */
     riverWidth: number;
+    /** How far the ground is lowered under rivers and water areas, in metres; 0 = not at all (ADR-0049). */
+    channelDepth: number;
     /** Height above the terrain in metres; below the runs' offset, so runs crossing water lie above it. */
     offset: number;
 }
@@ -390,15 +392,17 @@ const LIFT_NUMBERS = {
     tunnelDashM: positive,
     vehicleDistance: nonNegative,
 } satisfies Record<Exclude<keyof LiftStyle, (typeof LIFT_COLORS)[number] | 'vehiclesMove'>, Check>;
-const WATER_NUMBERS = { riverWidth: positive, offset: nonNegative } satisfies Record<
+const WATER_NUMBERS = { riverWidth: positive, channelDepth: nonNegative, offset: nonNegative } satisfies Record<
     Exclude<keyof WaterStyle, 'lakeColor' | 'riverColor'>,
     Check
 >;
 const WATER_KEYS = [...Object.keys(WATER_NUMBERS), 'lakeColor', 'riverColor'];
-const STREAM_NUMBERS = { width: positive, opacity: fraction, maxViewDistance: positive, offset: nonNegative } satisfies Record<
-    Exclude<keyof StreamStyle, 'color'>,
-    Check
->;
+const STREAM_NUMBERS = {
+    width: positive,
+    opacity: fraction,
+    maxViewDistance: positive,
+    offset: nonNegative,
+} satisfies Record<Exclude<keyof StreamStyle, 'color'>, Check>;
 const STREAM_KEYS = [...Object.keys(STREAM_NUMBERS), 'color'];
 const TRANSPORT_KEYS = ['publicTransportColor', 'stationColor', 'parkingColor'] satisfies (keyof TransportStyle)[];
 const SKI_SERVICE_KEYS = ['color'] satisfies (keyof SkiServiceStyle)[];

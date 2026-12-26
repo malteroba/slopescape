@@ -1,4 +1,4 @@
-import type { TerrainModel } from './terrain-model';
+import { type TerrainModel, naturalElevation } from './terrain-model';
 
 /** Radius of the smoothing the slope is measured on: whole faces count, not single samples. */
 const FACE_RADIUS_M = 25;
@@ -7,7 +7,7 @@ const EXPOSURE_RADIUS_M = 110;
 /** Radius of the mountain a sample belongs to: rocky massifs are steep all over, grassy hills only in places. */
 const MASSIF_RADIUS_M = 500;
 
-/** The shape of the ground around every terrain sample, at true elevations; the basis of where rock shows. */
+/** The shape of the ground around every terrain sample, at true elevations without the channels of the water; the basis of where rock shows. */
 export interface GroundRelief {
     /** Slope in degrees of the face a sample lies in. */
     slopes: Float32Array;
@@ -18,11 +18,11 @@ export interface GroundRelief {
 }
 
 export function groundRelief(model: TerrainModel): GroundRelief {
-    const { width, height, positions, verticalExaggeration, bounds } = model;
+    const { width, height, bounds } = model;
     const cellX = (bounds.max.x - bounds.min.x) / Math.max(width - 1, 1);
     const cellZ = (bounds.max.z - bounds.min.z) / Math.max(height - 1, 1);
     const elevations = new Float32Array(width * height);
-    for (let i = 0; i < elevations.length; i++) elevations[i] = positions[i * 3 + 1]! / verticalExaggeration;
+    for (let i = 0; i < elevations.length; i++) elevations[i] = naturalElevation(model, i);
     const blurred = (values: Float32Array, radiusM: number): Float32Array =>
         blur(values, width, height, Math.round(radiusM / (cellX || 1)), Math.round(radiusM / (cellZ || 1)));
 
