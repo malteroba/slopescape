@@ -12,7 +12,6 @@ import {
     histogram,
     isPresetActive,
     listPresets,
-    regionOptions,
     sortEntries,
     toListEntry,
     togglePreset,
@@ -67,9 +66,9 @@ describe('filterEntries', () => {
         expect(filterEntries(ALL, filter({ text: 'zurs tyrol' }))).toEqual([]);
     });
 
-    it('takes a country as a whole unless one of its regions is chosen', () => {
+    it('finds the ski areas of any chosen country', () => {
         expect(names(filterEntries(ALL, filter({ countries: ['AT'] })))).toEqual(['Lech Zürs', 'KitzSki']);
-        expect(names(filterEntries(ALL, filter({ countries: ['AT', 'CH'], regions: ['AT:Tyrol'] })))).toEqual(['KitzSki', 'Davos']);
+        expect(names(filterEntries(ALL, filter({ countries: ['AT', 'CH'] })))).toEqual(['Lech Zürs', 'KitzSki', 'Davos']);
     });
 
     it('compares ranges with both ends included and drops unknown figures', () => {
@@ -85,7 +84,7 @@ describe('filterEntries', () => {
     it('can leave out one criterion', () => {
         const strict = filter({ countries: ['AT'], ranges: { lifts: { min: 50 } } });
         expect(names(filterEntries(ALL, strict, 'lifts'))).toEqual(['Lech Zürs', 'KitzSki']);
-        expect(names(filterEntries(ALL, strict, 'places'))).toEqual(['KitzSki']);
+        expect(names(filterEntries(ALL, strict, 'countries'))).toEqual(['KitzSki']);
     });
 });
 
@@ -103,18 +102,17 @@ describe('sortEntries', () => {
     });
 });
 
-describe('places', () => {
-    it('counts countries and the regions of the chosen ones under the other filters', () => {
+describe('countries', () => {
+    it('are counted under the other filters', () => {
         const chosen = filter({ countries: ['AT'], ranges: { lifts: { min: 30 } } });
         expect(countryOptions(ALL, NO_FILTER)).toEqual([
             { value: 'AT', name: 'Austria', count: 2 },
             { value: 'CH', name: 'Switzerland', count: 1 },
         ]);
         expect(countryOptions(ALL, chosen)).toEqual([{ value: 'AT', name: 'Austria', count: 2 }]);
-        expect(regionOptions(ALL, chosen).map(({ value }) => value)).toEqual(['AT:Tyrol', 'AT:Vorarlberg']);
     });
 
-    it('finds a ski area across a border in each of its countries and regions', () => {
+    it('finds a ski area across a border in each of its countries, and by the text in its regions', () => {
         const border = entry('Border', {
             region: 'Tyrol',
             otherPlaces: [
@@ -124,20 +122,18 @@ describe('places', () => {
         });
         const passes = (overrides: Partial<SkiAreaFilter>): boolean => filterEntries([border], filter(overrides)).length === 1;
         expect(passes({ countries: ['CH'] })).toBe(true);
-        expect(passes({ countries: ['AT'], regions: ['AT:Salzburg'] })).toBe(true);
-        expect(passes({ countries: ['AT'], regions: ['AT:Vorarlberg'] })).toBe(false);
+        expect(passes({ countries: ['AT'] })).toBe(true);
         expect(passes({ countries: ['IT'] })).toBe(false);
         expect(passes({ text: 'grisons' })).toBe(true);
         expect(countryOptions([border], NO_FILTER).map(({ name, count }) => [name, count])).toEqual([
             ['Austria', 1],
             ['Switzerland', 1],
         ]);
-        expect(regionOptions([border], filter({ countries: ['AT'] })).map(({ name }) => name)).toEqual(['Salzburg', 'Tyrol']);
     });
 
-    it('removes a country with its regions', () => {
-        const chosen = { ...withCountry(withCountry(NO_FILTER, 'AT'), 'CH'), regions: ['AT:Tyrol', 'CH:Grisons'] };
-        expect(withoutCountry(chosen, 'AT')).toEqual(filter({ countries: ['CH'], regions: ['CH:Grisons'] }));
+    it('are removed one by one', () => {
+        const chosen = withCountry(withCountry(NO_FILTER, 'AT'), 'CH');
+        expect(withoutCountry(chosen, 'AT')).toEqual(filter({ countries: ['CH'] }));
     });
 });
 
@@ -170,11 +166,11 @@ describe('ranges', () => {
 });
 
 describe('presets', () => {
-    it.each(['metric', 'imperial'] as const)('are applied and taken back, keeping text and places (%s)', (units) => {
+    it.each(['metric', 'imperial'] as const)('are applied and taken back, keeping text and countries (%s)', (units) => {
         const start = filter({ text: 'a', countries: ['AT'], ranges: { vertical: { min: 5 } } });
         for (const preset of listPresets(units)) {
             const applied = togglePreset(start, preset);
-            expect(applied).toEqual({ text: 'a', countries: ['AT'], regions: [], ...preset.filter });
+            expect(applied).toEqual({ text: 'a', countries: ['AT'], ...preset.filter });
             expect(isPresetActive(applied, preset)).toBe(true);
             expect(togglePreset(applied, preset)).toEqual(filter({ text: 'a', countries: ['AT'] }));
         }

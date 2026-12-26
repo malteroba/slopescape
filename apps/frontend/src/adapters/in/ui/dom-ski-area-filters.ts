@@ -5,11 +5,11 @@ import { createIcon } from '@/adapters/out/dom/icons';
 import type { UnitSystem } from '@/domain/shared/units';
 import { skiAreaPlaces } from '@/domain/ski-areas/ski-area';
 import {
+    type CountryOption,
     LIST_FIGURES,
     type ListFigure,
     type ListPreset,
     NO_FILTER,
-    type PlaceOption,
     type SkiAreaFilter,
     type SkiAreaListEntry,
     type SlopeCharacter,
@@ -20,8 +20,6 @@ import {
     histogram,
     isPresetActive,
     listPresets,
-    regionName,
-    regionOptions,
     togglePreset,
     withCountry,
     withRange,
@@ -61,8 +59,7 @@ export class DomSkiAreaFilters {
     private readonly dialog: ModalDialog;
     private readonly presets: HTMLElement;
     private readonly countrySelect: HTMLSelectElement;
-    private readonly regionSelect: HTMLSelectElement;
-    private readonly places: HTMLElement;
+    private readonly countries: HTMLElement;
     private readonly sliders = new Map<ListFigure, DomRangeSlider>();
     private readonly slopeButtons: HTMLButtonElement[];
     private readonly applyButton: HTMLButtonElement;
@@ -91,13 +88,9 @@ export class DomSkiAreaFilters {
         this.presets = doc.createElement('div');
         this.presets.className = 'filter-presets';
 
-        this.countrySelect = this.createPlaceSelect('Add country', (code) => this.onChange(withCountry(this.filter, code)));
-        this.regionSelect = this.createPlaceSelect('Add region', (key) =>
-            this.onChange({ ...this.filter, regions: [...this.filter.regions, key] })
-        );
-        this.places = doc.createElement('div');
-        this.places.className = 'filter-places';
-        const placeFields = this.createFieldset('Country and region', this.countrySelect, this.regionSelect, this.places);
+        this.countrySelect = this.createCountrySelect();
+        this.countries = doc.createElement('div');
+        this.countries.className = 'filter-countries';
 
         for (const figure of LIST_FIGURES) {
             const report = (range: Parameters<typeof withRange>[2]): void => this.onChange(withRange(this.filter, figure, range));
@@ -115,7 +108,7 @@ export class DomSkiAreaFilters {
         body.className = 'filter-sheet-body';
         body.append(
             this.createFieldset('Suggestions', this.presets),
-            placeFields,
+            this.createFieldset('Country', this.countrySelect, this.countries),
             ...[...this.sliders.values()].map((slider) => slider.element),
             this.createFieldset('Slopes', slopes)
         );
@@ -170,24 +163,11 @@ export class DomSkiAreaFilters {
     update({ entries, filter, units, resultCount }: SkiAreaFiltersState): void {
         this.filter = filter;
         this.updatePresets(filter, units);
-        const countries = countryOptions(entries, filter);
-        fillPlaceSelect(this.countrySelect, 'Add country…', countries, filter.countries);
-        this.regionSelect.hidden = filter.countries.length === 0;
-        fillPlaceSelect(this.regionSelect, 'Add region…', regionOptions(entries, filter), filter.regions);
+        fillCountrySelect(this.countrySelect, countryOptions(entries, filter), filter.countries);
         const countryNames = new Map(
             entries.flatMap(({ area }) => skiAreaPlaces(area).map(({ countryCode, country }) => [countryCode, country]))
         );
-        this.places.replaceChildren(
-            ...filter.countries.map((code) =>
-                this.createPlaceChip(countryNames.get(code) ?? code, () => withoutCountry(this.filter, code))
-            ),
-            ...filter.regions.map((key) =>
-                this.createPlaceChip(regionName(key), () => ({
-                    ...this.filter,
-                    regions: this.filter.regions.filter((region) => region !== key),
-                }))
-            )
-        );
+        this.countries.replaceChildren(...filter.countries.map((code) => this.createCountryChip(code, countryNames.get(code) ?? code)));
         for (const [figure, slider] of this.sliders) {
             const steps = figureSteps(figure, units);
             const range = filter.ranges[figure];
@@ -233,18 +213,18 @@ export class DomSkiAreaFilters {
         return fieldset;
     }
 
-    private createPlaceSelect(label: string, onSelect: (value: string) => void): HTMLSelectElement {
+    private createCountrySelect(): HTMLSelectElement {
         const select = this.doc.createElement('select');
-        select.setAttribute('aria-label', label);
+        select.setAttribute('aria-label', 'Add country');
         select.addEventListener('change', () => {
-            if (select.value !== '') onSelect(select.value);
+            if (select.value !== '') this.onChange(withCountry(this.filter, select.value));
         });
         return select;
     }
 
-    private createPlaceChip(name: string, without: () => SkiAreaFilter): HTMLButtonElement {
+    private createCountryChip(code: string, name: string): HTMLButtonElement {
         const chip = this.createButton('input-chip', name, () => {
-            this.onChange(without());
+            this.onChange(withoutCountry(this.filter, code));
             // the chip is gone, and the focus with it
             this.countrySelect.focus();
         });
@@ -254,14 +234,14 @@ export class DomSkiAreaFilters {
     }
 }
 
-function fillPlaceSelect(select: HTMLSelectElement, prompt: string, options: readonly PlaceOption[], chosen: readonly string[]): void {
+function fillCountrySelect(select: HTMLSelectElement, options: readonly CountryOption[], chosen: readonly string[]): void {
     const createOption = (value: string, text: string): HTMLOptionElement => {
         const option = select.ownerDocument.createElement('option');
         Object.assign(option, { value, textContent: text });
         return option;
     };
     select.replaceChildren(
-        createOption('', prompt),
+        createOption('', 'Add country…'),
         ...options
             .filter(({ value }) => !chosen.includes(value))
             .map(({ value, name, count }) => createOption(value, `${name} (${count.toLocaleString('en-GB')})`))

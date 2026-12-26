@@ -171,13 +171,11 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(names()[0]).toBe('Large');
     });
 
-    it('filters by country and region and removes them by their chips', () => {
+    it('filters by country and removes it by its chip', () => {
         showAll();
         choose('Add country', 'CH');
         expect(names()).toEqual(['Swiss', 'Unknown']);
-        choose('Add region', 'CH:Valais');
-        expect(names()).toEqual(['Swiss']);
-        expect(button('Filters').textContent).toBe('Filters (2)');
+        expect(button('Filters').textContent).toBe('Filters (1)');
 
         query<HTMLButtonElement>('[aria-label="Remove Switzerland"]').click();
         expect(names()).toHaveLength(4);
