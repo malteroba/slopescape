@@ -62,7 +62,7 @@ describe('damShores (FR-FEAT-025)', () => {
             expect(corners[3].z).toBeGreaterThan(corners[0].z);
         }
         expect(damShoreGround(shores)).toHaveLength(0);
-        const paint = { areaColor: '#0000ff', waterways: {}, offset: 1 } as const;
+        const paint = { areaColor: DEFAULT_RENDERING_STYLE.water.lakeColor, waterways: {}, offset: 1 };
         const extra = buildWater([lake], model, paint, shores).indices.length - buildWater([lake], model, paint).indices.length;
         expect(extra).toBe(shores.length * 6);
     });

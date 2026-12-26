@@ -1,7 +1,6 @@
 import { type Region, pointInRegion } from '@/domain/geometry/polygon-2d';
 import { SolidBuilder } from '@/domain/geometry/solid-builder';
 import type { Dam } from '@/domain/map-data/dam';
-import type { LandCoverFeature } from '@/domain/map-data/land-cover';
 import { inPieces, layDams, middleOf, squareAcross } from '@/domain/map-features/dam-walls';
 import { addFace } from '@/domain/map-features/tunnel-structures';
 import type { Rgb } from '@/domain/shared/color';
