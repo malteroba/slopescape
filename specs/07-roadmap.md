@@ -475,6 +475,9 @@ those the layer panel hides; checked in the browser (Chromium) on Obertauern, de
 Ski-area card with the same sections next to the 3D model as on the map of ski areas (FR-SEARCH-013), implemented 2026-12-26:
 website in the header, elevation and runs with a heading each; checked in the browser (Chromium) in desktop, tablet and phone sizes.
 
+Favourite ski areas (FR-FAV-001 to 005), implemented 2026-12-27: star on card, list and map, filter, search and menu; checked in the browser
+(Chromium) in desktop and phone sizes, light and dark.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
@@ -494,6 +497,12 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 - **Own position** (nice to have, low priority): show the GPS position in the 3D view.
 - **Summer mode** (much later): green meadows, hiking trails and bike routes.
 
+### Favourites (from the brainstorming, 2026-12-27)
+
+- **Compare the snow**: all favourites side by side with the new snow of the next days and the snow depth.
+- **Offline use** of the favourites (see above).
+- **Lists of one's own**, such as "been there" and "want to go".
+
 ### Feature info (left from M6, Q10)
 
 - Keep the selection in the URL (see also "Share this view" below).
@@ -502,8 +511,6 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ### App menu (from the M9 brainstorming, 2026-12-19)
 
-- **Explore**
-  - Favourites (the recently viewed ski areas are in the menu, FR-MENU-004).
 - **Settings**
   - Language (German/English).
 - **Help & info** (beyond the M9 entries, to be refined)

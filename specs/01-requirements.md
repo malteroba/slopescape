@@ -39,8 +39,18 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-SEARCH-019 | When another ski area or region is opened, the 3D model of the previous one SHOULD go at once (with its layers and attributions), so it is not mistaken for the new one, whose card already shows, while that loads. Building the same region again (FR-SET-002/005) keeps the shown terrain until the new one is there. | M6 |
 | FR-SEARCH-020 | On tablets and in medium windows (700 to 1199 px wide, touch or not) the ski-area card SHOULD be a side sheet that a handle at its edge opens and closes, closed at first, so it does not cover half of the map. While it is closed, a selected feature shows its details panel alone, at the same place at the bottom. From 1200 px on the card is always shown. | M9 |
 | FR-SEARCH-021 | While a region is shown, the search field MUST also find what is in it: lifts and runs of all categories with a name or number, named peaks, main places and everything with a pin that has a name of its own (restaurants, ski services, medical places, public transport, parking, lift stations), whether the layer panel shows it or not. It searches by name, number and category (`restaurant` lists the named ones), case-, accent- and typo-tolerant; a single digit is enough for numbers (`5` finds runs 5 and 5a). | M9 |
-| FR-SEARCH-022 | Results in the shown region MUST be listed above the ski areas, under a caption of their own, each with the icon and colour of its pin on the map. They do not wait for the search of ski areas, and what is not loaded yet is added when it is there. | M9 |
+| FR-SEARCH-022 | Results in the shown region MUST be listed above the ski areas (except for matching favourites, FR-FAV-004), under a caption of their own, each with the icon and colour of its pin on the map. They do not wait for the search of ski areas, and what is not loaded yet is added when it is there. | M9 |
 | FR-SEARCH-023 | Selecting such a result MUST fly to it and select it as a click on the map does (highlight, flag, details panel), also while its category is hidden: then it alone shows, the category stays hidden. A peak or place shows its flag. A click beside it ends that. With reduced motion (FR-SET-003) the view changes at once. | M9 |
+
+### Favourites
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-FAV-001 | The user SHOULD be able to mark ski areas (and only these) as favourites, as many as they like. They are kept in the browser's `localStorage` of this device, without an account; other open tabs follow at once. | M9 |
+| FR-FAV-002 | A star SHOULD mark and unmark a favourite: on the ski-area card, in each row of the list of ski areas and in the details on its map (FR-SEARCH-013/015/017). On that map a favourite has a star instead of its dot, as large at every zoom. | M9 |
+| FR-FAV-003 | The list and the map of ski areas SHOULD have a filter that shows only the favourites, combined with the other filters and kept like them (FR-SEARCH-016/018). A link with it shows the favourites of whoever opens it. Switching it on moves the map to them. | M9 |
+| FR-FAV-004 | The search SHOULD offer the favourites: before anything is typed all of them, by name, below the recently shown ski areas (FR-SEARCH-011), as there may be many; for a search text up to three whose name has words beginning with it, above the results in the shown region (FR-SEARCH-022). The shown ski area is left out, and no ski area is listed twice. | M9 |
+| FR-FAV-005 | The menu SHOULD list the favourites below the recently viewed ski areas (FR-MENU-004), without those listed there: the first five, all of them on request. Without any, the group is left out. | M9 |
 
 ### Terrain
 

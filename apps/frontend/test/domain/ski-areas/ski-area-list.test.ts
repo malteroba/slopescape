@@ -16,7 +16,9 @@ import {
     toListEntry,
     togglePreset,
     withCountry,
+    withFavourites,
     withRange,
+    withSlopes,
     withoutCountry,
 } from '@/domain/ski-areas/ski-area-list';
 
@@ -185,5 +187,17 @@ describe('presets', () => {
                 }
             }
         }
+    });
+
+    it('filters by the favourites, whatever else is chosen (FR-FAV-003)', () => {
+        const area = { id: 'a', name: 'A', countryCode: 'AT', country: 'Austria', location: { lon: 0, lat: 0 } };
+        const entries = [toListEntry(area), toListEntry({ ...area, id: 'b' }, true)];
+        const only = withFavourites(NO_FILTER, true);
+
+        expect(filterEntries(entries, only).map((entry) => entry.area.id)).toEqual(['b']);
+        expect(criteriaCount(only)).toBe(1);
+        expect(withFavourites(only, false)).toEqual(NO_FILTER);
+        expect(withSlopes(only, 'easy').favourites).toBe(true);
+        expect(togglePreset(only, listPresets('metric')[0]!).favourites).toBe(true);
     });
 });

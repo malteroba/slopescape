@@ -186,15 +186,24 @@
     color: var(--on-surface-variant);
 }
 
-/* recently viewed ski areas: a group of its own between the entries (FR-MENU-004) */
-.app-menu-recent {
+/* recently viewed ski areas and favourites: groups of their own between the entries (FR-MENU-004, FR-FAV-005) */
+.app-menu-ski-areas {
     margin: 0.5rem 0;
     padding: 0.5rem 0;
     border: solid var(--outline-variant);
     border-width: 1px 0;
 }
 
-.app-menu-recent h2 {
+.app-menu-ski-areas:not([hidden]) + .app-menu-ski-areas {
+    margin-top: -0.5rem;
+    border-top: none;
+}
+
+.app-menu li .favourite .icon {
+    color: var(--favourite);
+}
+
+.app-menu-ski-areas h2 {
     margin: 0;
     padding: 0.5rem 1rem;
     font-size: 0.75rem;
@@ -202,7 +211,7 @@
     color: var(--on-surface-variant);
 }
 
-.app-menu .app-menu-recent ul {
+.app-menu .app-menu-ski-areas ul {
     padding: 0;
 }
 

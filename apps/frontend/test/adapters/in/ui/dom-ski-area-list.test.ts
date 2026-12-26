@@ -2,8 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomSkiAreaList, LIST_CLASS, LIST_TITLE } from '@/adapters/in/ui/dom-ski-area-list';
 import { DomSkiAreaMapPanel, type SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
+import { DomFavouriteStar } from '@/adapters/out/dom/favourite-button';
+import type { FavouriteSkiAreas } from '@/application/services/favourite-ski-areas';
 import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery, type SkiAreaOverview } from '@/domain/ski-areas/ski-area-list';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
+import { fakeFavourites } from '~/fakes/fake-favourites';
 import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const QUERY: SkiAreaListQuery = { tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT };
@@ -31,6 +34,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
     let element: HTMLElement;
     let list: DomSkiAreaList;
     let selected: string[];
+    let favourites: FavouriteSkiAreas;
     let saved: SkiAreaListQuery[];
     let wide: { matches: boolean; addEventListener: (type: string, listener: () => void) => void };
     let mapShows: string[][];
@@ -44,6 +48,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         element.hidden = true;
         document.body.replaceChildren(element);
         selected = [];
+        favourites = fakeFavourites();
         saved = [];
         wide = { matches: false, addEventListener: (_type, listener) => void (layoutChanged = listener) };
         mapShows = [];
@@ -68,7 +73,9 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
                 },
                 onOpen: () => undefined,
                 weather: new FakeWeatherPanel(),
+                favourite: new DomFavouriteStar(document, favourites),
             }),
+            favourites,
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',
             wideLayout: wide as unknown as MediaQueryList,
@@ -113,7 +120,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(names()).toEqual(['Large', 'Swiss', 'Small', 'Unknown']);
         expect(summary()).toBe('4 ski areas');
         const cells = Array.from(query('tbody tr').children).map((cell) => cell.textContent);
-        expect(cells).toEqual(['LargeTyrol, Austria', '120.0 km', '1000 – 2000 m', '1000 m', '40']);
+        expect(cells).toEqual(['LargeTyrol, Austria', '120.0 km', '1000 – 2000 m', '1000 m', '40', '']);
         expect(element.querySelector('tbody tr:last-child .list-runs')!.textContent).toBe('unknown');
     });
 
@@ -357,6 +364,45 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             button('List').click();
             button('Filters').click();
             expect(dialog().classList.contains('over-map')).toBe(false);
+        });
+    });
+
+    describe('favourites (FR-FAV-002/003)', () => {
+        const stars = (): HTMLButtonElement[] => [...element.querySelectorAll<HTMLButtonElement>('tbody .favourite-button')];
+        const names = (): (string | null)[] => [...element.querySelectorAll('tbody a')].map(({ textContent }) => textContent);
+        const pressed = (): (string | null)[] => stars().map((star) => star.getAttribute('aria-pressed'));
+
+        beforeEach(() => {
+            list.show(QUERY);
+            list.showAreas(AREAS);
+        });
+
+        it('has a star in each row that does not open the ski area and keeps the focus', () => {
+            stars()[1]!.focus();
+            stars()[1]!.click();
+
+            expect(favourites.has('id-Swiss')).toBe(true);
+            expect(selected).toEqual([]);
+            expect(pressed()).toEqual(['false', 'true', 'false', 'false']);
+            expect(document.activeElement).toBe(stars()[1]);
+        });
+
+        it('shows only the favourites when asked to, up to date', () => {
+            favourites.toggle(AREAS[0]!);
+            favourites.toggle(AREAS[2]!);
+            query<HTMLInputElement>('.filter-favourites input').click();
+            vi.runAllTimers();
+
+            expect(names()).toEqual(['Swiss', 'Small']);
+            expect(saved.at(-1)!.filter).toEqual({ ...NO_FILTER, favourites: true });
+
+            stars()[0]!.click();
+            expect(names()).toEqual(['Small']);
+        });
+
+        it('says how to get some if there are none', () => {
+            list.show({ ...QUERY, filter: { ...NO_FILTER, favourites: true } });
+            expect(query('footer [role="status"]').textContent).toBe('No favourites yet. Mark a ski area with its star.');
         });
     });
 });

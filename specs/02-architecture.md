@@ -185,6 +185,7 @@ Shared services:
 - `SurfacePainter` applies the selected texture mode to the current terrain (loads remote
   textures, drops superseded results, falls back to elevation colours on errors); used by
   `RegionLoader` and `SetTextureModeUseCase`.
+- `FavouriteSkiAreas` holds the favourite ski areas (FR-FAV-001) and tells the card, the list and the menu when they change.
 - `RegionData` holds the data of one region selection: each resource (land cover, ski
   features, buildings, cliffs, dams, trees, avalanche barriers, roads, landmarks, points of interest, bus routes) is loaded at most once, on first use;
   `buildingsIfLoaded()` gives the buildings, or none if they failed to load; `forestClearings()` derives what cuts
@@ -230,9 +231,10 @@ Shared services:
 | `CompassView` | Show the direction the camera looks in, or nothing (FR-CAM-010) | `DomCompassView` |
 | `AppearanceView` | Switch between light and dark (FR-SET-006) | `DomAppearanceView` (`data-theme` on the root element) |
 | `RecentSkiAreaStore` | Keep the recently shown ski areas, most recent first (FR-SEARCH-011); a ski area that is no longer found is forgotten | `LocalStorageRecentSkiAreaStore` (`localStorage` key `slopescape.recentSkiAreas`, up to 6 entries with name and location: 5 listed plus the shown one) |
+| `FavouriteSkiAreaStore` | Keep the favourite ski areas and tell when another tab changes them (FR-FAV-001) | `LocalStorageFavouriteSkiAreaStore` (`localStorage` key `slopescape.favouriteSkiAreas`, ID, name and location of each) |
 | `WelcomeView` | Show/hide the start screen (logo, introduction; FR-SEARCH-012) | `DomWelcomeView` (`#welcome`) |
 | `SkiAreaListView` | Show/hide the list of ski areas with its filters (FR-SEARCH-015) | `DomSkiAreaList` (`#ski-area-list`, an inbound adapter too: it filters and sorts by `domain/ski-areas/ski-area-list.ts`), with the map tab `DomSkiAreaMapPanel` and, loaded on demand, `DomSkiAreaMap` (Leaflet, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
-| `SkiAreaListStore` | Keep tab, filters and sorting of the list in the URL (FR-SEARCH-016) and, for the next time it is opened from the menu or the start screen, on this device (FR-SEARCH-018) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `sort`; defaults left out, `replaceState`), `LocalStorageSkiAreaListStore` (`localStorage` key `slopescape.skiAreaList`, the same parameters as text) |
+| `SkiAreaListStore` | Keep tab, filters and sorting of the list in the URL (FR-SEARCH-016) and, for the next time it is opened from the menu or the start screen, on this device (FR-SEARCH-018) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `favourites`, `sort`; defaults left out, `replaceState`), `LocalStorageSkiAreaListStore` (`localStorage` key `slopescape.skiAreaList`, the same parameters as text) |
 | `TextureModeStore` | Keep the chosen texture mode (FR-TEX-007) | `UrlTextureModeStore` (`?texture=<mode>`, default left out, `replaceState`) |
 | `RunCategoryStore` | Keep the shown run categories (FR-FEAT-013); a `CategoryStore<RunCategory>` | `UrlRunCategoryStore` (`?runs=<category,…>`, default left out, `replaceState`) |
 | `CategoryStore<LabelCategory>` | Keep the shown label categories (FR-FEAT-019) | `UrlLabelCategoryStore` (`?labels=<category,…>`) |

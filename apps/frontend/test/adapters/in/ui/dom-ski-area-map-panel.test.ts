@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomSkiAreaMapPanel, NO_MAP, type SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
+import { DomFavouriteStar } from '@/adapters/out/dom/favourite-button';
+import type { FavouriteSkiAreas } from '@/application/services/favourite-ski-areas';
 import { DEFAULT_SORT, NO_FILTER, type SkiAreaListEntry, type SkiAreaListQuery, toListEntry } from '@/domain/ski-areas/ski-area-list';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
+import { fakeFavourites } from '~/fakes/fake-favourites';
 import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const QUERY: SkiAreaListQuery = { tab: 'map', filter: NO_FILTER, sort: DEFAULT_SORT };
@@ -49,6 +52,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
     let opened: string[];
     let compact: boolean;
     let weather: FakeWeatherPanel;
+    let favourites: FavouriteSkiAreas;
 
     const setup = (): DomSkiAreaMapPanel => {
         const panel = new DomSkiAreaMapPanel(document, {
@@ -61,6 +65,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
             },
             onOpen: ({ id }) => opened.push(id),
             weather,
+            favourite: new DomFavouriteStar(document, favourites),
         });
         document.body.replaceChildren(panel.element);
         return panel;
@@ -75,6 +80,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         opened = [];
         compact = false;
         weather = new FakeWeatherPanel();
+        favourites = fakeFavourites();
     });
 
     it('loads the map once, when it is first shown', async () => {
@@ -221,5 +227,16 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         panel.setUnits('imperial');
         expect(card().textContent).toContain('7.5 mi');
         expect(weather.units).toBe('imperial');
+    });
+
+    it('has a star in the details that makes the ski area a favourite (FR-FAV-002)', async () => {
+        setup().show(ENTRIES, QUERY);
+        await settle();
+        choose('b');
+        const star = card().querySelector<HTMLButtonElement>('header .favourite-button')!;
+        expect(star.getAttribute('aria-pressed')).toBe('false');
+        star.click();
+        expect(favourites.has('b')).toBe(true);
+        expect(star.getAttribute('aria-pressed')).toBe('true');
     });
 });

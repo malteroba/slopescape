@@ -39,7 +39,9 @@ describe('UrlSkiAreaListStore (FR-SEARCH-016)', () => {
     });
 
     it('leaves defaults out of the URL', () => {
-        const { store: urlStore, window } = store('https://example.test/?view=ski-areas&tab=map&q=a&lifts=3..&sort=name&slopes=easy');
+        const { store: urlStore, window } = store(
+            'https://example.test/?view=ski-areas&tab=map&q=a&lifts=3..&sort=name&slopes=easy&favourites=1'
+        );
 
         urlStore.save({ tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT });
 

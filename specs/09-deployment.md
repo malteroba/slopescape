@@ -101,7 +101,8 @@ All environment variables, and the values the image sets: [10 – Configuration]
   `LEGAL_NOTICE_URL` / `PRIVACY_URL` instead.
   Privacy policies copied from the template of 1.2.0 or older lack the weather among the data loaded through the server
   (section 2) and, in the browser's `localStorage` (section 4), the performance stats setting (`slopescape.settings`) and the
-  remembered filters of the list of ski areas (`slopescape.skiAreaList`): add them from the template.
+  remembered filters of the list of ski areas (`slopescape.skiAreaList`): add them from the template. Those of 1.3.0 or older lack the
+  favourite ski areas (`slopescape.favouriteSkiAreas`, section 4).
 
 - **Licences:** serving the derived OpenSkiData catalog publicly (search API) is a distribution of
   a derived database under ODbL 1.0 → share-alike obligations (see [open-questions.md](open-questions.md) Q3).

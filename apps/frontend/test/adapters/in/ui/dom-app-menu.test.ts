@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
+import type { FavouriteSkiArea } from '@/domain/ski-areas/favourites';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
 const PAGES = [
@@ -24,7 +25,8 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
     let settingsOpened: number;
     let explored: number;
     let recent: SkiArea[];
-    let chosen: SkiArea[];
+    let chosen: FavouriteSkiArea[];
+    let favourites: SkiArea[];
 
     beforeEach(() => {
         document.body.replaceChildren();
@@ -36,12 +38,15 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         explored = 0;
         recent = [];
         chosen = [];
+        favourites = [];
         menu = new DomAppMenu(root, {
             logoUrl: '/logo.svg',
             sourceCodeUrl: 'https://github.com/x/y',
             onExplore: () => void explored++,
             onSettings: () => void settingsOpened++,
             recentSkiAreas: () => recent,
+            favouriteSkiAreas: () => favourites,
+            isFavourite: (id) => id === 'star',
             onSkiArea: (area) => chosen.push(area),
             sources,
         });
@@ -160,6 +165,51 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         });
     });
 
+    describe('favourites (FR-FAV-005)', () => {
+        const group = (): HTMLElement => menu.menu.querySelector<HTMLElement>('.app-menu-favourites')!;
+        const texts = (): (string | null)[] => Array.from(group().querySelectorAll('button'), ({ textContent }) => textContent);
+
+        it('are listed below the recently viewed ski areas', () => {
+            recent = [skiArea('star', 'Warth')];
+            favourites = [skiArea('a', 'Damüls')];
+            menu.button.click();
+
+            expect(
+                visible()
+                    .slice(0, 4)
+                    .map((entry) => entry.textContent)
+            ).toEqual(['Browse ski areas', 'WarthVorarlberg, Austria', 'DamülsVorarlberg, Austria', 'Settings']);
+            expect(
+                visible()
+                    .map((entry) => entry.classList.contains('favourite'))
+                    .slice(0, 4)
+            ).toEqual([false, true, true, false]);
+
+            group().querySelector('button')!.click();
+            expect(chosen.map(({ id }) => id)).toEqual(['a']);
+        });
+
+        it('show only the first ones of many until asked for all', () => {
+            favourites = Array.from({ length: 8 }, (_, i) => skiArea(`${i}`, `Area ${i}`));
+            menu.button.click();
+            expect(texts()).toHaveLength(6);
+            expect(texts().at(-1)).toBe('Show all 8');
+
+            const more = group().querySelectorAll('button')[5]!;
+            more.focus();
+            more.click();
+
+            expect(texts()).toHaveLength(8);
+            expect(document.activeElement).toBe(group().querySelectorAll('button')[5]);
+            expect(menu.menu.open).toBe(true);
+        });
+
+        it('are left out without any', () => {
+            menu.button.click();
+            expect(group().hidden).toBe(true);
+        });
+    });
+
     it('closes with × and with a click on the backdrop, not with a click into the menu', () => {
         menu.button.click();
         menu.menu.querySelector<HTMLButtonElement>('.dialog-close')!.click();
@@ -272,7 +322,7 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
             expect(chosen.map((area) => area.id)).toEqual(['b']);
 
             recent = [skiArea('c', 'Lech'), skiArea('a', 'Damüls')];
-            pushing.updateRecent();
+            pushing.updateSkiAreas();
 
             expect(listed().map((entry) => entry.querySelector('.name')!.textContent)).toEqual(['Lech', 'Damüls']);
             expect(document.activeElement).toBe(listed()[1]);

@@ -1,5 +1,6 @@
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import { DEFAULT_UNITS, type UnitSystem } from '@/domain/shared/units';
+import type { FavouriteSkiArea } from '@/domain/ski-areas/favourites';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
 import type { ComputedSkiAreaStatistics } from '@/domain/ski-areas/ski-area-figures';
 import type { RunColors } from '@/domain/style/rendering-style';
@@ -15,6 +16,13 @@ export interface DomSkiAreaViewElements {
     page: { title: string };
     colors: RunColors;
     weather: SkiAreaWeather;
+    favourite: SkiAreaStar;
+}
+
+/** The star of the card (`DomFavouriteStar`). */
+export interface SkiAreaStar {
+    readonly element: HTMLElement;
+    showSkiArea(area: FavouriteSkiArea | undefined): void;
 }
 
 /** The part of the card with the weather (`DomWeatherPanel`). */
@@ -42,12 +50,13 @@ export class DomSkiAreaView implements SkiAreaView {
     }
 
     showSkiArea(area: SkiArea | undefined): void {
-        const { searchBox, card, page, weather } = this.elements;
+        const { searchBox, card, page, weather, favourite } = this.elements;
         this.area = area;
         this.computed = undefined;
         page.title = area ? `${area.name} – ${APP_TITLE}` : APP_TITLE;
         searchBox.showSkiArea(area);
         weather.showSkiArea(area?.id);
+        favourite.showSkiArea(area);
         card.hidden = area === undefined;
         if (area) this.render(area, undefined);
         else card.replaceChildren();
@@ -65,12 +74,13 @@ export class DomSkiAreaView implements SkiAreaView {
     }
 
     private render(area: SkiArea, computed: ComputedSkiAreaStatistics | undefined): void {
-        const { card, colors, weather } = this.elements;
+        const { card, colors, weather, favourite } = this.elements;
         renderSkiAreaCard(card, area, {
             colors,
             units: this.units,
             computed,
             weather: weather.element,
+            favourite: favourite.element,
         });
     }
 }

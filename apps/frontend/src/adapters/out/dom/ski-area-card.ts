@@ -30,6 +30,8 @@ export interface SkiAreaCardOptions {
     units: UnitSystem;
     /** Figures computed from the lifts and runs, for those missing in the catalog. */
     computed?: ComputedSkiAreaStatistics;
+    /** The star that makes it a favourite (`DomFavouriteStar`), in the header (FR-FAV-002). */
+    favourite?: HTMLElement;
     /** Adds a × to the header; without it the card cannot be closed. */
     onClose?: () => void;
     /** A button below the key figures. */
@@ -45,7 +47,7 @@ export interface SkiAreaCardOptions {
  * difficulty and the weather (FR-WEATHER-003).
  */
 export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, options: SkiAreaCardOptions): void {
-    const { colors, units, computed, onClose, action, weather } = options;
+    const { colors, units, computed, favourite, onClose, action, weather } = options;
     const doc = card.ownerDocument;
     const figures = skiAreaFigures(area.statistics, colors, computed, area.runConvention);
 
@@ -60,6 +62,7 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
     heading.append(title, location);
     const header = doc.createElement('header');
     header.append(heading);
+    if (favourite) header.append(favourite);
     if (onClose) header.append(cardCloseButton(doc, onClose));
     const keyFigures = keyFiguresOf(area, figures, units);
     if (keyFigures.length > 0) header.append(keyFigureList(doc, keyFigures));

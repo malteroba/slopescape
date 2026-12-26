@@ -33,7 +33,7 @@
     box-shadow: var(--elevation-2);
 }
 
-/* the magnifier of the field; a place pin, or a clock for recently viewed ski areas */
+/* the magnifier of the field; a place pin, a clock for recently viewed ski areas or a star for favourites */
 #search .search-icon,
 #search .option-icon {
     position: absolute;
@@ -42,6 +42,10 @@
     font-size: 1.1rem;
     color: var(--on-surface-variant);
     transform: translateY(-50%);
+}
+
+#search .option-icon.favourite {
+    color: var(--favourite);
 }
 
 #search .search-icon {

@@ -5,7 +5,9 @@ import { DomSkiAreaSearchBox, type SkiAreaSearchBoxOptions } from '@/adapters/in
 import type { PinIcon } from '@/domain/feature-info/labels';
 import type { MapSearchEntry } from '@/domain/map-search/map-search';
 import { searchText } from '@/domain/map-search/text-match';
+import type { FavouriteSkiArea } from '@/domain/ski-areas/favourites';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
+import { fakeFavourites } from '~/fakes/fake-favourites';
 
 const area = (id: string, name: string): SkiArea => ({
     id,
@@ -25,7 +27,7 @@ interface Harness {
     list: HTMLUListElement;
     message: HTMLElement;
     queries: string[];
-    selected: SkiArea[];
+    selected: FavouriteSkiArea[];
     type(text: string): Promise<void>;
     key(key: string): void;
     box: DomSkiAreaSearchBox;
@@ -34,13 +36,14 @@ interface Harness {
 const setup = (
     execute: (query: string, signal?: AbortSignal) => Promise<SkiArea[]> = async () => AREAS,
     recent: SkiArea[] = [],
-    map?: SkiAreaSearchBoxOptions['map']
+    map?: SkiAreaSearchBoxOptions['map'],
+    favourites: FavouriteSkiArea[] = []
 ): Harness => {
     const root = document.createElement('div');
     root.id = 'search';
     document.body.replaceChildren(root);
     const queries: string[] = [];
-    const selected: SkiArea[] = [];
+    const selected: FavouriteSkiArea[] = [];
     const box = new DomSkiAreaSearchBox(
         root,
         {
@@ -50,7 +53,7 @@ const setup = (
             },
         },
         (chosen) => selected.push(chosen),
-        { debounceMs: 100, recent: { execute: () => recent }, ...(map && { map }) }
+        { debounceMs: 100, recent: { execute: () => recent }, favourites: fakeFavourites(...favourites), ...(map && { map }) }
     );
     box.start();
     const input = root.querySelector('input')!;
@@ -240,7 +243,6 @@ describe('DomSkiAreaSearchBox', () => {
             input.dispatchEvent(new Event('focus'));
 
             expect(list.hidden).toBe(false);
-            expect(list.classList.contains('recent')).toBe(true);
             expect(list.querySelector('.search-heading')!.textContent).toBe('Recently viewed');
             expect(optionTexts(list)).toEqual(['ObertauernVorarlberg, Austria', 'DamülsVorarlberg, Austria']);
             expect(iconsOf(list)).toEqual(['clock-rotate-left', 'clock-rotate-left']);
@@ -251,7 +253,6 @@ describe('DomSkiAreaSearchBox', () => {
             input.dispatchEvent(new Event('focus'));
 
             await type('dam');
-            expect(list.classList.contains('recent')).toBe(false);
             expect(list.querySelector('.search-heading')).toBeNull();
             expect(optionTexts(list)).toEqual(['DamülsVorarlberg, Austria', 'Damüls-MellauVorarlberg, Austria']);
 
@@ -427,6 +428,50 @@ describe('DomSkiAreaSearchBox', () => {
             await type('damx');
             expect(list.hidden).toBe(true);
             expect(message.textContent).toBe('Search unavailable');
+        });
+    });
+
+    describe('favourites (FR-FAV-004)', () => {
+        /** Captions and names in their order. */
+        const rows = (list: HTMLElement): string[] => Array.from(list.children, (row) => (row.querySelector('.name') ?? row).textContent!);
+        const run = { kind: 'run', title: 'Damülser Abfahrt', subtitle: '', icon: 'run' } as unknown as MapSearchEntry;
+        const map = (entries: MapSearchEntry[]): NonNullable<SkiAreaSearchBoxOptions['map']> => ({
+            search: { execute: (query) => (query === '' ? [] : entries) },
+            onSelect: () => undefined,
+        });
+
+        it('are listed below the recent ski areas, each ski area once and without the shown one', () => {
+            const recent = [area('x', 'Shown'), area('r', 'Recent'), area('s', 'Starred')];
+            const favourites = [area('z', 'Zauchensee'), area('s', 'Starred'), area('x', 'Shown'), area('l', 'Lech')];
+            const { box, input, list } = setup(undefined, recent, undefined, favourites);
+            box.showSkiArea(recent[0]);
+            input.dispatchEvent(new Event('focus'));
+
+            expect(rows(list)).toEqual(['Recently viewed', 'Recent', 'Starred', 'Favourites', 'Lech', 'Zauchensee']);
+            expect(list.querySelectorAll('.option-icon.favourite')).toHaveLength(3);
+        });
+
+        it('are found above the results in the region, and not again among the ski areas', async () => {
+            const { box, list, type } = setup(undefined, [], map([run]), [area('b', 'Damüls-Mellau'), area('l', 'Lech')]);
+            box.showSkiArea(area('x', 'Warth'));
+            await type('dam');
+
+            expect(rows(list)).toEqual(['Favourites', 'Damüls-Mellau', 'In Warth', 'Damülser Abfahrt', 'Ski areas', 'Damüls']);
+        });
+
+        it('push down the results in the region by three at most', async () => {
+            const favourites = ['1', '2', '3', '4'].map((id) => area(id, `Damüls ${id}`));
+            const { list, type } = setup(async () => [], [], map([run]), favourites);
+            await type('dam');
+            expect(rows(list).slice(0, 5)).toEqual(['Favourites', 'Damüls 1', 'Damüls 2', 'Damüls 3', 'On the map']);
+        });
+
+        it('are selected like any ski area', async () => {
+            const { selected, type, key } = setup(async () => [], [], undefined, [area('l', 'Lech')]);
+            await type('lec');
+            key('ArrowDown');
+            key('Enter');
+            expect(selected.map(({ id }) => id)).toEqual(['l']);
         });
     });
 });

@@ -1,5 +1,6 @@
 import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-store';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
+import { isStoredSkiArea } from './stored-ski-area';
 
 /** `localStorage` key of the recently shown ski areas. */
 export const RECENT_SKI_AREAS_KEY = 'slopescape.recentSkiAreas';
@@ -47,25 +48,14 @@ export class LocalStorageRecentSkiAreaStore implements RecentSkiAreaStore {
 }
 
 function isSkiArea(value: unknown): value is SkiArea {
-    if (typeof value !== 'object' || value === null) return false;
-    const area = value as Record<string, unknown>;
+    if (!isStoredSkiArea(value)) return false;
+    const area: Record<string, unknown> = { ...value };
     const bbox = area['bbox'] as Record<string, unknown> | null | undefined;
-    const optionalString = (key: string): boolean => area[key] === undefined || typeof area[key] === 'string';
     return (
-        ['id', 'name', 'countryCode', 'country'].every((key) => typeof area[key] === 'string') &&
-        optionalString('region') &&
-        optionalString('locality') &&
-        (area['otherPlaces'] === undefined || (Array.isArray(area['otherPlaces']) && area['otherPlaces'].every(isPlace))) &&
         Array.isArray(area['activities']) &&
         typeof area['isExcerpt'] === 'boolean' &&
         typeof bbox === 'object' &&
         bbox !== null &&
         ['minLon', 'minLat', 'maxLon', 'maxLat'].every((key) => typeof bbox[key] === 'number')
     );
-}
-
-function isPlace(value: unknown): boolean {
-    if (typeof value !== 'object' || value === null) return false;
-    const { country, region } = value as Record<string, unknown>;
-    return typeof country === 'string' && (region === undefined || typeof region === 'string');
 }

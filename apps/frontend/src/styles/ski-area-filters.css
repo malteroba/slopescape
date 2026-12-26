@@ -184,6 +184,24 @@
     clear: both;
 }
 
+.filter-favourites {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.filter-favourites .icon {
+    font-size: 1.1rem;
+    color: var(--favourite);
+}
+
+.filter-favourites .switch {
+    margin-left: auto;
+}
+
 .filter-presets {
     display: flex;
     flex-wrap: wrap;

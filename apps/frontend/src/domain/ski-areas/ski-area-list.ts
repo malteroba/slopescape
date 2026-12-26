@@ -51,6 +51,8 @@ export interface SkiAreaFilter {
     readonly countries: readonly string[];
     readonly ranges: Readonly<Partial<Record<ListFigure, FigureRange>>>;
     readonly slopes?: SlopeCharacter;
+    /** Only the user's favourites (FR-FAV-003). */
+    readonly favourites?: true;
 }
 
 /** The results as a list or as pins on a map (FR-SEARCH-017). */
@@ -76,6 +78,7 @@ export interface SkiAreaListEntry {
     readonly text: string;
     readonly figures: Readonly<Partial<Record<ListFigure, number>>>;
     readonly slopes: readonly SlopeCharacter[];
+    readonly isFavourite: boolean;
 }
 
 const EASY = ['novice', 'easy'];
@@ -84,7 +87,7 @@ const DIFFICULT = ['advanced', 'expert', 'freeride', 'extreme'];
 const EASY_SHARE = 0.6;
 const DIFFICULT_SHARE = 0.2;
 
-export function toListEntry(area: SkiAreaOverview): SkiAreaListEntry {
+export function toListEntry(area: SkiAreaOverview, isFavourite = false): SkiAreaListEntry {
     const lengths = Object.entries(area.statistics?.runLengthKm ?? {}).filter(([difficulty]) => difficulty !== UNRATED_RUNS);
     const sumOf = (difficulties?: readonly string[]): number =>
         lengths.reduce((sum, [difficulty, km]) => (!difficulties || difficulties.includes(difficulty) ? sum + km : sum), 0);
@@ -107,6 +110,7 @@ export function toListEntry(area: SkiAreaOverview): SkiAreaListEntry {
                       ...(sumOf(DIFFICULT) >= DIFFICULT_SHARE * runs ? (['challenging'] as const) : []),
                   ]
                 : [],
+        isFavourite,
     };
 }
 
@@ -137,6 +141,7 @@ export function filterEntries(
         (entry) =>
             words.every((word) => entry.text.includes(word)) &&
             inCountries(entry.area) &&
+            (!filter.favourites || entry.isFavourite) &&
             (filter.slopes === undefined || entry.slopes.includes(filter.slopes)) &&
             ranges.every(({ figure, min, max }) => {
                 const value = entry.figures[figure];
@@ -187,8 +192,13 @@ export function countryOptions(entries: readonly SkiAreaListEntry[], filter: Ski
 }
 
 /** The filter with another character of the slopes, `undefined` for all. */
-export function withSlopes({ text, countries, ranges }: SkiAreaFilter, slopes: SlopeCharacter | undefined): SkiAreaFilter {
-    return { text, countries, ranges, ...(slopes && { slopes }) };
+export function withSlopes({ slopes: _former, ...filter }: SkiAreaFilter, slopes: SlopeCharacter | undefined): SkiAreaFilter {
+    return { ...filter, ...(slopes && { slopes }) };
+}
+
+/** The filter showing only the favourites, or all ski areas again. */
+export function withFavourites({ favourites: _former, ...filter }: SkiAreaFilter, only: boolean): SkiAreaFilter {
+    return { ...filter, ...(only && { favourites: true }) };
 }
 
 /** Adds a country to the filter. */
@@ -260,7 +270,7 @@ export function histogram(entries: readonly SkiAreaListEntry[], figure: ListFigu
     return counts;
 }
 
-/** A ready-made filter; it sets the ranges and the slopes and keeps the text and the countries. */
+/** A ready-made filter; it sets the ranges and the slopes and keeps the other criteria. */
 export interface ListPreset {
     readonly label: string;
     readonly filter: Pick<SkiAreaFilter, 'ranges' | 'slopes'>;
@@ -286,8 +296,8 @@ export function listPresets(units: UnitSystem): ListPreset[] {
 
 /** The filter with the preset applied, or without its ranges and slopes if it is applied already. */
 export function togglePreset(filter: SkiAreaFilter, preset: ListPreset): SkiAreaFilter {
-    const { text, countries } = filter;
-    return { text, countries, ...(isPresetActive(filter, preset) ? { ranges: {} } : preset.filter) };
+    const others: SkiAreaFilter = { ...withSlopes(filter, undefined), ranges: {} };
+    return isPresetActive(filter, preset) ? others : { ...others, ...preset.filter };
 }
 
 export const isPresetActive = (filter: SkiAreaFilter, { filter: preset }: ListPreset): boolean =>
@@ -304,7 +314,7 @@ export function withRange(filter: SkiAreaFilter, figure: ListFigure, range: Figu
 
 /** Number of criteria set in the filter panel (the text has its own field). */
 export const criteriaCount = (filter: SkiAreaFilter): number =>
-    filter.countries.length + Object.keys(filter.ranges).length + (filter.slopes ? 1 : 0);
+    filter.countries.length + Object.keys(filter.ranges).length + (filter.slopes ? 1 : 0) + (filter.favourites ? 1 : 0);
 
 export const sameQuery = (a: SkiAreaListQuery, b: SkiAreaListQuery): boolean =>
     a.tab === b.tab &&
@@ -312,5 +322,6 @@ export const sameQuery = (a: SkiAreaListQuery, b: SkiAreaListQuery): boolean =>
     a.sort.descending === b.sort.descending &&
     a.filter.text === b.filter.text &&
     a.filter.slopes === b.filter.slopes &&
+    a.filter.favourites === b.filter.favourites &&
     a.filter.countries.join() === b.filter.countries.join() &&
     LIST_FIGURES.every((figure) => sameRange(a.filter.ranges[figure], b.filter.ranges[figure]));
