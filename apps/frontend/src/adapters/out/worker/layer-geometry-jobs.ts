@@ -42,9 +42,9 @@ export async function drawLandCover(
     rasterizer: LandCoverRasterizer,
     relief?: GroundRelief
 ): Promise<LandCoverImage> {
-    const { drawing, facetColors } = logDuration('Land cover computed', () => landCoverSurface(input, model, relief));
+    const { drawing, groundColors } = logDuration('Land cover computed', () => landCoverSurface(input, model, relief));
     const image = await logDuration('Land cover texture rasterized', () => rasterizer.rasterize(drawing));
-    return { image, ...(facetColors && { facetColors }) };
+    return { image, groundColors };
 }
 
 /** Size of a terrain mesh for the duration log. */

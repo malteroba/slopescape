@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GROUND_COVER_KINDS, type GroundCoverKind } from '@/domain/map-features/ground-cover';
-import { type GroundStyle, facetChannels, groundFacets, groundImage, rockAngleAt } from '@/domain/map-features/land-cover-ground';
+import { type GroundStyle, facetChannels, groundFacets, groundVertices, rockAngleAt } from '@/domain/map-features/land-cover-ground';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain/terrain-model';
 
@@ -194,21 +194,20 @@ describe('groundFacets (low-poly ground, ADR-0042)', () => {
     });
 });
 
-describe('groundImage (ground of the full grid, FR-FEAT-009)', () => {
-    const centrePixel = (model: TerrainModel, cover?: Uint8Array): number[] => {
-        const { data } = groundImage(model, style, cover);
-        return Array.from(data.subarray((30 * SIZE + 30) * 4, (30 * SIZE + 30) * 4 + 4));
+describe('groundVertices (ground of the full grid, FR-FEAT-009)', () => {
+    const centre = (model: TerrainModel, cover?: Uint8Array): number[] => {
+        const at = (30 * SIZE + 30) * 3;
+        return Array.from(groundVertices(model, style, cover).subarray(at, at + 3));
     };
 
-    it('has one pixel per terrain sample', () => {
-        const { width, height, data } = groundImage(face(10), style);
-        expect([width, height, data.length]).toEqual([SIZE, SIZE, SIZE * SIZE * 4]);
+    it('has one colour per terrain sample', () => {
+        expect(groundVertices(face(10), style)).toHaveLength(SIZE * SIZE * 3);
     });
 
     it('shows snow, rock and mapped ground like the facets', () => {
-        expect(centrePixel(face(20))).toEqual([255, 0, 0, 255]);
-        expect(centrePixel(face(55))).toEqual([0, 0, 255, 255]);
-        expect(centrePixel(face(10), covered('grassland'))).toEqual([0, 255, 0, 255]);
+        expect(centre(face(20))).toEqual([1, 0, 0]);
+        expect(centre(face(55))).toEqual([0, 0, 1]);
+        expect(centre(face(10), covered('grassland'))).toEqual([0, 1, 0]);
     });
 });
 

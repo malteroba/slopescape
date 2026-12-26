@@ -37,11 +37,9 @@ export interface SurfacePainterOptions {
 
 const DEFAULT_MAX_TEXTURE_SIZE = 4096;
 
-interface SurfaceImage {
-    image: Blob | ImageBitmap;
+interface PaintedSurface {
+    appearance: Extract<SurfaceAppearance, { kind: 'image' | 'land-cover' }>;
     attributions: Attributions;
-    /** Ground below a transparent image, one colour per terrain triangle. */
-    facetColors?: Float32Array;
 }
 
 /**
@@ -91,23 +89,19 @@ export class SurfacePainter {
             // the elevation colours are the placeholder while the land cover is drawn (instead of e.g. the slope colours)
             if (mode === 'landcover' && !painted.elevation) await setSurface({ kind: 'vertex-colors', colors: terrain.model.colors });
             try {
-                const texture =
+                const painting =
                     mode === 'landcover'
-                        ? await this.landCoverImage(terrain, signal, async (colors) => {
+                        ? await this.landCover(terrain, signal, async (colors) => {
                               if (isCurrent()) await setSurface({ kind: 'facet-colors', colors });
                           })
                         : await this.remoteImage(terrain, mode);
                 if (!isCurrent()) {
-                    if (!(texture.image instanceof Blob)) texture.image.close();
+                    if (painting.appearance.kind === 'land-cover') painting.appearance.image.close();
                     return;
                 }
-                await setSurface(
-                    texture.facetColors
-                        ? { kind: 'image', image: texture.image, facetColors: texture.facetColors }
-                        : { kind: 'image', image: texture.image }
-                );
+                await setSurface(painting.appearance);
                 if (!isCurrent()) return;
-                state.setTextureAttributions(texture.attributions);
+                state.setTextureAttributions(painting.attributions);
                 attributions.showAttributions(state.attributions);
             } catch (error) {
                 if (!isCurrent()) return;
@@ -127,22 +121,24 @@ export class SurfacePainter {
         }
     }
 
-    private remoteImage(terrain: CurrentTerrain, style: RemoteTextureStyle): Promise<SurfaceImage> {
-        return this.deps.textures.load(terrain.bbox, style, this.options.maxRemoteTextureSize ?? this.options.maxTextureSize);
+    private async remoteImage(terrain: CurrentTerrain, style: RemoteTextureStyle): Promise<PaintedSurface> {
+        const maxSize = this.options.maxRemoteTextureSize ?? this.options.maxTextureSize;
+        const { image, attributions } = await this.deps.textures.load(terrain.bbox, style, maxSize);
+        return { appearance: { kind: 'image', image }, attributions };
     }
 
     /**
      * Draws the OSM land cover of the region in the browser (FR-FEAT-009) over the ground derived from the terrain. The
      * low-poly surface shows its bare ground until the land cover is loaded and drawn.
      */
-    private async landCoverImage(
+    private async landCover(
         { bbox, data, model }: CurrentTerrain,
         signal: AbortSignal,
         showGround: (facetColors: Float32Array) => Promise<void>
-    ): Promise<SurfaceImage> {
+    ): Promise<PaintedSurface> {
         const { surfaces } = this.deps;
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
-        const drawLandCover = async (): Promise<SurfaceImage> => {
+        const drawLandCover = async (): Promise<PaintedSurface> => {
             const [landCover, clearings] = await Promise.all([data.landCover(), data.forestClearings()]);
             const input = {
                 bbox,
@@ -153,7 +149,10 @@ export class SurfacePainter {
                 maxSize: this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE,
             };
             const drawn = await surfaces.buildLandCover(input, model, { signal });
-            return { ...drawn, attributions: { onMap: [landCover.attribution], about: [] } };
+            return {
+                appearance: { kind: 'land-cover', ...drawn, colors: style.colors },
+                attributions: { onMap: [landCover.attribution], about: [] },
+            };
         };
         // only a placeholder: if it fails, the land cover reports the error
         const ground =
