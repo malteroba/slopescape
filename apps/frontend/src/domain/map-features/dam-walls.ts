@@ -7,8 +7,9 @@ import type { Dam } from '@/domain/map-data/dam';
 import type { Road } from '@/domain/map-data/road';
 import type { Bridge } from '@/domain/map-features/bridges';
 import { addFace, lengthOf, unit } from '@/domain/map-features/tunnel-structures';
-import { hexToRgb } from '@/domain/shared/color';
+import { type Rgb, hexToRgb, shaded } from '@/domain/shared/color';
 import { type ElevationGrid, type GeoPoint, type Vec3, bboxCenter } from '@/domain/shared/geo';
+import { gridHash } from '@/domain/shared/hash';
 import type { Point2 } from '@/domain/shared/point';
 import type { DamStyle, RoadStyle } from '@/domain/style/rendering-style';
 import type { FineSamples } from '@/domain/terrain/terrain-mesh';
@@ -42,14 +43,36 @@ const STICK_OUT_M = 4;
 const MIN_BATTER = 0.01;
 /** Error of the low-poly mesh around a wall. */
 const GROUND_ERROR_M = 1;
-/** The wall reaches this far below the lowest ground beside it, so that it does not float. */
+/** The wall reaches this far below the lowest place where its face meets the ground, so that it does not float. */
 const FOUNDATION_M = 12;
+/** The face is followed down in steps of this height, at most to this multiple of the height above the ground beside the wall. */
+const FACE_STEP_M = 2;
+const MAX_FACE_HEIGHTS = 2;
+/**
+ * The faces are drawn in rows of about this height: a vertex takes the baked light of the ground below it, so on a face in one
+ * piece the shadow at its foot would reach up to the crown.
+ */
+const ROW_M = 20;
+/** Walls bending less than an arch of this radius are straight: without help their face looks like one flat plane. */
+const STRAIGHT_RADIUS_M = 500;
+/** Straight walls get a pillar at every joint: its width, how far it stands out and how far below the crown it ends. */
+const PILLAR = { width: 4, depth: 3, belowCrown: 4 } as const;
+/** Brightness of the blocks of a straight wall varies by up to this share. */
+const BLOCK_SHADES = 0.05;
 /** A road runs on the crown if it follows the wall for this part of its length, up to this far beside the footprint. */
 const ROAD_SHARE = 0.5;
 const ROAD_BESIDE_M = 5;
 const ROAD_STEP_M = 5;
 /** Steps over which the road leads from the ground up to the crown. */
 const RAMP_STEPS = 3;
+
+type Corner = readonly [number, number, number];
+/**
+ * Dams cut down since the elevation data were surveyed, by OSM element: metres taken off the crown. Beauregard (Valgrisenche):
+ * 132 m high, lowered by 52 m from 2011 to 2015.
+ */
+const CUT_DOWN_M: ReadonlyMap<string, number> = new Map([['way/130854449', 52]]);
+const NOWHERE: Point2 = { x: 0, z: 0 };
 
 /** True elevation at a place in local metres. */
 type ElevationAt = (x: number, z: number) => number;
@@ -75,6 +98,8 @@ export interface DamWall {
     crownM: number;
     /** How far the face towards the valley leans, in metres per metre of height. */
     batter: number;
+    /** Lowest elevation at which that face meets the ground. */
+    footM: number;
 }
 
 /**
@@ -82,7 +107,12 @@ export interface DamWall {
  * are the faces, the one with the higher ground beside it that of the reservoir. The crown is level, as high as the
  * highest point of the wall in the elevation data. Undefined for low dams and embankments, whose shape the terrain shows.
  */
-export function layDam(footprint: readonly Point2[], elevationAt: ElevationAt, cellM: number, style: DamStyle): DamWall | undefined {
+export function layDam(
+    { id, ring: footprint }: { id: string; ring: readonly Point2[] },
+    elevationAt: ElevationAt,
+    cellM: number,
+    style: DamStyle
+): DamWall | undefined {
     const ring = withoutRepeats(footprint);
     if (ring.length < 4) return undefined;
     const [one, other] = longSides(ring);
@@ -95,10 +125,11 @@ export function layDam(footprint: readonly Point2[], elevationAt: ElevationAt, c
 
     const sections = sectionsBetween(upstream, downstream, beside, elevationAt);
     const middle = middleOf(sections);
-    const crownM = Math.max(
+    const surveyedM = Math.max(
         ...middle.flatMap((s) => densify([s.upstream, s.downstream], cellM / 4).map(({ x, z }) => elevationAt(x, z))),
         ...middle.map((s) => s.upstreamM)
     );
+    const crownM = surveyedM - (CUT_DOWN_M.get(id) ?? 0);
     const heightM = crownM - Math.min(...middle.map((s) => s.downstreamM));
     const thickness = mean(middle.map(thicknessOf));
     if (heightM < style.minHeight || thickness > MAX_THICKNESS_PER_HEIGHT * heightM) return undefined;
@@ -106,11 +137,52 @@ export function layDam(footprint: readonly Point2[], elevationAt: ElevationAt, c
         mean(middle.map((s) => Math.max(thicknessOf(s) - style.crownWidth, 0))) /
         mean(middle.map((s) => Math.max(crownM - s.downstreamM, 1)));
     const outline = [...sections.map((s) => s.upstream), ...sections.map((s) => s.downstream).reverse()];
-    return { ring: outline, sections, crownM, batter };
+    const footM = lowestFoot(sections, crownM, batter, style.crownWidth, SMEARED_CELLS * cellM, elevationAt);
+    return { ring: outline, sections, crownM, batter, footM };
+}
+
+/**
+ * Lowest elevation at which the face towards the valley meets the ground. In a gorge that is well below the ground beside the
+ * footprint, as the face leans out over ground that falls further.
+ */
+function lowestFoot(
+    sections: readonly DamSection[],
+    crownM: number,
+    batter: number,
+    crownWidth: number,
+    smeared: number,
+    elevationAt: ElevationAt
+): number {
+    const besideM = Math.min(...sections.flatMap(({ upstreamM, downstreamM }) => [upstreamM, downstreamM]));
+    const lowestM = crownM - MAX_FACE_HEIGHTS * (crownM - besideM);
+    const feet = sections.map((section) => {
+        const { upstream, downstream, downstreamM } = section;
+        const across = unit(upstream, downstream);
+        const cleared = thicknessOf(section) + smeared;
+        for (let y = crownM; y > lowestM; y -= FACE_STEP_M) {
+            const width = crownWidth + batter * (crownM - y);
+            const surveyedM = elevationAt(upstream.x + across.x * width, upstream.z + across.z * width);
+            // the surveyed wall is cleared away there
+            const groundM = width < cleared ? Math.min(surveyedM, downstreamM) : surveyedM;
+            if (groundM >= y) return y;
+        }
+        return lowestM;
+    });
+    return Math.min(besideM, ...feet);
+}
+
+/** Whether the middle part of a wall hardly bends. */
+function isStraight(drawn: readonly DamSection[]): boolean {
+    const line = middleOf(drawn.map((s) => s.upstream));
+    if (line.length < 3) return true;
+    const pieces = line.slice(1).map((b, i) => unit(line[i]!, b));
+    // bends to both sides add up: a wall in the shape of an S is not straight
+    const turn = pieces.slice(1).reduce((sum, b, i) => sum + Math.acos(Math.min(pieces[i]!.x * b.x + pieces[i]!.z * b.z, 1)), 0);
+    return lengthOf(line) > STRAIGHT_RADIUS_M * turn;
 }
 
 /** Only the sections between the straight pieces of the wall, evenly spread, with both ends. */
-function inPieces(sections: readonly DamSection[], pieceM: number): DamSection[] {
+export function inPieces(sections: readonly DamSection[], pieceM: number): DamSection[] {
     const steps = sections.length - 1;
     const pieces = Math.min(Math.max(Math.round(lengthOf(sections.map((s) => s.upstream)) / pieceM), MIN_PIECES), steps);
     return Array.from({ length: pieces + 1 }, (_, i) => sections[Math.round((i * steps) / pieces)]!);
@@ -161,7 +233,9 @@ export function layDams(dams: readonly Dam[], model: TerrainModel, style: DamSty
     const projection = new LocalProjection(model.origin);
     const { min, max } = model.bounds;
     const cellM = Math.max((max.x - min.x) / Math.max(model.width - 1, 1), (max.z - min.z) / Math.max(model.height - 1, 1));
-    return dams.flatMap(({ ring }) => layDam(project(ring, projection), (x, z) => naturalElevationAt(model, x, z), cellM, style) ?? []);
+    return dams.flatMap(
+        ({ id, ring }) => layDam({ id, ring: project(ring, projection) }, (x, z) => naturalElevationAt(model, x, z), cellM, style) ?? []
+    );
 }
 
 /**
@@ -171,32 +245,80 @@ export function layDams(dams: readonly Dam[], model: TerrainModel, style: DamSty
 export function buildDamWalls(dams: readonly Dam[], model: TerrainModel, style: DamStyle): SolidMesh {
     const builder = new SolidBuilder();
     const rgb = hexToRgb(style.color);
-    for (const { sections, crownM, batter } of layDams(dams, model, style)) {
-        const groundM = Math.min(...sections.flatMap(({ upstreamM, downstreamM }) => [upstreamM, downstreamM]));
-        const [crown, bottom] = [crownM, groundM - FOUNDATION_M].map((y) => y * model.verticalExaggeration) as [number, number];
-        const bottomWidth = style.crownWidth + batter * (crownM - groundM + FOUNDATION_M);
+    for (const { sections, crownM, batter, footM } of layDams(dams, model, style)) {
         const drawn = inPieces(sections, style.pieceLength);
         const across = squareAcross(drawn);
-        /** Corners of the cross section from the bottom on the reservoir side over the crown to that on the valley side. */
-        const corners = drawn.map(({ upstream: u }, i) => {
-            const corner = (width: number, y: number) => [u.x + across[i]!.x * width, y, u.z + across[i]!.z * width] as const;
-            return [corner(0, bottom), corner(0, crown), corner(style.crownWidth, crown), corner(bottomWidth, bottom)] as const;
-        });
+        const bottomM = footM - FOUNDATION_M;
+        const rows = Math.max(Math.round((crownM - bottomM) / ROW_M), 1);
+        const levels = Array.from({ length: rows + 1 }, (_, k) => bottomM + ((crownM - bottomM) * k) / rows);
+        const widthAt = (y: number): number => style.crownWidth + batter * (crownM - y);
+        /** The point of section `i` at the elevation `y`, `width` metres from the reservoir side and `aside` along the wall. */
+        const corner = (i: number, width: number, y: number, along: Point2 = NOWHERE, aside = 0): Corner => [
+            drawn[i]!.upstream.x + across[i]!.x * width + along.x * aside,
+            y * model.verticalExaggeration,
+            drawn[i]!.upstream.z + across[i]!.z * width + along.z * aside,
+        ];
+        const isPlain = !isStraight(drawn);
         builder.startObject();
-        for (let i = 1; i < corners.length; i++) {
-            const [a, b] = [corners[i - 1]!, corners[i]!];
+        for (let i = 1; i < drawn.length; i++) {
             const { x, z } = across[i]!;
-            const outward = [
-                [-x, 0, -z],
-                [0, 1, 0],
-                [x, 0, z],
-            ] as const;
-            outward.forEach((normal, k) => addFace(builder, [a[k]!, b[k]!, b[k + 1]!, a[k + 1]!], normal, rgb));
+            const face = (width: (y: number) => number, low: number, high: number, normal: Corner, color: Rgb): void =>
+                addFace(
+                    builder,
+                    [
+                        corner(i - 1, width(low), low),
+                        corner(i, width(low), low),
+                        corner(i, width(high), high),
+                        corner(i - 1, width(high), high),
+                    ],
+                    normal,
+                    color
+                );
+            for (let k = 0; k < rows; k++) {
+                const [low, high] = [levels[k]!, levels[k + 1]!];
+                const shade = isPlain ? rgb : shaded(rgb, 1 + BLOCK_SHADES * (2 * gridHash(i, k, 0) - 1));
+                face(() => 0, low, high, [-x, 0, -z], rgb);
+                face(widthAt, low, high, [x, 0, z], shade);
+            }
+            const ends = [
+                corner(i - 1, 0, crownM),
+                corner(i, 0, crownM),
+                corner(i, style.crownWidth, crownM),
+                corner(i - 1, style.crownWidth, crownM),
+            ];
+            addFace(builder, ends, [0, 1, 0], rgb);
         }
-        const start = unit(drawn[1]!.upstream, drawn[0]!.upstream);
-        const end = unit(drawn.at(-2)!.upstream, drawn.at(-1)!.upstream);
-        addFace(builder, corners[0]!, [start.x, 0, start.z], rgb);
-        addFace(builder, corners.at(-1)!, [end.x, 0, end.z], rgb);
+        const last = drawn.length - 1;
+        for (const [i, next] of [
+            [0, 1],
+            [last, last - 1],
+        ] as const) {
+            const out = unit(drawn[next]!.upstream, drawn[i]!.upstream);
+            for (let k = 0; k < rows; k++) {
+                const [low, high] = [levels[k]!, levels[k + 1]!];
+                const side = [corner(i, 0, low), corner(i, widthAt(low), low), corner(i, widthAt(high), high), corner(i, 0, high)];
+                addFace(builder, side, [out.x, 0, out.z], rgb);
+            }
+        }
+        if (isPlain) continue;
+        const top = crownM - PILLAR.belowCrown;
+        const heights = [...levels.filter((y) => y < top), top];
+        for (let i = 1; i < last; i++) {
+            const along = unit(drawn[i - 1]!.upstream, drawn[i + 1]!.upstream);
+            const { x, z } = across[i]!;
+            const at = (y: number, depth: number, side: number): Corner =>
+                corner(i, widthAt(y) + depth, y, along, (side * PILLAR.width) / 2);
+            for (let k = 1; k < heights.length; k++) {
+                const [low, high] = [heights[k - 1]!, heights[k]!];
+                const front = [at(low, PILLAR.depth, -1), at(low, PILLAR.depth, 1), at(high, PILLAR.depth, 1), at(high, PILLAR.depth, -1)];
+                addFace(builder, front, [x, 0, z], rgb);
+                for (const side of [-1, 1]) {
+                    const flank = [at(low, 0, side), at(low, PILLAR.depth, side), at(high, PILLAR.depth, side), at(high, 0, side)];
+                    addFace(builder, flank, [along.x * side, 0, along.z * side], rgb);
+                }
+            }
+            addFace(builder, [at(top, 0, -1), at(top, 0, 1), at(top, PILLAR.depth, 1), at(top, PILLAR.depth, -1)], [0, 1, 0], rgb);
+        }
     }
     return builder.build();
 }
@@ -205,13 +327,16 @@ export function buildDamWalls(dams: readonly Dam[], model: TerrainModel, style: 
  * For every section, the way from the reservoir side across the wall per metre of its width. Mitred between the pieces, so
  * that each piece is equally thick all along and its faces are flat.
  */
-function squareAcross(sections: readonly DamSection[]): Point2[] {
-    const normals = sections.slice(1).map((b, i) => {
-        const a = sections[i]!;
-        const along = unit(a.upstream, b.upstream);
-        const isLeft = (a.downstream.x - a.upstream.x) * -along.z + (a.downstream.z - a.upstream.z) * along.x > 0;
-        return isLeft ? { x: -along.z, z: along.x } : { x: along.z, z: -along.x };
-    });
+export function squareAcross(sections: readonly DamSection[]): Point2[] {
+    const pieces = sections.slice(1).map((b, i) => unit(sections[i]!.upstream, b.upstream));
+    // the same side for the whole wall: at its ends the thickness goes down to nothing and does not tell
+    const side = Math.sign(
+        pieces.reduce((sum, along, i) => {
+            const { upstream: u, downstream: d } = sections[i]!;
+            return sum + (d.x - u.x) * -along.z + (d.z - u.z) * along.x;
+        }, 0)
+    );
+    const normals = pieces.map(({ x, z }) => ({ x: -z * side, z: x * side }));
     return sections.map((_, i) => {
         const [m, n] = [normals[Math.max(i - 1, 0)]!, normals[Math.min(i, normals.length - 1)]!];
         const scale = 1 + m.x * n.x + m.z * n.z;
@@ -242,8 +367,8 @@ export function clearDamGround(
     const values = grid.values.slice();
     const mask = new Uint8Array(values.length);
     let any = false;
-    for (const { ring } of dams) {
-        const wall = layDam(project(ring, projection), elevationAt, cellM, style);
+    for (const { id, ring } of dams) {
+        const wall = layDam({ id, ring: project(ring, projection) }, elevationAt, cellM, style);
         if (!wall) continue;
         any = true;
         const smeared = SMEARED_CELLS * cellM;
@@ -459,7 +584,9 @@ function bilinear({ values, width, height }: ElevationGrid, colOf: (x: number) =
 }
 
 const thicknessOf = ({ upstream, downstream }: DamSection): number => lengthOf([upstream, downstream]);
-const middleOf = <T>(items: readonly T[]): T[] => items.slice(Math.floor(items.length * MIDDLE[0]), Math.ceil(items.length * MIDDLE[1]));
+/** The part of a wall away from the valley sides. */
+export const middleOf = <T>(items: readonly T[]): T[] =>
+    items.slice(Math.floor(items.length * MIDDLE[0]), Math.ceil(items.length * MIDDLE[1]));
 const mean = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
 const lowest = (values: Float32Array): number => values.reduce((a, b) => Math.min(a, b), Infinity);
 const highest = (values: Float32Array): number => values.reduce((a, b) => Math.max(a, b), -Infinity);

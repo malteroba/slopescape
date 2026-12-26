@@ -262,6 +262,9 @@ crest). Damüls-Mellau (2026): 95 cliff ways, 230 `bare_rock`, 262 `scree`, 16 `
 
 ### Dams (implemented, M8)
 
+The elevation data can be older than a dam. Beauregard (Valgrisenche, way/130854449) was cut down by 52 m from 2011 to 2015 but still
+stands at its old height there, and OSM has no height for it; `CUT_DOWN_M` in the frontend's `dam-walls.ts` corrects its crown.
+
 The `dams` layer (FR-FEAT-025) selects ways and multipolygon relations with `waterway=dam` and keeps those with a footprint
 that lies in the bbox as a whole. Dams mapped as a line are left out (OSM says nothing about their width), and so are
 embankments: `dam:type` or `dam` naming earth, rock fill or an embankment, or a `material` such as `earth`. `height` and `ele`

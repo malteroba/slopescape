@@ -11,15 +11,16 @@ export class WaterLayer implements MapLayer {
     readonly title = 'Water';
     readonly objectCategory = 'water';
 
-    constructor(private readonly style: Pick<RenderingStyle, 'water'> = DEFAULT_RENDERING_STYLE) {}
+    constructor(private readonly style: Pick<RenderingStyle, 'water' | 'dams'> = DEFAULT_RENDERING_STYLE) {}
 
     load(data: RegionData): Promise<LoadedLayer> {
-        return data.landCover().then((landCover) => ({
+        return Promise.all([data.landCover(), data.damsIfLoaded()]).then(([landCover, dams]) => ({
             attribution: landCover.attribution,
             build: {
                 kind: 'water',
                 landCover: landCover.features.filter((feature) => feature.kind === 'water' || feature.kind === 'river'),
-                style: { water: this.style.water },
+                dams,
+                style: { water: this.style.water, dams: this.style.dams },
             },
         }));
     }

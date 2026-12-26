@@ -971,7 +971,7 @@ early) and the `StreamLayer` (streams: many small features with little visual we
 lie in shallow channels of the terrain (ADR-0049, see Terrain Mesh), which stay when the water is switched off; streams
 lie on the ground as it is.
 
-`buildWater(features, model, paint)` returns one opaque `DrapedSurface` for the `WaterLayer` (style `water`: lakes
+`buildWater(features, model, paint, shores)` returns one opaque `DrapedSurface` for the `WaterLayer` (style `water`: lakes
 in `lakeColor`, rivers in `riverColor` as bands of `riverWidth` m; as shipped, lakes, rivers and streams share one light
 blue: icy, as lakes freeze in winter, but blue enough to stand out from the snow). Water
 areas get their
@@ -1108,6 +1108,15 @@ Dam walls (FR-FEAT-025, [ADR-0053](adr/0053-dam-walls-as-bodies.md)) are drawn a
 - `buildDamWalls` draws a wall in straight pieces of about `dams.pieceLength` (20 m), mitred at the joints, so that an arch shows few, flat facets.
   The shape, the lowered ground and roads on the crown use the finer sections (4 m).
 - Dams below `dams.minHeight` (crown above the lowest ground beside it) or more than 1.2 times as thick as high stay terrain.
+- The body reaches 12 m below the lowest place where the face towards the valley meets the ground (`DamWall.footM`). In a gorge that
+  is well below the ground beside the footprint, e.g. 76 m at the Grande Dixence.
+- The faces are divided into rows of about 20 m: a vertex takes the baked light of the ground below it, so on a face in one piece
+  the shadow at its foot would reach up to the crown.
+- Straight walls (the middle half bends less than an arch of 500 m radius) get a pillar at every joint (4 m wide, standing out 3 m,
+  ending 4 m below the crown) and blocks that differ by ± 5 % in brightness. Arches show their facets without that.
+- `layDamShores` leads the reservoir up to the wall: thin walls lie between two terrain samples, so the terrain already falls before
+  them. Level pieces cover that dip, as water in the surface of the `WaterLayer` where a lake borders on them, else as added
+  ground (`LayerGeometry.ground`).
 - `clearDamGround` lowers the terrain samples the wall is smeared over to the ground on their side; without that the old wall
   would stick out. The mesh follows the ground there within 1 m.
 - `layRoadsOnDams` leads roads that follow a wall for at least half its length over the crown, drawn like bridges.
