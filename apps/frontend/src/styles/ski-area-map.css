@@ -3,6 +3,7 @@
 .list-map {
     --map-dot: var(--primary);
     --map-dot-outline: var(--surface);
+    --map-border: var(--on-surface-variant);
     position: relative;
     /* its layers stay below the menu */
     isolation: isolate;

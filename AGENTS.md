@@ -140,7 +140,7 @@ adapters  ──▶  application (usecases, ports, services)  ──▶  domain
   domain types between apps via contracts; map DTO ⇄ domain in adapters.
 - Frontend domain produces plain typed arrays (`Float32Array`, `Uint32Array`);
   only `adapters/out/three/` imports `three`. Leaflet draws the map of ski areas
-  only and stays in its adapter `DomSkiAreaMap` (ADR-0039).
+  only and stays in its adapter `DomSkiAreaMap` with its layers (ADR-0039).
 
 If a change seems to require breaking these rules, stop and ask.
 
