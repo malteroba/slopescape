@@ -76,6 +76,7 @@ describe('TransportLayer (FR-FEAT-008)', () => {
         // the road runs past the bus stop, about 75 m from the parking lot
         roads.result = {
             attribution: 'osm',
+            tunnels: [],
             roads: [
                 {
                     id: 'way/1',

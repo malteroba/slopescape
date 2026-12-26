@@ -3,7 +3,7 @@ import { type ElevationGrid, type GeoPoint, type Vec3, bboxCenter } from '@/doma
 import type { HypsometricPalette } from './hypsometric-palette';
 import { type TerrainBase, baseYFor, buildTerrainBase } from './terrain-base';
 import type { TerrainMesh, TerrainMeshInput } from './terrain-mesh';
-import { type TriangleIndex, buildTriangleIndex, interpolateInMesh } from './triangle-index';
+import { type TriangleIndex, buildTriangleIndex, interpolateInMesh, locateInMesh } from './triangle-index';
 
 /**
  * Renderer-agnostic terrain mesh made of plain typed arrays.
@@ -198,6 +198,18 @@ export function terrainHeightAt(model: TerrainModel, x: number, z: number): numb
     }
     if (tx + tz <= 1) return nw + tx * (ne - nw) + tz * (sw - nw);
     return se + (1 - tx) * (sw - se) + (1 - tz) * (ne - se);
+}
+
+/**
+ * Where the attributes of the ground at local x/z are found: the triangle of the low-poly surface there, or the
+ * nearest vertex of the full grid.
+ */
+export function terrainElementAt(model: TerrainModel, x: number, z: number): number {
+    const { width, height, bounds, triangleIndex, indices } = model;
+    const col = gridCoordinate(x, bounds.min.x, bounds.max.x, width);
+    const row = gridCoordinate(z, bounds.min.z, bounds.max.z, height);
+    if (triangleIndex) return Math.max(locateInMesh(triangleIndex, indices, width, col, row).triangle, 0);
+    return Math.round(row) * width + Math.round(col);
 }
 
 function gridCoordinate(value: number, min: number, max: number, size: number): number {

@@ -263,8 +263,9 @@ type AvalancheBarrierDto =         // coordinates rounded to 7 decimals, lines s
 type CliffDto =                    // top edge, lower side to the right; rounded and split like barriers
   { id: string; line: [lon, lat][] };
 
-type RoadDto =                     // main road on the surface (no tunnels/galleries); rounded and split like barriers
-  { id: string; roadClass: 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary'; line: [lon, lat][] };
+type RoadDto =                     // main road; structure only off the open surface; rounded and split like barriers
+  { id: string; roadClass: 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary';
+    structure?: 'tunnel' | 'gallery'; line: [lon, lat][] };
 
 type PeakDto =                     // node; name and elevation (OSM `ele`, metres) only if mapped
   { id: string; kind: 'peak' | 'saddle'; position: [lon, lat]; name?: string; elevationM?: number };
@@ -307,9 +308,9 @@ type PoiDto =                      // node, or the centre of a mapped area; kind
     indoor?: boolean;              // safety only: OSM indoor=yes|no
     specialities?: string[] };     // safety only: OSM healthcare:speciality split at ; (lower case)
 
-type PathDto =                     // minor road, track or path on the surface; rounded and split like barriers
+type PathDto =                     // minor road, track or path; structure only for residential, unclassified; rounded and split like barriers
   { id: string; pathClass: 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';
-    line: [lon, lat][] };
+    structure?: 'tunnel' | 'gallery'; line: [lon, lat][] };
 
 type BusRouteDto =                 // one direction of a bus line (OSM relation route=bus), as far as it runs through the bbox
   { id: string;                    // "relation/123"

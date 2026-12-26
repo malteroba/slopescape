@@ -15,6 +15,16 @@ describe('RoadLayer (FR-FEAT-014)', () => {
         const repository = new FakeRoadRepository();
         repository.result = {
             attribution: '© OpenStreetMap contributors',
+            tunnels: [
+                {
+                    id: 'way/2',
+                    roadClass: 'primary',
+                    line: [
+                        { lon: 9.9, lat: 47.3 },
+                        { lon: 9.91, lat: 47.3 },
+                    ],
+                },
+            ],
             roads: [
                 {
                     id: 'way/1',
@@ -32,6 +42,9 @@ describe('RoadLayer (FR-FEAT-014)', () => {
 
         expect(repository.requests).toEqual([bbox]);
         expect(loaded.attribution).toBe('© OpenStreetMap contributors');
+        expect(geometry.lines[0]!.positions.length).toBeGreaterThan(0);
+        // a ramp, as the ground is level
+        expect(geometry.solids.some(({ positions }) => positions.length > 0)).toBe(true);
         expect(geometry.surfaces).toHaveLength(1);
         expect(geometry.surfaces[0]!.positions.length).toBeGreaterThan(0);
     });

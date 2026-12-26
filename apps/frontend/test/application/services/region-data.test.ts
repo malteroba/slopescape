@@ -32,7 +32,8 @@ function sources(): Sources {
     const buildings = new FakeBuildingRepository();
     buildings.result = { buildings: [hut], attribution: 'building data' };
     const roads = new FakeRoadRepository();
-    roads.result = { roads: [road], attribution: 'road data' };
+    // the forest above a tunnel stays closed (FR-FEAT-022): only `roads` may show up in the clearings
+    roads.result = { roads: [road], tunnels: [{ ...road, id: 'way/tunnel' }], attribution: 'road data' };
     const landCover = new FakeLandCoverRepository();
     landCover.result = { features: [river, stream, scrub], attribution: 'land cover data' };
     return { landCover, skiFeatures, buildings, roads };

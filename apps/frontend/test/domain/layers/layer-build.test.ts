@@ -60,6 +60,8 @@ describe('buildLayerGeometry', () => {
             },
             {
                 kind: 'buildings',
+                roads: [],
+                tunnels: [],
                 buildings: [{ id: 'node/1', category: 'hut', shape: { type: 'point', position: line[0]! } }],
                 style,
             },
@@ -84,7 +86,13 @@ describe('buildLayerGeometry', () => {
             model
         );
         const buildings = buildLayerGeometry(
-            { kind: 'buildings', buildings: [{ id: 'node/1', category: 'hut', shape: { type: 'point', position: line[0]! } }], style },
+            {
+                kind: 'buildings',
+                roads: [],
+                tunnels: [],
+                buildings: [{ id: 'node/1', category: 'hut', shape: { type: 'point', position: line[0]! } }],
+                style,
+            },
             model
         );
         const trees = buildLayerGeometry({ kind: 'trees', trees: [{ id: 'node/2', type: 'tree', position: line[0]! }], style }, model);
@@ -126,6 +134,8 @@ describe('buildLayerGeometry', () => {
         const buildings = buildLayerGeometry(
             {
                 kind: 'buildings',
+                roads: [],
+                tunnels: [],
                 buildings: [{ id: 'node/1', category: 'lift-station', shape: { type: 'point', position: line[0]! } }],
                 style,
             },

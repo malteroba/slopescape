@@ -26,16 +26,24 @@ describe('ROADS_LAYER (FR-FEAT-014)', () => {
         ]);
     });
 
-    it('drops minor roads, tunnels and galleries, but keeps tunnel=no', () => {
+    it('marks tunnels and galleries, drops minor roads and passages through buildings (FR-FEAT-022)', () => {
         const roads = build([
             way(1, { highway: 'residential' }),
             way(2, { highway: 'primary', tunnel: 'yes' }),
             way(3, { highway: 'primary', tunnel: 'avalanche_protector' }),
             way(4, { highway: 'primary', covered: 'yes' }),
             way(5, { highway: 'primary', tunnel: 'no' }),
+            way(6, { highway: 'primary', tunnel: 'building_passage' }),
+            way(7, { highway: 'primary', tunnel: 'yes', covered: 'yes' }),
         ]);
 
-        expect(roads.map((road) => road.id)).toEqual(['way/5']);
+        expect(roads.map(({ id, structure }) => [id, structure])).toEqual([
+            ['way/2', 'tunnel'],
+            ['way/3', 'gallery'],
+            ['way/4', 'gallery'],
+            ['way/5', undefined],
+            ['way/7', 'tunnel'],
+        ]);
     });
 
     it('clips roads to the box', () => {

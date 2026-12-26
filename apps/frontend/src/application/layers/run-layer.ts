@@ -18,7 +18,7 @@ export class RunLayer implements MapLayer {
     readonly urgent = true;
 
     constructor(
-        private readonly style: Pick<RenderingStyle, 'runs'> = DEFAULT_RENDERING_STYLE,
+        private readonly style: Pick<RenderingStyle, 'runs' | 'roads' | 'landCover'> = DEFAULT_RENDERING_STYLE,
         private readonly shownRuns: () => ReadonlySet<RunCategory> = () => new Set(DEFAULT_RUN_CATEGORIES),
         private readonly units: () => UnitSystem = () => DEFAULT_UNITS
     ) {}
@@ -32,7 +32,7 @@ export class RunLayer implements MapLayer {
                 features: withRunCategories(features, this.shownRuns()).filter((feature) => feature.kind === 'run'),
                 units: this.units(),
                 ...(data.request.runConvention && { runConvention: data.request.runConvention }),
-                style: { runs: this.style.runs },
+                style: { runs: this.style.runs, roads: this.style.roads, landCover: this.style.landCover },
             },
         }));
     }

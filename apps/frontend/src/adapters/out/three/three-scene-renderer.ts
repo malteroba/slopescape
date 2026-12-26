@@ -149,6 +149,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     showLayer(id: string, geometry: LayerGeometry, drawOrder: number): void {
         this.disposeLayer(id);
         this.layers.show(id, geometry, drawOrder);
+        if (geometry.ground.length > 0) this.terrain.addGround(id, geometry.ground);
         this.selection.setLayer(id, geometry);
         this.labelView.show(id, geometry.labels);
         this.render();
@@ -225,6 +226,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private disposeLayer(id: string): void {
         this.selection.removeLayer(id);
         this.layers.remove(id);
+        this.terrain.removeGround(id);
         this.labelView.show(id, []);
     }
 

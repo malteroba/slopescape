@@ -349,6 +349,8 @@ in the desktop browser.
 Minor roads (2026-12-13): `residential`, `unclassified`, `service` from the `paths` layer join the main roads in
 `RoadLayer` as narrower bands (5 / 5 / 3.5 m); tracks and paths are not shown yet. Roads layer in Damüls-Mellau
 72–100 ms (before: 16 ms), less elsewhere; accepted by the maintainer for the visual gain.
+Tunnels and galleries (FR-FEAT-022, 2026-12-24): round portals and dashed lines for road tunnels, plain blocks for
+galleries, portals for run tunnels.
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.

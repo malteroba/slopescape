@@ -15,6 +15,8 @@ export interface SolidMesh {
     indices?: Uint32Array;
     /** Snow on the upward faces (winter look). */
     snow?: SnowCover;
+    /** Lies flat on the terrain, runs or roads: drawn over them from afar too, where the depth is too coarse to tell them apart. */
+    onGround?: true;
 }
 
 /** Small objects of one tile; hidden while the camera is farther than `maxDistance` from `min`–`max`. */
