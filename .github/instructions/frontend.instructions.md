@@ -12,8 +12,8 @@ applyTo: 'apps/frontend/**'
   `src/adapters/{in/ui,in/url,out/http,out/three,out/dom,out/canvas,out/storage,out/url,out/worker}`,
   `src/main.ts` with the `src/*-composition.ts` files it wires the app from.
 - Only `src/adapters/out/three/**` may import `three` or `three/examples/*`.
-  Leaflet is only for the map of ski areas, in `DomSkiAreaMap`, loaded on demand
-  (ADR-0039).
+  Leaflet is only for the map of ski areas, in `DomSkiAreaMap` and its layers,
+  loaded on demand (ADR-0039).
 - Region selection is a driving action: `UrlRegionSelector` (deep link,
   back/forward, search selection, start-screen tiles) calls
   `OpenSkiAreaUseCase`, `SelectRegionUseCase` (`?bbox=`),
