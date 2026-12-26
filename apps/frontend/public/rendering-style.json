@@ -143,8 +143,7 @@
     "maxDepth": 10,
     "groundErrorM": 1,
     "snowCover": 0.85,
-    "tint": "#6a5038",
-    "tintShare": 0.35
+    "brightness": 0.85
   },
   "trees": {
     "needleleavedHeight": 16,

@@ -1127,7 +1127,7 @@ small objects (see "Small Objects"):
   too. Ends sink into the ground over 30 m; rings are closed; inside tight bends the foot is
   drawn in so that it does not cross. Faces stop above or in front of open ground (`clearings`: `forestAisles` without
   lifts, on a mask of ≥ 5 m cells) and go on behind it. Colour per facet: rock of the ground at that place
-  (`rockColors`), mixed with `tint` (`tintShare`), darker in chimneys and lighter on ribs; both fade out over the lower half, so
+  (`rockColors`), darkened by `brightness` (0.85), more in chimneys than on ribs; this fades out over the lower half, so
   that the face passes into the ground. Snow on crests and ledges (`snowCover`).
 - The ground along the cliffs is rock too (`CLIFF_COVER`, see Texture Modes), and the low-poly mesh follows it within `groundErrorM`.
 
@@ -1196,7 +1196,7 @@ and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
 `screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `snowCover` 0–1, `color`) and
-`cliffs` (`ribWidth` m, `maxReach` m, `maxDepth` m, `groundErrorM` m, `snowCover` 0–1, `tint`, `tintShare` 0–1) and
+`cliffs` (`ribWidth` m, `maxReach` m, `maxDepth` m, `groundErrorM` m, `snowCover` 0–1, `brightness`) and
 `smallObjects` (`tileSize` m, `boulderDistancePerMetre` / `treeDistancePerMetre` /
 `buildingDistancePerMetre`, `avalancheBarrierDistance` m).
 

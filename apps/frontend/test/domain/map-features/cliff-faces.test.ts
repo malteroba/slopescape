@@ -201,8 +201,8 @@ describe('buildCliffFaces (FR-FEAT-012)', () => {
         expect(crossing).toEqual([]);
     });
 
-    it('keeps the rock colours of the ground without a tint, lighter on ribs and darker in chimneys', () => {
-        const { colors } = buildCliffFaces([eastward], wall(33), { ...style, tintShare: 0 }, ground);
+    it('keeps the rock colours of the ground at full brightness, lighter on ribs and darker in chimneys', () => {
+        const { colors } = buildCliffFaces([eastward], wall(33), { ...style, brightness: 1 }, ground);
         const [dark, light] = [ground.groundRockDark, ground.groundRock].map((color) => ((color >> 8) & 0xff) / 255);
 
         for (let i = 1; i < colors.length; i += 3) {
@@ -211,20 +211,20 @@ describe('buildCliffFaces (FR-FEAT-012)', () => {
         }
     });
 
-    it('is tinted at the crest and passes into the ground at the foot', () => {
+    it('is darker than the ground at the crest and passes into it at the foot', () => {
         const model = wall(33);
-        const plain = buildCliffFaces([eastward], model, { ...style, tintShare: 0 }, ground);
-        const tinted = buildCliffFaces([eastward], model, { ...style, tint: 0xff0000, tintShare: 0.5 }, ground);
-        const corners = points(tinted);
-        /** How much redder the facets of the middle of the face are whose centre lies between these metres south. */
-        const redder = (from: number, to: number): number[] =>
+        const plain = buildCliffFaces([eastward], model, { ...style, brightness: 1 }, ground);
+        const dark = buildCliffFaces([eastward], model, { ...style, brightness: 0.5 }, ground);
+        const corners = points(dark);
+        /** Brightness of the facets of the middle of the face whose centre lies between these metres south, compared with `plain`. */
+        const compared = (from: number, to: number): number[] =>
             Array.from({ length: corners.length / 3 }, (_, t) => t).flatMap((t) => {
                 const facet = corners.slice(3 * t, 3 * t + 3);
                 const [x, , z] = [0, 1, 2].map((axis) => facet.reduce((sum, corner) => sum + corner[axis]!, 0) / 3);
-                return Math.abs(x!) < 80 && z! > from && z! < to ? [tinted.colors[9 * t]! - plain.colors[9 * t]!] : [];
+                return Math.abs(x!) < 80 && z! > from && z! < to ? [dark.colors[9 * t]! / plain.colors[9 * t]!] : [];
             });
 
-        expect(Math.min(...redder(5, 12))).toBeGreaterThan(0.1);
-        expect(Math.min(...redder(28, 40))).toBeLessThan(0.05);
+        expect(Math.max(...compared(5, 12))).toBeLessThan(0.7);
+        expect(Math.max(...compared(28, 40))).toBeGreaterThan(0.85);
     });
 });

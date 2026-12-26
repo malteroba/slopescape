@@ -52,7 +52,7 @@ Target: own server, run with Docker Compose (example service in the root
   ([ADR-0042](adr/0042-ground-from-relief.md)); with one of them the whole file is invalid too. Take over the new
   `rockThresholds` as well: the old angles were made for another calculation and show far too much rock.
   Files from 1.3.0 or older: `cliffs.width`, `height`, `heightVariation`, `shadeVariation` and `color` are gone, replaced by `ribWidth`,
-  `maxReach`, `maxDepth`, `groundErrorM`, `snowCover`, `tint` and `tintShare` ([ADR-0051](adr/0051-sculpted-cliff-faces.md)); with one of them the whole file is invalid too.
+  `maxReach`, `maxDepth`, `groundErrorM`, `snowCover` and `brightness` ([ADR-0051](adr/0051-sculpted-cliff-faces.md)); with one of them the whole file is invalid too.
 - Map-layer features are cached per layer version (`layers/<id>-v<version>/`). Folders of older versions, and those
   without a version from 1.1.0 or older, are no longer read and can be deleted.
 - Terrain from Mapterhorn ([ADR-0046](adr/0046-mapterhorn-elevation.md)), when updating from 1.2.0 or older: the server needs

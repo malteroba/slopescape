@@ -79,7 +79,7 @@ describe('parseRenderingStyle', () => {
         [{ rocks: { colors: { boulder: '#888888' } } }, 'Unknown key "rocks.colors"'],
         [{ cliffs: { color: '#888888' } }, 'Unknown key "cliffs.color"'],
         [{ cliffs: { snowCover: 2 } }, 'cliffs.snowCover must be a number between 0 and 1'],
-        [{ cliffs: { tint: 'brown' } }, 'cliffs.tint must be a colour'],
+        [{ cliffs: { brightness: 0 } }, 'cliffs.brightness must be a number greater than 0'],
         [{ smallObjects: { boulderDistancePerMetre: 0 } }, 'smallObjects.boulderDistancePerMetre must be a number greater than 0'],
         [{ runs: [] }, 'runs must be an object'],
         [null, 'rendering style must be an object'],

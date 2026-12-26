@@ -4,7 +4,7 @@ import { clipToBounds, project, withoutRepeats } from '@/domain/geometry/polylin
 import { SolidBuilder } from '@/domain/geometry/solid-builder';
 import type { SolidMesh } from '@/domain/geometry/solid-mesh';
 import type { Cliff } from '@/domain/map-data/cliff';
-import { type Rgb, hexToRgb } from '@/domain/shared/color';
+import { type Rgb, shaded } from '@/domain/shared/color';
 import type { Vec3 } from '@/domain/shared/geo';
 import { gridHash } from '@/domain/shared/hash';
 import type { Point2 } from '@/domain/shared/point';
@@ -114,15 +114,12 @@ export function buildCliffFaces(
 
 type CliffColors = (x: number, z: number, elevationM: number, slope: number, relief: number, distinct: number) => Rgb;
 
-/** The rock of the ground, tinted so that cliffs stand out from it, and darker in chimneys than on ribs; both fade out to the foot. */
-function cliffColors({ tint, tintShare }: CliffStyle, ground: GroundStyle): CliffColors {
+/** The rock of the ground, darker so that cliffs stand out from it, most of all in chimneys. */
+function cliffColors({ brightness }: CliffStyle, ground: GroundStyle): CliffColors {
     const rockAt = rockColors(ground);
-    const tintColor = hexToRgb(tint);
     return (x, z, elevationM, slope, relief, distinct) => {
-        const rock = rockAt(x, z, elevationM, slope);
-        const light = 1 + (CHIMNEY_LIGHT + (RIB_LIGHT - CHIMNEY_LIGHT) * relief - 1) * distinct;
-        const channel = (c: 0 | 1 | 2): number => Math.min((rock[c] + (tintColor[c] - rock[c]) * tintShare * distinct) * light, 1);
-        return [channel(0), channel(1), channel(2)];
+        const light = brightness * (CHIMNEY_LIGHT + (RIB_LIGHT - CHIMNEY_LIGHT) * relief);
+        return shaded(rockAt(x, z, elevationM, slope), 1 + (light - 1) * distinct);
     };
 }
 
