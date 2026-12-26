@@ -11,12 +11,16 @@ export class LiftLayer implements MapLayer {
     readonly title = 'Lifts';
     readonly urgent = true;
 
-    constructor(private readonly style: Pick<RenderingStyle, 'lifts'> = DEFAULT_RENDERING_STYLE) {}
+    constructor(private readonly style: Pick<RenderingStyle, 'lifts' | 'smallObjects'> = DEFAULT_RENDERING_STYLE) {}
 
     load(data: RegionData): Promise<LoadedLayer> | undefined {
         return data.skiFeatures()?.then(({ features, attribution }) => ({
             attribution,
-            build: { kind: 'lifts', features: features.filter((feature) => feature.kind === 'lift'), style: { lifts: this.style.lifts } },
+            build: {
+                kind: 'lifts',
+                features: features.filter((feature) => feature.kind === 'lift'),
+                style: { lifts: this.style.lifts, smallObjects: this.style.smallObjects },
+            },
         }));
     }
 }

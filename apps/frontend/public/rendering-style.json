@@ -234,6 +234,7 @@
     "boulderDistancePerMetre": 1000,
     "treeDistancePerMetre": 300,
     "buildingDistancePerMetre": 500,
-    "avalancheBarrierDistance": 5000
+    "avalancheBarrierDistance": 5000,
+    "pylonDistance": 5000
   }
 }

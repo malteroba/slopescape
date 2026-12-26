@@ -500,7 +500,7 @@ colours (see "Look" below):
 - Pylon heights (`cableProfile`): pylons start at `pylonMinHeight` and are raised until the
   straight cable keeps `cableClearance` above the ground along every span, capped at
   `pylonMaxHeight`. The profile is computed on the whole line before clipping to the terrain.
-- Pylons are solid boxes in the layer's `solids`: a square mast (`pylonWidth`) from just below
+- Pylons are solid boxes in the layer's `smallObjects`, hidden from afar (see "Small Objects"): a square mast (`pylonWidth`) from just below
   the ground up to the cable, and a crossbar across the lift (bisector of the adjacent spans)
   10 % longer than `cableSpacing`. Surface lifts stay single lines draped at `surfaceOffset`.
 - Surface lifts through tunnels (`tunnel`, mostly funiculars, e.g. the Gletscherexpress in the Pitztal): dashed on the
@@ -1171,8 +1171,8 @@ lighting), so it costs no memory and stays sharp per facet. 0 = no snow.
 
 ## Small Objects
 
-Boulders, single trees, buildings and avalanche barriers are hidden beyond a distance from the
-camera where they would be only a few pixels (NFR-PERF-005); cliff faces, forest and pistes stay,
+Boulders, single trees, buildings, avalanche barriers and lift pylons are hidden beyond a distance from the
+camera where they would be only a few pixels (NFR-PERF-005); cliff faces, forest, pistes and lift cables stay,
 they shape the view from afar.
 
 - Their builders mark every object (`SolidBuilder.startObject`, `SolidMesh.objectStarts`).
@@ -1182,14 +1182,16 @@ they shape the view from afar.
 - Range per object kind (`ObjectRange`): boulders, trees and buildings stay visible for
   `…DistancePerMetre` × their size (largest bounding-box extent), so larger objects stay longer;
   they are grouped by size class (powers of two) as well, and a tile takes the range of its
-  largest object. Avalanche barriers – long but low – use a fixed `avalancheBarrierDistance`.
+  largest object. Avalanche barriers – long but low – use a fixed `avalancheBarrierDistance`,
+  lift pylons – high but thin – a fixed `pylonDistance`.
 - The renderer makes one mesh per tile and, before every frame, shows it only while
   `isTileInRange(tile, camera)`: the camera is within `maxDistance` of the tile's bounds. Tiles
   also let Three.js skip those outside the view.
 - Defaults in `smallObjects`: boulders 1000 m per metre (5 m rock boulder → 5 km, 2.5 m scree
   boulder → 2.5 km), trees 300 m per metre (16 m spruce → ≈ 5 km), buildings 500 m per metre
-  (7 m hut → 3.5 km, 17 m house → 8.5 km, 150 m complex → 75 km), avalanche barriers 5 km; tiles
-  500 m. Everything is still built and uploaded; building only near tiles is the LOD step (Q8).
+  (7 m hut → 3.5 km, 17 m house → 8.5 km, 150 m complex → 75 km), avalanche barriers and
+  lift pylons 5 km; tiles 500 m, for pylons 1 km (`PYLON_TILE_SIZE_M`), because they stand far apart: 78 instead of 165
+  tiles for the 768 pylons of Ski Arlberg. Everything is still built and uploaded; building only near tiles is the LOD step (Q8).
 
 ## Rendering Style
 
@@ -1225,7 +1227,7 @@ and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0
 `screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `snowCover` 0–1, `color`) and
 `cliffs` (`ribWidth` m, `maxReach` m, `maxDepth` m, `groundErrorM` m, `snowCover` 0–1, `brightness`) and
 `smallObjects` (`tileSize` m, `boulderDistancePerMetre` / `treeDistancePerMetre` /
-`buildingDistancePerMetre`, `avalancheBarrierDistance` m).
+`buildingDistancePerMetre`, `avalancheBarrierDistance` m, `pylonDistance` m).
 
 - Loaded once at page start from `rendering-style.json` next to `index.html`
   (`apps/frontend/public/`, in the image `/app/public/rendering-style.json`) through the port
