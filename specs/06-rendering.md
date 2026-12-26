@@ -236,8 +236,12 @@ colours (see "Look" below):
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop);
   `createCardDialog` makes the centred card with a title, as for About.
-- Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a bar of radio buttons per setting: Appearance,
-  Units, Terrain height, Graphics quality, Animations, Performance stats. A choice applies at once (`ChangeSettingsUseCase`):
+- Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a list of groups: Appearance, Units,
+  Animations, Terrain height, Graphics quality, Performance stats. A group shows its name and the chosen option; a click
+  opens its radio buttons, each with a short note, and closes the group open before (0.25 s, at once with reduced
+  motion). The first group is open when the dialog opens. The dialog always has the same height (42rem, room for the group with
+  the most options); on lower screens it takes the height there is and the list scrolls below the title. What is only on or off (Performance stats) has a switch in place of the
+  group's arrow. A choice applies at once (`ChangeSettingsUseCase`):
   - Appearance: `DomAppearanceView` resolves the setting and the system's `prefers-color-scheme` to `data-theme` (`light`
     or `dark`) on the root element, which switches the colour variables, the sky included. The renderer asks for it with
     every frame and gives the haze (`Fog`) the matching colour.

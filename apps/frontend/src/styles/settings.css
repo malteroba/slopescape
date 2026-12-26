@@ -1,78 +1,197 @@
 /* --- settings dialog (FR-SET-001) ------------------------------------------------------------------ */
 
-.settings-dialog fieldset {
-    margin: 1.25rem 0 0;
-    padding: 0;
-    border: none;
+/* always the same height, with room for the group with the most options, so it does not change while groups open and close */
+.settings-dialog {
+    grid-template: auto minmax(0, 1fr) / 1fr auto;
+    height: 42rem;
 }
 
-.settings-dialog legend {
-    padding: 0 0 0.4rem;
-    font-weight: 500;
-}
-
-.settings-dialog p {
-    margin-top: 0.35rem;
-    font-size: 0.8rem;
-    color: var(--on-surface-variant);
-}
-
-/* the radio buttons of a setting as a connected button group, the chosen one filled and round */
-.settings-choices {
-    display: flex;
-    gap: 0.125rem;
-}
-
-.settings-choices label {
-    position: relative;
+.settings-dialog[open] {
     display: grid;
-    flex: 1;
-    place-items: center;
-    min-height: 2.5rem;
-    padding: 0 0.25rem;
-    border-radius: var(--corner-small);
-    font-weight: 500;
-    color: var(--on-secondary-container);
-    background: var(--secondary-container);
-    transition: border-radius 0.2s ease;
-    text-align: center;
-    cursor: pointer;
 }
 
-.settings-choices label:first-child {
+.settings-dialog .dialog-close {
+    grid-area: 1 / 2;
+}
+
+.settings-dialog h2 {
+    grid-area: 1 / 1;
+}
+
+/* a Material 3 list: filled items with small gaps, round at both ends; scrolls below the title on low screens */
+.settings-list {
+    display: grid;
+    grid-area: 2 / 1 / auto / span 2;
+    gap: 0.125rem;
+    /* not less than their content: the groups clip theirs, so the rows would shrink instead of scroll */
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.settings-group {
+    overflow: hidden;
+    border-radius: 0.375rem;
+    background: var(--surface);
+}
+
+.settings-group:first-child {
     border-start-start-radius: 1.25rem;
-    border-end-start-radius: 1.25rem;
+    border-start-end-radius: 1.25rem;
 }
 
-.settings-choices label:last-child {
-    border-start-end-radius: 1.25rem;
+.settings-group:last-child {
+    border-end-start-radius: 1.25rem;
     border-end-end-radius: 1.25rem;
 }
 
-:where([data-motion='reduced']) .settings-choices label {
-    transition-duration: 0.01s;
-}
-
-.settings-choices label:hover {
-    background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container));
-}
-
-/* the native button is invisible but keeps the keyboard and screen reader support */
-.settings-choices input {
-    position: absolute;
-    inset: 0;
+.settings-group h3 {
     margin: 0;
-    opacity: 0;
+}
+
+/* the title above the chosen option, the arrow or the switch at the end */
+.settings-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: center;
+    align-items: center;
+    column-gap: 1rem;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 3.75rem;
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: inherit;
+    font: inherit;
+    text-align: start;
+    color: inherit;
+    background: none;
     cursor: pointer;
 }
 
-.settings-choices label:has(input:checked) {
-    border-radius: 1.25rem;
-    color: var(--on-primary);
-    background: var(--primary);
+.settings-header:hover,
+.settings-choices label:hover {
+    background: var(--state-hover);
 }
 
-.settings-choices label:has(input:focus-visible) {
+.settings-header:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: -3px;
+}
+
+.settings-header :is(.icon, .switch) {
+    grid-area: 1 / 2 / span 2;
+}
+
+.settings-header .icon {
+    color: var(--on-surface-variant);
+    transition: rotate 0.25s ease;
+}
+
+.settings-header[aria-expanded='true'] .icon {
+    rotate: 180deg;
+}
+
+.settings-title {
+    font-weight: 500;
+}
+
+.settings-note {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--on-surface-variant);
+}
+
+/* the row grows from nothing to the height of the options; hidden when closed, so the keyboard skips them */
+.settings-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+        grid-template-rows 0.25s ease,
+        visibility 0.25s;
+}
+
+h3:has([aria-expanded='true']) + .settings-panel {
+    grid-template-rows: 1fr;
+    visibility: visible;
+}
+
+.settings-choices {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.settings-choices label {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3rem;
+    padding: 0 1rem;
+    cursor: pointer;
+}
+
+.settings-choices label:last-child {
+    margin-bottom: 0.5rem;
+}
+
+.settings-choices .settings-note {
+    margin-inline-start: auto;
+    text-align: end;
+}
+
+/* a Material 3 radio button */
+.settings-choices input {
+    display: grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    border: 0.125rem solid var(--on-surface-variant);
+    border-radius: 50%;
+    appearance: none;
+    cursor: pointer;
+}
+
+.settings-choices input::before {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--primary);
+    scale: 0;
+    transition: scale 0.15s ease;
+    content: '';
+}
+
+.settings-choices input:checked {
+    border-color: var(--primary);
+}
+
+.settings-choices input:checked::before {
+    scale: 1;
+}
+
+.settings-choices input:focus-visible {
     outline: 3px solid var(--primary);
     outline-offset: 2px;
+}
+
+:where([data-motion='reduced']) .settings-header .icon,
+:where([data-motion='reduced']) .settings-panel,
+:where([data-motion='reduced']) .settings-choices input::before {
+    transition-duration: 0.01s;
+}
+
+/* high contrast modes drop the colours a radio button is made of */
+@media (forced-colors: active) {
+    .settings-choices input {
+        appearance: auto;
+    }
+
+    .settings-choices input::before {
+        content: none;
+    }
 }

@@ -163,69 +163,6 @@
     cursor: pointer;
 }
 
-/* a checkbox drawn as a Material 3 switch: the handle grows when on */
-.layer-categories input {
-    appearance: none;
-    box-sizing: border-box;
-    flex: none;
-    width: 3.25rem;
-    height: 2rem;
-    margin: 0;
-    border: 0.125rem solid var(--outline);
-    border-radius: 1rem;
-    background: var(--surface-container-highest);
-    cursor: pointer;
-    transition:
-        background 0.15s ease,
-        border-color 0.15s ease;
-}
-
-.layer-categories input::before {
-    content: '';
-    display: block;
-    width: 1.5rem;
-    height: 1.5rem;
-    margin: 0.125rem;
-    border-radius: 50%;
-    background: var(--outline);
-    scale: 0.667;
-    transition:
-        translate 0.15s ease,
-        scale 0.15s ease;
-}
-
-.layer-categories input:checked {
-    border-color: var(--primary);
-    background: var(--primary);
-}
-
-.layer-categories input:checked::before {
-    background: var(--on-primary);
-    scale: 1;
-    translate: 1.25rem 0;
-}
-
-.layer-categories input:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-}
-
-:where([data-motion='reduced']) .layer-categories input,
-:where([data-motion='reduced']) .layer-categories input::before {
-    transition-duration: 0.01s;
-}
-
-/* high contrast modes drop the colours a switch is made of */
-@media (forced-colors: active) {
-    .layer-categories input {
-        appearance: auto;
-    }
-
-    .layer-categories input::before {
-        content: none;
-    }
-}
-
 .layer-tile {
     display: flex;
     flex-direction: column;
