@@ -448,6 +448,9 @@ visible, scrolling, above the details panel; both fill the whole height, with th
 Side sheet for the ski area on tablets and in medium windows (FR-SEARCH-020), implemented 2026-12-26: a handle opens and
 closes it, the bottom sheet is for phones only; checked in the browser (Chromium, with touch emulation).
 
+Bluish haze that sets distant mountains apart (FR-TERRAIN-013), implemented 2026-12-26; checked in the browser (Chromium) on the
+Arlberg and Obertauern, light and dark.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas

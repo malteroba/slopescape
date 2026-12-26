@@ -222,6 +222,7 @@ circle: a folder only imports from folders above it in this table. Types used in
   and back, by the run's `FeatureTarget.track`.
 - `view/centre-view.ts`: `centreShift`, `approach` – the shift of the view that brings a flag to the centre of the visible map, and
   its part per frame (FR-CAM-009).
+- `view/haze.ts`: `hazeFor` – start and reach of the haze for the distance of the camera from its target (FR-TERRAIN-013).
 - `view/compass.ts`: `headingDegrees`, `compassDirection` – the direction the camera looks in, clockwise from north, and the nearest of
   the eight directions (FR-CAM-010).
 - `feature-info/feature-picking.ts`: `pickTarget` – the target under the pointer in screen space.

@@ -31,7 +31,7 @@
     --run-outline: var(--surface-container-low);
     /* share of the run colour in bars and dots of run lengths, the rest is white */
     --run-strength: 80%;
-    /* sky behind the 3D view; the colour at 75 % is the haze of the renderer (HORIZON_COLOR, DARK_HORIZON_COLOR) */
+    /* sky behind the 3D view; the haze of the renderer (HAZE_COLOR, DARK_HAZE_COLOR) is close to the colour at 45 % */
     --sky: linear-gradient(to bottom, #6fa3dc 0%, #a9cbeb 45%, #e6eef4 75%, #f2f4f5 100%);
     /* flags on the map */
     --flag: rgb(245 250 253 / 70%);

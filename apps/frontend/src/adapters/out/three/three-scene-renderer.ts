@@ -1,4 +1,4 @@
-import { DirectionalLight, Fog, HemisphereLight, Scene, WebGLRenderer } from 'three';
+import { DirectionalLight, type Fog, HemisphereLight, Scene, WebGLRenderer } from 'three';
 import type { FeatureSelectListener, SceneRenderer, SurfaceAppearance } from '@/application/ports/scene-renderer';
 import type { FeatureInfo } from '@/domain/feature-info/feature-info';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
@@ -6,9 +6,11 @@ import { DEFAULT_RENDERING_STYLE, type LabelStyle } from '@/domain/style/renderi
 import { SUN_DIRECTION, type TerrainLight } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import type { VisibleArea } from '@/domain/view/centre-view';
-import { type ViewState, terrainDiagonal } from '@/domain/view/view-state';
+import { hazeFor } from '@/domain/view/haze';
+import type { ViewState } from '@/domain/view/view-state';
 import { CameraRig } from './camera-rig';
 import { FeatureSelection } from './feature-selection';
+import { createHaze, updateHaze } from './haze-shading';
 import { HtmlLabelView } from './html-label-view';
 import { LayerObjects } from './layer-objects';
 import { LiftTraffic } from './lift-traffic';
@@ -16,9 +18,9 @@ import { RenderStats } from './render-stats';
 import { type TerrainLightStrength, TerrainLightUniforms } from './terrain-light-shading';
 import { TerrainSurface } from './terrain-surface';
 
-/** Haze at the horizon: the fog colour, which the sky gradient behind the canvas has there too (`--sky` in `styles/base.css`). */
-const HORIZON_COLOR = 0xe6eef4;
-const DARK_HORIZON_COLOR = 0x6c8299;
+/** Colour of the haze, that of the sky behind the mountains (`--sky` in `styles/base.css`), slightly paler. */
+const HAZE_COLOR = 0xb4cce6;
+const DARK_HAZE_COLOR = 0x4f6c89;
 /** Cool light from the sky, warm light bounced from the ground. */
 const SKY_LIGHT = 0xd6e4ff;
 const GROUND_LIGHT = 0x7a6b58;
@@ -41,6 +43,7 @@ const TRAFFIC_FRAME_MS = 30;
 export class ThreeSceneRenderer implements SceneRenderer {
     private readonly renderer: WebGLRenderer;
     private readonly scene = new Scene();
+    private readonly haze: Fog;
     private readonly rig: CameraRig;
     private readonly terrain: TerrainSurface;
     private readonly layers: LayerObjects;
@@ -117,6 +120,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.layers = new LayerObjects(this.scene, light, container);
         this.traffic = new LiftTraffic(this.scene, light);
 
+        this.haze = createHaze(this.hazeColor(), hazeFor(0));
+        this.scene.fog = this.haze;
         this.scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMISPHERE_INTENSITY));
         // from the north-west (-x, -z) at 30° elevation; the baked shadows are cast in the same direction
         const sun = new DirectionalLight(SUN_COLOR, SUN_INTENSITY);
@@ -150,8 +155,6 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.disposeTerrain();
         this.terrain.show(model);
         this.rig.setTerrain(model);
-        const diagonal = terrainDiagonal(model);
-        this.scene.fog = new Fog(this.horizonColor(), diagonal * 0.9, diagonal * 3);
         this.setView(view);
     }
 
@@ -231,7 +234,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.stats.update(time, this.renderer, this.rig.camera);
         const seconds = this.lastFrameTime === undefined ? 0 : Math.min((time - this.lastFrameTime) / 1000, MAX_FRAME_SECONDS);
         this.lastFrameTime = time;
-        this.updateHaze();
+        this.updateHazeColor();
         const liftsMove = this.liftsMove();
         if (liftsMove) this.traffic.advance(seconds);
         this.selection.update(time);
@@ -250,16 +253,15 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
     }
 
-    private horizonColor(): number {
-        return this.darkSky() ? DARK_HORIZON_COLOR : HORIZON_COLOR;
+    private hazeColor(): number {
+        return this.darkSky() ? DARK_HAZE_COLOR : HAZE_COLOR;
     }
 
     /** Follows the sky of the page, which changes with the appearance while the camera rests. */
-    private updateHaze(): void {
-        const { fog } = this.scene;
-        const color = this.horizonColor();
-        if (!fog || fog.color.getHex() === color) return;
-        fog.color.setHex(color);
+    private updateHazeColor(): void {
+        const color = this.hazeColor();
+        if (this.haze.color.getHex() === color) return;
+        this.haze.color.setHex(color);
         this.renderScene();
     }
 
@@ -290,6 +292,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private render(): void {
         this.rig.constrain();
         const { x, y, z } = this.rig.camera.position;
+        updateHaze(this.haze, hazeFor(this.rig.distanceToTarget));
         this.layers.updateVisibility({ x, y, z }, this.rig.distanceToTarget);
         const { clientWidth, clientHeight } = this.container;
         const start = performance.now();
