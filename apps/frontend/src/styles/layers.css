@@ -50,7 +50,7 @@
 #layers {
     position: relative;
     /* to the right of the search field and the cards, which use the whole height */
-    margin: 0 0 var(--gap) calc(var(--panel-width) + 2 * var(--gap));
+    margin: 0 0 var(--gap) var(--layers-left);
 }
 
 .layer-toggle {
@@ -90,10 +90,9 @@
 
 .layer-panel {
     /* a child of the body; on wide screens to the right of the button, above the attribution */
-    --button-left: calc(var(--panel-width) + 2 * var(--gap));
     position: fixed;
     bottom: 1.75rem;
-    left: calc(var(--button-left) + 4.5rem + 0.5rem);
+    left: calc(var(--layers-left) + 4.5rem + 0.5rem);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -297,11 +296,11 @@
 }
 
 /* no room to the right of the button: above it */
-@media (max-width: 75rem) {
+@media (max-width: 1199px) {
     .layer-panel {
         bottom: calc(var(--gap) + 4.5rem + 0.5rem);
-        left: var(--button-left);
-        width: min(40rem, calc(100vw - var(--button-left) - var(--gap)));
+        left: var(--layers-left);
+        width: min(40rem, calc(100vw - var(--layers-left) - var(--gap)));
         max-height: calc(100dvh - 4.5rem - 0.5rem - 2 * var(--gap));
     }
 
@@ -310,8 +309,15 @@
     }
 }
 
+/* larger targets for fingers */
+@media (pointer: coarse) {
+    .layer-categories label {
+        min-height: 3rem;
+    }
+}
+
 /* phones (also in landscape): attribution along the whole bottom edge, layers above it */
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 699px), ((pointer: coarse) and (max-height: 499px)) {
     #bottom {
         flex-direction: column;
         align-items: stretch;
@@ -411,11 +417,6 @@
         height: 2.5rem;
         background: linear-gradient(transparent, var(--surface-container-low));
         pointer-events: none;
-    }
-
-    /* larger targets for fingers */
-    .layer-categories label {
-        min-height: 3rem;
     }
 
     .layer-categories {

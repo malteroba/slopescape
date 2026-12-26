@@ -160,6 +160,7 @@
 
 /* while searching, the suggestions get the screen: no cards, no sheet (phones also no layers button, below) */
 body:has(#search:focus-within) #cards,
+body:has(#search:focus-within) #panel-toggle,
 body:has(#search:focus-within) #sheet {
     visibility: hidden;
     opacity: 0;
@@ -173,7 +174,7 @@ body:has(#search:focus-within) #sheet {
         visibility 0.15s;
 }
 
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 699px), ((pointer: coarse) and (max-height: 499px)) {
     body:has(#search:focus-within) #layers {
         visibility: hidden;
         opacity: 0;

@@ -86,8 +86,16 @@
     }
 }
 
+/* beside the search field on tablets and in narrower windows */
+@media (max-width: 860px) {
+    #compass {
+        --compass-width: 15rem;
+        font-size: 0.7rem;
+    }
+}
+
 /* phones: below the search field, which spans the width */
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 699px), ((pointer: coarse) and (max-height: 499px)) {
     #compass {
         --compass-width: 20rem;
         top: calc(var(--gap) + 4rem);
