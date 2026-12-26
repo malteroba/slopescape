@@ -138,11 +138,13 @@
     "color": "#999ca0"
   },
   "cliffs": {
-    "ribWidth": 17,
+    "ribWidth": 13,
     "maxReach": 45,
-    "maxDepth": 6,
+    "maxDepth": 10,
     "groundErrorM": 1,
-    "snowCover": 0.85
+    "snowCover": 0.85,
+    "tint": "#6a5038",
+    "tintShare": 0.35
   },
   "trees": {
     "needleleavedHeight": 16,

@@ -1119,14 +1119,16 @@ small objects (see "Small Objects"):
   [ADR-0051](adr/0051-sculpted-cliff-faces.md)): sculpted faces on the terrain. Cliffs
   continuing each other (end of one = start of the next, as OSM splits long cliffs) are joined
   into one line; lines are clipped to the terrain. The lower side is the right of the line direction. Stations lie
-  unevenly about every `ribWidth` along the line (at least a terrain cell, at most twice `ribWidth`). Across each, the
+  unevenly about every `ribWidth` along the line (at least 0.8 terrain cells, at most twice `ribWidth`). Across each, the
   face starts at the first steep ground (≥ 40°) from 12 m above to 18 m below the line and ends where the steep ground
-  ends, at most `maxReach` further (6 m without steep ground). Six rows of points per station: behind the crest, crest, three
-  inner ones with a ledge between them, foot; ribs and chimneys alternate and stand out up to 16 % of the height
-  (`maxDepth`). Ends sink into the ground over 30 m; rings are closed; inside tight bends the foot is
+  ends, at most `maxReach` further (6 m without steep ground). Eight rows of points per station: behind the crest, crest, five
+  inner ones with two ledges between them, foot; ribs and chimneys alternate and stand out by 24 % of the height, more on
+  buttresses and less in bays of ≈ 70 m (at most `maxDepth` and 30 % of the reach). The inner points are shifted at random, along the wall
+  too. Ends sink into the ground over 30 m; rings are closed; inside tight bends the foot is
   drawn in so that it does not cross. Faces stop above or in front of open ground (`clearings`: `forestAisles` without
   lifts, on a mask of ≥ 5 m cells) and go on behind it. Colour per facet: rock of the ground at that place
-  (`rockColors`), snow on crests and ledges (`snowCover`).
+  (`rockColors`), mixed with `tint` (`tintShare`), darker in chimneys and lighter on ribs; both fade out over the lower half, so
+  that the face passes into the ground. Snow on crests and ledges (`snowCover`).
 - The ground along the cliffs is rock too (`CLIFF_COVER`, see Texture Modes), and the low-poly mesh follows it within `groundErrorM`.
 
 ## Snow on Solids
@@ -1194,7 +1196,7 @@ and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
 `screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `snowCover` 0–1, `color`) and
-`cliffs` (`ribWidth` m, `maxReach` m, `maxDepth` m, `groundErrorM` m, `snowCover` 0–1) and
+`cliffs` (`ribWidth` m, `maxReach` m, `maxDepth` m, `groundErrorM` m, `snowCover` 0–1, `tint`, `tintShare` 0–1) and
 `smallObjects` (`tileSize` m, `boulderDistancePerMetre` / `treeDistancePerMetre` /
 `buildingDistancePerMetre`, `avalancheBarrierDistance` m).
 

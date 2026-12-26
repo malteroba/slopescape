@@ -176,7 +176,7 @@ export interface RockStyle {
     color: HexColor;
 }
 
-/** Sculpted rock faces along cliffs (FR-FEAT-012), in the rock colours of the ground (`landCover`); sizes in true metres. */
+/** Sculpted rock faces along cliffs (FR-FEAT-012), in tinted rock colours of the ground (`landCover`); sizes in true metres. */
 export interface CliffStyle {
     /** Mean distance between the edges of ribs and chimneys; more where the terrain grid is coarser. */
     ribWidth: number;
@@ -188,6 +188,10 @@ export interface CliffStyle {
     groundErrorM: number;
     /** Snow on the crests and ledges, 0–1. */
     snowCover: number;
+    /** Mixed into the rock of the ground, so that cliffs stand out from it. */
+    tint: HexColor;
+    /** How much of `tint`, 0–1; 0 = the same rock as the ground. */
+    tintShare: number;
 }
 
 /**
@@ -487,8 +491,9 @@ const CLIFF_NUMBERS = {
     maxDepth: positive,
     groundErrorM: positive,
     snowCover: fraction,
-} satisfies Record<keyof CliffStyle, Check>;
-const CLIFF_KEYS = Object.keys(CLIFF_NUMBERS);
+    tintShare: fraction,
+} satisfies Record<Exclude<keyof CliffStyle, 'tint'>, Check>;
+const CLIFF_KEYS = [...Object.keys(CLIFF_NUMBERS), 'tint'];
 const SMALL_OBJECT_NUMBERS = {
     tileSize: positive,
     boulderDistancePerMetre: positive,
@@ -680,7 +685,10 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
     }
     if (root.cliffs !== undefined) {
         const cliffs = section(root.cliffs, 'cliffs', CLIFF_KEYS);
-        overrides.cliffs = numbers(cliffs, 'cliffs', CLIFF_NUMBERS);
+        overrides.cliffs = {
+            ...numbers(cliffs, 'cliffs', CLIFF_NUMBERS),
+            ...(cliffs.tint !== undefined && { tint: color(cliffs.tint, 'cliffs.tint') }),
+        };
     }
     if (root.smallObjects !== undefined) {
         const smallObjects = section(root.smallObjects, 'smallObjects', Object.keys(SMALL_OBJECT_NUMBERS));

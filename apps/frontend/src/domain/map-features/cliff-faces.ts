@@ -4,9 +4,11 @@ import { clipToBounds, project, withoutRepeats } from '@/domain/geometry/polylin
 import { SolidBuilder } from '@/domain/geometry/solid-builder';
 import type { SolidMesh } from '@/domain/geometry/solid-mesh';
 import type { Cliff } from '@/domain/map-data/cliff';
+import { type Rgb, hexToRgb } from '@/domain/shared/color';
 import type { Vec3 } from '@/domain/shared/geo';
 import { gridHash } from '@/domain/shared/hash';
 import type { Point2 } from '@/domain/shared/point';
+import { valueNoise } from '@/domain/shared/value-noise';
 import type { CliffStyle } from '@/domain/style/rendering-style';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain/terrain-model';
 import type { ForestAisle } from './forest-aisles';
@@ -26,8 +28,13 @@ const MIN_FREE_M = 4;
 /** Height a face is shaped for at least. */
 const MIN_DROP_M = 5;
 /** How far ribs stand out, as a share of the height of the face, and at least in metres. */
-const DEPTH_SHARE = 0.16;
-const MIN_DEPTH_M = 1.8;
+const DEPTH_SHARE = 0.24;
+const MIN_DEPTH_M = 2.2;
+/** On short faces the ribs stand out at most this share of the reach, otherwise they would look like cubes. */
+const DEPTH_PER_REACH = 0.3;
+/** Buttresses and bays: over about this length the ribs stand out more or less, by up to this share. */
+const BUTTRESS_M = 70;
+const BUTTRESS_SHARE = 0.45;
 /** Over this length a face fades out at its ends, or over 40 % of a short one. */
 const TAPER_M = 30;
 /** The crest reaches back this far into the ground above. */
@@ -39,18 +46,28 @@ const MAX_COLOR_SLOPE = 75;
 
 /**
  * Rows of a face between crest and foot: their place as a share of the reach, and how far the wall stands out there, evenly
- * (`base`) and on ribs (`rib`), as shares of the depth. The step from the second to the third row makes a ledge.
+ * (`base`) and on ribs (`rib`), as shares of the depth. Where a row stands out less than the one above, there is a ledge.
  */
 const ROWS = [
-    { at: 0, base: 0.35, rib: 0.9 },
-    { at: 0.12, base: 0.7, rib: 1 },
-    { at: 0.42, base: 0.25, rib: 0.9 },
-    { at: 0.55, base: 0.75, rib: 0.8 },
+    { at: 0, base: 0.2, rib: 0.6 },
+    { at: 0.1, base: 0.6, rib: 1 },
+    { at: 0.32, base: 0.15, rib: 0.85 },
+    { at: 0.42, base: 0.6, rib: 1 },
+    { at: 0.68, base: 0.1, rib: 0.7 },
+    { at: 0.78, base: 0.4, rib: 0.6 },
 ] as const;
 /** Random shift of the inner rows, as a share of the reach. */
-const ROW_JITTER = 0.14;
+const ROW_JITTER = 0.09;
+/** Random shift of the inner corners along the wall, as a share of the way to the next station, so that ribs are not straight. */
+const SIDE_JITTER = 0.32;
+/** Brightness of the rock in chimneys and on ribs. */
+const CHIMNEY_LIGHT = 0.72;
+const RIB_LIGHT = 1.14;
+/** The colour of the face passes into that of the ground over the lowest 1 / `FADE` of it. */
+const FADE = 1.8;
 
-type Corner = readonly [number, number, number];
+/** x, y, z, how far the place stands out (0 = chimney, 1 = rib) and how much it differs from the ground (0 at the foot). */
+type Corner = readonly [number, number, number, number, number];
 
 /** A place on the cliff line, with the extent of the face across it in metres to the lower side. */
 interface Station {
@@ -64,7 +81,7 @@ interface Station {
 /**
  * Cliffs (FR-FEAT-012, ADR-0051) as sculpted low-poly rock faces on the terrain. OSM maps the top edge, with the lower
  * side to the right of the line direction, but no height: a face reaches down as far as the terrain is steep. Ribs and
- * chimneys alternate about every `ribWidth`, with a ledge in between; they are invented, not surveyed. At its ends a face
+ * chimneys alternate about every `ribWidth`, with ledges in between; they are invented, not surveyed. At its ends a face
  * sinks into the ground. Faces leave the open ground of `clearings` free (runs, roads, buildings, water).
  */
 export function buildCliffFaces(
@@ -83,16 +100,30 @@ export function buildCliffFaces(
     if (lines.length === 0) return builder.build();
 
     const isOpen = openGround(model, clearings);
-    const colorAt = rockColors(ground);
+    const colorAt = cliffColors(style, ground);
     // ribs finer than the terrain would look like a pattern on it
     const cell = (model.bounds.max.x - model.bounds.min.x) / Math.max(model.width - 1, 1);
-    const ribWidth = Math.min(Math.max(style.ribWidth, cell), 2 * style.ribWidth);
+    const ribWidth = Math.min(Math.max(style.ribWidth, 0.8 * cell), 2 * style.ribWidth);
     for (const line of lines) {
         for (const { stations, closed } of facesAlong(line, model, style, ribWidth, isOpen)) {
             addFace(builder, stations, closed, model, style, colorAt);
         }
     }
     return builder.build();
+}
+
+type CliffColors = (x: number, z: number, elevationM: number, slope: number, relief: number, distinct: number) => Rgb;
+
+/** The rock of the ground, tinted so that cliffs stand out from it, and darker in chimneys than on ribs; both fade out to the foot. */
+function cliffColors({ tint, tintShare }: CliffStyle, ground: GroundStyle): CliffColors {
+    const rockAt = rockColors(ground);
+    const tintColor = hexToRgb(tint);
+    return (x, z, elevationM, slope, relief, distinct) => {
+        const rock = rockAt(x, z, elevationM, slope);
+        const light = 1 + (CHIMNEY_LIGHT + (RIB_LIGHT - CHIMNEY_LIGHT) * relief - 1) * distinct;
+        const channel = (c: 0 | 1 | 2): number => Math.min((rock[c] + (tintColor[c] - rock[c]) * tintShare * distinct) * light, 1);
+        return [channel(0), channel(1), channel(2)];
+    };
 }
 
 /** Whether a place is kept free of rock. */
@@ -251,7 +282,7 @@ function addFace(
     closed: boolean,
     model: TerrainModel,
     style: CliffStyle,
-    colorAt: ReturnType<typeof rockColors>
+    colorAt: CliffColors
 ): void {
     const distances = [0];
     for (let k = 1; k < stations.length; k++) {
@@ -262,7 +293,9 @@ function addFace(
     const taperLength = Math.min(TAPER_M, 0.4 * length);
     const columns = stations.map((station, k) => {
         const taper = closed ? 1 : Math.min(1, Math.min(distances[k]!, length - distances[k]!) / taperLength);
-        return column(station, k, taper, model, style);
+        const last = stations.length - 1;
+        const next = [stations[k - 1] ?? (closed ? stations[last] : undefined), stations[k + 1] ?? (closed ? stations[0] : undefined)];
+        return column(station, next, k, taper, model, style);
     });
     if (closed) columns.push(columns[0]!);
     for (let k = 0; k + 1 < columns.length; k++) {
@@ -283,25 +316,53 @@ function addFace(
 }
 
 /** The corners of a face across one station, from the ground behind the crest down to the foot. */
-function column(station: Station, index: number, taper: number, model: TerrainModel, style: CliffStyle): Corner[] {
+function column(
+    station: Station,
+    neighbours: readonly (Station | undefined)[],
+    index: number,
+    taper: number,
+    model: TerrainModel,
+    style: CliffStyle
+): Corner[] {
     const { p, down, top } = station;
     const { verticalExaggeration } = model;
     const reach = (station.foot - top) * (0.35 + 0.65 * taper);
-    const at = (d: number, lift: number, push = 0): Corner => {
-        const y = terrainHeightAt(model, p.x + down.x * d, p.z + down.z * d) + lift * verticalExaggeration;
-        return [p.x + down.x * (d + push), y, p.z + down.z * (d + push)];
-    };
     const random = (seed: number): number => gridHash(Math.round(p.x), Math.round(p.z), seed);
-    const drop = Math.max((at(top, 0)[1] - at(top + reach, 0)[1]) / verticalExaggeration, MIN_DROP_M);
-    const depth = Math.min(Math.max(drop * DEPTH_SHARE, MIN_DEPTH_M), style.maxDepth) * taper;
     // ribs and chimneys alternate along the wall
-    const rib = Math.max((index % 2 ? 0.6 : -0.1) + 0.5 * random(1), 0);
+    const rib = Math.max((index % 2 ? 0.55 : -0.15) + 0.6 * random(1), 0);
+    const at = (d: number, lift: number, push = 0, side = 0): Corner => {
+        const distinct = Math.min(1, Math.max(0, (1 - (d - top) / reach) * FADE)) * taper;
+        // the line runs along (down.z, -down.x)
+        const x = p.x + down.x * d + down.z * side;
+        const z = p.z + down.z * d - down.x * side;
+        return [
+            x + down.x * push,
+            terrainHeightAt(model, x, z) + lift * verticalExaggeration,
+            z + down.z * push,
+            Math.min(rib, 1),
+            distinct,
+        ];
+    };
+    const drop = Math.max((at(top, 0)[1] - at(top + reach, 0)[1]) / verticalExaggeration, MIN_DROP_M);
+    const buttress = 1 + valueNoise(p.x / BUTTRESS_M, p.z / BUTTRESS_M) * BUTTRESS_SHARE;
+    const depth = Math.min(Math.max(drop * DEPTH_SHARE, MIN_DEPTH_M) * buttress, reach * DEPTH_PER_REACH, style.maxDepth) * taper;
+    /** Room along the wall at `d` across the line; less inside bends. */
+    const room = (d: number): number => {
+        const own = across(station, d);
+        const ways = neighbours.map((other) => {
+            if (!other) return 0;
+            const there = across(other, d);
+            return Math.hypot(there.x - own.x, there.z - own.z);
+        });
+        return Math.min(...ways);
+    };
     const inner = ROWS.map(({ at: share, base, rib: ribShare }, r): Corner => {
-        const d = reach * (share + (r === 0 ? 0 : (random(10 + r) - 0.5) * ROW_JITTER));
+        const d = reach * (share + (r === 0 ? 0 : (random(10 + r) - 0.5) * 2 * ROW_JITTER));
         const out = depth * (base + ribShare * rib);
         const push = r === 0 ? 0 : Math.min(0.7 * out, reach - d);
+        const side = (random(20 + r) - 0.5) * 2 * SIDE_JITTER * room(top + d) * taper;
         // the ends sink into the ground
-        return at(top + d, 0.75 * out - 1.2 * (1 - taper), push);
+        return at(top + d, 0.75 * out - 1.2 * (1 - taper), push, side);
     });
     return [at(top - 2 - (BACK_M - 2) * taper, -1), ...inner, at(top + reach, -1.5)];
 }
@@ -312,7 +373,7 @@ function addFacet(
     b: Corner,
     c: Corner,
     { verticalExaggeration }: TerrainModel,
-    colorAt: ReturnType<typeof rockColors>
+    colorAt: CliffColors
 ): void {
     const u: Vec3 = { x: b[0] - a[0], y: (b[1] - a[1]) / verticalExaggeration, z: b[2] - a[2] };
     const v: Vec3 = { x: c[0] - a[0], y: (c[1] - a[1]) / verticalExaggeration, z: c[2] - a[2] };
@@ -321,7 +382,19 @@ function addFacet(
     if (length < 1e-3) return;
     const slope = (Math.acos(Math.min(Math.max(normal.y / length, -1), 1)) * 180) / Math.PI;
     const elevationM = (a[1] + b[1] + c[1]) / 3 / verticalExaggeration;
-    builder.addTriangle(a, b, c, colorAt((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3, elevationM, Math.min(slope, MAX_COLOR_SLOPE)));
+    builder.addTriangle(
+        a,
+        b,
+        c,
+        colorAt(
+            (a[0] + b[0] + c[0]) / 3,
+            (a[2] + b[2] + c[2]) / 3,
+            elevationM,
+            Math.min(slope, MAX_COLOR_SLOPE),
+            (a[3] + b[3] + c[3]) / 3,
+            (a[4] + b[4] + c[4]) / 3
+        )
+    );
 }
 
 /** Joins lines where one ends at the start of another (OSM splits long cliffs), so that their bends are closed too. */
