@@ -21,6 +21,7 @@ import { buildForest } from '@/domain/map-features/forest-canopy';
 import { buildMedical } from '@/domain/map-features/medical';
 import { buildRestaurants } from '@/domain/map-features/restaurants';
 import { buildRoads } from '@/domain/map-features/road-surfaces';
+import { buildRockFaces } from '@/domain/map-features/rock-faces';
 import { buildTrees } from '@/domain/map-features/single-trees';
 import { buildSkiServices } from '@/domain/map-features/ski-services';
 import { withSnow } from '@/domain/map-features/snow';
@@ -45,6 +46,8 @@ import { type LayerGeometry, layerGeometry } from './layer-geometry';
  * What to build for a map layer: plain, serialisable data, so that the geometry can be built in another thread
  * (ADR-0021). The rendering style is part of it, and for layers with texts the units (metric if not given, FR-SET-004).
  */
+const MODE = Number(import.meta.env.VITE_CLIFF_MODE ?? 3);
+
 export type LayerBuild =
     | { kind: 'lifts'; features: readonly SkiFeature[]; style: Pick<RenderingStyle, 'lifts'> }
     | {
@@ -289,7 +292,18 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
             const boulders = withSnow(buildBoulders(build.landCover, model, rocks), rocks.snowCover, build.style.landCover.background);
             return layerGeometry({
                 // rock faces shape the view from afar, so they are not small objects
-                solids: [buildCliffFaces(build.cliffs, model, cliffs, build.water, water.riverWidth)],
+                solids:
+                    MODE === 0
+                        ? [buildCliffFaces(build.cliffs, model, cliffs, build.water, water.riverWidth)]
+                        : MODE & 2
+                          ? [
+                                withSnow(
+                                    buildRockFaces(build.cliffs, model, build.style.landCover, build.water, water.riverWidth),
+                                    0.85,
+                                    build.style.landCover.background
+                                ),
+                            ]
+                          : [],
                 smallObjects: tileSolid(boulders, smallObjects.tileSize, { distancePerMetre: smallObjects.boulderDistancePerMetre }),
             });
         }

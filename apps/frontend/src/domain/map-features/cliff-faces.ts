@@ -120,7 +120,7 @@ export function bandPolygons(line: readonly Point2[], lower: number, upper: numb
 }
 
 /** Joins lines where one ends at the start of another (OSM splits long cliffs), so that their bends are closed too. */
-function joinContinuing(lines: readonly Point2[][]): Point2[][] {
+export function joinContinuing(lines: readonly Point2[][]): Point2[][] {
     const key = (p: Point2): string => `${p.x},${p.z}`;
     const remaining = new Set(lines.filter((line) => line.length >= 2));
     const byStart = new Map<string, Point2[][]>();

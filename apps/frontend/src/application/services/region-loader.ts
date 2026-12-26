@@ -86,6 +86,8 @@ interface RegionBuild {
  * Loads the terrain of a region, shows it, paints its surface and adds the map layers. Shared by all ways to select
  * a region; only the latest selection (see `begin`) is shown, results of superseded ones are dropped.
  */
+const MODE = Number(import.meta.env.VITE_CLIFF_MODE ?? 3);
+
 export class RegionLoader {
     private readonly palette = new HypsometricPalette();
     private generation = 0;
@@ -257,7 +259,16 @@ export class RegionLoader {
             () => []
         );
         const water = await withinTime(loading, waterWaitMs);
-        if (water) return logDuration('Water channels carved', () => carveWater(grid, water, waterChannels));
+        if (water) {
+            const cliffs =
+                MODE & 1
+                    ? await data.cliffs().then(
+                          (c) => c.cliffs,
+                          () => []
+                      )
+                    : [];
+            return logDuration('Water channels carved', () => carveWater(grid, water, waterChannels, cliffs));
+        }
         void loading.then((late) => {
             if (isCurrent() && late.some(isWater)) void this.reload();
         });

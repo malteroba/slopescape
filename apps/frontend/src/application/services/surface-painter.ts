@@ -48,6 +48,8 @@ interface SurfaceImage {
  * Applies the selected texture mode to the current terrain. Used whenever the terrain or the mode changes;
  * results of superseded requests are dropped, so the last call always wins.
  */
+const MODE = Number(import.meta.env.VITE_CLIFF_MODE ?? 3);
+
 export class SurfacePainter {
     private generation = 0;
     /** Aborts what the latest paint still waits for. */
@@ -143,11 +145,21 @@ export class SurfacePainter {
         const { surfaces } = this.deps;
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
         const drawLandCover = async (): Promise<SurfaceImage> => {
-            const [landCover, clearings] = await Promise.all([data.landCover(), data.forestClearings()]);
+            const [landCover, clearings, cliffs] = await Promise.all([
+                data.landCover(),
+                data.forestClearings(),
+                MODE & 1
+                    ? data.cliffs().then(
+                          (c) => c.cliffs,
+                          () => []
+                      )
+                    : [],
+            ]);
             const input = {
                 bbox,
                 landCover,
                 clearings,
+                cliffs,
                 style,
                 aisleStyle: this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE,
                 maxSize: this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE,

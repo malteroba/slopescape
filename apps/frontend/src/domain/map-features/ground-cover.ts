@@ -1,5 +1,7 @@
+import type { Cliff } from '@/domain/map-data/cliff';
 import type { LandCoverFeature } from '@/domain/map-data/land-cover';
 import type { BBox, GeoPoint } from '@/domain/shared/geo';
+import { bandPolygons } from './cliff-faces';
 
 /** Mapped bare ground that is part of the ground colours instead of the land-cover texture; later ones win. */
 export const GROUND_COVER_KINDS = ['grassland', 'scree', 'rock'] as const;
@@ -12,8 +14,17 @@ export function isGroundCoverKind(kind: string): kind is GroundCoverKind {
     return (GROUND_COVER_KINDS as readonly string[]).includes(kind);
 }
 
+/** Ground along a cliff. */
+export const CLIFF_COVER = 4;
+
 /** Rasterises the mapped grassland, scree and rock onto the `width × height` terrain samples of the region. */
-export function groundCover(features: readonly LandCoverFeature[], bbox: BBox, width: number, height: number): GroundCover {
+export function groundCover(
+    features: readonly LandCoverFeature[],
+    bbox: BBox,
+    width: number,
+    height: number,
+    cliffs: readonly Cliff[] = []
+): GroundCover {
     const cover = new Uint8Array(width * height);
     // the samples are the pixel centres of an image spanning the box, so sample (col, row) lies at exactly (col, row)
     const toGrid = ({ lon, lat }: GeoPoint): [number, number] => [
@@ -32,6 +43,18 @@ export function groundCover(features: readonly LandCoverFeature[], bbox: BBox, w
             );
         }
     });
+    // the lower side lies to the right of the line; at least a cell and a half on either side of the samples
+    const cellX = ((bbox.maxLon - bbox.minLon) * 111_195 * Math.cos((((bbox.maxLat + bbox.minLat) / 2) * Math.PI) / 180)) / width;
+    const lower = Math.max(28 / cellX, 1.6);
+    for (const cliff of cliffs) {
+        const line = cliff.line
+            .map(toGrid)
+            .map(([x, z]) => ({ x, z }))
+            .filter((p, k, all) => k === 0 || p.x !== all[k - 1]!.x || p.z !== all[k - 1]!.z);
+        if (line.length < 2) continue;
+        for (const polygon of bandPolygons(line, lower, 0.6))
+            fillEvenOdd(cover, width, height, [polygon.map((p) => [p.x, p.z])], CLIFF_COVER);
+    }
     return cover;
 }
 

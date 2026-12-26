@@ -1,3 +1,4 @@
+import type { Cliff } from '@/domain/map-data/cliff';
 import type { LandCover, LandCoverStyle } from '@/domain/map-data/land-cover';
 import type { BBox } from '@/domain/shared/geo';
 import type { GroundRelief } from '@/domain/terrain/ground-relief';
@@ -13,6 +14,7 @@ export interface LandCoverSurfaceInput {
     landCover: LandCover;
     /** Cut the same aisles into the forests as into the forest canopy. */
     clearings: ForestClearings;
+    cliffs?: readonly Cliff[];
     style: LandCoverStyle;
     aisleStyle: ForestAisleStyle;
     /** Longest side of the drawing in pixels. */
@@ -36,13 +38,13 @@ export function bareGround(model: TerrainModel, style: LandCoverStyle, relief?: 
  * the rest is drawn transparent over it (ADR-0024, ADR-0042); on the full grid the ground is part of the drawing.
  */
 export function landCoverSurface(
-    { bbox, landCover, clearings, style, aisleStyle, maxSize }: LandCoverSurfaceInput,
+    { bbox, landCover, clearings, cliffs, style, aisleStyle, maxSize }: LandCoverSurfaceInput,
     model: TerrainModel,
     relief?: GroundRelief
 ): LandCoverSurface {
     const aisles = forestAisles(clearings, landCoverProjection(bbox), aisleStyle);
     const shapes = landCoverDrawing(landCover, bbox, style, maxSize, aisles);
-    const cover = groundCover(landCover.features, bbox, model.width, model.height);
+    const cover = groundCover(landCover.features, bbox, model.width, model.height, cliffs);
     return model.surface === 'simplified'
         ? { drawing: { ...shapes, background: undefined }, facetColors: facetChannels(groundFacets(model, style, cover, relief)) }
         : { drawing: { ...shapes, ground: groundImage(model, style, cover) } };
