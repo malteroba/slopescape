@@ -214,6 +214,25 @@ describe('RegionLoader', () => {
         });
     });
 
+    it('logs the total build time once the light is shown, not for a superseded selection', async () => {
+        const deps = setup();
+        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const totals = (): unknown[] =>
+            log.mock.calls.map(([message]) => message).filter((message) => /^Region built/.test(String(message)));
+        const loader = new RegionLoader({ ...deps, lights: new FakeTerrainLightBaker() }, { terrainLight: true });
+        try {
+            const superseded = loader.load({ bbox });
+            loader.begin();
+            await superseded;
+            expect(totals()).toHaveLength(0);
+
+            await loader.load({ bbox });
+            expect(totals()).toEqual([expect.stringMatching(/^Region built in \d+ms \(\d+ms with loading the elevation data\)$/)]);
+        } finally {
+            log.mockRestore();
+        }
+    });
+
     it('reports loading errors without rendering', async () => {
         const deps = setup();
         deps.terrain.failWith = new Error('Region too large');

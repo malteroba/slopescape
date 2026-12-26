@@ -189,14 +189,17 @@ export class RegionLoader {
     private async show(data: RegionData, isCurrent: SelectionTicket): Promise<void> {
         const { terrain, renderer, status, attributions, state, painter } = this.deps;
         const { bbox } = data.request;
+        const requested = performance.now();
         // the layers load in parallel with the terrain
         const layers = (this.deps.layers ?? []).flatMap((layer) => this.startLayer(layer, data) ?? []);
         // two steps until the terrain shows: its elevation data, then the 3D model built from it
         let step: LoadingSubject = 'terrain';
         status.showLoading(step);
         let model: TerrainModel;
+        let buildStarted: number;
         try {
             const { grid, attribution } = await terrain.load(bbox, this.options.maxGridSize);
+            buildStarted = performance.now();
             if (!isCurrent()) return;
             status.showLoading('model');
             status.done(step);
@@ -226,6 +229,7 @@ export class RegionLoader {
         await Promise.all([painter.paint(), ...layers.map((pending) => this.showLayer(pending, model, isCurrent))]);
         // last, so it does not hold up the layers in the worker; the terrain is lit evenly until then
         await this.showLight(model, isCurrent);
+        if (isCurrent()) logTotal(requested, buildStarted);
     }
 
     /** Bakes and shows the terrain light; without it the terrain stays lit evenly (it is only a look, ADR-0040). */
@@ -319,6 +323,12 @@ export class RegionLoader {
         state.setLayerAttributions(layer.id, [result.value.attribution]);
         attributions.showAttributions(state.attributions);
     }
+}
+
+/** Logs the total time until terrain, layers and light are shown: the jobs overlap, so their own times do not add up to it. */
+function logTotal(requested: number, buildStarted: number): void {
+    const since = (start: number): string => `${Math.round(performance.now() - start)}ms`;
+    console.log(`Region built in ${since(buildStarted)} (${since(requested)} with loading the elevation data)`);
 }
 
 const sameBBox = (a: BBox, b: BBox): boolean =>
