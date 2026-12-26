@@ -1117,7 +1117,8 @@ small objects (see "Small Objects"):
   reaches max(`width`, 2 cells) to the lower and a quarter of that (≥ ½ cell) to the upper
   side: a rectangle per segment plus two wedges at every vertex (also where a ring closes), filled
   as a union, blurred and traced with marching squares. Bends, rings and joints therefore need no
-  special geometry and leave no gaps. Surface `height` true metres ± `heightVariation`
+  special geometry and leave no gaps. Water areas and rivers (`water.riverWidth`, at least 1.2 cells) are cleared from the
+  mask afterwards and remains of fewer than 3 points dropped, otherwise the bands of both sides of a gorge would cover the river. Surface `height` true metres ± `heightVariation`
   per grid point, edge at 0.5 × `height`, walls 1 m into the ground (open bottom),
   brightness 1 ± `shadeVariation` per grid point, blended between the points (default 0: on the
   flat band it shows the regular mask grid), walls 0.8; colour `color`. Indexed mesh like the

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LocalProjection } from '@/domain/geometry/local-projection';
 import type { SolidMesh } from '@/domain/geometry/solid-mesh';
 import type { Cliff } from '@/domain/map-data/cliff';
+import type { LandCoverFeature } from '@/domain/map-data/land-cover';
 import { bandPolygons, buildCliffFaces } from '@/domain/map-features/cliff-faces';
 import type { ElevationGrid } from '@/domain/shared/geo';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
@@ -82,6 +83,44 @@ describe('buildCliffFaces (FR-FEAT-012)', () => {
 
         expect(Math.max(...ys)).toBeCloseTo(1500 + style.height, 3);
         expect(Math.min(...ys)).toBeLessThan(1500);
+    });
+
+    it('leaves a river and a water area free', () => {
+        const model = buildTerrainModel(flat, new HypsometricPalette());
+        const { x, z } = new LocalProjection(model.origin).toLocal({ lon: 9.886, lat: 47.3 }, 0);
+        const inWater = (water: LandCoverFeature[], halfWidth: number): number => {
+            const { positions } = buildCliffFaces([eastward], model, style, water, 12);
+            const zs = coordinates(positions, 2);
+            return coordinates(positions, 0).filter((px, i) => Math.abs(px - x) < halfWidth && Math.abs(zs[i]! - z) < 30).length;
+        };
+        // across the middle of the cliff
+        const river: LandCoverFeature = {
+            id: 'way/2',
+            type: 'line',
+            kind: 'river',
+            line: [
+                { lon: 9.886, lat: 47.299 },
+                { lon: 9.886, lat: 47.301 },
+            ],
+        };
+        const pond: LandCoverFeature = {
+            id: 'way/3',
+            type: 'area',
+            kind: 'water',
+            rings: [
+                [
+                    { lon: 9.8858, lat: 47.299 },
+                    { lon: 9.8862, lat: 47.299 },
+                    { lon: 9.8862, lat: 47.301 },
+                    { lon: 9.8858, lat: 47.301 },
+                ],
+            ],
+        };
+
+        expect(inWater([], 5)).toBeGreaterThan(0);
+        expect(inWater([river], 5)).toBe(0);
+        expect(inWater([pond], 10)).toBe(0);
+        expect(inWater([{ ...river, kind: 'stream' }], 5)).toBeGreaterThan(0);
     });
 
     it('leaves out cliffs outside the terrain', () => {

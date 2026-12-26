@@ -1,9 +1,10 @@
 import { LocalProjection } from '@/domain/geometry/local-projection';
-import { MaskGrid } from '@/domain/geometry/mask-grid';
-import { clipToBounds, withoutRepeats } from '@/domain/geometry/polyline';
+import { ISO, MaskGrid } from '@/domain/geometry/mask-grid';
+import { clipToBounds, project, withoutRepeats } from '@/domain/geometry/polyline';
 import { SolidBuilder } from '@/domain/geometry/solid-builder';
 import type { SolidMesh } from '@/domain/geometry/solid-mesh';
 import type { Cliff } from '@/domain/map-data/cliff';
+import type { LandCoverFeature } from '@/domain/map-data/land-cover';
 import { hexToRgb } from '@/domain/shared/color';
 import { gridHash } from '@/domain/shared/hash';
 import type { Point2 } from '@/domain/shared/point';
@@ -15,6 +16,10 @@ import type { TerrainModel } from '@/domain/terrain/terrain-model';
 const CELLS_PER_WIDTH = 3;
 /** Reach of the band to the upper side of the line, as a share of its reach to the lower side. */
 const UPPER_SHARE = 0.25;
+/** Smallest gap for a river, in mask cells: narrower ones could close between the grid points. */
+const MIN_RIVER_CELLS = 1.2;
+/** Remains of a band beside the water with fewer mask points than this are dropped. */
+const MIN_REMAINS_POINTS = 3;
 /** Height of the band at its edge, as a share of `height`. */
 const EDGE_SHARE = 0.5;
 const WALL_SHADE = 0.8;
@@ -27,12 +32,15 @@ const FOUNDATION_M = 1;
  * and a quarter of that to the upper side. Like the forest canopy, the band is rasterised into a mask (a union of
  * rectangles along the segments and wedges at the bends), smoothed and traced into one closed solid of about
  * `height` true metres above the ground. Bends, rings and cliffs split into several ways thus need no special
- * treatment. Parts outside the terrain are left out.
+ * treatment. Parts outside the terrain are left out, as well as the water areas and rivers of `water`: in a gorge the bands
+ * of both sides would cover the river.
  */
 export function buildCliffFaces(
     cliffs: readonly Cliff[],
     model: TerrainModel,
-    style: CliffStyle = DEFAULT_RENDERING_STYLE.cliffs
+    style: CliffStyle = DEFAULT_RENDERING_STYLE.cliffs,
+    water: readonly LandCoverFeature[] = [],
+    riverWidth: number = DEFAULT_RENDERING_STYLE.water.riverWidth
 ): SolidMesh {
     const projection = new LocalProjection(model.origin);
     const projected = cliffs.map((cliff) =>
@@ -52,6 +60,7 @@ export function buildCliffFaces(
         for (const polygon of bandPolygons(line, lower, upper)) mask.fill(values, [polygon], 1);
     }
     mask.blur(values);
+    clearWater(mask, values, water, projection, riverWidth);
 
     return buildDrapedSolid(mask, values, model, {
         height: (i, j) => style.height * (1 + style.heightVariation * (2 * gridHash(i, j, 2) - 1)),
@@ -62,6 +71,26 @@ export function buildCliffFaces(
         shade: (i, j) => 1 + style.shadeVariation * (2 * gridHash(i, j, 3) - 1),
         wallShade: WALL_SHADE,
     });
+}
+
+/** Clears the mask where water areas and rivers are drawn. */
+function clearWater(
+    mask: MaskGrid,
+    values: Float32Array,
+    water: readonly LandCoverFeature[],
+    projection: LocalProjection,
+    riverWidth: number
+): void {
+    const halfWidth = Math.max(riverWidth, MIN_RIVER_CELLS * mask.cellSize) / 2;
+    for (const feature of water) {
+        if (feature.type === 'line') {
+            if (feature.kind === 'river') mask.clearAround(values, project(feature.line, projection), halfWidth, false);
+        } else if (feature.kind === 'water') {
+            const rings = feature.rings.map((ring) => project(ring, projection));
+            mask.fill(values, rings, 0);
+        }
+    }
+    if (water.length > 0) mask.removeSmallPatches(values, ISO, MIN_REMAINS_POINTS * mask.dx * mask.dz);
 }
 
 /**
