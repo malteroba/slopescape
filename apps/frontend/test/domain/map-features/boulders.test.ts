@@ -76,6 +76,15 @@ describe('buildBoulders (FR-FEAT-012)', () => {
         expect(buildBoulders([area('scree')], model, { ...style, maxBoulders: 0 }).positions).toHaveLength(0);
     });
 
+    it('still finds as many boulders as allowed when most of the area lies outside the terrain', () => {
+        const wide = area('scree', { minLon: 9.926, minLat: 47.3, maxLon: 9.98, maxLat: 47.3015 });
+        const all = count(buildBoulders([wide], model, { ...style, maxBoulders: 1e6 }).positions);
+        expect(all).toBeGreaterThan(20);
+
+        expect(count(buildBoulders([wide], model, { ...style, maxBoulders: all - 5 }).positions)).toBe(all - 5);
+        expect(count(buildBoulders([wide], model, { ...style, maxBoulders: all + 5 }).positions)).toBe(all);
+    });
+
     it('leaves steep rock faces free, independent of the vertical exaggeration', () => {
         // rising eastwards by `degrees`
         const rampOf = (degrees: number, exaggeration = 1): TerrainModel => {

@@ -79,6 +79,30 @@ describe('polygon-2d', () => {
         ]);
         expect(outsideRegions(line, [])).toEqual([line]);
     });
+
+    it('cuts lines at regions with many edges and holes exactly where they are inside', () => {
+        // a wavy ring with many edges, a hole in it and one reaching over its border
+        const ring = (cx: number, cz: number, radius: number, count: number): Point2[] =>
+            Array.from({ length: count }, (_, i) => {
+                const angle = (2 * Math.PI * i) / count;
+                const r = radius * (1 + 0.2 * Math.sin(7 * angle));
+                return { x: cx + r * Math.cos(angle), z: cz + r * Math.sin(angle) };
+            });
+        const wavy = region(ring(0, 0, 100, 300), [ring(10, 5, 30, 40), ring(95, 0, 20, 12)]);
+
+        for (let z = -130; z <= 130; z += 7.3) {
+            const line = [
+                { x: -150, z },
+                { x: 150, z: z + 11 },
+            ];
+            const parts = outsideRegions(line, [wavy]);
+            for (let x = -149.5; x < 150; x += 1.7) {
+                const p = { x, z: z + (11 * (x + 150)) / 300 };
+                const outside = parts.some((part) => part[0]!.x <= x && part.at(-1)!.x >= x);
+                expect(outside, `${p.x}, ${p.z}`).toBe(!pointInRegion(p, wavy));
+            }
+        }
+    });
 });
 
 describe('simplifyPolyline', () => {

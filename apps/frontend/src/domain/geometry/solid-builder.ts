@@ -92,7 +92,8 @@ export class SolidBuilder {
 
     /** Corners as `[x, y, z]`, counter-clockwise seen from the side the triangle faces. */
     addTriangle(a: readonly number[], b: readonly number[], c: readonly number[], rgb: Rgb): void {
-        this.positions.push(...a, ...b, ...c);
-        this.colors.push(...rgb, ...rgb, ...rgb);
+        // written out instead of spread: called for every triangle of the forest, the rocks and the buildings
+        this.positions.push(a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!, c[0]!, c[1]!, c[2]!);
+        this.colors.push(rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2]);
     }
 }

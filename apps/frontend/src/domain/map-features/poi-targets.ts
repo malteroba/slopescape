@@ -119,6 +119,7 @@ export function buildPoiTargets(
 function houseAround(p: Point2, outlines: readonly BuildingOutline[]): BuildingOutline | undefined {
     let best: { outline: BuildingOutline; area: number } | undefined;
     for (const outline of outlines) {
+        if (!isInBoxAround(p, outline.footprint, BUILDING_DISTANCE_M)) continue;
         if (distanceToFootprint(p, outline.footprint) > BUILDING_DISTANCE_M) continue;
         const area = ringArea(outline.footprint);
         if (!best || area < best.area) best = { outline, area };
@@ -133,6 +134,18 @@ function groundCircle(center: Point2, radius: number, model: TerrainModel): Vec3
         const z = center.z + radius * Math.sin(angle);
         return { x, y: terrainHeightAt(model, x, z) + CIRCLE_LIFT_M, z };
     });
+}
+
+/** Whether `p` lies in the bounding box of the ring enlarged by `margin`: rules out most buildings cheaply. */
+function isInBoxAround(p: Point2, ring: readonly Point2[], margin: number): boolean {
+    let [minX, maxX, minZ, maxZ] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const { x, z } of ring) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+    }
+    return p.x >= minX - margin && p.x <= maxX + margin && p.z >= minZ - margin && p.z <= maxZ + margin;
 }
 
 /** Distance from a point to a footprint on the x/z plane, 0 inside it. */
