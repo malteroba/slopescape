@@ -145,6 +145,10 @@ ssh user@server 'sudo chown -R 1000:1000 /srv/slopescape/data/osm'
 | `packages/contracts` | DTOs and binary terrain codec shared by both apps                             |
 | `specs/`             | Specifications, ADRs, roadmap – start with [specs/README.md](specs/README.md) |
 
+Found a bug?
+[Open an issue](https://github.com/malteroba/slopescape/issues/new/choose); the
+forms ask for what is needed to reproduce it.
+
 Deployment: [specs/09-deployment.md](specs/09-deployment.md). Contributor and
 agent guidelines: [AGENTS.md](AGENTS.md).
 
