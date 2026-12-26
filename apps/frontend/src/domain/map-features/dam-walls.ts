@@ -29,8 +29,11 @@ const MIDDLE = [0.25, 0.75] as const;
 const BESIDE_CELLS = 1.6;
 /** Samples up to this many cells beside the wall are lowered to that ground. */
 const SMEARED_CELLS = 1.25;
-/** Below its crown a wall is at most this much thicker than high; broader ones are embankments. */
-const MAX_THICKNESS_PER_HEIGHT = 1.5;
+/**
+ * Below its crown a wall is at most this much thicker than high; broader ones are embankments. In the Alps the mean thickness
+ * of concrete dams is up to 1.1 times their visible height, that of rock and earth fills at least 1.3 times.
+ */
+const MAX_THICKNESS_PER_HEIGHT = 1.2;
 /** The ground inside the wall stays this far below its faces. */
 const INSIDE_M = 2;
 /** The ground may cover the foot of the face up to this height. */

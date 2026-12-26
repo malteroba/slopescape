@@ -87,6 +87,9 @@ describe('layDams (FR-FEAT-025)', () => {
 
         expect(layDams([dam()], high, { ...style, minHeight: 80 })).toEqual([]);
         expect(layDams([dam(60)], high, style)).toEqual([]);
+        // 60 m high: a rock fill 80 m thick, and a massive wall of 60 m
+        expect(layDams([dam(40)], high, style)).toEqual([]);
+        expect(layDams([dam(30)], high, style)).toHaveLength(1);
     });
 });
 
