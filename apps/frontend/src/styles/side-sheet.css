@@ -9,8 +9,8 @@
     /* only where a ski area is shown: there is nothing to open for a `?bbox=` */
     body:has(#ski-area-info:not([hidden])) #panel-toggle {
         position: fixed;
-        /* beside the header of the upper card */
-        top: calc(var(--gap) + 5.25rem);
+        /* where the upper card's edge is straight: search field, space, then the card's round corner */
+        top: calc(var(--gap) + 3.5rem + 0.5rem + var(--corner-extra-large));
         left: 0;
         display: grid;
         place-items: center;
