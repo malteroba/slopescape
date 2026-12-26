@@ -1,4 +1,5 @@
 import { type Label, buildLabels } from '@/domain/feature-info/labels';
+import { LocalProjection } from '@/domain/geometry/local-projection';
 import { tileSolid } from '@/domain/geometry/small-objects';
 import type { AvalancheBarrier } from '@/domain/map-data/avalanche-barrier';
 import type { Building } from '@/domain/map-data/building';
@@ -16,7 +17,7 @@ import { buildBoulders } from '@/domain/map-features/boulders';
 import { buildBridges, layBridges } from '@/domain/map-features/bridges';
 import { buildBuildingBlocks, buildBuildingOutlines, buildLiftStationOutlines } from '@/domain/map-features/building-blocks';
 import { buildCliffFaces } from '@/domain/map-features/cliff-faces';
-import type { ForestClearings } from '@/domain/map-features/forest-aisles';
+import { type ForestClearings, forestAisles } from '@/domain/map-features/forest-aisles';
 import { buildForest } from '@/domain/map-features/forest-canopy';
 import { buildMedical } from '@/domain/map-features/medical';
 import { buildRestaurants } from '@/domain/map-features/restaurants';
@@ -83,9 +84,12 @@ export type LayerBuild =
           kind: 'rocks';
           landCover: readonly LandCoverFeature[];
           cliffs: readonly Cliff[];
-          /** Water areas and rivers, which the cliffs leave free. */
-          water: readonly LandCoverFeature[];
-          style: Pick<RenderingStyle, 'rocks' | 'cliffs' | 'water' | 'smallObjects' | 'landCover'>;
+          /** Open ground the rock faces leave free: runs, buildings, roads and water. */
+          clearings: ForestClearings;
+          style: Pick<
+              RenderingStyle,
+              'rocks' | 'cliffs' | 'forest' | 'runs' | 'buildings' | 'roads' | 'water' | 'smallObjects' | 'landCover'
+          >;
       }
     | { kind: 'trees'; trees: readonly Tree[]; style: Pick<RenderingStyle, 'trees' | 'smallObjects'> }
     | { kind: 'water'; landCover: readonly LandCoverFeature[]; style: Pick<RenderingStyle, 'water'> }
@@ -285,11 +289,13 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
                 ],
             });
         case 'rocks': {
-            const { rocks, cliffs, water, smallObjects } = build.style;
-            const boulders = withSnow(buildBoulders(build.landCover, model, rocks), rocks.snowCover, build.style.landCover.background);
+            const { rocks, cliffs, smallObjects, landCover } = build.style;
+            const openGround = forestAisles(build.clearings, new LocalProjection(model.origin), build.style);
+            const faces = buildCliffFaces(build.cliffs, model, cliffs, landCover, openGround);
+            const boulders = withSnow(buildBoulders(build.landCover, model, rocks), rocks.snowCover, landCover.background);
             return layerGeometry({
                 // rock faces shape the view from afar, so they are not small objects
-                solids: [buildCliffFaces(build.cliffs, model, cliffs, build.water, water.riverWidth)],
+                solids: [withSnow(faces, cliffs.snowCover, landCover.background)],
                 smallObjects: tileSolid(boulders, smallObjects.tileSize, { distancePerMetre: smallObjects.boulderDistancePerMetre }),
             });
         }

@@ -116,7 +116,6 @@ export class LayerObjects {
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new BufferAttribute(solid.positions, 3));
         geometry.setAttribute('color', new BufferAttribute(toLinear(solid.colors), 3));
-        if (solid.indices) geometry.setIndex(new BufferAttribute(solid.indices, 1));
         // flat shading takes the normal of each triangle in the shader; vertex normals would only cost memory
         const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
         if (solid.snow) applySnowShading(material, solid.snow);

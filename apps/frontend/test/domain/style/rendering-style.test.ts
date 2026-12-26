@@ -77,7 +77,8 @@ describe('parseRenderingStyle', () => {
         [{ rocks: { sizeVariation: 1.5 } }, 'rocks.sizeVariation must be a number between 0 and 1'],
         [{ rocks: { maxBoulders: -1 } }, 'rocks.maxBoulders must be a number ≥ 0'],
         [{ rocks: { colors: { boulder: '#888888' } } }, 'Unknown key "rocks.colors"'],
-        [{ cliffs: { heightVariation: 2 } }, 'cliffs.heightVariation must be a number between 0 and 1'],
+        [{ cliffs: { color: '#888888' } }, 'Unknown key "cliffs.color"'],
+        [{ cliffs: { snowCover: 2 } }, 'cliffs.snowCover must be a number between 0 and 1'],
         [{ smallObjects: { boulderDistancePerMetre: 0 } }, 'smallObjects.boulderDistancePerMetre must be a number greater than 0'],
         [{ runs: [] }, 'runs must be an object'],
         [null, 'rendering style must be an object'],
@@ -168,10 +169,10 @@ describe('resolveRenderingStyle', () => {
     });
 
     it('merges rock values and colours per key', () => {
-        const style = resolveRenderingStyle({ rocks: { rockSpacing: 30 }, cliffs: { color: 0x654321 } });
+        const style = resolveRenderingStyle({ rocks: { rockSpacing: 30 }, cliffs: { ribWidth: 25 } });
 
         expect(style.rocks).toEqual({ ...DEFAULT_RENDERING_STYLE.rocks, rockSpacing: 30 });
-        expect(style.cliffs).toEqual({ ...DEFAULT_RENDERING_STYLE.cliffs, color: 0x654321 });
+        expect(style.cliffs).toEqual({ ...DEFAULT_RENDERING_STYLE.cliffs, ribWidth: 25 });
     });
 
     it('merges small-object distances per key (NFR-PERF-005)', () => {

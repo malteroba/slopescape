@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type TerrainMesh, buildTerrainMesh } from '@/domain/terrain/terrain-mesh';
+import { type TerrainMesh, buildTerrainMesh, mergedFineSamples } from '@/domain/terrain/terrain-mesh';
 
 /** Deterministic hilly test terrain: two bumps, a ridge and some noise (metres). */
 function hills(width: number, height: number): Float32Array {
@@ -133,5 +133,16 @@ describe('buildTerrainMesh (ADR-0023)', () => {
         const small = hills(9, 7);
 
         expect(maxDeviation(buildTerrainMesh(small, 9, 7, 0), small, 9, 7)).toBeLessThan(1e-3);
+    });
+});
+
+describe('mergedFineSamples', () => {
+    it('joins the samples and keeps the smaller error', () => {
+        const a = { mask: Uint8Array.of(1, 0, 0), errorM: 2 };
+        const b = { mask: Uint8Array.of(0, 0, 1), errorM: 1 };
+
+        expect(mergedFineSamples(a, b)).toEqual({ mask: Uint8Array.of(1, 0, 1), errorM: 1 });
+        expect(mergedFineSamples(a, undefined)).toBe(a);
+        expect(mergedFineSamples(undefined, undefined)).toBeUndefined();
     });
 });

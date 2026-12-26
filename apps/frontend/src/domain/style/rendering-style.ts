@@ -176,17 +176,18 @@ export interface RockStyle {
     color: HexColor;
 }
 
-/** Rock bands draped on the terrain along cliffs (FR-FEAT-012); sizes in true metres. */
+/** Sculpted rock faces along cliffs (FR-FEAT-012), in the rock colours of the ground (`landCover`); sizes in true metres. */
 export interface CliffStyle {
-    /** Reach of the band from the cliff line to its lower side; a quarter of it to the upper side. */
-    width: number;
-    /** Mean height of the band above the ground. */
-    height: number;
-    /** Random height deviation as a fraction of the mean, 0–1. */
-    heightVariation: number;
-    /** Random brightness deviation per mask grid point, 0–1; blends between the points, shows the mask grid. */
-    shadeVariation: number;
-    color: HexColor;
+    /** Mean distance between the edges of ribs and chimneys; more where the terrain grid is coarser. */
+    ribWidth: number;
+    /** Largest horizontal reach of a face from its crest down. */
+    maxReach: number;
+    /** How far the ribs of the highest faces stand out. */
+    maxDepth: number;
+    /** Largest error of the low-poly terrain along the cliffs. */
+    groundErrorM: number;
+    /** Snow on the crests and ledges, 0–1. */
+    snowCover: number;
 }
 
 /**
@@ -481,12 +482,13 @@ const ROCK_NUMBERS = {
 } satisfies Record<Exclude<keyof RockStyle, 'color'>, Check>;
 const ROCK_KEYS = [...Object.keys(ROCK_NUMBERS), 'color'];
 const CLIFF_NUMBERS = {
-    width: positive,
-    height: positive,
-    heightVariation: fraction,
-    shadeVariation: fraction,
-} satisfies Record<Exclude<keyof CliffStyle, 'color'>, Check>;
-const CLIFF_KEYS = [...Object.keys(CLIFF_NUMBERS), 'color'];
+    ribWidth: positive,
+    maxReach: positive,
+    maxDepth: positive,
+    groundErrorM: positive,
+    snowCover: fraction,
+} satisfies Record<keyof CliffStyle, Check>;
+const CLIFF_KEYS = Object.keys(CLIFF_NUMBERS);
 const SMALL_OBJECT_NUMBERS = {
     tileSize: positive,
     boulderDistancePerMetre: positive,
@@ -678,10 +680,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
     }
     if (root.cliffs !== undefined) {
         const cliffs = section(root.cliffs, 'cliffs', CLIFF_KEYS);
-        overrides.cliffs = {
-            ...numbers(cliffs, 'cliffs', CLIFF_NUMBERS),
-            ...(cliffs.color !== undefined && { color: color(cliffs.color, 'cliffs.color') }),
-        };
+        overrides.cliffs = numbers(cliffs, 'cliffs', CLIFF_NUMBERS);
     }
     if (root.smallObjects !== undefined) {
         const smallObjects = section(root.smallObjects, 'smallObjects', Object.keys(SMALL_OBJECT_NUMBERS));

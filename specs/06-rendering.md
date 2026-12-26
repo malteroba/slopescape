@@ -39,8 +39,9 @@ the fog and the frame loop, and hands everything else to its parts:
 - Water channels (FR-TERRAIN-012, [ADR-0049](adr/0049-water-channels-in-the-terrain.md)): `carveWater` lowers the grid samples
   under rivers and water areas (`water.channelDepth`), not under streams, before the model is built. The channels are as
   narrow as the grid allows; the mesh follows them more closely than
-  `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover; if that takes longer, it is
-  shown as surveyed and built again once the water is there. Slope colours, rock of the ground, estimated run
+  `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover and the cliffs; if that takes longer, it is
+  shown without them and built again once they are there. The mesh also follows the ground along cliffs closely
+  (`cliffFineSamples`, `cliffs.groundErrorM`, [ADR-0051](adr/0051-sculpted-cliff-faces.md)); `mergedFineSamples` joins both. Slope colours, rock of the ground, estimated run
   difficulties, run lengths and the elevations shown for places and POIs ignore the channels (`naturalElevation`, `naturalElevationAt`).
 - Full grid: one vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
   the diagonal whose midpoint height lies closer to a bicubic (Catmull-Rom) estimate of the cell centre
@@ -313,7 +314,8 @@ colours (see "Look" below):
   (areas of ≈ 1.4 km), mixed with `groundRockDark` in steep walls and in layers ≈ 45 m thick along the elevation, tilted
   and bent. Mapped rock, scree and grassland (`groundCover`, rasterised onto the samples; rock over scree over
   grassland) are part of the ground: rock lowers the angle by 16°, scree is snow mixed with `colors.scree` (more on
-  slopes), grassland takes `colors.grassland`; both raise the angle slightly.
+  slopes), grassland takes `colors.grassland`; both raise the angle slightly. The ground up to 28 m below a cliff (`CLIFF_COVER`, over all
+  other kinds) is rock from 26° on, or earlier where the rock angle is lower.
   The ground is not part of the texture but colours of the mesh. On the low-poly surface (ADR-0023,
   [ADR-0024](adr/0024-ground-as-facet-colours.md)) every rendered triangle gets one colour (`groundFacets`, `facetChannels`)
   as the vertex colour of its own three vertices, so colour edges are exactly the mesh edges. A facet takes the mean relief
@@ -1113,26 +1115,26 @@ small objects (see "Small Objects"):
   convex); brightness ±12 % of `rocks.color`. Above `maxBoulders` a stable random selection is
   kept: the lowest hash-based ranks. Only cells below a rank limit estimated from the size of the areas are looked at; it
   is doubled until enough boulders are found (same boulders as with all cells).
-- `buildCliffFaces(cliffs, model, style)` (style section `cliffs`): a flat rock band draped on the terrain, built like the
-  forest canopy with the shared mask (`mask-grid.ts`: `MaskGrid`; `draped-mask.ts`: `buildDrapedSolid`). Cliffs
+- `buildCliffFaces(cliffs, model, style, ground, clearings)` (style section `cliffs`,
+  [ADR-0051](adr/0051-sculpted-cliff-faces.md)): sculpted faces on the terrain. Cliffs
   continuing each other (end of one = start of the next, as OSM splits long cliffs) are joined
-  into one line; lines are clipped to the terrain. The lower side is the right of the line
-  direction. Mask cell `width` / 3 (grows with the region like the forest mask); the band
-  reaches max(`width`, 2 cells) to the lower and a quarter of that (≥ ½ cell) to the upper
-  side: a rectangle per segment plus two wedges at every vertex (also where a ring closes), filled
-  as a union, blurred and traced with marching squares. Bends, rings and joints therefore need no
-  special geometry and leave no gaps. Water areas and rivers (`water.riverWidth`, at least 1.2 cells) are cleared from the
-  mask afterwards and remains of fewer than 3 points dropped, otherwise the bands of both sides of a gorge would cover the river. Surface `height` true metres ± `heightVariation`
-  per grid point, edge at 0.5 × `height`, walls 1 m into the ground (open bottom),
-  brightness 1 ± `shadeVariation` per grid point, blended between the points (default 0: on the
-  flat band it shows the regular mask grid), walls 0.8; colour `color`. Indexed mesh like the
-  forest canopy had before ADR-0041: every grid and edge point is stored once (≈ 28 % of the corners).
+  into one line; lines are clipped to the terrain. The lower side is the right of the line direction. Stations lie
+  unevenly about every `ribWidth` along the line (at least a terrain cell, at most twice `ribWidth`). Across each, the
+  face starts at the first steep ground (≥ 40°) from 12 m above to 18 m below the line and ends where the steep ground
+  ends, at most `maxReach` further (6 m without steep ground). Six rows of points per station: behind the crest, crest, three
+  inner ones with a ledge between them, foot; ribs and chimneys alternate and stand out up to 16 % of the height
+  (`maxDepth`). Ends sink into the ground over 30 m; rings are closed; inside tight bends the foot is
+  drawn in so that it does not cross. Faces stop above or in front of open ground (`clearings`: `forestAisles` without
+  lifts, on a mask of ≥ 5 m cells) and go on behind it. Colour per facet: rock of the ground at that place
+  (`rockColors`), snow on crests and ledges (`snowCover`).
+- The ground along the cliffs is rock too (`CLIFF_COVER`, see Texture Modes), and the low-poly mesh follows it within `groundErrorM`.
 
 ## Snow on Solids
 
 Winter look: snow lies on the upward faces of the building roofs (`buildings.snowCover`, default 0.9), the forest
-canopy (`forest.snowCover`, 0.25, so the forest still reads as forest) and the boulders (`rocks.snowCover`, 0.7);
-single trees (steep cones), cliff faces and avalanche barriers stay free. `withSnow` (domain, `snow.ts`) marks the
+canopy (`forest.snowCover`, 0.25, so the forest still reads as forest), the boulders (`rocks.snowCover`, 0.7) and the crests and
+ledges of the cliff faces (`cliffs.snowCover`, 0.85);
+single trees (steep cones) and avalanche barriers stay free. `withSnow` (domain, `snow.ts`) marks the
 `SolidMesh` with a `SnowCover` (amount, colour = `landCover.background`, the snow of the ground; full cover up to 25°
 of slope, none above 50°); the small-object tiles keep it. The renderer mixes it in per face in the fragment shader
 (`snow-shading.ts`, after `normal_fragment_begin`: flat-shading normal against the world's up axis, before the
@@ -1192,7 +1194,7 @@ and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
 `screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `snowCover` 0–1, `color`) and
-`cliffs` (`width` m, `height` m, `heightVariation` 0–1, `shadeVariation` 0–1, `color`) and
+`cliffs` (`ribWidth` m, `maxReach` m, `maxDepth` m, `groundErrorM` m, `snowCover` 0–1) and
 `smallObjects` (`tileSize` m, `boulderDistancePerMetre` / `treeDistancePerMetre` /
 `buildingDistancePerMetre`, `avalancheBarrierDistance` m).
 

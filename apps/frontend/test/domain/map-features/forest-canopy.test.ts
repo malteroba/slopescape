@@ -40,13 +40,10 @@ const throughTheMiddle = [
 
 type Vec = [number, number, number];
 
-/** The points of every triangle, indexed or not. */
+/** The points of every triangle. */
 function triangles(mesh: SolidMesh): Vec[][] {
     const point = (index: number): Vec => Array.from(mesh.positions.slice(index * 3, index * 3 + 3)) as Vec;
-    const indices = mesh.indices ?? Uint32Array.from({ length: mesh.positions.length / 3 }, (_, k) => k);
-    const result: Vec[][] = [];
-    for (let k = 0; k < indices.length; k += 3) result.push([point(indices[k]!), point(indices[k + 1]!), point(indices[k + 2]!)]);
-    return result;
+    return Array.from({ length: mesh.positions.length / 9 }, (_, t) => [point(3 * t), point(3 * t + 1), point(3 * t + 2)]);
 }
 
 function normal([a, b, c]: Vec[]): Vec {

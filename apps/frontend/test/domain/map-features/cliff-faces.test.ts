@@ -2,212 +2,212 @@ import { describe, expect, it } from 'vitest';
 import { LocalProjection } from '@/domain/geometry/local-projection';
 import type { SolidMesh } from '@/domain/geometry/solid-mesh';
 import type { Cliff } from '@/domain/map-data/cliff';
-import type { LandCoverFeature } from '@/domain/map-data/land-cover';
-import { bandPolygons, buildCliffFaces } from '@/domain/map-features/cliff-faces';
-import type { ElevationGrid } from '@/domain/shared/geo';
+import { buildCliffFaces } from '@/domain/map-features/cliff-faces';
+import type { ForestAisle } from '@/domain/map-features/forest-aisles';
+import type { ElevationGrid, GeoPoint } from '@/domain/shared/geo';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { type TerrainModel, buildTerrainModel, terrainHeightAt } from '@/domain/terrain/terrain-model';
 
-const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
-const size = 9;
-const flat: ElevationGrid = {
-    bbox,
-    width: size,
-    height: size,
-    values: new Float32Array(size * size).fill(1500),
-    minElevation: 1500,
-    maxElevation: 1500,
-};
-// rises to the east by 50 m per column (about 940 m)
-const sloped: ElevationGrid = {
-    ...flat,
-    values: Float32Array.from({ length: size * size }, (_, i) => 1000 + (i % size) * 50),
-    minElevation: 1000,
-    maxElevation: 1400,
-};
+// about 600 × 600 m with a sample every 6 m
+const size = 101;
+const span = 606 / 111_195;
+const bbox = { minLon: 10, minLat: 47, maxLon: 10 + span / Math.cos((47 * Math.PI) / 180), maxLat: 47 + span };
 const style = DEFAULT_RENDERING_STYLE.cliffs;
+const ground = DEFAULT_RENDERING_STYLE.landCover;
 
-const cliff = (line: Cliff['line']): Cliff => ({ id: 'way/1', line });
-const eastward = cliff([
-    { lon: 9.885, lat: 47.3 },
-    { lon: 9.887, lat: 47.3 },
-]);
+/** Terrain whose height depends on the metres south of the middle. */
+function terrain(heightAt: (south: number) => number): TerrainModel {
+    const values = Float32Array.from({ length: size * size }, (_, i) => heightAt((Math.floor(i / size) - (size - 1) / 2) * 6));
+    const grid: ElevationGrid = {
+        bbox,
+        width: size,
+        height: size,
+        values,
+        minElevation: Math.min(...values),
+        maxElevation: Math.max(...values),
+    };
+    return buildTerrainModel(grid, new HypsometricPalette());
+}
+const flat = terrain(() => 1500);
+/** Level ground above, a wall of 60° over `reach` metres to the south, level ground below. */
+const wall = (reach: number): TerrainModel => terrain((south) => 1500 - 1.73 * Math.min(Math.max(south, 0), reach));
+
+const projection = new LocalProjection(flat.origin);
+/** A point by its metres east and south of the middle. */
+const at = (x: number, z: number): GeoPoint => {
+    const unit = projection.toLocal({ lon: flat.origin.lon + 1, lat: flat.origin.lat + 1 }, 0);
+    return { lon: flat.origin.lon + x / unit.x, lat: flat.origin.lat + z / unit.z };
+};
+const cliff = (...points: [number, number][]): Cliff => ({ id: 'way/1', line: points.map(([x, z]) => at(x, z)) });
+/** Eastward: the lower side is south (+z). */
+const eastward = cliff([-150, 0], [150, 0]);
 
 type Vec = [number, number, number];
 
-/** The points of every triangle, indexed or not. */
-function triangles(mesh: SolidMesh): Vec[][] {
-    const point = (index: number): Vec => Array.from(mesh.positions.slice(index * 3, index * 3 + 3)) as Vec;
-    const indices = mesh.indices ?? Uint32Array.from({ length: mesh.positions.length / 3 }, (_, k) => k);
-    const result: Vec[][] = [];
-    for (let k = 0; k < indices.length; k += 3) result.push([point(indices[k]!), point(indices[k + 1]!), point(indices[k + 2]!)]);
-    return result;
-}
+const points = ({ positions }: SolidMesh): Vec[] =>
+    Array.from({ length: positions.length / 3 }, (_, i) => Array.from(positions.slice(i * 3, i * 3 + 3)) as Vec);
 
-function coordinates(positions: Float32Array, axis: 0 | 1 | 2): number[] {
-    return Array.from({ length: positions.length / 3 }, (_, i) => positions[i * 3 + axis]!);
-}
+/** How far the lowest visible point of the middle of the face lies south. */
+const reachOf = (mesh: SolidMesh): number =>
+    Math.max(
+        ...points(mesh)
+            .filter(([x]) => Math.abs(x) < 80)
+            .map(([, , z]) => z)
+    );
 
-/** Edges not shared by a triangle in the opposite direction, apart from the wall bottoms below the ground. */
-function openEdges(mesh: SolidMesh, model: TerrainModel): string[] {
-    const key = (v: Vec): string => v.join(',');
-    const all = triangles(mesh);
+/** Edges with only one triangle that are not below the ground. */
+function openEdges(mesh: SolidMesh, model: TerrainModel): number {
+    const key = (v: Vec): string => v.map((value) => value.toFixed(2)).join(',');
+    const all = points(mesh);
     const edges = new Set<string>();
-    for (const t of all) t.forEach((v, k) => edges.add(`${key(v)}|${key(t[(k + 1) % 3]!)}`));
-    const bottom = (v: Vec): boolean => v[1] < terrainHeightAt(model, v[0], v[2]);
-    const open: string[] = [];
-    for (const t of all) {
-        t.forEach((a, k) => {
-            const b = t[(k + 1) % 3]!;
-            if (!(bottom(a) && bottom(b)) && !edges.has(`${key(b)}|${key(a)}`)) open.push(`${key(a)}|${key(b)}`);
-        });
+    const sides: [Vec, Vec][] = [];
+    for (let k = 0; k < all.length; k += 3) {
+        for (const [a, b] of [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+        ] as const) {
+            edges.add(`${key(all[k + a]!)}|${key(all[k + b]!)}`);
+            sides.push([all[k + a]!, all[k + b]!]);
+        }
     }
-    return open;
+    const isBuried = (v: Vec): boolean => v[1] < terrainHeightAt(model, v[0], v[2]);
+    return sides.filter(([a, b]) => !(isBuried(a) && isBuried(b)) && !edges.has(`${key(b)}|${key(a)}`)).length;
 }
 
 describe('buildCliffFaces (FR-FEAT-012)', () => {
-    it('drapes the band mostly onto the lower side, to the right of the line direction', () => {
-        const model = buildTerrainModel(flat, new HypsometricPalette());
-        const line = new LocalProjection(model.origin).toLocal({ lon: 9.885, lat: 47.3 }, 0);
-        const zs = coordinates(buildCliffFaces([eastward], model, style).positions, 2).map((z) => z - line.z);
+    it('reaches down on the lower side as far as the terrain is steep, up to the limit', () => {
+        const low = reachOf(buildCliffFaces([eastward], wall(15), style, ground));
+        const high = reachOf(buildCliffFaces([eastward], wall(33), style, ground));
+        const limited = reachOf(buildCliffFaces([eastward], wall(200), style, ground));
 
-        // eastward: right is south (+z)
-        expect(Math.max(...zs)).toBeGreaterThan(style.width * 0.8);
-        expect(Math.max(...zs)).toBeGreaterThan(2 * -Math.min(...zs));
+        expect(low).toBeGreaterThan(8);
+        expect(high).toBeGreaterThan(low + 9);
+        expect(limited).toBeLessThanOrEqual(style.maxReach);
+        expect(limited).toBeGreaterThan(high);
     });
 
-    it('lies flat about the band height above the ground', () => {
-        const model = buildTerrainModel(flat, new HypsometricPalette());
-        const ys = coordinates(buildCliffFaces([eastward], model, { ...style, heightVariation: 0 }).positions, 1);
+    it('shows a low face where the elevation data has no steep ground', () => {
+        const mesh = buildCliffFaces([eastward], flat, style, ground);
+        const highest = Math.max(...points(mesh).map(([, y]) => y));
 
-        expect(Math.max(...ys)).toBeCloseTo(1500 + style.height, 3);
-        expect(Math.min(...ys)).toBeLessThan(1500);
+        expect(highest).toBeGreaterThan(1500.5);
+        expect(highest).toBeLessThan(1504);
+        expect(reachOf(mesh)).toBeLessThan(10);
     });
 
-    it('leaves a river and a water area free', () => {
-        const model = buildTerrainModel(flat, new HypsometricPalette());
-        const { x, z } = new LocalProjection(model.origin).toLocal({ lon: 9.886, lat: 47.3 }, 0);
-        const inWater = (water: LandCoverFeature[], halfWidth: number): number => {
-            const { positions } = buildCliffFaces([eastward], model, style, water, 12);
-            const zs = coordinates(positions, 2);
-            return coordinates(positions, 0).filter((px, i) => Math.abs(px - x) < halfWidth && Math.abs(zs[i]! - z) < 30).length;
-        };
-        // across the middle of the cliff
-        const river: LandCoverFeature = {
-            id: 'way/2',
-            type: 'line',
-            kind: 'river',
+    it('starts at the edge of the terrain if the mapped line misses it', () => {
+        const above = buildCliffFaces([cliff([-150, -9], [150, -9])], wall(33), style, ground);
+
+        expect(reachOf(above)).toBeGreaterThan(25);
+    });
+
+    it('stands out in ribs of different depth', () => {
+        const model = wall(33);
+        const heights = points(buildCliffFaces([eastward], model, style, ground))
+            .filter(([x, , z]) => Math.abs(x) < 100 && z > 2 && z < 20)
+            .map(([x, y, z]) => y - terrainHeightAt(model, x, z));
+
+        expect(Math.min(...heights)).toBeGreaterThan(0);
+        expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(3);
+    });
+
+    it('sinks into the ground at its ends', () => {
+        const model = wall(33);
+        const ends = points(buildCliffFaces([eastward], model, style, ground)).filter(([x]) => Math.abs(x) > 149.5);
+
+        expect(ends.length).toBeGreaterThan(0);
+        for (const [x, y, z] of ends) expect(y).toBeLessThan(terrainHeightAt(model, x, z));
+    });
+
+    it('leaves open ground free and goes on behind it', () => {
+        const road: ForestAisle = {
+            type: 'band',
             line: [
-                { lon: 9.886, lat: 47.299 },
-                { lon: 9.886, lat: 47.301 },
+                { x: 10, z: -100 },
+                { x: 10, z: 100 },
             ],
+            halfWidthM: 5,
+            closed: false,
         };
-        const pond: LandCoverFeature = {
-            id: 'way/3',
+        const pond: ForestAisle = {
             type: 'area',
-            kind: 'water',
             rings: [
                 [
-                    { lon: 9.8858, lat: 47.299 },
-                    { lon: 9.8862, lat: 47.299 },
-                    { lon: 9.8862, lat: 47.301 },
-                    { lon: 9.8858, lat: 47.301 },
+                    { x: 0, z: -50 },
+                    { x: 20, z: -50 },
+                    { x: 20, z: 60 },
+                    { x: 0, z: 60 },
                 ],
             ],
         };
+        const eastOf = (clearing: ForestAisle, halfWidth: number): number[] =>
+            points(buildCliffFaces([eastward], wall(33), style, ground, [clearing]))
+                .map(([x]) => x)
+                .filter((x) => Math.abs(x - 10) < halfWidth || x > 60);
 
-        expect(inWater([], 5)).toBeGreaterThan(0);
-        expect(inWater([river], 5)).toBe(0);
-        expect(inWater([pond], 10)).toBe(0);
-        expect(inWater([{ ...river, kind: 'stream' }], 5)).toBeGreaterThan(0);
+        for (const [clearing, halfWidth] of [
+            [road, 5],
+            [pond, 9],
+        ] as const) {
+            const xs = eastOf(clearing, halfWidth);
+            expect(xs.filter((x) => x < 60)).toEqual([]);
+            expect(xs.length).toBeGreaterThan(0);
+        }
+    });
+
+    it('ends above a run below the cliff', () => {
+        const run: ForestAisle = {
+            type: 'band',
+            line: [
+                { x: -200, z: 30 },
+                { x: 200, z: 30 },
+            ],
+            halfWidthM: 8,
+            closed: false,
+        };
+
+        const mesh = buildCliffFaces([eastward], wall(100), style, ground, [run]);
+
+        expect(mesh.positions.length).toBeGreaterThan(0);
+        expect(Math.max(...points(mesh).map(([, , z]) => z))).toBeLessThan(22);
     });
 
     it('leaves out cliffs outside the terrain', () => {
-        const model = buildTerrainModel(flat, new HypsometricPalette());
-        const outside = cliff([
-            { lon: 10.1, lat: 47.3 },
-            { lon: 10.101, lat: 47.3 },
-        ]);
-        expect(buildCliffFaces([outside], model, style).positions).toHaveLength(0);
+        expect(buildCliffFaces([cliff([900, 0], [1000, 0])], flat, style, ground).positions).toHaveLength(0);
     });
 
-    it('stores every point once for all triangles around it', () => {
-        const model = buildTerrainModel(sloped, new HypsometricPalette());
-        const mesh = buildCliffFaces([eastward], model, style);
+    it('closes rings and joints of cliffs that continue each other', () => {
+        const ring = cliff([-60, -60], [60, -60], [60, 60], [-60, 60], [-60, -60]);
+        const parts = [cliff([0, 0], [150, 0]), cliff([-150, 0], [0, 0])];
 
-        expect(mesh.indices).toBeDefined();
-        expect(mesh.positions.length / 3).toBeLessThan(0.35 * triangles(mesh).length * 3);
-    });
-
-    it('is closed along a straight cliff', () => {
-        const model = buildTerrainModel(sloped, new HypsometricPalette());
-        const mesh = buildCliffFaces([eastward], model, style);
-
-        expect(mesh.positions.length).toBeGreaterThan(0);
-        expect(openEdges(mesh, model)).toEqual([]);
-    });
-
-    it('has no gaps at tight and inward bends', () => {
-        const model = buildTerrainModel(sloped, new HypsometricPalette());
-        const hairpin = cliff([
-            { lon: 9.885, lat: 47.3 },
-            { lon: 9.886, lat: 47.3 },
-            { lon: 9.8862, lat: 47.3001 },
-            { lon: 9.885, lat: 47.30015 },
-        ]);
-        const inward = cliff([
-            { lon: 9.885, lat: 47.3 },
-            { lon: 9.886, lat: 47.3 },
-            { lon: 9.886, lat: 47.301 },
-        ]);
-
-        for (const c of [hairpin, inward]) expect(openEdges(buildCliffFaces([c], model, style), model)).toEqual([]);
-    });
-
-    it('closes joints of cliffs that continue each other and rings', () => {
-        const model = buildTerrainModel(sloped, new HypsometricPalette());
-        const corner = { lon: 9.886, lat: 47.3 };
-        const parts = [
-            { id: 'way/2', line: [corner, { lon: 9.886, lat: 47.299 }] },
-            { id: 'way/1', line: [{ lon: 9.885, lat: 47.3 }, corner] },
-        ];
-        const start = { lon: 9.885, lat: 47.3 };
-        const ring = cliff([start, { lon: 9.885, lat: 47.3005 }, { lon: 9.886, lat: 47.3005 }, { lon: 9.886, lat: 47.3 }, start]);
-
-        expect(openEdges(buildCliffFaces(parts, model, style), model)).toEqual([]);
-        expect(openEdges(buildCliffFaces([ring], model, style), model)).toEqual([]);
-    });
-});
-
-describe('bandPolygons', () => {
-    it('spans a rectangle per segment, wider to the right of the line direction', () => {
-        const [rectangle] = bandPolygons(
-            [
-                { x: 0, z: 0 },
-                { x: 10, z: 0 },
-            ],
-            4,
-            1
+        expect(openEdges(buildCliffFaces([ring], flat, style, ground), flat)).toBe(0);
+        expect(buildCliffFaces(parts, wall(33), style, ground)).toEqual(
+            buildCliffFaces([cliff([-150, 0], [0, 0], [150, 0])], wall(33), style, ground)
         );
-
-        expect(rectangle).toEqual([
-            { x: 0, z: 4 },
-            { x: 10, z: 4 },
-            { x: 10, z: -1 },
-            { x: 0, z: -1 },
-        ]);
     });
 
-    it('adds two wedges at every bend, and at the closing point of a ring', () => {
-        const open = [
-            { x: 0, z: 0 },
-            { x: 10, z: 0 },
-            { x: 10, z: 10 },
-        ];
-        const ring = [...open, { x: 0, z: 10 }, { x: 0, z: 0 }];
+    it('does not turn over inside tight bends', () => {
+        // the lower side lies inside the bend
+        const bend = cliff([-60, 40], [-8, 0], [8, 0], [60, 40]);
+        const mesh = buildCliffFaces([bend], wall(100), style, ground);
+        const all = points(mesh);
+        const crossing = Array.from({ length: all.length / 3 }, (_, t) => {
+            const [a, b, c] = [all[3 * t]!, all[3 * t + 1]!, all[3 * t + 2]!];
+            return (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+        }).filter((up) => up < -60);
 
-        expect(bandPolygons(open, 4, 1)).toHaveLength(2 + 2);
-        expect(bandPolygons(ring, 4, 1)).toHaveLength(4 + 2 * 4);
+        expect(crossing).toEqual([]);
+    });
+
+    it('takes the rock colours of the ground', () => {
+        const { colors } = buildCliffFaces([eastward], wall(33), style, ground);
+        const [dark, light] = [ground.groundRockDark, ground.groundRock].map((color) => ((color >> 8) & 0xff) / 255);
+
+        for (let i = 1; i < colors.length; i += 3) {
+            expect(colors[i]).toBeGreaterThan(dark! - 0.01);
+            expect(colors[i]).toBeLessThan(light! + 0.01);
+        }
     });
 });

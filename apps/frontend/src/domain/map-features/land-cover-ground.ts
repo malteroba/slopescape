@@ -1,10 +1,11 @@
 import type { LandCoverStyle, RockThreshold } from '@/domain/map-data/land-cover';
+import type { Rgb } from '@/domain/shared/color';
 import { valueNoise } from '@/domain/shared/value-noise';
 import { type GroundRelief, groundRelief } from '@/domain/terrain/ground-relief';
 import { type Talus, talus } from '@/domain/terrain/talus';
 import { SUN_DIRECTION } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
-import { GROUND_COVER_KINDS, type GroundCover } from './ground-cover';
+import { CLIFF_COVER, GROUND_COVER_KINDS, type GroundCover } from './ground-cover';
 
 export type GroundStyle = Pick<
     LandCoverStyle,
@@ -41,6 +42,8 @@ const TURF_BLEND_DEGREES = 16;
 const TURF_SHARE = 0.45;
 /** Mapped rock needs this much less slope to show; mapped scree and grassland are no rock faces and need more. */
 const COVER_DEGREES = { rock: -16, scree: 3, grassland: 5 } as const;
+/** Ground along a cliff is rock from this slope on: the elevation data flattens cliffs. */
+const CLIFF_ROCK_DEGREES = 26;
 /** Share of the scree colour on level scree, the rest is snow; it grows with the slope. */
 const SCREE_SHARE = 0.1;
 /** Debris below rock (`talus`) is partly buried in snow: at most this much of it shows, halfway to the dark rock. */
@@ -134,13 +137,13 @@ class GroundPainter {
     private rockAngle({ elevationM, exposure, massifSlope, southness, cover }: GroundSite): number {
         const { rockThresholds, ridgeBonusDegrees } = this.style;
         const kind = coverKind(cover);
-        return (
+        const angle =
             rockAngleAt(elevationM, rockThresholds) -
             clamp((massifSlope - MASSIF_FROM_DEGREES) * MASSIF_WEIGHT, -MAX_MASSIF_DEGREES, MAX_MASSIF_DEGREES) -
             clamp(exposure / FULL_EXPOSURE, -1, 1) * ridgeBonusDegrees -
             southness * ASPECT_DEGREES +
-            (kind ? COVER_DEGREES[kind] : 0)
-        );
+            (kind ? COVER_DEGREES[kind] : 0);
+        return cover === CLIFF_COVER ? Math.min(angle, CLIFF_ROCK_DEGREES) : angle;
     }
 
     paint(site: GroundSite): void {
@@ -165,6 +168,12 @@ class GroundPainter {
         if (site.talus > 0) this.blend(this.debris, site.talus * TALUS_SHARE);
         if (bare === 0) return;
 
+        this.paintRock(x, z, elevationM, slope, bare);
+    }
+
+    /** Lays rock over `out`, as much as `bare` (0–1). */
+    paintRock(x: number, z: number, elevationM: number, slope: number, bare: number): void {
+        const { out } = this;
         // sedimentary layers: bands along the elevation, tilted and bent, dark ones between light ones
         const bend = valueNoise(x / LAYER_BEND_SIZE_M, z / LAYER_BEND_SIZE_M) * LAYER_BEND_M;
         const layer = valueNoise((elevationM + x * LAYER_DIP_X + z * LAYER_DIP_Z + bend) / LAYER_M, 7);
@@ -181,6 +190,15 @@ class GroundPainter {
     private blend(color: Channels, share: number): void {
         for (let c = 0; c < 3; c++) this.out[c] = mix(this.out[c]!, color[c]!, share);
     }
+}
+
+/** Colour (sRGB 0–1) of bare rock at a place in the local frame, with the same layers and tints as the ground there. */
+export function rockColors(style: GroundStyle): (x: number, z: number, elevationM: number, slope: number) => Rgb {
+    const painter = new GroundPainter(style);
+    return (x, z, elevationM, slope) => {
+        painter.paintRock(x, z, elevationM, slope, 1);
+        return [painter.out[0] / 255, painter.out[1] / 255, painter.out[2] / 255];
+    };
 }
 
 /** The ground under the drawn land cover as sRGB channels 0–1 per terrain sample: like `groundFacets`, for the full grid. */

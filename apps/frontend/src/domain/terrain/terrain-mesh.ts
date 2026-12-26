@@ -23,6 +23,12 @@ export interface FineSamples {
     errorM: number;
 }
 
+/** The samples of both, with the smaller of their errors. */
+export function mergedFineSamples(a: FineSamples | undefined, b: FineSamples | undefined): FineSamples | undefined {
+    if (!a || !b) return a ?? b;
+    return { mask: a.mask.map((value, i) => value | b.mask[i]!), errorM: Math.min(a.errorM, b.errorM) };
+}
+
 /**
  * Triangulates the `width × height` grid `elevations` (row-major from the north-west, metres) so that no sample
  * deviates more than `maxErrorM` from the surface: greedy insertion of the sample with the largest vertical error

@@ -119,6 +119,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
             },
             maxErrorM: style.terrain.maxErrorM,
             waterChannels: style,
+            cliffErrorM: style.cliffs.groundErrorM,
             terrainLight: style.terrain.shadowStrength > 0 || style.terrain.occlusionStrength > 0,
             get maxLightSize() {
                 return quality().maxGridSize / 2;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUND_COVER_KINDS, type GroundCoverKind } from '@/domain/map-features/ground-cover';
+import { CLIFF_COVER, GROUND_COVER_KINDS, type GroundCoverKind } from '@/domain/map-features/ground-cover';
 import { type GroundStyle, facetChannels, groundFacets, groundVertices, rockAngleAt } from '@/domain/map-features/land-cover-ground';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain/terrain-model';
@@ -175,6 +175,12 @@ describe('groundFacets (low-poly ground, ADR-0042)', () => {
     it('shows mapped rock on gentler slopes, but keeps snow on level ground within it', () => {
         expect(inner(face(33), {}, covered('rock')).every(({ rock }) => rock === 1)).toBe(true);
         expect(inner(face(5), {}, covered('rock')).every(({ rock }) => rock === 0)).toBe(true);
+    });
+
+    it('shows the ground along cliffs as rock where it is steep, and keeps snow on level ground', () => {
+        const cliff = new Uint8Array(SIZE * SIZE).fill(CLIFF_COVER);
+        expect(inner(face(33), {}, cliff).every(({ rock }) => rock === 1)).toBe(true);
+        expect(inner(face(5), {}, cliff).every(({ rock }) => rock === 0)).toBe(true);
     });
 
     it('mixes scree with snow, more of it on slopes, and colours grassland', () => {
