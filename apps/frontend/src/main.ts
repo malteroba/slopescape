@@ -47,6 +47,7 @@ const { renderer, selectFeature } = createScene({
     views: stores.views,
     quality,
     reducedMotion,
+    darkSky: () => appearance.dark,
     centreIn: () => phoneLayout.visibleMapArea(),
 });
 const status = new DomStatusView(byId('status'));

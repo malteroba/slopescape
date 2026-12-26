@@ -37,4 +37,16 @@ describe('DomAppearanceView (FR-SET-006)', () => {
         view.setAppearance('dark');
         expect(root.dataset.theme).toBe('dark');
     });
+
+    it('tells whether it is dark, for the haze of the 3D view', () => {
+        const { query, change } = systemQuery(false);
+        const view = new DomAppearanceView(document.createElement('div'), query, 'system');
+        expect(view.dark).toBe(false);
+
+        change(true);
+        expect(view.dark).toBe(true);
+
+        view.setAppearance('light');
+        expect(view.dark).toBe(false);
+    });
 });

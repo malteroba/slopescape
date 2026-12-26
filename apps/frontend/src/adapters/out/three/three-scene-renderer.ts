@@ -16,8 +16,9 @@ import { RenderStats } from './render-stats';
 import { type TerrainLightStrength, TerrainLightUniforms } from './terrain-light-shading';
 import { TerrainSurface } from './terrain-surface';
 
-/** Haze at the horizon: the fog colour and the lower end of the sky gradient behind the canvas (`#viewport` in CSS). */
+/** Haze at the horizon: the fog colour, which the sky gradient behind the canvas has there too (`--sky` in `styles/base.css`). */
 const HORIZON_COLOR = 0xe6eef4;
+const DARK_HORIZON_COLOR = 0x1e2e40;
 /** Cool light from the sky, warm light bounced from the ground. */
 const SKY_LIGHT = 0xd6e4ff;
 const GROUND_LIGHT = 0x7a6b58;
@@ -55,6 +56,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private viewMoved = false;
     private maxPixelRatio: number;
     private readonly liftsMove: () => boolean;
+    private readonly darkSky: () => boolean;
 
     /** Longest texture side the GPU accepts (WebGL2 guarantees 4096). */
     get maxTextureSize(): number {
@@ -65,6 +67,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
      * `statsContainer`: shows frame rate, draw calls, triangles and memory there while `showStats` says so (FR-SET-007).
      * `reducedMotion`: asked before every animation (FR-SET-003).
      * `liftsMove`: asked with every frame whether chairs and cabins move (FR-FEAT-023); never with reduced motion.
+     * `darkSky`: asked with every frame whether the haze has the colour of the dark sky (FR-SET-006).
      * `centreIn`: the part of the canvas to centre the selected flag in (FR-CAM-009); undefined: the view stays.
      */
     constructor(
@@ -79,6 +82,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
             maxPixelRatio?: number;
             reducedMotion?: () => boolean;
             liftsMove?: () => boolean;
+            darkSky?: () => boolean;
             centreIn?: () => VisibleArea | undefined;
         } = {}
     ) {
@@ -86,6 +90,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const reducedMotion = options.reducedMotion ?? ((): boolean => false);
         const liftsMove = options.liftsMove ?? ((): boolean => false);
         this.liftsMove = () => liftsMove() && !reducedMotion();
+        this.darkSky = options.darkSky ?? ((): boolean => false);
         const render = (): void => this.render();
         this.stats = new RenderStats(options.statsContainer, options.showStats ?? ((): boolean => false));
         // the stencil buffer keeps overlapping piste triangles from darkening each other; transparent, so the sky
@@ -146,7 +151,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.terrain.show(model);
         this.rig.setTerrain(model);
         const diagonal = terrainDiagonal(model);
-        this.scene.fog = new Fog(HORIZON_COLOR, diagonal * 0.9, diagonal * 3);
+        this.scene.fog = new Fog(this.horizonColor(), diagonal * 0.9, diagonal * 3);
         this.setView(view);
     }
 
@@ -226,6 +231,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.stats.update(time, this.renderer, this.rig.camera);
         const seconds = this.lastFrameTime === undefined ? 0 : Math.min((time - this.lastFrameTime) / 1000, MAX_FRAME_SECONDS);
         this.lastFrameTime = time;
+        this.updateHaze();
         const liftsMove = this.liftsMove();
         if (liftsMove) this.traffic.advance(seconds);
         this.selection.update(time);
@@ -242,6 +248,19 @@ export class ThreeSceneRenderer implements SceneRenderer {
         } else if (liftsMove && this.traffic.inView && time - this.lastRenderTime >= TRAFFIC_FRAME_MS) {
             this.renderScene();
         }
+    }
+
+    private horizonColor(): number {
+        return this.darkSky() ? DARK_HORIZON_COLOR : HORIZON_COLOR;
+    }
+
+    /** Follows the sky of the page, which changes with the appearance while the camera rests. */
+    private updateHaze(): void {
+        const { fog } = this.scene;
+        const color = this.horizonColor();
+        if (!fog || fog.color.getHex() === color) return;
+        fog.color.setHex(color);
+        this.renderScene();
     }
 
     private disposeLayer(id: string): void {

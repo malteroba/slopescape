@@ -239,7 +239,8 @@ colours (see "Look" below):
 - Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a bar of radio buttons per setting: Appearance,
   Units, Terrain height, Graphics quality, Animations, Performance stats. A choice applies at once (`ChangeSettingsUseCase`):
   - Appearance: `DomAppearanceView` resolves the setting and the system's `prefers-color-scheme` to `data-theme` (`light`
-    or `dark`) on the root element, which switches the colour variables.
+    or `dark`) on the root element, which switches the colour variables, the sky included. The renderer asks for it with
+    every frame and gives the haze (`Fog`) the matching colour.
   - Quality (`qualityProfile` in `domain/settings/settings.ts`): `High` = grid 1024, land cover 4096 px, remote textures
     8192 px, pixel ratio ≤ 2; `Low` = grid 512, textures 2048 px, pixel ratio 1; `Automatic` = `High` on desktops, on
     touch devices `Low` with a pixel ratio ≤ 2.
@@ -264,7 +265,8 @@ colours (see "Look" below):
     surfaces and is invisible on light ones. The bar and the dots of run lengths have no
     outline but softer colours, mixed with white (`--run-strength`, less of the run colour on dark surfaces), so black runs
     are lighter than a dark surface.
-- The sky belongs to the 3D view and is the same in light and dark; the start screen hides it and has a plain page colour.
+- The sky (`--sky`) belongs to the 3D view: blue in light, a dark night blue in dark, so it does not outshine the dark cards.
+  The terrain and its light are the same in both. The start screen hides the sky and has a plain page colour.
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
   sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
   edge, with the layer button above it.
@@ -356,8 +358,9 @@ colours (see "Look" below):
   (sun) light by 1 − `shadowStrength` × (1 − sun) and the indirect (sky) light by 1 − `occlusionStrength` ×
   (1 − sky). Until the light arrives everything is lit evenly; the base walls and lines are not affected. Damüls-Mellau
   bakes in ≈ 0.3 s in the worker on a desktop.
-- Background: sky gradient behind the transparent canvas (CSS on `#viewport`, from `#6fa3dc` at the top to
-  `#e6eef4` and `#f2f4f5` at the bottom; no extra render pass). `Fog` in the horizon colour `#e6eef4` from
+- Background: sky gradient behind the transparent canvas (CSS variable `--sky` on `#viewport`, from `#6fa3dc` at the top to
+  `#e6eef4` and `#f2f4f5` at the bottom, in dark mode from `#0a121c` to `#1e2e40` and `#233447`, darker than the base walls;
+  no extra render pass). `Fog` in the horizon colour (`#e6eef4`, dark `#1e2e40`) from
   0.9 × to 3 × the region diagonal, so far terrain fades into the haze at the horizon.
 
 ## Camera & Controls

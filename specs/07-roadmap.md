@@ -433,6 +433,9 @@ browser (Chromium) on Damüls-Mellau and Ischgl.
 Shallow channels for rivers and lakes in the terrain (FR-TERRAIN-012, ADR-0049), implemented 2026-12-26; checked
 in the browser (Chromium) on Damüls, Obertauern and the Arlberg.
 
+Dark sky and haze behind the 3D view in dark mode (FR-SET-006), implemented 2026-12-26; checked in the browser (Chromium)
+on Obertauern, desktop and phone sizes.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
