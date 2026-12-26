@@ -199,15 +199,16 @@ export interface CliffStyle {
 /**
  * Small objects are hidden beyond a distance from the camera where they would be only a few pixels; they are grouped
  * into square tiles for this. Boulders, trees and buildings stay visible for a distance per metre of their size
- * (largest extent), avalanche barriers – long but low – for a fixed distance. Sizes in true metres.
+ * (largest extent), avalanche barriers – long but low – and lift pylons – high but thin – for a fixed distance. Sizes in true metres.
  */
 export interface SmallObjectStyle {
-    /** Edge of the tiles; an object belongs to the tile of its centre. */
+    /** Edge of the tiles (pylons have larger ones); an object belongs to the tile of its centre. */
     tileSize: number;
     boulderDistancePerMetre: number;
     treeDistancePerMetre: number;
     buildingDistancePerMetre: number;
     avalancheBarrierDistance: number;
+    pylonDistance: number;
 }
 
 /** Lakes and other water areas and rivers (the `water` layer, ADR-0025). */
@@ -504,6 +505,7 @@ const SMALL_OBJECT_NUMBERS = {
     treeDistancePerMetre: positive,
     buildingDistancePerMetre: positive,
     avalancheBarrierDistance: positive,
+    pylonDistance: positive,
 } satisfies Record<keyof SmallObjectStyle, Check>;
 
 /** Validates a rendering style document (all keys optional); unknown keys are rejected to catch typos. */
