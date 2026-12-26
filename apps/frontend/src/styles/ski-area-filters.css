@@ -11,7 +11,8 @@
     display: flex;
 }
 
-/* the panel at the left of wide screens, below the text field */
+/* the panel at the left of wide screens, below the text field: without a surface of its own, as it would be a third round one next
+   to that field and to table or map */
 .filter-sheet.permanent {
     position: static;
     /* over the map's part of the page */
@@ -23,8 +24,7 @@
     max-width: none;
     max-height: none;
     margin: 0;
-    border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
-    background: var(--surface-container-low);
+    background: none;
     box-shadow: none;
 }
 
