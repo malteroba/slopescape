@@ -53,6 +53,8 @@
     --gap: 1rem;
     /* the column with the search field and the cards on wide screens */
     --panel-width: 24rem;
+    /* the layers button beside that column */
+    --layers-left: calc(var(--panel-width) + 2 * var(--gap));
 }
 
 :root[data-theme='dark'] {
@@ -170,7 +172,7 @@ body {
 }
 
 /* phones (also in landscape) */
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 699px), ((pointer: coarse) and (max-height: 499px)) {
     :root {
         --gap: 0.75rem;
     }

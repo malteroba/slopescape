@@ -197,7 +197,14 @@ colours (see "Look" below):
   height they need; the ski-area card above them gives way and scrolls, but keeps at least 16 rem (40 % of a low window),
   only then the details scroll too. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
   runs, huts).
-- Phones (FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
+- Medium sizes (700 to 1199 px wide; FR-SEARCH-020, `src/styles/side-sheet.css`): the ski-area card is a side sheet, closed at
+  first. A handle (`#panel-toggle`, `DomSidePanelToggle`) at the left screen edge opens it; it then sits at the card's right
+  edge and closes it. Card, handle and layer button slide as one (same way, same time). The state is the class `side-panel-open` of `body` and stays for the next ski area. While closed, the
+  details panel shows alone at the bottom of the column, the same place as below the open card, and at most as high as
+  the handle leaves free, which stays at the screen edge. Without either card the layer button is in the bottom left corner. Below 840 px the search field spans the
+  width as on phones, with the compass below it; from 840 px on it is as wide as the cards and the compass is beside it. The attribution lies along the whole bottom edge; cards and layer button end above it (`--attribution-height`,
+  `trackElementHeight`). The size decides, not the kind of pointer. The map of ski areas keeps its own limits.
+- Phones (less than 700 px wide, or touch and less than 500 px high; FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
   card header (for the ski area with its key figures, each in one line with its label to keep the peek low; the grabber has the header's colour); open: the whole
   card, at most 70 % of the screen, its body scrolling below the fixed header (`.card-body`). Grabber and header are
@@ -212,14 +219,14 @@ colours (see "Look" below):
   is open. The attribution's background reaches down to the screen edge behind the sheet (`#attribution::after`),
   so the rounded corners of the sheet show no gaps.
 - Top right: the render stats if switched on (FR-SET-007) (on phones below the search field).
-- Bottom, to the right of the column with search field and cards (`--panel-width`; on phones at the left edge): layer button
+- Bottom, to the right of the column with search field and cards (`--panel-width`; at the left edge on phones and beside a closed side sheet): layer button
   (square, preview of the current texture mode, label "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
   `role="radiogroup"`): Terrain (`landcover`), Aerial, OpenTopoMap and Slope angle (aerial and
   OpenTopoMap for comparing the model with reality while it is developed). Elevation (the
   placeholder while the land cover loads) is only reachable with `?texture=elevation`;
   the button then shows that mode and no tile is checked. The panel stays open while switching
   and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
-  button, in windows up to 1200 px above it. On phones it is a bottom sheet of its own over the sheet of the cards (ADR-0030), at most 80 % of the screen:
+  button, in windows below 1200 px above it. On phones it is a bottom sheet of its own over the sheet of the cards (ADR-0030), at most 80 % of the screen:
   a fixed header (grabber, "Layers", ×) and the content scrolling below it, fading out at the lower edge while there is
   more; ×, pulling the header down or a tap elsewhere closes it. Below the tiles the panel lists the run categories as switches (styled checkboxes, `role="switch"`)
   ("Runs", `DomRunCategoryToggles`, FR-FEAT-013): Pistes, Freeride, Snow park, Nordic, Ski touring, Sledding,
@@ -276,9 +283,9 @@ colours (see "Look" below):
   and the bright terrain does not look too bright against it.
   The terrain and its light are the same in both. The start screen hides the sky and has a plain page colour.
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
-  sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
+  sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones and in medium windows along the whole bottom
   edge, with the layer button above it.
-- Top centre: status / error message (on phones below the search field, which spans the width):
+- Top centre: status / error message (on phones and in windows below 840 px below the search field, which spans the width):
   "Loading ski area / terrain / texture / runs…". Several can load at once (e.g. texture and
   runs); the status shows the latest one still loading and hides when nothing loads. A map layer
   shows its `loadingSubject` while it loads and builds; only `RunLayer` has one (`runs`), the
@@ -399,9 +406,9 @@ colours (see "Look" below):
     100 ms (`releaseVelocity`), slowing down exponentially (time constant 0.3 s, `glide`), at most
     4 × camera-target distance per second, and ends below 1 % of that distance per second
     (`isGlideOver`). Any new drag, rotation or zoom stops it.
-  - centring (FR-CAM-009, phones): a selection and every move of its flag start shifting the view on the ground plane until
+  - centring (FR-CAM-009, phones and touch screens): a selection and every move of its flag start shifting the view on the ground plane until
     the flag is in the centre of the visible area (`centreShift`, domain; `visibleMapArea` in `phone-layout-composition.ts`: between the search field and the
-    height the bottom sheet comes to rest at). It covers the way in an exponential approach (time constant 0.15 s, with reduced
+    height the bottom sheet comes to rest at, or on larger touch screens beside the column of the cards). It covers the way in an exponential approach (time constant 0.15 s, with reduced
     motion at once). In a flat view, where the centre looks at the sky or farther than 2 × the camera-target distance, the flag
     goes to the next lower place. The limit of FR-CAM-008 holds, so near the edge of the region the flag may stay off the
     centre. Any drag, rotation, zoom or key stops it. Opening or folding the sheet by hand does not move the view.
@@ -440,7 +447,7 @@ colours (see "Look" below):
   faded out at both ends. The viewing direction (`headingDegrees`, domain) is at the marker in its centre.
 - The renderer reports the view with every rendered frame (`onViewRender`), and `undefined` without a terrain, which hides the
   compass. Only a changed heading touches the page: the strip is shifted by a CSS transform.
-- Top centre, on narrower windows beside the search field, on phones below it; the loading message goes below the compass.
+- Top centre, or beside the search field where the middle is not free, its letters level with the text of that field; in windows below 840 px and on phones below the search field, which spans the width there. It stays there while a side sheet lies over it; the loading message goes below the compass.
   It takes no pointer input, so the map can be dragged through it.
 - White with a light shadow and no background in both themes, as it lies on the sky and the terrain (chosen by the maintainer
   2026-12-25 over a strip on a surface, a small needle icon, a compass rose and a needle with the direction as text).

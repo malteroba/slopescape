@@ -7,7 +7,8 @@
     /* half a turn is visible */
     --compass-degree: calc(var(--compass-width) / 180);
     position: fixed;
-    top: var(--gap);
+    /* its letters are level with the text of the search field: half of that field's height minus half of its own */
+    top: calc(var(--gap) + 3.5rem / 2 - 2.25rem / 2);
     /* in the middle, but not over the search field (#top-left) */
     left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + var(--compass-width) / 2));
     width: var(--compass-width);
@@ -76,18 +77,46 @@
 
 /* loading messages go below the compass */
 #compass:not([hidden]) ~ #status {
-    top: calc(var(--gap) + 2.75rem);
+    top: calc(var(--gap) + 3.375rem);
+}
+
+/* medium windows: the messages stay below the compass where that is not in the middle */
+@media (min-width: 840px) and (max-width: 1199px) and (min-height: 500px), (min-width: 840px) and (max-width: 1199px) and (pointer: fine) {
+    #status {
+        left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + 13rem));
+    }
 }
 
 /* no room for the render statistics beside it */
 @media (max-width: 960px) {
     #compass:not([hidden]) ~ #top-right {
-        top: calc(var(--gap) + 2.75rem);
+        top: calc(var(--gap) + 3.375rem);
+    }
+}
+
+/* smaller tablets: below the search field, which spans the width, in the middle of the map;
+   an open side sheet lies over it, only the loading messages move beside that */
+@media (min-width: 700px) and (max-width: 839px) and (min-height: 500px), (min-width: 700px) and (max-width: 839px) and (pointer: fine) {
+    #compass {
+        --compass-width: 20rem;
+        top: calc(var(--gap) + 4rem);
+        left: 50%;
+        height: 2rem;
+        font-size: 0.7rem;
+    }
+
+    #status {
+        left: var(--map-centre, 50%);
+        top: calc(var(--gap) + 4rem);
+    }
+
+    #compass:not([hidden]) ~ :is(#status, #top-right) {
+        top: calc(var(--gap) + 6.5rem);
     }
 }
 
 /* phones: below the search field, which spans the width */
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 699px), ((pointer: coarse) and (max-height: 499px)) {
     #compass {
         --compass-width: 20rem;
         top: calc(var(--gap) + 4rem);
