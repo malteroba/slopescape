@@ -82,7 +82,7 @@
     "tunnelDashM": 15,
     "tunnelLineWidth": 3,
     "tunnelMaxViewDistance": 5000,
-    "minBridgeHeight": 3,
+    "minBridgeHeight": 0,
     "structureColor": "#a9adb2",
     "structureSnowCover": 0.6
   },
