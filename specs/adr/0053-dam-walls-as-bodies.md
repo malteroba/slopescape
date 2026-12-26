@@ -16,7 +16,9 @@ slope of the faces.
   beside it faces the reservoir. The crown is level, at the highest elevation found on the middle half of the wall. The face
   towards the reservoir is upright; the one towards the valley leans as much as the mean thickness of the footprint asks for.
   OSM `height` is not used: it counts from the foundation, which is not visible.
-- Dams lower than `dams.minHeight` and those more than 1.5 times as thick as high (embankments without a tag) stay terrain.
+- Dams lower than `dams.minHeight` and those more than 1.2 times as thick as high (embankments without a tag) stay terrain. Measured on the
+  36 dams drawn in Alpine ski areas with a limit of 1.5: concrete walls up to 1.1, rock and earth fills (Finstertal, Mattmark,
+  Mont Cenis) from 1.33.
 - The elevation data smears the wall over the samples around it. `clearDamGround` lowers these to the ground on their side
   before the terrain model is built, like the water channels (ADR-0049): the depths are kept in `channelDepths`, so what is
   measured on the terrain still sees the surveyed heights, and every layer derives the same wall from them.
