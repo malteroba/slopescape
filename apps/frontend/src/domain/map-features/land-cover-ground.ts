@@ -1,17 +1,11 @@
 import type { LandCoverStyle, RockThreshold } from '@/domain/map-data/land-cover';
+import type { Rgb } from '@/domain/shared/color';
 import { valueNoise } from '@/domain/shared/value-noise';
 import { type GroundRelief, groundRelief } from '@/domain/terrain/ground-relief';
 import { type Talus, talus } from '@/domain/terrain/talus';
 import { SUN_DIRECTION } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import { CLIFF_COVER, GROUND_COVER_KINDS, type GroundCover } from './ground-cover';
-
-/** Pixels row by row from the north-west, RGBA 0–255. */
-export interface RgbaImage {
-    width: number;
-    height: number;
-    data: Uint8ClampedArray<ArrayBuffer>;
-}
 
 export type GroundStyle = Pick<
     LandCoverStyle,
@@ -48,6 +42,7 @@ const TURF_BLEND_DEGREES = 16;
 const TURF_SHARE = 0.45;
 /** Mapped rock needs this much less slope to show; mapped scree and grassland are no rock faces and need more. */
 const COVER_DEGREES = { rock: -16, scree: 3, grassland: 5 } as const;
+/** Ground along a cliff is rock from this slope on: the elevation data flattens cliffs. */
 const CLIFF_ROCK_DEGREES = 26;
 /** Share of the scree colour on level scree, the rest is snow; it grows with the slope. */
 const SCREE_SHARE = 0.1;
@@ -141,15 +136,14 @@ class GroundPainter {
 
     private rockAngle({ elevationM, exposure, massifSlope, southness, cover }: GroundSite): number {
         const { rockThresholds, ridgeBonusDegrees } = this.style;
-        if (cover === CLIFF_COVER) return CLIFF_ROCK_DEGREES;
         const kind = coverKind(cover);
-        return (
+        const angle =
             rockAngleAt(elevationM, rockThresholds) -
             clamp((massifSlope - MASSIF_FROM_DEGREES) * MASSIF_WEIGHT, -MAX_MASSIF_DEGREES, MAX_MASSIF_DEGREES) -
             clamp(exposure / FULL_EXPOSURE, -1, 1) * ridgeBonusDegrees -
             southness * ASPECT_DEGREES +
-            (kind ? COVER_DEGREES[kind] : 0)
-        );
+            (kind ? COVER_DEGREES[kind] : 0);
+        return cover === CLIFF_COVER ? Math.min(angle, CLIFF_ROCK_DEGREES) : angle;
     }
 
     paint(site: GroundSite): void {
@@ -174,11 +168,11 @@ class GroundPainter {
         if (site.talus > 0) this.blend(this.debris, site.talus * TALUS_SHARE);
         if (bare === 0) return;
 
-        this.rockAt(x, z, elevationM, slope, bare);
+        this.paintRock(x, z, elevationM, slope, bare);
     }
 
-    /** Lays bare rock over `out`. */
-    rockAt(x: number, z: number, elevationM: number, slope: number, bare: number): void {
+    /** Lays rock over `out`, as much as `bare` (0–1). */
+    paintRock(x: number, z: number, elevationM: number, slope: number, bare: number): void {
         const { out } = this;
         // sedimentary layers: bands along the elevation, tilted and bent, dark ones between light ones
         const bend = valueNoise(x / LAYER_BEND_SIZE_M, z / LAYER_BEND_SIZE_M) * LAYER_BEND_M;
@@ -198,21 +192,17 @@ class GroundPainter {
     }
 }
 
-let rockPainter: { style: GroundStyle; painter: GroundPainter } | undefined;
-
-/** The colour of bare rock at a place, sRGB 0-1: the same strata and tints as in the ground. */
-export function rockColor(style: GroundStyle, x: number, z: number, elevationM: number, slope: number): [number, number, number] {
-    if (rockPainter?.style !== style) rockPainter = { style, painter: new GroundPainter(style) };
-    const { painter } = rockPainter;
-    painter.rockAt(x, z, elevationM, slope, 1);
-    return [painter.out[0] / 255, painter.out[1] / 255, painter.out[2] / 255];
+/** Colour (sRGB 0–1) of bare rock at a place in the local frame, with the same layers and tints as the ground there. */
+export function rockColors(style: GroundStyle): (x: number, z: number, elevationM: number, slope: number) => Rgb {
+    const painter = new GroundPainter(style);
+    return (x, z, elevationM, slope) => {
+        painter.paintRock(x, z, elevationM, slope, 1);
+        return [painter.out[0] / 255, painter.out[1] / 255, painter.out[2] / 255];
+    };
 }
 
-/**
- * The ground under the drawn land cover, one pixel per terrain sample (the samples are the pixel centres of an image
- * spanning the bbox): like `groundFacets`, for the full grid.
- */
-export function groundImage(model: TerrainModel, style: GroundStyle, cover?: GroundCover): RgbaImage {
+/** The ground under the drawn land cover as sRGB channels 0–1 per terrain sample: like `groundFacets`, for the full grid. */
+export function groundVertices(model: TerrainModel, style: GroundStyle, cover?: GroundCover): Float32Array {
     const { width, height, positions, bounds, verticalExaggeration } = model;
     const relief = groundRelief(model);
     const { slopes, exposures, massifSlopes } = relief;
@@ -220,7 +210,7 @@ export function groundImage(model: TerrainModel, style: GroundStyle, cover?: Gro
     const debris = debrisBelowRock(model, relief, painter, cover);
     const site = newSite();
     const reliefY = bounds.max.y - bounds.min.y;
-    const data = new Uint8ClampedArray(width * height * 4);
+    const colors = new Float32Array(width * height * 3);
     for (let i = 0; i < width * height; i++) {
         const y = positions[i * 3 + 1]!;
         // y is scaled by the exaggeration, so is the relief: the ratio does not depend on it
@@ -235,10 +225,9 @@ export function groundImage(model: TerrainModel, style: GroundStyle, cover?: Gro
         site.talus = debris.at(i % width, Math.floor(i / width));
         site.cover = cover?.[i] ?? 0;
         painter.paint(site);
-        for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.round(painter.out[c]!);
-        data[i * 4 + 3] = 255;
+        for (let c = 0; c < 3; c++) colors[i * 3 + c] = painter.out[c]! / 255;
     }
-    return { width, height, data };
+    return colors;
 }
 
 /** Weight of the slope of the facet itself against that of the face it lies in, which keeps faces in one piece. */

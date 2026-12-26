@@ -22,12 +22,14 @@ export interface SceneOptions {
     views: ViewStore;
     quality: () => QualityProfile;
     reducedMotion: () => boolean;
+    /** Whether the sky is the dark one (FR-SET-006). */
+    darkSky: () => boolean;
     /** The part of the canvas to centre the selected flag in (FR-CAM-009); undefined: the view stays. */
     centreIn: () => VisibleArea | undefined;
 }
 
 /** The 3D scene with its compass, and the details panel of what is selected in it. */
-export function createScene({ style, state, views, quality, reducedMotion, centreIn }: SceneOptions): {
+export function createScene({ style, state, views, quality, reducedMotion, darkSky, centreIn }: SceneOptions): {
     renderer: LazySceneRenderer<ThreeSceneRenderer>;
     selectFeature: SelectFeatureUseCase;
 } {
@@ -40,6 +42,7 @@ export function createScene({ style, state, views, quality, reducedMotion, centr
             labels: style.labels,
             maxPixelRatio: quality().maxPixelRatio,
             reducedMotion,
+            darkSky,
             // the one place that decides when lifts move, e.g. later on desktops only or for the selected lift
             liftsMove: () => style.lifts.vehiclesMove,
             centreIn,

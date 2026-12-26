@@ -149,6 +149,7 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
             bbox,
             landCover: { features: [], attribution: 'land cover data' },
             clearings: { skiFeatures: [], buildings: [], roads: [], water: [] },
+            cliffs: [],
             style: style.landCover,
             aisleStyle: style,
             maxSize: 64,
@@ -163,15 +164,15 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
         const cover = builder.buildLandCover(input, lowPoly);
         worker.reply();
 
-        const { image, facetColors } = await cover;
+        const { image, groundColors } = await cover;
         expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'ground', 'land-cover']);
-        expect(facetColors).toEqual(expected.facetColors);
+        expect(groundColors).toEqual(expected.groundColors);
         expect(image).toMatchObject({ width: expected.drawing.width, height: expected.drawing.height });
         const sameThread = await new SameThreadLayerGeometryBuilder(new FakeLandCoverRasterizer()).buildLandCover(input, lowPoly);
-        expect(sameThread.facetColors).toEqual(expected.facetColors);
+        expect(sameThread.groundColors).toEqual(expected.groundColors);
         // both are handed over without copying
-        const covered = { type: 'covered' as const, jobId: 1, surface: { image, facetColors: facetColors! } };
-        expect(responseTransferables(covered)).toEqual([image, facetColors!.buffer]);
+        const covered = { type: 'covered' as const, jobId: 1, surface: { image, groundColors } };
+        expect(responseTransferables(covered)).toEqual([image, groundColors.buffer]);
     });
 
     it('rejects when the land cover cannot be drawn', async () => {

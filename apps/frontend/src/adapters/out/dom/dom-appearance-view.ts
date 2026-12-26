@@ -17,13 +17,16 @@ export class DomAppearanceView implements AppearanceView {
         this.apply();
     }
 
+    get dark(): boolean {
+        return this.appearance === 'system' ? this.query.matches : this.appearance === 'dark';
+    }
+
     setAppearance(appearance: Appearance): void {
         this.appearance = appearance;
         this.apply();
     }
 
     private apply(): void {
-        const system = this.query.matches ? 'dark' : 'light';
-        this.root.dataset.theme = this.appearance === 'system' ? system : this.appearance;
+        this.root.dataset.theme = this.dark ? 'dark' : 'light';
     }
 }

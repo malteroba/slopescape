@@ -1,6 +1,6 @@
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
-import type { LandCoverDrawing, LandCoverPaint } from '@/domain/map-features/land-cover-drawing';
-import type { RgbaImage } from '@/domain/map-features/land-cover-ground';
+import { LAND_COVER_DRAWN_KINDS } from '@/domain/map-data/land-cover';
+import type { LandCoverDrawing, LandCoverPaint, LandCoverPaintKind } from '@/domain/map-features/land-cover-drawing';
 
 type Context = Pick<
     OffscreenCanvasRenderingContext2D,
@@ -19,12 +19,6 @@ type Context = Pick<
     | 'clip'
     | 'save'
     | 'restore'
-    | 'createImageData'
-    | 'putImageData'
-    | 'drawImage'
-    | 'imageSmoothingEnabled'
-    | 'imageSmoothingQuality'
-    | 'globalCompositeOperation'
 >;
 
 export interface RasterCanvas {
@@ -32,81 +26,58 @@ export interface RasterCanvas {
     transferToImageBitmap(): ImageBitmap;
 }
 
-/**
- * Creates the helper canvases (the ground image before it is drawn scaled, the layer of the shapes); must be drawable
- * (`CanvasImageSource`).
- */
 export type CanvasFactory = (width: number, height: number) => RasterCanvas;
 
 const offscreenCanvas: CanvasFactory = (w, h) => new OffscreenCanvas(w, h);
 
-const css = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
+const GROUND = '#000000';
+/** Full coverage of the kind in its own channel, none in the others. */
+const css = (kind: LandCoverPaintKind): string =>
+    kind === 'ground' ? GROUND : `#${LAND_COVER_DRAWN_KINDS.map((other) => (other === kind ? 'ff' : '00')).join('')}`;
 
-/** Draws land cover with the 2D canvas API on an `OffscreenCanvas`. */
+/**
+ * Draws land cover with the 2D canvas API on an `OffscreenCanvas`. The canvas smooths the edges of the shapes, so the
+ * colour channels become the shares of the kinds; on the opaque canvas no alpha changes them.
+ */
 export class CanvasLandCoverRasterizer implements LandCoverRasterizer {
     constructor(private readonly createCanvas: CanvasFactory = offscreenCanvas) {}
 
-    async rasterize({ width, height, background, ground, shapes }: LandCoverDrawing): Promise<ImageBitmap> {
+    async rasterize({ width, height, shapes }: LandCoverDrawing): Promise<ImageBitmap> {
         const canvas = this.createCanvas(width, height);
         const context = canvas.getContext('2d');
         if (!context) throw new Error('2D canvas is not supported');
-        if (background !== undefined) {
-            context.fillStyle = css(background);
-            context.fillRect(0, 0, width, height);
-        }
-        if (ground) this.drawGround(context, ground, width, height);
-        // the shapes go onto a layer of their own, so that erasing ('ground') reveals the ground below them
-        const layer = this.createCanvas(width, height);
-        const shapeContext = layer.getContext('2d');
-        if (!shapeContext) throw new Error('2D canvas is not supported');
-        shapeContext.lineCap = 'round';
-        shapeContext.lineJoin = 'round';
+        context.fillStyle = GROUND;
+        context.fillRect(0, 0, width, height);
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
         for (const shape of shapes) {
             if (shape.type !== 'clip') {
-                paint(shapeContext, shape);
+                paint(context, shape);
                 continue;
             }
-            shapeContext.save();
-            traceRings(shapeContext, shape.rings);
-            shapeContext.clip('evenodd');
-            for (const inner of shape.shapes) paint(shapeContext, inner);
-            shapeContext.restore();
+            context.save();
+            traceRings(context, shape.rings);
+            context.clip('evenodd');
+            for (const inner of shape.shapes) paint(context, inner);
+            context.restore();
         }
-        context.drawImage(layer as unknown as CanvasImageSource, 0, 0);
         return canvas.transferToImageBitmap();
-    }
-
-    /** Stretches the ground image over the canvas, smoothed (bilinear) between its pixels. */
-    private drawGround(context: Context, ground: RgbaImage, width: number, height: number): void {
-        const source = this.createCanvas(ground.width, ground.height);
-        const sourceContext = source.getContext('2d');
-        if (!sourceContext) throw new Error('2D canvas is not supported');
-        const pixels = sourceContext.createImageData(ground.width, ground.height);
-        pixels.data.set(ground.data);
-        sourceContext.putImageData(pixels, 0, 0);
-        context.imageSmoothingEnabled = true;
-        context.imageSmoothingQuality = 'high';
-        context.drawImage(source as unknown as CanvasImageSource, 0, 0, width, height);
     }
 }
 
 function paint(context: Context, shape: LandCoverPaint): void {
-    const erase = shape.color === 'ground';
-    const style = shape.color === 'ground' ? '#000000' : css(shape.color);
-    context.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
     if (shape.type === 'fill') {
         traceRings(context, shape.rings);
-        context.fillStyle = style;
+        context.fillStyle = css(shape.kind);
         context.fill('evenodd');
     } else {
         context.beginPath();
         trace(context, shape.points);
         if (shape.closed) context.closePath();
-        context.strokeStyle = style;
+        context.strokeStyle = css(shape.kind);
         context.lineWidth = shape.width;
         context.stroke();
     }
-    context.globalCompositeOperation = 'source-over';
 }
 
 function traceRings(context: Context, rings: readonly number[][]): void {

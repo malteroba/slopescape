@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { Mesh, Scene } from 'three';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MeshLambertMaterial } from 'three';
+import { Mesh, NoColorSpace, SRGBColorSpace, Scene } from 'three';
 import { TerrainLightUniforms } from '@/adapters/out/three/terrain-light-shading';
 import { TerrainSurface } from '@/adapters/out/three/terrain-surface';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
@@ -58,5 +59,37 @@ describe('TerrainSurface: added ground (FR-FEAT-022)', () => {
         expect(meshes()).toHaveLength(before + 1);
         surface.dispose();
         expect(meshes()).toHaveLength(0);
+    });
+});
+
+describe('TerrainSurface: land cover (ADR-0050)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const bitmap = (): ImageBitmap => ({ width: 1, height: 1, close: vi.fn() }) as unknown as ImageBitmap;
+
+    it('takes the image as shares, not as sRGB colours, over the colours of the ground', async () => {
+        vi.stubGlobal('createImageBitmap', async () => bitmap());
+        const { surface, meshes } = shown();
+        const [terrain] = meshes();
+        const material = terrain!.material as MeshLambertMaterial;
+        const image = bitmap();
+
+        await surface.setAppearance({
+            kind: 'land-cover',
+            image,
+            colors: { scrub: 0xff0000, forest: 0x00ff00, glacier: 0x0000ff },
+            groundColors: new Float32Array(model.positions.length).fill(1),
+        });
+
+        expect(material.map?.colorSpace).toBe(NoColorSpace);
+        expect(material.vertexColors).toBe(true);
+        expect(material.defines).toHaveProperty('LAND_COVER');
+        expect(terrain!.geometry.getAttribute('color').getX(0)).toBeCloseTo(1);
+        expect(image.close).toHaveBeenCalled();
+
+        await surface.setAppearance({ kind: 'image', image: new Blob() });
+
+        expect(material.map?.colorSpace).toBe(SRGBColorSpace);
+        expect(material.vertexColors).toBe(false);
+        expect(material.defines).not.toHaveProperty('LAND_COVER');
     });
 });

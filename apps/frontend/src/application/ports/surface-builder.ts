@@ -7,11 +7,11 @@ export interface SurfaceBuildOptions {
     signal?: AbortSignal;
 }
 
-/** Land cover drawn as an image, north up; the caller closes it if it does not show it. */
+/** Land cover drawn as an image of its kinds (`LandCoverRasterizer`), north up; the caller closes it if it does not show it. */
 export interface LandCoverImage {
     image: ImageBitmap;
-    /** Low-poly terrain: the ground below the transparent image, sRGB 0–1 per triangle. */
-    facetColors?: Float32Array;
+    /** The ground below, see `LandCoverSurface`. */
+    groundColors: Float32Array;
 }
 
 /** Colours the surface of a terrain in the land-cover mode, possibly in another thread (ADR-0045). */

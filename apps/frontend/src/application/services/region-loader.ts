@@ -13,10 +13,13 @@ import { RegionData, type RegionDataSources } from '@/application/services/regio
 import type { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
-import { type CarvedTerrain, type WaterChannelStyle, carveWater, isWater } from '@/domain/map-features/water-channels';
+import type { Cliff } from '@/domain/map-data/cliff';
+import type { LandCoverFeature } from '@/domain/map-data/land-cover';
+import { cliffFineSamples } from '@/domain/map-features/cliff-ground';
+import { type WaterChannelStyle, carveWater, isWater } from '@/domain/map-features/water-channels';
 import type { BBox, ElevationGrid } from '@/domain/shared/geo';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
-import type { TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
+import { type FineSamples, type TerrainMeshInput, mergedFineSamples } from '@/domain/terrain/terrain-mesh';
 import { type TerrainModel, buildTerrainModel, simplifyTerrainModel, terrainMeshInput } from '@/domain/terrain/terrain-model';
 import { type ViewState, initialViewFor, isViewWithin, scaleViewHeight } from '@/domain/view/view-state';
 
@@ -29,8 +32,10 @@ export interface RegionLoaderOptions {
     maxErrorM?: number;
     /** Lowers the ground under rivers and lakes (ADR-0049); unset = as surveyed. */
     waterChannels?: WaterChannelStyle;
-    /** How long the terrain waits for the water before it is shown without channels at first. */
-    waterWaitMs?: number;
+    /** Low-poly surface: largest error along the cliffs in metres (ADR-0051); unset = as elsewhere. */
+    cliffErrorM?: number;
+    /** How long the terrain waits for the water and the cliffs before it is shown without them at first. */
+    mapWaitMs?: number;
     /** Bake cast shadows and sky visibility into the terrain's light (ADR-0040) once the layers are shown. */
     terrainLight?: boolean;
     /** At most this many light cells per side; smaller on phones, where the bake is slower. */
@@ -61,7 +66,7 @@ export interface RegionLoaderDependencies {
 /** Tells whether a region selection is still the latest one; its signal is aborted when a newer one begins. */
 export type SelectionTicket = (() => boolean) & { readonly signal?: AbortSignal };
 
-const DEFAULT_WATER_WAIT_MS = 3000;
+const DEFAULT_MAP_WAIT_MS = 3000;
 
 type Settled = { value: LoadedLayer } | { error: unknown };
 
@@ -86,8 +91,6 @@ interface RegionBuild {
  * Loads the terrain of a region, shows it, paints its surface and adds the map layers. Shared by all ways to select
  * a region; only the latest selection (see `begin`) is shown, results of superseded ones are dropped.
  */
-const MODE = Number(import.meta.env.VITE_CLIFF_MODE ?? 3);
-
 export class RegionLoader {
     private readonly palette = new HypsometricPalette();
     private generation = 0;
@@ -210,19 +213,19 @@ export class RegionLoader {
         try {
             const { grid: surveyed, attribution } = await terrain.load(bbox, this.options.maxGridSize);
             if (!isCurrent()) return;
-            const carved = await this.carved(surveyed, data, isCurrent);
+            const shaped = await this.shaped(surveyed, data, isCurrent);
             if (!isCurrent()) return;
-            const grid = carved?.grid ?? surveyed;
+            const { grid, depths, fine } = shaped;
             buildStarted = performance.now();
             status.showLoading('model');
             status.done(step);
             step = 'model';
             model = logDuration('Terrain model built', () =>
-                buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1, carved?.depths)
+                buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1, depths)
             );
             const { maxErrorM = 0 } = this.options;
             if (maxErrorM > 0 && this.deps.meshes) {
-                model = await simplified(this.deps.meshes, terrainMeshInput(grid.values, model, maxErrorM, carved?.fine), model, isCurrent);
+                model = await simplified(this.deps.meshes, terrainMeshInput(grid.values, model, maxErrorM, fine), model, isCurrent);
                 if (!isCurrent()) return;
             }
             data.setTerrain(model);
@@ -248,31 +251,31 @@ export class RegionLoader {
     }
 
     /**
-     * The terrain with channels for its water. The water comes from a source that can be slow the first time a region is
-     * opened: after `waterWaitMs` the terrain is shown as surveyed, and built again once the water is there.
+     * The terrain with channels for its water and the samples its mesh follows closely: channels and cliffs. Both come from a
+     * source that can be slow the first time a region is opened: after `mapWaitMs` the terrain is shown without what is
+     * missing, and built again once it is there.
      */
-    private async carved(grid: ElevationGrid, data: RegionData, isCurrent: SelectionTicket): Promise<CarvedTerrain | undefined> {
-        const { waterChannels, waterWaitMs = DEFAULT_WATER_WAIT_MS } = this.options;
-        if (!waterChannels) return undefined;
-        const loading = data.landCover().then(
-            ({ features }) => features,
-            () => []
-        );
-        const water = await withinTime(loading, waterWaitMs);
-        if (water) {
-            const cliffs =
-                MODE & 1
-                    ? await data.cliffs().then(
-                          (c) => c.cliffs,
-                          () => []
-                      )
-                    : [];
-            return logDuration('Water channels carved', () => carveWater(grid, water, waterChannels, cliffs));
+    private async shaped(surveyed: ElevationGrid, data: RegionData, isCurrent: SelectionTicket): Promise<ShapedTerrain> {
+        const { waterChannels, cliffErrorM, mapWaitMs = DEFAULT_MAP_WAIT_MS } = this.options;
+        const loadingWater: Promise<LandCoverFeature[]> = waterChannels
+            ? data.landCover().then(
+                  ({ features }) => features.filter(isWater),
+                  () => []
+              )
+            : Promise.resolve([]);
+        const loadingCliffs: Promise<Cliff[]> = cliffErrorM === undefined ? Promise.resolve([]) : data.cliffsIfLoaded();
+        const [water, cliffs] = await Promise.all([withinTime(loadingWater, mapWaitMs), withinTime(loadingCliffs, mapWaitMs)]);
+        if (!water || !cliffs) {
+            void Promise.all([loadingWater, loadingCliffs]).then(([lateWater, lateCliffs]) => {
+                const isMissing = (!water && lateWater.length > 0) || (!cliffs && lateCliffs.length > 0);
+                if (isCurrent() && isMissing) void this.reload();
+            });
         }
-        void loading.then((late) => {
-            if (isCurrent() && late.some(isWater)) void this.reload();
-        });
-        return undefined;
+        const carved =
+            water && waterChannels ? logDuration('Water channels carved', () => carveWater(surveyed, water, waterChannels)) : undefined;
+        const alongCliffs = cliffs && cliffErrorM !== undefined ? cliffFineSamples(surveyed, cliffs, cliffErrorM) : undefined;
+        const fine = mergedFineSamples(carved?.fine, alongCliffs);
+        return { grid: carved?.grid ?? surveyed, ...(carved && { depths: carved.depths }), ...(fine && { fine }) };
     }
 
     /** Bakes and shows the terrain light; without it the terrain stays lit evenly (it is only a look, ADR-0040). */
@@ -378,6 +381,13 @@ const sameBBox = (a: BBox, b: BBox): boolean =>
     a.minLon === b.minLon && a.minLat === b.minLat && a.maxLon === b.maxLon && a.maxLat === b.maxLat;
 
 /** The value if it is there within `ms`, else `undefined`. */
+interface ShapedTerrain {
+    grid: ElevationGrid;
+    /** How far each sample was lowered under water, in metres. */
+    depths?: Float32Array;
+    fine?: FineSamples;
+}
+
 async function withinTime<T>(loading: Promise<T>, ms: number): Promise<T | undefined> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<undefined>((resolve) => (timer = setTimeout(() => resolve(undefined), ms)));

@@ -11,6 +11,13 @@ export type LandCoverAreaKind = (typeof LAND_COVER_AREA_KINDS)[number];
 export const LAND_COVER_COLOR_KINDS = ['forest', 'scrub', 'grassland', 'scree', 'glacier'] as const;
 export type LandCoverColorKind = (typeof LAND_COVER_COLOR_KINDS)[number];
 
+/**
+ * Area kinds drawn over the ground, each with its own share of the land-cover image. At most three, one per colour
+ * channel; grassland, scree and rock are part of the ground (`groundCover`).
+ */
+export const LAND_COVER_DRAWN_KINDS = ['scrub', 'forest', 'glacier'] as const satisfies readonly LandCoverColorKind[];
+export type LandCoverDrawnKind = (typeof LAND_COVER_DRAWN_KINDS)[number];
+
 export const WATERWAY_KINDS = ['river', 'stream'] as const;
 export type WaterwayKind = (typeof WATERWAY_KINDS)[number];
 

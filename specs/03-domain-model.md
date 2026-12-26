@@ -180,6 +180,8 @@ circle: a folder only imports from folders above it in this table. Types used in
   it along the terrain triangles), `groupRings`; shared by the runs and the water (ADR-0025).
 - `map-features/water-surfaces.ts`: `buildWater` – water areas and waterway bands as one draped surface.
 - `map-features/water-channels.ts`: `carveWater` – lowers the elevation grid under rivers and lakes (ADR-0049).
+- `map-features/cliff-faces.ts`: `buildCliffFaces` – sculpted rock faces along cliffs; `map-features/cliff-ground.ts`: the ground
+  along them as rock (`markCliffs`) and the samples the terrain mesh follows closely (`cliffFineSamples`, ADR-0051).
 - `geometry/band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
   (see 06-rendering, Pistes); `bandJoints` closes the gaps between bands ending at the same point (roads).
 - `map-features/tunnel-structures.ts`: `buildRoadStructures`, `buildRunPortals` – portals, ramps, galleries and added ground of tunnels;

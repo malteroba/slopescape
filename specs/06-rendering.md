@@ -39,8 +39,9 @@ the fog and the frame loop, and hands everything else to its parts:
 - Water channels (FR-TERRAIN-012, [ADR-0049](adr/0049-water-channels-in-the-terrain.md)): `carveWater` lowers the grid samples
   under rivers and water areas (`water.channelDepth`), not under streams, before the model is built. The channels are as
   narrow as the grid allows; the mesh follows them more closely than
-  `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover; if that takes longer, it is
-  shown as surveyed and built again once the water is there. Slope colours, rock of the ground, estimated run
+  `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover and the cliffs; if that takes longer, it is
+  shown without them and built again once they are there. The mesh also follows the ground along cliffs closely
+  (`cliffFineSamples`, `cliffs.groundErrorM`, [ADR-0051](adr/0051-sculpted-cliff-faces.md)); `mergedFineSamples` joins both. Slope colours, rock of the ground, estimated run
   difficulties, run lengths and the elevations shown for places and POIs ignore the channels (`naturalElevation`, `naturalElevationAt`).
 - Full grid: one vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
   the diagonal whose midpoint height lies closer to a bicubic (Catmull-Rom) estimate of the cell centre
@@ -239,7 +240,8 @@ colours (see "Look" below):
 - Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a bar of radio buttons per setting: Appearance,
   Units, Terrain height, Graphics quality, Animations, Performance stats. A choice applies at once (`ChangeSettingsUseCase`):
   - Appearance: `DomAppearanceView` resolves the setting and the system's `prefers-color-scheme` to `data-theme` (`light`
-    or `dark`) on the root element, which switches the colour variables.
+    or `dark`) on the root element, which switches the colour variables, the sky included. The renderer asks for it with
+    every frame and gives the haze (`Fog`) the matching colour.
   - Quality (`qualityProfile` in `domain/settings/settings.ts`): `High` = grid 1024, land cover 4096 px, remote textures
     8192 px, pixel ratio ≤ 2; `Low` = grid 512, textures 2048 px, pixel ratio 1; `Automatic` = `High` on desktops, on
     touch devices `Low` with a pixel ratio ≤ 2.
@@ -264,7 +266,9 @@ colours (see "Look" below):
     surfaces and is invisible on light ones. The bar and the dots of run lengths have no
     outline but softer colours, mixed with white (`--run-strength`, less of the run colour on dark surfaces), so black runs
     are lighter than a dark surface.
-- The sky belongs to the 3D view and is the same in light and dark; the start screen hides it and has a plain page colour.
+- The sky (`--sky`) belongs to the 3D view: blue in light, the blue of dusk in dark: it does not outshine the dark cards,
+  and the bright terrain does not look too bright against it.
+  The terrain and its light are the same in both. The start screen hides the sky and has a plain page colour.
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
   sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
   edge, with the layer button above it.
@@ -276,7 +280,7 @@ colours (see "Look" below):
 
 | Mode | Source | Surface |
 |------|--------|---------|
-| Land cover (default, shown as "Terrain") | `GET /layers/landcover`, drawn in the browser, in a geometry worker (`SurfaceBuilder`: `landCoverSurface` → `CanvasLandCoverRasterizer`, [ADR-0045](adr/0045-geometry-worker-pool.md)) | image texture |
+| Land cover (default, shown as "Terrain") | `GET /layers/landcover`, drawn in the browser, in a geometry worker (`SurfaceBuilder`: `landCoverSurface` → `CanvasLandCoverRasterizer`, [ADR-0045](adr/0045-geometry-worker-pool.md)) | image of the kinds over the ground colours of the mesh ([ADR-0050](adr/0050-land-cover-with-sharp-edges.md)) |
 | Aerial | `GET /texture?style=aerial` | image texture |
 | OpenTopoMap | `GET /texture?style=topo` | image texture |
 | Slope angle | computed in the domain (`slopeColors`) | vertex colours by slope class from `terrain.slopeColors` (default: 5° steps from 10° to 45°, light green → yellow → orange → red → purple); with `terrain.slopeGradient` blended linearly between the class bounds |
@@ -310,24 +314,25 @@ colours (see "Look" below):
   (areas of ≈ 1.4 km), mixed with `groundRockDark` in steep walls and in layers ≈ 45 m thick along the elevation, tilted
   and bent. Mapped rock, scree and grassland (`groundCover`, rasterised onto the samples; rock over scree over
   grassland) are part of the ground: rock lowers the angle by 16°, scree is snow mixed with `colors.scree` (more on
-  slopes), grassland takes `colors.grassland`; both raise the angle slightly.
-  On the low-poly surface (ADR-0023, [ADR-0024](adr/0024-ground-as-facet-colours.md)) the ground is
-  not part of the texture: every rendered triangle gets one colour (`groundFacets`, `facetChannels`) as the
-  vertex colour of its own three vertices, so colour edges are exactly the mesh edges, and the texture holds
-  only the other mapped shapes on a transparent canvas (no `background`, no `ground`), laid over the facet colours by
-  its alpha (shader patch `withGroundUnderMap`, premultiplied alpha). A facet takes the mean relief around it and 40 % of
+  slopes), grassland takes `colors.grassland`; both raise the angle slightly. The ground up to 28 m below a cliff (`CLIFF_COVER`, over all
+  other kinds) is rock from 26° on, or earlier where the rock angle is lower.
+  The ground is not part of the texture but colours of the mesh. On the low-poly surface (ADR-0023,
+  [ADR-0024](adr/0024-ground-as-facet-colours.md)) every rendered triangle gets one colour (`groundFacets`, `facetChannels`)
+  as the vertex colour of its own three vertices, so colour edges are exactly the mesh edges. A facet takes the mean relief
+  around it and 40 % of
   its own slope. It is coloured without the mapped ground first and again when the land cover has arrived.
-  The full grid uses `groundImage` instead (one pixel per terrain sample, stretched over the texture with bilinear
-  smoothing). Areas are filled
+  The full grid has one colour per vertex instead (`groundVertices`).
+  The texture holds only scrub, forest and glacier, and no colours but the share of each kind, one per colour channel
+  (`LAND_COVER_DRAWN_KINDS`), black = ground ([ADR-0050](adr/0050-land-cover-with-sharp-edges.md)). The shader patch `withLandCover`
+  gives each pixel the colour of the kind with the largest share, or the ground, so the edges are sharp at any zoom; from
+  afar, where a pixel holds a texel or more, it mixes the colours by their shares. The image is therefore read
+  without sRGB decoding (`NoColorSpace`). Areas are filled
   per feature even-odd in the order scrub, forest, scree, rock, glacier; scree and rock
   erase to the ground. Water areas and
   waterways are not drawn into the texture; the water layer drapes them as surfaces (see Map Layers,
   [ADR-0025](adr/0025-water-as-draped-surfaces.md)).
   Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
-  erased (paint colour `'ground'`, `destination-out`), clipped to each forest polygon they overlap, so the
-  ground (snow tint, rock; on the low-poly surface the facet colours below the transparent texture) shows
-  through them; the shapes are painted on a layer of their own that
-  is then drawn over the ground. The painter
+  erased (paint kind `'ground'`), clipped to each forest polygon they overlap, so the ground shows through them. The painter
   takes ski features, buildings, roads and water for them from the shared `RegionData` and draws the
   forests uncut if those fail. The `OffscreenCanvas` result is passed to the renderer as `ImageBitmap`. `RegionData`
   keeps the land cover of the selection, so switching modes does not reload it.
@@ -356,8 +361,9 @@ colours (see "Look" below):
   (sun) light by 1 − `shadowStrength` × (1 − sun) and the indirect (sky) light by 1 − `occlusionStrength` ×
   (1 − sky). Until the light arrives everything is lit evenly; the base walls and lines are not affected. Damüls-Mellau
   bakes in ≈ 0.3 s in the worker on a desktop.
-- Background: sky gradient behind the transparent canvas (CSS on `#viewport`, from `#6fa3dc` at the top to
-  `#e6eef4` and `#f2f4f5` at the bottom; no extra render pass). `Fog` in the horizon colour `#e6eef4` from
+- Background: sky gradient behind the transparent canvas (CSS variable `--sky` on `#viewport`, from `#6fa3dc` at the top to
+  `#e6eef4` and `#f2f4f5` at the bottom, in dark mode from `#1d3550` to `#6c8299` and `#7a8fa3`, lighter than the base walls;
+  no extra render pass). `Fog` in the horizon colour (`#e6eef4`, dark `#6c8299`) from
   0.9 × to 3 × the region diagonal, so far terrain fades into the haze at the horizon.
 
 ## Camera & Controls
@@ -1109,26 +1115,26 @@ small objects (see "Small Objects"):
   convex); brightness ±12 % of `rocks.color`. Above `maxBoulders` a stable random selection is
   kept: the lowest hash-based ranks. Only cells below a rank limit estimated from the size of the areas are looked at; it
   is doubled until enough boulders are found (same boulders as with all cells).
-- `buildCliffFaces(cliffs, model, style)` (style section `cliffs`): a flat rock band draped on the terrain, built like the
-  forest canopy with the shared mask (`mask-grid.ts`: `MaskGrid`; `draped-mask.ts`: `buildDrapedSolid`). Cliffs
+- `buildCliffFaces(cliffs, model, style, ground, clearings)` (style section `cliffs`,
+  [ADR-0051](adr/0051-sculpted-cliff-faces.md)): sculpted faces on the terrain. Cliffs
   continuing each other (end of one = start of the next, as OSM splits long cliffs) are joined
-  into one line; lines are clipped to the terrain. The lower side is the right of the line
-  direction. Mask cell `width` / 3 (grows with the region like the forest mask); the band
-  reaches max(`width`, 2 cells) to the lower and a quarter of that (≥ ½ cell) to the upper
-  side: a rectangle per segment plus two wedges at every vertex (also where a ring closes), filled
-  as a union, blurred and traced with marching squares. Bends, rings and joints therefore need no
-  special geometry and leave no gaps. Water areas and rivers (`water.riverWidth`, at least 1.2 cells) are cleared from the
-  mask afterwards and remains of fewer than 3 points dropped, otherwise the bands of both sides of a gorge would cover the river. Surface `height` true metres ± `heightVariation`
-  per grid point, edge at 0.5 × `height`, walls 1 m into the ground (open bottom),
-  brightness 1 ± `shadeVariation` per grid point, blended between the points (default 0: on the
-  flat band it shows the regular mask grid), walls 0.8; colour `color`. Indexed mesh like the
-  forest canopy had before ADR-0041: every grid and edge point is stored once (≈ 28 % of the corners).
+  into one line; lines are clipped to the terrain. The lower side is the right of the line direction. Stations lie
+  unevenly about every `ribWidth` along the line (at least a terrain cell, at most twice `ribWidth`). Across each, the
+  face starts at the first steep ground (≥ 40°) from 12 m above to 18 m below the line and ends where the steep ground
+  ends, at most `maxReach` further (6 m without steep ground). Six rows of points per station: behind the crest, crest, three
+  inner ones with a ledge between them, foot; ribs and chimneys alternate and stand out up to 16 % of the height
+  (`maxDepth`). Ends sink into the ground over 30 m; rings are closed; inside tight bends the foot is
+  drawn in so that it does not cross. Faces stop above or in front of open ground (`clearings`: `forestAisles` without
+  lifts, on a mask of ≥ 5 m cells) and go on behind it. Colour per facet: rock of the ground at that place
+  (`rockColors`), snow on crests and ledges (`snowCover`).
+- The ground along the cliffs is rock too (`CLIFF_COVER`, see Texture Modes), and the low-poly mesh follows it within `groundErrorM`.
 
 ## Snow on Solids
 
 Winter look: snow lies on the upward faces of the building roofs (`buildings.snowCover`, default 0.9), the forest
-canopy (`forest.snowCover`, 0.25, so the forest still reads as forest) and the boulders (`rocks.snowCover`, 0.7);
-single trees (steep cones), cliff faces and avalanche barriers stay free. `withSnow` (domain, `snow.ts`) marks the
+canopy (`forest.snowCover`, 0.25, so the forest still reads as forest), the boulders (`rocks.snowCover`, 0.7) and the crests and
+ledges of the cliff faces (`cliffs.snowCover`, 0.85);
+single trees (steep cones) and avalanche barriers stay free. `withSnow` (domain, `snow.ts`) marks the
 `SolidMesh` with a `SnowCover` (amount, colour = `landCover.background`, the snow of the ground; full cover up to 25°
 of slope, none above 50°); the small-object tiles keep it. The renderer mixes it in per face in the fragment shader
 (`snow-shading.ts`, after `normal_fragment_begin`: flat-shading normal against the world's up axis, before the
@@ -1188,7 +1194,7 @@ and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
 `screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `snowCover` 0–1, `color`) and
-`cliffs` (`width` m, `height` m, `heightVariation` 0–1, `shadeVariation` 0–1, `color`) and
+`cliffs` (`ribWidth` m, `maxReach` m, `maxDepth` m, `groundErrorM` m, `snowCover` 0–1) and
 `smallObjects` (`tileSize` m, `boulderDistancePerMetre` / `treeDistancePerMetre` /
 `buildingDistancePerMetre`, `avalancheBarrierDistance` m).
 

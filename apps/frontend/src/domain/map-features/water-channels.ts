@@ -2,7 +2,6 @@ import { LocalProjection } from '@/domain/geometry/local-projection';
 import { MaskGrid } from '@/domain/geometry/mask-grid';
 import { distanceToSegment } from '@/domain/geometry/polygon-2d';
 import { project } from '@/domain/geometry/polyline';
-import type { Cliff } from '@/domain/map-data/cliff';
 import type { LandCoverFeature } from '@/domain/map-data/land-cover';
 import { type ElevationGrid, bboxCenter } from '@/domain/shared/geo';
 import type { Point2 } from '@/domain/shared/point';
@@ -41,8 +40,7 @@ export function isWater({ kind }: LandCoverFeature): boolean {
 export function carveWater(
     grid: ElevationGrid,
     features: readonly LandCoverFeature[],
-    style: WaterChannelStyle,
-    cliffs: readonly Cliff[] = []
+    style: WaterChannelStyle
 ): CarvedTerrain | undefined {
     const { bbox, width, height } = grid;
     const { channelDepth, riverWidth } = style.water;
@@ -68,7 +66,6 @@ export function carveWater(
             channels.line(project(feature.line, projection), riverWidth / 2, false);
         }
     }
-    for (const cliff of cliffs) channels.keep(project(cliff.line, projection));
     if (!channels.any) return undefined;
 
     const values = grid.values.map((value, i) => value - channels.depths[i]!);
@@ -105,27 +102,6 @@ class Channels {
     area(rings: readonly (readonly Point2[])[]): void {
         this.samples.fill(this.depths, rings, this.depth);
         for (const ring of rings) this.line(ring, 0, true);
-    }
-
-    /** The mesh follows the ground closely along a cliff. */
-    keep(line: readonly Point2[]): void {
-        const { nx, nz, dx, dz, min } = this.samples;
-        const reach = 22;
-        for (let k = 0; k + 1 < line.length; k++) {
-            const a = line[k]!;
-            const b = line[k + 1]!;
-            const i0 = Math.max(0, Math.ceil((Math.min(a.x, b.x) - reach - min.x) / dx));
-            const i1 = Math.min(nx - 1, Math.floor((Math.max(a.x, b.x) + reach - min.x) / dx));
-            const j0 = Math.max(0, Math.ceil((Math.min(a.z, b.z) - reach - min.z) / dz));
-            const j1 = Math.min(nz - 1, Math.floor((Math.max(a.z, b.z) + reach - min.z) / dz));
-            for (let j = j0; j <= j1; j++) {
-                for (let i = i0; i <= i1; i++) {
-                    if (distanceToSegment({ x: this.samples.x(i), z: this.samples.z(j) }, a, b) > reach) continue;
-                    this.fine[j * nx + i] = 1;
-                    this.any = true;
-                }
-            }
-        }
     }
 
     /** A band of `halfWidth` around a line or closed ring. */
