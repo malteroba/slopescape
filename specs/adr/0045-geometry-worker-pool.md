@@ -1,6 +1,6 @@
 # ADR-0045: Pool of Geometry Workers
 
-- **Status:** accepted
+- **Status:** accepted; terrain light shared between the workers since 2026-12-26 (see "Terrain Light in Strips")
 - **Date:** 2026-12-24
 
 ## Context
@@ -41,6 +41,21 @@ shown. The page froze for 1.7 to 2 s, and no worker got a new job meanwhile.
 - + The drawing order no longer depends on timing.
 - − The terrain is copied to every worker (≈ 10 to 30 MB each on desktops, a quarter on phones; 15 to 30 ms per copy).
 - − The jobs compete for cores and memory bandwidth, so a single build takes longer than alone.
+
+## Terrain Light in Strips (2026-12-26)
+The light (ADR-0040) starts when all layers are done, so one worker baked it while the others were idle. Every cell depends
+on the heights only. `bake` therefore queues one strip of rows per worker (`buildTerrainLightStrip`) and joins them
+(`joinTerrainLight`); the result is the same to the byte. The terrain is posted without colours and texture coordinates,
+which only the renderer needs.
+
+Together with cheaper inner loops (terrain height lookup, clipping at the terrain triangles, regions with an edge index,
+fewer boulder candidates; all with identical geometry), measured as above but with the map of 2026-12-26:
+
+| | Damüls-Mellau before | after | Ski Arlberg before | after |
+|---|---|---|---|---|
+| Runs built | 3.1 s | 2.5 s | 5.3 s | 4.2 s |
+| All layers built | 4.2 s | 3.8 s | 6.4 s | 6.1 s |
+| Light baked | 5.2 s | 4.1 s | 7.4 s | 6.4 s |
 
 ## Alternatives Considered
 - **`SharedArrayBuffer` for the terrain:** no copies, but needs cross-origin isolation headers, which would affect the

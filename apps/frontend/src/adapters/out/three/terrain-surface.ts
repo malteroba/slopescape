@@ -201,7 +201,10 @@ export class TerrainSurface {
         const corners = this.corners;
         if (!corners) return values;
         const out = new Float32Array(corners.length * size);
-        for (let i = 0; i < corners.length; i++) out.set(values.subarray(corners[i]! * size, corners[i]! * size + size), i * size);
+        // plain loops, no `subarray` per corner: this runs on the main thread for up to a million corners
+        for (let i = 0; i < corners.length; i++) {
+            for (let k = 0; k < size; k++) out[i * size + k] = values[corners[i]! * size + k]!;
+        }
         return out;
     }
 
@@ -211,10 +214,7 @@ export class TerrainSurface {
         const linear = toLinear(srgb);
         const colors = new Float32Array(linear.length * 3);
         for (let t = 0; t < linear.length / 3; t++) {
-            const rgb = linear.subarray(3 * t, 3 * t + 3);
-            colors.set(rgb, 9 * t);
-            colors.set(rgb, 9 * t + 3);
-            colors.set(rgb, 9 * t + 6);
+            for (let k = 0; k < 9; k++) colors[9 * t + k] = linear[3 * t + (k % 3)]!;
         }
         mesh.geometry.setAttribute('color', new BufferAttribute(colors, 3));
         return true;

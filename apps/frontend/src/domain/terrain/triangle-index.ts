@@ -10,6 +10,8 @@ export interface TriangleIndex {
     /** Triangles of bucket `b` are `triangles[offsets[b] … offsets[b + 1]]`. */
     offsets: Uint32Array;
     triangles: Uint32Array;
+    /** Grid coordinates (col, row) of the three vertices of each triangle, six numbers per triangle. */
+    coordinates: Uint16Array;
 }
 
 const DEFAULT_BUCKET_SIZE = 4;
@@ -54,21 +56,37 @@ export function buildTriangleIndex(indices: Uint32Array, width: number, height: 
         const [c0, r0, c1, r1] = range(t);
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) triangles[fill[r * columns + c]!++] = t;
     }
-    return { bucketSize, columns, rows, offsets, triangles };
+    const coordinates = new Uint16Array(indices.length * 2);
+    for (let i = 0; i < indices.length; i++) {
+        coordinates[2 * i] = indices[i]! % width;
+        coordinates[2 * i + 1] = Math.floor(indices[i]! / width);
+    }
+    return { bucketSize, columns, rows, offsets, triangles, coordinates };
 }
 
-/** Each triangle whose bucket overlaps the box (grid coordinates) once; a superset of those overlapping the box. */
+/** Each triangle whose bounding box touches the box (grid coordinates) once; a superset of those overlapping the box. */
 export function trianglesInBox(index: TriangleIndex, minCol: number, minRow: number, maxCol: number, maxRow: number): number[] {
-    const { bucketSize, columns, rows, offsets, triangles } = index;
+    const { bucketSize, columns, rows, offsets, triangles, coordinates: at } = index;
     const bucket = (value: number, count: number): number => Math.min(Math.max(Math.floor(value / bucketSize), 0), count - 1);
-    const found = new Set<number>();
-    for (let r = bucket(minRow, rows); r <= bucket(maxRow, rows); r++) {
-        for (let c = bucket(minCol, columns); c <= bucket(maxCol, columns); c++) {
+    const [firstRow, lastRow] = [bucket(minRow, rows), bucket(maxRow, rows)];
+    const [firstColumn, lastColumn] = [bucket(minCol, columns), bucket(maxCol, columns)];
+    const found: number[] = [];
+    for (let r = firstRow; r <= lastRow; r++) {
+        for (let c = firstColumn; c <= lastColumn; c++) {
             const b = r * columns + c;
-            for (let k = offsets[b]!; k < offsets[b + 1]!; k++) found.add(triangles[k]!);
+            for (let k = offsets[b]!; k < offsets[b + 1]!; k++) {
+                const t = triangles[k]!;
+                const i = 6 * t;
+                const west = Math.min(at[i]!, at[i + 2]!, at[i + 4]!);
+                const north = Math.min(at[i + 1]!, at[i + 3]!, at[i + 5]!);
+                if (west > maxCol || north > maxRow) continue;
+                if (Math.max(at[i]!, at[i + 2]!, at[i + 4]!) < minCol || Math.max(at[i + 1]!, at[i + 3]!, at[i + 5]!) < minRow) continue;
+                // a triangle in several buckets counts in the first of them only
+                if (Math.max(bucket(west, columns), firstColumn) === c && Math.max(bucket(north, rows), firstRow) === r) found.push(t);
+            }
         }
     }
-    return [...found];
+    return found;
 }
 
 /**
@@ -109,14 +127,13 @@ export function locateInMesh(
 export function interpolateInMesh(
     index: TriangleIndex,
     indices: Uint32Array,
-    width: number,
     vertexValues: Float32Array,
     stride: number,
     offset: number,
     col: number,
     row: number
 ): number {
-    const { bucketSize, columns, rows, offsets, triangles } = index;
+    const { bucketSize, columns, rows, offsets, triangles, coordinates } = index;
     const c = Math.min(Math.max(Math.floor(col / bucketSize), 0), columns - 1);
     const r = Math.min(Math.max(Math.floor(row / bucketSize), 0), rows - 1);
     const b = r * columns + c;
@@ -124,15 +141,12 @@ export function interpolateInMesh(
     let best = NaN;
     for (let k = offsets[b]!; k < offsets[b + 1]!; k++) {
         const t = triangles[k]!;
-        const ia = indices[3 * t]!;
-        const ib = indices[3 * t + 1]!;
-        const ic = indices[3 * t + 2]!;
-        const ax = ia % width;
-        const ay = (ia - ax) / width;
-        const bx = ib % width;
-        const by = (ib - bx) / width;
-        const cx = ic % width;
-        const cy = (ic - cx) / width;
+        const ax = coordinates[6 * t]!;
+        const ay = coordinates[6 * t + 1]!;
+        const bx = coordinates[6 * t + 2]!;
+        const by = coordinates[6 * t + 3]!;
+        const cx = coordinates[6 * t + 4]!;
+        const cy = coordinates[6 * t + 5]!;
         const area = orient(ax, ay, bx, by, cx, cy);
         const w0 = orient(bx, by, cx, cy, col, row) / area;
         const w1 = orient(cx, cy, ax, ay, col, row) / area;
@@ -141,9 +155,9 @@ export function interpolateInMesh(
         if (worst >= bestWorst) {
             bestWorst = worst;
             best =
-                w0 * vertexValues[ia * stride + offset]! +
-                w1 * vertexValues[ib * stride + offset]! +
-                w2 * vertexValues[ic * stride + offset]!;
+                w0 * vertexValues[indices[3 * t]! * stride + offset]! +
+                w1 * vertexValues[indices[3 * t + 1]! * stride + offset]! +
+                w2 * vertexValues[indices[3 * t + 2]! * stride + offset]!;
             if (worst >= 0) return best;
         }
     }
@@ -151,7 +165,7 @@ export function interpolateInMesh(
 }
 
 /** Grid coordinates (col, row) of the three vertices of triangle `t`. */
-export function vertexCoordinates(indices: Uint32Array, width: number, t: number): [number, number, number, number, number, number] {
+function vertexCoordinates(indices: Uint32Array, width: number, t: number): [number, number, number, number, number, number] {
     const a = indices[3 * t]!;
     const b = indices[3 * t + 1]!;
     const c = indices[3 * t + 2]!;

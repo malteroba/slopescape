@@ -4,7 +4,7 @@ import { type Region, pointInRing, region, ringArea } from '@/domain/geometry/po
 import { type HexColor, hexToRgb } from '@/domain/shared/color';
 import type { Point2 } from '@/domain/shared/point';
 import { type TerrainModel, cellSplitsNorthWestToSouthEast, terrainHeightAt } from './terrain-model';
-import { trianglesInBox, vertexCoordinates } from './triangle-index';
+import { trianglesInBox } from './triangle-index';
 
 /** Triangles lying on the terrain; overlapping triangles of one surface must not darken each other when `opacity` < 1. */
 export interface DrapedSurface {
@@ -101,25 +101,19 @@ class GridFrame {
     }
 
     /** Pieces of a triangle (grid coordinates) inside the terrain triangles it overlaps; outside the grid is dropped. */
-    cutAlongCells(triangle: readonly Point2[]): Point2[][] {
+    cutAlongCells(triangle: readonly Point2[]): (readonly Point2[])[] {
         const xs = triangle.map((p) => p.x);
         const zs = triangle.map((p) => p.z);
         const col0 = Math.max(Math.floor(Math.min(...xs)), 0);
         const col1 = Math.min(Math.ceil(Math.max(...xs)), this.columns);
         const row0 = Math.max(Math.floor(Math.min(...zs)), 0);
         const row1 = Math.min(Math.ceil(Math.max(...zs)), this.rows);
-        const pieces: Point2[][] = [];
+        const pieces: (readonly Point2[])[] = [];
         const index = this.model.triangleIndex;
         if (index) {
             // simplified mesh (ADR-0023): one piece per mesh triangle the triangle overlaps
             for (const t of trianglesInBox(index, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs))) {
-                const [ax, az, bx, bz, cx, cz] = vertexCoordinates(this.model.indices, this.model.width, t);
-                // inside of each counter-clockwise edge p→q: (qx - x)(pz - z) - (qz - z)(px - x) ≥ 0
-                const edge =
-                    (px: number, pz: number, qx: number, qz: number) =>
-                    (p: Point2): number =>
-                        (qx - p.x) * (pz - p.z) - (qz - p.z) * (px - p.x);
-                const piece = clip(triangle, [edge(ax, az, bx, bz), edge(bx, bz, cx, cz), edge(cx, cz, ax, az)]);
+                const piece = clipToTriangle(triangle, index.coordinates, 6 * t);
                 if (piece.length >= 3) pieces.push(piece);
             }
             return pieces;
@@ -143,6 +137,48 @@ class GridFrame {
     }
 }
 
+/** Positive if `p` lies left of the edge a→b, i.e. inside a counter-clockwise triangle; 0 on the edge. */
+const sideOf = (p: Point2, ax: number, az: number, bx: number, bz: number): number => (bx - p.x) * (az - p.z) - (bz - p.z) * (ax - p.x);
+
+/**
+ * The part of a convex polygon inside the counter-clockwise triangle whose corners start at `at[i]` (x, z each); fewer
+ * than three points if there is none. The same result as `clip`, but cheap for the many triangles that only lie close:
+ * the hot path of `cutAlongCells`.
+ */
+function clipToTriangle(polygon: readonly Point2[], at: ArrayLike<number>, i: number): readonly Point2[] {
+    for (let e = 0; e < 6; e += 2) {
+        const next = (e + 2) % 6;
+        if (polygon.every((p) => sideOf(p, at[i + e]!, at[i + e + 1]!, at[i + next]!, at[i + next + 1]!) < 0)) return [];
+    }
+    let result = polygon;
+    for (let e = 0; e < 6 && result.length >= 3; e += 2) {
+        const next = (e + 2) % 6;
+        result = clipToEdge(result, at[i + e]!, at[i + e + 1]!, at[i + next]!, at[i + next + 1]!);
+    }
+    return result;
+}
+
+/** The part of a convex polygon left of the edge a→b; the polygon itself if nothing is cut off. */
+function clipToEdge(polygon: readonly Point2[], ax: number, az: number, bx: number, bz: number): readonly Point2[] {
+    const sides = polygon.map((p) => sideOf(p, ax, az, bx, bz));
+    if (sides.every((side) => side >= 0)) return polygon;
+    const result: Point2[] = [];
+    for (let i = 0; i < polygon.length; i++) {
+        const next = (i + 1) % polygon.length;
+        addClipped(result, polygon[i]!, polygon[next]!, sides[i]!, sides[next]!);
+    }
+    return result;
+}
+
+/** One step of Sutherland–Hodgman: `a` if it lies inside, and where a→b crosses the border (`fa`, `fb` ≥ 0 inside). */
+function addClipped(result: Point2[], a: Point2, b: Point2, fa: number, fb: number): void {
+    if (fa >= 0) result.push(a);
+    if (fa >= 0 !== fb >= 0) {
+        const t = fa / (fa - fb);
+        result.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+    }
+}
+
 /** Sutherland–Hodgman clipping of a convex polygon against half-planes `f(p) ≥ 0` (f linear). */
 function clip(polygon: readonly Point2[], halfPlanes: readonly ((p: Point2) => number)[]): Point2[] {
     let result = polygon.slice();
@@ -152,13 +188,7 @@ function clip(polygon: readonly Point2[], halfPlanes: readonly ((p: Point2) => n
         for (let i = 0; i < input.length; i++) {
             const a = input[i]!;
             const b = input[(i + 1) % input.length]!;
-            const fa = f(a);
-            const fb = f(b);
-            if (fa >= 0) result.push(a);
-            if (fa >= 0 !== fb >= 0) {
-                const t = fa / (fa - fb);
-                result.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
-            }
+            addClipped(result, a, b, f(a), f(b));
         }
         if (result.length < 3) return [];
     }

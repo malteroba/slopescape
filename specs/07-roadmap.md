@@ -253,7 +253,8 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
   counted on the ski-area card.
 - Done (2026-12-13), load time: lifts and runs are separate layers (`LiftLayer` first, `RunLayer` last), so
   lifts show right after the terrain and the other layers no longer wait for the runs; the status shows
-  "Loading runs…" while they build. Durations of frontend jobs are logged to the console (`logDuration`).
+  "Loading runs…" while they build. Durations of frontend jobs are logged to the console (`logDuration`),
+  at the end the total from the elevation data to the finished map (`Region built in …`).
   Damüls-Mellau in the desktop browser: terrain model 333 ms, mesh 375 ms, land-cover texture ≈ 0.86 s
   (rasterising 655 ms, main thread), lifts 34 ms, forest 304 ms, rocks 426 ms, runs 919 ms. Rasterising: see M8 (ADR-0024, ground no longer in the texture).
 
@@ -410,7 +411,7 @@ Weather on the ski-area card: forecast and measured snow depth (FR-WEATHER-001 t
 checked in the browser (Chromium) on desktop and phone sizes.
 
 Map layers built in parallel with the runs first, ground and land cover drawn in the workers (NFR-PERF-005, ADR-0045),
-implemented 2026-12-24.
+implemented 2026-12-24; terrain light shared between the workers and cheaper geometry with the same result since 2026-12-26.
 
 Forest aisles for roads, rivers and lakes (FR-FEAT-005), implemented 2026-12-24; checked in the browser (Chromium) on
 Damüls-Mellau and Ski Arlberg.

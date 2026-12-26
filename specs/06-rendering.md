@@ -340,8 +340,8 @@ colours (see "Look" below):
   (`#fff0dc`), intensity 3.8, so that level ground does not look grey under the low sun. Before: white light (hemisphere 1.2, sun 2.5), which lit the snow evenly
   and flattened the facets.
 - No shadow maps (a render pass per frame, too expensive on phones). Instead the light of the relief is baked once
-  per terrain (FR-TERRAIN-011, [ADR-0040](adr/0040-baked-terrain-light.md)): `buildTerrainLight` (domain, in the
-  geometry worker after the layers, `TerrainLightBaker`) samples the elevation grid on a light grid over the terrain
+  per terrain (FR-TERRAIN-011, [ADR-0040](adr/0040-baked-terrain-light.md)): `buildTerrainLight` (domain, after the
+  layers, `TerrainLightBaker`; in strips of rows shared by the geometry workers, ADR-0045) samples the elevation grid on a light grid over the terrain
   bounds (at most `maxGridSize / 2` cells per side: 512 on desktops, 256 on phones; at most 512 without a size)
   and stores two bytes per cell:
   - sun visibility: a ray towards the sun (`SUN_DIRECTION`, the direction of the `DirectionalLight`) marched over
@@ -638,7 +638,7 @@ interface LayerGeometry {
   with the terrain. Once the terrain model exists, the `LayerGeometryBuilder` port turns each
   `LayerBuild` into geometry (`buildLayerGeometry`, domain) – in a Web Worker
   (`WorkerLayerGeometryBuilder`, two or three workers with one queue, one job at a time each, terrain posted once per
-  model and worker, buffers transferred, [ADR-0045](adr/0045-geometry-worker-pool.md)) or, without `Worker`, on the main thread – and the loader passes it to
+  model and worker without its colours and texture coordinates, buffers transferred, [ADR-0045](adr/0045-geometry-worker-pool.md)) or, without `Worker`, on the main thread – and the loader passes it to
   `SceneRenderer.showLayer(id, geometry, drawOrder)` ([ADR-0021](adr/0021-region-data-and-geometry-worker.md)).
   Builds of a superseded selection are aborted (ticket signal). `undefined`
   means "nothing for this region" (e.g. lifts and runs without a ski area). A failing layer only
@@ -1106,7 +1106,8 @@ small objects (see "Small Objects"):
   `screeSize` true metres ± `sizeVariation`. Shape: an irregular five-corner waist ring placed on
   the terrain per corner, a top above the highest and a bottom below the lowest corner (closed,
   convex); brightness ±12 % of `rocks.color`. Above `maxBoulders` a stable random selection is
-  kept.
+  kept: the lowest hash-based ranks. Only cells below a rank limit estimated from the size of the areas are looked at; it
+  is doubled until enough boulders are found (same boulders as with all cells).
 - `buildCliffFaces(cliffs, model, style)` (style section `cliffs`): a flat rock band draped on the terrain, built like the
   forest canopy with the shared mask (`mask-grid.ts`: `MaskGrid`; `draped-mask.ts`: `buildDrapedSolid`). Cliffs
   continuing each other (end of one = start of the next, as OSM splits long cliffs) are joined
