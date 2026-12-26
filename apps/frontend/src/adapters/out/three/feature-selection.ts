@@ -216,7 +216,9 @@ export class FeatureSelection {
             this.context.labels.move(HOVER_LAYER, shown.target.id, shown.point);
             this.context.render();
         } else {
-            this.setHover(shown);
+            // from one way of a forked run to another, the flag stays up
+            const sameRun = shown?.target.runId !== undefined && shown.target.runId === previous?.target.runId;
+            this.setHover(shown, sameRun);
         }
         if (this.context.canvas.style.cursor !== 'grabbing') this.context.canvas.style.cursor = pick ? 'pointer' : '';
     }

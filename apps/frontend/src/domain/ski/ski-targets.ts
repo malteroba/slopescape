@@ -23,7 +23,7 @@ import type { LiftStyle, PisteStyle } from '@/domain/style/rendering-style';
 import { type TerrainModel, sampleSpacing, terrainHeightAt } from '@/domain/terrain/terrain-model';
 import { cableProfile } from './cable-profile';
 import { cableLines, pylonLines } from './lifts';
-import { longestDescent } from './run-descent';
+import { type Descent, type RunPart, longestDescents } from './run-descent';
 import { difficultyName, difficultyRank, runColor } from './ski-feature-style';
 
 /** Lines are lifted this far above the drawn ones, so that the highlight is not hidden by them. */
@@ -189,7 +189,11 @@ export function buildLiftStationPins(
     };
 }
 
-/** Targets of the runs: the pieces of one run together (`groupRuns`), by their centre lines only. */
+/**
+ * Targets of the runs (`groupRuns`), by their centre lines only. A run that forks has one target per longest way through
+ * it (`longestDescents`), hit on the parts through which that way is the longest: pointing at a place highlights the
+ * longest way through it, and the facts are those of that way.
+ */
 export function buildRunTargets(
     features: readonly SkiFeature[],
     model: TerrainModel,
@@ -199,44 +203,58 @@ export function buildRunTargets(
 ): FeatureTarget[] {
     const projection = new LocalProjection(model.origin);
     const spacing = sampleSpacing(model);
+    const exaggeration = model.verticalExaggeration;
+    const offset = style.offset + HIGHLIGHT_LIFT_M;
     const runs = features.filter((feature): feature is SkiRun => feature.kind === 'run' && !feature.tunnel && !feature.isArea);
     const projected = runs.map((run) => run.lines.map((line) => project(line, projection)));
+    const colorOf = (run: SkiRun): HexColor => runColor(run, style.colors, convention);
     return groupRuns(runs, projected).flatMap((members, index) => {
-        const lines: Vec3[][] = [];
-        const lineColors: HexColor[] = [];
-        for (const member of members) {
-            const color = runColor(runs[member]!, style.colors, convention);
-            for (const points of projected[member]!) {
-                for (const piece of clipToBounds(points, model.bounds)) {
-                    lines.push(drape(densify(piece, spacing * 2), model, style.offset));
-                    lineColors.push(color);
-                }
-            }
-        }
-        if (lines.length === 0) return [];
+        const pieces = members.flatMap((member) =>
+            projected[member]!.flatMap((points) =>
+                clipToBounds(points, model.bounds).map((piece) => ({
+                    run: runs[member]!,
+                    points: densify(piece, spacing * 2).map(({ x, z }) => ({ x, z, h: terrainHeightAt(model, x, z) / exaggeration })),
+                }))
+            )
+        );
+        const runId = `run-${index}`;
         const runsOfGroup = members.map((member) => runs[member]!);
-        const offset = style.offset + HIGHLIGHT_LIFT_M;
-        const profile = measureProfiles(lines, model.verticalExaggeration, offset);
-        const info = runInfo(runsOfGroup, profile, (run) => runColor(run, style.colors, convention), units);
-        return [
-            {
-                id: `run-${index}`,
+        const descents = longestDescents(
+            pieces.map(({ points }) => points),
+            NAMED_CONNECT_DISTANCE_M,
+            runsOfGroup.some((run) => run.uses.includes('downhill'))
+        );
+        return descents.map((descent, way): FeatureTarget => {
+            const linesOf = (parts: readonly RunPart[]): Vec3[][] => parts.map(({ points }) => toLocal(points, exaggeration, offset));
+            const lines = linesOf(descent.parts);
+            const ridden = descent.parts.map(({ piece }) => pieces[piece]!.run);
+            const lineColors = ridden.map(colorOf);
+            const runsOfWay = runsOfGroup.filter((run) => ridden.includes(run));
+            const info = runInfo(runsOfWay, runsOfGroup, profileOf(descent), colorOf, units);
+            return {
+                id: `${runId}-${way}`,
+                runId,
                 info: { ...info, colors: colorsByHeight(lines, lineColors) },
                 lines,
                 lineColors,
-                pickLines: lines,
+                pickLines: linesOf(descent.ownParts),
                 // the band drawn around a run (its estimated width), so hovering anywhere on it hits the run
                 pickHalfWidthM: style.estimatedWidth / 2,
-                ...(profile && { track: trackOf(profile.path, model.verticalExaggeration, offset) }),
-            },
-        ];
+                track: trackOf(descent.path, exaggeration, offset),
+            };
+        });
     });
 }
 
-/** The descent back in the local frame (`measureProfiles` the other way round), with the distances of its elevation profile. */
+/** True elevations back in the local frame: exaggerated and raised by `offset`. */
+function toLocal(points: readonly ProfilePoint[], exaggeration: number, offset: number): Vec3[] {
+    return points.map(({ x, z, h }) => ({ x, y: h * exaggeration + offset, z }));
+}
+
+/** The descent in the local frame, with the distances of its elevation profile. */
 function trackOf(path: readonly ProfilePoint[], exaggeration: number, offset: number): TrackPoint[] {
     const distances = distancesAlong(path);
-    return path.map(({ x, z, h }, i) => ({ position: { x, y: h * exaggeration + offset, z }, distanceM: distances[i]! }));
+    return toLocal(path, exaggeration, offset).map((position, i) => ({ position, distanceM: distances[i]! }));
 }
 
 /**
@@ -325,10 +343,6 @@ function endsNear(from: readonly (readonly Point2[])[], to: readonly (readonly P
         }
     }
     return false;
-}
-
-function drape(points: readonly Point2[], model: TerrainModel, offset: number): Vec3[] {
-    return points.map((p) => ({ x: p.x, y: terrainHeightAt(model, p.x, p.z) + offset + HIGHLIGHT_LIFT_M, z: p.z }));
 }
 
 /** A station belongs to a lift only if an end of the lift lies this close to its footprint. */
@@ -515,16 +529,18 @@ const ESTIMATE_NAMES: Readonly<Record<DifficultyEstimate, string>> = {
     gradient: 'the gradient',
 };
 
+/** Facts about the way along `runs`; number and name may be mapped on other pieces of the run only (`group`). */
 function runInfo(
     runs: readonly SkiRun[],
-    profile: Profile | undefined,
+    group: readonly SkiRun[],
+    profile: Profile,
     colorOf: (run: SkiRun) => HexColor,
     units: UnitSystem
 ): FeatureInfo {
     const first = runs[0]!;
-    const ref = runs.find((run) => run.ref !== undefined)?.ref;
+    const ref = group.find((run) => run.ref !== undefined)?.ref;
     // a name that is only the number says nothing more than the number
-    const name = runs.find((run) => run.name !== undefined && !sameText(run.name, ref))?.name;
+    const name = [...runs, ...group].find((run) => run.name !== undefined && !sameText(run.name, ref))?.name;
     const use = first.uses.map((u) => USE_NAMES[u]).find((u) => u !== undefined) ?? 'Run';
     // every difficulty of the pieces, the easiest first
     const byDifficulty = [...runs].sort((a, b) => difficultyRank(a) - difficultyRank(b));
@@ -549,8 +565,8 @@ function runInfo(
         estimates.length > 0 ? `Estimated from ${estimates.map((e) => ESTIMATE_NAMES[e]).join(', ')}` : undefined
     );
 
-    const lengthText = profile ? formatLength(profile.lengthM, units) : undefined;
-    const heights = profile && elevationProfile(profile.path, units);
+    const lengthText = formatLength(profile.lengthM, units);
+    const heights = elevationProfile(profile.path, units);
     return {
         kind: 'run',
         icon: 'run',
@@ -559,13 +575,11 @@ function runInfo(
         subtitle: [difficulty ?? (use !== 'Run' ? use : undefined), lengthText].filter((part) => part !== undefined).join(' · '),
         category: difficulty !== undefined ? `${use} · ${difficulty}` : use,
         colors,
-        ...(profile && {
-            keyFigures: [
-                { label: 'Length', value: formatLength(profile.lengthM, units) },
-                { label: 'Vertical', value: formatElevation(profile.dropM, units) },
-                { label: 'Ø / max gradient', value: `${percent(profile.meanGradient)} / ${percent(profile.maxGradient)} %` },
-            ],
-        }),
+        keyFigures: [
+            { label: 'Length', value: lengthText },
+            { label: 'Vertical', value: formatElevation(profile.dropM, units) },
+            { label: 'Ø / max gradient', value: `${percent(profile.meanGradient)} / ${percent(profile.maxGradient)} %` },
+        ],
         facts,
         ...withTags(
             grooming !== undefined ? { icon: 'grooming', label: GROOMING_NAMES[grooming] ?? capitalise(grooming) } : undefined,
@@ -581,40 +595,35 @@ function runInfo(
 }
 
 interface Profile {
-    /** Of the longest descent (`longestDescent`), along the slope. */
+    /** Along the slope. */
     lengthM: number;
-    /** Mean gradient (rise over run) along the longest descent. */
+    /** Mean gradient (rise over run). */
     meanGradient: number;
-    /** Steepest part of any piece. */
+    /** Of the steepest part. */
     maxGradient: number;
-    /** Between the highest and the lowest point of the longest descent. */
+    /** Between the highest and the lowest point. */
     dropM: number;
-    /** The longest descent from top to bottom. */
+    /** From top to bottom. */
     path: ProfilePoint[];
 }
 
-/** Length, elevations and gradients of draped lines (scene heights, exaggerated and raised by `offset`). */
-function measureProfiles(lines: readonly Vec3[][], exaggeration: number, offset: number): Profile | undefined {
-    const pieces = lines.map((line) => line.map((p) => ({ x: p.x, z: p.z, h: (p.y - offset) / exaggeration })));
-    const descent = longestDescent(pieces, NAMED_CONNECT_DISTANCE_M);
-    if (!descent || descent.horizontalLengthM <= 0) return undefined;
-    const meanGradient = descent.climbAndDropM / descent.horizontalLengthM;
+/** Length, elevations and gradients of a descent. */
+function profileOf({ path, slopeLengthM, horizontalLengthM, climbAndDropM, topM, bottomM }: Descent): Profile {
+    const meanGradient = horizontalLengthM > 0 ? climbAndDropM / horizontalLengthM : 0;
     let maxGradient = meanGradient;
-    for (const piece of pieces) {
-        const along = [0];
-        for (let i = 1; i < piece.length; i++) {
-            along.push(along[i - 1]! + Math.hypot(piece[i]!.x - piece[i - 1]!.x, piece[i]!.z - piece[i - 1]!.z));
-        }
-        // gradient over a window ahead of every point
-        let j = 0;
-        for (let i = 0; i < piece.length; i++) {
-            while (j < piece.length - 1 && along[j]! - along[i]! < GRADIENT_WINDOW_M) j++;
-            const run = along[j]! - along[i]!;
-            if (run < GRADIENT_WINDOW_M / 2) break;
-            maxGradient = Math.max(maxGradient, Math.abs(piece[j]!.h - piece[i]!.h) / run);
-        }
+    const along = [0];
+    for (let i = 1; i < path.length; i++) {
+        along.push(along[i - 1]! + Math.hypot(path[i]!.x - path[i - 1]!.x, path[i]!.z - path[i - 1]!.z));
     }
-    return { lengthM: descent.slopeLengthM, meanGradient, maxGradient, dropM: descent.topM - descent.bottomM, path: descent.path };
+    // gradient over a window ahead of every point
+    let j = 0;
+    for (let i = 0; i < path.length; i++) {
+        while (j < path.length - 1 && along[j]! - along[i]! < GRADIENT_WINDOW_M) j++;
+        const run = along[j]! - along[i]!;
+        if (run < GRADIENT_WINDOW_M / 2) break;
+        maxGradient = Math.max(maxGradient, Math.abs(path[j]!.h - path[i]!.h) / run);
+    }
+    return { lengthM: slopeLengthM, meanGradient, maxGradient, dropM: topM - bottomM, path };
 }
 
 // --- formatting ----------------------------------------------------------------------------------------------------
