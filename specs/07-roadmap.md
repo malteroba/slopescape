@@ -249,6 +249,8 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
     vertical and gradient were too small for some runs (Obertauern 3a: 1.2 instead of 1.9 km).
   - Done (2026-12-26): a forked run is selected by the longest way through the place pointed at (`longestDescents`), so every part
     of it has its elevation profile; before, about 9 % of the length of the runs was in none (measured in seven ski areas).
+  - Done (2026-12-26): runs are less split up (`runPieces`): sections with several numbers belong to each of their runs, unnamed
+    variants to the run they leave and come back to; in the same seven areas 1118 instead of 1381 runs. Checked by the maintainer.
 - Done (2026-12-19), phones: the layer panel is a bottom sheet of its own (ADR-0030, addendum).
 - Done (2026-12-16), estimated difficulty for downhill runs without one (Q11, ADR-0032): from areas and centre lines,
   the run's other pieces, adjoining runs, else the gradient; coloured as usual, marked "(estimated)" in the details panel,
