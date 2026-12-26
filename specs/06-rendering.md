@@ -118,17 +118,18 @@ colours (see "Look" below):
 
 - List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view
   (`body.listing`), opened from the menu or the start screen with the last used tab, filters and sorting (FR-SEARCH-018).
-  - Above the list: title, text field and a row with the tabs List and Map, the number of ski areas
-    and the filter button (without a background, with the number of active filters), which keeps its place in both tabs.
+  - Above the list: title, text field and, right above table or map, a row with the filter button (without a background, with the
+    number of active filters), the tabs List and Map and, at its right end, the number of ski areas. On phones the filter button is at
+    the right end.
     From 1200 px on the page has the column of the 3D view at its left (`--panel-width`): the text field in the place of the search
-    field, below it filters or details. Title, tabs and number are in one line beside it, table or map below them.
+    field, below it filters or details. Beside it are the title, the row with the tabs and table or map.
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
     (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other; the plain numbers
     come last. A table narrower than 46 rem has no column for the vertical drop, one narrower than 34 rem (beside the open menu)
     none for the elevation either (container queries). Below 600 px the rows are cards, below a row with the
     number of ski areas and a select for the sorting, with the lifts at the right end of the name's line.
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
-    sheet from the right. In the map tab, except on phones and touch screens, it is not modal but a sheet over the right
+    sheet from the left. In the map tab, except on phones and touch screens, it is not modal but a sheet over the left
     part of the map, below the filter button and without a dimmed page (`toggleOverMap`), so the map shows the results at
     once; the filter button, × or Escape closes it. From 1200 px on it is a panel at the left of table and map, not modal
     either. The ready-made filters are chips at the top.
@@ -145,9 +146,8 @@ colours (see "Look" below):
     free when it moves to results. Details: a sheet of 22 rem (`--side-sheet-width`; 24 rem from 1200 px on), always as high as the map, in the
     same place as the filters. Only one of them shows, the last one chosen: choosing a ski area replaces the filters, the
     filter button closes the details. From 1200 px on this place is beside the map, which keeps its size, and never empty: ×
-    brings the filters back, and the filter button only shows while they are replaced. Below, it lies over the right part of
-    the map; the attribution moves beside it (EOX asks for the lower right corner), the zoom buttons at the lower left stay in
-    place. Up to 768 px, and on touch screens below 1200 px, the details are a bottom sheet that starts in the peek with the
+    brings the filters back, and the filter button only shows while they are replaced. Below, it lies over the left part of
+    the map; attribution (EOX asks for the lower right corner) and the zoom buttons above it stay free at the lower right. Up to 768 px, and on touch screens below 1200 px, the details are a bottom sheet that starts in the peek with the
     button “Open in 3D”; × or pulling it down closes it. The card differs from the one of the 3D view (`sections`): the
     website is in the header after the location, and elevation, runs, snow depth and forecast are sections with one heading
     each. The map moves if a sheet would hide the chosen ski area. The map takes the focus without scrolling:
