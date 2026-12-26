@@ -35,6 +35,14 @@
     border-radius: var(--corner-large);
 }
 
+/* a thin line between the settings, as in the ski-area card, as long as the text */
+.settings-group + .settings-group::before {
+    display: block;
+    margin-inline: 1rem;
+    border-top: 1px solid var(--outline-variant);
+    content: '';
+}
+
 .settings-group h3 {
     margin: 0;
 }
