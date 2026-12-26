@@ -18,11 +18,11 @@
     grid-area: 1 / 1;
 }
 
-/* a Material 3 list: filled items with small gaps, round at both ends; scrolls below the title on low screens */
+/* a Material 3 list: items without a background, their text in line with the title; scrolls below it on low screens */
 .settings-list {
     display: grid;
     grid-area: 2 / 1 / auto / span 2;
-    gap: 0.125rem;
+    margin-inline: -1rem;
     /* not less than their content: the groups clip theirs, so the rows would shrink instead of scroll */
     grid-auto-rows: max-content;
     align-content: start;
@@ -32,18 +32,7 @@
 
 .settings-group {
     overflow: hidden;
-    border-radius: 0.375rem;
-    background: var(--surface);
-}
-
-.settings-group:first-child {
-    border-start-start-radius: 1.25rem;
-    border-start-end-radius: 1.25rem;
-}
-
-.settings-group:last-child {
-    border-end-start-radius: 1.25rem;
-    border-end-end-radius: 1.25rem;
+    border-radius: var(--corner-large);
 }
 
 .settings-group h3 {
