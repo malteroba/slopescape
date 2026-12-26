@@ -5,14 +5,13 @@ const CLOSE_SHARE = 0.3;
 
 /**
  * Lets a finger pull `sheet` down by its `handle`: the sheet follows (`transform` only, class `pulling` while dragged) and
- * on release closes (`onClose`) or returns to its place. Buttons in the handle stay buttons. `enabled` is asked at the
- * start of a pull, for sheets that are at the bottom only on small screens.
+ * on release closes (`onClose`) or returns to its place. Buttons in the handle stay buttons.
  */
-export function pullToClose(sheet: HTMLElement, handle: HTMLElement, onClose: () => void, enabled: () => boolean = () => true): void {
+export function pullToClose(sheet: HTMLElement, handle: HTMLElement, onClose: () => void): void {
     let pull: { id: number; startY: number; offset: number; lastY: number; lastT: number; speed: number } | undefined;
 
     handle.addEventListener('pointerdown', (event) => {
-        if (pull || !enabled() || (event.target as Element).closest('button')) return;
+        if (pull || (event.target as Element).closest('button')) return;
         pull = { id: event.pointerId, startY: event.clientY, offset: 0, lastY: event.clientY, lastT: event.timeStamp, speed: 0 };
         handle.setPointerCapture?.(event.pointerId);
         sheet.classList.add('pulling');

@@ -132,7 +132,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 
 | ID | Requirement | MS |
 |----|-------------|----|
-| FR-SET-001 | The menu SHOULD offer the settings in a modal sheet: at the left edge, on phones at the bottom. Every choice applies at once to the shown region and is kept in the browser's `localStorage` for this device (not in the URL). What belongs to the shown map (texture, runs, labels) stays in the layer panel. | M9 |
+| FR-SET-001 | The menu SHOULD offer a settings dialog. Every choice applies at once to the shown region and is kept in the browser's `localStorage` for this device (not in the URL). What belongs to the shown map (texture, runs, labels) stays in the layer panel. | M9 |
 | FR-SET-002 | Graphics quality: `Automatic` (default, by the device), `Low` or `High`; sets the size of the elevation grid and the textures and the sharpness of the picture. | M9 |
 | FR-SET-003 | Animations, the moving lifts (FR-FEAT-023) included: `System` (default, `prefers-reduced-motion`), `Reduced` or `Full`. | M9 |
 | FR-SET-004 | Units: metric (default) or imperial (ft, mi, ft/min) for all lengths, elevations and speeds shown on the map and in the cards. | M9 |

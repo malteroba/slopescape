@@ -1,106 +1,8 @@
-/* --- settings (FR-SET-001): side sheet, on phones a bottom sheet ------------------------------------ */
+/* --- settings dialog (FR-SET-001) ------------------------------------------------------------------ */
 
-/* full height at the left edge, over the search field and the cards, as the menu it is opened from */
-.settings-sheet {
-    inset: 0 auto 0 0;
-    box-sizing: border-box;
-    width: min(25rem, calc(100vw - 3.5rem));
-    max-width: none;
-    height: 100%;
-    max-height: none;
-    margin: 0;
-    overflow: hidden;
-    border-radius: 0 var(--corner-extra-large) var(--corner-extra-large) 0;
-    font-size: 0.875rem;
-    line-height: 1.5;
-    animation: settings-sheet-from-left 0.25s ease-out;
-}
-
-.settings-content {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-}
-
-.settings-sheet header {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    padding: 1rem 0.75rem 0.75rem 1.5rem;
-}
-
-.settings-sheet h2 {
-    margin: 0;
-    font-size: 1.5rem;
-    font-weight: 400;
-    line-height: 1.33;
-}
-
-.settings-body {
-    flex: 1;
-    min-height: 0;
-    padding: 0 1.5rem 1.5rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-@keyframes settings-sheet-from-left {
-    from {
-        transform: translateX(-100%);
-    }
-}
-
-@keyframes settings-sheet-from-bottom {
-    from {
-        transform: translateY(100%);
-    }
-}
-
-@media (max-width: 599px) {
-    /* always the same height, so the sheet stays in place while groups open and close */
-    .settings-sheet {
-        inset: auto 0 0;
-        width: auto;
-        height: 88dvh;
-        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
-        transition: transform 0.2s ease-out;
-        animation-name: settings-sheet-from-bottom;
-    }
-
-    .settings-sheet.pulling {
-        transition: none;
-    }
-
-    /* the handle: the browser must not scroll while the finger pulls the sheet */
-    .settings-sheet header {
-        position: relative;
-        padding-top: 1.75rem;
-        touch-action: none;
-        user-select: none;
-    }
-
-    .settings-sheet header::before {
-        position: absolute;
-        top: 0.75rem;
-        left: 50%;
-        width: 2rem;
-        height: 0.25rem;
-        border-radius: 0.125rem;
-        background: var(--on-surface-variant);
-        opacity: 0.4;
-        transform: translateX(-50%);
-        content: '';
-    }
-
-    .settings-body {
-        padding: 0 1rem 1rem;
-    }
-}
-
-:where([data-motion='reduced']) .settings-sheet {
-    transition-duration: 0.01s;
-    animation: none;
+/* as high above the middle as if a group were open (42rem), so the rows stay in place while groups open and close */
+.settings-dialog {
+    margin-top: max(var(--gap), (100dvh - 42rem) / 2);
 }
 
 /* a Material 3 list: filled items with small gaps, round at both ends */
@@ -127,7 +29,6 @@
 
 .settings-group h3 {
     margin: 0;
-    font: inherit;
 }
 
 /* the title above the chosen option, the arrow or the switch at the end */

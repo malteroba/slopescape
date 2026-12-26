@@ -1,6 +1,5 @@
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
-import { ModalDialog } from '@/adapters/in/ui/modal-dialog';
-import { pullToClose } from '@/adapters/in/ui/pull-to-close';
+import { type ModalDialog, createCardDialog } from '@/adapters/in/ui/modal-dialog';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { ChangeSettingsUseCase } from '@/application/usecases/change-settings-use-case';
 import {
@@ -14,9 +13,6 @@ import {
     exaggerationOptions,
 } from '@/domain/settings/settings';
 import { UNIT_SYSTEMS, type UnitSystem } from '@/domain/shared/units';
-
-/** Where the settings are a bottom sheet, as in `styles/settings.css`. */
-const BOTTOM_SHEET = '(max-width: 599px)';
 
 /** How an option is shown: its name and a few words on what it does. */
 interface OptionText {
@@ -63,9 +59,8 @@ interface Group {
 }
 
 /**
- * The settings (FR-SET-001 to 007) in a modal side sheet, on phones a bottom sheet: a list with one group of radio buttons
- * per setting, of which at most one is open, and a switch for what is only on or off. Every choice applies at once, so
- * there is nothing to save.
+ * The settings (FR-SET-001 to 007) as a dialog: a list with one group of radio buttons per setting, of which at most one
+ * is open, and a switch for what is only on or off. Every choice applies at once, so there is nothing to save.
  */
 export class DomSettingsDialog {
     private readonly dialog: ModalDialog;
@@ -78,18 +73,7 @@ export class DomSettingsDialog {
         /** The exaggeration of the rendering style, offered besides the usual ones. */
         styleExaggeration: number
     ) {
-        this.dialog = new ModalDialog(doc, { id: 'settings', className: 'settings-sheet', label: 'Settings' });
-        const header = doc.createElement('header');
-        const title = doc.createElement('h2');
-        title.textContent = 'Settings';
-        header.append(title, this.dialog.createCloseButton());
-        const phone = doc.defaultView!.matchMedia(BOTTOM_SHEET);
-        pullToClose(
-            this.dialog.element,
-            header,
-            () => this.dialog.close(),
-            () => phone.matches
-        );
+        this.dialog = createCardDialog(doc, { id: 'settings', className: 'settings-dialog', title: 'Settings' });
         this.groups = [
             this.group(settings, {
                 key: 'appearance',
@@ -123,19 +107,11 @@ export class DomSettingsDialog {
             ...this.groups.map(({ element }) => element),
             this.toggle(settings, 'showStats', { name: 'Performance stats', note: 'Frame rate and memory use' })
         );
-        const body = doc.createElement('div');
-        body.className = 'settings-body';
-        body.append(list);
-        // in one element: a press that ends elsewhere in the sheet counts as a click on what holds both places, and one on the
-        // dialog itself would close it
-        const content = doc.createElement('div');
-        content.className = 'settings-content';
-        content.append(header, body);
-        this.dialog.element.append(content);
+        this.dialog.element.append(list);
         this.dialog.attach();
     }
 
-    /** Opens the sheet with all groups closed. */
+    /** Opens the dialog with all groups closed. */
     open(): void {
         this.expand(undefined);
         this.dialog.open();
@@ -186,7 +162,7 @@ export class DomSettingsDialog {
         panel.id = id;
         panel.className = 'settings-panel';
         panel.append(choices);
-        // on low screens the options may open below the visible part of the sheet
+        // on low screens the options may open below the visible part of the dialog
         panel.addEventListener('transitionend', ({ target }) => {
             if (target === panel && header.getAttribute('aria-expanded') === 'true') element.scrollIntoView({ block: 'nearest' });
         });

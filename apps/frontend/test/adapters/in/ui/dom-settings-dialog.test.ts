@@ -30,24 +30,6 @@ describe('DomSettingsDialog (FR-SET-001)', () => {
         expect(expanded()).toEqual([]);
     });
 
-    it('closes with the button in its header', () => {
-        document.querySelector<HTMLButtonElement>('#settings header .dialog-close')!.click();
-        expect(document.querySelector<HTMLDialogElement>('#settings')!.open).toBe(false);
-    });
-
-    it.each([
-        ['closes when pulled down at the bottom of a phone', 390, false],
-        ['stays when its header is dragged at the side of a wide screen', 1280, true],
-    ])('%s', (_, innerWidth, open) => {
-        (window as unknown as { happyDOM: { setViewport(size: { width: number }): void } }).happyDOM.setViewport({ width: innerWidth });
-        const header = document.querySelector<HTMLElement>('#settings header')!;
-        header.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientY: 100, bubbles: true }));
-        header.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientY: 500, bubbles: true }));
-        header.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientY: 500, bubbles: true }));
-
-        expect(document.querySelector<HTMLDialogElement>('#settings')!.open).toBe(open);
-    });
-
     it('keeps at most one group open', () => {
         const [appearance, units] = headers();
 
