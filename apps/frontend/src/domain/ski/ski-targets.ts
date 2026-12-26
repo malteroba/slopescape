@@ -24,17 +24,11 @@ import { type TerrainModel, sampleSpacing, terrainHeightAt } from '@/domain/terr
 import { cableProfile } from './cable-profile';
 import { cableLines, pylonLines } from './lifts';
 import { type Descent, type RunPart, longestDescents } from './run-descent';
+import { NAMED_CONNECT_DISTANCE_M, runPieces } from './run-pieces';
 import { difficultyName, difficultyRank, runColor } from './ski-feature-style';
 
 /** Lines are lifted this far above the drawn ones, so that the highlight is not hidden by them. */
 const HIGHLIGHT_LIFT_M = 1.5;
-/** Pieces of unnamed runs closer than this at an end belong together. */
-const CONNECT_DISTANCE_M = 25;
-/**
- * Pieces sharing a name or number belong together up to this gap: OSM pieces of one run often end short of each
- * other (e.g. run 10c in Obertauern, 63 m), while runs sharing a number in different parts of a ski area are far apart.
- */
-const NAMED_CONNECT_DISTANCE_M = 150;
 /** Gradients are measured over this horizontal distance (shorter dips and bumps of the DEM are smoothed out). */
 const GRADIENT_WINDOW_M = 30;
 /** At most this many colour dots in the details panel. */
@@ -190,7 +184,7 @@ export function buildLiftStationPins(
 }
 
 /**
- * Targets of the runs (`groupRuns`), by their centre lines only. A run that forks has one target per longest way through
+ * Targets of the runs (`runPieces`), by their centre lines only. A run that forks has one target per longest way through
  * it (`longestDescents`), hit on the parts through which that way is the longest: pointing at a place highlights the
  * longest way through it, and the facts are those of that way.
  */
@@ -208,7 +202,7 @@ export function buildRunTargets(
     const runs = features.filter((feature): feature is SkiRun => feature.kind === 'run' && !feature.tunnel && !feature.isArea);
     const projected = runs.map((run) => run.lines.map((line) => project(line, projection)));
     const colorOf = (run: SkiRun): HexColor => runColor(run, style.colors, convention);
-    return groupRuns(runs, projected).flatMap((members, index) => {
+    const waysOfRuns = runPieces(runs, projected).map(({ members, ref }) => {
         const pieces = members.flatMap((member) =>
             projected[member]!.flatMap((points) =>
                 clipToBounds(points, model.bounds).map((piece) => ({
@@ -217,31 +211,48 @@ export function buildRunTargets(
                 }))
             )
         );
-        const runId = `run-${index}`;
         const runsOfGroup = members.map((member) => runs[member]!);
         const descents = longestDescents(
             pieces.map(({ points }) => points),
             NAMED_CONNECT_DISTANCE_M,
             runsOfGroup.some((run) => run.uses.includes('downhill'))
         );
-        return descents.map((descent, way): FeatureTarget => {
+        return { pieces, ref, runsOfGroup, descents };
+    });
+    // a piece shared by several runs is hit for the one with the longest way through it
+    const longestThrough = new Map<SkiRun, { index: number; lengthM: number }>();
+    waysOfRuns.forEach(({ pieces, descents }, index) => {
+        for (const { ownParts, slopeLengthM } of descents) {
+            for (const { piece } of ownParts) {
+                const { run } = pieces[piece]!;
+                if (slopeLengthM > (longestThrough.get(run)?.lengthM ?? 0)) longestThrough.set(run, { index, lengthM: slopeLengthM });
+            }
+        }
+    });
+    return waysOfRuns.flatMap(({ pieces, ref, runsOfGroup, descents }, index) => {
+        const runId = `run-${index}`;
+        return descents.flatMap((descent, way): FeatureTarget[] => {
+            const hit = descent.ownParts.filter(({ piece }) => longestThrough.get(pieces[piece]!.run)?.index === index);
+            if (hit.length === 0) return [];
             const linesOf = (parts: readonly RunPart[]): Vec3[][] => parts.map(({ points }) => toLocal(points, exaggeration, offset));
             const lines = linesOf(descent.parts);
             const ridden = descent.parts.map(({ piece }) => pieces[piece]!.run);
             const lineColors = ridden.map(colorOf);
             const runsOfWay = runsOfGroup.filter((run) => ridden.includes(run));
-            const info = runInfo(runsOfWay, runsOfGroup, profileOf(descent), colorOf, units);
-            return {
-                id: `${runId}-${way}`,
-                runId,
-                info: { ...info, colors: colorsByHeight(lines, lineColors) },
-                lines,
-                lineColors,
-                pickLines: linesOf(descent.ownParts),
-                // the band drawn around a run (its estimated width), so hovering anywhere on it hits the run
-                pickHalfWidthM: style.estimatedWidth / 2,
-                track: trackOf(descent.path, exaggeration, offset),
-            };
+            const info = runInfo(runsOfWay, runsOfGroup, ref, profileOf(descent), colorOf, units);
+            return [
+                {
+                    id: `${runId}-${way}`,
+                    runId,
+                    info: { ...info, colors: colorsByHeight(lines, lineColors) },
+                    lines,
+                    lineColors,
+                    pickLines: linesOf(hit),
+                    // the band drawn around a run (its estimated width), so hovering anywhere on it hits the run
+                    pickHalfWidthM: style.estimatedWidth / 2,
+                    track: trackOf(descent.path, exaggeration, offset),
+                },
+            ];
         });
     });
 }
@@ -272,77 +283,6 @@ function colorsByHeight(lines: readonly Vec3[][], lineColors: readonly HexColor[
         .sort((a, b) => b[1] - a[1])
         .map(([color]) => color)
         .slice(0, MAX_RUN_COLORS);
-}
-
-/**
- * Pieces of the same run, as indices into `runs` (OSM splits a run into many ways): pieces with the same key
- * (`groupKey`: number, else name) that come within `NAMED_CONNECT_DISTANCE_M` of each other; two "Run 1" in different
- * parts of a ski area stay apart. Pieces without name and number belong together where they touch
- * (`CONNECT_DISTANCE_M`) and have the same difficulty.
- */
-export function groupRuns(runs: readonly SkiRun[], lines: readonly (readonly Point2[])[][]): number[][] {
-    const parent = runs.map((_, i) => i);
-    const find = (i: number): number => {
-        while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
-        return i;
-    };
-    const byKey = new Map<string, number[]>();
-    runs.forEach((run, i) => {
-        const key = groupKey(run);
-        const list = byKey.get(key) ?? [];
-        list.push(i);
-        byKey.set(key, list);
-    });
-    for (const [key, members] of byKey) {
-        const distance = key.startsWith('unnamed:') ? CONNECT_DISTANCE_M : NAMED_CONNECT_DISTANCE_M;
-        for (let a = 0; a < members.length; a++) {
-            for (let b = a + 1; b < members.length; b++) {
-                const [i, j] = [members[a]!, members[b]!];
-                if (find(i) !== find(j) && touch(lines[i]!, lines[j]!, distance)) parent[find(i)] = find(j);
-            }
-        }
-    }
-    const groups = new Map<number, number[]>();
-    runs.forEach((_, i) => {
-        const root = find(i);
-        const list = groups.get(root) ?? [];
-        list.push(i);
-        groups.set(root, list);
-    });
-    return [...groups.values()];
-}
-
-/**
- * A run joins others by its number, which is more specific than the name (Obertauern: "Panorama" is 10a to 10d, one
- * piece of 10c is misspelt "Panorma"); without a number by its name, whatever the difficulty of the pieces (a run may
- * change colour on its way). Without both, by use and difficulty.
- */
-export function groupKey(run: SkiRun): string {
-    const ref = run.ref?.trim().toLowerCase();
-    if (ref) return `ref:${ref}`;
-    const name = run.name?.trim().toLowerCase();
-    return name ? `name:${name}` : `unnamed:${run.uses.join(',')}:${run.difficulty ?? ''}`;
-}
-
-/** An end of one piece lies within `distance` of the other piece, or the other way round. */
-function touch(a: readonly (readonly Point2[])[], b: readonly (readonly Point2[])[], distance: number): boolean {
-    return endsNear(a, b, distance) || endsNear(b, a, distance);
-}
-
-function endsNear(from: readonly (readonly Point2[])[], to: readonly (readonly Point2[])[], distance: number): boolean {
-    for (const line of from) {
-        for (const end of [line[0], line.at(-1)]) {
-            if (!end) continue;
-            for (const other of to) {
-                for (let i = 0; i < other.length; i++) {
-                    const a = other[i]!;
-                    const b = other[Math.min(i + 1, other.length - 1)]!;
-                    if (distanceToSegment(end, a, b) <= distance) return true;
-                }
-            }
-        }
-    }
-    return false;
 }
 
 /** A station belongs to a lift only if an end of the lift lies this close to its footprint. */
@@ -529,18 +469,22 @@ const ESTIMATE_NAMES: Readonly<Record<DifficultyEstimate, string>> = {
     gradient: 'the gradient',
 };
 
-/** Facts about the way along `runs`; number and name may be mapped on other pieces of the run only (`group`). */
+/** Facts about the way along `runs` of the run numbered `ref`; the name may be mapped on other pieces of the run only (`group`). */
 function runInfo(
     runs: readonly SkiRun[],
     group: readonly SkiRun[],
+    ref: string | undefined,
     profile: Profile,
     colorOf: (run: SkiRun) => HexColor,
     units: UnitSystem
 ): FeatureInfo {
     const first = runs[0]!;
-    const ref = group.find((run) => run.ref !== undefined)?.ref;
+    // a piece shared with another run may have the name of that one
+    const alone = (run: SkiRun): boolean => sameText(run.ref ?? '', ref ?? '');
     // a name that is only the number says nothing more than the number
-    const name = [...runs, ...group].find((run) => run.name !== undefined && !sameText(run.name, ref))?.name;
+    const name = [...runs.filter(alone), ...group.filter(alone), ...runs, ...group].find(
+        (run) => run.name !== undefined && !sameText(run.name, ref)
+    )?.name;
     const use = first.uses.map((u) => USE_NAMES[u]).find((u) => u !== undefined) ?? 'Run';
     // every difficulty of the pieces, the easiest first
     const byDifficulty = [...runs].sort((a, b) => difficultyRank(a) - difficultyRank(b));

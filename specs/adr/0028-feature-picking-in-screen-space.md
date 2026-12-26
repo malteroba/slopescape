@@ -15,7 +15,7 @@ line while hovering, and large areas holding several runs, were irritating.
 
 - **Targets prepared in the domain**, in the geometry worker with the layer (`FeatureTarget`): the info shown, the
   lines to highlight (with a colour each) and the lines to pick (`pickLines`) with a band in metres
-  (`pickHalfWidthM`). Runs are grouped before (`groupRuns`); only centre lines are targets.
+  (`pickHalfWidthM`). Runs are grouped before (`runPieces`); only centre lines are targets.
 - **Picking in screen space** (`pickTarget`, domain): the pick lines are projected to the screen and the nearest
   segment within a pixel tolerance (8 px mouse, 20 px touch) plus the band (converted to pixels at its distance)
   wins; lifts before runs. A single ray onto the terrain only tells whether a line is hidden behind it.
