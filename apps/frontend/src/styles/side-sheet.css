@@ -65,26 +65,28 @@
         rotate: 180deg;
     }
 
-    /* slides in and out where the browser can animate `display`, else it just appears */
+    /* closed, it keeps its place in the column but cannot be seen or focused: `visibility` instead of `display`, which not
+       every browser (Firefox) can change after the slide */
     #cards #ski-area-info {
         transition:
             translate var(--side-sheet-move),
-            display 0.3s allow-discrete;
+            visibility 0.3s;
     }
 
     body:not(.side-panel-open) #cards #ski-area-info {
-        display: none;
+        visibility: hidden;
         translate: calc(-1 * var(--side-sheet-way)) 0;
-    }
-
-    @starting-style {
-        body.side-panel-open #cards #ski-area-info {
-            translate: calc(-1 * var(--side-sheet-way)) 0;
-        }
+        /* gives way to long details, only after the slide */
+        min-height: 0 !important;
+        transition:
+            translate var(--side-sheet-move),
+            visibility 0.3s,
+            min-height 0s 0.3s;
     }
 
     :where([data-motion='reduced']) :is(#panel-toggle, #panel-toggle .icon, #cards #ski-area-info, #layers) {
         transition-duration: 0.01s !important;
+        transition-delay: 0s !important;
     }
 
     /* the middle of the map beside the open card, for the loading messages of smaller tablets */
