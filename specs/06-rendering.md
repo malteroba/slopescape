@@ -199,7 +199,7 @@ colours (see "Look" below):
   runs, huts).
 - Medium sizes (700 to 1199 px wide; FR-SEARCH-020, `src/styles/side-sheet.css`): the ski-area card is a side sheet, closed at
   first. A handle (`#panel-toggle`, `DomSidePanelToggle`) at the left screen edge opens it; it then sits at the card's right
-  edge and closes it. The state is the class `side-panel-open` of `body` and stays for the next ski area. While closed, the
+  edge and closes it. Card, handle and layer button slide as one (same way, same time). The state is the class `side-panel-open` of `body` and stays for the next ski area. While closed, the
   details panel shows alone at the bottom of the column, the same place as below the open card, and at most as high as
   the handle leaves free, which stays at the screen edge. Without either card the layer button is in the bottom left corner. Below 840 px the search field spans the
   width as on phones, with the compass below it; from 840 px on it is as wide as the cards and the compass is beside it. The attribution lies along the whole bottom edge; cards and layer button end above it (`--attribution-height`,

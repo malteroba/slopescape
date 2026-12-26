@@ -6,6 +6,13 @@
 
 /* between the bottom sheet of phones and the fixed card of wide screens */
 @media (min-width: 700px) and (max-width: 1199px) and (min-height: 500px), (min-width: 700px) and (max-width: 1199px) and (pointer: fine) {
+    /* card, handle and layers button move as one: the same way in the same time, all with `translate`, which stays smooth while
+       the 3D view is drawn */
+    :root {
+        --side-sheet-way: calc(var(--panel-width) + var(--gap));
+        --side-sheet-move: 0.3s cubic-bezier(0.2, 0.9, 0.25, 1);
+    }
+
     /* only where a ski area is shown: there is nothing to open for a `?bbox=` */
     body:has(#ski-area-info:not([hidden])) #panel-toggle {
         position: fixed;
@@ -26,7 +33,7 @@
         box-shadow: var(--elevation-2);
         cursor: pointer;
         pointer-events: auto;
-        transition: left 0.3s cubic-bezier(0.2, 0.9, 0.25, 1);
+        transition: translate var(--side-sheet-move);
     }
 
     #panel-toggle:hover {
@@ -47,7 +54,7 @@
 
     /* beside the open ski-area card */
     body.side-panel-open:has(#ski-area-info:not([hidden])) #panel-toggle {
-        left: calc(var(--gap) + var(--panel-width));
+        translate: var(--side-sheet-way) 0;
     }
 
     #panel-toggle .icon {
@@ -61,22 +68,22 @@
     /* slides in and out where the browser can animate `display`, else it just appears */
     #cards #ski-area-info {
         transition:
-            translate 0.3s cubic-bezier(0.2, 0.9, 0.25, 1),
+            translate var(--side-sheet-move),
             display 0.3s allow-discrete;
     }
 
     body:not(.side-panel-open) #cards #ski-area-info {
         display: none;
-        translate: calc(-100% - 2 * var(--gap)) 0;
+        translate: calc(-1 * var(--side-sheet-way)) 0;
     }
 
     @starting-style {
         body.side-panel-open #cards #ski-area-info {
-            translate: calc(-100% - 2 * var(--gap)) 0;
+            translate: calc(-1 * var(--side-sheet-way)) 0;
         }
     }
 
-    :where([data-motion='reduced']) :is(#panel-toggle, #panel-toggle .icon, #cards #ski-area-info) {
+    :where([data-motion='reduced']) :is(#panel-toggle, #panel-toggle .icon, #cards #ski-area-info, #layers) {
         transition-duration: 0.01s !important;
     }
 
@@ -112,6 +119,12 @@
 
     #layers {
         align-self: flex-start;
+        margin-left: var(--gap);
+        translate: calc(var(--layers-left) - var(--gap)) 0;
+        transition:
+            translate var(--side-sheet-move),
+            opacity 0.15s ease,
+            visibility 0.15s;
     }
 
     #attribution {
