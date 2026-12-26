@@ -1086,6 +1086,8 @@ Dam walls (FR-FEAT-025, [ADR-0053](adr/0053-dam-walls-as-bodies.md)) are drawn a
   smoothed, so small towers and stairs in the footprint leave no dents.
 - The crown is level, `dams.crownWidth` wide, at the highest elevation on the middle half of the wall. The face towards the
   reservoir is upright; that towards the valley leans the same way all along, so its facets are even, and ends in the ground.
+- `buildDamWalls` draws a wall in straight pieces of about 40 m, mitred at the joints, so that an arch shows few, flat facets.
+  The shape, the lowered ground and roads on the crown use the finer sections (12 m).
 - Dams below `dams.minHeight` (crown above the lowest ground beside it) or more than 1.5 times as thick as high stay terrain.
 - `clearDamGround` lowers the terrain samples the wall is smeared over to the ground on their side; without that the old wall
   would stick out. The mesh follows the ground there within 1 m.

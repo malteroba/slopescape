@@ -53,7 +53,10 @@ const dam = (halfThickness = 11): Dam => ({
     ],
 });
 
-const corners = ({ positions }: SolidMesh): { x: number; y: number; z: number }[] =>
+type Corner = { x: number; y: number; z: number };
+const minus = (a: Corner, b: Corner): Corner => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+
+const corners = ({ positions }: SolidMesh): Corner[] =>
     Array.from({ length: positions.length / 3 }, (_, i) => ({ x: positions[i * 3]!, y: positions[i * 3 + 1]!, z: positions[i * 3 + 2]! }));
 
 /** Six times the volume; positive if the faces of the closed mesh look outwards. */
@@ -101,6 +104,32 @@ describe('buildDamWalls (FR-FEAT-025)', () => {
         expect(Math.min(...bottom.map((p) => p.z))).toBeLessThan(-12);
         expect(Math.max(...bottom.map((p) => p.y))).toBeLessThan(VALLEY_M);
         expect(volume(mesh)).toBeGreaterThan(0);
+    });
+
+    it('draws an arch in few pieces with flat faces', () => {
+        const bow = (x: number): number => 15 * (1 - (x / 180) ** 2);
+        const xs = Array.from({ length: 37 }, (_, i) => -180 + i * 10);
+        const arch: Dam = {
+            id: 'way/1',
+            ring: [...xs.map((x) => at(x, bow(x) - 12)), ...xs.map((x) => at(x, bow(x) + 10)).reverse()],
+        };
+        const points = corners(buildDamWalls([arch], model(terrainGrid()), style));
+        const crown = Math.max(...points.map((p) => p.y));
+        const joints = new Set(points.filter((p) => p.y > crown - 0.01).map((p) => `${p.x.toFixed(1)}/${p.z.toFixed(1)}`));
+
+        // 360 m in pieces of about 40 m: two corners of the crown at each of the ten joints
+        expect(joints.size).toBe(20);
+        // both triangles of a face lie in one plane
+        for (let i = 0; i + 5 < points.length; i += 6) {
+            const [a, b, c, ...others] = points.slice(i, i + 6) as [Corner, Corner, Corner, Corner, Corner, Corner];
+            const [u, v] = [minus(b, a), minus(c, a)];
+            const normal = { x: u.y * v.z - u.z * v.y, y: u.z * v.x - u.x * v.z, z: u.x * v.y - u.y * v.x };
+            const length = Math.hypot(normal.x, normal.y, normal.z);
+            for (const p of others) {
+                const d = minus(p, a);
+                expect(Math.abs(d.x * normal.x + d.y * normal.y + d.z * normal.z) / length).toBeLessThan(0.05);
+            }
+        }
     });
 
     it('follows the vertical exaggeration', () => {

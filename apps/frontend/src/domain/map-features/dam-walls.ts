@@ -14,11 +14,14 @@ import type { DamStyle, RoadStyle } from '@/domain/style/rendering-style';
 import type { FineSamples } from '@/domain/terrain/terrain-mesh';
 import { type TerrainModel, naturalElevationAt, terrainHeightAt } from '@/domain/terrain/terrain-model';
 
-/** Length of the straight pieces of a wall. */
-const PIECE_M = 12;
+/** Length of the straight pieces a wall is drawn in. */
+const PIECE_M = 40;
 const MIN_PIECES = 4;
-/** Faces are smoothed over this many pieces to both sides. */
-const SMOOTHED_PIECES = 3;
+/** The footprint and the elevations beside it are read at this finer distance. */
+const STEP_M = 12;
+const MIN_STEPS = 4;
+/** Faces are smoothed over this many steps to both sides. */
+const SMOOTHED_STEPS = 3;
 /** Edges at more than 75° to the axis of the footprint close its ends; the sides of an arch are not that steep there. */
 const MIN_COS_TO_AXIS = Math.cos((75 * Math.PI) / 180);
 /** The crown and the ground beside the wall are taken along this middle part, away from the valley sides. */
@@ -84,7 +87,7 @@ export function layDam(footprint: readonly Point2[], elevationAt: ElevationAt, c
     const beside = BESIDE_CELLS * cellM;
     const levels = [one, other].map((side, k) => {
         const facing = k === 0 ? other : one;
-        return mean(middleOf(resample(side, PIECE_M)).map((p) => elevationAway(p, nearestOn(facing, p).point, beside, elevationAt)));
+        return mean(middleOf(resample(side, STEP_M)).map((p) => elevationAway(p, nearestOn(facing, p).point, beside, elevationAt)));
     });
     const [upstream, downstream] = levels[0]! >= levels[1]! ? [one, other] : [other, one];
 
@@ -104,6 +107,13 @@ export function layDam(footprint: readonly Point2[], elevationAt: ElevationAt, c
     return { ring: outline, sections, crownM, batter };
 }
 
+/** Only the sections between the straight pieces of the wall, evenly spread, with both ends. */
+function inPieces(sections: readonly DamSection[]): DamSection[] {
+    const steps = sections.length - 1;
+    const pieces = Math.min(Math.max(Math.round(lengthOf(sections.map((s) => s.upstream)) / PIECE_M), MIN_PIECES), steps);
+    return Array.from({ length: pieces + 1 }, (_, i) => sections[Math.round((i * steps) / pieces)]!);
+}
+
 /**
  * Cross sections at right angles to the reservoir side. Small towers, stairs and corners in the footprint are smoothed
  * out, so that the faces of the wall stay even.
@@ -114,7 +124,7 @@ function sectionsBetween(
     beside: number,
     elevationAt: ElevationAt
 ): DamSection[] {
-    const upstream = smoothed(resample(upstreamSide, PIECE_M));
+    const upstream = smoothed(resample(upstreamSide, STEP_M));
     let reached = 0;
     const feet = upstream.map((p) => {
         // sections do not cross: the foot of the next one lies further along
@@ -137,7 +147,7 @@ function sectionsBetween(
 /** Every point as the mean of those around it, fewer towards the ends, which stay. */
 function smoothed(points: readonly Point2[]): Point2[] {
     return points.map((_, i) => {
-        const reach = Math.min(SMOOTHED_PIECES, i, points.length - 1 - i);
+        const reach = Math.min(SMOOTHED_STEPS, i, points.length - 1 - i);
         const around = points.slice(i - reach, i + reach + 1);
         return { x: mean(around.map((p) => p.x)), z: mean(around.map((p) => p.z)) };
     });
@@ -163,29 +173,48 @@ export function buildDamWalls(dams: readonly Dam[], model: TerrainModel, style: 
         const groundM = Math.min(...sections.flatMap(({ upstreamM, downstreamM }) => [upstreamM, downstreamM]));
         const [crown, bottom] = [crownM, groundM - FOUNDATION_M].map((y) => y * model.verticalExaggeration) as [number, number];
         const bottomWidth = style.crownWidth + batter * (crownM - groundM + FOUNDATION_M);
+        const drawn = inPieces(sections);
+        const across = squareAcross(drawn);
         /** Corners of the cross section from the bottom on the reservoir side over the crown to that on the valley side. */
-        const corners = sections.map(({ upstream: u, downstream }) => {
-            const across = unit(u, downstream);
-            const corner = (width: number, y: number) => [u.x + across.x * width, y, u.z + across.z * width] as const;
+        const corners = drawn.map(({ upstream: u }, i) => {
+            const corner = (width: number, y: number) => [u.x + across[i]!.x * width, y, u.z + across[i]!.z * width] as const;
             return [corner(0, bottom), corner(0, crown), corner(style.crownWidth, crown), corner(bottomWidth, bottom)] as const;
         });
         builder.startObject();
         for (let i = 1; i < corners.length; i++) {
             const [a, b] = [corners[i - 1]!, corners[i]!];
-            const across = unit(sections[i]!.upstream, sections[i]!.downstream);
+            const { x, z } = across[i]!;
             const outward = [
-                [-across.x, 0, -across.z],
+                [-x, 0, -z],
                 [0, 1, 0],
-                [across.x, 0, across.z],
+                [x, 0, z],
             ] as const;
             outward.forEach((normal, k) => addFace(builder, [a[k]!, b[k]!, b[k + 1]!, a[k + 1]!], normal, rgb));
         }
-        const start = unit(sections[1]!.upstream, sections[0]!.upstream);
-        const end = unit(sections.at(-2)!.upstream, sections.at(-1)!.upstream);
+        const start = unit(drawn[1]!.upstream, drawn[0]!.upstream);
+        const end = unit(drawn.at(-2)!.upstream, drawn.at(-1)!.upstream);
         addFace(builder, corners[0]!, [start.x, 0, start.z], rgb);
         addFace(builder, corners.at(-1)!, [end.x, 0, end.z], rgb);
     }
     return builder.build();
+}
+
+/**
+ * For every section, the way from the reservoir side across the wall per metre of its width. Mitred between the pieces, so
+ * that each piece is equally thick all along and its faces are flat.
+ */
+function squareAcross(sections: readonly DamSection[]): Point2[] {
+    const normals = sections.slice(1).map((b, i) => {
+        const a = sections[i]!;
+        const along = unit(a.upstream, b.upstream);
+        const isLeft = (a.downstream.x - a.upstream.x) * -along.z + (a.downstream.z - a.upstream.z) * along.x > 0;
+        return isLeft ? { x: -along.z, z: along.x } : { x: along.z, z: -along.x };
+    });
+    return sections.map((_, i) => {
+        const [m, n] = [normals[Math.max(i - 1, 0)]!, normals[Math.min(i, normals.length - 1)]!];
+        const scale = 1 + m.x * n.x + m.z * n.z;
+        return { x: (m.x + n.x) / scale, z: (m.z + n.z) / scale };
+    });
 }
 
 /**
@@ -355,7 +384,7 @@ function longSides(ring: readonly Point2[]): [Point2[], Point2[]] {
 /** Points in equal distances of about `step` along the line, with its ends. */
 function resample(line: readonly Point2[], step: number): Point2[] {
     const total = lengthOf(line);
-    const count = Math.max(Math.round(total / step), MIN_PIECES);
+    const count = Math.max(Math.round(total / step), MIN_STEPS);
     const result: Point2[] = [line[0]!];
     let [i, before] = [1, 0];
     for (let k = 1; k < count; k++) {
