@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomSkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map';
+import type { GeoPoint } from '@/domain/shared/geo';
 import { type SkiAreaListEntry, toListEntry } from '@/domain/ski-areas/ski-area-list';
 
 const entry = (id: string, km: number, lon: number, lat: number): SkiAreaListEntry =>
@@ -20,8 +21,19 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
     let container: HTMLElement;
     let selected: (string | undefined)[];
     let map: DomSkiAreaMap;
+    let borders: Promise<GeoPoint[][]>;
 
     beforeEach(() => {
+        borders = Promise.resolve([
+            [
+                { lon: 9.5, lat: 47 },
+                { lon: 10.5, lat: 46 },
+            ],
+        ]);
+        createMap();
+    });
+
+    const createMap = (): void => {
         vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawing as unknown as null);
         container = document.createElement('div');
         Object.defineProperties(container, { clientWidth: { value: 900 }, clientHeight: { value: 600 } });
@@ -29,11 +41,12 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
         selected = [];
         map = new DomSkiAreaMap(container, {
             tileUrl: '/api/v1/base-map/{z}/{x}/{y}.jpg',
+            borders,
             reducedMotion: () => true,
             onSelect: (id) => selected.push(id),
         });
         map.showEntries([entry('Small', 25, 10.01, 46.5), entry('Large', 200, 10, 46.5), entry('Far', 90, 13, 47.5)]);
-    });
+    };
 
     afterEach(() => {
         vi.restoreAllMocks();
@@ -54,6 +67,23 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
 
     it('loads its images from the backend', () => {
         expect(container.querySelector('img.leaflet-tile')!.getAttribute('src')).toMatch(/^\/api\/v1\/base-map\/\d+\/\d+\/\d+\.jpg$/);
+    });
+
+    it('draws the country borders between the images and the dots, out of the way of clicks', async () => {
+        await borders;
+        const pane = container.querySelector<HTMLElement>('.leaflet-borders-pane')!;
+        expect(pane.querySelector('canvas')).not.toBeNull();
+        expect(pane.style.zIndex).toBe('300');
+        expect(pane.style.pointerEvents).toBe('none');
+    });
+
+    it('works without the country borders', async () => {
+        const logged = vi.spyOn(console, 'error').mockReturnValue();
+        borders = Promise.reject(new Error('offline'));
+        createMap();
+        await vi.waitFor(() => expect(logged).toHaveBeenCalled());
+        expect(container.querySelector('.leaflet-borders-pane')).toBeNull();
+        expect(labels()).toHaveLength(2);
     });
 
     it('names the largest ski areas where names would overlap', () => {

@@ -140,7 +140,9 @@ colours (see "Look" below):
     vertical swipe scrolls the filters.
   - Map (FR-SEARCH-017, `DomSkiAreaMapPanel` with `DomSkiAreaMap`, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)):
     dots on a canvas in the primary colour, smaller at low zoom; names as pills above them, placed again whenever the
-    map has come to rest. The first view shows the Alps, at zoom 6 or more. The closest zoom is 10 (a phone shows about
+    map has come to rest. Country borders (`country-borders.json`, [05-data-sources.md](05-data-sources.md)) are thin dashed
+    lines between the images and the dots, in the colour of secondary text (`--map-border`) at 60 %, so that they stay quiet
+    and are not taken for roads or rivers; the map does not wait for them. The first view shows the Alps, at zoom 6 or more. The closest zoom is 10 (a phone shows about
     40 km): the map is an overview of the region, the 3D view has the details. Zoomed out it shows about a continent
     (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
     mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,

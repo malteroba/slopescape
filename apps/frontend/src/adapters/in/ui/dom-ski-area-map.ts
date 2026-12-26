@@ -1,4 +1,16 @@
-import { Canvas, CircleMarker, DivIcon, LatLngBounds, LayerGroup, Map as LeafletMap, Marker, TileLayer, Tooltip, control } from 'leaflet';
+import {
+    Canvas,
+    CircleMarker,
+    DivIcon,
+    LatLngBounds,
+    LayerGroup,
+    Map as LeafletMap,
+    Marker,
+    Polyline,
+    TileLayer,
+    Tooltip,
+    control,
+} from 'leaflet';
 import type { SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { SmoothZoom } from '@/adapters/in/ui/smooth-zoom';
 import type { BBox, GeoPoint } from '@/domain/shared/geo';
@@ -18,6 +30,8 @@ import 'leaflet/dist/leaflet.css';
 export interface DomSkiAreaMapOptions {
     /** With `{z}`, `{x}` and `{y}`. */
     tileUrl: string;
+    /** Country borders; the map does not wait for them and does without them if they fail. */
+    borders: Promise<readonly (readonly GeoPoint[])[]>;
     reducedMotion: () => boolean;
     /** The user has chosen a ski area, or the empty map (`undefined`). */
     onSelect: (id: string | undefined) => void;
@@ -45,6 +59,11 @@ const FIT_PADDING: [number, number] = [32, 48];
 const MAX_LATITUDE = 75;
 const TILE_SIZE = 256;
 
+/** Quiet, but still told from roads and rivers by its dashes. */
+const BORDER_LINE = { weight: 1.25, opacity: 0.6, dashArray: '6 3' };
+/** Between the images (200) and the dots (400). */
+const BORDER_PANE = { name: 'borders', zIndex: '300' };
+
 const DOT_RADIUS = { small: 3.5, large: 6, selected: 8 };
 /** How far from a dot a click or tap still selects it. */
 const HIT_DISTANCE = { mouse: 10, touch: 24 };
@@ -62,6 +81,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
     private readonly dots = new LayerGroup();
     private readonly dotsById = new Map<string, CircleMarker>();
     private readonly labels = new Map<string, Marker>();
+    private borders: Polyline | undefined;
     private readonly tooltip = new Tooltip({ className: 'map-tooltip', direction: 'top', offset: [0, -6] });
     /** The largest first. */
     private entries: readonly SkiAreaListEntry[] = [];
@@ -109,6 +129,7 @@ export class DomSkiAreaMap implements SkiAreaMap {
         tiles.on('tileloadstart', ({ tile }) => Object.assign(tile.style, { width: `${tileSize + 1}px`, height: `${tileSize + 1}px` }));
         tiles.addTo(this.map);
         this.dots.addTo(this.map);
+        void this.showBorders();
         this.updateMinZoom();
         const first = toBounds(FIRST_MAP_EXTENT);
         this.map.setView(first.getCenter(), Math.max(FIRST_MIN_ZOOM, this.map.getBoundsZoom(first)), { animate: false });
@@ -127,7 +148,10 @@ export class DomSkiAreaMap implements SkiAreaMap {
         );
         if (defaultView?.matchMedia('(hover: hover)').matches) this.showNamesOnHover();
         // the canvas takes its colours from the theme
-        new MutationObserver(() => this.renderDots()).observe(container.ownerDocument.documentElement, {
+        new MutationObserver(() => {
+            this.renderDots();
+            this.borders?.setStyle({ color: this.borderColor });
+        }).observe(container.ownerDocument.documentElement, {
             attributes: true,
             attributeFilter: ['data-theme'],
         });
@@ -210,6 +234,27 @@ export class DomSkiAreaMap implements SkiAreaMap {
     private updateMinZoom(): void {
         const { x, y } = this.map.getSize();
         this.map.setMinZoom(Math.max(MIN_ZOOM, Math.log2(Math.max(x / MAX_WORLD_SHARE, y) / TILE_SIZE)));
+    }
+
+    private async showBorders(): Promise<void> {
+        try {
+            const lines = await this.options.borders;
+            const { name, zIndex } = BORDER_PANE;
+            const pane = this.map.createPane(name);
+            pane.style.zIndex = zIndex;
+            // clicks and the pointer are for the map
+            pane.style.pointerEvents = 'none';
+            this.borders = new Polyline(
+                lines.map((line) => line.map(toLatLng)),
+                { ...BORDER_LINE, color: this.borderColor, interactive: false, renderer: new Canvas({ pane: name, padding: 0.3 }) }
+            ).addTo(this.map);
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    private get borderColor(): string {
+        return getComputedStyle(this.container).getPropertyValue('--map-border').trim() || 'gray';
     }
 
     private scaleDots(): void {
