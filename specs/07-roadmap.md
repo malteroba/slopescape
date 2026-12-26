@@ -437,6 +437,9 @@ in the browser (Chromium) on Damüls, Obertauern and the Arlberg.
 Sculpted cliff faces and rock in the ground along cliffs (FR-FEAT-012, ADR-0051), implemented 2026-12-26; checked in the
 browser (Chromium) on Damüls-Mellau-Faschina and the Arlberg.
 
+Calmer snow with larger facets, smaller facets on steep ground (FR-TERRAIN-010, ADR-0052), implemented 2026-12-26; checked in the
+browser (Chromium) on Obertauern, the Arlberg and Damüls.
+
 Sharp edges of the land cover at any zoom, without grey rims (FR-FEAT-009, ADR-0050), implemented 2026-12-26; checked in the
 browser (Chromium) in Mellau.
 
@@ -445,9 +448,6 @@ on Obertauern, desktop and phone sizes.
 
 Cards of the 3D view on desktop (FR-SEARCH-013, FR-FEAT-008), implemented 2026-12-26: the ski-area card has no × and stays
 visible, scrolling, above the details panel; both fill the whole height, with the layer button beside them.
-
-Calmer snow with larger facets, smaller facets on steep ground (FR-TERRAIN-010, ADR-0052), implemented 2026-12-26; checked in the
-browser (Chromium) on Obertauern, the Arlberg and Damüls.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
