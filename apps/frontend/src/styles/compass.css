@@ -9,7 +9,7 @@
     position: fixed;
     top: var(--gap);
     /* in the middle, but not over the search field (#top-left) */
-    left: max(50%, calc(24rem + 2 * var(--gap) + var(--compass-width) / 2));
+    left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + var(--compass-width) / 2));
     width: var(--compass-width);
     height: 2.25rem;
     font-size: 0.85rem;

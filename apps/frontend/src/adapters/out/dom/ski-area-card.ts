@@ -32,7 +32,8 @@ export interface SkiAreaCardOptions {
     units: UnitSystem;
     /** Figures computed from the lifts and runs, for those missing in the catalog. */
     computed?: ComputedSkiAreaStatistics;
-    onClose: () => void;
+    /** Adds a × to the header; without it the card cannot be closed. */
+    onClose?: () => void;
     /** A button below the key figures. */
     action?: HTMLElement;
     /** Snow depth and forecast, below everything else (`DomWeatherPanel`). */
@@ -60,9 +61,9 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
     const heading = doc.createElement('div');
     heading.className = 'card-heading';
     heading.append(title, location);
-    const close = cardCloseButton(doc, onClose);
     const header = doc.createElement('header');
-    header.append(heading, close);
+    header.append(heading);
+    if (onClose) header.append(cardCloseButton(doc, onClose));
     const keyFigures = keyFiguresOf(area, figures, units);
     if (keyFigures.length > 0) header.append(keyFigureList(doc, keyFigures));
     if (action) header.append(action);

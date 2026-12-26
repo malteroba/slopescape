@@ -113,18 +113,16 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         expect(card.querySelector('.card-body > dl')).not.toBeNull();
     });
 
-    it('changes the units of the shown figures, computed ones included, and leaves a closed card closed (FR-SET-004)', () => {
+    it('changes the units of the shown figures, computed ones included (FR-SET-004)', () => {
         const { view, card } = setup();
         view.showSkiArea(area({ statistics: { runLengthKm: {} } }));
         view.showComputedStatistics({ runLengthKm: { easy: 10 }, estimatedRunLengthKm: {}, minElevationM: 1000, maxElevationM: 2000 });
-        card.hidden = true;
 
         view.setUnits('imperial');
 
         expect(keyFigures(card)).toEqual(['6.2 mi Runs', '3,281 ft Vertical']);
         expect(runs(card)).toEqual(['Easy 6.2 mi']);
         expect(rows(card)).toEqual(['Elevation 3,281 ft – 6,562 ft']);
-        expect(card.hidden).toBe(true);
     });
 
     it('shows the number of lifts and the website as a link in a new tab', () => {
@@ -177,17 +175,11 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         expect(card.querySelector('.ski-area-empty')!.textContent).toBe('No figures available.');
     });
 
-    it('closes with × until the next ski area', () => {
+    it('cannot be closed while the ski area is shown', () => {
         const { view, card } = setup();
         view.showSkiArea(area({ statistics: STATISTICS }));
 
-        card.querySelector<HTMLButtonElement>('.card-close')!.click();
-        expect(card.hidden).toBe(true);
-        view.showComputedStatistics({ ...STATISTICS, estimatedRunLengthKm: {} });
-        expect(card.hidden).toBe(true);
-
-        view.showSkiArea(area({ id: 'osm-relation-2' }));
-        expect(card.hidden).toBe(false);
+        expect(card.querySelector('.card-close')).toBeNull();
     });
 
     it('hides the card and resets the tab title without ski area (FR-SEARCH-010)', () => {
