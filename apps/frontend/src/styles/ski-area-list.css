@@ -138,14 +138,14 @@ body.listing #search {
 }
 
 .list-count {
+    margin-left: auto;
     color: var(--on-surface-variant);
 }
 
-/* the text of the button lines up with the edge of the table */
+/* at the left, where the sheet comes from; its icon lines up with the edge of the table */
 .list-filter-button {
-    order: 1;
-    margin-right: -0.75rem;
-    margin-left: auto;
+    order: -1;
+    margin-left: -0.75rem;
 }
 
 .list-sort {
@@ -273,26 +273,92 @@ body.listing #search {
     font-size: 0.75rem;
 }
 
-/* two places below the header: a large one for table or map, a small one for the filters or the details of a ski area */
+/* the same column at the left as in the 3D view: the text field and below it the filters or the details of a ski area; beside
+   it title, tabs and number in one line, right above table or map, which get the height that saves */
 @media (--list-wide) {
     #ski-area-list {
-        grid-template-columns: minmax(0, 1fr) var(--side-sheet-width);
-        column-gap: 1rem;
+        --side-sheet-width: var(--panel-width);
+        grid-template: var(--search-height) minmax(0, 1fr) / var(--side-sheet-width) auto minmax(0, 1fr);
+        gap: 0.5rem var(--gap);
+        padding: var(--gap) var(--gap) 0;
     }
 
-    .list-header,
+    /* its parts are placed on the grid of the page */
+    .list-header {
+        display: contents;
+    }
+
+    .list-search {
+        grid-row: 1;
+        grid-column: 1;
+    }
+
+    .list-header h1 {
+        grid-row: 1;
+        grid-column: 2;
+        align-self: center;
+        padding-left: 0.5rem;
+    }
+
     .list-tools {
-        grid-column: 1 / -1;
+        grid-row: 1;
+        grid-column: 3;
+        padding: 0;
+        /* the menu button, whose place is free while the menu is open */
+        padding-right: calc(4.5rem - var(--menu-shift) * 4 / 22.5);
+    }
+
+    .list-count {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* after the tabs, which then stay where they are when it shows */
+    .list-filter-button {
+        order: 0;
+        margin-left: 0;
     }
 
     .list-results {
-        grid-row: 3;
-        grid-column: 1;
+        grid-row: 2;
+        grid-column: 2 / -1;
     }
 
     /* the filters show, unless the details have taken their place; the button brings them back */
     #ski-area-list:not([data-tab='map']:has(.map-cards > .card:not([hidden]))) .list-filter-button {
         display: none;
+    }
+}
+
+/* no room for the title beside the open menu */
+@media (min-width: 1200px) and (max-width: 1399px) {
+    .menu-open .list-header h1 {
+        display: none;
+    }
+
+    .menu-open .list-tools {
+        grid-column: 2 / -1;
+        gap: 0.5rem;
+    }
+}
+
+/* the table leaves out columns there is no room for; what counts is its own width, which the open menu changes too */
+@media (min-width: 600px) {
+    .list-results {
+        container-type: inline-size;
+    }
+
+    @container (max-width: 45.99rem) {
+        .list-results .list-vertical {
+            display: none;
+        }
+    }
+
+    @container (max-width: 33.99rem) {
+        .list-results .list-elevation {
+            display: none;
+        }
     }
 }
 
@@ -316,10 +382,6 @@ body.listing #search {
 
     .list-search {
         flex: 1;
-    }
-
-    .list-results .list-vertical {
-        display: none;
     }
 }
 
@@ -360,9 +422,14 @@ body.listing #search {
         left: 0.75rem;
     }
 
+    .list-count {
+        margin-left: 0;
+    }
+
     .list-filter-button {
         order: 0;
         margin-right: -0.5rem;
+        margin-left: 0;
     }
 
     [data-tab='map'] .list-count {
@@ -403,6 +470,10 @@ body.listing #search {
 
     /* the select above sorts */
     .list-results thead {
+        display: none;
+    }
+
+    .list-results .list-vertical {
         display: none;
     }
 

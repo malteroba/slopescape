@@ -11,13 +11,13 @@
     display: flex;
 }
 
-/* the panel at the right of wide screens */
+/* the panel at the left of wide screens, below the text field */
 .filter-sheet.permanent {
     position: static;
     /* over the map's part of the page */
     z-index: 1;
-    grid-row: 3;
-    grid-column: 2;
+    grid-row: 2;
+    grid-column: 1;
     width: auto;
     height: auto;
     max-width: none;
@@ -68,20 +68,20 @@
 
 .filter-sheet:not(.permanent) {
     position: fixed;
-    inset: 0 0 0 auto;
+    inset: 0 auto 0 0;
     width: min(25rem, calc(100vw - 3.5rem));
     height: 100%;
     max-height: none;
     margin: 0;
-    border-radius: var(--corner-extra-large) 0 0 var(--corner-extra-large);
+    border-radius: 0 var(--corner-extra-large) var(--corner-extra-large) 0;
     background: var(--surface-container-low);
-    animation: filter-sheet-from-right 0.25s ease-out;
+    animation: filter-sheet-from-left 0.25s ease-out;
 }
 
 /* over the map, in the place of the details */
 .filter-sheet.over-map {
     position: absolute;
-    inset: calc(var(--map-covered-top) + 0.75rem) 0.75rem 0.75rem auto;
+    inset: calc(var(--map-covered-top) + 0.75rem) auto 0.75rem 0.75rem;
     z-index: 2;
     width: var(--side-sheet-width);
     height: auto;
@@ -94,9 +94,9 @@
     margin-left: auto;
 }
 
-@keyframes filter-sheet-from-right {
+@keyframes filter-sheet-from-left {
     from {
-        transform: translateX(100%);
+        transform: translateX(-100%);
     }
 }
 
