@@ -47,6 +47,11 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
         expect(Array.from(attribution.querySelectorAll('a')).map((link) => link.getAttribute('href'))).toContain('https://maps.eox.at');
     });
 
+    it('has its zoom buttons above the attribution, where neither details nor filters cover them', () => {
+        const controls = Array.from(container.querySelector('.leaflet-bottom.leaflet-right')!.children);
+        expect(controls.map((control) => control.classList[0])).toEqual(['leaflet-control-zoom', 'leaflet-control-attribution']);
+    });
+
     it('loads its images from the backend', () => {
         expect(container.querySelector('img.leaflet-tile')!.getAttribute('src')).toMatch(/^\/api\/v1\/base-map\/\d+\/\d+\/\d+\.jpg$/);
     });
