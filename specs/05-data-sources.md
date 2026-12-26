@@ -319,6 +319,15 @@ configs in `adapters/out/xyz/map-tile-providers.ts`) covers all of them.
 | `gsi-ortho` | `https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg` | GSI seamless photo; Landsat 8 mosaic at z 9–13 | z ≤ 18 | [GSI content terms](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html) = PDL 1.0 (copying, adaptation, commercial use; compatible with CC BY 4.0): source with link to the [tile list](https://maps.gsi.go.jp/development/ichiran.html), notice of changes, extra credit for Landsat/GEBCO. Listed there as “usable with source credit only” (no survey-act application) | **Japan** (404 outside) |
 | `basemap-gelaende` | `https://mapsneu.wien.gv.at/basemap/bmapgelaende/grau/google3857/{z}/{y}/{x}.jpeg` | Terrain/hillshade map | z ≤ 17 | CC BY 4.0 | Austria only |
 
+**Country borders on the map of ski areas** (FR-SEARCH-017) are a file shipped with the app,
+`apps/frontend/src/assets/country-borders.json`; nothing is requested at runtime. Source: Overture Maps, theme `divisions`,
+type `division_boundary`, release 2026-12-16.0 (`https://overturemaps-us-west-2.s3.amazonaws.com/release/2026-12-16.0/theme=divisions/type=division_boundary/`),
+whose country borders all come from OpenStreetMap. Licence: ODbL, “© OpenStreetMap contributors”
+([terms](https://docs.overturemaps.org/attribution/), read 2026-12-26); naming Overture is optional. The attribution of the
+map already names OpenStreetMap. Made from the rows with `subtype = country` and `class = land` (no borders at sea; disputed ones
+included, drawn alike): lines merged, simplified (Douglas-Peucker) to 0.0007° within 0.5° of longitude and 0.35° of latitude
+of a ski area and to 0.01° elsewhere, stored as differences in steps of 0.001° (`decodeBorders`).
+
 Provider templates take `{z}`, `{x}`, `{y}`, `{-y}` (TMS rows from the south) or, for WMS GetMap, `{bbox}` (tile
 extent in EPSG:3857 metres; the template asks for `CRS=EPSG:3857&WIDTH=256&HEIGHT=256`). Further open orthophotos
 are one base source each ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)). Candidates not yet added (checked

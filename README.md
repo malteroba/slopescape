@@ -166,7 +166,9 @@ covered by the code licence:
   OpenStreetMap and Skimap.org), ODbL 1.0.
 - **Map of ski areas:** [Terrain Light](https://maps.eox.at) { Data ©
   OpenStreetMap contributors and others, Rendering © [EOX](https://eox.at) },
-  drawn with [Leaflet](https://leafletjs.com) (BSD-2-Clause).
+  drawn with [Leaflet](https://leafletjs.com) (BSD-2-Clause); country borders ©
+  OpenStreetMap contributors, ODbL 1.0, via
+  [Overture Maps](https://overturemaps.org).
 - **Map tiles:** per provider, shown in the app (OpenTopoMap CC BY-SA 3.0;
   aerial imagery: basemap.at, Bayerische Vermessungsverwaltung, PNOA, ČÚZK,
   GKÚ/NLC and EOxCloudless 2016 CC BY 4.0, LGL Baden-Württemberg dl-de/by-2-0,

@@ -7,6 +7,7 @@ import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomWeatherPanel } from '@/adapters/out/dom/dom-weather-panel';
 import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
 import { HttpBaseMap } from '@/adapters/out/http/http-base-map';
+import { HttpCountryBorders } from '@/adapters/out/http/http-country-borders';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
 import { HttpWeatherRepository } from '@/adapters/out/http/http-weather-repository';
 import { UrlSkiAreaListStore } from '@/adapters/out/url/url-ski-area-list-store';
@@ -27,6 +28,7 @@ import type { ShowFoundPlaceUseCase } from '@/application/usecases/show-found-pl
 import { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
 import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
 import type { RenderingStyle } from '@/domain/style/rendering-style';
+import countryBordersUrl from './assets/country-borders.json?url';
 import { byId } from './page-element';
 
 export interface SkiAreaOptions {
@@ -114,6 +116,7 @@ export function createSkiAreas({
             ]);
             return new DomSkiAreaMap(container, {
                 tileUrl,
+                borders: new HttpCountryBorders(countryBordersUrl).load(),
                 reducedMotion,
                 onSelect,
             });
