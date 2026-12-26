@@ -7,7 +7,7 @@ the fog and the frame loop, and hands everything else to its parts:
 
 | Part | Does |
 |------|------|
-| `TerrainSurface` | Terrain mesh and base block, colours or texture, baked light |
+| `TerrainSurface` | Terrain mesh and base block, colours or texture, baked light; ground added by the layers |
 | `LayerObjects` | Meshes and lines of the map layers, their render order and stencil values, hiding by distance |
 | `CameraRig` | Camera and `OrbitControls`, panning, gliding, flying, centring a flag, limits, depth range |
 | `FeatureSelection` | Picking, hover, selection and shown bus line; `FeatureHighlights` draws their highlights |
@@ -515,7 +515,8 @@ maintainer 2026-12-13, ADR-0010 had them always on). Any part with opacity 0 is 
 
 - **Tunnels** (`tunnel`, e.g. the Wäldeletunnel in Damüls): no fill, no band, no centre line and no
   forest aisle; instead a dashed line on the surface above (map convention), drawn like the
-  outlines (`outlineOpacity`, `outlineWidth`), dashes and gaps of `tunnelDashM` metres.
+  outlines (`outlineOpacity`, `outlineWidth`), dashes and gaps of `tunnelDashM` metres, and a portal at both ends
+  (see Tunnels and galleries).
 
 - **Areas** (`isArea`): rings are regrouped into outers and holes by containment depth,
   triangulated with `earcut` and cut along the terrain triangles (in grid coordinates), so the
@@ -588,7 +589,7 @@ interface MapLayer {
 }
 interface LoadedLayer { attribution: string; build: LayerBuild } // plain data: kind, input, style
 interface LayerGeometry {
-    lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; smallObjects: SolidTile[]; labels: Label[];
+    lines: FeatureLayer[]; surfaces: DrapedSurface[]; solids: SolidMesh[]; ground: Float32Array; smallObjects: SolidTile[]; labels: Label[];
     targets: FeatureTarget[]; liftStations: LiftStationOutline[]; // for hovering and selecting, see "Feature Info"
 }
 ```
@@ -609,7 +610,7 @@ interface LayerGeometry {
   selections are dropped.
 - The renderer draws only five primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
-  flat shading; no vertex normals, the shader takes each triangle's normal), `smallObjects` (solids in tiles, see "Small Objects") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
+  flat shading; no vertex normals, the shader takes each triangle's normal), `ground` (triangles added to the terrain, see "Tunnels and galleries"), `smallObjects` (solids in tiles, see "Small Objects") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
 - Listed in `mapLayers` (`application/layers/map-layers.ts`), in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). This is the drawing order (`drawOrder`):
@@ -891,10 +892,73 @@ of ≈ 150 ms for Obertauern. The layer comes after the water, so the parts of s
 (`residential`, `unclassified`, `service` from the `paths` layer; `HttpRoadRepository` loads both) like the rivers: each line, simplified to
 half its width, becomes a band of its class width (`bandShape`, style `roads.widths`) and is triangulated and cut
 along the terrain triangles (`addDrapedPolygon`), as one opaque `DrapedSurface` in `roads.color`, a cleared-road
-grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. The backend
-leaves out tunnels and galleries, so pass roads do not run over the mountain. OSM splits a road into ways wherever a tag
+grey. The roads lie at `roads.offset` above the terrain: above the water (bridges), below the runs. Tunnels are
+not drawn as bands, so pass roads do not run over the mountain; `Roads` keeps them apart from the roads on the surface,
+so they cut no forest aisle either. OSM splits a road into ways wherever a tag
 changes (speed limit, bridge, …) and every band ends flat, so a bend at such a point would stay open on its outer side:
 `bandJoints` closes it with a wedge, also between roads of different width.
+
+### Tunnels and galleries (FR-FEAT-022)
+
+`buildRoadStructures(roads, tunnels, model, style)` draws them in `roads.structureColor`, with snow on top
+(`roads.structureSnowCover`):
+
+- **Tunnels**: pieces of one class with a common end are joined first, unless a road on the surface meets them there.
+  Each end that meets a road on the surface gets a round portal, a concrete arch with a dark mouth, as wide as the road
+  plus 1 m on both sides (none at the edge of the region or where a gallery goes on). Above the tunnel lies a dashed line
+  in the road colour (`roads.tunnelDashM`, `tunnelLineWidth`), hidden beyond `roads.tunnelMaxViewDistance`, so that long
+  tunnels (Arlberg, 10 km) do not cross the overview.
+  A slope across the opening would cover it: the portal then starts up to 15 m instead of 3 m before the end of the
+  tunnel, where the ground is most level, and where that is not enough it is raised so that at least 60 % of its height stay open
+  above the highest ground in front of it; its walls and the dark mouth reach down to the lowest.
+  It stands on the surface of the road or run (terrain at its front plus `roads.offset` or `runs.offset`), so that the whole
+  opening shows.
+- **Galleries** lie on the surface: the road band goes on, below a plain block with a flat roof and a dark opening at both
+  ends, without pillars (decided by the maintainer 2026-12-24).
+- Tunnels and galleries shorter than `roads.minTunnelLength` are left out.
+
+`buildRunPortals` puts the same round portals (`runs.tunnelWidth` wide, as OSM has no size; narrower than the
+20 m estimated for runs, which would look oversized) at both ends of runs through tunnels, as part of the runs layer; their
+dashed line is described under Pistes. Surface lifts through tunnels have no portals: some are tagged as a whole, so the
+mouths are unknown. A see-through tunnel tube was tried and rejected: it dominated the overview.
+
+**By slope** (decided by the maintainer 2026-12-25): what a tunnel end looks like depends on the distance from the front of the
+portal to where the terrain above the tunnel is as high as the ground above its roof (`findPortals`), so a portal is never higher
+than the terrain behind it:
+
+- **Steep** (up to 1.3 times that height, from about 38°): an upright portal.
+- **Less steep** (up to 3 times, from about 18°): the same portal leans back, by up to 1 m per metre of height, and always less than
+  the terrain. The terrain rises into such an opening, so the dark lies over it there. Where the ground is
+  higher at one side, the dark starts where the opening leaves the ground, so no dark corner lies before the portal.
+- **Level**, or a run or road crosses before (Wäldletunnel in Damüls): a **ramp**, a dark strip of 16 m on the surface (one colour:
+  a gradient was tried and distracted), within a concrete kerb of up to 1.5 m; ramps of tubes side by side share one kerb.
+
+The arch is 8 m high, or 2 m higher than a semicircle if that is more. Where the slope ends below its roof it is lower, down to
+5.5 m or a semicircle; if that does not fit either, there is a ramp. Tubes side by side (ends within 45 m, same direction) always get the
+same: portals if one has enough slope and the others up to 4 times the height, else ramps.
+
+Runs and roads end 5 m behind the front of the portal or ramp (at most at the end of the tunnel), under the dark, so that no gap
+shows where they meet it at an angle (`shortenRunsToPortals`, `shortenRoadsToPortals`). Farther in, their
+bands would show beside the portals and cover the ramps. Ramps and dark openings are drawn with a polygon offset (`SolidMesh.onGround`), so the terrain does not
+cover them from afar. Drawing the tunnel as a body from end to
+end was tried and rejected: on level ground and side slopes it stood on the terrain as a dam, cut by every road across it.
+
+Buildings whose centre lies on the road within 40 m before a road tunnel, or 8 m behind its end, are not drawn
+(`withoutBuildingsInPortals`): they would stand in the opening.
+
+Ground is added (`LayerGeometry.ground`), so that tunnels and galleries do not stand on the slope as blocks; the terrain hides
+what lies below it:
+
+- **Portals** of runs and roads: a mound of 4 m facets in the shape of the arch, with sides that fall at 1.2 m per metre. Above
+  the tunnel it rises into the slope, at up to 60 % of the steepness of that, until the terrain is higher, and passes
+  smoothly into it. From the front of the portal it rises
+  steeply (at most 4 m per metre, and behind a leaning opening), so the opening stays free without a wall beside it; beside a run (for run
+  tunnels) or road (for road tunnels) and at its outer edge it rises by at most 2.5 m per metre. Buildings are not looked at.
+- **Galleries**: level from the roof to the slope beside it, on each side where that is as high within 20 m and no road lies
+  between. The roof lies 6 m above the road, or more where the slope would lift the edge of the road band through it.
+
+The renderer draws added ground with the material of the terrain and takes map coordinates, colour and light from the terrain
+below each flat face, so it follows every surface and light setting. `terrainHeightAt` ignores it.
 
 ## Buildings (M4)
 
@@ -1043,14 +1107,15 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
 true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
-`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m,
+`outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m, `tunnelWidth` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the
 run convention, not here), `colors.uses` / `colors.unknown`) and `lifts` (`color`, `lineWidth` px,
 `cableHeight` m, `cableClearance` m, `pylonMinHeight` / `pylonMaxHeight` m, `pylonWidth` m,
 `cableSpacing` m, `surfaceOffset` m, `tunnelDashM` m) and `water` (`lakeColor`, `riverColor`, `riverWidth` m, `offset` m) and
 `roads` (`color`, `widths.<class>` m for `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `residential`,
-`unclassified`, `service`, `offset` m) and
+`unclassified`, `service`, `offset` m, `minTunnelLength` m, `tunnelDashM` m, `tunnelLineWidth` px,
+`tunnelMaxViewDistance` m, `structureColor`, `structureSnowCover` 0–1) and
 `streams` (`color`, `width` px, `opacity` 0–1, `maxViewDistance` m, `offset` m) and `labels` (`peakTopFraction`
 0–1, `peakDominance` m, `poleHeightFactor`, `minPoleHeight` rem, `fullSizeDistance` m, `minScale` 0–1,
 `maxDistance` m, `categoryMaxDistances.<label category>` m) and `transport` (`publicTransportColor`, `stationColor`, `parkingColor`) and `skiServices`, `medical` (`color`) and `buildings` (`levelHeight` m, `snowCover` 0–1, `liftStation.length` /

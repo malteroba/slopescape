@@ -185,9 +185,9 @@ in total.
 
 The `roads` layer (FR-FEAT-014) selects ways with `highway=motorway`, `trunk`, `primary`,
 `secondary`, `tertiary` and their `*_link` ramps (counted as their class) and splits them at the bbox
-edges. Tunnels (`tunnel=*` except `no`, including avalanche galleries `tunnel=avalanche_protector`)
-and `covered=yes` are dropped, since they do not run on the surface; bridges are kept and lie on the
-terrain. Minor roads come from the `paths` layer (below); the frontend shows its `residential`,
+edges. Tunnels (`tunnel=*` except `no`) and galleries (`tunnel=avalanche_protector`, `gallery` or `covered`, or
+`covered=yes` without a tunnel) are marked with `structure` (FR-FEAT-022), passages through buildings
+(`tunnel=building_passage`) dropped; bridges are kept and lie on the terrain. Minor roads come from the `paths` layer (below); the frontend shows its `residential`,
 `unclassified` and `service` roads with the main roads. Obertauern (2026): 39 pieces, all `primary` (the Radstädter Tauern pass road).
 
 ### Peaks, places, points of interest, paths (M6)
@@ -237,8 +237,9 @@ paths are not shown yet.
   St. Anton), 616 parking lots, of them about 100 along the road (`parking=street_side`, …, left out by the
   frontend); of the others, 44 have a capacity and 185 a fee tag.
 - `paths` (FR-FEAT-018): ways `highway=residential`, `unclassified`, `service`, `track`, `path`,
-  `footway`, split at the bbox edges; tunnels and galleries (as for roads), `service=parking_aisle`
-  and `driveway` are dropped.
+  `footway`, split at the bbox edges; `service=parking_aisle` and `driveway` are dropped. Tunnels and
+  galleries are marked as for roads for `residential` and `unclassified` and dropped for the other classes: those of
+  `service` roads are mostly rescue tunnels (Arlberg: 10 km beside the road tunnel) and garages.
 - `bus-routes` (FR-FEAT-020): relations `route=bus` (one per direction; `disused=yes` dropped) with `ref`, `name`,
   `from`, `to` (else the name after `=>`), `operator`, `network:short` / `network`, `colour`; stops are member nodes
   with a role `stop…` or `platform…` (PTv2) inside the bbox, lines the member ways with an empty role (or `forward`,

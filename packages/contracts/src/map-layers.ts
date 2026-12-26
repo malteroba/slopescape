@@ -56,10 +56,15 @@ export interface AvalancheBarrierDto {
 /** Main road class (OSM `highway`, ramps counted as their class). */
 export type RoadClassDto = 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary';
 
-/** A main road on the surface (no tunnels or galleries) as a line clipped to the box. */
+/** `gallery`: roofed on the surface; `tunnel`: below the surface. */
+export type RoadStructureDto = 'tunnel' | 'gallery';
+
+/** A main road as a line clipped to the box. */
 export interface RoadDto {
     id: string;
     roadClass: RoadClassDto;
+    /** Only where the road does not run on the open surface. */
+    structure?: RoadStructureDto;
     line: LonLatDto[];
 }
 
@@ -164,10 +169,12 @@ export interface PoiDto {
 /** Minor road, track or path class (OSM `highway`). */
 export type PathClassDto = 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';
 
-/** A minor road, track or path on the surface as a line clipped to the box. */
+/** A minor road, track or path as a line clipped to the box. */
 export interface PathDto {
     id: string;
     pathClass: PathClassDto;
+    /** Only for residential and unclassified roads where they do not run on the open surface. */
+    structure?: RoadStructureDto;
     line: LonLatDto[];
 }
 

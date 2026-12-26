@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PROBLEM_CONTENT_TYPE, TERRAIN_CONTENT_TYPE, type TerrainHeaderDto, encodeTerrain } from '@slopescape/contracts';
+import { PROBLEM_CONTENT_TYPE, TERRAIN_CONTENT_TYPE, type TerrainMetadata, encodeTerrain } from '@slopescape/contracts';
 import type { FetchFn } from '@/adapters/out/http/http-support';
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 
-const header: TerrainHeaderDto = {
+const header: TerrainMetadata = {
     bbox,
     width: 2,
     height: 1,
@@ -30,7 +30,7 @@ describe('HttpTerrainRepository', () => {
 
         const terrain = await new HttpTerrainRepository('http://api.test', fetchFn).load(bbox, 128);
 
-        expect(urls).toEqual(['http://api.test/api/v1/terrain?bbox=9.835%2C47.255%2C9.935%2C47.36&maxSize=128']);
+        expect(urls).toEqual(['http://api.test/api/v1/terrain?bbox=9.835%2C47.255%2C9.935%2C47.36&format=2&maxSize=128']);
         expect(Array.from(terrain.grid.values)).toEqual([1200, 1300]);
         expect(terrain.attribution).toBe('Copernicus');
     });

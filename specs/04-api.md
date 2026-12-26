@@ -116,22 +116,28 @@ Errors: `400` invalid id (1–100 chars), `404 ski-area-not-found`, `503` catalo
 |-------------|------|----------|-------------|
 | `bbox` | `minLon,minLat,maxLon,maxLat` | yes | WGS84 degrees |
 | `maxSize` | int 16–1024 | no | Max samples per axis (default: native resolution capped by `RegionLimits.maxGridSize`) |
+| `format` | int | no | Ignored by the server. The frontend sends the version of the terrain format, so that a response in an older format, still in a browser cache after an update, is not used |
 
 Response: `200`, `Content-Type: application/vnd.slopescape.terrain`,
 `Cache-Control: public, max-age=86400`, optional `ETag`. Compressed (`br`, `gzip`) when the client
 accepts it; the content type is registered as compressible explicitly because mime-db does not know it.
 
-### Binary terrain format v1 (little-endian)
+### Binary terrain format v2 (little-endian)
 
 | Offset | Size | Type | Content |
 |--------|------|------|---------|
 | 0 | 4 | ASCII | Magic `SKTR` |
-| 4 | 2 | uint16 | Format version = `1` |
+| 4 | 2 | uint16 | Format version = `2` |
 | 6 | 2 | uint16 | Reserved = `0` |
 | 8 | 4 | uint32 | `H` = byte length of JSON header |
 | 12 | H | UTF-8 | JSON header (`TerrainHeaderDto`) |
-| 12+H | P | – | Zero padding so that the data offset is a multiple of 4 |
-| 12+H+P | 4·w·h | float32[] | Elevations, row-major, row 0 = north, col 0 = west, metres |
+| 12+H | w·h | uint8[] | Low bytes of the residuals, row-major, row 0 = north, col 0 = west |
+| 12+H+w·h | w·h | uint8[] | High bytes of the residuals, same order |
+
+A height is `minElevation + n · heightStep` metres with an integer `n` from 0 to 65535, so it is at most half a step off
+([ADR-0047](adr/0047-terrain-heights-in-steps.md)). The residual is the difference between `n` and its prediction
+`west + north − north-west` from the neighbours before it (in the first row `west`, in the first column `north`, for the
+first sample 0), modulo 2¹⁶, as a zigzag number (0, −1, 1, −2 … → 0, 1, 2, 3 …).
 
 ```ts
 interface TerrainHeaderDto {
@@ -139,8 +145,9 @@ interface TerrainHeaderDto {
   width: number;              // samples per row (west→east)
   height: number;             // rows (north→south)
   sampleLocation: 'cell-center';
-  minElevation: number;
+  minElevation: number;       // lowest height of the grid, metres; the heights are counted from here
   maxElevation: number;
+  heightStep: number;         // metres between two consecutive height values: 0.1
   verticalDatum: string;      // of the source, e.g. 'EGM2008' (GLO-30), see 05-data-sources
   noDataFill: 'zero' | 'nearest';
   source: string;             // elevation source used for the whole grid: "mapterhorn" | "copernicus-glo30"
@@ -154,7 +161,7 @@ every sample of the bbox with valid data, else GLO-30 ([ADR-0022](adr/0022-finer
 fewer samples than `maxSize` where the data is coarser. `Cache-Control: public, max-age=86400`, or `max-age=600` while a
 finer source cannot be read and another grid stands in for it.
 
-`packages/contracts` exports `encodeTerrain(header, values): ArrayBuffer` and
+`packages/contracts` exports `encodeTerrain(metadata, values): ArrayBuffer` (the header without `heightStep`) and
 `decodeTerrain(buf: ArrayBuffer): { header, values: Float32Array }` with round-trip tests.
 Unknown versions MUST be rejected by the decoder.
 
@@ -256,8 +263,9 @@ type AvalancheBarrierDto =         // coordinates rounded to 7 decimals, lines s
 type CliffDto =                    // top edge, lower side to the right; rounded and split like barriers
   { id: string; line: [lon, lat][] };
 
-type RoadDto =                     // main road on the surface (no tunnels/galleries); rounded and split like barriers
-  { id: string; roadClass: 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary'; line: [lon, lat][] };
+type RoadDto =                     // main road; structure only off the open surface; rounded and split like barriers
+  { id: string; roadClass: 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary';
+    structure?: 'tunnel' | 'gallery'; line: [lon, lat][] };
 
 type PeakDto =                     // node; name and elevation (OSM `ele`, metres) only if mapped
   { id: string; kind: 'peak' | 'saddle'; position: [lon, lat]; name?: string; elevationM?: number };
@@ -300,9 +308,9 @@ type PoiDto =                      // node, or the centre of a mapped area; kind
     indoor?: boolean;              // safety only: OSM indoor=yes|no
     specialities?: string[] };     // safety only: OSM healthcare:speciality split at ; (lower case)
 
-type PathDto =                     // minor road, track or path on the surface; rounded and split like barriers
+type PathDto =                     // minor road, track or path; structure only for residential, unclassified; rounded and split like barriers
   { id: string; pathClass: 'residential' | 'unclassified' | 'service' | 'track' | 'path' | 'footway';
-    line: [lon, lat][] };
+    structure?: 'tunnel' | 'gallery'; line: [lon, lat][] };
 
 type BusRouteDto =                 // one direction of a bus line (OSM relation route=bus), as far as it runs through the bbox
   { id: string;                    // "relation/123"

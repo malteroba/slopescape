@@ -260,7 +260,7 @@ export class FakeBusRouteRepository implements BusRouteRepository {
 export class FakeRoadRepository implements RoadRepository {
     readonly requests: BBox[] = [];
     failWith: Error | undefined;
-    result: Roads = { roads: [], attribution: 'road data' };
+    result: Roads = { roads: [], tunnels: [], attribution: 'road data' };
 
     async load(bbox: BBox): Promise<Roads> {
         this.requests.push(bbox);

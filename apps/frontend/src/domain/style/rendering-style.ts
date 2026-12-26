@@ -31,6 +31,8 @@ export interface PisteStyle {
     centerLineWidth: number;
     /** Length of the dashes and gaps of runs through tunnels, in metres; drawn like the outlines. */
     tunnelDashM: number;
+    /** Clear width of the round portals of run tunnels in metres; OpenStreetMap has none. */
+    tunnelWidth: number;
     /** Width of the band around runs mapped as lines only, in metres; OSM has no reliable width for them. */
     estimatedWidth: number;
     /** Height of fills and lines above the terrain in metres. */
@@ -211,6 +213,18 @@ export interface RoadStyle {
     widths: Record<RoadClass, number>;
     /** Height above the terrain in metres; above the water, below the runs. */
     offset: number;
+    /** Shorter tunnels and galleries are not drawn (runs: no portals), in metres. */
+    minTunnelLength: number;
+    /** Length of the dashes and gaps above tunnels, in metres. */
+    tunnelDashM: number;
+    /** Width of the dashed lines above tunnels in CSS pixels. */
+    tunnelLineWidth: number;
+    /** The dashed lines are hidden while the camera is farther than this from its target, in metres. */
+    tunnelMaxViewDistance: number;
+    /** Tunnel portals (of runs, too) and galleries. */
+    structureColor: HexColor;
+    /** Snow on their upward faces, 0–1. */
+    structureSnowCover: number;
 }
 
 /** Streams (the `streams` layer, ADR-0025). */
@@ -349,6 +363,7 @@ const PISTE_NUMBERS = {
     centerLineOpacity: fraction,
     centerLineWidth: positive,
     tunnelDashM: positive,
+    tunnelWidth: positive,
     estimatedWidth: nonNegative,
     offset: nonNegative,
     coveredFraction: fraction,
@@ -388,8 +403,15 @@ const LABEL_NUMBERS = {
 } satisfies Record<Exclude<keyof LabelStyle, 'categoryMaxDistances'>, Check>;
 const LABEL_KEYS = [...Object.keys(LABEL_NUMBERS), 'categoryMaxDistances'];
 const LABEL_DISTANCES = Object.fromEntries(LABEL_CATEGORIES.map((category) => [category, positive])) as Record<LabelCategory, Check>;
-const ROAD_NUMBERS = { offset: nonNegative } satisfies Record<Exclude<keyof RoadStyle, 'color' | 'widths'>, Check>;
-const ROAD_KEYS = [...Object.keys(ROAD_NUMBERS), 'color', 'widths'];
+const ROAD_NUMBERS = {
+    offset: nonNegative,
+    minTunnelLength: nonNegative,
+    tunnelDashM: positive,
+    tunnelLineWidth: positive,
+    tunnelMaxViewDistance: positive,
+    structureSnowCover: fraction,
+} satisfies Record<Exclude<keyof RoadStyle, 'color' | 'structureColor' | 'widths'>, Check>;
+const ROAD_KEYS = [...Object.keys(ROAD_NUMBERS), 'color', 'structureColor', 'widths'];
 const ROAD_WIDTHS = Object.fromEntries(ROAD_CLASSES.map((roadClass) => [roadClass, positive])) as Record<RoadClass, Check>;
 const BUILDING_NUMBERS = { levelHeight: positive, snowCover: fraction } satisfies Record<
     Exclude<keyof BuildingStyle, 'liftStation' | 'colors' | 'defaultHeights'>,
@@ -517,6 +539,7 @@ export function parseRenderingStyle(json: unknown): RenderingStyleOverrides {
         overrides.roads = {
             ...numbers(roads, 'roads', ROAD_NUMBERS),
             ...(roads.color !== undefined && { color: color(roads.color, 'roads.color') }),
+            ...(roads.structureColor !== undefined && { structureColor: color(roads.structureColor, 'roads.structureColor') }),
         };
         if (roads.widths !== undefined) {
             const widths = section(roads.widths, 'roads.widths', ROAD_CLASSES);

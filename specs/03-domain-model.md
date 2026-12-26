@@ -179,6 +179,9 @@ circle: a folder only imports from folders above it in this table. Types used in
 - `map-features/water-surfaces.ts`: `buildWater` – water areas and waterway bands as one draped surface.
 - `geometry/band-polygon.ts`: `bandShape(points, width)` turns a run line into fill polygons and their outline
   (see 06-rendering, Pistes); `bandJoints` closes the gaps between bands ending at the same point (roads).
+- `map-features/tunnel-structures.ts`: `buildRoadStructures`, `buildRunPortals` – portals, ramps, galleries and added ground of tunnels;
+  `shortenRunsToPortals` and `shortenRoadsToPortals` cut runs and roads at them, `withoutBuildingsInPortals` leaves out buildings in front of them
+  (FR-FEAT-022, see 06-rendering, Roads). `Roads` holds `roads` (galleries marked) and `tunnels` apart.
 - `ski/run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
 - `ski/difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
   without one, marked in the frontend `SkiRun.difficultyEstimate` (`area` | `run` | `neighbours` | `gradient`; Q11,
