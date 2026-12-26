@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { ESLint } from 'eslint';
 import { fileURLToPath } from 'node:url';
 
@@ -110,6 +110,11 @@ const allowed: Case[] = [
 ];
 
 describe('hexagonal architecture rules', () => {
+    // ESLint loads its config and plugins on the first run, which can exceed the test timeout on a busy machine.
+    beforeAll(async () => {
+        await architectureViolations('apps/backend/src/domain/probe.ts', "import { BoundingBox as x } from './bounding-box';");
+    }, 60_000);
+
     it.each(forbidden)('rejects $name', async ({ file, importLine }) => {
         expect(await architectureViolations(file, importLine)).not.toHaveLength(0);
     });
