@@ -60,7 +60,7 @@ const MAX_LATITUDE = 75;
 const TILE_SIZE = 256;
 
 /** Quiet, but still told from roads and rivers by its dashes. */
-const BORDER_LINE = { weight: 1.25, opacity: 0.6, dashArray: '6 3' };
+const BORDER_LINE = { weight: 1.5, opacity: 0.7, dashArray: '1 0' };
 /** Between the images (200) and the dots (400). */
 const BORDER_PANE = { name: 'borders', zIndex: '300' };
 
