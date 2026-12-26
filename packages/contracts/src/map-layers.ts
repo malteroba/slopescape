@@ -184,6 +184,12 @@ export interface CliffDto {
     line: LonLatDto[];
 }
 
+/** A dam wall by its footprint (outer ring, not closed); only dams lying in the box as a whole. */
+export interface DamDto {
+    id: string;
+    ring: LonLatDto[];
+}
+
 /** A stop of a bus route: an OSM node mapped as its stop or platform. */
 export interface BusRouteStopDto {
     /** OSM node, e.g. `node/123`; a platform has the id of its bus stop in the `pois` layer. */
@@ -219,6 +225,7 @@ export interface MapLayerFeatureDtos {
     'trees': TreeDto;
     'avalanche-barriers': AvalancheBarrierDto;
     'cliffs': CliffDto;
+    'dams': DamDto;
     'roads': RoadDto;
     'peaks': PeakDto;
     'places': PlaceDto;
@@ -235,6 +242,7 @@ export const MAP_LAYER_IDS = [
     'trees',
     'avalanche-barriers',
     'cliffs',
+    'dams',
     'roads',
     'peaks',
     'places',

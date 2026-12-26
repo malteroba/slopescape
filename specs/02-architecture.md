@@ -183,7 +183,7 @@ Shared services:
   textures, drops superseded results, falls back to elevation colours on errors); used by
   `RegionLoader` and `SetTextureModeUseCase`.
 - `RegionData` holds the data of one region selection: each resource (land cover, ski
-  features, buildings, cliffs, trees, avalanche barriers, roads, landmarks, points of interest, bus routes) is loaded at most once, on first use;
+  features, buildings, cliffs, dams, trees, avalanche barriers, roads, landmarks, points of interest, bus routes) is loaded at most once, on first use;
   `buildingsIfLoaded()` gives the buildings, or none if they failed to load; `forestClearings()` derives what cuts
   aisles into forests (never fails); `skiFeaturesOnTerrain()` gives the ski
   features with missing run difficulties estimated (ADR-0032), once the `RegionLoader` has handed it the terrain
@@ -234,7 +234,7 @@ Shared services:
 | `PoiRepository` | Points of interest of a region (FR-FEAT-017); the restaurants, ski services, medical places and transport (bus stops, stations, parking) are hovered (FR-FEAT-008) | `HttpPoiRepository` (`pois` layer) |
 | `BusRouteRepository` | Bus routes of a region, cut to it; the lines at the bus stops (FR-FEAT-020) | `HttpBusRouteRepository` (`bus-routes` layer) |
 | `WeatherRepository` | Forecast and snow depth of a ski area (FR-WEATHER-001/002) | `HttpWeatherRepository` |
-| `SkiFeatureRepository`, `BuildingRepository`, `CliffRepository`, `TreeRepository`, `AvalancheBarrierRepository`, `RoadRepository`, `LandCoverRepository` | Fetch the ski features or one map layer of a region | `HttpSkiFeatureRepository`, `HttpBuildingRepository`, … (`adapters/out/http/`) |
+| `SkiFeatureRepository`, `BuildingRepository`, `CliffRepository`, `DamRepository`, `TreeRepository`, `AvalancheBarrierRepository`, `RoadRepository`, `LandCoverRepository` | Fetch the ski features or one map layer of a region | `HttpSkiFeatureRepository`, `HttpBuildingRepository`, … (`adapters/out/http/`) |
 | `RenderingStyleRepository` | Load `rendering-style.json` | `HttpRenderingStyleRepository` |
 | `SurfaceBuilder` | Compute the ground of the terrain and draw the land cover over it, possibly in another thread, abortable (ADR-0045) | `WorkerLayerGeometryBuilder` (same workers and queue), `SameThreadLayerGeometryBuilder` |
 | `LandCoverRasterizer` | Draw a `LandCoverDrawing` into an image (ADR-0012), used by the `SurfaceBuilder` adapters | `CanvasLandCoverRasterizer` (`OffscreenCanvas`) |

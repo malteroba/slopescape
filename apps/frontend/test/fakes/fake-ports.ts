@@ -3,6 +3,7 @@ import type { AvalancheBarrierRepository } from '@/application/ports/avalanche-b
 import type { BuildingRepository } from '@/application/ports/building-repository';
 import type { BusRouteRepository } from '@/application/ports/bus-route-repository';
 import type { CliffRepository } from '@/application/ports/cliff-repository';
+import type { DamRepository } from '@/application/ports/dam-repository';
 import type { LandCoverRasterizer } from '@/application/ports/land-cover-rasterizer';
 import type { LandCoverRepository } from '@/application/ports/land-cover-repository';
 import type { LandmarkRepository } from '@/application/ports/landmark-repository';
@@ -31,6 +32,7 @@ import type { AvalancheBarriers } from '@/domain/map-data/avalanche-barrier';
 import type { Buildings } from '@/domain/map-data/building';
 import type { BusRoutes } from '@/domain/map-data/bus-route';
 import type { Cliffs } from '@/domain/map-data/cliff';
+import type { Dams } from '@/domain/map-data/dam';
 import type { LandCover, LandCoverStyle } from '@/domain/map-data/land-cover';
 import type { Landmarks } from '@/domain/map-data/landmark';
 import type { Pois } from '@/domain/map-data/poi';
@@ -293,6 +295,18 @@ export class FakeCliffRepository implements CliffRepository {
     }
 }
 
+export class FakeDamRepository implements DamRepository {
+    readonly requests: BBox[] = [];
+    failWith: Error | undefined;
+    result: Dams = { dams: [], attribution: 'dam data' };
+
+    async load(bbox: BBox): Promise<Dams> {
+        this.requests.push(bbox);
+        if (this.failWith) throw this.failWith;
+        return this.result;
+    }
+}
+
 /** Records drawings and returns bitmaps that remember whether they were closed. */
 export class FakeLandCoverRasterizer implements LandCoverRasterizer {
     readonly drawings: LandCoverDrawing[] = [];
@@ -337,6 +351,7 @@ export function fakeRegionSources(overrides: Partial<RegionDataSources> = {}): R
         skiFeatures: new FakeSkiFeatureRepository(),
         buildings: new FakeBuildingRepository(),
         cliffs: new FakeCliffRepository(),
+        dams: new FakeDamRepository(),
         trees: new FakeTreeRepository(),
         avalancheBarriers: new FakeAvalancheBarrierRepository(),
         roads: new FakeRoadRepository(),

@@ -43,10 +43,11 @@ the fog and the frame loop, and hands everything else to its parts:
 - Water channels (FR-TERRAIN-012, [ADR-0049](adr/0049-water-channels-in-the-terrain.md)): `carveWater` lowers the grid samples
   under rivers and water areas (`water.channelDepth`), not under streams, before the model is built. The channels are as
   narrow as the grid allows; the mesh follows them more closely than
-  `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover and the cliffs; if that takes longer, it is
+  `maxErrorM` (`TerrainMeshInput.fine`). The terrain waits up to 3 s for the land cover, the cliffs and the dams; if that takes longer, it is
   shown without them and built again once they are there. The mesh also follows the ground along cliffs closely
-  (`cliffFineSamples`, `cliffs.groundErrorM`, [ADR-0051](adr/0051-sculpted-cliff-faces.md)); `mergedFineSamples` joins both. Slope colours, rock of the ground, estimated run
-  difficulties, run lengths and the elevations shown for places and POIs ignore the channels (`naturalElevation`, `naturalElevationAt`).
+  (`cliffFineSamples`, `cliffs.groundErrorM`, [ADR-0051](adr/0051-sculpted-cliff-faces.md)); `mergedFineSamples` joins them. Under dam walls the ground is
+  lowered to that beside them (`clearDamGround`, see "Dams"). Slope colours, rock of the ground, estimated run
+  difficulties, run lengths and the elevations shown for places and POIs ignore the channels and the ground lowered under dams (`naturalElevation`, `naturalElevationAt`).
 - Full grid: one vertex per grid sample; two triangles per cell; `Uint32Array` indices. Each cell is split along
   the diagonal whose midpoint height lies closer to a bicubic (Catmull-Rom) estimate of the cell centre
   from the 4 × 4 samples around it, so diagonal ridges and gullies follow triangle edges instead of
@@ -671,7 +672,7 @@ interface LayerGeometry {
 ```
 
 - Objects are switched by category (FR-FEAT-006, domain `object-category.ts`; a layer names its `objectCategory`): `forests`
-  (forest, single trees), `buildings`, `water` (water, streams), `roads`, `rocks`, `avalanche-barriers`. Layers of a category
+  (forest, single trees), `buildings` (buildings, dams), `water` (water, streams), `roads`, `rocks`, `avalanche-barriers`. Layers of a category
   switched off are neither loaded nor built; switching removes them from the scene (`SceneRenderer.removeLayer`) with their
   attribution, or builds them from the shared `RegionData`. Kept as `?objects=<category,…>` (`?objects=` for none).
 - `RegionLoader` creates one `RegionData` per selection and starts all layers with it, together
@@ -687,7 +688,7 @@ interface LayerGeometry {
 - The renderer draws only these primitive kinds: `lines` (`LineSegments2`), `surfaces`
   (transparent, stencil per surface), `solids` (opaque `MeshLambertMaterial`, vertex colours,
   flat shading; no vertex normals, the shader takes each triangle's normal), `ground` (triangles added to the terrain, see "Tunnels and galleries"), `smallObjects` (solids in tiles, see "Small Objects"), `vehicles` (instanced meshes, see "Lift vehicles") and `labels` (HTML flags, see "Labels"). Each layer's objects are replaced/disposed as a group.
-- Listed in `mapLayers` (`application/layers/map-layers.ts`), in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
+- Listed in `mapLayers` (`application/layers/map-layers.ts`), in this order: `LiftLayer` (`lifts`), `LabelLayer` (`labels`), `WaterLayer` (`water`), `RoadLayer` (`roads`), `BuildingLayer` (`buildings`), `DamLayer` (`dams`), `RestaurantLayer` (`restaurants`, targets and pins only), `SkiServiceLayer` (`ski-services`, likewise), `MedicalLayer` (`medical`, likewise), `TransportLayer` (`transport`, likewise), `LiftTargetLayer` (`lift-targets`, likewise),
   `ForestLayer` (`forest`), `RockLayer` (`rocks`), `TreeLayer` (`trees`), `AvalancheBarrierLayer`
   (`avalanche-barriers`), `StreamLayer` (`streams`) and `RunLayer` (`runs`). This is the drawing order (`drawOrder`):
   surfaces and lines of later layers cover those of earlier ones at the same height, so the runs lie over roads and water.
@@ -1076,6 +1077,22 @@ triangles with sRGB colours by category):
   that sloping cables do not clip through the roof.
 - Buildings not entirely inside the terrain bounds are skipped.
 
+## Dams (M8)
+
+Dam walls (FR-FEAT-025, [ADR-0053](adr/0053-dam-walls-as-bodies.md)) are drawn as closed bodies, one solid for all:
+
+- `layDams(dams, model, style)` finds their shape: the footprint is split at its two corners farthest apart into two long
+  sides (without the short edges across the ends); the side with the higher ground beside it faces the reservoir. Both are
+  smoothed, so small towers and stairs in the footprint leave no dents.
+- The crown is level, `dams.crownWidth` wide, at the highest elevation on the middle half of the wall. The face towards the
+  reservoir is upright; that towards the valley leans the same way all along, so its facets are even, and ends in the ground.
+- Dams below `dams.minHeight` (crown above the lowest ground beside it) or more than 1.5 times as thick as high stay terrain.
+- `clearDamGround` lowers the terrain samples the wall is smeared over to the ground on their side; without that the old wall
+  would stick out. The mesh follows the ground there within 1 m.
+- `layRoadsOnDams` leads roads that follow a wall for at least half its length over the crown, drawn like bridges.
+- Colour `dams.color`, snow on the crown (`dams.snowCover`). Dams belong to the "Buildings" of the layer panel; the ground stays
+  lowered while these are switched off.
+
 ## Forests (M5)
 
 `buildForest(forests, clearings, model, style)` returns one `SolidMesh`
@@ -1174,7 +1191,7 @@ small objects (see "Small Objects"):
 ## Snow on Solids
 
 Winter look: snow lies on the upward faces of the building roofs (`buildings.snowCover`, default 0.9), the forest
-canopy (`forest.snowCover`, 0.25, so the forest still reads as forest), the boulders (`rocks.snowCover`, 0.7) and the crests and
+canopy (`forest.snowCover`, 0.25, so the forest still reads as forest), the boulders (`rocks.snowCover`, 0.7), the crowns of dams (`dams.snowCover`, 0.6) and the crests and
 ledges of the cliff faces (`cliffs.snowCover`, 0.85);
 single trees (steep cones) and avalanche barriers stay free. `withSnow` (domain, `snow.ts`) marks the
 `SolidMesh` with a `SnowCover` (amount, colour = `landCover.background`, the snow of the ground; full cover up to 25°
@@ -1236,7 +1253,7 @@ show rock and how much later gullies do,
 and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
 `buildingClearing` m, `wayClearing` m, `snowCover` 0–1, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
-`avalancheBarriers` (`height` m, `thickness` m, `color`) and `rocks` (`rockSpacing` /
+`avalancheBarriers` (`height` m, `thickness` m, `color`) and `dams` (`crownWidth` m, `minHeight` m, `snowCover` 0–1, `color`) and `rocks` (`rockSpacing` /
 `screeSpacing` m, `rockSize` / `screeSize` m, `sizeVariation` 0–1, `maxBoulders`, `snowCover` 0–1, `color`) and
 `cliffs` (`ribWidth` m, `maxReach` m, `maxDepth` m, `groundErrorM` m, `snowCover` 0–1, `brightness`) and
 `smallObjects` (`tileSize` m, `boulderDistancePerMetre` / `treeDistancePerMetre` /
