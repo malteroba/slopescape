@@ -365,8 +365,13 @@ colours (see "Look" below):
   bakes in ≈ 0.3 s in the worker on a desktop.
 - Background: sky gradient behind the transparent canvas (CSS variable `--sky` on `#viewport`, from `#6fa3dc` at the top to
   `#e6eef4` and `#f2f4f5` at the bottom, in dark mode from `#1d3550` to `#6c8299` and `#7a8fa3`, lighter than the base walls;
-  no extra render pass). `Fog` in the horizon colour (`#e6eef4`, dark `#6c8299`) from
-  0.9 × to 3 × the region diagonal, so far terrain fades into the haze at the horizon.
+  no extra render pass).
+- Haze (FR-TERRAIN-013, `hazeFor` in `domain/view/haze.ts`, `haze-shading.ts`): `Fog` in the blue of the sky behind the
+  mountains (`#b4cce6`, dark `#4f6c89`). It starts at the distance of the camera from its target, at least 1,500 m, and thickens
+  exponentially: 63 % of its colour after a reach of 13 km, in overviews 1.6 × the distance to the target, so that
+  they stay clear up to their far edge. Start and reach follow the camera with every rendered frame. Three offers a start only with
+  a linear curve, so `ShaderChunk.fog_fragment` is replaced before the first material compiles, for all materials; `Fog.near` and
+  `Fog.far` carry start and reach.
 
 ## Camera & Controls
 
