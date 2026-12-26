@@ -30,6 +30,8 @@ export interface RegionLoaderOptions {
     verticalExaggeration?: number;
     /** Low-poly surface: largest vertical error of the simplified mesh in metres; 0 or unset = full grid (ADR-0023). */
     maxErrorM?: number;
+    /** The same for steep faces, if smaller. */
+    steepErrorM?: number;
     /** Lowers the ground under rivers and lakes (ADR-0049); unset = as surveyed. */
     waterChannels?: WaterChannelStyle;
     /** Low-poly surface: largest error along the cliffs in metres (ADR-0051); unset = as elsewhere. */
@@ -223,9 +225,17 @@ export class RegionLoader {
             model = logDuration('Terrain model built', () =>
                 buildTerrainModel(grid, this.palette, this.options.verticalExaggeration ?? 1, depths)
             );
-            const { maxErrorM = 0 } = this.options;
+            const { maxErrorM = 0, steepErrorM } = this.options;
             if (maxErrorM > 0 && this.deps.meshes) {
-                model = await simplified(this.deps.meshes, terrainMeshInput(grid.values, model, maxErrorM, fine), model, isCurrent);
+                model = await simplified(
+                    this.deps.meshes,
+                    terrainMeshInput(grid.values, model, maxErrorM, {
+                        ...(fine && { fine }),
+                        ...(steepErrorM !== undefined && { steepErrorM }),
+                    }),
+                    model,
+                    isCurrent
+                );
                 if (!isCurrent()) return;
             }
             data.setTerrain(model);

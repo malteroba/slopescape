@@ -1,3 +1,5 @@
+import { type SlopeFaces, calmNormals, slopeFaces, steepness } from './slope-faces';
+
 /**
  * A simplified triangulation of an elevation grid (ADR-0023): every vertex is a grid sample, every sample lies
  * within the requested error of the triangle above or below it.
@@ -7,6 +9,8 @@ export interface TerrainMesh {
     samples: Uint32Array;
     /** Three vertex indices per triangle, counter-clockwise seen from above (as the full grid's indices). */
     indices: Uint32Array;
+    /** Shading of gentle ground per triangle, see `calmNormals`; unset = every facet is shaded with its own normal. */
+    calmNormals?: Int8Array;
 }
 
 export interface TerrainMeshOptions {
@@ -15,6 +19,8 @@ export interface TerrainMeshOptions {
     cellZ?: number;
     /** Samples whose error may only be `errorM` (less than the general one), e.g. those of the water channels. */
     fine?: FineSamples;
+    /** Steep faces may only be `errorM` off (less than the general error): small facets in rock, large ones in snow. */
+    steep?: { faces: SlopeFaces; errorM: number };
 }
 
 export interface FineSamples {
@@ -42,19 +48,29 @@ export function buildTerrainMesh(
     maxErrorM: number,
     options: TerrainMeshOptions = {}
 ): TerrainMesh {
-    // a fine sample counts as if its error were larger, so all are compared with `maxErrorM`
-    const fineWeight = options.fine ? maxErrorM / options.fine.errorM : 1;
     const triangulation = new Triangulation(
         elevations,
         width,
         height,
         options.cellX ?? 1,
         options.cellZ ?? 1,
-        options.fine?.mask,
-        fineWeight
+        errorWeights(elevations.length, maxErrorM, options)
     );
     while (triangulation.maxError() > maxErrorM) triangulation.refine();
     return triangulation.mesh();
+}
+
+/** How much the error of each sample counts: one that may be off less counts as if it were off more, so all are compared with `maxErrorM`. */
+function errorWeights(count: number, maxErrorM: number, { fine, steep }: TerrainMeshOptions): Float32Array | undefined {
+    if (!fine && !steep) return undefined;
+    const weights = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+        let errorM = maxErrorM;
+        if (steep && steep.errorM < maxErrorM) errorM += (steep.errorM - maxErrorM) * steepness(steep.faces, i);
+        if (fine?.mask[i]) errorM = Math.min(errorM, fine.errorM);
+        weights[i] = maxErrorM / errorM;
+    }
+    return weights;
 }
 
 /**
@@ -100,8 +116,7 @@ class Triangulation {
         height: number,
         private readonly cellX: number,
         private readonly cellZ: number,
-        private readonly fine: Uint8Array | undefined,
-        private readonly fineWeight: number
+        private readonly weights: Float32Array | undefined
     ) {
         const x1 = width - 1;
         const y1 = height - 1;
@@ -189,7 +204,7 @@ class Triangulation {
                 if (w0 >= 0 && w1 >= 0 && w2 >= 0) {
                     wasInside = true;
                     let error = Math.abs(z0 * w0 + z1 * w1 + z2 * w2 - this.heightAt(x, y));
-                    if (this.fine?.[y * this.width + x]) error *= this.fineWeight;
+                    if (this.weights) error *= this.weights[y * this.width + x]!;
                     if (error > maxError) {
                         maxError = error;
                         mx = x;
@@ -436,11 +451,20 @@ export interface TerrainMeshInput {
     width: number;
     height: number;
     maxErrorM: number;
+    /** Largest error on steep faces, see `TerrainMeshOptions.steep`; unset = `maxErrorM` everywhere. */
+    steepErrorM?: number;
     cellX: number;
     cellZ: number;
     fine?: FineSamples;
 }
 
-export function buildTerrainMeshFrom({ elevations, width, height, maxErrorM, ...options }: TerrainMeshInput): TerrainMesh {
-    return buildTerrainMesh(elevations, width, height, maxErrorM, options);
+/** The mesh with the calm normals of its gentle ground. */
+export function buildTerrainMeshFrom({ steepErrorM, ...input }: TerrainMeshInput): TerrainMesh {
+    const { elevations, width, height, maxErrorM, ...options } = input;
+    const faces = slopeFaces(input);
+    const mesh = buildTerrainMesh(elevations, width, height, maxErrorM, {
+        ...options,
+        ...(steepErrorM !== undefined && { steep: { faces, errorM: steepErrorM } }),
+    });
+    return { ...mesh, calmNormals: calmNormals(faces, mesh.samples, mesh.indices) };
 }

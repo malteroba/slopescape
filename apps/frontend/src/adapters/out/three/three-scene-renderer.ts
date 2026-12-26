@@ -79,6 +79,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
             statsContainer?: HTMLElement;
             showStats?: () => boolean;
             creaseAngleDegrees?: number;
+            /** How calmly gentle ground is shaded (ADR-0052). */
+            calmShare?: number;
             /** Strength of the baked cast shadows and sky occlusion (ADR-0040). */
             lightStrength?: TerrainLightStrength;
             labels?: LabelStyle;
@@ -113,7 +115,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.terrain = new TerrainSurface(
             this.scene,
             light,
-            options.creaseAngleDegrees ?? DEFAULT_RENDERING_STYLE.terrain.creaseAngleDegrees,
+            {
+                creaseAngleDegrees: options.creaseAngleDegrees ?? DEFAULT_RENDERING_STYLE.terrain.creaseAngleDegrees,
+                calmShare: options.calmShare ?? DEFAULT_RENDERING_STYLE.terrain.calmShare,
+            },
             () => this.renderer.capabilities.getMaxAnisotropy(),
             render
         );

@@ -36,6 +36,10 @@ the fog and the frame loop, and hands everything else to its parts:
   coloured per facet ([ADR-0024](adr/0024-ground-as-facet-colours.md)); the grid edges stay
   mesh edges for the base walls. `terrainHeightAt` interpolates in the mesh triangle (bucket index), the piste
   surfaces are cut along mesh triangles. With `maxErrorM = 0` the full grid below is rendered.
+- Calm gentle ground ([ADR-0052](adr/0052-calm-gentle-ground.md)): `slopeFaces` measures the slope over about 35 m. On steep ground (from 32°,
+  fully from 42°) the mesh stays within `terrain.steepErrorM`, so rock has small facets and snow large ones. The facets of gentle ground
+  are lit with a normal turned towards that of their face by `terrain.calmShare` (`calmNormals`, one per triangle, attribute `calmNormal`,
+  `calm-shading.ts`).
 - Water channels (FR-TERRAIN-012, [ADR-0049](adr/0049-water-channels-in-the-terrain.md)): `carveWater` lowers the grid samples
   under rivers and water areas (`water.channelDepth`), not under streams, before the model is built. The channels are as
   narrow as the grid allows; the mesh follows them more closely than
@@ -443,7 +447,8 @@ colours (see "Look" below):
 
 ## Performance Guidelines
 
-- The low-poly terrain is a single draw call: ≈ 76 k triangles for the default region at `maxErrorM` 4.
+- The low-poly terrain is a single draw call: ≈ 77 k triangles for Obertauern and 265 k for the Arlberg at `maxErrorM` 8 and
+  `steepErrorM` 2.5.
 - The full grid (`maxErrorM` 0) has up to 1024² ≈ 1 M vertices, still fine on WebGL2; above that use LOD or
   down-sampling.
 - `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))` at rest, 1 while the camera moves
@@ -1177,7 +1182,7 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 `DEFAULT_RENDERING_STYLE`, shipped as `public/rendering-style.json`). There is one section per map layer, in layer
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
-true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
+true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `steepErrorM` m > 0, the same on steep ground; `calmShare` 0–1, 0 = every facet lit on its own; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
 `outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m, `tunnelWidth` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the

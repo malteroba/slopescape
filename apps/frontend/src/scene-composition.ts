@@ -38,6 +38,7 @@ export function createScene({ style, state, views, quality, reducedMotion, darkS
         const { ThreeSceneRenderer } = await import('@/adapters/out/three/three-scene-renderer');
         return new ThreeSceneRenderer(byId('viewport'), {
             creaseAngleDegrees: style.terrain.creaseAngleDegrees,
+            calmShare: style.terrain.calmShare,
             lightStrength: { shadow: style.terrain.shadowStrength, occlusion: style.terrain.occlusionStrength },
             labels: style.labels,
             maxPixelRatio: quality().maxPixelRatio,
