@@ -12,7 +12,7 @@ export type PathClass = (typeof PATH_CLASSES)[number];
 export interface Path {
     id: string;
     pathClass: PathClass;
-    /** Set for minor roads that do not run on the open surface (FR-FEAT-022). */
+    /** Set for minor roads that do not run on the open surface (FR-FEAT-022, FR-FEAT-024). */
     structure?: RoadStructure;
     /** Clipped to the box; a path leaving and re-entering it yields one path per piece. */
     line: LonLat[];
@@ -29,11 +29,11 @@ const CLASSES_WITH_STRUCTURES: ReadonlySet<PathClass> = new Set(['residential', 
 
 /**
  * Minor roads, tracks and paths in the box (ways only), without parking aisles and driveways; tunnels and galleries only
- * of residential and unclassified roads.
+ * of residential and unclassified roads; bridges marked.
  */
 export const PATHS_LAYER: MapLayerDefinition<Path> = {
     id: 'paths',
-    version: 2,
+    version: 3,
     selectors: PATH_CLASSES.map((pathClass) => ({ types: ['way'] as const, key: 'highway', value: pathClass })),
     toFeatures: pathsFrom,
 };

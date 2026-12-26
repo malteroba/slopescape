@@ -13,11 +13,13 @@ export interface Road {
     roadClass: RoadClass;
     /** Runs on the surface below the roof of a gallery (FR-FEAT-022); only set when true. */
     gallery?: true;
+    /** Runs on a bridge (FR-FEAT-024); only set when true. */
+    bridge?: true;
     line: readonly GeoPoint[];
 }
 
 export interface Roads {
-    /** On the surface, with galleries. */
+    /** On the surface, with galleries and bridges. */
     roads: Road[];
     /** Below the surface: nothing on the ground above them may depend on these. */
     tunnels: Road[];

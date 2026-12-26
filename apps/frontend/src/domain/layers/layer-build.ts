@@ -13,6 +13,7 @@ import type { RunConvention, SkiFeature } from '@/domain/map-data/ski-feature';
 import type { Tree } from '@/domain/map-data/tree';
 import { buildAvalancheBarrierWalls } from '@/domain/map-features/avalanche-barrier-walls';
 import { buildBoulders } from '@/domain/map-features/boulders';
+import { buildBridges, layBridges } from '@/domain/map-features/bridges';
 import { buildBuildingBlocks, buildBuildingOutlines, buildLiftStationOutlines } from '@/domain/map-features/building-blocks';
 import { buildCliffFaces } from '@/domain/map-features/cliff-faces';
 import type { ForestClearings } from '@/domain/map-features/forest-aisles';
@@ -226,11 +227,20 @@ export function buildLayerGeometry(build: LayerBuild, model: TerrainModel): Laye
         case 'roads': {
             const { roads, landCover } = build.style;
             const structures = buildRoadStructures(build.roads, build.tunnels, model, roads);
+            const { bridges, roads: onGround } = layBridges(build.roads, model, roads);
+            const { deck, solid } = buildBridges(bridges, onGround, model, roads);
             return layerGeometry({
-                surfaces: [buildRoads(shortenRoadsToPortals(build.roads, build.tunnels, model, roads), model, roads)],
+                surfaces: [
+                    buildRoads(shortenRoadsToPortals(onGround, build.tunnels, model, roads), model, roads, bridges),
+                    ...(bridges.length > 0 ? [deck] : []),
+                ],
                 lines: [structures.lines],
                 ground: structures.ground,
-                solids: [withSnow(structures.solids, roads.structureSnowCover, landCover.background), structures.openings],
+                solids: [
+                    withSnow(structures.solids, roads.structureSnowCover, landCover.background),
+                    withSnow(solid, roads.structureSnowCover, landCover.background),
+                    structures.openings,
+                ],
             });
         }
         case 'streams':

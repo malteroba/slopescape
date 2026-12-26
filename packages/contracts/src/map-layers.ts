@@ -56,8 +56,8 @@ export interface AvalancheBarrierDto {
 /** Main road class (OSM `highway`, ramps counted as their class). */
 export type RoadClassDto = 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary';
 
-/** `gallery`: roofed on the surface; `tunnel`: below the surface. */
-export type RoadStructureDto = 'tunnel' | 'gallery';
+/** `gallery`: roofed on the surface; `tunnel`: below the surface; `bridge`: above it. */
+export type RoadStructureDto = 'tunnel' | 'gallery' | 'bridge';
 
 /** A main road as a line clipped to the box. */
 export interface RoadDto {

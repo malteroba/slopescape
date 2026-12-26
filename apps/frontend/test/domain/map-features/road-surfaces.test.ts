@@ -26,6 +26,7 @@ const style: RoadStyle = {
     widths: { motorway: 20, trunk: 14, primary: 10, secondary: 8, tertiary: 6, residential: 5, unclassified: 5, service: 3.5 },
     offset: 0.75,
     minTunnelLength: 30,
+    minBridgeHeight: 3,
     tunnelDashM: 15,
     tunnelLineWidth: 3,
     tunnelMaxViewDistance: 5000,

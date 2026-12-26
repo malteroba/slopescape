@@ -181,7 +181,9 @@ circle: a folder only imports from folders above it in this table. Types used in
   (see 06-rendering, Pistes); `bandJoints` closes the gaps between bands ending at the same point (roads).
 - `map-features/tunnel-structures.ts`: `buildRoadStructures`, `buildRunPortals` – portals, ramps, galleries and added ground of tunnels;
   `shortenRunsToPortals` and `shortenRoadsToPortals` cut runs and roads at them, `withoutBuildingsInPortals` leaves out buildings in front of them
-  (FR-FEAT-022, see 06-rendering, Roads). `Roads` holds `roads` (galleries marked) and `tunnels` apart.
+  (FR-FEAT-022, see 06-rendering, Roads). `Roads` holds `roads` (galleries and bridges marked) and `tunnels` apart.
+- `map-features/bridges.ts`: `layBridges` – the bridges to draw and the way of the road over them; `buildBridges` – their
+  road, slab, parapets and piers (FR-FEAT-024).
 - `ski/run-category.ts`: maps runs to the categories of FR-FEAT-013 (`runCategories`, `withRunCategories`).
 - `ski/difficulty-estimate.ts`: `withEstimatedDifficulties(features, model)` – estimated `difficulty` for downhill runs
   without one, marked in the frontend `SkiRun.difficultyEstimate` (`area` | `run` | `neighbours` | `gradient`; Q11,

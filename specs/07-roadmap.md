@@ -351,6 +351,7 @@ Minor roads (2026-12-13): `residential`, `unclassified`, `service` from the `pat
 72–100 ms (before: 16 ms), less elsewhere; accepted by the maintainer for the visual gain.
 Tunnels and galleries (FR-FEAT-022, 2026-12-24): round portals and dashed lines for road tunnels, plain blocks for
 galleries, portals for run tunnels.
+Bridges (FR-FEAT-024, 2026-12-26): road bridges at least 3 m above the terrain as a slab with parapets and piers.
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.

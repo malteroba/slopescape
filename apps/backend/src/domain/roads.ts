@@ -7,23 +7,23 @@ import { clipLine } from './osm-geometry';
 export const ROAD_CLASSES = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'] as const;
 export type RoadClass = (typeof ROAD_CLASSES)[number];
 
-/** `gallery`: roofed on the surface, against avalanches and rockfall; `tunnel`: below the surface. */
-export type RoadStructure = 'tunnel' | 'gallery';
+/** `gallery`: roofed on the surface, against avalanches and rockfall; `tunnel`: below the surface; `bridge`: above it. */
+export type RoadStructure = 'tunnel' | 'gallery' | 'bridge';
 
 /** A main road from OSM (FR-FEAT-014), mapped as a line. */
 export interface Road {
     id: string;
     roadClass: RoadClass;
-    /** Set where the road does not run on the open surface (FR-FEAT-022). */
+    /** Set where the road does not run on the open surface (FR-FEAT-022, FR-FEAT-024). */
     structure?: RoadStructure;
     /** Clipped to the box; a road leaving and re-entering it yields one road per piece. */
     line: LonLat[];
 }
 
-/** Main roads in the box (ways only), tunnels and galleries marked; without passages through buildings. */
+/** Main roads in the box (ways only), tunnels, galleries and bridges marked; without passages through buildings. */
 export const ROADS_LAYER: MapLayerDefinition<Road> = {
     id: 'roads',
-    version: 2,
+    version: 3,
     selectors: ROAD_CLASSES.flatMap((roadClass) => [
         { types: ['way'] as const, key: 'highway', value: roadClass },
         { types: ['way'] as const, key: 'highway', value: `${roadClass}_link` },
@@ -54,13 +54,18 @@ export const isBuildingPassage = (tags: OsmTags): boolean => tags.tunnel === 'bu
 /** `tunnel` values of roads that are roofed, but lie on the surface. */
 const GALLERY_VALUES = new Set(['avalanche_protector', 'gallery', 'covered']);
 
-/** Tunnel (any other `tunnel` but `no`) or gallery (`covered=yes` without a tunnel, too); undefined on the open surface. */
+/**
+ * Tunnel (any other `tunnel` but `no`), gallery (`covered=yes` without a tunnel, too) or bridge (any `bridge` but `no`; a
+ * roofed one counts as a gallery); undefined on the open surface.
+ */
 export function roadStructureOf(tags: OsmTags): RoadStructure | undefined {
     if (tags.tunnel !== undefined && tags.tunnel !== 'no') return GALLERY_VALUES.has(tags.tunnel) ? 'gallery' : 'tunnel';
-    return tags.covered === 'yes' ? 'gallery' : undefined;
+    if (tags.covered === 'yes') return 'gallery';
+    return tags.bridge !== undefined && tags.bridge !== 'no' ? 'bridge' : undefined;
 }
 
 /** Tunnels, galleries and passages through buildings. */
 export function isUnderground(tags: OsmTags): boolean {
-    return roadStructureOf(tags) !== undefined;
+    const structure = roadStructureOf(tags);
+    return structure === 'tunnel' || structure === 'gallery';
 }

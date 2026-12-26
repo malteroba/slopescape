@@ -228,7 +228,9 @@ export interface RoadStyle {
     tunnelLineWidth: number;
     /** The dashed lines are hidden while the camera is farther than this from its target, in metres. */
     tunnelMaxViewDistance: number;
-    /** Tunnel portals (of runs, too) and galleries. */
+    /** Bridges that nowhere rise this far above the terrain are drawn as roads on it, in metres. */
+    minBridgeHeight: number;
+    /** Tunnel portals (of runs, too), galleries and bridges. */
     structureColor: HexColor;
     /** Snow on their upward faces, 0–1. */
     structureSnowCover: number;
@@ -415,6 +417,7 @@ const LABEL_DISTANCES = Object.fromEntries(LABEL_CATEGORIES.map((category) => [c
 const ROAD_NUMBERS = {
     offset: nonNegative,
     minTunnelLength: nonNegative,
+    minBridgeHeight: nonNegative,
     tunnelDashM: positive,
     tunnelLineWidth: positive,
     tunnelMaxViewDistance: positive,
