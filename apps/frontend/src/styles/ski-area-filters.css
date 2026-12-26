@@ -16,7 +16,7 @@
     position: static;
     /* over the map's part of the page */
     z-index: 1;
-    grid-row: 2 / -1;
+    grid-row: 2;
     grid-column: 1;
     width: auto;
     height: auto;

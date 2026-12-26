@@ -208,21 +208,18 @@
 /* wide screens: the details are beside the map, in the place of the filters (`.filter-sheet.permanent`) */
 @media (--list-wide) {
     .list-map {
-        grid-row: 2 / -1;
+        grid-row: 2;
         grid-column: 1 / -1;
         border-radius: 0;
         background: none;
     }
 
     .list-map .map-canvas {
-        /* below the tabs */
-        top: calc(var(--tabs-height) + 0.5rem);
         left: calc(var(--side-sheet-width) + var(--gap));
         border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
     }
 
     .map-status {
-        top: calc(var(--tabs-height) + 1.5rem);
         left: calc((100% + var(--side-sheet-width) + var(--gap)) / 2);
     }
 

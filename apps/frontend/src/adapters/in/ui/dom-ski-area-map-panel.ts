@@ -166,7 +166,7 @@ export class DomSkiAreaMapPanel {
         const cardRight = this.selected && !this.options.compactLayout.matches ? this.card.getBoundingClientRect().right : undefined;
         // on wide screens both are at the left of the map, not over it
         this.map?.setCovered({
-            top: Math.max(0, this.free.getBoundingClientRect().top - map.top),
+            top: this.free.getBoundingClientRect().top - map.top,
             left: Math.max(0, (cardRight ?? 0) - map.left, (this.filtersRight() ?? 0) - map.left),
         });
     }
