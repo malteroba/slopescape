@@ -16,7 +16,7 @@ import { withEstimatedDifficulties } from '@/domain/ski/difficulty-estimate';
 import { DEFAULT_RENDERING_STYLE as style } from '@/domain/style/rendering-style';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { buildTerrainLight } from '@/domain/terrain/terrain-light';
-import { buildTerrainMesh } from '@/domain/terrain/terrain-mesh';
+import { buildTerrainMesh, buildTerrainMeshFrom } from '@/domain/terrain/terrain-mesh';
 import { buildTerrainModel, simplifyTerrainModel } from '@/domain/terrain/terrain-model';
 import { FakeLandCoverRasterizer, rampGrid } from '~/fakes/fake-ports';
 
@@ -104,7 +104,7 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
         expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'build', 'mesh']);
         worker.reply();
 
-        await expect(mesh).resolves.toEqual(buildTerrainMesh(values, 5, 5, 1, { cellX: 10, cellZ: 10 }));
+        await expect(mesh).resolves.toEqual(buildTerrainMeshFrom(input));
     });
 
     it('bakes the terrain light on the posted terrain in the same queue (ADR-0040)', async () => {

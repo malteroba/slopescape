@@ -84,6 +84,10 @@ export interface TerrainStyle {
      * 0 renders the full grid.
      */
     maxErrorM: number;
+    /** The same on steep faces, so that rock gets small facets and snow large ones (ADR-0052); no effect above `maxErrorM`. */
+    steepErrorM: number;
+    /** How much the facets of gentle ground are shaded like the slope they lie in; 0 = each on its own (ADR-0052). */
+    calmShare: number;
     /** How dark the cast shadows of the relief are: share of the sunlight they take away; 0 = none (ADR-0040). */
     shadowStrength: number;
     /** How much the sky light fades in valleys and gullies (ambient occlusion); 0 = none (ADR-0040). */
@@ -367,6 +371,8 @@ const TERRAIN_NUMBERS = {
     verticalExaggeration: positive,
     creaseAngleDegrees: halfTurn,
     maxErrorM: nonNegative,
+    steepErrorM: positive,
+    calmShare: fraction,
     shadowStrength: fraction,
     occlusionStrength: fraction,
 } satisfies Record<Exclude<keyof TerrainStyle, 'slopeColors' | 'slopeGradient'>, Check>;

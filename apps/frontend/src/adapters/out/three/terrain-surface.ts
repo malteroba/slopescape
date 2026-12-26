@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial, NoColorSpac
 import type { SurfaceAppearance } from '@/application/ports/scene-renderer';
 import { type TerrainLight, facetLight, vertexLight } from '@/domain/terrain/terrain-light';
 import { type TerrainModel, terrainElementAt } from '@/domain/terrain/terrain-model';
+import { applyCalmShading } from './calm-shading';
 import { applyCreaseShading } from './crease-shading';
 import { LandCoverUniforms } from './land-cover-shading';
 import type { TerrainLightUniforms } from './terrain-light-shading';
@@ -9,6 +10,13 @@ import { toLinear } from './vertex-colors';
 
 /** Light grey with a slight blue tint, to go with the snow. */
 const BASE_COLOR = 0xaab6c4;
+
+export interface TerrainShading {
+    /** Edges of the full grid whose faces meet at this angle or more are shaded sharp (ridges). */
+    creaseAngleDegrees: number;
+    /** How much gentle ground of the low-poly surface is shaded like the slope it lies in (0–1, ADR-0052). */
+    calmShare: number;
+}
 
 /** The terrain in the scene: its surface with colours, texture and baked light, ground added by the layers, and the block below it. */
 export class TerrainSurface {
@@ -21,11 +29,10 @@ export class TerrainSurface {
     /** Ground added by the layers, by layer. */
     private readonly addedGround = new Map<string, Mesh<BufferGeometry, MeshLambertMaterial>>();
 
-    /** `creaseAngleDegrees`: terrain edges whose faces meet at this angle or more are shaded sharp (ridges). */
     constructor(
         private readonly scene: Scene,
         private readonly light: TerrainLightUniforms,
-        private readonly creaseAngleDegrees: number,
+        private readonly shading: TerrainShading,
         private readonly maxAnisotropy: () => number,
         private readonly render: () => void
     ) {}
@@ -49,6 +56,10 @@ export class TerrainSurface {
         const corners = surface.getAttribute('position').count;
         surface.setAttribute('terrainLight', new BufferAttribute(new Uint8Array(corners * 2).fill(255), 2, true));
 
+        const { calmNormals } = model;
+        if (calmNormals)
+            surface.setAttribute('calmNormal', new BufferAttribute(calmNormalsByCorner(calmNormals, model.verticalExaggeration), 3, true));
+
         const base = new BufferGeometry();
         base.setAttribute('position', new BufferAttribute(model.base.positions, 3));
         base.setIndex(new BufferAttribute(model.base.indices, 1));
@@ -61,10 +72,11 @@ export class TerrainSurface {
             polygonOffsetUnits: 1,
         });
         // the low-poly mesh shows its facets (ADR-0023); the full grid keeps smooth slopes with sharp crests
-        applyCreaseShading(material, model.surface === 'simplified' ? 0 : this.creaseAngleDegrees);
+        applyCreaseShading(material, model.surface === 'simplified' ? 0 : this.shading.creaseAngleDegrees);
         const crease = material.onBeforeCompile.bind(material);
         material.onBeforeCompile = (shader, renderer): void => {
             crease(shader, renderer);
+            if (calmNormals) applyCalmShading(shader, this.shading.calmShare);
             this.landCover.apply(shader);
             this.light.apply(shader, 'attribute');
         };
@@ -246,4 +258,23 @@ export class TerrainSurface {
         this.texture.image.close();
         this.texture = undefined;
     }
+}
+
+/** The calm normals (`TerrainModel.calmNormals`) for the three corners of every triangle, at the exaggerated heights. */
+function calmNormalsByCorner(normals: Int8Array, verticalExaggeration: number): Int8Array {
+    const out = new Int8Array(normals.length * 3);
+    for (let i = 0; i < normals.length; i += 3) {
+        const x = normals[i]!;
+        const y = normals[i + 1]!;
+        const z = normals[i + 2]!;
+        const [ex, ez] = [x * verticalExaggeration, z * verticalExaggeration];
+        // turned by the exaggeration, not made longer: the length is the share of the calm normal
+        const scale = verticalExaggeration === 1 ? 1 : Math.sqrt((x * x + y * y + z * z) / (ex * ex + y * y + ez * ez || 1));
+        for (let k = 0; k < 3; k++) {
+            out[3 * i + 3 * k] = Math.round(ex * scale);
+            out[3 * i + 3 * k + 1] = Math.round(y * scale);
+            out[3 * i + 3 * k + 2] = Math.round(ez * scale);
+        }
+    }
+    return out;
 }

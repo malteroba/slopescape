@@ -118,6 +118,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
                 return state.settings.verticalExaggeration;
             },
             maxErrorM: style.terrain.maxErrorM,
+            steepErrorM: style.terrain.steepErrorM,
             waterChannels: style,
             cliffErrorM: style.cliffs.groundErrorM,
             terrainLight: style.terrain.shadowStrength > 0 || style.terrain.occlusionStrength > 0,
