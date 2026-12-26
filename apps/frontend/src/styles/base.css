@@ -51,6 +51,8 @@
     --corner-extra-large: 1.75rem;
     --corner-full: 100vmax;
     --gap: 1rem;
+    /* the column with the search field and the cards on wide screens */
+    --panel-width: 24rem;
 }
 
 :root[data-theme='dark'] {

@@ -49,7 +49,8 @@
 
 #layers {
     position: relative;
-    margin: 0 0 1.5rem var(--gap);
+    /* to the right of the search field and the cards, which use the whole height */
+    margin: 0 0 var(--gap) calc(var(--panel-width) + 2 * var(--gap));
 }
 
 .layer-toggle {
@@ -88,16 +89,17 @@
 }
 
 .layer-panel {
-    /* a child of the body; on wide screens to the right of the button */
+    /* a child of the body; on wide screens to the right of the button, above the attribution */
+    --button-left: calc(var(--panel-width) + 2 * var(--gap));
     position: fixed;
-    bottom: 1.5rem;
-    left: calc(var(--gap) + 4.5rem + 0.5rem);
+    bottom: 1.75rem;
+    left: calc(var(--button-left) + 4.5rem + 0.5rem);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     width: 40rem;
     /* low windows: scrolls instead of leaving the screen */
-    max-height: calc(100dvh - 1.5rem - var(--gap));
+    max-height: calc(100dvh - 1.75rem - var(--gap));
     overflow: hidden;
     border-radius: var(--corner-extra-large);
     background: var(--surface-container-low);
@@ -294,6 +296,20 @@
     background-image: url('../assets/layers/elevation.svg');
 }
 
+/* no room to the right of the button: above it */
+@media (max-width: 75rem) {
+    .layer-panel {
+        bottom: calc(var(--gap) + 4.5rem + 0.5rem);
+        left: var(--button-left);
+        width: min(40rem, calc(100vw - var(--button-left) - var(--gap)));
+        max-height: calc(100dvh - 4.5rem - 0.5rem - 2 * var(--gap));
+    }
+
+    .layer-categories {
+        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    }
+}
+
 /* phones (also in landscape): attribution along the whole bottom edge, layers above it */
 @media (max-width: 768px), (pointer: coarse) {
     #bottom {
@@ -304,7 +320,7 @@
 
     #layers {
         align-self: flex-start;
-        margin-bottom: var(--gap);
+        margin: 0 0 var(--gap) var(--gap);
     }
 
     #attribution {

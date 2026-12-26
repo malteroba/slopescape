@@ -173,7 +173,7 @@ colours (see "Look" below):
   (`--header`), only this card's: name, location and the key figures (length of all runs, lifts, vertical; runs without
   difficulty are left out, Q11). Below it the excerpt hint, the run lengths by difficulty as a bar of their shares and a
   list in two columns (dot in the run colour), the elevation range with a bar on a scale from 0 to 4000 m (`elevationBar`)
-  and the website (link in a new tab), then the weather; × closes it until the next ski area.
+  and the website (link in a new tab), then the weather. It cannot be closed (no ×).
 - Weather (FR-WEATHER-001 to 003, `DomWeatherPanel`, `src/styles/weather.css`): the last part of the ski-area card, here and on the map
   of ski areas; the panel does not know where it sits. Two sections, each below a line and with one heading:
   - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked
@@ -186,10 +186,12 @@ colours (see "Look" below):
     mostly when the sheet is opened. Both sections load on their own: placeholders about as high as the contents (pulsing,
     still with reduced motion), on failure a message with "Try again". The bottom sheet follows the changed height (`ResizeObserver`).
 - Below it: the details panel of the selected lift, run or point of interest (`DomFeatureDetailsView`,
-  `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which takes at most the window's
-  height below the search field. Each card keeps its header in place and scrolls only its body (`.card-body`,
-  `overscroll-behavior: contain`, a soft shadow below the header once scrolled). While details are shown, the
-  ski-area card shrinks to its header and leaves them the rest. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
+  `#feature-details`, FR-FEAT-008, see Feature Info). Both cards sit in `#cards`, which has the window's
+  height below the search field, down to the gap at the bottom edge (the layer button is beside it). On high windows the
+  ski-area card grows to fill it, with empty space at its end. Each card keeps its header in place and scrolls only its body (`.card-body`,
+  `overscroll-behavior: contain`, a soft shadow below the header once scrolled). The details take the
+  height they need; the ski-area card above them gives way and scrolls, but keeps at least 16 rem (40 % of a low window),
+  only then the details scroll too. Desktop keeps these floating cards; a side sheet is only worth it with longer content (lists of
   runs, huts).
 - Phones (FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
@@ -201,19 +203,19 @@ colours (see "Look" below):
   as it was (`keepTopEdge`), so switching between features does not jump; a tap (< 6 px)
   toggles; a tap outside the sheet (not a drag of the map) folds the open ski-area card back to peek. A selected
   feature opens the sheet, except a lift or run, which shows in peek first (the main figures are in the header); its ×, Escape, a flick down from peek or pulling it below the peek closes it and
-  returns to the ski area in peek. The ski-area card has no × in the sheet. The sheet publishes its peek height as
+  returns to the ski area in peek. The sheet publishes its peek height as
   `--sheet-peek`; `#bottom` (layers, attribution) sits above it, so the attribution is only covered while the sheet
   is open. The attribution's background reaches down to the screen edge behind the sheet (`#attribution::after`),
   so the rounded corners of the sheet show no gaps.
 - Top right: the render stats if switched on (FR-SET-007) (on phones below the search field).
-- Bottom left: layer button (square, preview of the current texture mode, label
-  "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
+- Bottom, to the right of the column with search field and cards (`--panel-width`; on phones at the left edge): layer button
+  (square, preview of the current texture mode, label "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
   `role="radiogroup"`): Terrain (`landcover`), Aerial, OpenTopoMap and Slope angle (aerial and
   OpenTopoMap for comparing the model with reality while it is developed). Elevation (the
   placeholder while the land cover loads) is only reachable with `?texture=elevation`;
   the button then shows that mode and no tile is checked. The panel stays open while switching
   and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
-  button. On phones it is a bottom sheet of its own over the sheet of the cards (ADR-0030), at most 80 % of the screen:
+  button, in windows up to 1200 px above it. On phones it is a bottom sheet of its own over the sheet of the cards (ADR-0030), at most 80 % of the screen:
   a fixed header (grabber, "Layers", ×) and the content scrolling below it, fading out at the lower edge while there is
   more; ×, pulling the header down or a tap elsewhere closes it. Below the tiles the panel lists the run categories as switches (styled checkboxes, `role="switch"`)
   ("Runs", `DomRunCategoryToggles`, FR-FEAT-013): Pistes, Freeride, Snow park, Nordic, Ski touring, Sledding,

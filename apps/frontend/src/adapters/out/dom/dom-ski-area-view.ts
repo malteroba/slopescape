@@ -27,8 +27,8 @@ export interface SkiAreaWeather {
 
 /**
  * Shows the ski area: its name as tab title (FR-SEARCH-010) and a card below the search field (`renderSkiAreaCard`,
- * FR-SEARCH-013). The card opens with every ski area and its × closes it until the next one. On phones it is the content
- * of the bottom sheet (`DomBottomSheet`), whose peek state shows its header.
+ * FR-SEARCH-013). The card stays as long as a ski area is shown. On phones it is the content of the bottom
+ * sheet (`DomBottomSheet`), whose peek state shows its header.
  */
 export class DomSkiAreaView implements SkiAreaView {
     private area: SkiArea | undefined;
@@ -70,7 +70,6 @@ export class DomSkiAreaView implements SkiAreaView {
             colors,
             units: this.units,
             computed,
-            onClose: () => (card.hidden = true),
             weather: weather.element,
         });
     }
