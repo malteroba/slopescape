@@ -101,6 +101,7 @@ const appMenu = new DomAppMenu(byId('menu'), {
     viewSources,
 });
 appMenu.start();
+searchBox.onShown = () => appMenu.updateRecent();
 void new ShowLegalPagesUseCase(new HttpLegalPageRepository(apiBaseUrl), appMenu).execute();
 searchBox.start();
 void urlSelector.start();

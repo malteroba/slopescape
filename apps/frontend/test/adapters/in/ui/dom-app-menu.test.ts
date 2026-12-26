@@ -210,14 +210,17 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         let pushing: DomAppMenu;
 
         beforeEach(() => {
+            recent = [skiArea('a', 'Damüls'), skiArea('b', 'Warth')];
             wide = Object.assign(new EventTarget(), { matches: true }) as unknown as MediaQueryList;
             const root = document.createElement('div');
             document.body.replaceChildren(root);
             pushing = new DomAppMenu(root, {
                 logoUrl: '/logo.svg',
                 sourceCodeUrl: 'https://github.com/x/y',
-                onExplore: () => undefined,
+                onExplore: () => void explored++,
                 onSettings: () => undefined,
+                recentSkiAreas: () => recent,
+                onSkiArea: (area) => chosen.push(area),
                 beside: wide,
             });
             pushing.start();
@@ -247,6 +250,28 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
 
             pushing.menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
             expect(pushing.menu.open).toBe(false);
+        });
+
+        it('stays open when an entry is chosen', () => {
+            pushing.button.click();
+            pushing.menu.querySelector<HTMLButtonElement>('nav button')!.click();
+
+            expect(explored).toBe(1);
+            expect(pushing.menu.open).toBe(true);
+        });
+
+        it('lists the recently viewed ski areas anew while it is open, keeping the focus in place', () => {
+            const listed = (): HTMLButtonElement[] => Array.from(pushing.menu.querySelectorAll('.app-menu-recent button'));
+            pushing.button.click();
+            listed()[1]!.focus();
+            listed()[1]!.click();
+            expect(chosen.map((area) => area.id)).toEqual(['b']);
+
+            recent = [skiArea('c', 'Lech'), skiArea('a', 'Damüls')];
+            pushing.updateRecent();
+
+            expect(listed().map((entry) => entry.querySelector('.name')!.textContent)).toEqual(['Lech', 'Damüls']);
+            expect(document.activeElement).toBe(listed()[1]);
         });
 
         it('closes when the window gets too narrow for it, then opens over the page', () => {

@@ -29,6 +29,8 @@ export class DomSkiAreaSearchBox {
     private pending: AbortController | undefined;
     /** ID of the ski area shown; left out of the recent ski areas. */
     private shownId: string | undefined;
+    /** Another ski area shows, or none, so `recentSkiAreas` has changed. */
+    onShown?: () => void;
 
     constructor(
         private readonly root: HTMLElement,
@@ -80,6 +82,7 @@ export class DomSkiAreaSearchBox {
     /** Remembers the shown ski area (e.g. opened via deep link); the field stays empty, as the card names it (FR-SEARCH-013). */
     showSkiArea(area: SkiArea | undefined): void {
         this.shownId = area?.id;
+        this.onShown?.();
         this.clear();
     }
 
