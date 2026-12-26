@@ -265,7 +265,8 @@ colours (see "Look" below):
     surfaces and is invisible on light ones. The bar and the dots of run lengths have no
     outline but softer colours, mixed with white (`--run-strength`, less of the run colour on dark surfaces), so black runs
     are lighter than a dark surface.
-- The sky (`--sky`) belongs to the 3D view: blue in light, a dark night blue in dark, so it does not outshine the dark cards.
+- The sky (`--sky`) belongs to the 3D view: blue in light, the blue of dusk in dark: it does not outshine the dark cards,
+  and the bright terrain does not look too bright against it.
   The terrain and its light are the same in both. The start screen hides the sky and has a plain page colour.
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
   sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones (≤ 768 px or touch) along the whole bottom
@@ -359,8 +360,8 @@ colours (see "Look" below):
   (1 − sky). Until the light arrives everything is lit evenly; the base walls and lines are not affected. Damüls-Mellau
   bakes in ≈ 0.3 s in the worker on a desktop.
 - Background: sky gradient behind the transparent canvas (CSS variable `--sky` on `#viewport`, from `#6fa3dc` at the top to
-  `#e6eef4` and `#f2f4f5` at the bottom, in dark mode from `#0a121c` to `#1e2e40` and `#233447`, darker than the base walls;
-  no extra render pass). `Fog` in the horizon colour (`#e6eef4`, dark `#1e2e40`) from
+  `#e6eef4` and `#f2f4f5` at the bottom, in dark mode from `#1d3550` to `#6c8299` and `#7a8fa3`, lighter than the base walls;
+  no extra render pass). `Fog` in the horizon colour (`#e6eef4`, dark `#6c8299`) from
   0.9 × to 3 × the region diagonal, so far terrain fades into the haze at the horizon.
 
 ## Camera & Controls

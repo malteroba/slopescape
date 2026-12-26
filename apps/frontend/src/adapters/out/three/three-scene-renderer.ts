@@ -18,7 +18,7 @@ import { TerrainSurface } from './terrain-surface';
 
 /** Haze at the horizon: the fog colour, which the sky gradient behind the canvas has there too (`--sky` in `styles/base.css`). */
 const HORIZON_COLOR = 0xe6eef4;
-const DARK_HORIZON_COLOR = 0x1e2e40;
+const DARK_HORIZON_COLOR = 0x6c8299;
 /** Cool light from the sky, warm light bounced from the ground. */
 const SKY_LIGHT = 0xd6e4ff;
 const GROUND_LIGHT = 0x7a6b58;

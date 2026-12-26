@@ -76,7 +76,7 @@
     --page-card: var(--surface-container);
     --run-outline: var(--outline);
     --run-strength: 65%;
-    --sky: linear-gradient(to bottom, #0a121c 0%, #132131 45%, #1e2e40 75%, #233447 100%);
+    --sky: linear-gradient(to bottom, #1d3550 0%, #3a5876 45%, #6c8299 75%, #7a8fa3 100%);
     --flag: rgb(15 20 22 / 80%);
     --flag-pole: rgb(15 20 22 / 60%);
     --surface-translucent: rgb(15 20 22 / 85%);
