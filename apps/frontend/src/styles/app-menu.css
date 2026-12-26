@@ -9,6 +9,14 @@
     transform: translateY(-50%);
 }
 
+/* how far the open menu moves the page to the right on wide windows, see below; animated here, so all that follows it
+   moves as one */
+@property --menu-shift {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
 /* full height at the left edge */
 .app-menu {
     inset: 0 auto 0 0;
@@ -35,6 +43,42 @@
 
 :where([data-motion='reduced']) .app-menu[open] {
     animation: none;
+}
+
+/* wide windows: beside the search field and the cards, not over them (`beside` in main.ts) */
+@media (min-width: 1200px) and (min-height: 500px), (min-width: 1200px) and (pointer: fine) {
+    :root {
+        --menu-width: 22.5rem;
+        transition: --menu-shift 0.3s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    :root.menu-open {
+        --menu-shift: var(--menu-width);
+    }
+
+    :root[data-motion='reduced'] {
+        transition: none;
+    }
+
+    /* closed, it is hidden with `visibility`: not every browser (Firefox) can change `display` after the slide */
+    .app-menu,
+    .app-menu[open] {
+        left: calc(var(--menu-shift) - var(--menu-width));
+        z-index: 5;
+        display: block;
+        width: var(--menu-width);
+        visibility: hidden;
+        animation: none;
+        transition: visibility 0.3s;
+    }
+
+    .app-menu[open] {
+        visibility: visible;
+    }
+
+    :root[data-motion='reduced'] .app-menu {
+        transition: none;
+    }
 }
 
 .app-menu header {

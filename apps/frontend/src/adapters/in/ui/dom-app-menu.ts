@@ -30,6 +30,8 @@ export interface AppMenuOptions {
     onSkiArea?: (area: SkiArea) => void;
     /** Opens the settings (FR-SET-001). */
     onSettings: () => void;
+    /** Matches where the menu opens beside the page instead of over it; without it, it always opens over the page. */
+    beside?: MediaQueryList;
     /** The data sources to show in the About dialog; copied, so the start screen keeps its own. */
     sources?: Element | null;
     /** List of further sources of the current view, kept up to date by the attribution view; its section hides while empty. */
@@ -39,6 +41,8 @@ export interface AppMenuOptions {
 /**
  * The app menu (FR-MENU-001/002): a button at the left end of the search field opens a modal `<dialog>` sliding in
  * from the left with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
+ * On wide windows (`beside`) it is not modal: it stays open while the page is used, and the class `menu-open` of the root
+ * element lets `styles/app-menu.css` move the search field and the cards to the right of it.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
  * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */
@@ -81,9 +85,12 @@ export class DomAppMenu implements LegalPagesView {
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-controls', this.menu.id);
         button.append(createIcon(doc, faBars));
-        button.addEventListener('click', () => {
-            this.updateRecent();
-            menuDialog.open();
+        button.setAttribute('aria-expanded', 'false');
+        button.addEventListener('click', () => (this.menu.open ? menuDialog.close() : this.openMenu()));
+        this.menu.addEventListener('close', () => this.setExpanded(false));
+        // the other way of opening needs another kind of dialog
+        this.options.beside?.addEventListener('change', () => {
+            if (this.menu.open) menuDialog.close();
         });
         this.root.replaceChildren(button);
 
@@ -159,6 +166,18 @@ export class DomAppMenu implements LegalPagesView {
                 if (link.parentElement?.tagName === 'LI') link.parentElement.hidden = hidden;
             }
         }
+    }
+
+    private openMenu(): void {
+        this.updateRecent();
+        if (this.options.beside?.matches) this.menuDialog.openBeside();
+        else this.menuDialog.open();
+        this.setExpanded(true);
+    }
+
+    private setExpanded(open: boolean): void {
+        this.button.setAttribute('aria-expanded', String(open));
+        this.doc.documentElement.classList.toggle('menu-open', open);
     }
 
     private updateRecent(): void {

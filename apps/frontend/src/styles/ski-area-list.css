@@ -7,7 +7,7 @@
 #ski-area-list {
     --side-sheet-width: 22rem;
     position: fixed;
-    inset: 0;
+    inset: 0 0 0 var(--menu-shift);
     display: grid;
     grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
     padding: var(--gap) 1.5rem 0;

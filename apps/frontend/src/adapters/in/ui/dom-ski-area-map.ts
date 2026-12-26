@@ -114,6 +114,11 @@ export class DomSkiAreaMap implements SkiAreaMap {
         this.map.setView(first.getCenter(), Math.max(FIRST_MIN_ZOOM, this.map.getBoundsZoom(first)), { animate: false });
         this.dotScale = dotScale(this.map.getZoom());
 
+        // Leaflet only follows the window, but the menu changes the width too; hidden, there is nothing to measure
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => container.clientWidth > 0 && this.resize()).observe(container);
+        }
+
         this.map.on('moveend', () => this.renderLabels());
         this.map.on('zoomend', () => this.scaleDots());
         this.map.on('resize', () => this.updateMinZoom());

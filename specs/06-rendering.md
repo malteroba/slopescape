@@ -241,6 +241,10 @@ colours (see "Look" below):
   sliding in from the left (`min(22.5rem, 85vw)`, full height, dimmed backdrop; no slide with
   reduced motion) with logo, name, × and the entries `Browse ski areas`, `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, × or a click on the backdrop close it, and the focus returns to the button.
+  From 1200 px on (`beside`) it is not modal and has no backdrop: `--menu-shift` (0 to `--menu-width`, set by the class `menu-open` of the
+  root element) moves the search field, the cards, the layer button and panel, the start screen and the list of ski areas to the
+  right. Only this registered property is animated, so everything slides as one. The 3D view keeps its size, the compass
+  only gives way to the search field. The menu then stays open until ×, Escape inside it, the menu button or choosing an entry.
   Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
   location under a "Recently viewed" caption; read each time the menu opens, left out without any.
   `About & data sources` closes the menu and opens the About dialog, a centred card with a short introduction, the

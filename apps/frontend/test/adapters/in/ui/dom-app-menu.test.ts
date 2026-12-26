@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
 
@@ -203,5 +203,62 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         expect(menu.about.querySelector('section')).toBeNull();
         // the start screen keeps its own list
         expect(document.body.querySelectorAll(':scope > ul')).toHaveLength(1);
+    });
+
+    describe('beside the page on wide windows', () => {
+        let wide: MediaQueryList;
+        let pushing: DomAppMenu;
+
+        beforeEach(() => {
+            wide = Object.assign(new EventTarget(), { matches: true }) as unknown as MediaQueryList;
+            const root = document.createElement('div');
+            document.body.replaceChildren(root);
+            pushing = new DomAppMenu(root, {
+                logoUrl: '/logo.svg',
+                sourceCodeUrl: 'https://github.com/x/y',
+                onExplore: () => undefined,
+                onSettings: () => undefined,
+                beside: wide,
+            });
+            pushing.start();
+        });
+
+        const pushed = (): boolean => document.documentElement.classList.contains('menu-open');
+
+        it('opens without blocking the page and closes with the same button', () => {
+            const showModal = vi.spyOn(pushing.menu, 'showModal');
+            pushing.button.click();
+
+            expect(pushing.menu.open).toBe(true);
+            expect(showModal).not.toHaveBeenCalled();
+            expect(pushed()).toBe(true);
+            expect(pushing.button.getAttribute('aria-expanded')).toBe('true');
+
+            pushing.button.click();
+
+            expect(pushing.menu.open).toBe(false);
+            expect(pushed()).toBe(false);
+            expect(pushing.button.getAttribute('aria-expanded')).toBe('false');
+        });
+
+        it('stays open on a click into its empty part, closes with Escape', () => {
+            pushing.button.click();
+            pushing.menu.click();
+            expect(pushing.menu.open).toBe(true);
+
+            pushing.menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            expect(pushing.menu.open).toBe(false);
+        });
+
+        it('closes when the window gets too narrow for it, then opens over the page', () => {
+            pushing.button.click();
+            Object.assign(wide, { matches: false });
+            wide.dispatchEvent(new Event('change'));
+            expect(pushing.menu.open).toBe(false);
+
+            const showModal = vi.spyOn(pushing.menu, 'showModal');
+            pushing.button.click();
+            expect(showModal).toHaveBeenCalledOnce();
+        });
     });
 });
