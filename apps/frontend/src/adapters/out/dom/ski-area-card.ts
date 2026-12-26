@@ -1,4 +1,3 @@
-import { faGlobe, faMountain } from '@fortawesome/free-solid-svg-icons';
 import type { KeyFigure } from '@/domain/feature-info/feature-info';
 import { websiteName } from '@/domain/map-features/restaurants';
 import { type UnitSystem, formatElevation, formatLength } from '@/domain/shared/units';
@@ -14,7 +13,6 @@ import type { RunColors } from '@/domain/style/rendering-style';
 import { cardBody } from './card-body';
 import { cardCloseButton } from './card-close';
 import { elevationBar } from './elevation-bar';
-import { createIcon } from './icons';
 import { keyFigureList } from './key-figures';
 import { cssColor, runLengthBar } from './run-length-bar';
 
@@ -38,17 +36,16 @@ export interface SkiAreaCardOptions {
     action?: HTMLElement;
     /** Snow depth and forecast, below everything else (`DomWeatherPanel`). */
     weather?: HTMLElement;
-    /** Elevation and runs as sections with a heading each, like the weather, and the website in the header (FR-SEARCH-017). */
-    sections?: boolean;
 }
 
 /**
- * Fills a card with a ski area (FR-SEARCH-013): its coloured header has the name, the location and the key figures (length
- * of all runs, lifts, vertical), its body the excerpt hint (FR-SEARCH-005), the run lengths by difficulty, the elevation
- * range, also on a scale, the website and the weather (FR-WEATHER-003).
+ * Fills a card with a ski area (FR-SEARCH-013), next to the 3D model and on the map of ski areas: its coloured header has
+ * the name, the location with the website and the key figures (length of all runs, lifts, vertical), its body the excerpt
+ * hint (FR-SEARCH-005) and sections with a heading each: the elevation range, also on a scale, the run lengths by
+ * difficulty and the weather (FR-WEATHER-003).
  */
 export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, options: SkiAreaCardOptions): void {
-    const { colors, units, computed, onClose, action, weather, sections = false } = options;
+    const { colors, units, computed, onClose, action, weather } = options;
     const doc = card.ownerDocument;
     const figures = skiAreaFigures(area.statistics, colors, computed, area.runConvention);
 
@@ -57,7 +54,7 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
     const location = doc.createElement('div');
     location.className = 'card-subtitle';
     location.textContent = skiAreaLocation(area);
-    if (sections && area.website !== undefined) location.append(' · ', externalLink(doc, websiteName(area.website), area.website));
+    if (area.website !== undefined) location.append(' · ', externalLink(doc, websiteName(area.website), area.website));
     const heading = doc.createElement('div');
     heading.className = 'card-heading';
     heading.append(title, location);
@@ -76,46 +73,9 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
         hint.textContent = EXCERPT_HINT;
         parts.push(hint);
     }
-    if (sections) {
-        parts.push(...figureSections(doc, figures, units));
-        if (weather) parts.push(weather);
-        card.replaceChildren(header, cardBody(doc, ...parts));
-        return;
-    }
-    if (figures.runLengths.length > 0) parts.push(runLengthBar(doc, figures.runLengths), runLengthList(doc, figures.runLengths, units));
-
-    const list = doc.createElement('dl');
-    const add = (term: Node, value: string, href?: string): void => {
-        const dt = doc.createElement('dt');
-        const dd = doc.createElement('dd');
-        dt.append(term);
-        if (href === undefined) dd.textContent = value;
-        else dd.append(externalLink(doc, value, href));
-        dd.title = value;
-        list.append(dt, dd);
-    };
-    const labelled = (icon: Element, label: string): DocumentFragment => {
-        const fragment = doc.createDocumentFragment();
-        const text = doc.createElement('span');
-        text.className = 'fact-label';
-        text.textContent = label;
-        text.title = label;
-        fragment.append(icon, text);
-        return fragment;
-    };
-    const { minElevationM: min, maxElevationM: max } = figures;
-    if (min !== undefined && max !== undefined) {
-        add(labelled(createIcon(doc, faMountain), 'Elevation'), `${groupedElevation(min, units)} – ${groupedElevation(max, units)}`);
-        const scale = doc.createElement('dd');
-        scale.className = 'elevation-scale';
-        scale.append(elevationBar(doc, min, max));
-        list.append(scale);
-    }
-    if (area.website !== undefined) {
-        add(labelled(createIcon(doc, faGlobe), 'Website'), websiteName(area.website), area.website);
-    }
-    if (list.children.length > 0) parts.push(list);
-    const isEmpty = keyFigures.length === 0 && figures.runLengths.length === 0 && list.children.length === 0;
+    const sections = figureSections(doc, figures, units);
+    parts.push(...sections);
+    const isEmpty = keyFigures.length === 0 && sections.length === 0;
     if (isEmpty && (isCompleteStatistics(area.statistics) || computed !== undefined)) {
         // until computed figures arrive, an empty card is still waiting for them
         const empty = doc.createElement('p');
