@@ -1,39 +1,34 @@
 import { LocalProjection } from '@/domain/geometry/local-projection';
-import type { LandCover, LandCoverAreaKind, LandCoverStyle } from '@/domain/map-data/land-cover';
-import type { HexColor } from '@/domain/shared/color';
+import type { LandCover, LandCoverAreaKind, LandCoverDrawnKind, LandCoverStyle } from '@/domain/map-data/land-cover';
 import type { BBox, GeoPoint } from '@/domain/shared/geo';
 import type { Point2 } from '@/domain/shared/point';
 import type { ForestAisle } from './forest-aisles';
 import { isGroundCoverKind } from './ground-cover';
-import type { RgbaImage } from './land-cover-ground';
 
 /**
  * Areas drawn later cover earlier ones, e.g. rock inside a forest polygon; forest aisles are drawn right after forests.
- * Bare ground (`GROUND_COVER_KINDS`) erases what lies below it, since it is part of the ground colours (`groundCover`).
+ * Bare ground (`GROUND_COVER_KINDS`) erases what lies below it, since it is part of the ground colours (`groundCover`);
+ * grassland is left out, as nothing lies below it.
  * Water is not part of the texture: lakes, rivers and streams are surfaces of the water layer (`buildWater`).
  */
-const DRAW_ORDER = ['grassland', 'scrub', 'forest', 'scree', 'rock', 'glacier'] as const satisfies readonly LandCoverAreaKind[];
+const DRAW_ORDER = ['scrub', 'forest', 'scree', 'rock', 'glacier'] as const satisfies readonly LandCoverAreaKind[];
 const MIN_STROKE_PX = 1.5;
 
-/** A fill (rings flat `[x0, y0, x1, y1, …]`, even-odd) or a stroke with round caps and joins, in pixels. */
 /** `'ground'` erases what the shapes painted before, so the ground below shows (e.g. forest aisles). */
-export type LandCoverPaintColor = HexColor | 'ground';
+export type LandCoverPaintKind = LandCoverDrawnKind | 'ground';
 
+/** A fill (rings flat `[x0, y0, x1, y1, …]`, even-odd) or a stroke with round caps and joins, in pixels. */
 export type LandCoverPaint =
-    | { type: 'fill'; color: LandCoverPaintColor; rings: number[][] }
-    | { type: 'stroke'; color: LandCoverPaintColor; width: number; points: number[]; closed: boolean };
+    | { type: 'fill'; kind: LandCoverPaintKind; rings: number[][] }
+    | { type: 'stroke'; kind: LandCoverPaintKind; width: number; points: number[]; closed: boolean };
 
 /** `clip` paints its shapes only inside its rings (even-odd). */
 export type LandCoverShape = LandCoverPaint | { type: 'clip'; rings: number[][]; shapes: LandCoverPaint[] };
 
-/** Shapes of a land-cover texture in pixel coordinates: x east from the west edge, y south from the north edge. */
+/** Which kind covers which part of the ground, without colours: shapes in pixel coordinates: x east from the west edge, y south from the north edge. */
 export interface LandCoverDrawing {
     width: number;
     height: number;
-    /** Undefined: transparent where no shape is drawn (the ground lies below, as facet colours of the terrain). */
-    background: HexColor | undefined;
-    /** Unmapped ground below the shapes, stretched over the drawing (`groundImage`); else `background`. */
-    ground?: RgbaImage;
     /** In drawing order. */
     shapes: LandCoverShape[];
 }
@@ -51,7 +46,7 @@ export function landCoverProjection(bbox: BBox): LocalProjection {
 export function landCoverDrawing(
     landCover: LandCover,
     bbox: BBox,
-    style: LandCoverStyle,
+    style: Pick<LandCoverStyle, 'metresPerPixel'>,
     maxSize: number,
     aisles: readonly ForestAisle[] = []
 ): LandCoverDrawing {
@@ -75,12 +70,12 @@ export function landCoverDrawing(
     const aislePaints: { paint: LandCoverPaint; box: PixelBox }[] = aisles.map((aisle) => {
         if (aisle.type === 'area') {
             const rings = aisle.rings.map(localToPixels);
-            return { paint: { type: 'fill', color: 'ground', rings }, box: pixelBox(rings, 0) };
+            return { paint: { type: 'fill', kind: 'ground', rings }, box: pixelBox(rings, 0) };
         }
         const points = localToPixels(aisle.line);
         const lineWidth = strokeWidth(2 * aisle.halfWidthM);
         return {
-            paint: { type: 'stroke', color: 'ground', width: lineWidth, points, closed: aisle.closed },
+            paint: { type: 'stroke', kind: 'ground', width: lineWidth, points, closed: aisle.closed },
             box: pixelBox([points], lineWidth / 2),
         };
     });
@@ -89,10 +84,8 @@ export function landCoverDrawing(
     const shapes: LandCoverShape[] = [];
     for (const kind of DRAW_ORDER) {
         const fills = areas.filter((area) => area.kind === kind).map((area) => area.rings.map(toPixels));
-        // nothing lies below the first kind, so it need not erase anything
-        if (kind === 'grassland') continue;
-        const color = isGroundCoverKind(kind) ? 'ground' : style.colors[kind];
-        shapes.push(...fills.map((rings): LandCoverShape => ({ type: 'fill', color, rings })));
+        const paintKind = isGroundCoverKind(kind) ? 'ground' : kind;
+        shapes.push(...fills.map((rings): LandCoverShape => ({ type: 'fill', kind: paintKind, rings })));
         if (kind !== 'forest' || aislePaints.length === 0) continue;
         // clipped per forest, since overlapping forest polygons would cancel out in one even-odd clip path
         for (const rings of fills) {
@@ -101,7 +94,7 @@ export function landCoverDrawing(
             if (inside.length > 0) shapes.push({ type: 'clip', rings, shapes: inside });
         }
     }
-    return { width, height, background: style.background, shapes };
+    return { width, height, shapes };
 }
 
 interface PixelBox {

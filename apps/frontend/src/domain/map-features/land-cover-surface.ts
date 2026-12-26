@@ -5,7 +5,7 @@ import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import { type ForestAisleStyle, type ForestClearings, forestAisles } from './forest-aisles';
 import { groundCover } from './ground-cover';
 import { type LandCoverDrawing, landCoverDrawing, landCoverProjection } from './land-cover-drawing';
-import { facetChannels, groundFacets, groundImage } from './land-cover-ground';
+import { facetChannels, groundFacets, groundVertices } from './land-cover-ground';
 
 /** What the surface of a terrain with land cover is drawn from: plain data, so it can be drawn in another thread. */
 export interface LandCoverSurfaceInput {
@@ -21,8 +21,8 @@ export interface LandCoverSurfaceInput {
 
 export interface LandCoverSurface {
     drawing: LandCoverDrawing;
-    /** Low-poly terrain: the ground below the transparent drawing, sRGB 0–1 per triangle. */
-    facetColors?: Float32Array;
+    /** The ground below the drawing, sRGB 0–1: per triangle of a low-poly terrain, per vertex of the full grid. */
+    groundColors: Float32Array;
 }
 
 /** The ground of a low-poly terrain without land cover, sRGB 0–1 per triangle (ADR-0024). */
@@ -32,8 +32,8 @@ export function bareGround(model: TerrainModel, style: LandCoverStyle, relief?: 
 
 /**
  * The OSM land cover of a region (FR-FEAT-009) over the ground derived from the terrain (elevation tint, rock on steep
- * slopes). The low-poly surface gets its ground as facet colours, refined by the mapped rock, scree and grassland, and
- * the rest is drawn transparent over it (ADR-0024, ADR-0042); on the full grid the ground is part of the drawing.
+ * slopes). The ground is colours of the mesh, refined by the mapped rock, scree and grassland (ADR-0024, ADR-0042); the
+ * rest is drawn as an image of the kinds, whose edges the renderer sharpens (ADR-0050).
  */
 export function landCoverSurface(
     { bbox, landCover, clearings, style, aisleStyle, maxSize }: LandCoverSurfaceInput,
@@ -41,9 +41,9 @@ export function landCoverSurface(
     relief?: GroundRelief
 ): LandCoverSurface {
     const aisles = forestAisles(clearings, landCoverProjection(bbox), aisleStyle);
-    const shapes = landCoverDrawing(landCover, bbox, style, maxSize, aisles);
+    const drawing = landCoverDrawing(landCover, bbox, style, maxSize, aisles);
     const cover = groundCover(landCover.features, bbox, model.width, model.height);
-    return model.surface === 'simplified'
-        ? { drawing: { ...shapes, background: undefined }, facetColors: facetChannels(groundFacets(model, style, cover, relief)) }
-        : { drawing: { ...shapes, ground: groundImage(model, style, cover) } };
+    const groundColors =
+        model.surface === 'simplified' ? facetChannels(groundFacets(model, style, cover, relief)) : groundVertices(model, style, cover);
+    return { drawing, groundColors };
 }

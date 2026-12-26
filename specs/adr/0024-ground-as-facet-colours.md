@@ -1,7 +1,7 @@
 # ADR-0024: Ground as Facet Colours, Land Cover as a Transparent Texture
 
 - **Status:** accepted; the choice of colours and the mapped rock, scree and grassland are superseded by
-  [ADR-0042](0042-ground-from-relief.md)
+  [ADR-0042](0042-ground-from-relief.md), the transparent texture by [ADR-0050](0050-land-cover-with-sharp-edges.md)
 - **Date:** 2026-12-13
 
 ## Context

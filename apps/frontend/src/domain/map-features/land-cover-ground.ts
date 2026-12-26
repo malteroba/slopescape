@@ -6,13 +6,6 @@ import { SUN_DIRECTION } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import { GROUND_COVER_KINDS, type GroundCover } from './ground-cover';
 
-/** Pixels row by row from the north-west, RGBA 0–255. */
-export interface RgbaImage {
-    width: number;
-    height: number;
-    data: Uint8ClampedArray<ArrayBuffer>;
-}
-
 export type GroundStyle = Pick<
     LandCoverStyle,
     | 'background'
@@ -190,11 +183,8 @@ class GroundPainter {
     }
 }
 
-/**
- * The ground under the drawn land cover, one pixel per terrain sample (the samples are the pixel centres of an image
- * spanning the bbox): like `groundFacets`, for the full grid.
- */
-export function groundImage(model: TerrainModel, style: GroundStyle, cover?: GroundCover): RgbaImage {
+/** The ground under the drawn land cover as sRGB channels 0–1 per terrain sample: like `groundFacets`, for the full grid. */
+export function groundVertices(model: TerrainModel, style: GroundStyle, cover?: GroundCover): Float32Array {
     const { width, height, positions, bounds, verticalExaggeration } = model;
     const relief = groundRelief(model);
     const { slopes, exposures, massifSlopes } = relief;
@@ -202,7 +192,7 @@ export function groundImage(model: TerrainModel, style: GroundStyle, cover?: Gro
     const debris = debrisBelowRock(model, relief, painter, cover);
     const site = newSite();
     const reliefY = bounds.max.y - bounds.min.y;
-    const data = new Uint8ClampedArray(width * height * 4);
+    const colors = new Float32Array(width * height * 3);
     for (let i = 0; i < width * height; i++) {
         const y = positions[i * 3 + 1]!;
         // y is scaled by the exaggeration, so is the relief: the ratio does not depend on it
@@ -217,10 +207,9 @@ export function groundImage(model: TerrainModel, style: GroundStyle, cover?: Gro
         site.talus = debris.at(i % width, Math.floor(i / width));
         site.cover = cover?.[i] ?? 0;
         painter.paint(site);
-        for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.round(painter.out[c]!);
-        data[i * 4 + 3] = 255;
+        for (let c = 0; c < 3; c++) colors[i * 3 + c] = painter.out[c]! / 255;
     }
-    return { width, height, data };
+    return colors;
 }
 
 /** Weight of the slope of the facet itself against that of the face it lies in, which keeps faces in one piece. */

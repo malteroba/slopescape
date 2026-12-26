@@ -433,6 +433,9 @@ browser (Chromium) on Damüls-Mellau and Ischgl.
 Shallow channels for rivers and lakes in the terrain (FR-TERRAIN-012, ADR-0049), implemented 2026-12-26; checked
 in the browser (Chromium) on Damüls, Obertauern and the Arlberg.
 
+Sharp edges of the land cover at any zoom, without grey rims (FR-FEAT-009, ADR-0050), implemented 2026-12-26; checked in the
+browser (Chromium) in Mellau.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas

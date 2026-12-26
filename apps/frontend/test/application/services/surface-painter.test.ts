@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
 import type { TextureMode } from '@/domain/settings/texture-mode';
+import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { slopeColors } from '@/domain/style/slope';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { buildTerrainMesh } from '@/domain/terrain/terrain-mesh';
@@ -144,18 +145,22 @@ describe('SurfacePainter', () => {
         expect(deps.textures.requests).toEqual([]);
         expect(deps.rasterizer.drawings).toHaveLength(1);
         expect(deps.rasterizer.drawings[0]!.shapes).toEqual([expect.objectContaining({ type: 'fill' })]);
-        // the ground below has one pixel per terrain sample
-        expect(deps.rasterizer.drawings[0]!.ground).toMatchObject({
-            width: deps.state.terrain!.model.width,
-            height: deps.state.terrain!.model.height,
-        });
         expect(Math.max(deps.rasterizer.drawings[0]!.width, deps.rasterizer.drawings[0]!.height)).toBeLessThanOrEqual(2048);
-        expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: deps.rasterizer.bitmaps[0] }]);
+        expect(deps.renderer.surfaces).toEqual([
+            {
+                kind: 'land-cover',
+                image: deps.rasterizer.bitmaps[0],
+                colors: DEFAULT_RENDERING_STYLE.landCover.colors,
+                groundColors: expect.any(Float32Array),
+            },
+        ]);
+        // the ground below has one colour per terrain sample
+        expect(deps.renderer.surfaces[0]).toMatchObject({ groundColors: { length: deps.state.terrain!.model.positions.length } });
         expect(deps.attributions.shown).toEqual([{ onMap: ['land cover data'], about: ['terrain'] }]);
         expect(deps.status.events).toEqual(['loading:texture', 'done:texture']);
     });
 
-    it('colours a low-poly terrain facet by facet and draws the land cover transparent over it (ADR-0023)', async () => {
+    it('colours a low-poly terrain facet by facet and draws the land cover over it (ADR-0023)', async () => {
         const deps = setup('landcover');
         const terrain = deps.state.terrain!;
         const grid = rampGrid(bbox);
@@ -165,13 +170,14 @@ describe('SurfacePainter', () => {
         await deps.painter.paint();
 
         const facetColors = new Float32Array(model.indices.length);
-        expect(deps.rasterizer.drawings[0]).toMatchObject({ background: undefined });
-        expect(deps.rasterizer.drawings[0]!.ground).toBeUndefined();
         expect(deps.renderer.surfaces).toEqual([
             { kind: 'facet-colors', colors: expect.any(Float32Array) },
-            { kind: 'image', image: deps.rasterizer.bitmaps[0], facetColors: expect.any(Float32Array) },
+            expect.objectContaining({ kind: 'land-cover', image: deps.rasterizer.bitmaps[0] }),
         ]);
-        expect(deps.renderer.surfaces[0]).toMatchObject({ colors: { length: facetColors.length } });
+        expect(deps.renderer.surfaces).toMatchObject([
+            { colors: { length: facetColors.length } },
+            { groundColors: { length: facetColors.length } },
+        ]);
     });
 
     it('replaces the bare ground by the elevation colours when the land cover is unavailable', async () => {
@@ -248,7 +254,7 @@ describe('SurfacePainter', () => {
             await deps.painter.paint();
 
             expect(clips(deps)).toEqual([]);
-            expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: expect.anything() }]);
+            expect(deps.renderer.surfaces).toEqual([expect.objectContaining({ kind: 'land-cover' })]);
         });
     });
 
@@ -262,7 +268,7 @@ describe('SurfacePainter', () => {
         expect(deps.renderer.surfaces).toEqual([
             { kind: 'vertex-colors', colors: expect.any(Float32Array) },
             { kind: 'vertex-colors', colors: deps.state.terrain!.model.colors },
-            { kind: 'image', image: expect.anything() },
+            expect.objectContaining({ kind: 'land-cover' }),
         ]);
     });
 
@@ -270,7 +276,7 @@ describe('SurfacePainter', () => {
         const deps = setup('landcover');
         await deps.painter.paint();
 
-        expect(deps.renderer.surfaces).toEqual([{ kind: 'image', image: expect.anything() }]);
+        expect(deps.renderer.surfaces).toEqual([expect.objectContaining({ kind: 'land-cover' })]);
     });
 
     it('falls back to elevation colours when the land cover is unavailable', async () => {

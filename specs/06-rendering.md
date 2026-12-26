@@ -276,7 +276,7 @@ colours (see "Look" below):
 
 | Mode | Source | Surface |
 |------|--------|---------|
-| Land cover (default, shown as "Terrain") | `GET /layers/landcover`, drawn in the browser, in a geometry worker (`SurfaceBuilder`: `landCoverSurface` → `CanvasLandCoverRasterizer`, [ADR-0045](adr/0045-geometry-worker-pool.md)) | image texture |
+| Land cover (default, shown as "Terrain") | `GET /layers/landcover`, drawn in the browser, in a geometry worker (`SurfaceBuilder`: `landCoverSurface` → `CanvasLandCoverRasterizer`, [ADR-0045](adr/0045-geometry-worker-pool.md)) | image of the kinds over the ground colours of the mesh ([ADR-0050](adr/0050-land-cover-with-sharp-edges.md)) |
 | Aerial | `GET /texture?style=aerial` | image texture |
 | OpenTopoMap | `GET /texture?style=topo` | image texture |
 | Slope angle | computed in the domain (`slopeColors`) | vertex colours by slope class from `terrain.slopeColors` (default: 5° steps from 10° to 45°, light green → yellow → orange → red → purple); with `terrain.slopeGradient` blended linearly between the class bounds |
@@ -311,23 +311,23 @@ colours (see "Look" below):
   and bent. Mapped rock, scree and grassland (`groundCover`, rasterised onto the samples; rock over scree over
   grassland) are part of the ground: rock lowers the angle by 16°, scree is snow mixed with `colors.scree` (more on
   slopes), grassland takes `colors.grassland`; both raise the angle slightly.
-  On the low-poly surface (ADR-0023, [ADR-0024](adr/0024-ground-as-facet-colours.md)) the ground is
-  not part of the texture: every rendered triangle gets one colour (`groundFacets`, `facetChannels`) as the
-  vertex colour of its own three vertices, so colour edges are exactly the mesh edges, and the texture holds
-  only the other mapped shapes on a transparent canvas (no `background`, no `ground`), laid over the facet colours by
-  its alpha (shader patch `withGroundUnderMap`, premultiplied alpha). A facet takes the mean relief around it and 40 % of
+  The ground is not part of the texture but colours of the mesh. On the low-poly surface (ADR-0023,
+  [ADR-0024](adr/0024-ground-as-facet-colours.md)) every rendered triangle gets one colour (`groundFacets`, `facetChannels`)
+  as the vertex colour of its own three vertices, so colour edges are exactly the mesh edges. A facet takes the mean relief
+  around it and 40 % of
   its own slope. It is coloured without the mapped ground first and again when the land cover has arrived.
-  The full grid uses `groundImage` instead (one pixel per terrain sample, stretched over the texture with bilinear
-  smoothing). Areas are filled
+  The full grid has one colour per vertex instead (`groundVertices`).
+  The texture holds only scrub, forest and glacier, and no colours but the share of each kind, one per colour channel
+  (`LAND_COVER_DRAWN_KINDS`), black = ground ([ADR-0050](adr/0050-land-cover-with-sharp-edges.md)). The shader patch `withLandCover`
+  gives each pixel the colour of the kind with the largest share, or the ground, so the edges are sharp at any zoom; from
+  afar, where a pixel holds a texel or more, it mixes the colours by their shares. The image is therefore read
+  without sRGB decoding (`NoColorSpace`). Areas are filled
   per feature even-odd in the order scrub, forest, scree, rock, glacier; scree and rock
   erase to the ground. Water areas and
   waterways are not drawn into the texture; the water layer drapes them as surfaces (see Map Layers,
   [ADR-0025](adr/0025-water-as-draped-surfaces.md)).
   Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
-  erased (paint colour `'ground'`, `destination-out`), clipped to each forest polygon they overlap, so the
-  ground (snow tint, rock; on the low-poly surface the facet colours below the transparent texture) shows
-  through them; the shapes are painted on a layer of their own that
-  is then drawn over the ground. The painter
+  erased (paint kind `'ground'`), clipped to each forest polygon they overlap, so the ground shows through them. The painter
   takes ski features, buildings, roads and water for them from the shared `RegionData` and draws the
   forests uncut if those fail. The `OffscreenCanvas` result is passed to the renderer as `ImageBitmap`. `RegionData`
   keeps the land cover of the selection, so switching modes does not reload it.
