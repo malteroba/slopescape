@@ -24,12 +24,13 @@ import { type TerrainModel, sampleSpacing, terrainHeightAt } from '@/domain/terr
 import { cableProfile } from './cable-profile';
 import { cableLines, pylonLines } from './lifts';
 import { type Descent, type RunPart, longestDescents } from './run-descent';
+import { runPieces } from './run-pieces';
 import { difficultyName, difficultyRank, runColor } from './ski-feature-style';
 
 /** Lines are lifted this far above the drawn ones, so that the highlight is not hidden by them. */
 const HIGHLIGHT_LIFT_M = 1.5;
 /** Pieces of unnamed runs closer than this at an end belong together. */
-const CONNECT_DISTANCE_M = 25;
+export const CONNECT_DISTANCE_M = 25;
 /**
  * Pieces sharing a name or number belong together up to this gap: OSM pieces of one run often end short of each
  * other (e.g. run 10c in Obertauern, 63 m), while runs sharing a number in different parts of a ski area are far apart.
@@ -190,7 +191,7 @@ export function buildLiftStationPins(
 }
 
 /**
- * Targets of the runs (`groupRuns`), by their centre lines only. A run that forks has one target per longest way through
+ * Targets of the runs (`runPieces`), by their centre lines only. A run that forks has one target per longest way through
  * it (`longestDescents`), hit on the parts through which that way is the longest: pointing at a place highlights the
  * longest way through it, and the facts are those of that way.
  */
@@ -208,7 +209,7 @@ export function buildRunTargets(
     const runs = features.filter((feature): feature is SkiRun => feature.kind === 'run' && !feature.tunnel && !feature.isArea);
     const projected = runs.map((run) => run.lines.map((line) => project(line, projection)));
     const colorOf = (run: SkiRun): HexColor => runColor(run, style.colors, convention);
-    return groupRuns(runs, projected).flatMap((members, index) => {
+    const waysOfRuns = runPieces(runs, projected).map(({ members, ref }) => {
         const pieces = members.flatMap((member) =>
             projected[member]!.flatMap((points) =>
                 clipToBounds(points, model.bounds).map((piece) => ({
@@ -217,31 +218,48 @@ export function buildRunTargets(
                 }))
             )
         );
-        const runId = `run-${index}`;
         const runsOfGroup = members.map((member) => runs[member]!);
         const descents = longestDescents(
             pieces.map(({ points }) => points),
             NAMED_CONNECT_DISTANCE_M,
             runsOfGroup.some((run) => run.uses.includes('downhill'))
         );
-        return descents.map((descent, way): FeatureTarget => {
+        return { pieces, ref, runsOfGroup, descents };
+    });
+    // a piece shared by several runs is hit for the one with the longest way through it
+    const longestThrough = new Map<SkiRun, { index: number; lengthM: number }>();
+    waysOfRuns.forEach(({ pieces, descents }, index) => {
+        for (const { ownParts, slopeLengthM } of descents) {
+            for (const { piece } of ownParts) {
+                const { run } = pieces[piece]!;
+                if (slopeLengthM > (longestThrough.get(run)?.lengthM ?? 0)) longestThrough.set(run, { index, lengthM: slopeLengthM });
+            }
+        }
+    });
+    return waysOfRuns.flatMap(({ pieces, ref, runsOfGroup, descents }, index) => {
+        const runId = `run-${index}`;
+        return descents.flatMap((descent, way): FeatureTarget[] => {
+            const hit = descent.ownParts.filter(({ piece }) => longestThrough.get(pieces[piece]!.run)?.index === index);
+            if (hit.length === 0) return [];
             const linesOf = (parts: readonly RunPart[]): Vec3[][] => parts.map(({ points }) => toLocal(points, exaggeration, offset));
             const lines = linesOf(descent.parts);
             const ridden = descent.parts.map(({ piece }) => pieces[piece]!.run);
             const lineColors = ridden.map(colorOf);
             const runsOfWay = runsOfGroup.filter((run) => ridden.includes(run));
-            const info = runInfo(runsOfWay, runsOfGroup, profileOf(descent), colorOf, units);
-            return {
-                id: `${runId}-${way}`,
-                runId,
-                info: { ...info, colors: colorsByHeight(lines, lineColors) },
-                lines,
-                lineColors,
-                pickLines: linesOf(descent.ownParts),
-                // the band drawn around a run (its estimated width), so hovering anywhere on it hits the run
-                pickHalfWidthM: style.estimatedWidth / 2,
-                track: trackOf(descent.path, exaggeration, offset),
-            };
+            const info = runInfo(runsOfWay, runsOfGroup, ref, profileOf(descent), colorOf, units);
+            return [
+                {
+                    id: `${runId}-${way}`,
+                    runId,
+                    info: { ...info, colors: colorsByHeight(lines, lineColors) },
+                    lines,
+                    lineColors,
+                    pickLines: linesOf(hit),
+                    // the band drawn around a run (its estimated width), so hovering anywhere on it hits the run
+                    pickHalfWidthM: style.estimatedWidth / 2,
+                    track: trackOf(descent.path, exaggeration, offset),
+                },
+            ];
         });
     });
 }
@@ -281,35 +299,28 @@ function colorsByHeight(lines: readonly Vec3[][], lineColors: readonly HexColor[
  * (`CONNECT_DISTANCE_M`) and have the same difficulty.
  */
 export function groupRuns(runs: readonly SkiRun[], lines: readonly (readonly Point2[])[][]): number[][] {
-    const parent = runs.map((_, i) => i);
-    const find = (i: number): number => {
-        while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
-        return i;
-    };
+    return groupRunsBy(runs, lines, (run) => [groupKey(run)]).map(({ members }) => members);
+}
+
+/** Like `groupRuns`, with any keys per piece: a piece with several is in a group for each. Keys other than `ref:` and `name:` join only where they touch. */
+export function groupRunsBy(
+    runs: readonly SkiRun[],
+    lines: readonly (readonly (readonly Point2[])[])[],
+    keysOf: (run: SkiRun) => readonly string[]
+): { key: string; members: number[] }[] {
     const byKey = new Map<string, number[]>();
     runs.forEach((run, i) => {
-        const key = groupKey(run);
-        const list = byKey.get(key) ?? [];
-        list.push(i);
-        byKey.set(key, list);
+        for (const key of keysOf(run)) byKey.set(key, [...(byKey.get(key) ?? []), i]);
     });
-    for (const [key, members] of byKey) {
-        const distance = key.startsWith('unnamed:') ? CONNECT_DISTANCE_M : NAMED_CONNECT_DISTANCE_M;
-        for (let a = 0; a < members.length; a++) {
-            for (let b = a + 1; b < members.length; b++) {
-                const [i, j] = [members[a]!, members[b]!];
-                if (find(i) !== find(j) && touch(lines[i]!, lines[j]!, distance)) parent[find(i)] = find(j);
-            }
+    return [...byKey].flatMap(([key, all]) => {
+        const distance = key.startsWith('ref:') || key.startsWith('name:') ? NAMED_CONNECT_DISTANCE_M : CONNECT_DISTANCE_M;
+        let groups: number[][] = [];
+        for (const i of all) {
+            const near = groups.filter((group) => group.some((j) => touch(lines[i]!, lines[j]!, distance)));
+            groups = [...groups.filter((group) => !near.includes(group)), [...near.flat(), i].sort((a, b) => a - b)];
         }
-    }
-    const groups = new Map<number, number[]>();
-    runs.forEach((_, i) => {
-        const root = find(i);
-        const list = groups.get(root) ?? [];
-        list.push(i);
-        groups.set(root, list);
+        return groups.map((members) => ({ key, members }));
     });
-    return [...groups.values()];
 }
 
 /**
@@ -529,18 +540,22 @@ const ESTIMATE_NAMES: Readonly<Record<DifficultyEstimate, string>> = {
     gradient: 'the gradient',
 };
 
-/** Facts about the way along `runs`; number and name may be mapped on other pieces of the run only (`group`). */
+/** Facts about the way along `runs` of the run numbered `ref`; the name may be mapped on other pieces of the run only (`group`). */
 function runInfo(
     runs: readonly SkiRun[],
     group: readonly SkiRun[],
+    ref: string | undefined,
     profile: Profile,
     colorOf: (run: SkiRun) => HexColor,
     units: UnitSystem
 ): FeatureInfo {
     const first = runs[0]!;
-    const ref = group.find((run) => run.ref !== undefined)?.ref;
+    // a piece shared with another run may have the name of that one
+    const alone = (run: SkiRun): boolean => sameText(run.ref ?? '', ref ?? '');
     // a name that is only the number says nothing more than the number
-    const name = [...runs, ...group].find((run) => run.name !== undefined && !sameText(run.name, ref))?.name;
+    const name = [...runs.filter(alone), ...group.filter(alone), ...runs, ...group].find(
+        (run) => run.name !== undefined && !sameText(run.name, ref)
+    )?.name;
     const use = first.uses.map((u) => USE_NAMES[u]).find((u) => u !== undefined) ?? 'Run';
     // every difficulty of the pieces, the easiest first
     const byDifficulty = [...runs].sort((a, b) => difficultyRank(a) - difficultyRank(b));
