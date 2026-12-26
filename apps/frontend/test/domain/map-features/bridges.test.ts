@@ -9,8 +9,7 @@ import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain/terrain-model';
 
 const GROUND_M = 1500;
-/** The smallest height is fixed here, so the tests do not depend on the one set in `rendering-style.json`. */
-const style = { ...DEFAULT_RENDERING_STYLE.roads, minBridgeHeight: 3 };
+const style = DEFAULT_RENDERING_STYLE.roads;
 const metre = 1 / 111_195;
 const lonMetre = metre / Math.cos((47.3 * Math.PI) / 180);
 /** Metres east and south of 9.86/47.3. */
