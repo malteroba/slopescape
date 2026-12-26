@@ -24,7 +24,7 @@ import type { TextureImage, TextureRepository } from '@/application/ports/textur
 import type { TreeRepository } from '@/application/ports/tree-repository';
 import type { ViewStore } from '@/application/ports/view-store';
 import { RegionData, type RegionDataSources } from '@/application/services/region-data';
-import type { FeatureInfo } from '@/domain/feature-info/feature-info';
+import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info/feature-info';
 import type { LayerBuild } from '@/domain/layers/layer-build';
 import { type LayerGeometry, layerGeometry } from '@/domain/layers/layer-geometry';
 import type { Attributions } from '@/domain/legal/attributions';
@@ -41,6 +41,7 @@ import type { SkiAreaFeatures, SkiFeature } from '@/domain/map-data/ski-feature'
 import type { Trees } from '@/domain/map-data/tree';
 import type { LandCoverDrawing } from '@/domain/map-features/land-cover-drawing';
 import { type LandCoverSurfaceInput, bareGround, landCoverSurface } from '@/domain/map-features/land-cover-surface';
+import type { FoundPlace } from '@/domain/map-search/map-search';
 import type { ObjectCategory } from '@/domain/settings/object-category';
 import type { RemoteTextureStyle } from '@/domain/settings/texture-mode';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/shared/geo';
@@ -163,6 +164,12 @@ export class FakeSceneRenderer implements SceneRenderer {
 
     previewBusStop(targetId: string | undefined): void {
         this.previewedStops.push(targetId);
+    }
+
+    readonly foundPlaces: { found: FoundPlace; others: readonly FeatureTarget[] }[] = [];
+
+    showFoundPlace(found: FoundPlace, others: readonly FeatureTarget[]): void {
+        this.foundPlaces.push({ found, others });
     }
 }
 

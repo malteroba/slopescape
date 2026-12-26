@@ -16,6 +16,7 @@ import type { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-render
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
 import { WorkerLayerGeometryBuilder } from '@/adapters/out/worker/worker-layer-geometry-builder';
 import { mapLayers } from '@/application/layers/map-layers';
+import { searchLayers } from '@/application/layers/search-layers';
 import type { AttributionView } from '@/application/ports/attribution-view';
 import type { LayerGeometryBuilder } from '@/application/ports/layer-geometry-builder';
 import type { RunDifficultyEstimator } from '@/application/ports/run-difficulty-estimator';
@@ -24,6 +25,7 @@ import type { SurfaceBuilder } from '@/application/ports/surface-builder';
 import type { TerrainLightBaker } from '@/application/ports/terrain-light-baker';
 import type { TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { ViewStore } from '@/application/ports/view-store';
+import { MapSearchIndex } from '@/application/services/map-search-index';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
@@ -58,6 +60,7 @@ export interface RegionOptions {
 export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, status, attributions, quality }: RegionOptions): {
     loader: RegionLoader;
     painter: SurfacePainter;
+    searchIndex: MapSearchIndex;
 } {
     const geometry = geometryBuilder();
     const painter = new SurfacePainter(
@@ -130,5 +133,6 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
             },
         }
     );
-    return { loader, painter };
+    const searchIndex = new MapSearchIndex({ state, geometry, layers: searchLayers(style, state) });
+    return { loader, painter, searchIndex };
 }

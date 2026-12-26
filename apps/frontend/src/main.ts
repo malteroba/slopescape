@@ -8,6 +8,7 @@ import { DomStatusView } from '@/adapters/out/dom/dom-status-view';
 import { HttpLegalPageRepository } from '@/adapters/out/http/http-legal-page-repository';
 import { HttpRenderingStyleRepository } from '@/adapters/out/http/http-rendering-style-repository';
 import { ChangeSettingsUseCase } from '@/application/usecases/change-settings-use-case';
+import { ShowFoundPlaceUseCase } from '@/application/usecases/show-found-place-use-case';
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
 import { type QualityProfile, qualityProfile } from '@/domain/settings/settings';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
@@ -42,7 +43,7 @@ const appearance = new DomAppearanceView(
 );
 const motion = new DomMotionView(document.documentElement, window.matchMedia('(prefers-reduced-motion: reduce)'), state.settings.motion);
 const reducedMotion = (): boolean => motion.reduced;
-const { renderer, selectFeature } = createScene({
+const { renderer, selectFeature, featureDetails } = createScene({
     style,
     state,
     views: stores.views,
@@ -54,7 +55,7 @@ const { renderer, selectFeature } = createScene({
 const status = new DomStatusView(byId('status'));
 const viewSources = document.createElement('ul');
 const attributions = new DomAttributionView(byId('attribution'), viewSources, () => appMenu.openAbout());
-const { loader, painter } = createRegionLoader({
+const { loader, painter, searchIndex } = createRegionLoader({
     apiBaseUrl,
     style,
     state,
@@ -73,6 +74,8 @@ const { searchBox, skiAreaView, skiAreaList, urlSelector } = createSkiAreas({
     lastList: stores.lastList,
     loader,
     status,
+    searchIndex,
+    showFoundPlace: new ShowFoundPlaceUseCase({ renderer, details: featureDetails, index: searchIndex }),
     reducedMotion,
 });
 const phoneLayout = createPhoneLayout(() => selectFeature.execute(undefined));

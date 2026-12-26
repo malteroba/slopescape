@@ -75,6 +75,8 @@ export interface FeatureInfo {
     /** Symbol of the pin on its flag. */
     icon: PinIcon;
     title: string;
+    /** A run without name and number, its title says what it is; only set when true. */
+    unnamed?: true;
     /** Number of a named lift or run, shown before its title in the panel (an unnamed one has it in the title). */
     ref?: string;
     /** Short line for the flag, e.g. `Chair lift · 8 seats · 4:30 min`. */
