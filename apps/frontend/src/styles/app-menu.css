@@ -9,6 +9,19 @@
     transform: translateY(-50%);
 }
 
+/* in place of the button while the menu is open beside the page, see below */
+.menu-search-icon {
+    display: none;
+}
+
+/* how far the open menu moves the page to the right on wide windows, see below; animated here, so all that follows it
+   moves as one */
+@property --menu-shift {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
 /* full height at the left edge */
 .app-menu {
     inset: 0 auto 0 0;
@@ -35,6 +48,65 @@
 
 :where([data-motion='reduced']) .app-menu[open] {
     animation: none;
+}
+
+/* wide windows: beside the search field and the cards, not over them (`beside` in main.ts) */
+@media (min-width: 1200px) and (min-height: 500px), (min-width: 1200px) and (pointer: fine) {
+    :root {
+        --menu-width: 22.5rem;
+        transition: --menu-shift 0.3s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    :root.menu-open {
+        --menu-shift: var(--menu-width);
+    }
+
+    :root[data-motion='reduced'] {
+        transition: none;
+    }
+
+    /* the open menu has its own ×: a magnifier takes the place of the button, on the list of ski areas nothing does */
+    .menu-open #menu {
+        pointer-events: none;
+    }
+
+    .menu-open #menu .icon-button {
+        visibility: hidden;
+    }
+
+    .menu-open body:not(.listing) .menu-search-icon {
+        position: absolute;
+        inset: 0;
+        display: block;
+        margin: auto;
+        font-size: 1.1rem;
+        color: var(--on-surface-variant);
+    }
+
+    /* the messages: in the middle of what the open menu leaves, not over the cards */
+    #status {
+        left: max(50% + var(--menu-shift) / 2, var(--layers-left) + 7rem);
+    }
+
+    /* closed, it is hidden with `visibility`: not every browser (Firefox) can change `display` after the slide */
+    .app-menu,
+    .app-menu[open] {
+        left: calc(var(--menu-shift) - var(--menu-width));
+        z-index: 5;
+        display: block;
+        width: var(--menu-width);
+        visibility: hidden;
+        animation: none;
+        transition: visibility 0.3s;
+    }
+
+    .app-menu[open] {
+        visibility: visible;
+    }
+
+    :root[data-motion='reduced'] .app-menu {
+        transition: none;
+    }
 }
 
 .app-menu header {

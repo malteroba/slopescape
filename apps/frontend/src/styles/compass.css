@@ -9,7 +9,8 @@
     position: fixed;
     /* its letters are level with the text of the search field: half of that field's height minus half of its own */
     top: calc(var(--gap) + 3.5rem / 2 - 2.25rem / 2);
-    /* in the middle, but not over the search field (#top-left) */
+    /* in the middle, but beside the search field (#top-left). Only the window's size decides: the open menu and the side
+       sheet move that field and the cards over it, the compass stays */
     left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + var(--compass-width) / 2));
     width: var(--compass-width);
     height: 2.25rem;

@@ -54,7 +54,7 @@
     /* the column with the search field and the cards on wide screens */
     --panel-width: 24rem;
     /* the layers button beside that column */
-    --layers-left: calc(var(--panel-width) + 2 * var(--gap));
+    --layers-left: calc(var(--menu-shift) + var(--panel-width) + 2 * var(--gap));
 }
 
 :root[data-theme='dark'] {

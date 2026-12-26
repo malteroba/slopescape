@@ -309,6 +309,20 @@
     }
 }
 
+/* the same beside the open menu */
+@media (min-width: 1200px) and (max-width: 1559px) {
+    .menu-open .layer-panel {
+        bottom: calc(var(--gap) + 4.5rem + 0.5rem);
+        left: var(--layers-left);
+        width: min(40rem, calc(100vw - var(--layers-left) - var(--gap)));
+        max-height: calc(100dvh - 4.5rem - 0.5rem - 2 * var(--gap));
+    }
+
+    .menu-open .layer-categories {
+        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    }
+}
+
 /* larger targets for fingers */
 @media (pointer: coarse) {
     .layer-categories label {

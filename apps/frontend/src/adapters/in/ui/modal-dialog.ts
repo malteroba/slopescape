@@ -12,9 +12,11 @@ export interface ModalDialogOptions {
 /**
  * A modal `<dialog>`: the native element closes with Escape and moves the focus in and back; the button from
  * `createCloseButton` and a click on the backdrop close it too. The caller fills `element` and calls `attach` once.
+ * `openBeside` shows it without a backdrop, with the page still usable.
  */
 export class ModalDialog {
     readonly element: HTMLDialogElement;
+    private beside = false;
 
     constructor(
         private readonly doc: Document,
@@ -26,7 +28,11 @@ export class ModalDialog {
         this.element.setAttribute('aria-label', label);
         // a click on the backdrop reaches the dialog itself, a click into its content one of its children
         this.element.addEventListener('click', (event) => {
-            if (event.target === this.element) this.close();
+            if (event.target === this.element && !this.beside) this.close();
+        });
+        // the native element does this only while modal
+        this.element.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && this.beside) this.close();
         });
     }
 
@@ -36,7 +42,13 @@ export class ModalDialog {
     }
 
     open(): void {
+        this.beside = false;
         this.element.showModal();
+    }
+
+    openBeside(): void {
+        this.beside = true;
+        this.element.show();
     }
 
     close(): void {

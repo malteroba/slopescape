@@ -6,10 +6,10 @@
     top: calc(var(--gap) + 4.5rem);
     bottom: var(--gap);
     right: 0;
-    left: 0;
+    left: var(--menu-shift);
     /* as wide as the window, so the scrollbar is at its edge; the content is a centred column. The padding leaves room for
        the focus rings of the tiles, which the scrolling would cut off */
-    padding: 0 max(var(--gap), 50% - 24rem) var(--gap);
+    padding: 0 max(var(--gap), (100% - var(--menu-shift)) / 2 - 24rem) var(--gap);
     overflow-y: auto;
     text-align: center;
     color: var(--on-surface);
