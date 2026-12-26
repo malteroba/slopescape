@@ -380,7 +380,7 @@ function logTotal(requested: number, buildStarted: number): void {
 const sameBBox = (a: BBox, b: BBox): boolean =>
     a.minLon === b.minLon && a.minLat === b.minLat && a.maxLon === b.maxLon && a.maxLat === b.maxLat;
 
-/** The value if it is there within `ms`, else `undefined`. */
+/** The surveyed terrain with what is lowered in it and what its mesh follows closely. */
 interface ShapedTerrain {
     grid: ElevationGrid;
     /** How far each sample was lowered under water, in metres. */
@@ -388,6 +388,7 @@ interface ShapedTerrain {
     fine?: FineSamples;
 }
 
+/** The value if it is there within `ms`, else `undefined`. */
 async function withinTime<T>(loading: Promise<T>, ms: number): Promise<T | undefined> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<undefined>((resolve) => (timer = setTimeout(() => resolve(undefined), ms)));
