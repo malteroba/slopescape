@@ -66,6 +66,15 @@ describe('mapSearchEntries (FR-SEARCH-021)', () => {
         expect(mapSearchEntries({ targets, labels: [] }).map(({ found }) => found.kind === 'feature' && found.target.id)).toEqual(['a']);
     });
 
+    it('leaves out what is named by its kind only, e.g. parking lots', () => {
+        const parking = (title: string): FeatureTarget =>
+            target(title, { kind: 'transport', icon: 'parking', title, category: 'Parking' }, { flagAnchor: at(0) });
+        const targets = [parking('Parking'), parking('Parkplatz Uga'), target('lift', { title: 'Drag lift', category: 'Drag lift' })];
+
+        expect(titles('par', targets)).toEqual(['Parkplatz Uga']);
+        expect(titles('drag', targets)).toEqual([]);
+    });
+
     it('lists lift stations only by a name of their own', () => {
         const lift = target(
             'Uga-Express',

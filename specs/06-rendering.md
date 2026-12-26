@@ -172,7 +172,7 @@ colours (see "Look" below):
   map" for a `?bbox=` region), above the ski areas ("Ski areas"), with their pin (`PIN_ICONS`, in the colour of the
   category, for a run of its difficulty) and the subtitle of their flag. Order: exact name, whole words, beginning of the name, beginnings
   of words, parts of words, category, typos; then lifts, runs, restaurants, ski services, peaks and places, transport, medical.
-  A run that forks is listed once, by the name of the way that matches best; runs without name and number, and stations named only after their lift, are left out. All
+  A run that forks is listed once, by the name of the way that matches best; what has no name or number of its own (parking lots, defibrillators, runs, lifts, …) and stations named only after their lift are left out, as they would be many equal rows. All
   named peaks are found, also those without a flag (`peakTopFraction`, `peakDominance`). While a ski area is shown, the
   placeholder names what can be searched.
 - On-screen keyboard: the page never scrolls (`overflow: hidden`, `overscroll-behavior: none` on `html`/`body`); the

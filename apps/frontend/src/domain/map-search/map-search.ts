@@ -1,5 +1,5 @@
 import { positionOnTrack } from '@/domain/feature-info/descent-track';
-import type { FeatureTarget } from '@/domain/feature-info/feature-info';
+import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info/feature-info';
 import type { Label, PinIcon } from '@/domain/feature-info/labels';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { HexColor } from '@/domain/shared/color';
@@ -40,13 +40,14 @@ const KIND_ORDER = ['lift', 'run', 'restaurant', 'ski-service', 'landmark', 'tra
 
 /**
  * The entries of a layer: its targets (of a run that forks only the longest way of each name), the lift stations that have
- * a name of their own, and its flags of peaks and places. Runs without name and number are left out: nobody can look for one.
+ * a name of their own, and its flags of peaks and places. What has no name of its own (`hasName`) is left out: a search would
+ * list many equal rows, e.g. `Parking`.
  */
 export function mapSearchEntries({ targets, labels }: Pick<LayerGeometry, 'targets' | 'labels'>): MapSearchEntry[] {
     const seenRuns = new Set<string>();
     const features = targets.flatMap((target) => {
         const { info, runId } = target;
-        if (info.unnamed) return [];
+        if (!hasName(info)) return [];
         if (runId !== undefined) {
             const key = `${runId} ${info.title}`;
             if (seenRuns.has(key)) return [];
@@ -112,6 +113,10 @@ interface Match {
     entry: MapSearchEntry;
     score: number;
 }
+
+/** Whether something has a name or number; without, its title is what it is, e.g. `Parking` or `Drag lift`. */
+const hasName = ({ unnamed, title, category }: FeatureInfo): boolean =>
+    !unnamed && normalizeSearchText(title) !== normalizeSearchText(category);
 
 type FoundFeature = Extract<FoundPlace, { kind: 'feature' }>;
 
