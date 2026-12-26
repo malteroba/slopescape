@@ -62,6 +62,8 @@ export class DomSkiAreaFilters {
     private readonly countries: HTMLElement;
     private readonly sliders = new Map<ListFigure, DomRangeSlider>();
     private readonly slopeButtons: HTMLButtonElement[];
+    /** The number of results; only shown while the filters are part of the page. */
+    private readonly count: HTMLElement;
     private readonly applyButton: HTMLButtonElement;
     private filter: SkiAreaFilter = NO_FILTER;
     private permanent = false;
@@ -75,11 +77,14 @@ export class DomSkiAreaFilters {
         const header = doc.createElement('header');
         const title = doc.createElement('h2');
         title.textContent = 'Filters';
+        this.count = doc.createElement('span');
+        this.count.className = 'filter-sheet-count';
         const close = this.createButton('icon-button filter-sheet-close', '', () => this.close());
         close.setAttribute('aria-label', 'Close filters');
         close.append(createIcon(doc, faXmark));
         header.append(
             title,
+            this.count,
             this.createButton('text-button filter-sheet-reset', 'Reset', () => this.reset()),
             close
         );
@@ -175,7 +180,10 @@ export class DomSkiAreaFilters {
             slider.update({ range, steps, counts, text: formatRange(figure, range, units) });
         }
         this.slopeButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(SLOPE_CHOICES[i]!.value === filter.slopes)));
-        this.applyButton.textContent = `Show ${resultCount.toLocaleString('en-GB')} ski ${resultCount === 1 ? 'area' : 'areas'}`;
+        const results = countText(resultCount);
+        // nothing to count while the ski areas load
+        this.count.textContent = entries.length > 0 ? results : '';
+        this.applyButton.textContent = `Show ${results}`;
     }
 
     private updatePresets(filter: SkiAreaFilter, units: UnitSystem): void {
@@ -233,6 +241,8 @@ export class DomSkiAreaFilters {
         return chip;
     }
 }
+
+export const countText = (count: number): string => `${count.toLocaleString('en-GB')} ski ${count === 1 ? 'area' : 'areas'}`;
 
 function fillCountrySelect(select: HTMLSelectElement, options: readonly CountryOption[], chosen: readonly string[]): void {
     const createOption = (value: string, text: string): HTMLOptionElement => {

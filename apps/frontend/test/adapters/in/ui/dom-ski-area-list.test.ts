@@ -281,6 +281,17 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(dialog.open).toBe(true);
     });
 
+    it('counts the results in the header of the filters too, once there are any', () => {
+        const count = query('.filter-sheet header .filter-sheet-count');
+        expect(count.textContent).toBe('');
+
+        showAll();
+        expect(count.textContent).toBe('4 ski areas');
+
+        choose('Add country', 'CH');
+        expect(count.textContent).toBe('2 ski areas');
+    });
+
     describe('filters over the map (FR-SEARCH-015)', () => {
         const dialog = (): HTMLDialogElement => query<HTMLDialogElement>('dialog');
         const openMap = async (): Promise<void> => {

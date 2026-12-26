@@ -123,8 +123,8 @@ colours (see "Look" below):
     number of active filters), the tabs List and Map and, at its right end, the number of ski areas. On phones the filter button is at
     the right end.
     From 1200 px on the page has a column at its left, as wide as the one of the 3D view (`--panel-width`): the title, below it filters
-    or details. Beside it are text field (at most 35 rem wide), tabs and, at the right end, number in one line right above table or map, whose contents they decide about; this
-    also sets the text field apart from the search of the 3D view. Below 1400 px number and filter button are left out while the menu is open.
+    or details. The number of ski areas is in the header of the filters there. Beside this column are tabs and text field (at most 35 rem wide) in one line right above table or map, whose contents they decide about; this
+    also sets the text field apart from the search of the 3D view. The filter button, which shows with the details, follows the text field; below 1400 px it is left out while the menu is open.
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
     (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other; the plain numbers
     come last. A table narrower than 46 rem has no column for the vertical drop, one narrower than 34 rem (beside the open menu)

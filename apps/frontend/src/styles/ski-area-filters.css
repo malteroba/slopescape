@@ -42,6 +42,16 @@
     font-weight: 400;
 }
 
+.filter-sheet-count {
+    margin: 0 auto 0 0.75rem;
+    color: var(--on-surface-variant);
+}
+
+/* elsewhere the number is above table or map */
+.filter-sheet:not(.permanent) .filter-sheet-count {
+    display: none;
+}
+
 .filter-sheet-body {
     flex: 1;
     min-height: 0;

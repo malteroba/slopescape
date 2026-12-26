@@ -7,7 +7,7 @@ import {
     faMagnifyingGlass,
     faSliders,
 } from '@fortawesome/free-solid-svg-icons';
-import { DomSkiAreaFilters } from '@/adapters/in/ui/dom-ski-area-filters';
+import { DomSkiAreaFilters, countText } from '@/adapters/in/ui/dom-ski-area-filters';
 import type { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { APP_TITLE } from '@/adapters/out/dom/dom-ski-area-view';
@@ -434,6 +434,5 @@ export class DomSkiAreaList implements SkiAreaListView {
     }
 }
 
-const countText = (count: number): string => `${count.toLocaleString('en-GB')} ski ${count === 1 ? 'area' : 'areas'}`;
 const directionName = ({ descending }: ListSort): 'ascending' | 'descending' => (descending ? 'descending' : 'ascending');
 const sortValue = (sort: ListSort): string => `${sort.key} ${directionName(sort)}`;

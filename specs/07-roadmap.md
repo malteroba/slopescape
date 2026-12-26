@@ -464,7 +464,7 @@ the page and stays open until it is closed. On the right side in all sizes since
 place; checked in the browser (Chromium, Firefox).
 
 List and map of ski areas (FR-SEARCH-015/017), implemented 2026-12-26: filters and details at the left, on desktop with the title above
-them, and text field, tabs and number of results in one line above list or map; checked in the browser (Chromium, Firefox).
+them, and tabs and text field in one line above list or map; checked in the browser (Chromium, Firefox).
 
 Bluish haze that sets distant mountains apart (FR-TERRAIN-013), implemented 2026-12-26; checked in the browser (Chromium) on the
 Arlberg and Obertauern, light and dark.
