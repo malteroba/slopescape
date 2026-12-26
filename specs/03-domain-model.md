@@ -216,7 +216,9 @@ circle: a folder only imports from folders above it in this table. Types used in
   optional `pickAreas`: solids hit inside the screen hull of their corners, the flag on their `anchor`; optional `flagAnchor`, a
   fixed foot of the flag wherever the target is hit; a run's `track`, the way down on the map, and its `runId`, shared by the ways of a forked run) and
   `FeatureInfo` (title, number `ref`, flag subtitle, panel category, colours, `keyFigures`, `tags`, a run's `elevationProfile`, `facts` with a `FactIcon`, the icon's meaning, mapped to a Font Awesome icon in the DOM adapter).
-- `ski/ski-targets.ts`: `buildLiftTargets`: one per lift; `buildRunTargets`: one per longest way through a run group (`groupRuns`, `longestDescents`), picked on the parts it is the longest way through; `stationEdgesOf`: the station outlines of a lift.
+- `ski/ski-targets.ts`: `buildLiftTargets`: one per lift; `buildRunTargets`: one per longest way through a run (`runPieces`, `longestDescents`), picked on the parts it is the longest way through; `stationEdgesOf`: the station outlines of a lift.
+- `ski/run-pieces.ts`: `runPieces` – the runs made of the pieces OSM splits them into, for selecting them; a piece with several numbers is in each of
+  these runs, unnamed variants belong to their run. `groupRuns` – the stricter grouping by one number or name, for estimating difficulties.
 - `ski/run-descent.ts`: `longestDescents` – for every part of a run the longest way down through it, each way once, without forks (graph of the pieces, joins
   up to 150 m, pieces meeting within 1 m share a node, edges in riding direction, loops opened at their highest node, longest paths in one pass over the nodes per direction),
   with its measures, its `path`, its `parts` and those of them it is the longest way through (`ownParts`).
