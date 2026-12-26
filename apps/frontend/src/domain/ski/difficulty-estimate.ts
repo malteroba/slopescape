@@ -5,7 +5,7 @@ import type { DifficultyEstimate, SkiFeature, SkiRun } from '@/domain/map-data/s
 import type { Point2 } from '@/domain/shared/point';
 import { groupRings } from '@/domain/terrain/draped-surface';
 import { type TerrainModel, naturalElevationAt } from '@/domain/terrain/terrain-model';
-import { groupKey, groupRuns } from './ski-targets';
+import { groupKey, groupRuns } from './run-pieces';
 
 /**
  * Gradient limits (rise over run) of the steepest sustained part of a run: up to `easy` blue, up to `intermediate` red,

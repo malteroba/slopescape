@@ -7,15 +7,7 @@ import type { GeoPoint } from '@/domain/shared/geo';
 import type { Point2 } from '@/domain/shared/point';
 import { formatLength } from '@/domain/shared/units';
 import { runColor } from '@/domain/ski/ski-feature-style';
-import {
-    buildLiftTargets,
-    buildRunTargets,
-    formatDuration,
-    groupRuns,
-    liftTypeName,
-    stationEdgesOf,
-    stationTitle,
-} from '@/domain/ski/ski-targets';
+import { buildLiftTargets, buildRunTargets, formatDuration, liftTypeName, stationEdgesOf, stationTitle } from '@/domain/ski/ski-targets';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { buildTerrainModel, terrainHeightAt } from '@/domain/terrain/terrain-model';
@@ -35,51 +27,6 @@ function geo(x: number, z: number): GeoPoint {
 const line = (...points: [number, number][]): Point2[] => points.map(([x, z]) => ({ x, z }));
 
 const run = (extra: Partial<SkiRun> = {}): SkiRun => ({ kind: 'run', uses: ['downhill'], isArea: false, lines: [], ...extra });
-
-describe('groupRuns (FR-FEAT-008)', () => {
-    it('joins pieces with the same number across a gap, whatever their names and difficulties', () => {
-        const runs = [
-            run({ ref: '10c', name: 'Panorama', difficulty: 'easy' }),
-            run({ ref: '10C', name: 'Panorma', difficulty: 'intermediate' }),
-        ];
-        const lines = [[line([0, 0], [500, 0])], [line([563, 0], [900, 0])]];
-
-        expect(groupRuns(runs, lines)).toEqual([[0, 1]]);
-    });
-
-    it('keeps pieces with the same number apart when they are far from each other', () => {
-        const runs = [run({ ref: '1' }), run({ ref: '1' })];
-        const lines = [[line([0, 0], [500, 0])], [line([700, 0], [900, 0])]];
-
-        expect(groupRuns(runs, lines)).toEqual([[0], [1]]);
-    });
-
-    it('prefers the number to the name, so runs sharing a name stay apart', () => {
-        const runs = [run({ ref: '10a', name: 'Panorama' }), run({ ref: '10b', name: 'Panorama' })];
-        const lines = [[line([0, 0], [500, 0])], [line([500, 0], [900, 0])]];
-
-        expect(groupRuns(runs, lines)).toEqual([[0], [1]]);
-    });
-
-    it('joins pieces by name when they have no number', () => {
-        const runs = [run({ name: 'Streif', difficulty: 'expert' }), run({ name: 'streif', difficulty: 'easy' })];
-        const lines = [[line([0, 0], [500, 0])], [line([600, 0], [900, 0])]];
-
-        expect(groupRuns(runs, lines)).toEqual([[0, 1]]);
-    });
-
-    it('joins unnamed pieces only where they touch and have the same difficulty', () => {
-        const runs = [
-            run({ difficulty: 'easy' }),
-            run({ difficulty: 'easy' }),
-            run({ difficulty: 'easy' }),
-            run({ difficulty: 'advanced' }),
-        ];
-        const lines = [[line([0, 0], [500, 0])], [line([520, 0], [900, 0])], [line([960, 0], [1200, 0])], [line([500, 10], [500, 400])]];
-
-        expect(groupRuns(runs, lines)).toEqual([[0, 1], [2], [3]]);
-    });
-});
 
 describe('buildRunTargets (FR-FEAT-008)', () => {
     const north = [geo(-500, -2000), geo(0, -1500)];
@@ -151,6 +98,24 @@ describe('buildRunTargets (FR-FEAT-008)', () => {
         expect(targets.map(({ pickLines }) => pickLines.length)).toEqual([2, 1]);
         expect(branch!.runId).toBe(longest!.runId);
         expect(branch!.id).not.toBe(longest!.id);
+    });
+
+    it('selects a section shared by two runs as the one with the longest way through it, numbered and named like that run', () => {
+        const pieces = [
+            run({ ref: '41', name: 'Vorderleist', lines: [[geo(-150, -1700), geo(0, -1500)]] }),
+            run({ ref: '43', name: 'Zigerfurggle', lines: [south] }),
+            run({ ref: '41, 43', name: 'Vorderleist, Zigerfurggle', lines: [middle] }),
+        ];
+
+        const targets = buildRunTargets(pieces, model, runStyle);
+
+        expect(targets.map(({ info }) => [info.ref, info.title])).toEqual([
+            ['41', 'Vorderleist'],
+            ['43', 'Zigerfurggle'],
+        ]);
+        // both run through the shared section, only the longer one is hit there
+        expect(targets.map(({ lines }) => lines.length)).toEqual([2, 2]);
+        expect(targets.map(({ pickLines }) => pickLines.length)).toEqual([1, 2]);
     });
 
     it('shows at most three colours', () => {

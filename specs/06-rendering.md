@@ -765,10 +765,14 @@ share how they load and hide their places (`loadPlaces`). All build on `buildPoi
 - Lift stations: a station building belongs to the lift whose end (centre line) is nearest to its footprint (0
   inside), at most 40 m; lifts whose ends are within 3 m of that distance share it. Highlighted as roof ring and
   corner edges, 0.5 m outside the block.
-- Runs are grouped (`groupRuns`): pieces with the same number (`ref`, case-insensitive) belong together within
+- Runs are grouped (`runPieces`): pieces with the same number (`ref`, case-insensitive) belong together within
   150 m of each other, whatever their names and difficulties; without a number the same name, likewise; unnamed
   pieces only where they touch (25 m) and have the same uses and difficulty. The number wins over the name
-  (Obertauern: "Panorama" is 10a to 10d). Only centre lines are targets: run areas and tunnels are left out (a large
+  (Obertauern: "Panorama" is 10a to 10d). A piece with several numbers (`41, 43`, also with `;` or `/`) belongs to every one of these runs;
+  it is hit for the one with the longest way through it, and title and number are those of that run. Entries of the list without a
+  digit (longer than two letters) are tours along many runs (Saalbach: `The Challenge`) and are left aside; a piece with a tour only
+  goes by its name, without one by the tour. Pieces without number and name that start and end within 25 m of the same run are
+  variants of it and belong to it, with their difficulty (Damüls: 2 "Uga"); those linking two different runs stay on their own. Only centre lines are targets: run areas and tunnels are left out (a large
   area may hold several runs, and switching between area and line while hovering was irritating). Picked by the
   centre lines with a band of half `runs.estimatedWidth`.
 
