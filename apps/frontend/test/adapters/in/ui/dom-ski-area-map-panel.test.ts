@@ -177,8 +177,8 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         await settle();
         expect(map.covered!.right).toBe(364);
 
-        // beside the map
-        cardBox.mockImplementation(() => new DOMRect(1016, 0, 352, 500));
+        // beside the map, at its left
+        cardBox.mockImplementation(() => new DOMRect(-400, 0, 384, 500));
         panel.show(ENTRIES, QUERY);
         expect(map.covered!.right).toBe(0);
 

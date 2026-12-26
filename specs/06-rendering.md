@@ -120,14 +120,17 @@ colours (see "Look" below):
   (`body.listing`), opened from the menu or the start screen with the last used tab, filters and sorting (FR-SEARCH-018).
   - Above the list: title, text field and a row with the tabs List and Map, the number of ski areas
     and the filter button (without a background, with the number of active filters), which keeps its place in both tabs.
+    From 1200 px on the page has the column of the 3D view at its left (`--panel-width`): the text field in the place of the search
+    field, below it filters or details. Title, tabs and number are in one line beside it, table or map below them.
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
     (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other; the plain numbers
-    come last. Below 840 px the vertical drop has no column. Below 600 px the rows are cards, below a row with the
+    come last. A table narrower than 46 rem has no column for the vertical drop, one narrower than 34 rem (beside the open menu)
+    none for the elevation either (container queries). Below 600 px the rows are cards, below a row with the
     number of ski areas and a select for the sorting, with the lifts at the right end of the name's line.
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
     sheet from the right. In the map tab, except on phones and touch screens, it is not modal but a sheet over the right
     part of the map, below the filter button and without a dimmed page (`toggleOverMap`), so the map shows the results at
-    once; the filter button, × or Escape closes it. From 1200 px on it is a panel at the right of table and map, not modal
+    once; the filter button, × or Escape closes it. From 1200 px on it is a panel at the left of table and map, not modal
     either. The ready-made filters are chips at the top.
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
@@ -139,7 +142,7 @@ colours (see "Look" below):
     (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
     mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,
     and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
-    free when it moves to results. Details: a sheet of 22 rem (`--side-sheet-width`), always as high as the map, in the
+    free when it moves to results. Details: a sheet of 22 rem (`--side-sheet-width`; 24 rem from 1200 px on), always as high as the map, in the
     same place as the filters. Only one of them shows, the last one chosen: choosing a ski area replaces the filters, the
     filter button closes the details. From 1200 px on this place is beside the map, which keeps its size, and never empty: ×
     brings the filters back, and the filter button only shows while they are replaced. Below, it lies over the right part of
@@ -247,7 +250,7 @@ colours (see "Look" below):
   From 1200 px on (`beside`) it is not modal and has no backdrop: `--menu-shift` (0 to `--menu-width`, set by the class `menu-open` of the
   root element) keeps the start screen, the list of ski areas, the attribution and the render stats to the left of the menu.
   Only this registered property is animated, so everything slides as one. Search field, cards, layer button and compass keep their place, the 3D view its size.
-  The menu then stays open until × or Escape inside it, choosing an entry does not close it. The layer panel lies over the menu;
+  The menu then stays open until × or Escape inside it, choosing an entry does not close it. The background of the attribution goes on behind the round corner of the menu. The layer panel lies over the menu;
   in smaller windows, where the menu lies over the page, opening it closes the layer panel.
   Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
   location under a "Recently viewed" caption; read each time the menu opens or another ski area shows, left out without any.

@@ -164,8 +164,8 @@ export class DomSkiAreaMapPanel {
     private measureCovered(): void {
         const map = this.container.getBoundingClientRect();
         const cardLeft = this.selected && !this.options.compactLayout.matches ? this.card.getBoundingClientRect().left : undefined;
-        // on wide screens both are at the right of the map, not over it
-        const overMap = [cardLeft, this.filtersLeft()].filter((left) => left !== undefined);
+        // on wide screens both are at the left of the map, not over it
+        const overMap = [cardLeft, this.filtersLeft()].filter((left): left is number => left !== undefined && left >= map.left);
         this.map?.setCovered({
             top: this.free.getBoundingClientRect().top - map.top,
             right: Math.max(0, map.right - Math.min(map.right, ...overMap)),

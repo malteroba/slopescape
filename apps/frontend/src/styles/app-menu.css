@@ -84,6 +84,19 @@
         transition: visibility 0s 0.3s;
     }
 
+    /* its background goes on behind the round lower corner of the menu */
+    #attribution {
+        position: relative;
+    }
+
+    #attribution::after {
+        position: absolute;
+        inset: 0 auto 0 100%;
+        width: var(--corner-large);
+        background: inherit;
+        content: '';
+    }
+
     /* the messages: in the middle of what the open menu leaves, not over the cards */
     #status {
         left: max(50% - var(--menu-shift) / 2, var(--layers-left) + 7rem);
