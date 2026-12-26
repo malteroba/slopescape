@@ -88,13 +88,6 @@
     }
 }
 
-/* no room for the render statistics beside it */
-@media (max-width: 960px) {
-    #compass:not([hidden]) ~ #top-right {
-        top: calc(var(--gap) + 3.375rem);
-    }
-}
-
 /* phones and smaller tablets: below the search field, which spans the width, in the middle of the map; an open side sheet
    lies over it */
 @media (--phone), (--medium-narrow) {

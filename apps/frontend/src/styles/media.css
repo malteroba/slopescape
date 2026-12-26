@@ -11,8 +11,8 @@
 @custom-media --medium (min-width: 700px) and (max-width: 1199px) and ((min-height: 500px) or (pointer: fine));
 @custom-media --wide (min-width: 1200px) and ((min-height: 500px) or (pointer: fine));
 /* medium windows without and with room for the compass beside the search field */
-@custom-media --medium-narrow (min-width: 700px) and (max-width: 839px) and ((min-height: 500px) or (pointer: fine));
-@custom-media --medium-roomy (min-width: 840px) and (max-width: 1199px) and ((min-height: 500px) or (pointer: fine));
+@custom-media --medium-narrow (min-width: 700px) and (max-width: 919px) and ((min-height: 500px) or (pointer: fine));
+@custom-media --medium-roomy (min-width: 920px) and (max-width: 1199px) and ((min-height: 500px) or (pointer: fine));
 
 /* the list and the map of ski areas, which need other widths: phones show cards instead of a table; the filters are part of
    the page in wide windows; the details on the map are a bottom sheet in compact ones */

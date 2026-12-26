@@ -7,7 +7,7 @@
 #ski-area-list {
     --side-sheet-width: 22rem;
     position: fixed;
-    inset: 0 0 0 var(--menu-shift);
+    inset: 0 var(--menu-shift) 0 0;
     display: grid;
     grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
     padding: var(--gap) 1.5rem 0;
@@ -30,8 +30,8 @@ body.listing #search {
     align-items: center;
     gap: 1.5rem;
     min-height: 3.5rem;
-    /* the menu button; hidden while the menu is open beside the page (22.5rem), the title takes its place at the same pace */
-    padding-left: calc(2.75rem - var(--menu-shift) * 2.75 / 22.5);
+    /* the menu button; the open menu (22.5rem) covers it, so its place is free then */
+    padding-right: calc(4rem - var(--menu-shift) * 4 / 22.5);
 }
 
 .list-header h1 {
@@ -297,6 +297,19 @@ body.listing #search {
 }
 
 @media (max-width: 839px) {
+    /* the menu button lies in the right end of the search field */
+    .list-header {
+        padding-right: 0;
+    }
+
+    .list-search input {
+        padding-right: 3.5rem;
+    }
+
+    body.listing #menu {
+        right: 2rem;
+    }
+
     .list-header h1 {
         display: none;
     }
@@ -315,13 +328,12 @@ body.listing #search {
         padding: var(--gap) 0 0;
     }
 
-    /* like the search field of the other pages: the menu button lies in its left end */
     .list-header {
         padding: 0 var(--gap);
     }
 
-    .list-search .icon {
-        display: none;
+    body.listing #menu {
+        right: calc(var(--gap) + 0.5rem);
     }
 
     /* tabs and filters, then the number and the sorting of the list */

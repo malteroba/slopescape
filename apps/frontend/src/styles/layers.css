@@ -2,7 +2,8 @@
 
 #bottom {
     position: fixed;
-    right: 0;
+    /* beside the open menu on wide windows */
+    right: var(--menu-shift);
     bottom: 0;
     left: 0;
     display: flex;
@@ -295,19 +296,12 @@
     background-image: url('../assets/layers/elevation.svg');
 }
 
-/* to the right of the button where there is room, which the open menu takes in windows below 1560px */
+/* to the right of the button where there is room, over the open menu */
 @media (min-width: 1200px) {
-    :where(:root:not(.menu-open)) .layer-panel {
-        bottom: 1.75rem;
-        left: calc(var(--layers-left) + var(--layer-button) + 0.5rem);
-        max-height: calc(100dvh - 1.75rem - var(--gap));
-    }
-}
-
-@media (min-width: 1560px) {
     .layer-panel {
         bottom: 1.75rem;
         left: calc(var(--layers-left) + var(--layer-button) + 0.5rem);
+        z-index: 6;
         max-height: calc(100dvh - 1.75rem - var(--gap));
     }
 }

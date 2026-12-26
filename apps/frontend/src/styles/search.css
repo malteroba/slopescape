@@ -3,13 +3,12 @@
 #top-left {
     position: fixed;
     top: var(--gap);
-    left: calc(var(--menu-shift) + var(--gap));
+    left: var(--gap);
     width: min(var(--panel-width), calc(100vw - 2 * var(--gap)));
     /* as high as the window with #cards: what is below stays usable where nothing is shown */
     pointer-events: none;
 }
 
-#menu,
 #search {
     pointer-events: auto;
 }
@@ -34,7 +33,8 @@
     box-shadow: var(--elevation-2);
 }
 
-/* place pin, or a clock for recently viewed ski areas */
+/* the magnifier of the field; a place pin, or a clock for recently viewed ski areas */
+#search .search-icon,
 #search .option-icon {
     position: absolute;
     top: 50%;
@@ -42,6 +42,11 @@
     font-size: 1.1rem;
     color: var(--on-surface-variant);
     transform: translateY(-50%);
+}
+
+#search .search-icon {
+    top: calc(var(--search-height) / 2);
+    pointer-events: none;
 }
 
 #search input:focus-visible {
@@ -126,5 +131,12 @@
     #top-left {
         right: var(--gap);
         width: auto;
+    }
+}
+
+/* the menu button lies in the right end of the field */
+@media (--phone), (--medium-narrow) {
+    #search input {
+        padding-right: 3.5rem;
     }
 }

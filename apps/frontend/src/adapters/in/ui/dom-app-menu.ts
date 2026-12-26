@@ -6,7 +6,6 @@ import {
     faCode,
     faGear,
     faList,
-    faMagnifyingGlass,
     faScaleBalanced,
     faShieldHalved,
 } from '@fortawesome/free-solid-svg-icons';
@@ -98,9 +97,7 @@ export class DomAppMenu implements LegalPagesView {
         this.options.beside?.addEventListener('change', () => {
             if (this.menu.open) menuDialog.close();
         });
-        const searchIcon = createIcon(doc, faMagnifyingGlass);
-        searchIcon.classList.add('menu-search-icon');
-        this.root.replaceChildren(button, searchIcon);
+        this.root.replaceChildren(button);
 
         const header = doc.createElement('header');
         const logo = doc.createElement('img');
