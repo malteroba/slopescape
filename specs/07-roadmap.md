@@ -475,7 +475,7 @@ Ski-area card with the same sections next to the 3D model as on the map of ski a
 website in the header, elevation and runs with a heading each; checked in the browser (Chromium) in desktop, tablet and phone sizes.
 
 Favourite ski areas (FR-FAV-001 to 005), implemented 2026-12-27: star on card, list and map, filter, search and menu; checked in the browser
-(Chromium) in desktop and phone sizes, light and dark.
+(Chromium) in desktop and phone sizes, light and dark. Placeholder without favourites (FR-FAV-006), implemented 2026-12-27.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 

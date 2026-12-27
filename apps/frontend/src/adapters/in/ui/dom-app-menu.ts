@@ -12,6 +12,7 @@ import {
     faStar,
 } from '@fortawesome/free-solid-svg-icons';
 import { ModalDialog, createCardDialog } from '@/adapters/in/ui/modal-dialog';
+import { favouritesPlaceholder } from '@/adapters/out/dom/favourite-button';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { LegalPagesView } from '@/application/ports/legal-pages-view';
 import type { LegalPageId, LegalPageLink } from '@/domain/legal/legal-page';
@@ -40,6 +41,8 @@ export interface AppMenuOptions {
     recentSkiAreas?: () => readonly FavouriteSkiArea[];
     /** The favourites to offer besides, asked likewise (FR-FAV-005). */
     favouriteSkiAreas?: () => readonly FavouriteSkiArea[];
+    /** Whether there are any favourites, also those not offered; without any, a placeholder explains them (FR-FAV-006). */
+    hasFavourites?: () => boolean;
     /** Marks the favourites among the recently viewed ones. */
     isFavourite?: (id: string) => boolean;
     /** Opens a recently viewed or favourite ski area. */
@@ -66,6 +69,7 @@ export class DomAppMenu implements LegalPagesView {
     private readonly aboutDialog: ModalDialog;
     private readonly recent: SkiAreaGroup;
     private readonly favourites: SkiAreaGroup;
+    private readonly placeholder: HTMLElement;
     /** All favourites show, not only the first ones. */
     private allFavourites = false;
     readonly button: HTMLButtonElement;
@@ -78,6 +82,8 @@ export class DomAppMenu implements LegalPagesView {
         this.button = this.doc.createElement('button');
         this.recent = this.createSkiAreaGroup('recent', 'Recently viewed');
         this.favourites = this.createSkiAreaGroup('favourites', 'Favourites');
+        this.placeholder = favouritesPlaceholder(this.doc, 'search');
+        this.favourites.item.append(this.placeholder);
         this.menuDialog = new ModalDialog(this.doc, { id: 'app-menu', className: 'app-menu', label: 'Menu' });
         this.aboutDialog = createCardDialog(this.doc, { id: 'about', className: 'about-dialog', title: 'About SlopeScape' });
     }
@@ -186,6 +192,9 @@ export class DomAppMenu implements LegalPagesView {
         const entries = favourites.slice(0, isCut ? MAX_FAVOURITES : undefined).map((area) => this.skiAreaEntry(area, faStar));
         if (isCut) entries.push(this.moreFavouritesEntry(favourites.length));
         this.fillGroup(this.favourites, entries);
+        const isUnused = this.options.hasFavourites?.() === false;
+        this.placeholder.hidden = !isUnused;
+        if (isUnused) this.favourites.item.hidden = false;
     }
 
     private createSkiAreaGroup(id: string, heading: string): SkiAreaGroup {

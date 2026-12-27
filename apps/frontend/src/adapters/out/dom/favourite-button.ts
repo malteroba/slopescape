@@ -23,6 +23,22 @@ export function setFavourite(button: HTMLButtonElement, name: string, isFavourit
     button.title = isFavourite ? 'Remove from favourites' : 'Add to favourites';
 }
 
+/** Explains the favourites where they are listed, as long as there are none (FR-FAV-006); `elsewhere` names the other place that lists them. */
+export function favouritesPlaceholder(doc: Document, elsewhere: 'menu' | 'search'): HTMLElement {
+    const text = doc.createElement('p');
+    text.className = 'favourites-placeholder';
+    const title = doc.createElement('strong');
+    title.textContent = 'No favourites yet';
+    const star = createIcon(doc, faStar);
+    text.append(
+        title,
+        'Mark a ski area with the star ',
+        star,
+        ` on its card or in the list of ski areas. You then find it here and in the ${elsewhere}.`
+    );
+    return text;
+}
+
 /** The star of a card, which shows one ski area after the other; kept up to date wherever the favourites are changed. */
 export class DomFavouriteStar {
     readonly element: HTMLButtonElement;

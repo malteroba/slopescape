@@ -50,7 +50,8 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-FAV-002 | A star SHOULD mark and unmark a favourite: on the ski-area card, in each row of the list of ski areas and in the details on its map (FR-SEARCH-013/015/017). On that map a favourite has a star instead of its dot, as large at every zoom. | M9 |
 | FR-FAV-003 | The list and the map of ski areas SHOULD have a filter that shows only the favourites, combined with the other filters and kept like them (FR-SEARCH-016/018). A link with it shows the favourites of whoever opens it. Switching it on moves the map to them. | M9 |
 | FR-FAV-004 | The search SHOULD offer the favourites: before anything is typed all of them, by name, below the recently shown ski areas (FR-SEARCH-011), as there may be many; for a search text up to three whose name has words beginning with it, above the results in the shown region (FR-SEARCH-022). The shown ski area is left out, and no ski area is listed twice. | M9 |
-| FR-FAV-005 | The menu SHOULD list the favourites below the recently viewed ski areas (FR-MENU-004), without those listed there: the first five, all of them on request. Without any, the group is left out. | M9 |
+| FR-FAV-005 | The menu SHOULD list the favourites below the recently viewed ski areas (FR-MENU-004), without those listed there: the first five, all of them on request. Without any to list, the group is left out (but see FR-FAV-006). | M9 |
+| FR-FAV-006 | As long as there are no favourites, a short placeholder SHOULD explain how to mark one and where to find it then: in the menu, in the search below the recently viewed ski areas (if there are any), and in the list and on the map of ski areas while only favourites are shown. | M9 |
 
 ### Terrain
 

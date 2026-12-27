@@ -27,6 +27,7 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
     let recent: SkiArea[];
     let chosen: FavouriteSkiArea[];
     let favourites: SkiArea[];
+    let hasFavourites: boolean;
 
     beforeEach(() => {
         document.body.replaceChildren();
@@ -39,6 +40,7 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         recent = [];
         chosen = [];
         favourites = [];
+        hasFavourites = true;
         menu = new DomAppMenu(root, {
             logoUrl: '/logo.svg',
             sourceCodeUrl: 'https://github.com/x/y',
@@ -46,6 +48,7 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
             onSettings: () => void settingsOpened++,
             recentSkiAreas: () => recent,
             favouriteSkiAreas: () => favourites,
+            hasFavourites: () => hasFavourites,
             isFavourite: (id) => id === 'star',
             onSkiArea: (area) => chosen.push(area),
             sources,
@@ -217,9 +220,25 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
             expect(menu.menu.open).toBe(true);
         });
 
-        it('are left out without any', () => {
+        it('are left out if all of them are listed elsewhere', () => {
             menu.button.click();
             expect(group().hidden).toBe(true);
+        });
+
+        it('are explained as long as there are none (FR-FAV-006)', () => {
+            const placeholder = group().querySelector<HTMLElement>('.favourites-placeholder')!;
+            hasFavourites = false;
+            menu.button.click();
+            expect(group().hidden).toBe(false);
+            expect(placeholder.hidden).toBe(false);
+            expect(placeholder.textContent).toContain('You then find it here and in the search.');
+
+            hasFavourites = true;
+            favourites = [skiArea('a', 'Damüls')];
+            menu.menu.close();
+            menu.button.click();
+            expect(placeholder.hidden).toBe(true);
+            expect(texts()).toHaveLength(1);
         });
     });
 

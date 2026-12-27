@@ -140,7 +140,8 @@ colours (see "Look" below):
     vertical swipe scrolls the filters.
   - Favourites (FR-FAV-002/003): a star at the end of each row (`favouriteButton`), on phones at the right end of the name's line after the
     lifts: an outline, filled with `--favourite` (amber, no role of the colour scheme, as it has to stand out from the dots) for a
-    favourite. The switch "Only favourites" is the first of the filters; a row unmarked then goes at once.
+    favourite. The switch "Only favourites" is the first of the filters; a row unmarked then goes at once. Without any favourites, a message below the
+    rows or on the map explains them (FR-FAV-006).
   - Map (FR-SEARCH-017, `DomSkiAreaMapPanel` with `DomSkiAreaMap`, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)):
     dots on a canvas in the primary colour, smaller at low zoom; names as pills above them, placed again whenever the
     map has come to rest. Dots (`DotLayer`) and country borders (`BorderLayer`) are layers of the kind `CanvasLayer`: drawn anew
@@ -174,7 +175,8 @@ colours (see "Look" below):
   the current one again; choosing one leaves the field (closes the phone keyboard). Until the text is long enough to
   search, the suggestions list up to 5 recently viewed ski areas, without the shown one (FR-SEARCH-011), under a
   "Recently viewed" caption, with a clock instead of the pin, and below them all other favourites by name under "Favourites" (FR-FAV-004). A
-  favourite has a star in every group.
+  favourite has a star in every group. As long as there are no favourites, a placeholder explains them there (FR-FAV-006), but only below recently
+  viewed ski areas, as the suggestions would open just for it.
 - Search in the shown region (FR-SEARCH-021/022, `domain/map-search/`): up to 20 results under the caption "In <ski area>" ("On the
   map" for a `?bbox=` region), above the ski areas ("Ski areas"), with their pin (`PIN_ICONS`, in the colour of the
   category, for a run of its difficulty) and the subtitle of their flag. Order: exact name, whole words, beginning of the name, beginnings
@@ -268,7 +270,8 @@ colours (see "Look" below):
   Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
   location under a "Recently viewed" caption; read each time the menu opens, left out without any.
   Below them the favourites that are not among them, with a star, under "Favourites" (FR-FAV-005): the first five by name, "Show all" adds
-  the others until the menu is opened again.
+  the others until the menu is opened again. As long as there are no favourites, the group has a placeholder that explains them (FR-FAV-006,
+  `favouritesPlaceholder`).
   `About & data sources` opens the About dialog, a centred card with a short introduction, the
   data sources of the start screen (copied from `.welcome-sources`), the further sources of the current view (kept up to date by
   `DomAttributionView`) and the same links. The legal notice and the
