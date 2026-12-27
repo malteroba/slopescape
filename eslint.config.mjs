@@ -143,10 +143,38 @@ const threeOnlyInRenderer = {
     },
 };
 
+/**
+ * Rules that need type information, e.g. for promises nobody waits for.
+ * TypeScript only: the plain JavaScript files belong to no tsconfig.
+ */
+const typeChecked = {
+    files: ['**/*.ts'],
+    extends: [tseslint.configs.recommendedTypeCheckedOnly],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    rules: {
+        // implementations of asynchronous ports and Fastify handlers are `async` without having to wait for anything
+        '@typescript-eslint/require-await': 'off',
+    },
+};
+
+/** Vitest matchers (`expect.any`), parsed JSON responses and mocked methods are untyped or unbound by design. */
+const typeCheckedTests = {
+    files: ['**/test/**/*.ts'],
+    rules: {
+        '@typescript-eslint/no-unsafe-argument': 'off',
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-member-access': 'off',
+        '@typescript-eslint/no-unsafe-return': 'off',
+        '@typescript-eslint/unbound-method': 'off',
+    },
+};
+
 export default defineConfig(
     globalIgnores(['**/dist/**', '**/coverage/**', '**/node_modules/**', 'temp/**', '.cache/**']),
     js.configs.recommended,
     tseslint.configs.recommended,
+    typeChecked,
+    typeCheckedTests,
     eslintConfigPrettier,
     {
         rules: {

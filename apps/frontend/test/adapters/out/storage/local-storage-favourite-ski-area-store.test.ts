@@ -49,7 +49,7 @@ describe('LocalStorageFavouriteSkiAreaStore (FR-FAV-001)', () => {
 
     it('reports changes by other tabs, not those of other keys', () => {
         const events = new EventTarget();
-        const store = new LocalStorageFavouriteSkiAreaStore(memory(), events as unknown as Window);
+        const store = new LocalStorageFavouriteSkiAreaStore(memory(), events);
         let changes = 0;
         store.onChange(() => changes++);
         for (const key of [FAVOURITE_SKI_AREAS_KEY, 'other', null]) events.dispatchEvent(Object.assign(new Event('storage'), { key }));

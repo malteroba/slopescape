@@ -43,7 +43,7 @@ describe('searchLayers (FR-SEARCH-021)', () => {
         // everything switched off on the map
         const state = new ViewerState('elevation', [], []);
 
-        const builds = await Promise.all(searchLayers(DEFAULT_RENDERING_STYLE, state).map((layer) => layer.load(data)));
+        const builds = await Promise.all(searchLayers(DEFAULT_RENDERING_STYLE, state).map(async (layer) => layer.load(data)));
         const titles = builds.flatMap((loaded) => mapSearchEntries(buildLayerGeometry(loaded!.build, model)).map(({ title }) => title));
 
         expect(titles.sort()).toEqual(['Alpe', 'High', 'Kirchdorf', 'Lech', 'Loipe', 'Low', 'Sport', 'Uga-Express']);

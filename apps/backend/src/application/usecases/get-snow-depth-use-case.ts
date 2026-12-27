@@ -31,7 +31,7 @@ export class GetSnowDepthUseCase {
         const sources = this.sources.filter(({ coverage }) => coverage.intersects(box));
         const results = await Promise.allSettled(sources.map((source) => withDeadline(source.readLatest(box), this.deadlineMs)));
         const failed = results.flatMap((result, i) =>
-            result.status === 'rejected' ? [{ id: sources[i]!.id, reason: result.reason }] : []
+            result.status === 'rejected' ? [{ id: sources[i]!.id, reason: result.reason as unknown }] : []
         );
         for (const { id, reason } of failed) {
             const error = reason instanceof Error ? reason.message : String(reason);

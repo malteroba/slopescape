@@ -33,7 +33,7 @@ export function cableProfile(points: readonly Point2[], groundY: (p: Point2) => 
     const raise = (i: number, by: number): boolean => {
         const before = heights[i]!;
         heights[i] = Math.min(before + by, maxHeight);
-        return heights[i]! - before > EPSILON;
+        return heights[i] - before > EPSILON;
     };
 
     for (let round = 0; round < MAX_ROUNDS; round++) {

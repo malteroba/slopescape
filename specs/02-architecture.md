@@ -282,4 +282,4 @@ Shared services:
 | User interface | Plain DOM and CSS, Material 3 look ([ADR-0037](adr/0037-material-3-design.md)) |
 | Large JSON import | Line-by-line reading (`node:readline`, one feature per line), only inside `adapters/out/openskidata` |
 | Tests | Vitest |
-| Lint/format | ESLint (typescript-eslint) + Prettier |
+| Lint/format | ESLint (typescript-eslint, incl. the rules with type information) + Prettier |
