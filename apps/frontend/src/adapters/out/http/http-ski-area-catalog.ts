@@ -1,6 +1,6 @@
 import type { SkiAreaListDto, SkiAreaListItemDto, SkiAreaSearchResultDto, SkiAreaSummaryDto } from '@slopescape/contracts';
 import { type FetchFn, readJson } from '@/adapters/out/http/http-support';
-import type { SkiAreaCatalog } from '@/application/ports/ski-area-catalog';
+import { type SkiAreaCatalog, SkiAreaNotFoundError } from '@/application/ports/ski-area-catalog';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
 import type { SkiAreaOverview } from '@/domain/ski-areas/ski-area-list';
 
@@ -25,7 +25,7 @@ export class HttpSkiAreaCatalog implements SkiAreaCatalog {
     async get(id: string): Promise<SkiArea> {
         const response = await this.fetchFn(`${this.baseUrl}/api/v1/ski-areas/${encodeURIComponent(id)}`);
         if (response.status === 404) {
-            throw new Error(`Ski area "${id}" not found.`);
+            throw new SkiAreaNotFoundError(id);
         }
         if (response.status === 503) {
             throw new Error(NOT_READY);

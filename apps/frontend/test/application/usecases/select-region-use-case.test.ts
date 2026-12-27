@@ -15,12 +15,12 @@ describe('SelectRegionUseCase', () => {
         expect(loader.loads).toEqual([{ request: { bbox }, current: true }]);
     });
 
-    it('hides the start screen and the list of ski areas', async () => {
+    it('hides the list of ski areas', async () => {
         let hidden = 0;
         const page = { hide: () => void hidden++ };
 
-        await new SelectRegionUseCase(new FakeRegionLoader(), new FakeSkiAreaView(), page, page).execute(bbox);
+        await new SelectRegionUseCase(new FakeRegionLoader(), new FakeSkiAreaView(), page).execute(bbox);
 
-        expect(hidden).toBe(2);
+        expect(hidden).toBe(1);
     });
 });

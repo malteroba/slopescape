@@ -96,6 +96,8 @@ Split into two steps (decided 2026-12-10).
 - Later (2026-12-13/14, FR-SEARCH-012): without a selection a start screen (logo, introduction, six popular ski areas as
   tiles, data sources) replaces the default region; no terrain is loaded. The recently viewed ski areas are in the
   search; the redirect to the last ski area (FR-SEARCH-009) is withdrawn.
+- Later (2026-12-27, FR-SEARCH-012): redirects replace the start screen, to the ski area viewed last or, for new visitors, to the
+  map of ski areas.
 
 **Acceptance criteria**
 1. Typing "damul" suggests "Skigebiet Damüls-Mellau-Faschina (Vorarlberg, Austria)" within 100 ms.
@@ -368,10 +370,10 @@ triangle counts and mesh build times measured (desktop and phone); default `maxE
 A menu for everything around the map, starting with the pages a public instance needs (FR-MENU-001 to 003):
 
 - A menu button (Font Awesome `bars`) in the left end of the search field opens a menu
-  sliding in from the left (modal `<dialog>`: Escape, a click beside it or × close it), on the start screen too.
+  sliding in from the left (modal `<dialog>`: Escape, a click beside it or × close it).
 - Menu entries: `About & data sources` (opens the About dialog), `Legal notice`, `Privacy`, `Source code on GitHub`;
   the pages and GitHub open in a new tab, so the loaded ski area stays.
-- About dialog: short introduction and the data sources of the start screen, with the same links.
+- About dialog: short introduction and the data sources, with the same links.
 - Legal notice (Impressum, § 5 DDG) and privacy policy (DSGVO) from the operator's Markdown files in `LEGAL_DIR`
   (Docker: `/data/legal`), served by the backend at `/legal/<id>` and linked only if present
   ([ADR-0034](adr/0034-operator-legal-pages.md)), or pages hosted elsewhere (`LEGAL_NOTICE_URL`, `PRIVACY_URL`);
@@ -381,12 +383,12 @@ A menu for everything around the map, starting with the pages a public instance 
 1. Desktop and phone: the menu button opens the menu; ×, Escape and a click beside it close it; keyboard focus moves into the menu and back to the button.
 2. `About & data sources` shows the About dialog with the data sources; the legal notice, the privacy policy and
    GitHub open in a new tab. Without `legal-notice.md` / `privacy.md` in `LEGAL_DIR` their links are missing.
-3. The menu is reachable on the start screen and with a ski area shown.
+3. The menu is reachable on the list of ski areas and with a ski area shown.
 
 4. Settings (FR-SET-001 to 007): `Settings` in the menu opens a dialog for appearance, units, terrain height, graphics
    quality, animations and performance stats; every choice applies at once to the shown ski area, keeps
    the camera view and survives a reload.
-5. Light and dark: menu, cards, layer panel, dialogs, start screen and map labels are readable in both, on desktop and
+5. Light and dark: menu, cards, layer panel, dialogs, list of ski areas and map labels are readable in both, on desktop and
    phone.
 
 Settings dialog, light and dark mode and the new ski-area card implemented 2026-12-19 (automated tests); checked by the
@@ -481,6 +483,9 @@ Favourite ski areas (FR-FAV-001 to 005), implemented 2026-12-27: star on card, l
 No forest on faces steeper than 50° (FR-FEAT-005, `forest.maxSlopeDegrees`), implemented 2026-12-27; checked in the browser (Chromium)
 on Ski Juwel Alpbachtal-Wildschönau.
 
+Redirects instead of the start screen (FR-SEARCH-012), implemented 2026-12-27; checked in the browser (Chromium) in desktop and
+phone sizes.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas
@@ -499,6 +504,11 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
   Needs the app itself and the data of the area stored in the browser.
 - **Own position** (nice to have, low priority): show the GPS position in the 3D view.
 - **Summer mode** (much later): green meadows, hiking trails and bike routes.
+
+### Landing page (2026-12-27)
+
+- A page of its own for new visitors that presents the app: a large picture of a 3D model with the search, popular ski areas with
+  pictures and a description of the features. The redirect for new visitors (FR-SEARCH-012) then leads there.
 
 ### Favourites (from the brainstorming, 2026-12-27)
 

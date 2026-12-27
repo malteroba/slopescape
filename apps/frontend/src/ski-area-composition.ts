@@ -5,7 +5,6 @@ import { MEDIA_QUERIES } from '@/adapters/in/ui/media-queries';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomWeatherPanel } from '@/adapters/out/dom/dom-weather-panel';
-import { DomWelcomeView } from '@/adapters/out/dom/dom-welcome-view';
 import { DomFavouriteStar } from '@/adapters/out/dom/favourite-button';
 import { HttpBaseMap } from '@/adapters/out/http/http-base-map';
 import { HttpCountryBorders } from '@/adapters/out/http/http-country-borders';
@@ -28,7 +27,6 @@ import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-u
 import { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import type { ShowFoundPlaceUseCase } from '@/application/usecases/show-found-place-use-case';
 import { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
-import { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
 import type { RenderingStyle } from '@/domain/style/rendering-style';
 import countryBordersUrl from './assets/country-borders.json?url';
 import { byId } from './page-element';
@@ -56,7 +54,7 @@ export interface SkiAreaComponents {
     urlSelector: UrlRegionSelector;
 }
 
-/** Finding, choosing and describing ski areas: start screen, search, list and map, card, and the URL that selects one. */
+/** Finding, choosing and describing ski areas: search, list and map, card, and the URL that selects one. */
 export function createSkiAreas({
     apiBaseUrl,
     style,
@@ -71,12 +69,13 @@ export function createSkiAreas({
     reducedMotion,
 }: SkiAreaOptions): SkiAreaComponents {
     const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
+    const listRecentSkiAreas = new ListRecentSkiAreasUseCase(recentSkiAreas);
     const searchBox = new DomSkiAreaSearchBox(
         byId('search'),
         new SearchSkiAreasUseCase(catalog),
         (area) => void urlSelector.selectSkiArea(area),
         {
-            recent: new ListRecentSkiAreasUseCase(recentSkiAreas),
+            recent: listRecentSkiAreas,
             favourites,
             map: { search: new SearchMapUseCase(searchIndex), onSelect: (entry) => showFoundPlace.execute(entry) },
         }
@@ -101,11 +100,6 @@ export function createSkiAreas({
             favourite: new DomFavouriteStar(document, favourites),
         },
         state.settings.units
-    );
-    const welcome = new DomWelcomeView(
-        byId('welcome'),
-        (area) => void urlSelector.selectSkiArea(area),
-        () => void urlSelector.selectList()
     );
     const listStore = new UrlSkiAreaListStore(window);
     /** The map of ski areas has room for its details beside it on wide touch screens too. */
@@ -152,14 +146,13 @@ export function createSkiAreas({
                 skiAreaView,
                 status,
                 recent: recentSkiAreas,
-                welcome,
                 skiAreaList,
                 state,
             }),
-            selectRegion: new SelectRegionUseCase(loader, skiAreaView, welcome, skiAreaList),
-            showWelcome: new ShowWelcomeUseCase({ loader, skiAreaView, welcome, catalog, skiAreaList }),
-            showSkiAreaList: new ShowSkiAreaListUseCase({ loader, skiAreaView, welcome, skiAreaList, catalog, store: listStore }),
+            selectRegion: new SelectRegionUseCase(loader, skiAreaView, skiAreaList),
+            showSkiAreaList: new ShowSkiAreaListUseCase({ loader, skiAreaView, skiAreaList, status, catalog, store: listStore }),
             lastList,
+            recentSkiAreas: listRecentSkiAreas,
         },
         window
     );

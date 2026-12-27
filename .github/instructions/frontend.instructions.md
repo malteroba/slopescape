@@ -15,11 +15,11 @@ applyTo: 'apps/frontend/**'
   Leaflet is only for the map of ski areas, in `DomSkiAreaMap` and its layers,
   loaded on demand (ADR-0039).
 - Region selection is a driving action: `UrlRegionSelector` (deep link,
-  back/forward, search selection, start-screen tiles) calls
-  `OpenSkiAreaUseCase`, `SelectRegionUseCase` (`?bbox=`),
-  `ShowSkiAreaListUseCase` (`?view=ski-areas`) or `ShowWelcomeUseCase`. Domain
-  builds geometry as plain typed arrays (`TerrainModel`); the Three adapter
-  wraps them in `BufferGeometry`.
+  back/forward, search selection, redirect without a selection) calls
+  `OpenSkiAreaUseCase`, `SelectRegionUseCase` (`?bbox=`) or
+  `ShowSkiAreaListUseCase` (`?view=ski-areas`). Domain builds geometry as plain
+  typed arrays (`TerrainModel`); the Three adapter wraps them in
+  `BufferGeometry`.
 - Scene coordinates: metres, origin at bbox centre, x = east, y = up, z = south
   (ADR-0005).
 - Camera: `OrbitControls` with damping, `zoomToCursor`, limits and terrain

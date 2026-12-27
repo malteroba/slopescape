@@ -107,18 +107,11 @@ left out for the default pistes + snow park, `?runs=` for none, unknown values i
 Floating cards with a soft shadow over the full-screen view, in the style of common map apps, in light or dark
 colours (see "Look" below):
 
-- Start screen (FR-SEARCH-012, `DomWelcomeView`, `#welcome` in `index.html`): without a selection the viewport stays
-  empty (plain page colour, no terrain loaded). Below the search, scrolling if needed: logo, name, a short introduction
-  (static text with the rounded catalog size, "more than 5,000", to be updated by hand), six popular ski areas as
-  tiles in a grid (name and location; a fixed list in `domain/ski-areas/popular-ski-areas.ts`, looked up in the catalog, unknown
-  IDs left out; a click opens the ski area like a search result), a button to the list of all ski areas and, below, the data
-  sources of the model and the weather
-  (FR-ATTR-001; the attribution bar is empty without a region). While the start screen shows (`body.welcome`), the
-  search field stays top left without a shadow, with the menu button in it, and the layer button is hidden. It hides once a ski area or `?bbox=`
-  region shows.
+- Start (FR-SEARCH-012, `UrlRegionSelector`): there is no start page; without a selection the app redirects to the ski area
+  viewed last, or to the map of ski areas if there is none.
 
 - List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view
-  (`body.listing`), opened from the menu or the start screen with the last used tab, filters and sorting (FR-SEARCH-018).
+  (`body.listing`), opened from the menu with the last used tab, filters and sorting (FR-SEARCH-018).
   - Above the list: title, text field and, right above table or map, a row with the filter button (without a background, with the
     number of active filters), the tabs List and Map and, at its right end, the number of ski areas. On phones the filter button is at
     the right end.
@@ -273,7 +266,7 @@ colours (see "Look" below):
   the others until the menu is opened again. As long as there are no favourites, the group has a placeholder that explains them (FR-FAV-006,
   `favouritesPlaceholder`).
   `About & data sources` opens the About dialog, a centred card with a short introduction, the
-  data sources of the start screen (copied from `.welcome-sources`), the further sources of the current view (kept up to date by
+  data sources of the model and the weather (the template `#data-sources` in `index.html`), the further sources of the current view (kept up to date by
   `DomAttributionView`) and the same links. The legal notice and the
   privacy policy are linked only if the operator provides them (`GET /api/v1/legal`, ADR-0034): at the operator's URL
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
@@ -300,7 +293,7 @@ colours (see "Look" below):
     (`reduced` or `full`) on the root element. Styles use `:where([data-motion='reduced'])` instead of the media query;
     the renderer asks for it with every frame, so lift vehicles stop and start at once.
   - Performance stats: the renderer asks for the setting with every frame and adds or removes the panel; without a terrain
-    (start screen, list of ski areas) it stays hidden.
+    (list of ski areas) it stays hidden.
 - Styles: `src/style.css` only imports the files in `src/styles/`, one per component; the media queries of a component
   are in its file. The window sizes have names (`@custom-media --phone`, `--medium`, `--wide`, … in `styles/media.css`),
   resolved at build time by Lightning CSS (`css.transformer` in `vite.config.ts`); `adapters/in/ui/media-queries.ts` has
@@ -308,7 +301,7 @@ colours (see "Look" below):
 - Look: Material 3 ([ADR-0037](adr/0037-material-3-design.md)), drawn with plain CSS. `styles/base.css` holds the design
   tokens as variables; components use only these, no colours of their own (exceptions: pins, the compass and texts on images):
   - Colour roles (`--primary`, `--surface-container-low`, `--on-surface`, …) from the seed colour petrol `#0b5566`, for
-    light and dark. `--page` and `--page-card` are for pages without the 3D view (start screen, legal pages).
+    light and dark. `--page` and `--page-card` are for pages without the 3D view (list of ski areas, legal pages).
   - Roboto from `src/assets/fonts` (`styles/fonts.css`), loaded per script as needed.
   - Corner radii (`--corner-*`), elevation (`--elevation-*`) and the state layer below the pointer (`--state-hover`).
   - Badges in run colours all get the same outline (`--run-outline`), which sets black runs off from dark
@@ -317,7 +310,7 @@ colours (see "Look" below):
     are lighter than a dark surface.
 - The sky (`--sky`) belongs to the 3D view: blue in light, the blue of dusk in dark: it does not outshine the dark cards,
   and the bright terrain does not look too bright against it.
-  The terrain and its light are the same in both. The start screen hides the sky and has a plain page colour.
+  The terrain and its light are the same in both. The list of ski areas covers the sky with a plain page colour.
 - Bottom right: attribution (FR-ATTR-001): the sources that must be credited on the map, then the button “More data
   sources”, which opens the About dialog with the others; links in the primary colour, underlined on hover only. On phones and in medium windows along the whole bottom
   edge, with the layer button above it.

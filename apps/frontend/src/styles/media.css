@@ -5,7 +5,7 @@
  * keeps both the same.
  */
 
-/* the 3D view and the start screen: phones (also in landscape) with the bottom sheet, medium windows and tablets with the side
+/* the 3D view: phones (also in landscape) with the bottom sheet, medium windows and tablets with the side
    sheet, wide windows with the fixed cards */
 @custom-media --phone (max-width: 699px), ((pointer: coarse) and (max-height: 499px));
 @custom-media --medium (min-width: 700px) and (max-width: 1199px) and ((min-height: 500px) or (pointer: fine));
