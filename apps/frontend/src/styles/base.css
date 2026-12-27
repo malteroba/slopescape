@@ -59,8 +59,8 @@
     --layer-button: 4.5rem;
     /* the column with the search field and the cards on wide screens */
     --panel-width: 24rem;
-    /* the layers button beside that column */
-    --layers-left: calc(var(--panel-width) + 2 * var(--gap));
+    /* the layers button in the lower left corner, beside the open menu */
+    --layers-left: calc(var(--menu-shift) + var(--gap));
 }
 
 :root[data-theme='dark'] {
@@ -134,7 +134,14 @@ body {
 #top-right {
     position: fixed;
     top: calc(var(--gap) + 4rem);
-    right: calc(var(--menu-shift) + var(--gap));
+    right: var(--gap);
+}
+
+/* beside the cards */
+@media (--medium), (--wide) {
+    #top-right {
+        right: calc(var(--panel-width) + 2 * var(--gap));
+    }
 }
 
 .render-stats {

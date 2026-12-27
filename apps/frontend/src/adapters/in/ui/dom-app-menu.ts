@@ -10,6 +10,7 @@ import {
     faScaleBalanced,
     faShieldHalved,
     faStar,
+    faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { ModalDialog, createCardDialog } from '@/adapters/in/ui/modal-dialog';
 import { createIcon } from '@/adapters/out/dom/icons';
@@ -55,10 +56,10 @@ export interface AppMenuOptions {
 }
 
 /**
- * The app menu (FR-MENU-001/002): a button at the top right opens a modal `<dialog>` sliding in
- * from the right with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), the favourites (FR-FAV-005), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
+ * The app menu (FR-MENU-001/002): a button at the top left opens a modal `<dialog>` sliding in
+ * from the left with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), the favourites (FR-FAV-005), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
  * On wide windows (`beside`) it is not modal: it stays open while the page is used, and the class `menu-open` of the root
- * element lets `styles/app-menu.css` make room for it at the right and hide the button, whose place the × takes.
+ * element lets `styles/app-menu.css` make room for it at the left, and the button turns into its ×.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
  * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */
@@ -97,16 +98,15 @@ export class DomAppMenu implements LegalPagesView {
     start(): void {
         const { doc, button, menuDialog, aboutDialog } = this;
 
-        Object.assign(button, { type: 'button', className: 'icon-button', title: 'Menu' });
-        button.setAttribute('aria-label', 'Menu');
+        Object.assign(button, { type: 'button', className: 'icon-button' });
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-controls', this.menu.id);
-        button.append(createIcon(doc, faBars));
-        button.addEventListener('click', () => this.openMenu());
+        this.showButton('Menu', faBars);
+        button.addEventListener('click', () => (menuDialog.isBeside ? menuDialog.close() : this.openMenu()));
         this.menu.addEventListener('close', () => {
             const { activeElement } = doc;
             doc.documentElement.classList.remove('menu-open');
-            // the dialog could not give the focus back to the button while that was hidden
+            this.showButton('Menu', faBars);
             if (!activeElement || activeElement === doc.body || this.menu.contains(activeElement)) button.focus();
         });
         // the other way of opening needs another kind of dialog
@@ -121,7 +121,7 @@ export class DomAppMenu implements LegalPagesView {
         const name = doc.createElement('span');
         name.className = 'app-menu-name';
         name.textContent = 'SlopeScape';
-        header.append(logo, name, menuDialog.createCloseButton('Close menu'));
+        header.append(menuDialog.createCloseButton('Close menu'), logo, name);
 
         const { sourceCodeUrl } = this.options;
         const list = doc.createElement('ul');
@@ -185,9 +185,18 @@ export class DomAppMenu implements LegalPagesView {
     private openMenu(): void {
         this.allFavourites = false;
         this.updateSkiAreas();
-        if (this.options.beside?.matches) this.menuDialog.openBeside();
-        else this.menuDialog.open();
+        if (this.options.beside?.matches) {
+            this.menuDialog.openBeside();
+            this.showButton('Close menu', faXmark);
+        } else this.menuDialog.open();
         this.doc.documentElement.classList.add('menu-open');
+    }
+
+    private showButton(label: string, icon: IconDefinition): void {
+        this.button.title = label;
+        this.button.setAttribute('aria-label', label);
+        this.button.setAttribute('aria-expanded', String(this.menuDialog.isBeside));
+        this.button.replaceChildren(createIcon(this.doc, icon));
     }
 
     /** Lists the recently viewed ski areas and the favourites anew, as they change while the menu stays open. */

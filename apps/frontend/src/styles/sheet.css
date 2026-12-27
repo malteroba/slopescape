@@ -158,12 +158,13 @@
     --label-column: fit-content(60%);
 }
 
-/* while searching, the suggestions get the screen: no cards, no sheet (up to medium sizes also no layers button, below) */
-body:has(#search:focus-within) #cards,
-body:has(#search:focus-within) #panel-toggle,
-body:has(#search:focus-within) #sheet {
-    visibility: hidden;
-    opacity: 0;
+/* while searching, the suggestions get the screen where the field spans the width: no cards, no sheet (up to medium sizes
+   also no layers button, below) */
+@media (--phone), (--medium-narrow) {
+    body:has(#search:focus-within) :is(#cards, #panel-toggle, #sheet) {
+        visibility: hidden;
+        opacity: 0;
+    }
 }
 
 #cards,

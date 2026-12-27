@@ -129,10 +129,10 @@
     display: none;
 }
 
-/* the details over the left part of the map, below the filter button, always as high as it; the filters take the same place */
+/* the details over the right part of the map, always as high as it but for the attribution; the filters take the same place */
 .map-cards {
     position: absolute;
-    inset: 0.75rem auto 0.75rem 0.75rem;
+    inset: 0.75rem 0.75rem 2.25rem auto;
     display: flex;
     flex-direction: column;
     width: var(--side-sheet-width);
@@ -180,7 +180,7 @@
 }
 
 .list-map .map-canvas .leaflet-control-zoom {
-    margin: 0 1rem 1rem 0;
+    margin: 0 0 1rem 1rem;
     overflow: hidden;
     border: none;
     border-radius: var(--corner-medium);
@@ -211,21 +211,23 @@
     .list-map {
         grid-row: 2;
         grid-column: 1 / -1;
+        overflow: visible;
         border-radius: 0;
         background: none;
     }
 
     .list-map .map-canvas {
-        left: calc(var(--side-sheet-width) + var(--gap));
+        right: calc(var(--side-sheet-width) + var(--gap));
         border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
     }
 
     .map-status {
-        left: calc((100% + var(--side-sheet-width) + var(--gap)) / 2);
+        left: calc((100% - var(--side-sheet-width) - var(--gap)) / 2);
     }
 
     .map-cards {
-        inset: 0 auto 0 0;
+        /* from the top of the page */
+        inset: calc(-1 * (var(--search-height) + 0.5rem)) 0 0 auto;
     }
 
     .map-cards .card {
@@ -248,11 +250,6 @@
         position: absolute;
         inset: 0;
         border-radius: 0;
-    }
-
-    /* the attribution has to stay visible beside details and filters */
-    #ski-area-list:has(.map-cards > .card:not([hidden]), .filter-sheet.over-map[open]) .map-canvas .leaflet-control-attribution {
-        max-width: calc(100vw - var(--side-sheet-width) - 2.5rem);
     }
 
     .list-map::before {

@@ -11,14 +11,14 @@
     display: flex;
 }
 
-/* the panel at the left of wide screens, below the text field: without a surface of its own, as it would be a third round one next
+/* the panel at the right of wide screens, over the whole height: without a surface of its own, as it would be a third round one next
    to that field and to table or map */
 .filter-sheet.permanent {
     position: static;
     /* over the map's part of the page */
     z-index: 1;
-    grid-row: 2;
-    grid-column: 1;
+    grid-row: 1 / -1;
+    grid-column: -2 / -1;
     width: auto;
     height: auto;
     max-width: none;
@@ -78,20 +78,20 @@
 
 .filter-sheet:not(.permanent) {
     position: fixed;
-    inset: 0 auto 0 0;
+    inset: 0 0 0 auto;
     width: min(25rem, calc(100vw - 3.5rem));
     height: 100%;
     max-height: none;
     margin: 0;
-    border-radius: 0 var(--corner-extra-large) var(--corner-extra-large) 0;
+    border-radius: var(--corner-extra-large) 0 0 var(--corner-extra-large);
     background: var(--surface-container-low);
-    animation: filter-sheet-from-left 0.25s ease-out;
+    animation: filter-sheet-from-right 0.25s ease-out;
 }
 
-/* over the map, in the place of the details */
+/* over the map, in the place of the details, above the attribution */
 .filter-sheet.over-map {
     position: absolute;
-    inset: calc(var(--map-covered-top) + 0.75rem) auto 0.75rem 0.75rem;
+    inset: calc(var(--map-covered-top) + 0.75rem) 0.75rem 2.25rem auto;
     z-index: 2;
     width: var(--side-sheet-width);
     height: auto;
@@ -104,9 +104,9 @@
     margin-left: auto;
 }
 
-@keyframes filter-sheet-from-left {
+@keyframes filter-sheet-from-right {
     from {
-        transform: translateX(-100%);
+        transform: translateX(100%);
     }
 }
 

@@ -39,7 +39,7 @@ export function createPhoneLayout(closeDetails: () => void): { visibleMapArea: (
             if (compactLayout.matches) return { left, right, top: search.bottom, bottom: bottom - bottomSheet.coveredHeight };
             // beside the column of the cards, and below the search field where it is wider than that column
             const cards = byId('cards').getBoundingClientRect();
-            return { left: cards.right, right, top: search.right > cards.right ? search.bottom : top, bottom };
+            return { left, right: cards.left, top: search.right > cards.left ? search.bottom : top, bottom };
         },
     };
 }

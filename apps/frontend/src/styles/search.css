@@ -22,7 +22,8 @@
     box-sizing: border-box;
     width: 100%;
     height: var(--search-height);
-    padding: 0 1.25rem 0 3.5rem;
+    /* the menu button at the left, the magnifier at the right */
+    padding: 0 3.25rem 0 3.5rem;
     border: none;
     border-radius: var(--corner-full);
     outline: none;
@@ -50,6 +51,8 @@
 
 #search .search-icon {
     top: calc(var(--search-height) / 2);
+    right: 1.25rem;
+    left: auto;
     pointer-events: none;
 }
 
@@ -172,12 +175,5 @@
     #top-left {
         right: var(--gap);
         width: auto;
-    }
-}
-
-/* the menu button lies in the right end of the field */
-@media (--phone), (--medium-narrow) {
-    #search input {
-        padding-right: 3.5rem;
     }
 }

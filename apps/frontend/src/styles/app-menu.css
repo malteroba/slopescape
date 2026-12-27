@@ -1,33 +1,14 @@
 /* --- app menu and About dialog (FR-MENU-001/002) ---------------------------------------------------- */
 
-/* menu button in the right end of the search field, which spans the width */
+/* menu button in the left end of the search field; on the page of ski areas, which has none there, at the same place */
 #menu {
     position: fixed;
     top: calc(var(--gap) + var(--search-height) / 2);
-    right: calc(var(--gap) + 0.5rem);
+    left: calc(var(--gap) + 0.5rem);
     transform: translateY(-50%);
 }
 
-/* where that field is narrower, the button floats in the upper right corner */
-@media (--medium-roomy), (--wide) {
-    #menu {
-        right: var(--gap);
-    }
-
-    #menu .icon-button {
-        width: var(--search-height);
-        height: var(--search-height);
-        color: var(--on-surface);
-        background: var(--surface-container-high);
-        box-shadow: var(--elevation-2);
-    }
-
-    #menu .icon-button:hover {
-        background: color-mix(in srgb, currentColor 8%, var(--surface-container-high));
-    }
-}
-
-/* how much of the right side the open menu takes on wide windows, see below; animated here, so all that follows it
+/* how much of the left side the open menu takes on wide windows, see below; animated here, so all that follows it
    moves as one */
 @property --menu-shift {
     syntax: '<length>';
@@ -35,9 +16,9 @@
     initial-value: 0px;
 }
 
-/* full height at the right edge */
+/* full height at the left edge */
 .app-menu {
-    inset: 0 0 0 auto;
+    inset: 0 auto 0 0;
     box-sizing: border-box;
     width: min(22.5rem, 85vw);
     max-width: none;
@@ -45,7 +26,7 @@
     max-height: none;
     margin: 0;
     overflow-y: auto;
-    border-radius: var(--corner-large) 0 0 var(--corner-large);
+    border-radius: 0 var(--corner-large) var(--corner-large) 0;
     background: var(--surface-container-low);
 }
 
@@ -55,7 +36,7 @@
 
 @keyframes app-menu-in {
     from {
-        transform: translateX(100%);
+        transform: translateX(-100%);
     }
 }
 
@@ -63,7 +44,7 @@
     animation: none;
 }
 
-/* wide windows: beside the search field and the cards, not over them (`beside` in main.ts) */
+/* wide windows: beside the page, not over it (`beside` in main.ts), with the search field in it */
 @media (--wide) {
     :root {
         --menu-width: 22.5rem;
@@ -78,36 +59,12 @@
         transition: none;
     }
 
-    /* the menu slides over its button, whose place its × takes */
-    .menu-open #menu .icon-button {
-        visibility: hidden;
-        transition: visibility 0s 0.3s;
-    }
-
-    /* its background goes on behind the round lower corner of the menu */
-    #attribution {
-        position: relative;
-    }
-
-    #attribution::after {
-        position: absolute;
-        inset: 0 auto 0 100%;
-        width: var(--corner-large);
-        background: inherit;
-        content: '';
-    }
-
-    /* the messages: in the middle of what the open menu leaves, not over the cards */
-    #status {
-        left: max(50% - var(--menu-shift) / 2, var(--layers-left) + 7rem);
-    }
-
     /* closed, it is hidden with `visibility`: not every browser (Firefox) can change `display` after the slide */
     .app-menu,
     .app-menu[open] {
         /* not modal it would be `absolute`: the page would scroll to its focused × at once, without the slide */
         position: fixed;
-        right: calc(var(--menu-shift) - var(--menu-width));
+        left: calc(var(--menu-shift) - var(--menu-width));
         z-index: 5;
         display: block;
         width: var(--menu-width);
@@ -125,14 +82,37 @@
     :root[data-motion='reduced'] .app-menu {
         transition: none;
     }
+
+    /* the search field stays where it is, a little narrower to fit into the menu; the button above both turns into the × */
+    #top-left {
+        z-index: 6;
+        width: calc(var(--panel-width) - var(--menu-shift) * 3.5 / 22.5);
+    }
+
+    #menu {
+        z-index: 6;
+    }
+
+    .app-menu .dialog-close {
+        visibility: hidden;
+    }
+
+    /* below that field; on the page of ski areas beside the button */
+    body:not(.listing) .app-menu header {
+        padding: calc(var(--gap) + var(--search-height) + 1rem) 1.75rem 0.5rem;
+    }
+
+    body:not(.listing) .app-menu .dialog-close {
+        display: none;
+    }
 }
 
 .app-menu header {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    /* the × is where the menu button was */
-    padding: calc(var(--gap) + (var(--search-height) - 2.5rem) / 2) calc(var(--gap) + (var(--search-height) - 2.5rem) / 2) 0.5rem 1.75rem;
+    /* the × is where the menu button is */
+    padding: calc(var(--gap) + (var(--search-height) - 2.5rem) / 2) 1.75rem 0.5rem calc(var(--gap) + 0.5rem);
 }
 
 .app-menu header img {

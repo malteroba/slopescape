@@ -81,6 +81,14 @@
     top: calc(var(--gap) + 3.375rem);
 }
 
+/* wide windows: between the search field and the cards, both as wide */
+@media (--wide) {
+    #compass {
+        --compass-width: min(26rem, 100vw - 2 * (var(--panel-width) + 2 * var(--gap)));
+        left: 50%;
+    }
+}
+
 /* medium windows: the messages stay below the compass where that is not in the middle */
 @media (--medium-roomy) {
     #status {

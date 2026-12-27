@@ -2,8 +2,7 @@
 
 #bottom {
     position: fixed;
-    /* beside the open menu on wide windows */
-    right: var(--menu-shift);
+    right: 0;
     bottom: 0;
     left: 0;
     display: flex;
@@ -50,7 +49,6 @@
 
 #layers {
     position: relative;
-    /* to the right of the search field and the cards, which use the whole height */
     margin: 0 0 var(--gap) var(--layers-left);
 }
 
@@ -233,12 +231,23 @@
     background-image: url('../assets/layers/elevation.svg');
 }
 
-/* to the right of the button where there is room, over the open menu */
+/* the attribution ends beside the cards, which use the whole height */
+@media (--wide) {
+    body:has(#cards > .card:not([hidden])) #bottom {
+        right: calc(var(--panel-width) + 2 * var(--gap));
+    }
+
+    body:has(#cards > .card:not([hidden])) #attribution {
+        border-start-end-radius: var(--corner-small);
+    }
+}
+
+/* to the right of the button where there is room */
 @media (min-width: 1200px) {
     .layer-panel {
         bottom: 1.75rem;
         left: calc(var(--layers-left) + var(--layer-button) + 0.5rem);
-        z-index: 6;
+        z-index: 7;
         max-height: calc(100dvh - 1.75rem - var(--gap));
     }
 }
