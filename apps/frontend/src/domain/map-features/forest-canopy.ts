@@ -1,7 +1,7 @@
 import { LocalProjection } from '@/domain/geometry/local-projection';
 import { ISO, MaskGrid, keepOffIso } from '@/domain/geometry/mask-grid';
-import { simplifyOutlines, traceOutlines } from '@/domain/geometry/mask-outline';
-import { pointInRegion, region, ringArea, signedArea } from '@/domain/geometry/polygon-2d';
+import { type OutlinedArea, groupRings, simplifyOutlines, traceOutlines } from '@/domain/geometry/mask-outline';
+import { region } from '@/domain/geometry/polygon-2d';
 import { PolygonMesh } from '@/domain/geometry/polygon-mesh';
 import { SolidBuilder } from '@/domain/geometry/solid-builder';
 import type { SolidMesh } from '@/domain/geometry/solid-mesh';
@@ -12,6 +12,7 @@ import type { Point2 } from '@/domain/shared/point';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
 import { type TerrainModel, terrainHeightAt } from '@/domain/terrain/terrain-model';
 import { type ForestClearings, forestAisles } from './forest-aisles';
+import { steepGround } from './steep-ground';
 
 /**
  * Smallest width of an aisle in the mask, in cells. Above one cell every grid row or column crossing the aisle has a
@@ -47,7 +48,8 @@ type ForestRenderingStyle = Pick<RenderingStyle, 'forest' | 'runs' | 'buildings'
 
 /**
  * Forests as one low-poly solid (FR-FEAT-005): a closed canopy following the terrain, with walls down to the ground
- * along the edges. Runs, lifts, buildings, roads and water cut clearings. The forest areas are rasterised to a
+ * along the edges. Runs, lifts, buildings, roads and water cut clearings, and ground steeper than `maxSlopeDegrees` stays
+ * free. The forest areas are rasterised to a
  * mask, smoothed, and traced at `ISO` with marching squares. Heights are true metres above the (exaggerated)
  * terrain; the result is deterministic.
  */
@@ -73,7 +75,8 @@ export function buildForest(
 
     const open = mask.layer(1);
     const minHalfWidth = (MIN_AISLE_CELLS * mask.cellSize) / 2;
-    for (const aisle of forestAisles(clearings, projection, style)) {
+    const steep = steepGround(model, style.forest.maxSlopeDegrees);
+    for (const aisle of [...forestAisles(clearings, projection, style), ...steep]) {
         if (aisle.type === 'area') mask.fill(open, aisle.rings, 0);
         else mask.clearAround(open, aisle.line, Math.max(aisle.halfWidthM, minHalfWidth), aisle.closed);
     }
@@ -83,12 +86,6 @@ export function buildForest(
     keepOffIso(forest);
 
     return new ForestBuilder(mask, forest, model, style.forest).build();
-}
-
-/** A stretch of forest: its outline with the clearings in it. */
-interface Stand {
-    outer: Point2[];
-    holes: Point2[][];
 }
 
 /**
@@ -224,7 +221,7 @@ class ForestBuilder {
         }
     }
 
-    private addStand({ outer, holes }: Stand): void {
+    private addStand({ outer, holes }: OutlinedArea): void {
         const mesh = new PolygonMesh([outer, ...holes], this.sites, (...box) => this.sitesIn(...box));
         const heights = mesh.points.map((point) => this.edgeHeight(point));
         const insert = (site: number): void => {
@@ -311,21 +308,4 @@ class ForestBuilder {
     private groundAt(point: Point2): number {
         return terrainHeightAt(this.model, point.x, point.z);
     }
-}
-
-/** Assigns the holes among the simplified rings to the outer rings around them, judged by the traced ones. */
-function groupRings(traced: readonly Point2[][], simplified: readonly Point2[][]): Stand[] {
-    const outers = traced.flatMap((ring, k) =>
-        signedArea(ring) < 0
-            ? [{ ring: region(ring), area: ringArea(ring), stand: { outer: simplified[k]!, holes: [] as Point2[][] } }]
-            : []
-    );
-    traced.forEach((ring, k) => {
-        if (signedArea(ring) < 0) return;
-        const around = outers.filter((outer) => pointInRegion(ring[0]!, outer.ring));
-        // nested stands: the smallest one around the hole
-        const owner = around.reduce<(typeof around)[number] | undefined>((best, o) => (best && best.area <= o.area ? best : o), undefined);
-        owner?.stand.holes.push(simplified[k]!);
-    });
-    return outers.map((outer) => outer.stand);
 }

@@ -123,6 +123,7 @@
     "liftClearingWidth": 16,
     "buildingClearing": 5,
     "wayClearing": 3,
+    "maxSlopeDegrees": 50,
     "minPatchAreaM2": 500,
     "snowCover": 0.25,
     "colors": {

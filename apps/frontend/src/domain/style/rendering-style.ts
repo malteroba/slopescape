@@ -130,6 +130,8 @@ export interface ForestStyle {
     buildingClearing: number;
     /** Free strip on both sides of roads and rivers in forests. */
     wayClearing: number;
+    /** Forest stands on ground up to this slope only; steeper faces show the ground. 90 = everywhere. */
+    maxSlopeDegrees: number;
     /** Canopy patches smaller than this (after the clearings) are left out; they would look like single pillars. */
     minPatchAreaM2: number;
     /** Share of the colour that snow replaces on upward faces, 0 = no snow (winter look). */
@@ -479,6 +481,7 @@ const FOREST_NUMBERS = {
     liftClearingWidth: nonNegative,
     buildingClearing: nonNegative,
     wayClearing: nonNegative,
+    maxSlopeDegrees: angle,
     minPatchAreaM2: nonNegative,
     snowCover: fraction,
 } satisfies Record<Exclude<keyof ForestStyle, 'colors'>, Check>;
