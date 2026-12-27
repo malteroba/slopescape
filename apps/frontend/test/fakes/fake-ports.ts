@@ -72,7 +72,7 @@ export class FakeSceneRenderer implements SceneRenderer {
     readonly shown: { model: TerrainModel; view: ViewState }[] = [];
     readonly views: ViewState[] = [];
 
-    showTerrain(model: TerrainModel, view: ViewState): void {
+    showTerrain(model: TerrainModel, view: ViewState): void | Promise<void> {
         this.shown.push({ model, view });
     }
 
@@ -330,7 +330,7 @@ export class FakeLandCoverRasterizer implements LandCoverRasterizer {
             },
         };
         this.bitmaps.push(bitmap);
-        return bitmap as unknown as ImageBitmap;
+        return bitmap;
     }
 }
 

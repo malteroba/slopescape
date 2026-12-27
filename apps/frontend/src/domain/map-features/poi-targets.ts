@@ -96,7 +96,7 @@ export function buildPoiTargets(
             pickLines: [[ground, ground]],
             pickHalfWidthM: POI_RADIUS_M,
             ...(withPin && { pickPins: [{ position: pin }] }),
-            ...(roof && { pickAreas: [{ corners: house!.corners, anchor: roof }], flagAnchor: roof }),
+            ...(roof && { pickAreas: [{ corners: house.corners, anchor: roof }], flagAnchor: roof }),
             // the ring grows from the location (its centre, lifted like the ring)
             ...(!house && { growFrom: { ...ground, y: ground.y + CIRCLE_LIFT_M } }),
         });

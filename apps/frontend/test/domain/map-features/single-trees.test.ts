@@ -116,7 +116,7 @@ describe('buildTrees (FR-FEAT-010)', () => {
     });
 
     it('skips trees outside the terrain', () => {
-        const mesh = buildTrees([tree({ position: { lon: 10.5, lat: 47.3 } } as Partial<Tree>)], model, style);
+        const mesh = buildTrees([tree({ position: { lon: 10.5, lat: 47.3 } })], model, style);
 
         expect(mesh.positions).toHaveLength(0);
     });

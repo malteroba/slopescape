@@ -14,10 +14,8 @@ export class HttpRoadRepository implements RoadRepository {
     async load(bbox: BBox): Promise<Roads> {
         const [main, minor] = await Promise.all([this.layer('roads', bbox), this.layer('paths', bbox)]);
         const features = [
-            ...main.features.map((feature) => ({ ...feature, roadClass: feature.roadClass as RoadClass })),
-            ...minor.features.flatMap((feature) =>
-                isRoadClass(feature.pathClass) ? [{ ...feature, roadClass: feature.pathClass as RoadClass }] : []
-            ),
+            ...main.features,
+            ...minor.features.flatMap((feature) => (isRoadClass(feature.pathClass) ? [{ ...feature, roadClass: feature.pathClass }] : [])),
         ];
         return {
             attribution: main.attribution,

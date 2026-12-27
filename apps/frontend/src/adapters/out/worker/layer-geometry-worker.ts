@@ -5,8 +5,10 @@ import { LayerWorkerHandler, type LayerWorkerRequest, responseTransferables } fr
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const handler = new LayerWorkerHandler();
 
-scope.addEventListener('message', async (event: MessageEvent<LayerWorkerRequest>) => {
-    const response = await handler.handle(event.data);
+async function respond(request: LayerWorkerRequest): Promise<void> {
+    const response = await handler.handle(request);
     if (!response) return;
     scope.postMessage(response, responseTransferables(response));
-});
+}
+
+scope.addEventListener('message', (event: MessageEvent<LayerWorkerRequest>) => void respond(event.data));

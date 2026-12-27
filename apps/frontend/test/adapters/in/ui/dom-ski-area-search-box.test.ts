@@ -214,7 +214,7 @@ describe('DomSkiAreaSearchBox', () => {
 
     it('leaves the field empty where the ski-area card names the shown ski area (FR-SEARCH-013)', async () => {
         const { box, input, key, type, selected } = setup();
-        box.showSkiArea(AREAS[0]!);
+        box.showSkiArea(AREAS[0]);
         expect(input.value).toBe('');
 
         input.dispatchEvent(new Event('focus'));
@@ -426,7 +426,7 @@ describe('DomSkiAreaSearchBox', () => {
 
     describe('favourites (FR-FAV-004)', () => {
         /** Captions and names in their order. */
-        const rows = (list: HTMLElement): string[] => Array.from(list.children, (row) => (row.querySelector('.name') ?? row).textContent!);
+        const rows = (list: HTMLElement): string[] => Array.from(list.children, (row) => (row.querySelector('.name') ?? row).textContent);
         const run = { kind: 'run', title: 'Damülser Abfahrt', subtitle: '', icon: 'run' } as unknown as MapSearchEntry;
         const map = (entries: MapSearchEntry[]): NonNullable<SkiAreaSearchBoxOptions['map']> => ({
             search: { execute: (query) => (query === '' ? [] : entries) },

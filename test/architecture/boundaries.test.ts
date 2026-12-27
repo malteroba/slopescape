@@ -1,18 +1,27 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ESLint } from 'eslint';
 import { fileURLToPath } from 'node:url';
+import tseslint from 'typescript-eslint';
 
 /**
  * Guards the hexagonal architecture rules in eslint.config.mjs against regressions:
  * each case lints a virtual file and asserts whether an architecture rule fires.
+ * The rules with type information are off here: a virtual file belongs to no tsconfig, so it could not be parsed.
  */
-const eslint = new ESLint({ cwd: fileURLToPath(new URL('../..', import.meta.url)) });
+const eslint = new ESLint({
+    cwd: fileURLToPath(new URL('../..', import.meta.url)),
+    overrideConfig: tseslint.configs.disableTypeChecked,
+});
 
 const ARCHITECTURE_RULES = new Set(['boundaries/dependencies', 'no-restricted-imports']);
 
 async function architectureViolations(filePath: string, importLine: string): Promise<string[]> {
     const [result] = await eslint.lintText(`${importLine}\nexport const used = x;\n`, { filePath });
-    return (result?.messages ?? [])
+    const messages = result?.messages ?? [];
+    // a file that cannot be parsed reports no rule at all and would pass as allowed
+    const fatal = messages.find((message) => message.fatal);
+    if (fatal) throw new Error(`${filePath} could not be linted: ${fatal.message}`);
+    return messages
         .filter((message) => message.ruleId !== null && ARCHITECTURE_RULES.has(message.ruleId))
         .map((message) => `${message.ruleId}: ${message.message}`);
 }
