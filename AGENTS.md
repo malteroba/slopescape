@@ -59,11 +59,12 @@ Run from the repository root (npm workspaces):
 | Single test file         | `npx vitest run path/to/file.test.ts` |
 | Type check               | `npm run typecheck`                   |
 | Lint                     | `npm run lint`                        |
+| Unused code              | `npm run knip`                        |
 | Format                   | `npm run format`                      |
 | Docker image             | `docker build -t slopescape .`        |
 
-CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, tests and
-build on pushes to `main` and on pull requests.
+CI (`.github/workflows/ci.yml`) runs format check, lint, Knip, typecheck, tests
+and build on pushes to `main` and on pull requests.
 
 Before finishing a task, run `npm run lint && npm run typecheck && npm test` (or
 the narrowest subset covering your change) and fix failures you caused.
@@ -77,8 +78,10 @@ promises nobody waits for; every TypeScript file must therefore belong to a
 tsconfig.
 
 Full check before finishing: `npx prettier --write <changed paths>`, then
-`npm run format:check && npm run lint && npm run typecheck && npm test && npm run build`.
-Vitest hides `console.log` unless run with `--silent=false`.
+`npm run format:check && npm run lint && npm run knip && npm run typecheck && npm test && npm run build`.
+Knip (`knip.json`) reports files, dependencies and exports nobody uses: export a
+value only if another file imports it. Exported types may be used in their own
+file only. Vitest hides `console.log` unless run with `--silent=false`.
 
 ### Docs Check Before Every Pull Request
 

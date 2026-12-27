@@ -14,11 +14,11 @@ export interface TapRotateHandler {
 }
 
 /** A tap is lifted within this time after touching down, and the second tap of a double tap follows within it. */
-export const DOUBLE_TAP_MS = 300;
+const DOUBLE_TAP_MS = 300;
 /** A tap moves less than this (client pixels). */
-export const TAP_SLOP_PX = 10;
+const TAP_SLOP_PX = 10;
 /** The second tap of a double tap touches down at most this far from the first one (client pixels). */
-export const DOUBLE_TAP_SLOP_PX = 40;
+const DOUBLE_TAP_SLOP_PX = 40;
 
 interface Tap {
     x: number;

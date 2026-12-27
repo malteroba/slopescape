@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 /** `BaseMapDelivery` of the contracts, which the configuration may not import. */
 const BASE_MAP_DELIVERIES = ['backend', 'direct'] as const;
-export const ELEVATION_SOURCE_IDS = ['mapterhorn', 'copernicus-glo30'] as const;
+const ELEVATION_SOURCE_IDS = ['mapterhorn', 'copernicus-glo30'] as const;
 
 export const SNOW_DEPTH_SOURCE_IDS = [
     'slf',

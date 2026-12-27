@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": { "interface": true, "type": true },
+  "exclude": ["duplicates"],
+  "workspaces": { "packages/contracts": { "includeEntryExports": true } }
+}

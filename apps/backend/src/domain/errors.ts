@@ -1,6 +1,6 @@
 import { type MapTileId, mapTileKey } from './map-tile-id';
 
-export abstract class DomainError extends Error {
+abstract class DomainError extends Error {
     protected constructor(message: string) {
         super(message);
         this.name = new.target.name;

@@ -27,7 +27,7 @@ const STREET_PARKING: ReadonlySet<string> = new Set(['street_side', 'lane', 'on_
  * Bus stops of the same name within this distance are one stop: OSM maps a stop once per direction, on either side of
  * the road (Damüls: 10 to 40 m apart), sometimes a few platforms at a turning loop.
  */
-export const BUS_STOP_MERGE_DISTANCE_M = 80;
+const BUS_STOP_MERGE_DISTANCE_M = 80;
 
 const PARKING_TYPES: Readonly<Record<string, string>> = {
     'underground': 'Underground parking',
@@ -169,7 +169,7 @@ export function groupBusStops(pois: readonly Poi[], origin: GeoPoint): StopGroup
  * A route serves a stop whose platform it lists, or whose own stop lies at most this far from a platform: older routes
  * list the stop positions on the road only, a few metres from the bus stop beside it.
  */
-export const ROUTE_STOP_DISTANCE_M = 30;
+const ROUTE_STOP_DISTANCE_M = 30;
 
 /** The bus routes serving a stop, by its platforms (`ROUTE_STOP_DISTANCE_M`). */
 export function routesServing(platforms: readonly Poi[], routes: readonly BusRoute[], projection: LocalProjection): BusRoute[] {
@@ -256,9 +256,9 @@ function mergedStopFacts(platforms: readonly Poi[]): Partial<Poi> {
  * A parking lot whose centre lies farther than this from every road (tracks and paths are no roads) is reached by a
  * track only, which is rarely cleared in winter. Generous, as a large lot's centre lies away from its road.
  */
-export const PARKING_ROAD_DISTANCE_M = 60;
+const PARKING_ROAD_DISTANCE_M = 60;
 /** Parking lots farther than this from every lift end are of no use to skiers (summer and village parking). */
-export const PARKING_LIFT_DISTANCE_M = 1000;
+const PARKING_LIFT_DISTANCE_M = 1000;
 
 /**
  * Leaves out the parking lots skiers cannot use in winter (FR-FEAT-008), as OSM rarely tags winter closures: those

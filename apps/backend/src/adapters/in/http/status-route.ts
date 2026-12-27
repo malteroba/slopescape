@@ -4,7 +4,7 @@ import type { GetStatusUseCase, Status } from '@/application/usecases/get-status
 
 const iso = (epochMs: number): string => new Date(epochMs).toISOString();
 
-export function toStatusDto({ osm }: Status): StatusDto {
+function toStatusDto({ osm }: Status): StatusDto {
     return {
         osm: {
             queued: osm.queued,

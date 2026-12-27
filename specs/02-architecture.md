@@ -36,6 +36,7 @@ slopescape/
 ├── tsconfig.base.json             # TypeScript ~6.0 (pinned for typescript-eslint)
 ├── vitest.config.ts               # test.projects: contracts, backend, frontend, architecture
 ├── eslint.config.mjs              # incl. hexagonal boundary rules
+├── knip.json                      # unused files, dependencies and exports
 ├── test/architecture/             # guards the ESLint architecture rules + test layout
 ├── packages/
 │   └── contracts/                 # API contract: DTO types + binary terrain codec (no logic beyond (de)serialisation)
@@ -281,5 +282,6 @@ Shared services:
 | Map of ski areas (M10) | Leaflet, only in `DomSkiAreaMap` with its layers (`CanvasLayer`) and `SmoothZoom`, loaded on demand ([ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
 | User interface | Plain DOM and CSS, Material 3 look ([ADR-0037](adr/0037-material-3-design.md)) |
 | Large JSON import | Line-by-line reading (`node:readline`, one feature per line), only inside `adapters/out/openskidata` |
+| Unused code | Knip |
 | Tests | Vitest |
 | Lint/format | ESLint (typescript-eslint, incl. the rules with type information) + Prettier |

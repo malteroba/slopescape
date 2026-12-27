@@ -5,7 +5,7 @@ import { ElevationDataUnavailableError } from '@/domain/errors';
 import { type GridSpec, type NativeResolution, samplePosition } from '@/domain/grid-spec';
 
 /** Planar test terrain: 1000 m at lon 9°, rising 100 m per 0.1° towards the east. */
-export const fakeElevationAt = (lon: number): number => 1000 + (lon - 9) * 1000;
+const fakeElevationAt = (lon: number): number => 1000 + (lon - 9) * 1000;
 
 /** Samples {@link fakeElevationAt} plus `offsetM` at the target cell centres; covers nothing if `covers` is false. */
 export class FakeElevationSource implements ElevationSource {

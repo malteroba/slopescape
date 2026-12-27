@@ -28,7 +28,7 @@ const LOCATION_DECIMALS = 4;
 
 const CACHE_CONTROL = 'public, max-age=3600';
 
-export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
+function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
     const { region } = area;
     return {
         id: area.id,
@@ -60,7 +60,7 @@ export function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
     };
 }
 
-export function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
+function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
     const { id, name, countryCode, country, region, locality, otherPlaces, runConvention, liftCount, statistics, website } =
         toSkiAreaSummaryDto(area);
     return {
@@ -81,7 +81,7 @@ export function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
 
 const roundDegrees = (degrees: number): number => Number(degrees.toFixed(LOCATION_DECIMALS));
 
-export function toSkiFeatureCollectionDto({ features, attribution }: SkiAreaFeaturesResult): SkiFeatureCollectionDto {
+function toSkiFeatureCollectionDto({ features, attribution }: SkiAreaFeaturesResult): SkiFeatureCollectionDto {
     return {
         type: 'FeatureCollection',
         features: [

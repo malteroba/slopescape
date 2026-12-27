@@ -2,7 +2,7 @@ import { DomCategoryToggles } from '@/adapters/in/ui/dom-category-toggles';
 import type { SetRunCategoriesUseCase } from '@/application/usecases/set-run-categories-use-case';
 import { RUN_CATEGORIES, type RunCategory } from '@/domain/ski/run-category';
 
-export const RUN_CATEGORY_LABELS: Record<RunCategory, string> = {
+const RUN_CATEGORY_LABELS: Record<RunCategory, string> = {
     pistes: 'Pistes',
     freeride: 'Freeride',
     snow_park: 'Snow park',

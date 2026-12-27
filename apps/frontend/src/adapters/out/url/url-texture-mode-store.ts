@@ -2,7 +2,7 @@ import { type UrlWindow, readParam, replaceParam } from '@/adapters/out/url/url-
 import type { TextureModeStore } from '@/application/ports/texture-mode-store';
 import { DEFAULT_TEXTURE_MODE, TEXTURE_MODES, type TextureMode } from '@/domain/settings/texture-mode';
 
-export const TEXTURE_PARAM = 'texture';
+const TEXTURE_PARAM = 'texture';
 
 /**
  * Keeps the texture mode in the URL (FR-TEX-007): `?texture=<mode>`, left out for the default mode. Switching

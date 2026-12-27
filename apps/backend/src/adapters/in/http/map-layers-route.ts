@@ -57,7 +57,7 @@ const querySchema = z.object({ bbox: bboxQuerySchema });
 
 const CACHE_CONTROL = 'public, max-age=86400';
 
-export function toBuildingDto(building: Building): BuildingDto {
+function toBuildingDto(building: Building): BuildingDto {
     const { shape } = building;
     return {
         id: building.id,
@@ -79,13 +79,13 @@ export function toBuildingDto(building: Building): BuildingDto {
 /** Clipped coordinates to 7 decimals (about 1 cm), which keeps large land-cover responses small. */
 const rounded = ([lon, lat]: LonLat): LonLatDto => [Math.round(lon * 1e7) / 1e7, Math.round(lat * 1e7) / 1e7];
 
-export function toLandCoverDto(feature: LandCover): LandCoverDto {
+function toLandCoverDto(feature: LandCover): LandCoverDto {
     return feature.type === 'area'
         ? { id: feature.id, type: 'area', kind: feature.kind, rings: feature.rings.map((ring) => ring.map(rounded)) }
         : { id: feature.id, type: 'line', kind: feature.kind, line: feature.line.map(rounded) };
 }
 
-export function toTreeDto(tree: Tree): TreeDto {
+function toTreeDto(tree: Tree): TreeDto {
     const details = {
         id: tree.id,
         ...(tree.leafType !== undefined && { leafType: tree.leafType }),
@@ -96,23 +96,23 @@ export function toTreeDto(tree: Tree): TreeDto {
         : { ...details, type: 'row', line: tree.line.map(rounded) };
 }
 
-export function toAvalancheBarrierDto(barrier: AvalancheBarrier): AvalancheBarrierDto {
+function toAvalancheBarrierDto(barrier: AvalancheBarrier): AvalancheBarrierDto {
     return { id: barrier.id, line: barrier.line.map(rounded) };
 }
 
-export function toCliffDto(cliff: Cliff): CliffDto {
+function toCliffDto(cliff: Cliff): CliffDto {
     return { id: cliff.id, line: cliff.line.map(rounded) };
 }
 
-export function toDamDto(dam: Dam): DamDto {
+function toDamDto(dam: Dam): DamDto {
     return { id: dam.id, ring: dam.ring.map(rounded) };
 }
 
-export function toRoadDto(road: Road): RoadDto {
+function toRoadDto(road: Road): RoadDto {
     return { id: road.id, roadClass: road.roadClass, ...(road.structure && { structure: road.structure }), line: road.line.map(rounded) };
 }
 
-export function toPeakDto(peak: Peak): PeakDto {
+function toPeakDto(peak: Peak): PeakDto {
     return {
         id: peak.id,
         kind: peak.kind,
@@ -122,7 +122,7 @@ export function toPeakDto(peak: Peak): PeakDto {
     };
 }
 
-export function toPlaceDto(place: Place): PlaceDto {
+function toPlaceDto(place: Place): PlaceDto {
     return { id: place.id, kind: place.kind, name: place.name, position: rounded(place.position) };
 }
 
@@ -168,7 +168,7 @@ export function toPoiDto(poi: Poi): PoiDto {
     };
 }
 
-export function toPathDto(path: Path): PathDto {
+function toPathDto(path: Path): PathDto {
     return { id: path.id, pathClass: path.pathClass, ...(path.structure && { structure: path.structure }), line: path.line.map(rounded) };
 }
 
