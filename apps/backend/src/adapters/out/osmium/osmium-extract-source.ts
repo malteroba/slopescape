@@ -100,7 +100,7 @@ export class OsmiumExtractSource implements OsmExtractSource {
             const total = Number(response.headers.get('content-length')) || undefined;
             this.options.log.info(`[${LOG_SOURCE}] downloading ${url}${total ? ` (${megabytes(total)} MB)` : ''}`, { url, total });
             await pipeline(
-                Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
+                Readable.fromWeb(response.body),
                 downloadProgress(basename(path), total, this.options.log),
                 createWriteStream(tempPath)
             );

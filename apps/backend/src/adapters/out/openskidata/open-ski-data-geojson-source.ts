@@ -152,7 +152,7 @@ export class OpenSkiDataGeoJsonSource implements SkiDataSource {
                 });
                 if (!response.ok || !response.body) throw new Error(`OpenSkiData ${file}.geojson: HTTP ${response.status}`);
                 const gzip = createGzip({ level: 1 });
-                const body = Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]);
+                const body = Readable.fromWeb(response.body);
                 await Promise.all([pipeline(body, gzip), this.cache.put(dataKey, gzip)]);
                 await this.cache.put(versionKey, new TextEncoder().encode(build.version));
             })().finally(() => this.downloads.delete(inFlightKey));

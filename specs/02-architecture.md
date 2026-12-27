@@ -284,4 +284,4 @@ Shared services:
 | Large JSON import | Line-by-line reading (`node:readline`, one feature per line), only inside `adapters/out/openskidata` |
 | Unused code | Knip |
 | Tests | Vitest |
-| Lint/format | ESLint (typescript-eslint) + Prettier |
+| Lint/format | ESLint (typescript-eslint, incl. the rules with type information) + Prettier |

@@ -72,7 +72,10 @@ the narrowest subset covering your change) and fix failures you caused.
 Conventions: tests live in `test/` mirroring `src/` (never in `src/`); import
 aliases `@/` → `src/`, `~/` → `test/`; extensionless relative imports. Layer
 rules are enforced by `eslint.config.mjs` (eslint-plugin-boundaries +
-`no-restricted-imports`) and guarded by `test/architecture/`.
+`no-restricted-imports`) and guarded by `test/architecture/`. ESLint also runs
+the rules with type information (`recommendedTypeChecked`), e.g. against
+promises nobody waits for; every TypeScript file must therefore belong to a
+tsconfig.
 
 Full check before finishing: `npx prettier --write <changed paths>`, then
 `npm run format:check && npm run lint && npm run knip && npm run typecheck && npm test && npm run build`.

@@ -178,7 +178,7 @@ interface RegionEdge {
 /** The edges of a region sorted into bands of equal height along z; an edge lies in every band it touches, ring by ring. */
 interface EdgeIndex {
     bands: RegionEdge[][];
-    bandOf(z: number): number;
+    bandOf: (z: number) => number;
 }
 
 const EDGES_PER_BAND = 4;

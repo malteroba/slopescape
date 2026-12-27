@@ -16,7 +16,7 @@ describe('SmoothZoom', () => {
         map = new LeafletMap(container, { zoomSnap: 0, minZoom: 4, maxZoom: 10 }).setView([47, 11], 7, { animate: false });
         ended = 0;
         map.on('moveend', () => ended++);
-        new SmoothZoom(map, window as unknown as Window);
+        new SmoothZoom(map, window);
     });
 
     afterEach(() => {

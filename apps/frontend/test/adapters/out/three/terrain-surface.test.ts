@@ -88,7 +88,7 @@ describe('TerrainSurface: calm shading (ADR-0052)', () => {
 
 describe('TerrainSurface: land cover (ADR-0050)', () => {
     afterEach(() => vi.unstubAllGlobals());
-    const bitmap = (): ImageBitmap => ({ width: 1, height: 1, close: vi.fn() }) as unknown as ImageBitmap;
+    const bitmap = (): ImageBitmap => ({ width: 1, height: 1, close: vi.fn() });
 
     it('takes the image as shares, not as sRGB colours, over the colours of the ground', async () => {
         vi.stubGlobal('createImageBitmap', async () => bitmap());

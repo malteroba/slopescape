@@ -22,4 +22,4 @@ Tool: **Vitest** only (unit + integration). No E2E framework for now.
 - Tests must be deterministic: inject the time source (a `now` function in adapters, a `Clock` port once the core needs time) and use seeded randomness.
 - Frontend tests run in `environment: 'node'` by default; use `happy-dom` only for DOM adapters.
 - `npm test` runs all Vitest projects (root `vitest.config.ts` → `test.projects`); `npx vitest run --project backend` runs one (`contracts`, `backend`, `frontend`, `architecture`).
-- Architecture tests (`test/architecture/`) lint deliberately violating virtual files with the ESLint API and assert the boundary rules in `eslint.config.mjs` still fire.
+- Architecture tests (`test/architecture/`) lint deliberately violating virtual files with the ESLint API and assert the boundary rules in `eslint.config.mjs` still fire. They switch off the rules with type information, as a virtual file belongs to no tsconfig.
