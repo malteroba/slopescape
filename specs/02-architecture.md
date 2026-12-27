@@ -278,7 +278,7 @@ Shared services:
 | Frontend build | Vite |
 | 3D | Three.js (`OrbitControls`) |
 | Region selection (M3) | Ski-area search, plain DOM autocomplete ([ADR-0007](adr/0007-ski-area-search-replaces-2d-map.md)); list and map of all ski areas |
-| Map of ski areas (M9) | Leaflet, only in `DomSkiAreaMap` with its layers (`CanvasLayer`) and `SmoothZoom`, loaded on demand ([ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
+| Map of ski areas (M10) | Leaflet, only in `DomSkiAreaMap` with its layers (`CanvasLayer`) and `SmoothZoom`, loaded on demand ([ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
 | User interface | Plain DOM and CSS, Material 3 look ([ADR-0037](adr/0037-material-3-design.md)) |
 | Large JSON import | Line-by-line reading (`node:readline`, one feature per line), only inside `adapters/out/openskidata` |
 | Tests | Vitest |

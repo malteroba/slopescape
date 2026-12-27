@@ -365,128 +365,101 @@ Bridges (FR-FEAT-024, 2026-12-26): road bridges as a slab with parapets and pier
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.
 
-## M9 – App Menu & Legal Pages `done`
+## M9 – App Menu, Settings & Material 3 `done`
 
-A menu for everything around the map, starting with the pages a public instance needs (FR-MENU-001 to 003):
+Everything around the map, starting with the pages a public instance needs. Implemented 2026-12-19 to 2026-12-23.
 
-- A menu button (Font Awesome `bars`) in the left end of the search field opens a menu
-  sliding in from the left (modal `<dialog>`: Escape, a click beside it or × close it).
-- Menu entries: `About & data sources` (opens the About dialog), `Legal notice`, `Privacy`, `Source code on GitHub`;
-  the pages and GitHub open in a new tab, so the loaded ski area stays.
-- About dialog: short introduction and the data sources, with the same links.
-- Legal notice (Impressum, § 5 DDG) and privacy policy (DSGVO) from the operator's Markdown files in `LEGAL_DIR`
-  (Docker: `/data/legal`), served by the backend at `/legal/<id>` and linked only if present
-  ([ADR-0034](adr/0034-operator-legal-pages.md)), or pages hosted elsewhere (`LEGAL_NOTICE_URL`, `PRIVACY_URL`);
-  German templates in `examples/legal/`.
+- **App menu** (FR-MENU-001 to 004): a menu button in the left end of the search field opens a menu sliding in from the left,
+  with the recently viewed ski areas, the About dialog (introduction and data sources), the legal pages and the source code.
+- **Legal notice and privacy policy** from the operator's Markdown files in `LEGAL_DIR`, served by the backend at
+  `/legal/<id>`, or hosted elsewhere (`LEGAL_NOTICE_URL`, `PRIVACY_URL`); linked only if present
+  ([ADR-0034](adr/0034-operator-legal-pages.md)). German templates in `examples/legal/`.
+- **Settings** (FR-SET-001 to 007): appearance, units, terrain height, graphics quality, animations and performance stats.
+- **Light and dark mode** (FR-SET-006) and the **Material 3** look for the whole app
+  ([ADR-0037](adr/0037-material-3-design.md)).
 
 **Acceptance criteria**
 1. Desktop and phone: the menu button opens the menu; ×, Escape and a click beside it close it; keyboard focus moves into the menu and back to the button.
 2. `About & data sources` shows the About dialog with the data sources; the legal notice, the privacy policy and
    GitHub open in a new tab. Without `legal-notice.md` / `privacy.md` in `LEGAL_DIR` their links are missing.
 3. The menu is reachable on the list of ski areas and with a ski area shown.
-
-4. Settings (FR-SET-001 to 007): `Settings` in the menu opens a dialog for appearance, units, terrain height, graphics
-   quality, animations and performance stats; every choice applies at once to the shown ski area, keeps
-   the camera view and survives a reload.
+4. Every choice in the settings applies at once to the shown ski area, keeps the camera view and survives a reload.
 5. Light and dark: menu, cards, layer panel, dialogs, list of ski areas and map labels are readable in both, on desktop and
    phone.
 
-Settings dialog, light and dark mode and the new ski-area card implemented 2026-12-19 (automated tests); checked by the
-maintainer (2026-12-20). Settings as a list with groups that open and close implemented 2026-12-26.
+Settings, light and dark mode checked by the maintainer (2026-12-20).
 
-Material 3 look for the whole app (ADR-0037) implemented 2026-12-22: start screen, search, menu, dialogs, layer panel,
-cards, bottom sheets and legal pages; checked in the browser on desktop and phone sizes, light and dark.
+## M10 – List & Map of Ski Areas `done`
 
-List of ski areas with filters and sorting (FR-SEARCH-015/016, ADR-0038) implemented 2026-12-22; checked in the browser on
-desktop, tablet and phone sizes, light and dark.
+A page of its own to find ski areas without knowing their names. Implemented 2026-12-22 to 2026-12-26.
 
-Map of ski areas as a second tab of the list (FR-SEARCH-017, ADR-0039) implemented 2026-12-23; checked in the browser (Chromium)
-on desktop, tablet and phone sizes, light and dark, with emulated touch gestures, and by the maintainer in Firefox on Android. Country borders
-added 2026-12-26. Ideas for later: sort by distance, compare ski areas side by side.
+- **List** of all downhill ski areas with filters and sorting, kept in the URL and remembered on the device
+  (FR-SEARCH-015, 016, 018, [ADR-0038](adr/0038-ski-area-list-filtered-in-the-browser.md)).
+- **Map** of the filtered ski areas as a second tab, with country borders and the details of the chosen ski area
+  (FR-SEARCH-017, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)).
 
-Recently viewed ski areas in the menu (FR-MENU-004) implemented 2026-12-23.
+Checked in the browser on desktop, tablet and phone sizes, light and dark, the map also by the maintainer in Firefox on
+Android.
 
-Baked terrain light, cast shadows and ambient occlusion (FR-TERRAIN-011, ADR-0040), implemented 2026-12-24; checked in the
-browser (Chromium) on Damüls-Mellau.
+## M11 – Weather & Snow Depth `done`
 
-Ground from the shape of the relief: coherent rock faces, layers, snow in gullies, mapped rock and scree as part of it
-(FR-FEAT-009, ADR-0042), implemented 2026-12-24; checked in the browser (Chromium) on Ski Arlberg, Obertauern and
-Damüls-Mellau.
+Forecast of seven days and measured snow depth from national networks on the ski-area card (FR-WEATHER-001 to 003,
+[ADR-0043](adr/0043-weather-from-several-sources.md)). Implemented 2026-12-24; checked in the browser (Chromium) on desktop
+and phone sizes.
 
-Snow on building roofs, forest canopy and boulders (`snowCover` in `rendering-style.json`), implemented 2026-12-24.
+## M12 – Richer 3D Landscape `done`
 
-Weather on the ski-area card: forecast and measured snow depth (FR-WEATHER-001 to 003, ADR-0043), implemented 2026-12-24;
-checked in the browser (Chromium) on desktop and phone sizes.
+More depth and detail in the 3D model, and faster loading. Implemented 2026-12-24 to 2026-12-27.
 
-Map layers built in parallel with the runs first, ground and land cover drawn in the workers (NFR-PERF-005, ADR-0045),
-implemented 2026-12-24; terrain light shared between the workers and cheaper geometry with the same result since 2026-12-26.
+- **Light and distance**: baked terrain light, cast shadows and ambient occlusion (FR-TERRAIN-011,
+  [ADR-0040](adr/0040-baked-terrain-light.md)); bluish haze that sets distant mountains apart (FR-TERRAIN-013); dusk sky in
+  dark mode (FR-SET-006).
+- **Ground**: rock faces, layers and snow in gullies from the shape of the relief (FR-FEAT-009,
+  [ADR-0042](adr/0042-ground-from-relief.md)); calmer snow with larger facets (FR-TERRAIN-010,
+  [ADR-0052](adr/0052-calm-gentle-ground.md)); sculpted cliff faces (FR-FEAT-012,
+  [ADR-0051](adr/0051-sculpted-cliff-faces.md)); sharp edges of the land cover at any zoom (FR-FEAT-009,
+  [ADR-0050](adr/0050-land-cover-with-sharp-edges.md)).
+- **Water**: shallow channels for rivers and lakes (FR-TERRAIN-012, [ADR-0049](adr/0049-water-channels-in-the-terrain.md));
+  dam walls as bodies (FR-FEAT-025, [ADR-0053](adr/0053-dam-walls-as-bodies.md)).
+- **Forest**: aisles for roads, rivers and lakes, none on steep faces (FR-FEAT-005); snow on canopy, roofs and boulders
+  (`snowCover` in `rendering-style.json`).
+- **Lifts**: chairs, gondolas and cable cars on the cables (FR-FEAT-023, [ADR-0048](adr/0048-moving-lift-vehicles.md)); their
+  movement is switched off for now (`lifts.vehiclesMove`).
+- **Loading**: map layers built in parallel in several workers, the runs first (NFR-PERF-005,
+  [ADR-0045](adr/0045-geometry-worker-pool.md)).
 
-Forest aisles for roads, rivers and lakes (FR-FEAT-005), implemented 2026-12-24; checked in the browser (Chromium) on
-Damüls-Mellau and Ski Arlberg.
+Checked in the browser (Chromium), mainly on Damüls-Mellau, Ski Arlberg and Obertauern.
 
-Roads without gaps at bends where OSM splits them into ways (FR-FEAT-014), implemented 2026-12-24; checked in the browser
-(Chromium) on Damüls-Mellau.
+## M13 – Favourites & Finding One's Way `done`
 
-Details and filters of the map of ski areas as side sheets that share one place, beside or over the map
-(FR-SEARCH-015/017), implemented 2026-12-24. Later: a stage of its own for the weather in the bottom
-sheet.
+Getting to a ski area again quickly, and to a place within it. Implemented 2026-12-26 to 2026-12-27.
 
-Last used filters of the list of ski areas remembered on the device (FR-SEARCH-018), implemented 2026-12-24; checked in the
-browser (Chromium).
+- **Search within the ski area**: lifts, runs, peaks and places above the ski areas (FR-SEARCH-021 to 023).
+- **Favourites**: a star on card, list and map, a filter, and entries in search and menu (FR-FAV-001 to 006).
+- **Compass** along the top edge of the 3D view (FR-CAM-010).
+- **Start without a start screen**: redirects lead straight to a ski area or the list (FR-SEARCH-012).
+- **Ski-area card** with the same sections beside the 3D model and on the map of ski areas (FR-SEARCH-013), as a side sheet on
+  tablets and in medium windows (FR-SEARCH-020).
 
-Chairs, gondolas and cable cars on the aerial lifts, their movement switched off for now (`lifts.vehiclesMove`; FR-FEAT-023,
-ADR-0048), implemented 2026-12-25; checked in the
-browser (Chromium) on Damüls-Mellau and Ischgl.
+Checked in the browser (Chromium) in desktop and phone sizes.
 
-Shallow channels for rivers and lakes in the terrain (FR-TERRAIN-012, ADR-0049), implemented 2026-12-26; checked
-in the browser (Chromium) on Damüls, Obertauern and the Arlberg.
+## M14 – Snow Reliability & Snow Statistics `planned`
 
-Sculpted cliff faces and rock in the ground along cliffs (FR-FEAT-012, ADR-0051), implemented 2026-12-26; checked in the
-browser (Chromium) on Damüls-Mellau-Faschina and the Arlberg.
+Planned for the next version (maintainer, 2026-12-27); scope and acceptance criteria are still open.
 
-Calmer snow with larger facets, smaller facets on steep ground (FR-TERRAIN-010, ADR-0052), implemented 2026-12-26; checked in the
-browser (Chromium) on Obertauern, the Arlberg and Damüls.
-
-Dam walls as bodies with a level crown (FR-FEAT-025, ADR-0053), implemented 2026-12-26; checked in the browser (Chromium) at the
-Limbergsperre (Kaprun), the Mooserboden, the Grande Dixence, Kops, Fedaia and Beauregard.
-
-Sharp edges of the land cover at any zoom, without grey rims (FR-FEAT-009, ADR-0050), implemented 2026-12-26; checked in the
-browser (Chromium) in Mellau.
-
-Dusk sky and haze behind the 3D view in dark mode (FR-SET-006), implemented 2026-12-26; checked in the browser (Chromium)
-on Obertauern, desktop and phone sizes.
-
-Cards of the 3D view on desktop (FR-SEARCH-013, FR-FEAT-008), implemented 2026-12-26: the ski-area card has no × and stays
-visible, scrolling, above the details panel; both fill the whole height, with the layer button beside them.
-
-Side sheet for the ski area on tablets and in medium windows (FR-SEARCH-020), implemented 2026-12-26: a handle opens and
-closes it, the bottom sheet is for phones only; checked in the browser (Chromium, with touch emulation).
-
-Menu always over the page and at the left (FR-MENU-001), implemented 2026-12-27: beside the page on desktop, as tried the day before, it took
-permanent room for something seldom needed; checked in the browser (Chromium, Firefox).
-
-List and map of ski areas (FR-SEARCH-015/017), implemented 2026-12-26: filters and details at the left, on desktop with the title above
-them, and tabs and text field in one line above list or map; checked in the browser (Chromium, Firefox).
-
-Bluish haze that sets distant mountains apart (FR-TERRAIN-013), implemented 2026-12-26; checked in the browser (Chromium) on the
-Arlberg and Obertauern, light and dark.
-
-Search within the ski area (FR-SEARCH-021 to 023), implemented 2026-12-26: lifts, runs, peaks and places above the ski areas, also
-those the layer panel hides; checked in the browser (Chromium) on Obertauern, desktop and phone sizes.
-
-Ski-area card with the same sections next to the 3D model as on the map of ski areas (FR-SEARCH-013), implemented 2026-12-26:
-website in the header, elevation and runs with a heading each; checked in the browser (Chromium) in desktop, tablet and phone sizes.
-
-Favourite ski areas (FR-FAV-001 to 005), implemented 2026-12-27: star on card, list and map, filter, search and menu; checked in the browser
-(Chromium) in desktop and phone sizes, light and dark. Placeholder without favourites (FR-FAV-006), implemented 2026-12-27.
-
-No forest on faces steeper than 50° (FR-FEAT-005, `forest.maxSlopeDegrees`), implemented 2026-12-27; checked in the browser (Chromium)
-on Ski Juwel Alpbachtal-Wildschönau.
-
-Redirects instead of the start screen (FR-SEARCH-012), implemented 2026-12-27; checked in the browser (Chromium) in desktop and
-phone sizes.
-
-Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
+- **Snow reliability** of a ski area as a rating with its reason, e.g. the days per season with at least 30 cm of snow.
+  Natural snow only, no snowmaking (decided by the maintainer). The usual yardstick is 100 such days per season.
+- **Snow statistics** of a ski area, e.g. past winters compared; scope open.
+- Findings on the data so far:
+  - No ready-made free rating per ski area was found.
+  - Candidate for Europe: Copernicus "Mountain tourism meteorological and snow indicators"
+    ([doi:10.24381/cds.2fe6a082](https://doi.org/10.24381/cds.2fe6a082), CC BY 4.0 according to its catalogue), per NUTS-3
+    region and 100 m of elevation. The download needs a free account; its values and the exact definition of the snow
+    depths are not checked yet.
+  - Elevation alone is only a rough guess: at Austrian stations (GeoSphere, winters 2011/12 to 2025/26) it explains much
+    (correlation 0.89), but at a similar elevation Langen am Arlberg has 80 days with 30 cm and Nauders 31.
+  - Austria only: SNOWGRID-CL of GeoSphere (daily since 1961, 1 km), on average 23 days off at 21 stations. Worldwide:
+    CHELSA snow cover days (1981–2010, 1 km) count any snow cover, some values look wrong and the licence is not clear.
 
 ## Later Ideas
 
@@ -496,6 +469,8 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
   once the use of its data is clarified (ADR-0046).
 - Further networks for snow depths (MET Norway, Vorarlberg, Bavaria, …) as `SnowDepthSource` adapters (ADR-0043).
 - Export of the model as glTF.
+- Sort the list of ski areas by distance, compare ski areas side by side.
+- A stage of its own for the weather in the bottom sheet on phones.
 
 ### Ideas from 2026-12-25
 
