@@ -134,7 +134,7 @@ body {
 #top-right {
     position: fixed;
     top: calc(var(--gap) + 4rem);
-    right: calc(var(--menu-shift) + var(--gap));
+    right: var(--gap);
 }
 
 .render-stats {

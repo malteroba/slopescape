@@ -64,9 +64,22 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         expect(menu.button.getAttribute('aria-controls')).toBe(menu.menu.id);
         expect(menu.menu.open).toBe(false);
 
+        const showModal = vi.spyOn(menu.menu, 'showModal');
         menu.button.click();
 
         expect(menu.menu.open).toBe(true);
+        // over the page, which cannot be used meanwhile
+        expect(showModal).toHaveBeenCalledOnce();
+    });
+
+    it('closes with ×, which comes first, as it is where the button was', () => {
+        menu.button.click();
+        const close = menu.menu.querySelector('button')!;
+        expect(close.getAttribute('aria-label')).toBe('Close menu');
+
+        close.click();
+
+        expect(menu.menu.open).toBe(false);
     });
 
     const visible = (): HTMLElement[] => entries().filter((entry) => !entry.parentElement!.hidden);
@@ -257,86 +270,5 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         expect(menu.about.querySelector('section')).toBeNull();
         // the start screen keeps its own list
         expect(document.body.querySelectorAll(':scope > ul')).toHaveLength(1);
-    });
-
-    describe('beside the page on wide windows', () => {
-        let wide: MediaQueryList;
-        let pushing: DomAppMenu;
-
-        beforeEach(() => {
-            recent = [skiArea('a', 'Damüls'), skiArea('b', 'Warth')];
-            wide = Object.assign(new EventTarget(), { matches: true }) as unknown as MediaQueryList;
-            const root = document.createElement('div');
-            document.body.replaceChildren(root);
-            pushing = new DomAppMenu(root, {
-                logoUrl: '/logo.svg',
-                sourceCodeUrl: 'https://github.com/x/y',
-                onExplore: () => void explored++,
-                onSettings: () => undefined,
-                recentSkiAreas: () => recent,
-                onSkiArea: (area) => chosen.push(area),
-                beside: wide,
-            });
-            pushing.start();
-        });
-
-        const pushed = (): boolean => document.documentElement.classList.contains('menu-open');
-
-        it('opens without blocking the page, moving it aside until it closes', () => {
-            const showModal = vi.spyOn(pushing.menu, 'showModal');
-            pushing.button.click();
-
-            expect(pushing.menu.open).toBe(true);
-            expect(showModal).not.toHaveBeenCalled();
-            expect(pushed()).toBe(true);
-
-            pushing.menu.querySelector<HTMLButtonElement>('.dialog-close')!.click();
-
-            expect(pushing.menu.open).toBe(false);
-            expect(pushed()).toBe(false);
-            expect(document.activeElement).toBe(pushing.button);
-        });
-
-        it('stays open on a click into its empty part, closes with Escape', () => {
-            pushing.button.click();
-            pushing.menu.click();
-            expect(pushing.menu.open).toBe(true);
-
-            pushing.menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-            expect(pushing.menu.open).toBe(false);
-        });
-
-        it('stays open when an entry is chosen', () => {
-            pushing.button.click();
-            pushing.menu.querySelector<HTMLButtonElement>('nav button')!.click();
-
-            expect(explored).toBe(1);
-            expect(pushing.menu.open).toBe(true);
-        });
-
-        it('lists the recently viewed ski areas anew while it is open, keeping the focus in place', () => {
-            const listed = (): HTMLButtonElement[] => Array.from(pushing.menu.querySelectorAll('.app-menu-recent button'));
-            pushing.button.click();
-            listed()[1]!.focus();
-            listed()[1]!.click();
-            expect(chosen.map((area) => area.id)).toEqual(['b']);
-
-            recent = [skiArea('c', 'Lech'), skiArea('a', 'Damüls')];
-            pushing.updateSkiAreas();
-
-            expect(listed().map((entry) => entry.querySelector('.name')!.textContent)).toEqual(['Lech', 'Damüls']);
-            expect(document.activeElement).toBe(listed()[1]);
-        });
-
-        it('closes when the window gets too narrow for it, then opens over the page', () => {
-            pushing.button.click();
-            Object.assign(wide, { matches: false });
-            wide.dispatchEvent(new Event('change'));
-            expect(pushing.menu.open).toBe(false);
-
-            const showModal = vi.spyOn(pushing.menu, 'showModal');
-            pushing.button.click();
-            expect(showModal).toHaveBeenCalledOnce();
-        });
     });
 });

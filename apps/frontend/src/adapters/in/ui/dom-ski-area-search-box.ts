@@ -1,4 +1,4 @@
-import { faClockRotateLeft, faLocationDot, faMagnifyingGlass, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faClockRotateLeft, faLocationDot, faStar } from '@fortawesome/free-solid-svg-icons';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { PIN_ICONS } from '@/adapters/out/dom/pin-icons';
 import type { FavouriteSkiAreas } from '@/application/services/favourite-ski-areas';
@@ -62,8 +62,6 @@ export class DomSkiAreaSearchBox {
     /** ID of the ski area shown; left out of the recent ski areas. */
     private shownId: string | undefined;
     private shownName: string | undefined;
-    /** Another ski area shows, or none, so `recentSkiAreas` and `favouriteSkiAreas` have changed. */
-    onShown?: () => void;
 
     constructor(
         private readonly root: HTMLElement,
@@ -92,12 +90,7 @@ export class DomSkiAreaSearchBox {
         this.message.className = 'search-message';
         this.message.setAttribute('role', 'status');
         this.message.hidden = true;
-        this.root.replaceChildren(
-            this.input,
-            createIcon(this.root.ownerDocument, faMagnifyingGlass, 'search-icon'),
-            this.list,
-            this.message
-        );
+        this.root.replaceChildren(this.input, this.list, this.message);
 
         this.input.addEventListener('input', () => this.onInput());
         this.input.addEventListener('keydown', (event) => this.onKeyDown(event));
@@ -123,7 +116,6 @@ export class DomSkiAreaSearchBox {
         this.shownId = area?.id;
         this.shownName = area?.name;
         this.labelInput();
-        this.onShown?.();
         this.clear();
     }
 

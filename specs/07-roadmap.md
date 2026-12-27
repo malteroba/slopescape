@@ -366,8 +366,8 @@ triangle counts and mesh build times measured (desktop and phone); default `maxE
 
 A menu for everything around the map, starting with the pages a public instance needs (FR-MENU-001 to 003):
 
-- A menu button (Font Awesome `bars`) at the top right, on phones in the right end of the search field, opens a menu
-  sliding in from the right (modal `<dialog>`: Escape, a click beside it or × close it), on the start screen too.
+- A menu button (Font Awesome `bars`) in the left end of the search field opens a menu
+  sliding in from the left (modal `<dialog>`: Escape, a click beside it or × close it), on the start screen too.
 - Menu entries: `About & data sources` (opens the About dialog), `Legal notice`, `Privacy`, `Source code on GitHub`;
   the pages and GitHub open in a new tab, so the loaded ski area stays.
 - About dialog: short introduction and the data sources of the start screen, with the same links.
@@ -377,7 +377,7 @@ A menu for everything around the map, starting with the pages a public instance 
   German templates in `examples/legal/`.
 
 **Acceptance criteria**
-1. Desktop and phone: the menu button opens the menu; ×, Escape and, where it lies over the page, a click beside it close it; keyboard focus moves into the menu and back to the button.
+1. Desktop and phone: the menu button opens the menu; ×, Escape and a click beside it close it; keyboard focus moves into the menu and back to the button.
 2. `About & data sources` shows the About dialog with the data sources; the legal notice, the privacy policy and
    GitHub open in a new tab. Without `legal-notice.md` / `privacy.md` in `LEGAL_DIR` their links are missing.
 3. The menu is reachable on the start screen and with a ski area shown.
@@ -459,9 +459,8 @@ visible, scrolling, above the details panel; both fill the whole height, with th
 Side sheet for the ski area on tablets and in medium windows (FR-SEARCH-020), implemented 2026-12-26: a handle opens and
 closes it, the bottom sheet is for phones only; checked in the browser (Chromium, with touch emulation).
 
-Menu beside the page on desktop (FR-MENU-001), implemented 2026-12-26: it no longer covers
-the page and stays open until it is closed. On the right side in all sizes since the same day, so search field and cards keep their
-place; checked in the browser (Chromium, Firefox).
+Menu always over the page and at the left (FR-MENU-001), implemented 2026-12-27: beside the page on desktop, as tried the day before, it took
+permanent room for something seldom needed; checked in the browser (Chromium, Firefox).
 
 List and map of ski areas (FR-SEARCH-015/017), implemented 2026-12-26: filters and details at the left, on desktop with the title above
 them, and tabs and text field in one line above list or map; checked in the browser (Chromium, Firefox).
