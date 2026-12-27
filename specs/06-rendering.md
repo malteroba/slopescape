@@ -439,7 +439,7 @@ colours (see "Look" below):
     racing off. A second finger ends the drag and hands over to pinch/rotate; panning resumes only after all
     fingers were lifted. A drag starting on the sky does not pan.
   - glide: released in motion (moved within the last 50 ms), the view glides on with the speed of the last
-    100 ms (`releaseVelocity`), slowing down exponentially (time constant 0.3 s, `glide`), at most
+    100 ms (`releaseVelocity`), slowing down exponentially (time constant 0.2 s, `glide`), at most
     4 × camera-target distance per second, and ends below 1 % of that distance per second
     (`isGlideOver`). Any new drag, rotation or zoom stops it.
   - centring (FR-CAM-009, phones and touch screens): a selection and every move of its flag start shifting the view on the ground plane until
@@ -600,6 +600,7 @@ whole runs build; the main thread only measures the lengths of the estimated run
 bounding boxes overlap (or come within the join distance) are compared, and only pieces sharing the number or name
 of a piece without difficulty are grouped.
 
+### Surfaces and lines
 
 Runs are vector geometry, sharp at any zoom and visible in every texture mode
 ([ADR-0010](adr/0010-vector-pistes.md)). Domain `buildPistes(features, model)` returns two
@@ -1086,7 +1087,8 @@ road straight from the terrain at one end to that at the other:
 - Where the ground (also below the edges of the road) is higher than that line, the road rises over it like a line pulled tight.
 - At its ends the bridge is tilted across like the road on the terrain there, and becomes level within 30 m.
 - A ramp ends at the height of the bridge it meets. Where the edge of the region cuts a bridge, it goes on level.
-- Bridges that nowhere rise `roads.minBridgeHeight` above the drawn terrain (most of those over streams) stay roads on it.
+- Bridges that nowhere rise `roads.minBridgeHeight` above the drawn terrain stay roads on it. The default 0 draws all of them; at 3 m
+  most of those over streams would be left out.
 
 `buildBridges` draws the road as a `DrapedSurface` of its own and below it, in `roads.structureColor` with snow
 (`roads.structureSnowCover`), a slab of 1.5 m with parapets of 1 m. Piers stand about every 45 m where the bridge is at least 6 m
@@ -1153,7 +1155,7 @@ Dam walls (FR-FEAT-025, [ADR-0053](adr/0053-dam-walls-as-bodies.md)) are drawn a
   point and vanish or break up (at 20 m cells a lift aisle would be ≥ 24 m wide; the texture keeps the
   true width). The region border is cleared too.
 - Steep faces have no forest (`steepGround`, shared with the land-cover texture): a canopy hung on them like a green wall, and OSM
-  forests often include them. The ground steeper than `forest.maxSlopeDegrees` (default 45°, true elevations) is outlined on the terrain samples and
+  forests often include them. The ground steeper than `forest.maxSlopeDegrees` (default 50°, true elevations) is outlined on the terrain samples and
   set to 0 like a clearing. The slope is that of the face, smoothed over ≈ 25 m (`reliefSlopes`, as for the rock of the
   ground); steep patches and gentle islands in them under 3000 m² are ignored, so faces are not speckled. 90 = forest everywhere.
 - Connected canopy patches (grid points ≥ 0.5, 4-neighbourhood) smaller than

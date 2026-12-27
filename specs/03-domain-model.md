@@ -140,9 +140,9 @@ circle: a folder only imports from folders above it in this table. Types used in
 | `feature-info/` | What can be hovered and selected, its facts, labels and elevation profile |
 | `map-features/` | Geometry and targets of the map layers except lifts and runs |
 | `ski/` | Lifts and runs: geometry, targets, colours, difficulty estimate |
-| `ski-areas/` | Ski areas: search result, list, map, figures, weather |
-| `map-search/` | Search in the shown region: entries from targets and labels, matching and ranking |
 | `layers/` | `LayerBuild` → `LayerGeometry`, for all layers |
+| `map-search/` | Search in the shown region: entries from targets and labels, matching and ranking |
+| `ski-areas/` | Ski areas: search result, list, map, figures, weather, favourites, country borders |
 | `view/` | Camera and view state |
 | `settings/` | Settings, object categories, texture modes |
 | `legal/` | Attributions, legal pages |
