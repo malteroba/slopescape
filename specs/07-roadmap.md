@@ -359,7 +359,8 @@ Minor roads (2026-12-13): `residential`, `unclassified`, `service` from the `pat
 72–100 ms (before: 16 ms), less elsewhere; accepted by the maintainer for the visual gain.
 Tunnels and galleries (FR-FEAT-022, 2026-12-24): round portals and dashed lines for road tunnels, plain blocks for
 galleries, portals for run tunnels.
-Bridges (FR-FEAT-024, 2026-12-26): road bridges at least 3 m above the terrain as a slab with parapets and piers.
+Bridges (FR-FEAT-024, 2026-12-26): road bridges as a slab with parapets and piers; at first only those at least
+3 m above the terrain, since the same day all of them (`roads.minBridgeHeight` 0).
 
 Acceptance: Obertauern and Ski Arlberg render low-poly with pistes, forests, rocks and lifts lying on the facets;
 triangle counts and mesh build times measured (desktop and phone); default `maxErrorM` chosen in the browser.
@@ -428,7 +429,7 @@ Roads without gaps at bends where OSM splits them into ways (FR-FEAT-014), imple
 
 Details and filters of the map of ski areas as side sheets that share one place, beside or over the map
 (FR-SEARCH-015/017), implemented 2026-12-24. Later: a stage of its own for the weather in the bottom
-sheet, and the side sheet in the 3D view (see "Later Ideas").
+sheet.
 
 Last used filters of the list of ski areas remembered on the device (FR-SEARCH-018), implemented 2026-12-24; checked in the
 browser (Chromium).
@@ -479,7 +480,7 @@ website in the header, elevation and runs with a heading each; checked in the br
 Favourite ski areas (FR-FAV-001 to 005), implemented 2026-12-27: star on card, list and map, filter, search and menu; checked in the browser
 (Chromium) in desktop and phone sizes, light and dark. Placeholder without favourites (FR-FAV-006), implemented 2026-12-27.
 
-No forest on faces steeper than 45° (FR-FEAT-005, `forest.maxSlopeDegrees`), implemented 2026-12-27; checked in the browser (Chromium)
+No forest on faces steeper than 50° (FR-FEAT-005, `forest.maxSlopeDegrees`), implemented 2026-12-27; checked in the browser (Chromium)
 on Ski Juwel Alpbachtal-Wildschönau.
 
 Redirects instead of the start screen (FR-SEARCH-012), implemented 2026-12-27; checked in the browser (Chromium) in desktop and
@@ -517,7 +518,7 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ### Feature info (left from M6, Q10)
 
-- Keep the selection in the URL (see also "Share this view" below).
+- Keep the selection in the URL.
 - Show contact details (phone, website) in a different form than the other facts; long opening hours and addresses are
   cut off in the panel.
 
