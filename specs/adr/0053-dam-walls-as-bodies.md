@@ -32,7 +32,8 @@ slope of the faces.
 - Roads that follow the wall for at least half its length run over the crown, drawn like a bridge.
 
 ## Consequences
-- + Arch and gravity dams are recognisable; checked on the Limbergsperre and both dams of the Mooserboden.
+- + Arch and gravity dams are recognisable; checked on the Limbergsperre and both dams of the Mooserboden,
+  and by the maintainer (2026-12-27).
 - − The crown is a few metres lower than in reality where no sample hits it (Limbergsperre: 1667 instead of 1674 m).
 - − One more OSM query per tile; existing caches do not have it (09-deployment).
 - − The ground stays lowered while the buildings are switched off: the reservoir then ends at a steep slope.

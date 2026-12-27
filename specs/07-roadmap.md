@@ -428,7 +428,8 @@ More depth and detail in the 3D model, and faster loading. Implemented 2026-12-2
 - **Loading**: map layers built in parallel in several workers, the runs first (NFR-PERF-005,
   [ADR-0045](adr/0045-geometry-worker-pool.md)).
 
-Checked in the browser (Chromium), mainly on Damüls-Mellau, Ski Arlberg and Obertauern.
+Checked in the browser (Chromium), mainly on Damüls-Mellau, Ski Arlberg and Obertauern; the dam walls also by the maintainer
+(2026-12-27).
 
 ## M13 – Favourites & Finding One's Way `done`
 
