@@ -16,6 +16,10 @@ export class FavouriteSkiAreas {
         return sortFavourites([...this.areas.values()]);
     }
 
+    get isEmpty(): boolean {
+        return this.areas.size === 0;
+    }
+
     has(id: string): boolean {
         return this.areas.has(id);
     }

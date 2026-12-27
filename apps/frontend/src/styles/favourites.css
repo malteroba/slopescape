@@ -50,3 +50,38 @@
 .ski-area-card .favourite-button + .card-close {
     margin-left: -0.25rem;
 }
+
+/* in the menu and in the search as long as there are none (FR-FAV-006) */
+.favourites-placeholder {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--on-surface-variant);
+}
+
+.favourites-placeholder strong {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--on-surface);
+}
+
+.favourites-placeholder .icon,
+.app-menu li .favourites-placeholder .icon {
+    overflow: visible;
+    font-size: 0.9em;
+    vertical-align: -0.05em;
+    color: inherit;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 44;
+}
+
+.app-menu .favourites-placeholder {
+    padding: 0.25rem 1rem 0.5rem;
+}
+
+#search .favourites-placeholder {
+    padding: 0.375rem 0 0.5rem;
+}

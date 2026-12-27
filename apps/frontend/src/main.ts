@@ -100,6 +100,7 @@ const appMenu = new DomAppMenu(byId('menu'), {
     onExplore: () => void urlSelector.selectList(),
     recentSkiAreas: () => searchBox.recentSkiAreas(),
     favouriteSkiAreas: () => searchBox.favouriteSkiAreas(),
+    hasFavourites: () => !favourites.isEmpty,
     isFavourite: (id) => favourites.has(id),
     onSkiArea: (area) => void urlSelector.selectSkiArea(area),
     onSettings: () => settingsDialog.open(),
