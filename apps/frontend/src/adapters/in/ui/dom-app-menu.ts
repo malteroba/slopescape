@@ -12,6 +12,7 @@ import {
     faStar,
 } from '@fortawesome/free-solid-svg-icons';
 import { ModalDialog, createCardDialog } from '@/adapters/in/ui/modal-dialog';
+import { favouritesPlaceholder } from '@/adapters/out/dom/favourite-button';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { LegalPagesView } from '@/application/ports/legal-pages-view';
 import type { LegalPageId, LegalPageLink } from '@/domain/legal/legal-page';
@@ -36,18 +37,18 @@ export interface AppMenuOptions {
     sourceCodeUrl: string;
     /** Opens the list of ski areas (FR-SEARCH-015). */
     onExplore: () => void;
-    /** The recently viewed ski areas to offer, asked when the menu opens and by `updateSkiAreas` (FR-MENU-004). */
+    /** The recently viewed ski areas to offer, asked when the menu opens (FR-MENU-004). */
     recentSkiAreas?: () => readonly FavouriteSkiArea[];
     /** The favourites to offer besides, asked likewise (FR-FAV-005). */
     favouriteSkiAreas?: () => readonly FavouriteSkiArea[];
+    /** Whether there are any favourites, also those not offered; without any, a placeholder explains them (FR-FAV-006). */
+    hasFavourites?: () => boolean;
     /** Marks the favourites among the recently viewed ones. */
     isFavourite?: (id: string) => boolean;
     /** Opens a recently viewed or favourite ski area. */
     onSkiArea?: (area: FavouriteSkiArea) => void;
     /** Opens the settings (FR-SET-001). */
     onSettings: () => void;
-    /** Matches where the menu opens beside the page instead of over it; without it, it always opens over the page. */
-    beside?: MediaQueryList;
     /** The data sources to show in the About dialog; copied, so the start screen keeps its own. */
     sources?: Element | null;
     /** List of further sources of the current view, kept up to date by the attribution view; its section hides while empty. */
@@ -55,10 +56,8 @@ export interface AppMenuOptions {
 }
 
 /**
- * The app menu (FR-MENU-001/002): a button at the top right opens a modal `<dialog>` sliding in
- * from the right with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), the favourites (FR-FAV-005), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
- * On wide windows (`beside`) it is not modal: it stays open while the page is used, and the class `menu-open` of the root
- * element lets `styles/app-menu.css` make room for it at the right and hide the button, whose place the × takes.
+ * The app menu (FR-MENU-001/002): a button at the top left opens a modal `<dialog>` sliding in
+ * from the left with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), the favourites (FR-FAV-005), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
  * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
  * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */
@@ -70,6 +69,7 @@ export class DomAppMenu implements LegalPagesView {
     private readonly aboutDialog: ModalDialog;
     private readonly recent: SkiAreaGroup;
     private readonly favourites: SkiAreaGroup;
+    private readonly placeholder: HTMLElement;
     /** All favourites show, not only the first ones. */
     private allFavourites = false;
     readonly button: HTMLButtonElement;
@@ -82,6 +82,8 @@ export class DomAppMenu implements LegalPagesView {
         this.button = this.doc.createElement('button');
         this.recent = this.createSkiAreaGroup('recent', 'Recently viewed');
         this.favourites = this.createSkiAreaGroup('favourites', 'Favourites');
+        this.placeholder = favouritesPlaceholder(this.doc, 'search');
+        this.favourites.item.append(this.placeholder);
         this.menuDialog = new ModalDialog(this.doc, { id: 'app-menu', className: 'app-menu', label: 'Menu' });
         this.aboutDialog = createCardDialog(this.doc, { id: 'about', className: 'about-dialog', title: 'About SlopeScape' });
     }
@@ -103,16 +105,6 @@ export class DomAppMenu implements LegalPagesView {
         button.setAttribute('aria-controls', this.menu.id);
         button.append(createIcon(doc, faBars));
         button.addEventListener('click', () => this.openMenu());
-        this.menu.addEventListener('close', () => {
-            const { activeElement } = doc;
-            doc.documentElement.classList.remove('menu-open');
-            // the dialog could not give the focus back to the button while that was hidden
-            if (!activeElement || activeElement === doc.body || this.menu.contains(activeElement)) button.focus();
-        });
-        // the other way of opening needs another kind of dialog
-        this.options.beside?.addEventListener('change', () => {
-            if (this.menu.open) menuDialog.close();
-        });
         this.root.replaceChildren(button);
 
         const header = doc.createElement('header');
@@ -121,7 +113,7 @@ export class DomAppMenu implements LegalPagesView {
         const name = doc.createElement('span');
         name.className = 'app-menu-name';
         name.textContent = 'SlopeScape';
-        header.append(logo, name, menuDialog.createCloseButton('Close menu'));
+        header.append(menuDialog.createCloseButton('Close menu'), logo, name);
 
         const { sourceCodeUrl } = this.options;
         const list = doc.createElement('ul');
@@ -185,13 +177,10 @@ export class DomAppMenu implements LegalPagesView {
     private openMenu(): void {
         this.allFavourites = false;
         this.updateSkiAreas();
-        if (this.options.beside?.matches) this.menuDialog.openBeside();
-        else this.menuDialog.open();
-        this.doc.documentElement.classList.add('menu-open');
+        this.menuDialog.open();
     }
 
-    /** Lists the recently viewed ski areas and the favourites anew, as they change while the menu stays open. */
-    updateSkiAreas(): void {
+    private updateSkiAreas(): void {
         const recent = this.options.recentSkiAreas?.() ?? [];
         this.fillGroup(
             this.recent,
@@ -203,6 +192,9 @@ export class DomAppMenu implements LegalPagesView {
         const entries = favourites.slice(0, isCut ? MAX_FAVOURITES : undefined).map((area) => this.skiAreaEntry(area, faStar));
         if (isCut) entries.push(this.moreFavouritesEntry(favourites.length));
         this.fillGroup(this.favourites, entries);
+        const isUnused = this.options.hasFavourites?.() === false;
+        this.placeholder.hidden = !isUnused;
+        if (isUnused) this.favourites.item.hidden = false;
     }
 
     private createSkiAreaGroup(id: string, heading: string): SkiAreaGroup {
@@ -259,13 +251,13 @@ export class DomAppMenu implements LegalPagesView {
         return entry;
     }
 
-    /** An entry that opens something in the app; the menu closes if it lies over the page. */
+    /** An entry that opens something in the app; the menu closes. */
     private dialogEntry(content: string | HTMLElement, icon: IconDefinition, open: () => void): HTMLButtonElement {
         const entry = this.doc.createElement('button');
         entry.type = 'button';
         entry.append(createIcon(this.doc, icon), content);
         entry.addEventListener('click', () => {
-            if (!this.menuDialog.isBeside) this.menuDialog.close();
+            this.menuDialog.close();
             open();
         });
         return entry;

@@ -1,4 +1,5 @@
-import { faClockRotateLeft, faLocationDot, faMagnifyingGlass, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faClockRotateLeft, faLocationDot, faStar } from '@fortawesome/free-solid-svg-icons';
+import { favouritesPlaceholder } from '@/adapters/out/dom/favourite-button';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { PIN_ICONS } from '@/adapters/out/dom/pin-icons';
 import type { FavouriteSkiAreas } from '@/application/services/favourite-ski-areas';
@@ -35,7 +36,7 @@ export interface SkiAreaSearchBoxOptions {
     /** Ski areas offered while there is nothing to search for yet (FR-SEARCH-011). */
     recent?: Pick<ListRecentSkiAreasUseCase, 'execute'>;
     /** Offered below the recent ski areas, and found above everything else (FR-FAV-004). */
-    favourites?: Pick<FavouriteSkiAreas, 'list' | 'has' | 'onChange'>;
+    favourites?: Pick<FavouriteSkiAreas, 'list' | 'has' | 'isEmpty' | 'onChange'>;
     /** Search in the shown region, its results above the ski areas (FR-SEARCH-021/022). */
     map?: { search: Pick<SearchMapUseCase, 'execute'>; onSelect: (entry: MapSearchEntry) => void };
 }
@@ -62,8 +63,6 @@ export class DomSkiAreaSearchBox {
     /** ID of the ski area shown; left out of the recent ski areas. */
     private shownId: string | undefined;
     private shownName: string | undefined;
-    /** Another ski area shows, or none, so `recentSkiAreas` and `favouriteSkiAreas` have changed. */
-    onShown?: () => void;
 
     constructor(
         private readonly root: HTMLElement,
@@ -92,12 +91,7 @@ export class DomSkiAreaSearchBox {
         this.message.className = 'search-message';
         this.message.setAttribute('role', 'status');
         this.message.hidden = true;
-        this.root.replaceChildren(
-            this.input,
-            createIcon(this.root.ownerDocument, faMagnifyingGlass, 'search-icon'),
-            this.list,
-            this.message
-        );
+        this.root.replaceChildren(this.input, this.list, this.message);
 
         this.input.addEventListener('input', () => this.onInput());
         this.input.addEventListener('keydown', (event) => this.onKeyDown(event));
@@ -123,7 +117,6 @@ export class DomSkiAreaSearchBox {
         this.shownId = area?.id;
         this.shownName = area?.name;
         this.labelInput();
-        this.onShown?.();
         this.clear();
     }
 
@@ -275,10 +268,13 @@ export class DomSkiAreaSearchBox {
     }
 
     private showRecent(): void {
+        const recent = this.areaItems(this.recentSkiAreas(), 'recent');
         this.showGroups([
-            { heading: 'Recently viewed', items: this.areaItems(this.recentSkiAreas(), 'recent') },
+            { heading: 'Recently viewed', items: recent },
             { heading: 'Favourites', items: this.areaItems(this.favouriteSkiAreas()) },
         ]);
+        // not on its own, as the list would open just for it
+        if (recent.length > 0 && this.options.favourites?.isEmpty) this.list.append(this.placeholderElement());
     }
 
     /** The favourites matching the text, except the shown one. */
@@ -322,6 +318,13 @@ export class DomSkiAreaSearchBox {
         caption.setAttribute('role', 'presentation');
         caption.textContent = heading;
         return caption;
+    }
+
+    /** Explains the favourites as long as there are none (FR-FAV-006). */
+    private placeholderElement(): HTMLElement {
+        const item = this.captionElement('Favourites');
+        item.append(favouritesPlaceholder(this.root.ownerDocument, 'menu'));
+        return item;
     }
 
     private optionElement(item: Suggestion, index: number): HTMLElement {

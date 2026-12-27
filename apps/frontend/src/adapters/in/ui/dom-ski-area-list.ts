@@ -47,7 +47,8 @@ export const LIST_CLASS = 'listing';
 export const LIST_TITLE = `Browse ski areas – ${APP_TITLE}`;
 
 /** Instead of the usual hint, as there is no other filter to remove. */
-const NO_FAVOURITES = 'No favourites yet. Mark a ski area with its star.';
+const NO_FAVOURITES =
+    'No favourites yet. Switch off “Only favourites” and mark a ski area with its star. You then find it here, in the menu and in the search.';
 
 /** Rows added at once; thousands of them would make every change slow. */
 const PAGE_SIZE = 50;
@@ -321,7 +322,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         const isMap = this.query.tab === 'map';
         this.results.hidden = isMap;
         this.count.textContent = this.entries && this.error === undefined ? countText(this.shown.length) : '';
-        if (isMap) map.show(this.entries && this.shown, this.query, this.error);
+        if (isMap) map.show(this.entries && this.shown, this.query, this.error ?? (this.lacksFavourites ? NO_FAVOURITES : undefined));
         else {
             map.hide();
             this.renderRows();
@@ -413,11 +414,16 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.summary.textContent = this.summaryText();
     }
 
+    /** Only favourites are asked for, but there are none, whatever the other filters are (FR-FAV-006). */
+    private get lacksFavourites(): boolean {
+        return this.query.filter.favourites === true && this.entries !== undefined && !this.entries.some(({ isFavourite }) => isFavourite);
+    }
+
     private summaryText(): string {
         if (this.error !== undefined) return this.error;
         if (!this.entries) return 'Loading ski areas…';
         const total = this.shown.length;
-        if (total === 0 && this.query.filter.favourites && !this.entries.some(({ isFavourite }) => isFavourite)) return NO_FAVOURITES;
+        if (this.lacksFavourites) return NO_FAVOURITES;
         if (total === 0) return 'No ski area matches. Remove a filter to see more.';
         return total > this.limit ? `${this.limit} of ${countText(total)}` : countText(total);
     }

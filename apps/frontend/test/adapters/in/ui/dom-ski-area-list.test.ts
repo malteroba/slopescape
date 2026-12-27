@@ -402,7 +402,9 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
 
         it('says how to get some if there are none', () => {
             list.show({ ...QUERY, filter: { ...NO_FILTER, favourites: true } });
-            expect(query('footer [role="status"]').textContent).toBe('No favourites yet. Mark a ski area with its star.');
+            expect(query('footer [role="status"]').textContent).toContain(
+                'No favourites yet. Switch off “Only favourites” and mark a ski area'
+            );
         });
     });
 });

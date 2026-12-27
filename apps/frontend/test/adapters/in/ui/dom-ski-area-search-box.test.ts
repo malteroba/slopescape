@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { faClockRotateLeft, faLocationDot, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+import { faClockRotateLeft, faLocationDot } from '@fortawesome/free-solid-svg-icons';
 import { DomSkiAreaSearchBox, type SkiAreaSearchBoxOptions } from '@/adapters/in/ui/dom-ski-area-search-box';
 import type { PinIcon } from '@/domain/feature-info/labels';
 import type { MapSearchEntry } from '@/domain/map-search/map-search';
@@ -97,13 +97,6 @@ describe('DomSkiAreaSearchBox', () => {
         expect(list.getAttribute('role')).toBe('listbox');
         expect(list.hidden).toBe(true);
         expect(input.previousElementSibling).toBeNull();
-    });
-
-    it('always shows a magnifier, hidden from screen readers', () => {
-        const icon = setup().input.parentElement!.querySelector('.search-icon')!;
-
-        expect(icon.querySelector('path')!.getAttribute('d')).toBe(faMagnifyingGlass.icon[4]);
-        expect(icon.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('debounces the input and shows the suggestions', async () => {
@@ -392,7 +385,7 @@ describe('DomSkiAreaSearchBox', () => {
             expect(queries).toEqual([]);
 
             await type('6');
-            expect(rows(list)).toEqual(['Recently viewed', 'ObertauernVorarlberg, Austria']);
+            expect(rows(list).slice(0, 2)).toEqual(['Recently viewed', 'ObertauernVorarlberg, Austria']);
         });
 
         it('adds what can be found later and keeps the chosen row', async () => {
@@ -449,6 +442,24 @@ describe('DomSkiAreaSearchBox', () => {
 
             expect(rows(list)).toEqual(['Recently viewed', 'Recent', 'Starred', 'Favourites', 'Lech', 'Zauchensee']);
             expect(list.querySelectorAll('.option-icon.favourite')).toHaveLength(3);
+        });
+
+        it('are explained below the recent ski areas as long as there are none (FR-FAV-006)', () => {
+            const { input, list } = setup(undefined, [area('r', 'Recent')]);
+            input.dispatchEvent(new Event('focus'));
+            expect(list.querySelector('.favourites-placeholder')!.textContent).toContain('You then find it here and in the menu.');
+            expect(list.querySelectorAll('[role="option"]')).toHaveLength(1);
+        });
+
+        it('are not explained if there are some, or without anything else to list', () => {
+            const starred = setup(undefined, [area('s', 'Starred')], undefined, [area('s', 'Starred')]);
+            starred.input.dispatchEvent(new Event('focus'));
+            expect(starred.list.querySelector('.favourites-placeholder')).toBeNull();
+
+            const empty = setup();
+            empty.input.dispatchEvent(new Event('focus'));
+            expect(empty.list.hidden).toBe(true);
+            expect(empty.list.querySelector('.favourites-placeholder')).toBeNull();
         });
 
         it('are found above the results in the region, and not again among the ski areas', async () => {

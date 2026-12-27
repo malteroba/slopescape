@@ -2,8 +2,7 @@
 
 #bottom {
     position: fixed;
-    /* beside the open menu on wide windows */
-    right: var(--menu-shift);
+    right: 0;
     bottom: 0;
     left: 0;
     display: flex;
@@ -233,7 +232,7 @@
     background-image: url('../assets/layers/elevation.svg');
 }
 
-/* to the right of the button where there is room, over the open menu */
+/* to the right of the button where there is room */
 @media (min-width: 1200px) {
     .layer-panel {
         bottom: 1.75rem;
