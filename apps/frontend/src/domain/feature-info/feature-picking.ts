@@ -28,7 +28,7 @@ export interface Pick {
 }
 
 /** Radius of a pin on the screen at full size, in CSS pixels (`.pin` in `styles/labels.css`). */
-export const PIN_RADIUS_PX = 12;
+const PIN_RADIUS_PX = 12;
 
 /** A line point may lie this much farther than the terrain under the pointer and still count as visible. */
 const DEPTH_TOLERANCE_FACTOR = 1.03;

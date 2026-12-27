@@ -17,7 +17,7 @@ export interface WeatherUseCases {
     getSnowDepth: GetSnowDepthUseCase;
 }
 
-export function toSnowDepthDto(measurements: readonly NearbySnowMeasurement[]): SnowDepthDto {
+function toSnowDepthDto(measurements: readonly NearbySnowMeasurement[]): SnowDepthDto {
     return {
         measurements: measurements.map(({ station, elevationM, distanceKm, depthCm, measuredAt, provider }) => ({
             station,
@@ -30,7 +30,7 @@ export function toSnowDepthDto(measurements: readonly NearbySnowMeasurement[]): 
     };
 }
 
-export function toWeatherForecastDto({ elevationsM, days, updatedAt, provider }: WeatherForecast): WeatherForecastDto {
+function toWeatherForecastDto({ elevationsM, days, updatedAt, provider }: WeatherForecast): WeatherForecastDto {
     return {
         elevationsM: elevationsM.map(Math.round),
         days: days.map(({ date, snowfallCm, cloudCoverPercent, freezingLevelM }) => ({

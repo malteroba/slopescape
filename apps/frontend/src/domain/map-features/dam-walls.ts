@@ -104,7 +104,7 @@ export interface DamWall {
  * are the faces, the one with the higher ground beside it that of the reservoir. The crown is level, as high as the
  * highest point of the wall in the elevation data. Undefined for low dams and embankments, whose shape the terrain shows.
  */
-export function layDam(
+function layDam(
     { id, ring: footprint }: { id: string; ring: readonly Point2[] },
     elevationAt: ElevationAt,
     cellM: number,

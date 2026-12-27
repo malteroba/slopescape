@@ -5,7 +5,7 @@ import { isStoredSkiArea } from './stored-ski-area';
 /** `localStorage` key of the recently shown ski areas. */
 export const RECENT_SKI_AREAS_KEY = 'slopescape.recentSkiAreas';
 /** How many ski areas are kept: the 5 the search lists, plus the shown one it leaves out. */
-export const MAX_RECENT_SKI_AREAS = 6;
+const MAX_RECENT_SKI_AREAS = 6;
 
 export type RecentStorage = Pick<Storage, 'getItem' | 'setItem'>;
 

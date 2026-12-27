@@ -17,7 +17,7 @@ finished (about a minute, downloads ≈ 300 MB from OpenSkiData); later starts l
 
 | Workflow | Trigger | Does |
 |----------|---------|------|
-| `.github/workflows/ci.yml` | push to `main`, pull requests, manual | `npm ci`, format check, lint, typecheck, tests, build |
+| `.github/workflows/ci.yml` | push to `main`, pull requests, manual | `npm ci`, format check, lint, Knip, typecheck, tests, build |
 | `.github/workflows/docker.yml` | manual (`workflow_dispatch`) | builds the image (`linux/amd64`) and pushes it to `ghcr.io/malteroba/slopescape` |
 
 Image tags come from `version` in the root `package.json`: e.g. `1.3.0`, `1.3` and `latest` (only when

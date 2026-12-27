@@ -9,7 +9,7 @@ import type { SkiArea } from '@/domain/ski-areas/ski-area';
 import type { SkiAreaListQuery } from '@/domain/ski-areas/ski-area-list';
 
 export const SKI_AREA_PARAM = 'skiArea';
-export const BBOX_PARAM = 'bbox';
+const BBOX_PARAM = 'bbox';
 
 export interface UrlRegionSelectorDependencies {
     openSkiArea: Pick<OpenSkiAreaUseCase, 'execute'>;

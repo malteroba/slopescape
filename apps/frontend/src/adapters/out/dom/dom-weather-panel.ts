@@ -16,7 +16,7 @@ import { weatherIcon } from './weather-icons';
 import { type WhenVisible, whenVisible } from './when-visible';
 
 export const NO_STATION = 'No measuring station nearby.';
-export const SNOW_DEPTH_FAILED = 'The snow depth could not be loaded.';
+const SNOW_DEPTH_FAILED = 'The snow depth could not be loaded.';
 export const FORECAST_FAILED = 'The forecast could not be loaded.';
 
 const FORECAST_DAYS = 7;

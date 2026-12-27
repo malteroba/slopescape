@@ -21,13 +21,13 @@ export interface GradientLimits {
  * to 25 %, red up to 40 %). On 1 829 mapped pieces in eight Alpine ski areas these limits put 68 % of the blue, 34 % of
  * the red and 74 % of the black pieces in their class; 3 % of the blue ones come out black, 16 % of the black ones blue.
  */
-export const LINE_GRADIENT_LIMITS: GradientLimits = { easy: 0.25, intermediate: 0.4 };
+const LINE_GRADIENT_LIMITS: GradientLimits = { easy: 0.25, intermediate: 0.4 };
 
 /**
  * Areas have no direction and are measured in the fall line of the terrain, which is steeper than the way a run takes
  * across it; the limits are higher accordingly (calibrated on 901 mapped areas: 65 % / 41 % / 66 % in their class).
  */
-export const AREA_GRADIENT_LIMITS: GradientLimits = { easy: 0.35, intermediate: 0.47 };
+const AREA_GRADIENT_LIMITS: GradientLimits = { easy: 0.35, intermediate: 0.47 };
 
 /** A centre line gives its difficulty to an area only if this much of it lies inside the area. */
 const MIN_INSIDE_M = 30;
@@ -139,7 +139,7 @@ export function difficultyOfGradient(gradient: number, limits: GradientLimits): 
  * The steepest gradient along the lines (over `WINDOW_M`) held over at least `SUSTAINED_M` of them, or over all of
  * them if shorter; `undefined` for lines without length.
  */
-export function lineGradient(lines: readonly (readonly Point2[])[], model: TerrainModel): number | undefined {
+function lineGradient(lines: readonly (readonly Point2[])[], model: TerrainModel): number | undefined {
     const samples: { gradient: number; weight: number }[] = [];
     const steps = Math.max(Math.round(WINDOW_M / SAMPLE_M), 1);
     for (const line of lines) {
@@ -162,7 +162,7 @@ export function lineGradient(lines: readonly (readonly Point2[])[], model: Terra
  * The steepest terrain gradient held over at least `SUSTAINED_M2` of the area, or over all of it if smaller, measured
  * on a lattice; `undefined` if no lattice point lies inside (a sliver).
  */
-export function areaGradient(regions: readonly Region[], model: TerrainModel): number | undefined {
+function areaGradient(regions: readonly Region[], model: TerrainModel): number | undefined {
     const samples: { gradient: number; weight: number }[] = [];
     const cell = AREA_SAMPLE_M * AREA_SAMPLE_M;
     for (const region of regions) {
