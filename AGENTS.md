@@ -114,8 +114,8 @@ that change behaviour:
 - Temporary probe tests/scripts are fine during debugging but must be deleted
   before finishing.
 - Current status and the next step: `specs/07-roadmap.md` (milestone marked
-  `in-progress`; if there is none, the end of the latest milestone and "Later
-  Ideas").
+  `in-progress`; if there is none, the latest `done` milestones, the next one
+  marked `planned` and "Later Ideas").
 
 ## Hexagonal Architecture – Non-negotiable Rules
 

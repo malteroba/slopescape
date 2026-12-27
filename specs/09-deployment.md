@@ -68,7 +68,7 @@ Target: own server, run with Docker Compose (example service in the root
   `examples/legal/privacy.md` does.
 - Weather ([ADR-0043](adr/0043-weather-from-several-sources.md)), when updating from 1.2.0 or older: a server with restricted
   outgoing access also needs `api.open-meteo.com` and the hosts of the measuring networks
-  ([05 – Data Sources](05-data-sources.md#5-weather--m9)). See also [Before Going Public](#before-going-public).
+  ([05 – Data Sources](05-data-sources.md#5-weather--m11)). See also [Before Going Public](#before-going-public).
 
 ## Image
 

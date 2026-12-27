@@ -76,7 +76,7 @@ interface SkiAreaSearchResultDto { items: SkiAreaSummaryDto[]; catalogVersion: s
 - Errors: `400 invalid-bbox` for invalid `q`/`limit` (shared validation problem type),
   `503 catalog-not-ready` while no catalog has been imported yet.
 
-## `GET /api/v1/ski-areas/list` (M9)
+## `GET /api/v1/ski-areas/list` (M10)
 
 All downhill ski areas of the catalog that have runs, for the list that the frontend filters and sorts itself (FR-SEARCH-015,
 [ADR-0038](adr/0038-ski-area-list-filtered-in-the-browser.md)). No parameters.
@@ -92,12 +92,12 @@ interface SkiAreaListDto { items: SkiAreaListItemDto[]; catalogVersion: string }
 
 Errors: `503 catalog-not-ready`.
 
-## `GET /api/v1/base-map` (M9)
+## `GET /api/v1/base-map` (M10)
 
 Where the images of the map of ski areas come from: `{ "tileUrl": string }` with the placeholders `{z}`, `{x}` and `{y}`, either
 the path below or, with `BASE_MAP_DELIVERY=direct`, the address at EOX. `Cache-Control: no-cache`.
 
-## `GET /api/v1/base-map/{z}/{x}/{y}.jpg` (M9)
+## `GET /api/v1/base-map/{z}/{x}/{y}.jpg` (M10)
 
 An image (256 px, Web Mercator XYZ) of the map behind the ski areas (FR-SEARCH-017,
 [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)), as EOX delivers it: `image/jpeg`, `Cache-Control: public, max-age=604800`.
@@ -187,7 +187,7 @@ type Properties =
 
 Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.
 
-## `GET /api/v1/ski-areas/{id}/forecast` (M9)
+## `GET /api/v1/ski-areas/{id}/forecast` (M11)
 
 Weather of the next seven days (FR-WEATHER-001), `Cache-Control: public, max-age=300`:
 
@@ -207,7 +207,7 @@ interface WeatherForecastDto {
 
 Errors: `400` invalid id, `404 ski-area-not-found`, `502 weather-unavailable`, `503` catalog not ready yet.
 
-## `GET /api/v1/ski-areas/{id}/snow-depth` (M9)
+## `GET /api/v1/ski-areas/{id}/snow-depth` (M11)
 
 Measured snow depths nearby (FR-WEATHER-002, [ADR-0043](adr/0043-weather-from-several-sources.md)),
 `Cache-Control: public, max-age=300`:

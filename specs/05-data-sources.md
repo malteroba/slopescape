@@ -507,7 +507,7 @@ Worldwide (build of 2026-12-19, cached raw files, same machine): 5 730 entries i
 Known search limitation: digits do not match number words ("les 3 vallees" does not find
 "Les Trois Vallées"; "trois vallees" does).
 
-## 5. Weather — M9
+## 5. Weather — M11
 
 Read when a ski area's weather is looked at, kept in memory only ([ADR-0043](adr/0043-weather-from-several-sources.md)). Two attempts, 8 s each
 (DWD 30 s). A failure is kept for 30 s.

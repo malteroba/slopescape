@@ -56,6 +56,9 @@ See [07-roadmap.md](07-roadmap.md) for details.
 6. **M6** – Interactivity: labels, markers, feature info, layer toggles.
 7. **M7** – Finer elevation data (BEV ALS-DTM for Austria, since 2026-12-24 Mapterhorn worldwide).
 8. **M8** – Low-poly terrain mesh.
-9. **M9** – App menu, legal pages and settings; list and map of ski areas; weather;
-   search in the shown ski area; favourites.
-10. **M10** – Snow reliability and snow statistics of the ski areas (planned).
+9. **M9** – App menu, legal pages, settings, light and dark mode.
+10. **M10** – List and map of ski areas.
+11. **M11** – Weather forecast and measured snow depth.
+12. **M12** – Richer 3D landscape: light, rock, water, lift vehicles.
+13. **M13** – Favourites, search in the shown ski area, compass.
+14. **M14** – Snow reliability and snow statistics of the ski areas (planned).
