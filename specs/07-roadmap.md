@@ -478,6 +478,9 @@ website in the header, elevation and runs with a heading each; checked in the br
 Favourite ski areas (FR-FAV-001 to 005), implemented 2026-12-27: star on card, list and map, filter, search and menu; checked in the browser
 (Chromium) in desktop and phone sizes, light and dark.
 
+No forest on faces steeper than 45° (FR-FEAT-005, `forest.maxSlopeDegrees`), implemented 2026-12-27; checked in the browser (Chromium)
+on Ski Juwel Alpbachtal-Wildschönau.
+
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 ## Later Ideas

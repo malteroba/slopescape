@@ -69,8 +69,9 @@ export class MaskGrid {
                 const a = ring[k]!;
                 const b = ring[(k + 1) % ring.length]!;
                 if (a.z === b.z) continue;
-                const j0 = Math.max(first, Math.ceil((Math.min(a.z, b.z) - this.min.z) / this.dz));
-                const j1 = Math.min(last, Math.floor((Math.max(a.z, b.z) - this.min.z) / this.dz));
+                // one row more on both sides: rounding could leave out a row through a corner; the check below decides
+                const j0 = Math.max(first, Math.ceil((Math.min(a.z, b.z) - this.min.z) / this.dz) - 1);
+                const j1 = Math.min(last, Math.floor((Math.max(a.z, b.z) - this.min.z) / this.dz) + 1);
                 for (let j = j0; j <= j1; j++) {
                     const z = this.z(j);
                     // half-open, so that a vertex on the row counts once

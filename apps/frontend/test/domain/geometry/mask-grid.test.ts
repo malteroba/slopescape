@@ -22,6 +22,19 @@ describe('MaskGrid', () => {
         expect(count(values)).toBe(6 * 6 - 2 * 2);
     });
 
+    it('fills every row when the corners of a ring lie exactly on the rows (regression: rounding left rows out)', () => {
+        const mask = new MaskGrid({ min: { x: -499.4389, y: 0, z: -500.9 }, max: { x: 499.4389, y: 0, z: 500.9 } }, 10);
+        const rows = Array.from({ length: mask.nz }, (_, j) => mask.z(j));
+        const ring = [...rows.map((z) => ({ x: -50, z })), ...rows.toReversed().map((z) => ({ x: 50, z }))];
+        const values = mask.layer(0);
+
+        mask.fill(values, [ring], 1);
+
+        const middle = Math.floor(mask.nx / 2);
+        // the last row is not inside: rings are half-open
+        for (let j = 0; j < mask.nz - 1; j++) expect(values[j * mask.nx + middle], `row ${j}`).toBe(1);
+    });
+
     it('clears a band around a line whose edge lies at the radius', () => {
         const mask = grid();
         const values = mask.layer(1);

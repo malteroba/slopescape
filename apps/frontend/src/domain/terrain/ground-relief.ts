@@ -19,15 +19,40 @@ export interface GroundRelief {
 }
 
 export function groundRelief(model: TerrainModel): GroundRelief {
-    const { width, height, bounds } = model;
-    const cellX = (bounds.max.x - bounds.min.x) / Math.max(width - 1, 1);
-    const cellZ = (bounds.max.z - bounds.min.z) / Math.max(height - 1, 1);
-    const elevations = new Float32Array(width * height);
-    for (let i = 0; i < elevations.length; i++) elevations[i] = naturalElevation(model, i);
-    const blurred = (values: Float32Array, radiusM: number): Float32Array =>
-        blur(values, width, height, Math.round(radiusM / (cellX || 1)), Math.round(radiusM / (cellZ || 1)));
+    const elevations = naturalElevations(model);
+    const slopes = slopesOf(model, elevations);
+    const exposures = blurred(model, elevations, EXPOSURE_RADIUS_M);
+    for (let i = 0; i < exposures.length; i++) exposures[i] = (elevations[i]! - exposures[i]!) / EXPOSURE_RADIUS_M;
+    return { slopes, exposures, massifSlopes: blurred(model, slopes, MASSIF_RADIUS_M) };
+}
 
-    const faces = blurred(elevations, FACE_RADIUS_M);
+/** Only the `slopes` of `groundRelief`. */
+export function reliefSlopes(model: TerrainModel): Float32Array {
+    return slopesOf(model, naturalElevations(model));
+}
+
+function naturalElevations(model: TerrainModel): Float32Array {
+    const elevations = new Float32Array(model.width * model.height);
+    for (let i = 0; i < elevations.length; i++) elevations[i] = naturalElevation(model, i);
+    return elevations;
+}
+
+function cellSizes({ width, height, bounds }: TerrainModel): { cellX: number; cellZ: number } {
+    return {
+        cellX: (bounds.max.x - bounds.min.x) / Math.max(width - 1, 1),
+        cellZ: (bounds.max.z - bounds.min.z) / Math.max(height - 1, 1),
+    };
+}
+
+function blurred(model: TerrainModel, values: Float32Array, radiusM: number): Float32Array {
+    const { cellX, cellZ } = cellSizes(model);
+    return blur(values, model.width, model.height, Math.round(radiusM / (cellX || 1)), Math.round(radiusM / (cellZ || 1)));
+}
+
+function slopesOf(model: TerrainModel, elevations: Float32Array): Float32Array {
+    const { width, height } = model;
+    const { cellX, cellZ } = cellSizes(model);
+    const faces = blurred(model, elevations, FACE_RADIUS_M);
     const slopes = new Float32Array(elevations.length);
     for (let row = 0; row < height; row++) {
         const north = Math.max(row - 1, 0);
@@ -40,8 +65,5 @@ export function groundRelief(model: TerrainModel): GroundRelief {
             slopes[row * width + col] = (Math.atan(Math.sqrt(dx * dx + dz * dz)) * 180) / Math.PI;
         }
     }
-
-    const exposures = blurred(elevations, EXPOSURE_RADIUS_M);
-    for (let i = 0; i < exposures.length; i++) exposures[i] = (elevations[i]! - exposures[i]!) / EXPOSURE_RADIUS_M;
-    return { slopes, exposures, massifSlopes: blurred(slopes, MASSIF_RADIUS_M) };
+    return slopes;
 }

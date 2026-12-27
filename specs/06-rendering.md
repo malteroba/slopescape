@@ -381,7 +381,7 @@ colours (see "Look" below):
   erase to the ground. Water areas and
   waterways are not drawn into the texture; the water layer drapes them as surfaces (see Map Layers,
   [ADR-0025](adr/0025-water-as-draped-surfaces.md)).
-  Right after the forests, the forest aisles (`forestAisles`, the same as for the canopy) are
+  Right after the forests, the forest aisles (`forestAisles`) and the steep faces (`steepGround`), the same as for the canopy, are
   erased (paint kind `'ground'`), clipped to each forest polygon they overlap, so the ground shows through them. The painter
   takes ski features, buildings, roads and water for them from the shared `RegionData` and draws the
   forests uncut if those fail. The `OffscreenCanvas` result is passed to the renderer as `ImageBitmap`. `RegionData`
@@ -1153,6 +1153,10 @@ Dam walls (FR-FEAT-025, [ADR-0053](adr/0053-dam-walls-as-bodies.md)) are drawn a
   and cut nothing; whether the layers are switched on does not matter. Bands (lifts, runs without area, building rings, roads, waterways) are at least 1.2 cells wide in the mask; a band narrower than a cell can miss every grid
   point and vanish or break up (at 20 m cells a lift aisle would be ≥ 24 m wide; the texture keeps the
   true width). The region border is cleared too.
+- Steep faces have no forest (`steepGround`, shared with the land-cover texture): a canopy hung on them like a green wall, and OSM
+  forests often include them. The ground steeper than `forest.maxSlopeDegrees` (default 45°, true elevations) is outlined on the terrain samples and
+  set to 0 like a clearing. The slope is that of the face, smoothed over ≈ 25 m (`reliefSlopes`, as for the rock of the
+  ground); steep patches and gentle islands in them under 3000 m² are ignored, so faces are not speckled. 90 = forest everywhere.
 - Connected canopy patches (grid points ≥ 0.5, 4-neighbourhood) smaller than
   `forest.minPatchAreaM2` (default 500 m²) are cleared; they would stand as single pillars. The
   land-cover texture still shows them.
@@ -1294,7 +1298,7 @@ steep ground without snow, `ridgeBonusDegrees` = how much earlier ridges
 show rock and how much later gullies do,
 `rockThresholds` = list of `{ fromM, rockAboveDegrees }`: slope from which the ground shows rock by elevation (interpolated; a list replaces the default), `colors.<kind>` for `forest`, `scrub`, `grassland`,
 `scree`, `glacier`, `metresPerPixel`)
-and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `minPatchAreaM2` m²,
+and `forest` (`cellSize` m, `facetSize` m, `canopyHeight` m, `heightVariation` 0–1, `liftClearingWidth` m, `maxSlopeDegrees` 0–90 = steeper ground has no forest, `minPatchAreaM2` m²,
 `buildingClearing` m, `wayClearing` m, `snowCover` 0–1, `colors.canopy`) and `trees` (`needleleavedHeight` / `broadleavedHeight` m,
 `heightVariation` 0–1, `rowSpacing` m, `colors.needleleaved` / `.broadleaved` / `.trunk`) and
 `avalancheBarriers` (`height` m, `thickness` m, `color`) and `dams` (`crownWidth` m, `pieceLength` m, `minHeight` m, `snowCover` 0–1, `color`) and `rocks` (`rockSpacing` /

@@ -1,12 +1,14 @@
 import type { Cliff } from '@/domain/map-data/cliff';
 import type { LandCover, LandCoverStyle } from '@/domain/map-data/land-cover';
 import type { BBox } from '@/domain/shared/geo';
+import type { Point2 } from '@/domain/shared/point';
 import type { GroundRelief } from '@/domain/terrain/ground-relief';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
-import { type ForestAisleStyle, type ForestClearings, forestAisles } from './forest-aisles';
+import { type ForestAisle, type ForestAisleStyle, type ForestClearings, forestAisles } from './forest-aisles';
 import { groundCover } from './ground-cover';
 import { type LandCoverDrawing, landCoverDrawing, landCoverProjection } from './land-cover-drawing';
 import { facetChannels, groundFacets, groundVertices } from './land-cover-ground';
+import { steepGround } from './steep-ground';
 
 /** What the surface of a terrain with land cover is drawn from: plain data, so it can be drawn in another thread. */
 export interface LandCoverSurfaceInput {
@@ -43,10 +45,19 @@ export function landCoverSurface(
     model: TerrainModel,
     relief?: GroundRelief
 ): LandCoverSurface {
-    const aisles = forestAisles(clearings, landCoverProjection(bbox), aisleStyle);
+    const projection = landCoverProjection(bbox);
+    const origin = projection.toLocal(model.origin, 0);
+    const steep = steepGround(model, aisleStyle.forest.maxSlopeDegrees, relief?.slopes).map((aisle) => shifted(aisle, origin));
+    const aisles = [...forestAisles(clearings, projection, aisleStyle), ...steep];
     const drawing = landCoverDrawing(landCover, bbox, style, maxSize, aisles);
     const cover = groundCover(landCover.features, bbox, model.width, model.height, cliffs);
     const groundColors =
         model.surface === 'simplified' ? facetChannels(groundFacets(model, style, cover, relief)) : groundVertices(model, style, cover);
     return { drawing, groundColors };
+}
+
+/** The aisle in a frame in which the origin of its own frame lies at `origin`. */
+function shifted(aisle: ForestAisle, origin: Point2): ForestAisle {
+    const move = (points: readonly Point2[]): Point2[] => points.map(({ x, z }) => ({ x: x + origin.x, z: z + origin.z }));
+    return aisle.type === 'area' ? { ...aisle, rings: aisle.rings.map(move) } : { ...aisle, line: move(aisle.line) };
 }

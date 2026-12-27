@@ -1,5 +1,5 @@
 import type { Point2 } from '@/domain/shared/point';
-import { ringArea, signedArea } from './polygon-2d';
+import { pointInRegion, region, ringArea, signedArea } from './polygon-2d';
 
 /** Values at the points of a regular grid in local metres; `i` runs east, `j` south. */
 export interface OutlineGrid {
@@ -164,4 +164,27 @@ class CornerBuckets {
 function isInTriangle(p: Point2, a: Point2, b: Point2, c: Point2): boolean {
     const [ab, bc, ca] = [signedArea([a, b, p]), signedArea([b, c, p]), signedArea([c, a, p])];
     return (ab >= 0 && bc >= 0 && ca >= 0) || (ab <= 0 && bc <= 0 && ca <= 0);
+}
+
+/** An area with its holes, as traced by `traceOutlines`. */
+export interface OutlinedArea {
+    outer: Point2[];
+    holes: Point2[][];
+}
+
+/** The areas inside the (simplified) rings: every hole goes to the smallest outer ring around it, judged by the traced rings. */
+export function groupRings(traced: readonly Point2[][], simplified: readonly Point2[][] = traced): OutlinedArea[] {
+    const outers = traced.flatMap((ring, k) =>
+        signedArea(ring) < 0
+            ? [{ ring: region(ring), area: ringArea(ring), outlined: { outer: simplified[k]!, holes: [] as Point2[][] } }]
+            : []
+    );
+    traced.forEach((ring, k) => {
+        if (signedArea(ring) < 0) return;
+        const around = outers.filter((outer) => pointInRegion(ring[0]!, outer.ring));
+        // nested areas: the smallest one around the hole
+        const owner = around.reduce<(typeof around)[number] | undefined>((best, o) => (best && best.area <= o.area ? best : o), undefined);
+        owner?.outlined.holes.push(simplified[k]!);
+    });
+    return outers.map((outer) => outer.outlined);
 }
