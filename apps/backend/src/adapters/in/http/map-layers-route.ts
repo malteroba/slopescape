@@ -53,7 +53,6 @@ export type MapLayers = {
     'bus-routes': MapLayerDefinition<BusRoute>;
 };
 
-const paramsSchema = z.object({ layer: z.enum(MAP_LAYER_IDS) });
 const querySchema = z.object({ bbox: bboxQuerySchema });
 
 const CACHE_CONTROL = 'public, max-age=86400';
@@ -204,12 +203,12 @@ const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } 
 };
 
 export function registerMapLayersRoute(app: FastifyInstance, getMapLayer: GetMapLayerUseCase<MapLayers>): void {
-    app.get('/api/v1/layers/:layer', async (request, reply): Promise<MapLayerDto> => {
-        const params = paramsSchema.safeParse(request.params);
-        if (!params.success) throw new RequestValidationError(z.prettifyError(params.error));
+    app.get<{ Params: { layer: string } }>('/api/v1/layers/:layer', async (request, reply): Promise<MapLayerDto> => {
+        // the name comes from our own list, not from the URL, so it is safe to look up a function by it
+        const layer = MAP_LAYER_IDS.find((id) => id === request.params.layer);
+        if (!layer) throw new RequestValidationError(`Unknown map layer; expected one of ${MAP_LAYER_IDS.join(', ')}.`);
         const query = querySchema.safeParse(request.query);
         if (!query.success) throw new RequestValidationError(z.prettifyError(query.error));
-        const { layer } = params.data;
         const result = await getMapLayer.execute(layer, toBoundingBox(query.data.bbox));
         void reply.header('Cache-Control', CACHE_CONTROL);
         return { layer, features: result.features.map((feature) => TO_DTO[layer](feature as never)), attribution: result.attribution };
