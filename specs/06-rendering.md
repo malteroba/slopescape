@@ -260,8 +260,8 @@ colours (see "Look" below):
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
 - Menu (`DomAppMenu`, FR-MENU-001/002): the button in the search field opens a modal `<dialog>`
-  sliding in from the left at every size (full height, dimmed backdrop; no slide with reduced motion). It is as wide as the search field and the
-  cards with the space around them (`--panel-width` and twice `--gap`, at most 85vw), so it covers them completely. It has ×, logo, name and the entries
+  sliding in from the left at every size (full height, dimmed backdrop; no slide with reduced motion). It ends at the right edge of the search field and the
+  cards (`--gap` and `--panel-width`, at most 85vw), so it covers them exactly and leaves the layer button free. It has ×, logo, name and the entries
   `Browse ski areas`, `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, ×, a click on the backdrop or choosing an entry close it, and the focus returns to the button.
   The × is where the button was. Opening the menu closes the layer panel.
