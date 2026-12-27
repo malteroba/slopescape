@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createWriteStream, openAsBlob } from 'node:fs';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
@@ -76,7 +76,12 @@ export class FileSystemBlobCache implements BlobCache {
         if (segments.some((s) => !SEGMENT.test(s) || RESERVED_SUFFIXES.some((suffix) => s.endsWith(suffix)))) {
             throw new Error(`Invalid cache key: ${key}`);
         }
-        return join(this.rootDir, ...segments);
+        // second barrier behind the segment check, in the form static analysis (CodeQL) recognises
+        const path = resolve(this.rootDir, ...segments);
+        if (!path.startsWith(this.rootDir + sep)) {
+            throw new Error(`Invalid cache key: ${key}`);
+        }
+        return path;
     }
 }
 

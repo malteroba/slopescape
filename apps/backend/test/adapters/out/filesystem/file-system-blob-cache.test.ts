@@ -111,10 +111,11 @@ describe('FileSystemBlobCache', () => {
         expect(await readdir(dir)).toEqual([]);
     });
 
-    it.each(['../escape', 'a//b', '/abs', 'a/./b', 'x.tmp', 'k.meta.json', 'k.zst', 'sp ace'])(
+    it.each(['../escape', '..', 'a/../../escape', '..\\escape', 'a\0', 'a//b', '/abs', 'a/./b', 'x.tmp', 'k.meta.json', 'k.zst', 'sp ace'])(
         'rejects the invalid key %j',
         async (key) => {
             await expect(cache.put(key, new Uint8Array([1]))).rejects.toThrow('Invalid cache key');
+            await expect(cache.get(key)).rejects.toThrow('Invalid cache key');
         }
     );
 });
