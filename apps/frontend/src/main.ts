@@ -104,7 +104,7 @@ const appMenu = new DomAppMenu(byId('menu'), {
     isFavourite: (id) => favourites.has(id),
     onSkiArea: (area) => void urlSelector.selectSkiArea(area),
     onSettings: () => settingsDialog.open(),
-    sources: document.querySelector('.welcome-sources ul'),
+    sources: document.querySelector<HTMLTemplateElement>('#data-sources')?.content.querySelector('ul'),
     viewSources,
 });
 appMenu.start();

@@ -49,7 +49,7 @@ export interface AppMenuOptions {
     onSkiArea?: (area: FavouriteSkiArea) => void;
     /** Opens the settings (FR-SET-001). */
     onSettings: () => void;
-    /** The data sources to show in the About dialog; copied, so the start screen keeps its own. */
+    /** The data sources to show in the About dialog; copied. */
     sources?: Element | null;
     /** List of further sources of the current view, kept up to date by the attribution view; its section hides while empty. */
     viewSources?: HTMLElement;

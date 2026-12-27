@@ -27,7 +27,7 @@ export interface SceneRenderer {
      * a renderer that is still loading resolves once the terrain is shown.
      */
     showTerrain(model: TerrainModel, view: ViewState): void | Promise<void>;
-    /** Removes the terrain and all layers (start screen). */
+    /** Removes the terrain and all layers (list of ski areas). */
     clear(): void;
     /** Moves the camera without changing the scene content. */
     setView(view: ViewState): void;

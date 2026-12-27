@@ -49,7 +49,7 @@ export function createScene({ style, state, views, quality, reducedMotion, darkS
             liftsMove: () => style.lifts.vehiclesMove,
             centreIn,
             statsContainer: byId('top-right'),
-            // not on the start screen and the list of ski areas, where nothing is rendered
+            // not on the list of ski areas, where nothing is rendered
             showStats: () => state.settings.showStats && state.terrain !== undefined,
         });
     });

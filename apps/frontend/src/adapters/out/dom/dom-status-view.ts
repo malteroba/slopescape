@@ -33,6 +33,11 @@ export class DomStatusView implements StatusView {
         this.render();
     }
 
+    clearError(): void {
+        this.error = undefined;
+        this.render();
+    }
+
     private render(): void {
         const latest = this.loading.at(-1);
         this.element.textContent = this.error ?? (latest ? LOADING_TEXT[latest] : '');

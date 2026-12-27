@@ -18,26 +18,28 @@ interface Harness {
     selector: UrlRegionSelector;
     opened: string[];
     selected: BBox[];
-    /** How often the start screen was shown. */
-    welcomes: number;
     /** How often the list of ski areas was shown. */
     lists: number;
     pushed: string[];
     replaced: string[];
-    /** Ids of the remembered ski areas, most recent first. */
     href(): string;
     navigate(url: string): Promise<void>;
 }
 
 interface Options {
+    /** Not in the catalog any more: opening them fails and forgets them. */
     unknownIds?: string[];
+    /** Opening them fails, but they stay remembered. */
+    unreachableIds?: string[];
+    /** Most recent first. */
+    recentIds?: string[];
     lastList?: SkiAreaListQuery;
 }
 
 const setup = (initialUrl: string, options: Options = {}): Harness => {
     const opened: string[] = [];
+    let recentIds = options.recentIds ?? [];
     const selected: BBox[] = [];
-    let welcomes = 0;
     let lists = 0;
     const pushed: string[] = [];
     const replaced: string[] = [];
@@ -64,13 +66,17 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
             openSkiArea: {
                 execute: async (id) => {
                     opened.push(id);
-                    return !(options.unknownIds ?? []).includes(id);
+                    if (options.unknownIds?.includes(id)) {
+                        recentIds = recentIds.filter((recent) => recent !== id);
+                        return false;
+                    }
+                    return !options.unreachableIds?.includes(id);
                 },
             },
             selectRegion: { execute: async (bbox) => void selected.push(bbox) },
-            showWelcome: { execute: async () => void welcomes++ },
             showSkiAreaList: { execute: async () => void lists++ },
             lastList: { load: () => options.lastList ?? { tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT } },
+            recentSkiAreas: { execute: () => recentIds.map(area) },
         },
         fakeWindow
     );
@@ -78,9 +84,6 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
         selector,
         opened,
         selected,
-        get welcomes() {
-            return welcomes;
-        },
         get lists() {
             return lists;
         },
@@ -96,16 +99,6 @@ const setup = (initialUrl: string, options: Options = {}): Harness => {
 };
 
 describe('UrlRegionSelector', () => {
-    it('shows the start screen without parameters (FR-SEARCH-012)', async () => {
-        const h = setup('http://app.test/');
-
-        await h.selector.start();
-
-        expect(h.welcomes).toBe(1);
-        expect(h.selected).toEqual([]);
-        expect(h.opened).toEqual([]);
-    });
-
     it('opens the ski area of a deep link', async () => {
         const h = setup('http://app.test/?skiArea=osm-relation-6940815');
 
@@ -115,16 +108,74 @@ describe('UrlRegionSelector', () => {
         expect(h.selected).toEqual([]);
     });
 
-    describe('start screen (FR-SEARCH-012)', () => {
-        it('shows it again when navigating back to the start page', async () => {
+    describe('redirect without a selection (FR-SEARCH-012)', () => {
+        const MAP = 'http://app.test/?view=ski-areas&tab=map';
+
+        it('leads new visitors to the map of ski areas', async () => {
             const h = setup('http://app.test/');
+
             await h.selector.start();
-            await h.selector.selectSkiArea(area('a'));
 
-            await h.navigate('http://app.test/');
+            expect(h.href()).toBe(MAP);
+            expect(h.lists).toBe(1);
+            expect(h.opened).toEqual([]);
+            expect(h.pushed).toEqual([]);
+        });
 
-            expect(h.welcomes).toBe(2);
-            expect(h.replaced).toEqual([]);
+        it('keeps the last used filters on the map (FR-SEARCH-018)', async () => {
+            const lastList: SkiAreaListQuery = { tab: 'list', filter: { ...NO_FILTER, countries: ['AT'] }, sort: DEFAULT_SORT };
+            const h = setup('http://app.test/', { lastList });
+
+            await h.selector.start();
+
+            expect(h.href()).toBe(`${MAP}&country=AT`);
+        });
+
+        it('leads returning visitors to the ski area viewed last, keeping the other parameters', async () => {
+            const h = setup('http://app.test/?texture=slope', { recentIds: ['b', 'a'] });
+
+            await h.selector.start();
+
+            expect(h.replaced).toEqual(['http://app.test/?texture=slope&skiArea=b']);
+            expect(h.opened).toEqual(['b']);
+            expect(h.lists).toBe(0);
+            expect(h.pushed).toEqual([]);
+        });
+
+        it('goes on to the ski area before if the last one has left the catalog', async () => {
+            const h = setup('http://app.test/', { recentIds: ['b', 'a'], unknownIds: ['b'] });
+
+            await h.selector.start();
+
+            expect(h.opened).toEqual(['b', 'a']);
+            expect(h.href()).toBe('http://app.test/?skiArea=a');
+        });
+
+        it('ends at the map if no ski area viewed before is left', async () => {
+            const h = setup('http://app.test/', { recentIds: ['a'], unknownIds: ['a'] });
+
+            await h.selector.start();
+
+            expect(h.href()).toBe(MAP);
+            expect(h.lists).toBe(1);
+        });
+
+        it('stays at the last ski area if it cannot be loaded now, so a reload tries again', async () => {
+            const h = setup('http://app.test/', { recentIds: ['b', 'a'], unreachableIds: ['b'] });
+
+            await h.selector.start();
+
+            expect(h.opened).toEqual(['b']);
+            expect(h.href()).toBe('http://app.test/?skiArea=b');
+        });
+
+        it('redirects from a malformed bbox too', async () => {
+            const h = setup('http://app.test/?bbox=10,47,oops');
+
+            await h.selector.start();
+
+            expect(h.selected).toEqual([]);
+            expect(h.href()).toBe(MAP);
         });
     });
 
@@ -133,7 +184,6 @@ describe('UrlRegionSelector', () => {
             const h = setup('http://app.test/?view=ski-areas&country=AT');
             await h.selector.start();
             expect(h.lists).toBe(1);
-            expect(h.welcomes).toBe(0);
         });
 
         it('opens the list from a ski area, once', async () => {
@@ -197,15 +247,6 @@ describe('UrlRegionSelector', () => {
         expect(h.selected).toEqual([{ minLon: 10, minLat: 47, maxLon: 10.1, maxLat: 47.1 }]);
     });
 
-    it('falls back to the start screen for a malformed bbox', async () => {
-        const h = setup('http://app.test/?bbox=10,47,oops');
-
-        await h.selector.start();
-
-        expect(h.selected).toEqual([]);
-        expect(h.welcomes).toBe(1);
-    });
-
     it('puts a selected ski area into the URL, replacing a bbox', async () => {
         const h = setup('http://app.test/?bbox=10,47,10.1,47.1&debug=1');
         await h.selector.start();
@@ -231,10 +272,10 @@ describe('UrlRegionSelector', () => {
         await h.selector.start();
 
         await h.navigate('http://app.test/?skiArea=b');
-        await h.navigate('http://app.test/');
+        await h.navigate('http://app.test/?view=ski-areas');
 
         expect(h.opened).toEqual(['a', 'b']);
-        expect(h.welcomes).toBe(1);
+        expect(h.lists).toBe(1);
     });
 });
 

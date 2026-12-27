@@ -24,7 +24,7 @@ function setup(list: () => Promise<SkiAreaOverview[]>): { useCase: ShowSkiAreaLi
     const useCase = new ShowSkiAreaListUseCase({
         loader: { clear: () => (calls.push(['clear']), () => true) },
         skiAreaView: view,
-        welcome: { hide: record('hideWelcome') },
+        status: { clearError: record('clearError') },
         skiAreaList,
         catalog: { list },
         store: { load: () => QUERY },
@@ -33,13 +33,13 @@ function setup(list: () => Promise<SkiAreaOverview[]>): { useCase: ShowSkiAreaLi
 }
 
 describe('ShowSkiAreaListUseCase (FR-SEARCH-015)', () => {
-    it('replaces the region or start screen by the list, filtered as kept', async () => {
+    it('replaces the region by the list, filtered as kept', async () => {
         const { useCase, calls, view } = setup(async () => AREAS);
 
         await useCase.execute();
 
         expect(view.shown).toEqual([undefined]);
-        expect(calls).toEqual([['clear'], ['hideWelcome'], ['show', QUERY], ['showAreas', AREAS]]);
+        expect(calls).toEqual([['clear'], ['clearError'], ['show', QUERY], ['showAreas', AREAS]]);
     });
 
     it('loads the ski areas only once', async () => {

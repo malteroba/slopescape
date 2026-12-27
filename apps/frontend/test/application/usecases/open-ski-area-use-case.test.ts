@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SkiAreaNotFoundError } from '@/application/ports/ski-area-catalog';
 import type { RegionData } from '@/application/services/region-data';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
 import type { SkiAreaFeatures, SkiFeature } from '@/domain/map-data/ski-feature';
@@ -25,7 +26,6 @@ interface Harness {
     requests: string[];
     resolvers: ((area: SkiArea) => void)[];
     recent: SkiArea[];
-    welcomeHides: true[];
     listHides: true[];
     removed: string[];
 }
@@ -37,7 +37,6 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
     const requests: string[] = [];
     const resolvers: ((area: SkiArea) => void)[] = [];
     const recent: SkiArea[] = [];
-    const welcomeHides: true[] = [];
     const listHides: true[] = [];
     const removed: string[] = [];
     const catalog = {
@@ -53,7 +52,6 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
             skiAreaView: view,
             status,
             recent: { add: (shown) => void recent.push(shown), remove: (id) => void removed.push(id) },
-            welcome: { hide: () => void welcomeHides.push(true) },
             skiAreaList: { hide: () => void listHides.push(true) },
         }),
         loader,
@@ -62,7 +60,6 @@ const setup = (get?: (id: string) => Promise<SkiArea>): Harness => {
         requests,
         resolvers,
         recent,
-        welcomeHides,
         listHides,
         removed,
     };
@@ -116,13 +113,12 @@ describe('OpenSkiAreaUseCase', () => {
         await h.useCase.execute('osm-relation-6940815');
 
         expect(h.recent).toEqual([area]);
-        expect(h.welcomeHides).toHaveLength(1);
         expect(h.listHides).toHaveLength(1);
     });
 
     it('reports unknown ski areas without loading terrain', async () => {
         const h = setup(async () => {
-            throw new Error('Ski area "x" not found.');
+            throw new SkiAreaNotFoundError('x');
         });
 
         await expect(h.useCase.execute('x')).resolves.toBe(false);
@@ -131,9 +127,17 @@ describe('OpenSkiAreaUseCase', () => {
         expect(h.view.shown).toEqual([]);
         expect(h.loader.loads).toEqual([]);
         expect(h.recent).toEqual([]);
-        expect(h.welcomeHides).toEqual([]);
         // forgotten, e.g. a recently viewed ski area that left the catalog
         expect(h.removed).toEqual(['x']);
+    });
+
+    it('keeps a recent ski area that only could not be looked up now (FR-SEARCH-011)', async () => {
+        const h = setup(() => Promise.reject(new Error('Failed to fetch')));
+
+        await expect(h.useCase.execute('x')).resolves.toBe(false);
+
+        expect(h.status.events).toContain('error:Failed to fetch');
+        expect(h.removed).toEqual([]);
     });
 
     it('ignores a lookup that finishes after a newer selection', async () => {

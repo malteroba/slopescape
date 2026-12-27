@@ -1,11 +1,12 @@
 import { LIST_PARAMS, LIST_VIEW, VIEW_PARAM, writeListQuery } from '@/adapters/out/url/url-ski-area-list-store';
 import type { SkiAreaListStore } from '@/application/ports/ski-area-list-store';
+import type { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import type { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
 import type { SelectRegionUseCase } from '@/application/usecases/select-region-use-case';
 import type { ShowSkiAreaListUseCase } from '@/application/usecases/show-ski-area-list-use-case';
-import type { ShowWelcomeUseCase } from '@/application/usecases/show-welcome-use-case';
 import type { BBox } from '@/domain/shared/geo';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
+import type { SkiAreaListQuery } from '@/domain/ski-areas/ski-area-list';
 
 export const SKI_AREA_PARAM = 'skiArea';
 export const BBOX_PARAM = 'bbox';
@@ -13,17 +14,18 @@ export const BBOX_PARAM = 'bbox';
 export interface UrlRegionSelectorDependencies {
     openSkiArea: Pick<OpenSkiAreaUseCase, 'execute'>;
     selectRegion: Pick<SelectRegionUseCase, 'execute'>;
-    showWelcome: Pick<ShowWelcomeUseCase, 'execute'>;
     showSkiAreaList: Pick<ShowSkiAreaListUseCase, 'execute'>;
     /** The last used filters of the list. */
     lastList: Pick<SkiAreaListStore, 'load'>;
+    /** Most recent first; the start page leads to the first one. */
+    recentSkiAreas: Pick<ListRecentSkiAreasUseCase, 'execute'>;
 }
 
 export type BrowserWindow = Pick<Window, 'location' | 'history' | 'addEventListener'>;
 
 /**
  * Keeps the shown region in the URL (FR-SEARCH-006): `?skiArea=<id>` opens a ski area, `?bbox=minLon,minLat,maxLon,maxLat`
- * a raw region (development), `?view=ski-areas` the list of ski areas (FR-SEARCH-015), otherwise the start screen is shown
+ * a raw region (development), `?view=ski-areas` the list of ski areas (FR-SEARCH-015); any other URL is redirected
  * (FR-SEARCH-012). Selections push a history entry, so the browser's back/forward buttons switch between ski areas and
  * return to the list as it was filtered.
  */
@@ -54,8 +56,7 @@ export class UrlRegionSelector {
         const url = new URL(this.window.location.href);
         if (isListUrl(url)) return;
         for (const param of [SKI_AREA_PARAM, BBOX_PARAM]) url.searchParams.delete(param);
-        url.searchParams.set(VIEW_PARAM, LIST_VIEW);
-        writeListQuery(url.searchParams, this.deps.lastList.load());
+        this.putList(url, this.deps.lastList.load());
         this.window.history.pushState(null, '', url);
         return this.deps.showSkiAreaList.execute();
     }
@@ -71,7 +72,35 @@ export class UrlRegionSelector {
         const bbox = parseBBoxParam(params.get(BBOX_PARAM));
         if (bbox) return this.deps.selectRegion.execute(bbox);
         if (isListUrl(url)) return this.deps.showSkiAreaList.execute();
-        await this.deps.showWelcome.execute();
+        await this.redirect();
+    }
+
+    /**
+     * There is no start page (FR-SEARCH-012): returning visitors get the ski area they viewed last, new ones the map of ski
+     * areas. The redirect replaces the history entry, so going back does not end up in it again.
+     */
+    private async redirect(): Promise<void> {
+        const url = new URL(this.window.location.href);
+        url.searchParams.delete(BBOX_PARAM);
+        const last = this.deps.recentSkiAreas.execute()[0];
+        if (!last) {
+            url.searchParams.delete(SKI_AREA_PARAM);
+            this.putList(url, { ...this.deps.lastList.load(), tab: 'map' });
+            this.window.history.replaceState(null, '', url);
+            return this.deps.showSkiAreaList.execute();
+        }
+        for (const param of [VIEW_PARAM, ...LIST_PARAMS]) url.searchParams.delete(param);
+        url.searchParams.set(SKI_AREA_PARAM, last.id);
+        this.window.history.replaceState(null, '', url);
+        if (await this.deps.openSkiArea.execute(last.id)) return;
+        // it has left the catalog and was forgotten: on to the one before, unless something else was chosen meanwhile
+        const isForgotten = this.deps.recentSkiAreas.execute().every((area) => area.id !== last.id);
+        if (isForgotten && this.window.location.href === url.href) await this.redirect();
+    }
+
+    private putList(url: URL, query: SkiAreaListQuery): void {
+        url.searchParams.set(VIEW_PARAM, LIST_VIEW);
+        writeListQuery(url.searchParams, query);
     }
 }
 

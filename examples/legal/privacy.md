@@ -37,16 +37,16 @@ der sichere und fehlerfreie Betrieb der App.
 Die App speichert im lokalen Speicher Ihres Browsers (`localStorage`) die
 zuletzt angesehenen Skigebiete (`slopescape.recentSkiAreas`) und die letzte
 Kameraansicht (`slopescape.view`), damit die Suche diese Gebiete vorschlagen und
-die Ansicht beim nächsten Besuch wiederherstellen kann. Wenn Sie in der App
-Einstellungen ändern (Farbschema, Einheiten, Geländeüberhöhung, Grafikqualität,
-Animationen, Leistungsanzeige), speichert sie diese ebenfalls dort
-(`slopescape.settings`). Wenn Sie die Liste der Skigebiete filtern oder
-sortieren, speichert sie Suchtext, Filter, Sortierung und die gewählte Ansicht
-(Liste oder Karte) (`slopescape.skiAreaList`), damit die Liste beim nächsten
-Öffnen wieder so erscheint. Wenn Sie Skigebiete als Favoriten markieren,
-speichert sie deren Namen und Lage (`slopescape.favouriteSkiAreas`), bis Sie die
-Markierung entfernen. Diese Daten verlassen Ihr Gerät nicht. Sie können sie
-jederzeit in den Einstellungen Ihres Browsers löschen.
+die App beim nächsten Besuch das zuletzt angesehene Gebiet mit dieser Ansicht
+öffnen kann. Wenn Sie in der App Einstellungen ändern (Farbschema, Einheiten,
+Geländeüberhöhung, Grafikqualität, Animationen, Leistungsanzeige), speichert sie
+diese ebenfalls dort (`slopescape.settings`). Wenn Sie die Liste der Skigebiete
+filtern oder sortieren, speichert sie Suchtext, Filter, Sortierung und die
+gewählte Ansicht (Liste oder Karte) (`slopescape.skiAreaList`), damit die Liste
+beim nächsten Öffnen wieder so erscheint. Wenn Sie Skigebiete als Favoriten
+markieren, speichert sie deren Namen und Lage (`slopescape.favouriteSkiAreas`),
+bis Sie die Markierung entfernen. Diese Daten verlassen Ihr Gerät nicht. Sie
+können sie jederzeit in den Einstellungen Ihres Browsers löschen.
 
 Die Speicherung ist für diese von Ihnen genutzten Funktionen erforderlich (§ 25
 Abs. 2 Nr. 2 TDDDG).

@@ -20,6 +20,17 @@
     display: none;
 }
 
+/* the 3D view behind the page is not shown, nor what belongs to it */
+body.listing :is(#viewport, #layers) {
+    visibility: hidden;
+}
+
+/* nothing to float over: filled like the search bar of a page */
+body.listing #menu .icon-button {
+    background: var(--surface-container-highest);
+    box-shadow: none;
+}
+
 /* the page has a search field of its own; the menu button stays, at the left end of the header */
 body.listing #search {
     display: none;

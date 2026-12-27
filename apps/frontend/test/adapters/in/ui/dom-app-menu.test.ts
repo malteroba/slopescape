@@ -287,7 +287,7 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         expect(aboutLinks.filter((a) => !a.hidden).map((a) => a.textContent)).toEqual(['Legal notice', 'Privacy', 'Source code on GitHub']);
         // the list of the current view is optional
         expect(menu.about.querySelector('section')).toBeNull();
-        // the start screen keeps its own list
+        // the page keeps its own list
         expect(document.body.querySelectorAll(':scope > ul')).toHaveLength(1);
     });
 });

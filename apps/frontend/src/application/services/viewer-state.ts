@@ -50,7 +50,7 @@ export class ViewerState {
         this.layerAttributions.clear();
     }
 
-    /** No terrain shown any more (start screen); its attributions are dropped. */
+    /** No terrain shown any more (list of ski areas); its attributions are dropped. */
     clearTerrain(): void {
         this.current = undefined;
         this.textureAttributions = NO_ATTRIBUTIONS;

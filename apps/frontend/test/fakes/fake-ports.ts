@@ -436,6 +436,10 @@ export class FakeStatusView implements StatusView {
         this.events.push(`error:${message}`);
     }
 
+    clearError(): void {
+        this.events.push('clear-error');
+    }
+
     done(subject: LoadingSubject): void {
         this.events.push(`done:${subject}`);
     }

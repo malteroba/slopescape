@@ -91,7 +91,7 @@ that change behaviour:
    `glossary.md`, `open-questions.md` and `07-roadmap.md`; `README.md`,
    `apps/backend/README.md`, `AGENTS.md`, `.github/instructions/`,
    `.github/ISSUE_TEMPLATE/` (names of layers and settings, URL parameters),
-   `examples/legal/`, and the sources on the start screen
+   `examples/legal/`, and the data sources of the About dialog
    (`apps/frontend/index.html`).
 3. If operators have to do something when updating (variables, network access,
    cache folders), describe it in `specs/09-deployment.md`.

@@ -10,3 +10,11 @@ export interface SkiAreaCatalog {
     /** All downhill ski areas; rejects with a user-facing message. */
     list(): Promise<SkiAreaOverview[]>;
 }
+
+/** The catalog has no ski area with this ID (any more), unlike a failed request. */
+export class SkiAreaNotFoundError extends Error {
+    constructor(id: string) {
+        super(`Ski area "${id}" not found.`);
+        this.name = 'SkiAreaNotFoundError';
+    }
+}

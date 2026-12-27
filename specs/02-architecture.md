@@ -68,7 +68,7 @@ slopescape/
 │           ├── adapters/
 │           │   ├── in/
 │           │   │   ├── ui/        # DOM controls (search box, menu, settings, list and map of ski areas, texture selector, category toggles)
-│           │   │   └── url/       # URL region selector (?skiArea=, ?bbox=, ?view=ski-areas, start screen)
+│           │   │   └── url/       # URL region selector (?skiArea=, ?bbox=, ?view=ski-areas, redirect)
 │           │   └── out/           # http/ (data clients), three/ (renderer), dom/ (views), canvas/, storage/, url/ (URL state), worker/ (layer geometry)
 │           ├── main.ts            # composition root
 │           └── *-composition.ts   # parts of it: viewer state, scene, region, layer panel, ski areas, phone layout
@@ -155,10 +155,9 @@ slopescape/
 
 | Use case | Responsibility | Called by |
 |----------|----------------|-----------|
-| `SelectRegionUseCase` | Show a raw bbox (`?bbox=`): clear the shown ski area, hide the start screen, load the terrain | `UrlRegionSelector` |
-| `ShowWelcomeUseCase` | Show the start screen without a selection (FR-SEARCH-012): stop loads, remove the terrain (`RegionLoader.clear`), clear the shown ski area, offer popular ski areas | `UrlRegionSelector` |
-| `ShowSkiAreaListUseCase` | Show the list of ski areas (FR-SEARCH-015) with the filters of the URL: stop loads, remove the terrain, hide the start screen, load the ski areas the first time | `UrlRegionSelector` (`?view=ski-areas`, menu, start screen) |
-| `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, ski-area card) and load its region; with incomplete statistics, compute the missing figures from the loaded lifts and runs (FR-SEARCH-013); resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, start screen tiles); remembers a shown ski area in `RecentSkiAreaStore` |
+| `SelectRegionUseCase` | Show a raw bbox (`?bbox=`): clear the shown ski area, load the terrain | `UrlRegionSelector` |
+| `ShowSkiAreaListUseCase` | Show the list of ski areas (FR-SEARCH-015) with the filters of the URL: stop loads, remove the terrain, load the ski areas the first time | `UrlRegionSelector` (`?view=ski-areas`, menu, redirect of new visitors, FR-SEARCH-012) |
+| `OpenSkiAreaUseCase` | Look up a ski area by ID, show it (label, ski-area card) and load its region; with incomplete statistics, compute the missing figures from the loaded lifts and runs (FR-SEARCH-013); resolves whether it was shown | `UrlRegionSelector` (deep link, back/forward, search selection, redirect of returning visitors, FR-SEARCH-012); remembers a shown ski area in `RecentSkiAreaStore` |
 | `ShowLegalPagesUseCase` | Link the legal pages the operator has provided, none if the server cannot tell (FR-MENU-002) | `main.ts` at start |
 | `ChangeSettingsUseCase` | Change settings (appearance, quality, animations, units, exaggeration, stats panel; FR-SET-001), keep them and apply them: build the region again or only the layers with texts | `DomSettingsDialog` |
 | `RememberViewUseCase` | Save the camera view of the shown terrain when the camera comes to rest (FR-CAM-007) | `ThreeSceneRenderer` (`onViewChange`) |
@@ -221,7 +220,7 @@ Shared services:
 | `TextureRepository` | Fetch a texture image (+ sources, attributions) for a bbox + style | `HttpTextureRepository` |
 | `SceneRenderer` | Display a `TerrainModel`, set the camera view, change the surface colouring (vertex colours, facet colours, an image, or land cover over the colours of the ground, ADR-0050), report the resting camera view and the view of every rendered frame, show a map layer's geometry including label flags (ADR-0026), report the lift, run or restaurant the user selects and clear that selection (FR-FEAT-008, ADR-0028), fly to a result of the search and select it (`showFoundPlace`, FR-SEARCH-023) (`showTerrain`, `clear`, `setView`, `setSurface`, `onViewChange`, `onViewRender`, `showLayer`, `onFeatureSelect`, `clearFeatureSelection`); `showTerrain` may resolve later, once a renderer that is still loading shows the terrain | `ThreeSceneRenderer` (flags via `HtmlLabelView`), loaded in a chunk of its own through `LazySceneRenderer` (NFR-PERF-007, ADR-0044) |
 | `FeatureDetailsView` | Show or hide the details of the selected lift, run or point of interest (FR-FEAT-008), or of a bus line (FR-FEAT-020) | `DomFeatureDetailsView` (`#feature-details`) |
-| `StatusView` | Show what is loading (ski area, terrain = its elevation data, model = the 3D model until it is shown, texture, runs; several at once, each ended by `done`) or an error; hidden when nothing loads | `DomStatusView` |
+| `StatusView` | Show what is loading (ski area, terrain = its elevation data, model = the 3D model until it is shown, texture, runs; several at once, each ended by `done`) or an error, which goes with the next load or when the list of ski areas opens; hidden when nothing loads | `DomStatusView` |
 | `LegalPageRepository` | Which legal pages the operator has provided, with their links (ADR-0034) | `HttpLegalPageRepository` (`GET /api/v1/legal`) |
 | `LegalPagesView` | Show the links of the provided legal pages | `DomAppMenu` (menu and About dialog) |
 | `AttributionView` | Display data attributions | `DomAttributionView` |
@@ -230,11 +229,10 @@ Shared services:
 | `MotionView` | Turn animations on or off (FR-SET-003) | `DomMotionView` (`data-motion` on the root element) |
 | `CompassView` | Show the direction the camera looks in, or nothing (FR-CAM-010) | `DomCompassView` |
 | `AppearanceView` | Switch between light and dark (FR-SET-006) | `DomAppearanceView` (`data-theme` on the root element) |
-| `RecentSkiAreaStore` | Keep the recently shown ski areas, most recent first (FR-SEARCH-011); a ski area that is no longer found is forgotten | `LocalStorageRecentSkiAreaStore` (`localStorage` key `slopescape.recentSkiAreas`, up to 6 entries with name and location: 5 listed plus the shown one) |
+| `RecentSkiAreaStore` | Keep the recently shown ski areas, most recent first (FR-SEARCH-011); a ski area that is no longer in the catalog is forgotten; the first one is where the redirect of FR-SEARCH-012 leads | `LocalStorageRecentSkiAreaStore` (`localStorage` key `slopescape.recentSkiAreas`, up to 6 entries with name and location: 5 listed plus the shown one) |
 | `FavouriteSkiAreaStore` | Keep the favourite ski areas and tell when another tab changes them (FR-FAV-001) | `LocalStorageFavouriteSkiAreaStore` (`localStorage` key `slopescape.favouriteSkiAreas`, ID, name and location of each) |
-| `WelcomeView` | Show/hide the start screen (logo, introduction; FR-SEARCH-012) | `DomWelcomeView` (`#welcome`) |
 | `SkiAreaListView` | Show/hide the list of ski areas with its filters (FR-SEARCH-015) | `DomSkiAreaList` (`#ski-area-list`, an inbound adapter too: it filters and sorts by `domain/ski-areas/ski-area-list.ts`), with the map tab `DomSkiAreaMapPanel` and, loaded on demand, `DomSkiAreaMap` (Leaflet, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
-| `SkiAreaListStore` | Keep tab, filters and sorting of the list in the URL (FR-SEARCH-016) and, for the next time it is opened from the menu or the start screen, on this device (FR-SEARCH-018) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `favourites`, `sort`; defaults left out, `replaceState`), `LocalStorageSkiAreaListStore` (`localStorage` key `slopescape.skiAreaList`, the same parameters as text) |
+| `SkiAreaListStore` | Keep tab, filters and sorting of the list in the URL (FR-SEARCH-016) and, for the next time it is opened from the menu, on this device (FR-SEARCH-018) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `favourites`, `sort`; defaults left out, `replaceState`), `LocalStorageSkiAreaListStore` (`localStorage` key `slopescape.skiAreaList`, the same parameters as text) |
 | `TextureModeStore` | Keep the chosen texture mode (FR-TEX-007) | `UrlTextureModeStore` (`?texture=<mode>`, default left out, `replaceState`) |
 | `RunCategoryStore` | Keep the shown run categories (FR-FEAT-013); a `CategoryStore<RunCategory>` | `UrlRunCategoryStore` (`?runs=<category,…>`, default left out, `replaceState`) |
 | `CategoryStore<LabelCategory>` | Keep the shown label categories (FR-FEAT-019) | `UrlLabelCategoryStore` (`?labels=<category,…>`) |

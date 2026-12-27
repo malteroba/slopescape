@@ -17,6 +17,11 @@ describe('DomStatusView', () => {
         expect(element.textContent).toBe('boom');
         expect(element.classList.contains('error')).toBe(true);
 
+        view.clearError();
+        expect(element.hidden).toBe(true);
+        expect(element.classList.contains('error')).toBe(false);
+        view.showError('boom');
+
         view.showLoading('texture');
         expect(element.textContent).toBe('Loading texture…');
         expect(element.classList.contains('error')).toBe(false);
