@@ -4,8 +4,10 @@ import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
 import { MEDIA_QUERIES } from '@/adapters/in/ui/media-queries';
 import { UrlRegionSelector } from '@/adapters/in/url/url-region-selector';
 import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
+import { DomSnowReliabilityPanel } from '@/adapters/out/dom/dom-snow-reliability-panel';
 import { DomWeatherPanel } from '@/adapters/out/dom/dom-weather-panel';
 import { DomFavouriteStar } from '@/adapters/out/dom/favourite-button';
+import { FakeSnowCatalog, FakeSnowSeasonRepository } from '@/adapters/out/fake/fake-snow-reliability';
 import { HttpBaseMap } from '@/adapters/out/http/http-base-map';
 import { HttpCountryBorders } from '@/adapters/out/http/http-country-borders';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
@@ -19,6 +21,7 @@ import type { MapSearchIndex } from '@/application/services/map-search-index';
 import type { RegionLoader } from '@/application/services/region-loader';
 import type { ViewerState } from '@/application/services/viewer-state';
 import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
+import { GetSnowSeasonUseCase } from '@/application/usecases/get-snow-season-use-case';
 import { GetWeatherForecastUseCase } from '@/application/usecases/get-weather-forecast-use-case';
 import { ListRecentSkiAreasUseCase } from '@/application/usecases/list-recent-ski-areas-use-case';
 import { OpenSkiAreaUseCase } from '@/application/usecases/open-ski-area-use-case';
@@ -68,7 +71,8 @@ export function createSkiAreas({
     showFoundPlace,
     reducedMotion,
 }: SkiAreaOptions): SkiAreaComponents {
-    const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
+    // PROTOTYPE: invented snow data until the backend delivers them
+    const catalog = new FakeSnowCatalog(new HttpSkiAreaCatalog(apiBaseUrl));
     const listRecentSkiAreas = new ListRecentSkiAreasUseCase(recentSkiAreas);
     const searchBox = new DomSkiAreaSearchBox(
         byId('search'),
@@ -90,12 +94,16 @@ export function createSkiAreas({
             loadForecast: (id) => getForecast.execute(id),
             loadSnowDepth: (id) => getSnowDepth.execute(id),
         });
+    const getSnowSeason = new GetSnowSeasonUseCase(new FakeSnowSeasonRepository(catalog));
+    const snowPanel = (): DomSnowReliabilityPanel =>
+        new DomSnowReliabilityPanel(document, { units: state.settings.units, loadSeason: (id) => getSnowSeason.execute(id) });
     const skiAreaView = new DomSkiAreaView(
         {
             searchBox,
             card: byId('ski-area-info'),
             page: document,
             colors: style.runs.colors,
+            snow: snowPanel(),
             weather: weatherPanel(),
             favourite: new DomFavouriteStar(document, favourites),
         },
@@ -122,6 +130,7 @@ export function createSkiAreas({
             });
         },
         onOpen: (area) => skiAreaList.select(area),
+        snow: snowPanel(),
         weather: weatherPanel(),
         favourite: new DomFavouriteStar(document, favourites),
     });

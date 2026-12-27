@@ -268,6 +268,18 @@ body.listing #search {
     display: block;
 }
 
+/* the lifts share the line with the length of the runs, at its end */
+.list-lifts {
+    float: right;
+    padding-left: 0.75rem;
+    color: var(--on-surface-variant);
+}
+
+.list-snow .snowflakes {
+    display: flex;
+    margin-top: 0.25rem;
+}
+
 .list-location,
 .list-unknown,
 .list-results :is(.run-length-bar, .elevation-bar) {
@@ -357,12 +369,6 @@ body.listing #search {
     }
 
     @container (max-width: 45.99rem) {
-        .list-results .list-vertical {
-            display: none;
-        }
-    }
-
-    @container (max-width: 33.99rem) {
         .list-results .list-elevation {
             display: none;
         }
@@ -480,10 +486,6 @@ body.listing #search {
         display: none;
     }
 
-    .list-results .list-vertical {
-        display: none;
-    }
-
     .list-results tbody tr {
         display: grid;
         position: relative;
@@ -509,16 +511,20 @@ body.listing #search {
     .list-results td.list-name:first-child {
         grid-column: 1 / -1;
         width: auto;
-        /* the lifts and the star */
-        padding-right: 7rem;
+        /* the star */
+        padding-right: 2.75rem;
     }
 
-    /* at the right end of the name's line, so the two figures with a bar are next to each other */
-    .list-results td.list-lifts {
-        position: absolute;
-        top: 1.125rem;
-        right: 3.5rem;
-        color: var(--on-surface-variant);
+    /* in one line: label, days and snowflakes */
+    .list-results td.list-snow {
+        display: flex;
+        grid-column: 1 / -1;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .list-snow .snowflakes {
+        margin: 0 0 0 auto;
     }
 
     .list-results td.list-favourite {
@@ -529,15 +535,7 @@ body.listing #search {
         padding: 0;
     }
 
-    .list-results td.list-lifts:not([data-unit]) {
-        display: none;
-    }
-
-    .list-results td.list-lifts::after {
-        content: ' ' attr(data-unit);
-    }
-
-    .list-results td[data-label]:not(.list-lifts)::before {
+    .list-results td[data-label]::before {
         display: block;
         font-size: 0.75rem;
         color: var(--on-surface-variant);

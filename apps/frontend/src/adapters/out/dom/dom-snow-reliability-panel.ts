@@ -1,0 +1,151 @@
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { DEFAULT_UNITS, type UnitSystem, snowAmount, snowUnit } from '@/domain/shared/units';
+import type { SkiArea } from '@/domain/ski-areas/ski-area';
+import {
+    RELIABLE_DAYS,
+    SNOW_DAY_CM,
+    type SnowReliability,
+    type SnowSeason,
+    snowRatingName,
+    snowflakesOf,
+} from '@/domain/ski-areas/snow-reliability';
+import type { SkiAreaSnow } from './dom-ski-area-view';
+import { createIcon } from './icons';
+import { snowSeasonChart } from './snow-season-chart';
+import { snowflakes } from './snowflakes';
+
+const NO_SEASON = 'No daily snow depths for this ski area.';
+const SEASON_FAILED = 'The snow depths could not be loaded.';
+
+export interface DomSnowReliabilityPanelOptions {
+    units?: UnitSystem;
+    loadSeason: (skiAreaId: string) => Promise<SnowSeason | undefined>;
+}
+
+type Season = { state: 'none' } | { state: 'loading' } | { state: 'failed' } | { state: 'ready'; value: SnowSeason | undefined };
+
+/**
+ * How reliably snow lies in a ski area, as a section of its card: the rating in snowflakes with its reason and, on demand, the snow
+ * depth through the season. That is loaded when it is opened; it stays open for the next ski area.
+ */
+export class DomSnowReliabilityPanel implements SkiAreaSnow {
+    readonly element: HTMLElement;
+    private readonly rating: HTMLElement;
+    private readonly toggle: HTMLButtonElement;
+    private readonly details: HTMLElement;
+    private area: Pick<SkiArea, 'id' | 'snowReliability'> | undefined;
+    private season: Season = { state: 'none' };
+    private units: UnitSystem;
+    private isOpen = false;
+
+    constructor(
+        private readonly doc: Document,
+        private readonly options: DomSnowReliabilityPanelOptions
+    ) {
+        this.units = options.units ?? DEFAULT_UNITS;
+        this.rating = this.create('div', '');
+        this.toggle = this.create('button', 'text-button snow-season-toggle', 'Snow through the season') as HTMLButtonElement;
+        this.toggle.type = 'button';
+        this.toggle.append(createIcon(doc, faChevronDown));
+        this.toggle.addEventListener('click', () => {
+            this.isOpen = !this.isOpen;
+            this.render();
+            this.loadIfOpen();
+        });
+        this.details = this.create('div', 'snow-season-details');
+        this.element = this.create('section', 'snow-reliability', this.rating, this.toggle, this.details);
+        this.render();
+    }
+
+    showSkiArea(area: Pick<SkiArea, 'id' | 'snowReliability'> | undefined): void {
+        if (area?.id === this.area?.id) return;
+        this.area = area;
+        this.season = { state: 'none' };
+        this.render();
+        this.loadIfOpen();
+    }
+
+    setUnits(units: UnitSystem): void {
+        this.units = units;
+        this.render();
+    }
+
+    private loadIfOpen(): void {
+        if (this.isOpen && this.area?.snowReliability && this.season.state === 'none') void this.load(this.area.id);
+    }
+
+    private async load(id: string): Promise<void> {
+        this.season = { state: 'loading' };
+        this.render();
+        let season: Season;
+        try {
+            season = { state: 'ready', value: await this.options.loadSeason(id) };
+        } catch (error) {
+            console.warn(error);
+            season = { state: 'failed' };
+        }
+        // another ski area is shown by now
+        if (id !== this.area?.id) return;
+        this.season = season;
+        this.render();
+    }
+
+    private render(): void {
+        const reliability = this.area?.snowReliability;
+        this.element.hidden = reliability === undefined;
+        if (reliability) this.rating.replaceChildren(...this.ratingOf(reliability));
+        this.toggle.setAttribute('aria-expanded', String(this.isOpen));
+        this.details.hidden = !this.isOpen;
+        this.details.setAttribute('aria-busy', String(this.season.state === 'loading'));
+        this.details.replaceChildren(...this.seasonContent());
+    }
+
+    private ratingOf({ daysPerSeason, reliableSeasons, seasons }: SnowReliability): HTMLElement[] {
+        const count = snowflakesOf(daysPerSeason);
+        const depth = `${snowAmount(SNOW_DAY_CM, this.units)} ${snowUnit(this.units)}`;
+        return [
+            this.create('h3', '', 'Snow reliability', this.create('span', '', 'natural snow')),
+            this.create('div', 'snow-rating', snowflakes(this.doc, count), this.create('span', '', snowRatingName(count))),
+            this.create(
+                'p',
+                '',
+                'On average ',
+                this.create('strong', '', `${daysPerSeason} days`),
+                ` a season with at least ${depth} of snow, and ${RELIABLE_DAYS} or more in `,
+                this.create('strong', '', `${reliableSeasons} of ${seasons}`),
+                ' winters.'
+            ),
+        ];
+    }
+
+    private seasonContent(): HTMLElement[] {
+        const { season } = this;
+        if (season.state === 'none') return [];
+        if (season.state === 'loading') return [this.create('div', 'snow-season-loading')];
+        if (season.state === 'failed') {
+            const retry = this.create('button', 'text-button', 'Try again') as HTMLButtonElement;
+            retry.type = 'button';
+            retry.addEventListener('click', () => {
+                if (this.area) void this.load(this.area.id);
+            });
+            return [this.create('div', 'snow-season-failure', this.create('span', '', SEASON_FAILED), retry)];
+        }
+        if (!season.value) return [this.create('p', 'snow-note', NO_SEASON)];
+        const { firstWinter, lastWinter, provider } = season.value;
+        const source = this.create('p', 'snow-note', `Winters ${firstWinter} to ${lastWinter} · `);
+        if (provider.url === undefined) source.append(provider.name);
+        else {
+            const link = this.create('a', '', provider.name) as HTMLAnchorElement;
+            Object.assign(link, { href: provider.url, target: '_blank', rel: 'noopener noreferrer' });
+            source.append(link);
+        }
+        return [snowSeasonChart(this.doc, season.value, this.units), source];
+    }
+
+    private create(tag: string, className: string, ...children: (Node | string)[]): HTMLElement {
+        const element = this.doc.createElement(tag);
+        if (className) element.className = className;
+        element.append(...children);
+        return element;
+    }
+}

@@ -36,6 +36,8 @@ export interface SkiAreaCardOptions {
     onClose?: () => void;
     /** A button below the key figures. */
     action?: HTMLElement;
+    /** Snow reliability (`DomSnowReliabilityPanel`), above the weather. */
+    snow?: HTMLElement | undefined;
     /** Snow depth and forecast, below everything else (`DomWeatherPanel`). */
     weather?: HTMLElement;
 }
@@ -47,7 +49,7 @@ export interface SkiAreaCardOptions {
  * difficulty and the weather (FR-WEATHER-003).
  */
 export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, options: SkiAreaCardOptions): void {
-    const { colors, units, computed, favourite, onClose, action, weather } = options;
+    const { colors, units, computed, favourite, onClose, action, snow, weather } = options;
     const doc = card.ownerDocument;
     const figures = skiAreaFigures(area.statistics, colors, computed, area.runConvention);
 
@@ -86,6 +88,7 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
         empty.textContent = 'No figures available.';
         parts.push(empty);
     }
+    if (snow) parts.push(snow);
     if (weather) parts.push(weather);
     card.replaceChildren(header, cardBody(doc, ...parts));
 }

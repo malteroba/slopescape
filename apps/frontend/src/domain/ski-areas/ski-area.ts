@@ -1,5 +1,6 @@
 import type { RunConvention } from '@/domain/map-data/ski-feature';
 import type { BBox } from '@/domain/shared/geo';
+import type { SnowReliability } from './snow-reliability';
 
 export type SkiAreaActivity = 'downhill' | 'nordic';
 
@@ -38,6 +39,8 @@ export interface SkiArea {
     /** Number of operating lifts. */
     liftCount?: number;
     statistics?: SkiAreaStatistics;
+    /** Missing if unknown. */
+    snowReliability?: SnowReliability;
     /** An http(s) URL. */
     website?: string;
 }

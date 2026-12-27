@@ -29,6 +29,7 @@ const COUNTRY_PARAM = 'country';
 /** A former filter: ignored, but still removed from the URL of older links. */
 const FORMER_REGION_PARAM = 'region';
 const SLOPES_PARAM = 'slopes';
+const SNOW_PARAM = 'snow';
 const FAVOURITES_PARAM = 'favourites';
 const SORT_PARAM = 'sort';
 const TAB_PARAM = 'tab';
@@ -40,6 +41,7 @@ export const LIST_PARAMS: readonly string[] = [
     FORMER_REGION_PARAM,
     ...Object.values(RANGE_PARAMS),
     SLOPES_PARAM,
+    SNOW_PARAM,
     FAVOURITES_PARAM,
     SORT_PARAM,
     TAB_PARAM,
@@ -47,7 +49,7 @@ export const LIST_PARAMS: readonly string[] = [
 
 /**
  * Keeps tab, filters and sorting of the list in the URL (FR-SEARCH-016), in km and metres whatever the units:
- * `?tab=map&country=AT,CH&runLength=50..&lifts=..20&slopes=easy&favourites=1&sort=-runs`. Defaults are left out, invalid values
+ * `?tab=map&country=AT,CH&runLength=50..&lifts=..20&slopes=easy&snow=4&favourites=1&sort=-runs`. Defaults are left out, invalid values
  * ignored. Changes replace the history entry.
  */
 export class UrlSkiAreaListStore implements SkiAreaListStore {
@@ -68,6 +70,7 @@ export class UrlSkiAreaListStore implements SkiAreaListStore {
 export function readListQuery(params: URLSearchParams): SkiAreaListQuery {
     const countries = [...new Set((params.get(COUNTRY_PARAM) ?? '').split(',').filter((code) => /^[A-Z]{2}$/.test(code)))];
     const slopes = SLOPE_CHARACTERS.find((character) => character === params.get(SLOPES_PARAM));
+    const snowflakes = /^[1-5]$/.test(params.get(SNOW_PARAM) ?? '') ? Number(params.get(SNOW_PARAM)) : undefined;
     const ranges: Partial<Record<ListFigure, FigureRange>> = {};
     for (const figure of LIST_FIGURES) {
         const range = parseRange(params.get(RANGE_PARAMS[figure]));
@@ -79,6 +82,7 @@ export function readListQuery(params: URLSearchParams): SkiAreaListQuery {
             countries,
             ranges,
             ...(slopes && { slopes }),
+            ...(snowflakes !== undefined && { snowflakes }),
             ...(params.get(FAVOURITES_PARAM) === '1' && { favourites: true }),
         },
         tab: LIST_TABS.find((tab) => tab === params.get(TAB_PARAM)) ?? DEFAULT_TAB,
@@ -97,6 +101,7 @@ export function writeListQuery(params: URLSearchParams, { tab, filter, sort }: S
         if (range) params.set(RANGE_PARAMS[figure], `${range.min ?? ''}..${range.max ?? ''}`);
     }
     if (filter.slopes) params.set(SLOPES_PARAM, filter.slopes);
+    if (filter.snowflakes !== undefined) params.set(SNOW_PARAM, String(filter.snowflakes));
     if (filter.favourites) params.set(FAVOURITES_PARAM, '1');
     if (sort.key !== DEFAULT_SORT.key || sort.descending !== DEFAULT_SORT.descending) params.set(SORT_PARAM, formatSort(sort));
 }

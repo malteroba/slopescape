@@ -2,6 +2,7 @@ import type { GeoPoint } from '@/domain/shared/geo';
 import type { UnitSystem } from '@/domain/shared/units';
 import { type SkiArea, skiAreaPlaces } from './ski-area';
 import { UNRATED_RUNS } from './ski-area-figures';
+import { snowflakesOf } from './snow-reliability';
 
 /** What the list and the map know of a ski area (FR-SEARCH-015, FR-SEARCH-017). */
 export interface SkiAreaOverview extends Pick<
@@ -16,6 +17,7 @@ export interface SkiAreaOverview extends Pick<
     | 'runConvention'
     | 'liftCount'
     | 'statistics'
+    | 'snowReliability'
     | 'website'
 > {
     /** Centre of its lifts. */
@@ -26,8 +28,10 @@ export interface SkiAreaOverview extends Pick<
 export const LIST_FIGURES = ['runs', 'lifts', 'elevation', 'vertical'] as const;
 export type ListFigure = (typeof LIST_FIGURES)[number];
 
-/** In the order of the columns: the figures drawn as bars side by side, the plain numbers last. */
-export const SORT_KEYS = ['name', 'runs', 'elevation', 'vertical', 'lifts'] as const satisfies readonly ('name' | ListFigure)[];
+/** The columns of the table first, in their order. `snow`: days per season with enough snow. */
+export const SORT_KEYS = ['name', 'runs', 'elevation', 'snow', 'vertical', 'lifts'] as const satisfies readonly (
+    'name' | 'snow' | ListFigure
+)[];
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export interface ListSort {
@@ -51,6 +55,8 @@ export interface SkiAreaFilter {
     readonly countries: readonly string[];
     readonly ranges: Readonly<Partial<Record<ListFigure, FigureRange>>>;
     readonly slopes?: SlopeCharacter;
+    /** The least snow reliability, 1 to 5 snowflakes. */
+    readonly snowflakes?: number;
     /** Only the user's favourites (FR-FAV-003). */
     readonly favourites?: true;
 }
@@ -76,7 +82,7 @@ export const defaultDirection = (key: SortKey): ListSort => ({ key, descending: 
 export interface SkiAreaListEntry {
     readonly area: SkiAreaOverview;
     readonly text: string;
-    readonly figures: Readonly<Partial<Record<ListFigure, number>>>;
+    readonly figures: Readonly<Partial<Record<ListFigure | 'snow', number>>>;
     readonly slopes: readonly SlopeCharacter[];
     readonly isFavourite: boolean;
 }
@@ -100,6 +106,7 @@ export function toListEntry(area: SkiAreaOverview, isFavourite = false): SkiArea
             // no rated runs or no lifts mean missing data in OpenSkiData, not a ski area without them
             ...(runs > 0 && { runs }),
             ...(area.liftCount && { lifts: area.liftCount }),
+            ...(area.snowReliability && { snow: area.snowReliability.daysPerSeason }),
             ...(max !== undefined && { elevation: max }),
             ...(min !== undefined && max !== undefined && { vertical: max - min }),
         },
@@ -143,6 +150,8 @@ export function filterEntries(
             inCountries(entry.area) &&
             (!filter.favourites || entry.isFavourite) &&
             (filter.slopes === undefined || entry.slopes.includes(filter.slopes)) &&
+            (filter.snowflakes === undefined ||
+                (entry.figures.snow !== undefined && snowflakesOf(entry.figures.snow) >= filter.snowflakes)) &&
             ranges.every(({ figure, min, max }) => {
                 const value = entry.figures[figure];
                 return value !== undefined && value >= min && value <= max;
@@ -194,6 +203,11 @@ export function countryOptions(entries: readonly SkiAreaListEntry[], filter: Ski
 /** The filter with another character of the slopes, `undefined` for all. */
 export function withSlopes({ slopes: _former, ...filter }: SkiAreaFilter, slopes: SlopeCharacter | undefined): SkiAreaFilter {
     return { ...filter, ...(slopes && { slopes }) };
+}
+
+/** The filter with another least snow reliability, `undefined` for any. */
+export function withSnowflakes({ snowflakes: _former, ...filter }: SkiAreaFilter, snowflakes: number | undefined): SkiAreaFilter {
+    return { ...filter, ...(snowflakes !== undefined && { snowflakes }) };
 }
 
 /** The filter showing only the favourites, or all ski areas again. */
@@ -314,7 +328,11 @@ export function withRange(filter: SkiAreaFilter, figure: ListFigure, range: Figu
 
 /** Number of criteria set in the filter panel (the text has its own field). */
 export const criteriaCount = (filter: SkiAreaFilter): number =>
-    filter.countries.length + Object.keys(filter.ranges).length + (filter.slopes ? 1 : 0) + (filter.favourites ? 1 : 0);
+    filter.countries.length +
+    Object.keys(filter.ranges).length +
+    (filter.slopes ? 1 : 0) +
+    (filter.snowflakes ? 1 : 0) +
+    (filter.favourites ? 1 : 0);
 
 export const sameQuery = (a: SkiAreaListQuery, b: SkiAreaListQuery): boolean =>
     a.tab === b.tab &&
@@ -322,6 +340,7 @@ export const sameQuery = (a: SkiAreaListQuery, b: SkiAreaListQuery): boolean =>
     a.sort.descending === b.sort.descending &&
     a.filter.text === b.filter.text &&
     a.filter.slopes === b.filter.slopes &&
+    a.filter.snowflakes === b.filter.snowflakes &&
     a.filter.favourites === b.filter.favourites &&
     a.filter.countries.join() === b.filter.countries.join() &&
     LIST_FIGURES.every((figure) => sameRange(a.filter.ranges[figure], b.filter.ranges[figure]));
