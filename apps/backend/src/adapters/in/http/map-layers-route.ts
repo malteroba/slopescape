@@ -203,6 +203,9 @@ const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } 
     'bus-routes': toBusRouteDto,
 };
 
+/** A `Map` has no inherited keys like `constructor`, so a name from a URL finds only the functions above. */
+const TO_DTO_BY_LAYER: ReadonlyMap<string, (feature: never) => MapLayerFeatureDtos[MapLayerId]> = new Map(Object.entries(TO_DTO));
+
 export function registerMapLayersRoute(app: FastifyInstance, getMapLayer: GetMapLayerUseCase<MapLayers>): void {
     app.get('/api/v1/layers/:layer', async (request, reply): Promise<MapLayerDto> => {
         const params = paramsSchema.safeParse(request.params);
@@ -210,8 +213,10 @@ export function registerMapLayersRoute(app: FastifyInstance, getMapLayer: GetMap
         const query = querySchema.safeParse(request.query);
         if (!query.success) throw new RequestValidationError(z.prettifyError(query.error));
         const { layer } = params.data;
+        const toDto = TO_DTO_BY_LAYER.get(layer);
+        if (!toDto) throw new RequestValidationError(`Unknown map layer "${layer}".`);
         const result = await getMapLayer.execute(layer, toBoundingBox(query.data.bbox));
         void reply.header('Cache-Control', CACHE_CONTROL);
-        return { layer, features: result.features.map((feature) => TO_DTO[layer](feature as never)), attribution: result.attribution };
+        return { layer, features: result.features.map((feature) => toDto(feature as never)), attribution: result.attribution };
     });
 }

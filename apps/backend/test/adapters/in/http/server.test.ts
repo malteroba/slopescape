@@ -793,6 +793,7 @@ describe('GET /api/v1/layers/:layer', () => {
 
     it.each([
         ['/api/v1/layers/unknown?bbox=9.87,47.27,9.89,47.29', 400],
+        ['/api/v1/layers/constructor?bbox=9.87,47.27,9.89,47.29', 400],
         ['/api/v1/layers/buildings', 400],
         ['/api/v1/layers/buildings?bbox=9,47,9.9,47.9', 422],
     ])('rejects %s with %i', async (url, status) => {
