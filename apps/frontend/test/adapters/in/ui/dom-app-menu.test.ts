@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomAppMenu } from '@/adapters/in/ui/dom-app-menu';
 import type { FavouriteSkiArea } from '@/domain/ski-areas/favourites';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
@@ -64,9 +64,22 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         expect(menu.button.getAttribute('aria-controls')).toBe(menu.menu.id);
         expect(menu.menu.open).toBe(false);
 
+        const showModal = vi.spyOn(menu.menu, 'showModal');
         menu.button.click();
 
         expect(menu.menu.open).toBe(true);
+        // over the page, which cannot be used meanwhile
+        expect(showModal).toHaveBeenCalledOnce();
+    });
+
+    it('closes with ×, which comes first, as it is where the button was', () => {
+        menu.button.click();
+        const close = menu.menu.querySelector('button')!;
+        expect(close.getAttribute('aria-label')).toBe('Close menu');
+
+        close.click();
+
+        expect(menu.menu.open).toBe(false);
     });
 
     const visible = (): HTMLElement[] => entries().filter((entry) => !entry.parentElement!.hidden);

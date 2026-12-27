@@ -12,7 +12,8 @@
 .app-menu {
     inset: 0 auto 0 0;
     box-sizing: border-box;
-    width: min(22.5rem, 85vw);
+    /* covers the search field and the cards below it with the space around them */
+    width: min(var(--panel-width) + 2 * var(--gap), 85vw);
     max-width: none;
     height: auto;
     max-height: none;
