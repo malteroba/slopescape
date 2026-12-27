@@ -9,9 +9,9 @@
     position: fixed;
     /* its letters are level with the text of the search field: half of that field's height minus half of its own */
     top: calc(var(--gap) + var(--search-height) / 2 - 2.25rem / 2);
-    /* in the middle, but beside the search field (#top-left). Only the window's size decides: the compass stays
+    /* in the middle, but beside the search field (#search-column). Only the window's size decides: the compass stays
        with the menu or the side sheet open */
-    left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + var(--compass-width) / 2));
+    left: min(50%, calc(100% - var(--panel-width) - 2 * var(--gap) - var(--compass-width) / 2));
     width: var(--compass-width);
     height: 2.25rem;
     font-size: 0.85rem;
@@ -81,18 +81,10 @@
     top: calc(var(--gap) + 3.375rem);
 }
 
-/* wide windows: between the search field and the cards, both as wide */
-@media (--wide) {
-    #compass {
-        --compass-width: min(26rem, 100vw - 2 * (var(--panel-width) + 2 * var(--gap)));
-        left: 50%;
-    }
-}
-
-/* medium windows: the messages stay below the compass where that is not in the middle */
-@media (--medium-roomy) {
+/* from medium windows on: the messages stay below the compass where that is not in the middle */
+@media (--medium-roomy), (--wide) {
     #status {
-        left: max(50%, calc(var(--panel-width) + 2 * var(--gap) + 13rem));
+        left: min(50%, calc(100% - var(--panel-width) - 2 * var(--gap) - 13rem));
     }
 }
 

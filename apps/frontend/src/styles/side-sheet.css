@@ -105,10 +105,9 @@
 
     /* the attribution lies along the whole bottom edge, cards and layers button above it */
     #cards {
-        position: fixed;
-        top: calc(var(--gap) + var(--search-height));
-        right: var(--gap);
+        /* at the right also where the search field spans the width */
         width: var(--panel-width);
+        margin-left: auto;
         height: calc(100dvh - var(--search-height) - 2 * var(--gap) - var(--attribution-height, 0px));
     }
 
@@ -132,14 +131,5 @@
         width: min(40rem, calc(100vw - var(--panel-width) - 3 * var(--gap)));
         bottom: calc(var(--attribution-height, 0px) + var(--gap) + var(--layer-button) + 0.5rem);
         max-height: calc(100dvh - var(--attribution-height, 0px) - var(--search-height) - var(--layer-button) - 1rem - 2 * var(--gap));
-    }
-}
-
-/* smaller tablets: no room for the compass beside the search field, which spans the width as on phones; the cards keep their
-   column below it */
-@media (--medium-narrow) {
-    #top-left {
-        right: var(--gap);
-        width: auto;
     }
 }

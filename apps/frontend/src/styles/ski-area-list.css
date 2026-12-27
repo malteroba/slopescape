@@ -340,25 +340,6 @@ body.listing #search {
     }
 }
 
-/* beside the open menu there is only room for tabs and text field; × in the details brings the filters back too */
-@media (min-width: 1200px) and (max-width: 1399px) {
-    #ski-area-list:is(.menu-open *) {
-        grid-template-columns: max-content minmax(0, 1fr) var(--side-sheet-width);
-    }
-
-    #ski-area-list:is(.menu-open *) :is(.list-header h1, .list-filter-button) {
-        display: none;
-    }
-
-    #ski-area-list:is(.menu-open *) .list-tabs {
-        grid-column: 1;
-    }
-
-    #ski-area-list:is(.menu-open *) .list-search {
-        grid-column: 2;
-    }
-}
-
 /* the table leaves out columns there is no room for; what counts is its own width, which the open menu changes too */
 @media (min-width: 600px) {
     .list-results {
@@ -373,12 +354,6 @@ body.listing #search {
 
     @container (max-width: 33.99rem) {
         .list-results .list-elevation {
-            display: none;
-        }
-    }
-
-    @container (max-width: 27.99rem) {
-        .list-results .list-lifts {
             display: none;
         }
     }

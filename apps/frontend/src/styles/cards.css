@@ -222,14 +222,3 @@
     flex-shrink: 1000;
     min-height: min(16rem, 40vh);
 }
-
-/* wide windows: at the right edge over the whole height; the first card has a space above it */
-@media (--wide) {
-    #cards {
-        position: fixed;
-        top: calc(var(--gap) - 0.5rem);
-        right: var(--gap);
-        width: var(--panel-width);
-        height: calc(100dvh - 2 * var(--gap) + 0.5rem);
-    }
-}

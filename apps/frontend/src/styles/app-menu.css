@@ -1,6 +1,6 @@
 /* --- app menu and About dialog (FR-MENU-001/002) ---------------------------------------------------- */
 
-/* menu button in the left end of the search field; on the page of ski areas, which has none there, at the same place */
+/* menu button in the left end of the search field, which spans the width */
 #menu {
     position: fixed;
     top: calc(var(--gap) + var(--search-height) / 2);
@@ -8,7 +8,20 @@
     transform: translateY(-50%);
 }
 
-/* how much of the left side the open menu takes on wide windows, see below; animated here, so all that follows it
+/* where that field is narrower and at the right, the button floats over the map, with its icon at the same place */
+@media (--medium-roomy), (--wide) {
+    body:not(.listing) #menu .icon-button::before {
+        position: absolute;
+        inset: -0.5rem;
+        z-index: -1;
+        border-radius: var(--corner-full);
+        background: var(--surface-container-high);
+        box-shadow: var(--elevation-2);
+        content: '';
+    }
+}
+
+/* how much of the left side the open menu takes on very wide windows, see below; animated here, so all that follows it
    moves as one */
 @property --menu-shift {
     syntax: '<length>';
@@ -44,8 +57,8 @@
     animation: none;
 }
 
-/* wide windows: beside the page, not over it (`beside` in main.ts), with the search field in it */
-@media (--wide) {
+/* very wide windows: beside the page, not over it (`beside` in main.ts) */
+@media (--menu-beside) {
     :root {
         --menu-width: 22.5rem;
         transition: --menu-shift 0.3s cubic-bezier(0.2, 0, 0, 1);
@@ -83,27 +96,17 @@
         transition: none;
     }
 
-    /* the search field stays where it is, a little narrower to fit into the menu; the button above both turns into the × */
-    #top-left {
-        z-index: 6;
-        width: calc(var(--panel-width) - var(--menu-shift) * 3.5 / 22.5);
-    }
-
+    /* the button lies above the menu and turns into its × */
     #menu {
         z-index: 6;
     }
 
+    .menu-open #menu .icon-button::before {
+        display: none;
+    }
+
     .app-menu .dialog-close {
         visibility: hidden;
-    }
-
-    /* below that field; on the page of ski areas beside the button */
-    body:not(.listing) .app-menu header {
-        padding: calc(var(--gap) + var(--search-height) + 1rem) 1.75rem 0.5rem;
-    }
-
-    body:not(.listing) .app-menu .dialog-close {
-        display: none;
     }
 }
 
