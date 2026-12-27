@@ -58,3 +58,4 @@ See [07-roadmap.md](07-roadmap.md) for details.
 8. **M8** – Low-poly terrain mesh.
 9. **M9** – App menu, legal pages and settings; list and map of ski areas; weather;
    search in the shown ski area; favourites.
+10. **M10** – Snow reliability and snow statistics of the ski areas (planned).

@@ -488,6 +488,24 @@ phone sizes.
 
 Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
+## M10 – Snow Reliability & Snow Statistics `planned`
+
+Planned for the next version (maintainer, 2026-12-27); scope and acceptance criteria are still open.
+
+- **Snow reliability** of a ski area as a rating with its reason, e.g. the days per season with at least 30 cm of snow.
+  Natural snow only, no snowmaking (decided by the maintainer). The usual yardstick is 100 such days per season.
+- **Snow statistics** of a ski area, e.g. past winters compared; scope open.
+- Findings on the data so far:
+  - No ready-made free rating per ski area was found.
+  - Candidate for Europe: Copernicus "Mountain tourism meteorological and snow indicators"
+    ([doi:10.24381/cds.2fe6a082](https://doi.org/10.24381/cds.2fe6a082), CC BY 4.0 according to its catalogue), per NUTS-3
+    region and 100 m of elevation. The download needs a free account; its values and the exact definition of the snow
+    depths are not checked yet.
+  - Elevation alone is only a rough guess: at Austrian stations (GeoSphere, winters 2011/12 to 2025/26) it explains much
+    (correlation 0.89), but at a similar elevation Langen am Arlberg has 80 days with 30 cm and Nauders 31.
+  - Austria only: SNOWGRID-CL of GeoSphere (daily since 1961, 1 km), on average 23 days off at 21 stations. Worldwide:
+    CHELSA snow cover days (1981–2010, 1 km) count any snow cover, some values look wrong and the licence is not clear.
+
 ## Later Ideas
 
 - Protected areas as a further map layer (ADR-0011).
@@ -509,24 +527,6 @@ Later in this menu (ideas, not scheduled): see "Later Ideas" → App menu.
 
 - A page of its own for new visitors that presents the app: a large picture of a 3D model with the search, popular ski areas with
   pictures and a description of the features. The redirect for new visitors (FR-SEARCH-012) then leads there.
-
-### Snow reliability and snow statistics (from the brainstorming, 2026-12-27)
-
-Planned for the next version.
-
-- **Snow reliability** of a ski area as a rating with its reason, e.g. the days per season with at least 30 cm of snow.
-  Natural snow only, no snowmaking (decided by the maintainer). The usual yardstick is 100 such days per season.
-- **Snow statistics** of a ski area, e.g. past winters compared; scope open.
-- Findings on the data so far:
-  - No ready-made free rating per ski area was found.
-  - Candidate for Europe: Copernicus "Mountain tourism meteorological and snow indicators"
-    ([doi:10.24381/cds.2fe6a082](https://doi.org/10.24381/cds.2fe6a082), CC BY 4.0 according to its catalogue), per NUTS-3
-    region and 100 m of elevation. The download needs a free account; its values and the exact definition of the snow
-    depths are not checked yet.
-  - Elevation alone is only a rough guess: at Austrian stations (GeoSphere, winters 2011/12 to 2025/26) it explains much
-    (correlation 0.89), but at a similar elevation Langen am Arlberg has 80 days with 30 cm and Nauders 31.
-  - Austria only: SNOWGRID-CL of GeoSphere (daily since 1961, 1 km), on average 23 days off at 21 stations. Worldwide:
-    CHELSA snow cover days (1981–2010, 1 km) count any snow cover, some values look wrong and the licence is not clear.
 
 ### Favourites (from the brainstorming, 2026-12-27)
 
