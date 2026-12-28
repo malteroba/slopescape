@@ -86,9 +86,13 @@ Response `200` (`Cache-Control: public, max-age=3600`):
 ```ts
 type SkiAreaListItemDto = Pick<SkiAreaSummaryDto,
   'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics' | 'website'>
-  & { location: [lon: number, lat: number] };  // centre of the lifts, 4 decimals
+  & { location: [lon: number, lat: number];  // centre of the lifts, 4 decimals
+      snowDepth?: SnowMeasurementDto };      // current, as in /snow-depth; missing without a suitable station
 interface SkiAreaListDto { items: SkiAreaListItemDto[]; catalogVersion: string }
 ```
+
+`snowDepth` is the first (highest) measurement that `GET /api/v1/ski-areas/{id}/snow-depth` gives
+([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), up to an hour older by the cache. The app does not show it yet.
 
 Errors: `503 catalog-not-ready`.
 

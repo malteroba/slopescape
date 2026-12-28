@@ -28,6 +28,7 @@ import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { GetWeatherForecastUseCase } from '@/application/usecases/get-weather-forecast-use-case';
 import { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-use-case';
+import { ListSnowDepthsUseCase } from '@/application/usecases/list-snow-depths-use-case';
 import { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { AVALANCHE_BARRIERS_LAYER } from '@/domain/avalanche-barriers';
 import { BUILDINGS_LAYER } from '@/domain/buildings';
@@ -193,6 +194,14 @@ const createApp = (
             ),
             searchSkiAreas: new SearchSkiAreasUseCase(index),
             listSkiAreas: new ListSkiAreasUseCase(index),
+            listSnowDepths: new ListSnowDepthsUseCase(
+                index,
+                new ListSkiAreasUseCase(index),
+                [new FakeSnowDepthSource('fake', [])],
+                snowDepthStore,
+                new FakeLogger(),
+                () => NOW.getTime()
+            ),
             getSkiArea: new GetSkiAreaUseCase(index),
             getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: featureStore }, 'Fake ski data', { hideCutNeighbours: true }),
             getMapLayer: new GetMapLayerUseCase(
@@ -454,7 +463,21 @@ describe('GET /api/v1/ski-areas/list', () => {
             location: [9.85, 47.25],
             statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
             website: 'https://www.lechzuers.com/',
+            snowDepth: {
+                station: 'Uga',
+                elevationM: 1800,
+                distanceKm: 0.8,
+                depthCm: 85,
+                measuredAt: '2026-12-24T11:00:00.000Z',
+                provider: { name: 'Fake', url: 'https://snow.example/' },
+            },
         });
+    });
+
+    it('leaves out the snow depth where no station is near', async () => {
+        const app = await createApp(undefined, undefined, undefined, undefined, []);
+        const { items } = (await app.inject({ url: '/api/v1/ski-areas/list' })).json<{ items: object[] }>();
+        expect(items[0]).not.toHaveProperty('snowDepth');
     });
 
     it('answers 503 before the first import', async () => {

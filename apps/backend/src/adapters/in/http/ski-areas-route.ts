@@ -11,10 +11,13 @@ import type {
 import type { GetSkiAreaFeaturesUseCase, SkiAreaFeaturesResult } from '@/application/usecases/get-ski-area-features-use-case';
 import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import type { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-use-case';
+import type { ListSnowDepthsUseCase } from '@/application/usecases/list-snow-depths-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import type { SkiArea } from '@/domain/ski-area';
 import { type Polyline, polylineCoordinates } from '@/domain/ski-feature';
+import type { NearbySnowMeasurement } from '@/domain/snow-depth';
 import { RequestValidationError } from './problem-mapper';
+import { toSnowMeasurementDto } from './snow-measurement-dto';
 
 const searchQuerySchema = z.object({
     q: z.string().trim().min(2).max(100),
@@ -60,7 +63,7 @@ function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
     };
 }
 
-function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
+function toSkiAreaListItemDto(area: SkiArea, snowDepth: NearbySnowMeasurement | undefined): SkiAreaListItemDto {
     const { id, name, countryCode, country, region, locality, otherPlaces, runConvention, liftCount, statistics, website } =
         toSkiAreaSummaryDto(area);
     return {
@@ -76,6 +79,7 @@ function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
         location: [roundDegrees(area.anchor.lon), roundDegrees(area.anchor.lat)],
         ...(statistics && { statistics }),
         ...(website && { website }),
+        ...(snowDepth && { snowDepth: toSnowMeasurementDto(snowDepth) }),
     };
 }
 
@@ -127,13 +131,14 @@ function toGeometry(lines: readonly Polyline[]): SkiLineGeometryDto {
 export interface SkiAreaUseCases {
     searchSkiAreas: SearchSkiAreasUseCase;
     listSkiAreas: ListSkiAreasUseCase;
+    listSnowDepths: ListSnowDepthsUseCase;
     getSkiArea: GetSkiAreaUseCase;
     getSkiAreaFeatures: GetSkiAreaFeaturesUseCase;
 }
 
 export function registerSkiAreasRoute(
     app: FastifyInstance,
-    { searchSkiAreas, listSkiAreas, getSkiArea, getSkiAreaFeatures }: SkiAreaUseCases
+    { searchSkiAreas, listSkiAreas, listSnowDepths, getSkiArea, getSkiAreaFeatures }: SkiAreaUseCases
 ): void {
     app.get('/api/v1/ski-areas', async (request, reply): Promise<SkiAreaSearchResultDto> => {
         const parsed = searchQuerySchema.safeParse(request.query);
@@ -147,8 +152,9 @@ export function registerSkiAreasRoute(
 
     app.get('/api/v1/ski-areas/list', async (_request, reply): Promise<SkiAreaListDto> => {
         const { items, catalogVersion } = listSkiAreas.execute();
+        const snowDepths = listSnowDepths.execute();
         void reply.header('Cache-Control', CACHE_CONTROL);
-        return { items: items.map(toSkiAreaListItemDto), catalogVersion };
+        return { items: items.map((area) => toSkiAreaListItemDto(area, snowDepths.get(area.id))), catalogVersion };
     });
 
     app.get('/api/v1/ski-areas/:id', async (request, reply): Promise<SkiAreaSummaryDto> => {

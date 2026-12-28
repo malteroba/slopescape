@@ -457,7 +457,8 @@ For the next version (maintainer, 2026-12-27).
   4. Import of the archives by a script on the maintainer's computer, one network after the other.
   5. Height of the runs, rating, values by month and season, with an endpoint.
   6. Frontend: the prototype with real values.
-  - After step 3 at any time: today's snow depth in the list of ski areas, to sort and filter by.
+  - The list of ski areas (`GET /api/v1/ski-areas/list`) comes with the current snow depth: done. A column, sorting and a filter
+    follow once enough ski areas have reliable values (maintainer, 2026-12-28).
   - Further measuring networks at any time, first the precipitation stations of MeteoSwiss.
 - **Data sources: open.** Findings so far:
   - The archives of the measuring networks cover the last ten winters well (checked 2026-12-28): SLF, MeteoSwiss, DWD,

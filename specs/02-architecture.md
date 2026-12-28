@@ -119,6 +119,7 @@ slopescape/
 | `GetAttributionsUseCase` | List the attributions of all configured sources | HTTP route `GET /api/v1/attributions` |
 | `SearchSkiAreasUseCase` | M3: Search the ski-area catalog by name | HTTP route `GET /api/v1/ski-areas?q=` |
 | `ListSkiAreasUseCase` | List all downhill ski areas with runs of the catalog (FR-SEARCH-015) | HTTP route `GET /api/v1/ski-areas/list` |
+| `ListSnowDepthsUseCase` | The current snow depth of all listed ski areas from the stored values, kept for 5 min ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | HTTP route `GET /api/v1/ski-areas/list` |
 | `GetSkiAreaUseCase` | Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
 | `ImportSkiDataUseCase` | M3: Rebuild the catalog (M4: per-area lifts/runs) from OpenSkiData | `PeriodicImportScheduler`, CLI script |
 | `GetTextureUseCase` | M2: Combine the base sources per pixel, the first one with imagery there ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)), stitch + reproject tiles, encode and cache the texture | HTTP route `GET /api/v1/texture` |
