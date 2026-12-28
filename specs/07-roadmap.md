@@ -397,6 +397,8 @@ A page of its own to find ski areas without knowing their names. Implemented 202
   (FR-SEARCH-015, 016, 018, [ADR-0038](adr/0038-ski-area-list-filtered-in-the-browser.md)).
 - **Map** of the filtered ski areas as a second tab, with country borders and the details of the chosen ski area
   (FR-SEARCH-017, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)).
+- Added 2026-12-28: the details beside the list too, the filters as a side sheet, or as a column from 1600 px on
+  (FR-SEARCH-015, 017).
 
 Checked in the browser on desktop, tablet and phone sizes, light and dark, the map also by the maintainer in Firefox on
 Android.

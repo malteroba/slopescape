@@ -1,31 +1,9 @@
-/* --- filters of the ski-area list (FR-SEARCH-015): side sheet, bottom sheet or column of the page ---- */
+/* --- filters of the ski-area list (FR-SEARCH-015): modal side sheet from the right, or a column -------- */
 
 .filter-sheet {
-    box-sizing: border-box;
-    flex-direction: column;
-    overflow: hidden;
+    /* the colour behind the bars */
+    --sheet: var(--surface-container-low);
     font-size: 0.875rem;
-}
-
-.filter-sheet[open] {
-    display: flex;
-}
-
-/* the panel at the left of wide screens, below the text field: without a surface of its own, as it would be a third round one next
-   to that field and to table or map */
-.filter-sheet.permanent {
-    position: static;
-    /* over the map's part of the page */
-    z-index: 1;
-    grid-row: 2;
-    grid-column: 1;
-    width: auto;
-    height: auto;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    background: none;
-    box-shadow: none;
 }
 
 .filter-sheet header {
@@ -40,16 +18,6 @@
     margin: 0;
     font-size: 1.375rem;
     font-weight: 400;
-}
-
-.filter-sheet-count {
-    margin: 0 auto 0 0.75rem;
-    color: var(--on-surface-variant);
-}
-
-/* elsewhere the number is above table or map */
-.filter-sheet:not(.permanent) .filter-sheet-count {
-    display: none;
 }
 
 .filter-sheet-body {
@@ -67,100 +35,6 @@
     gap: 0.5rem;
     padding: 1rem 1.5rem 1.5rem;
     border-top: 1px solid var(--outline-variant);
-}
-
-/* panel and sheet over the map show the results at once and need no footer; the modal sheets reset in it */
-.filter-sheet:is(.permanent, .over-map) footer,
-.filter-sheet.permanent .filter-sheet-close,
-.filter-sheet:not(.permanent, .over-map) .filter-sheet-reset {
-    display: none;
-}
-
-.filter-sheet:not(.permanent) {
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: min(25rem, calc(100vw - 3.5rem));
-    height: 100%;
-    max-height: none;
-    margin: 0;
-    border-radius: 0 var(--corner-extra-large) var(--corner-extra-large) 0;
-    background: var(--surface-container-low);
-    animation: filter-sheet-from-left 0.25s ease-out;
-}
-
-/* over the map, in the place of the details */
-.filter-sheet.over-map {
-    position: absolute;
-    inset: calc(var(--map-covered-top) + 0.75rem) auto 0.75rem 0.75rem;
-    z-index: 2;
-    width: var(--side-sheet-width);
-    height: auto;
-    border-radius: var(--corner-extra-large);
-    box-shadow: var(--elevation-2);
-    animation: none;
-}
-
-.filter-sheet.over-map .filter-sheet-reset {
-    margin-left: auto;
-}
-
-@keyframes filter-sheet-from-left {
-    from {
-        transform: translateX(-100%);
-    }
-}
-
-@keyframes filter-sheet-from-bottom {
-    from {
-        transform: translateY(100%);
-    }
-}
-
-@media (--list-phone) {
-    .filter-sheet:not(.permanent) {
-        inset: auto 0 0;
-        width: auto;
-        max-width: none;
-        height: auto;
-        max-height: 88dvh;
-        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
-        transition: transform 0.2s ease-out;
-        animation-name: filter-sheet-from-bottom;
-    }
-
-    .filter-sheet.pulling {
-        transition: none;
-    }
-
-    /* the handle: the browser must not scroll while the finger pulls the sheet */
-    .filter-sheet header {
-        position: relative;
-        padding-top: 1.75rem;
-        touch-action: none;
-        user-select: none;
-    }
-
-    .filter-sheet header::before {
-        position: absolute;
-        top: 0.75rem;
-        left: 50%;
-        width: 2rem;
-        height: 0.25rem;
-        border-radius: 0.125rem;
-        background: var(--on-surface-variant);
-        opacity: 0.4;
-        transform: translateX(-50%);
-        content: '';
-    }
-
-    .filter-sheet footer {
-        padding: 0.75rem 1rem 1rem;
-    }
-}
-
-:where([data-motion='reduced']) .filter-sheet:not(.permanent) {
-    transition-duration: 0.01s;
-    animation: none;
 }
 
 .filter-sheet fieldset {
@@ -290,6 +164,39 @@
     outline-offset: 2px;
 }
 
+/* a column at the right of list or map, below the button that opens and closes it */
+@media (--list-extra-wide) {
+    #ski-area-list {
+        --filter-width: 22rem;
+    }
+
+    .dialog-side-sheet.filter-sheet {
+        position: static;
+        grid-row: 3;
+        grid-column: 2 / -1;
+        justify-self: end;
+        width: var(--filter-width);
+        min-height: 0;
+        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+        box-shadow: none;
+        translate: none;
+        transition: none;
+    }
+
+    .filter-sheet:not([open]) {
+        display: none;
+    }
+
+    #ski-area-list:has(> .filter-sheet[open]) > :is(.list-results, .list-map) {
+        margin-right: calc(var(--filter-width) + var(--gap));
+    }
+
+    /* the results are in sight */
+    .filter-sheet footer .filled-button {
+        display: none;
+    }
+}
+
 /* --- slider with two handles below a histogram (DomRangeSlider) ------------------------------------- */
 
 /* bars and track take the pointer together: the nearer handle follows it; vertical swipes scroll the filters */
@@ -387,9 +294,4 @@
 
 .range-slider-track input:focus-visible::-moz-range-thumb {
     box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--primary) 30%, transparent);
-}
-
-/* the colour behind the bars */
-.filter-sheet {
-    --sheet: var(--surface-container-low);
 }

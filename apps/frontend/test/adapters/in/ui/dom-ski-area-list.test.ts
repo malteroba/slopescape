@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DomSkiAreaDetails } from '@/adapters/in/ui/dom-ski-area-details';
 import { DomSkiAreaList, LIST_CLASS, LIST_TITLE } from '@/adapters/in/ui/dom-ski-area-list';
 import { DomSkiAreaMapPanel, type SkiAreaMap } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { DomFavouriteStar } from '@/adapters/out/dom/favourite-button';
@@ -38,10 +39,13 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
     let favourites: FavouriteSkiAreas;
     let saved: SkiAreaListQuery[];
     let wide: { matches: boolean; addEventListener: (type: string, listener: () => void) => void };
+    let extraWide: { matches: boolean; addEventListener: (type: string, listener: () => void) => void };
+    let extraWideChanged: () => void;
     let mapShows: string[][];
     let compact: boolean;
     let chooseOnMap: (id: string | undefined) => void;
     let layoutChanged: () => void;
+    let weather: FakeWeatherPanel;
 
     beforeEach(() => {
         vi.useFakeTimers();
@@ -52,6 +56,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         favourites = fakeFavourites();
         saved = [];
         wide = { matches: false, addEventListener: (_type, listener) => void (layoutChanged = listener) };
+        extraWide = { matches: false, addEventListener: (_type, listener) => void (extraWideChanged = listener) };
         mapShows = [];
         compact = false;
         const map: SkiAreaMap = {
@@ -63,31 +68,40 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             reveal: () => undefined,
             resize: () => undefined,
         };
+        const phoneLayout = {
+            get matches() {
+                return compact;
+            },
+            addEventListener: () => undefined,
+        };
+        weather = new FakeWeatherPanel();
+        const details = new DomSkiAreaDetails(document, {
+            colors: DEFAULT_RENDERING_STYLE.runs.colors,
+            units: 'metric',
+            wideLayout: { ...wide, addEventListener: () => undefined },
+            phoneLayout,
+            root: element,
+            onOpen: (area) => list.open(area),
+            snow: new FakeSnowPanel(),
+            weather,
+            favourite: new DomFavouriteStar(document, favourites),
+        });
         list = new DomSkiAreaList(element, {
+            details,
             map: new DomSkiAreaMapPanel(document, {
-                colors: DEFAULT_RENDERING_STYLE.runs.colors,
-                units: 'metric',
-                compactLayout: wide as unknown as MediaQueryList,
+                details,
                 createMap: async (_container, onSelect) => {
                     chooseOnMap = onSelect;
                     return map;
                 },
-                onOpen: () => undefined,
-                snow: new FakeSnowPanel(),
-                weather: new FakeWeatherPanel(),
-                favourite: new DomFavouriteStar(document, favourites),
             }),
             favourites,
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',
             wideLayout: wide as unknown as MediaQueryList,
-            compactLayout: {
-                get matches() {
-                    return compact;
-                },
-                addEventListener: () => undefined,
-            },
-            onSelect: (chosen) => selected.push(chosen.id),
+            extraWideLayout: extraWide as unknown as MediaQueryList,
+            phoneLayout,
+            onOpen: (chosen) => selected.push(chosen.id),
             onQueryChange: (query) => saved.push(query),
         });
     });
@@ -263,6 +277,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         showAll();
         button('For beginners').click();
         query('tbody tr').click();
+        query('.details-open').click();
         expect(saved).toHaveLength(1);
         expect(selected).toEqual(['id-Large']);
 
@@ -289,99 +304,150 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(button('Large, 50+ mi')).toBeDefined();
     });
 
-    it('opens the filters as a dialog, on wide screens they stay open', () => {
+    it('opens the filters as a modal dialog over list and map (FR-SEARCH-015)', () => {
         showAll();
-        const dialog = query<HTMLDialogElement>('dialog');
-        expect(dialog.open).toBe(false);
-        button('Filters').click();
-        expect(dialog.open).toBe(true);
-        button('Show 4 ski areas').click();
-        expect(dialog.open).toBe(false);
-
-        wide.matches = true;
-        layoutChanged();
-        expect(dialog.open).toBe(true);
-        dialog.click();
-        list.hide();
-        expect(dialog.open).toBe(true);
+        const dialog = query<HTMLDialogElement>('#ski-area-filters');
+        const showModal = vi.spyOn(dialog, 'showModal');
+        for (const tab of ['List', 'Map']) {
+            button(tab).click();
+            expect(dialog.open).toBe(false);
+            button('Filters').click();
+            expect(dialog.open).toBe(true);
+            button('Show 4 ski areas').click();
+            expect(dialog.open).toBe(false);
+        }
+        expect(showModal).toHaveBeenCalledTimes(2);
     });
 
-    it('counts the results in the header of the filters too, once there are any', () => {
-        const count = query('.filter-sheet header .filter-sheet-count');
-        expect(count.textContent).toBe('');
+    describe('filters on extra-wide screens (FR-SEARCH-015)', () => {
+        const dialog = (): HTMLDialogElement => query<HTMLDialogElement>('#ski-area-filters');
+        const toggle = (): HTMLElement => query('.list-filter-button');
+        const setExtraWide = (matches: boolean): void => {
+            extraWide.matches = matches;
+            extraWideChanged();
+        };
 
-        showAll();
-        expect(count.textContent).toBe('4 ski areas');
-
-        choose('Add country', 'CH');
-        expect(count.textContent).toBe('2 ski areas');
-    });
-
-    describe('filters over the map (FR-SEARCH-015)', () => {
-        const dialog = (): HTMLDialogElement => query<HTMLDialogElement>('dialog');
-        const openMap = async (): Promise<void> => {
+        it('are a column that its button opens and closes, without blocking the page', () => {
+            setExtraWide(true);
             showAll();
+            const showModal = vi.spyOn(dialog(), 'showModal');
+            expect(toggle().getAttribute('aria-expanded')).toBe('false');
+            toggle().click();
+            expect([dialog().open, toggle().getAttribute('aria-expanded')]).toEqual([true, 'true']);
+            button('Map').click();
+            expect(dialog().open).toBe(true);
+            toggle().click();
+            expect([dialog().open, toggle().getAttribute('aria-expanded')]).toEqual([false, 'false']);
+            expect(showModal).not.toHaveBeenCalled();
+        });
+
+        it('stay open when the window grows, and close when it shrinks', () => {
+            showAll();
+            toggle().click();
+            const show = vi.spyOn(dialog(), 'show');
+            setExtraWide(true);
+            expect([dialog().open, show.mock.calls.length]).toEqual([true, 1]);
+            setExtraWide(false);
+            expect(dialog().open).toBe(false);
+            expect(toggle().getAttribute('aria-haspopup')).toBe('dialog');
+        });
+    });
+
+    describe('details (FR-SEARCH-017)', () => {
+        const card = (): HTMLElement => query('.ski-area-card');
+        const title = (): string | null | undefined => (card().hidden ? undefined : card().querySelector('h2')!.textContent);
+        const current = (): string | null | undefined => element.querySelector('[aria-current]')?.textContent;
+        const row = (index: number): HTMLElement => element.querySelectorAll<HTMLElement>('tbody tr')[index]!;
+        const openMap = async (): Promise<void> => {
             button('Map').click();
             await vi.advanceTimersByTimeAsync(1000);
         };
 
-        it('leave the map usable and close with the button, Escape or another tab', async () => {
-            await openMap();
-            const showModal = vi.spyOn(dialog(), 'showModal');
-            for (const close of [
-                () => button('Filters').click(),
-                () => dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
-                () => button('List').click(),
-            ]) {
-                button('Filters').click();
-                expect(dialog().open).toBe(true);
-                expect(dialog().classList.contains('over-map')).toBe(true);
-                close();
-                expect(dialog().open).toBe(false);
-            }
-            expect(showModal).not.toHaveBeenCalled();
+        it('show for a click on a row, until they are closed', () => {
+            showAll();
+            expect(title()).toBeUndefined();
+            row(1).click();
+            expect([title(), current()]).toEqual(['Swiss', 'Swiss']);
+            expect(selected).toEqual([]);
+
+            query<HTMLButtonElement>('.card-close').click();
+            expect([title(), current()]).toEqual([undefined, undefined]);
+            expect(document.activeElement).toBe(row(1).querySelector('a'));
         });
 
-        it('make room for the details of a ski area chosen on the map', async () => {
+        it('are the same on list and map', async () => {
+            showAll();
+            row(1).click();
             await openMap();
-            button('Filters').click();
+            expect(title()).toBe('Swiss');
+            chooseOnMap('id-Large');
+            button('List').click();
+            expect([title(), current()]).toEqual(['Large', 'Large']);
+            await openMap();
             chooseOnMap(undefined);
-            expect(dialog().open).toBe(true);
-            chooseOnMap('id-Large');
-            expect(dialog().open).toBe(false);
-            expect(query('.ski-area-card').hidden).toBe(false);
+            expect(title()).toBeUndefined();
         });
 
-        it('take the place of the details, also on wide screens', async () => {
-            await openMap();
-            const card = query('.ski-area-card');
-            chooseOnMap('id-Large');
-            button('Filters').click();
-            expect(card.hidden).toBe(true);
-            expect(dialog().open).toBe(true);
-            button('Filters').click();
-            expect(dialog().open).toBe(false);
+        it('close once a filter removes the ski area', () => {
+            showAll();
+            row(1).click();
+            choose('Add country', 'CH');
+            vi.runAllTimers();
+            expect(title()).toBe('Swiss');
+            choose('Add country', 'AT');
+            query<HTMLButtonElement>('[aria-label="Remove Switzerland"]').click();
+            vi.runAllTimers();
+            expect(title()).toBeUndefined();
+        });
 
+        it('are left out by the list on phones and tablets, which opens the ski area', () => {
+            compact = true;
+            showAll();
+            row(1).click();
+            expect(selected).toEqual(['id-Swiss']);
+            expect(title()).toBeUndefined();
+        });
+
+        it('show the first result on wide screens until the user chooses another one', async () => {
+            wide.matches = true;
+            showAll();
+            expect([title(), current()]).toEqual(['Large', 'Large']);
+            button('Ski area').click();
+            button('Ski area').click();
+            vi.runAllTimers();
+            expect(title()).toBe('Unknown');
+
+            row(1).click();
+            button('Ski area').click();
+            vi.runAllTimers();
+            expect(title()).toBe('Swiss');
+
+            // never empty while there are results
+            await openMap();
+            chooseOnMap(undefined);
+            expect(title()).toBe('Swiss');
+            choose('Add country', 'AT');
+            vi.runAllTimers();
+            expect(title()).toBe('Large');
+        });
+
+        it('wait until the filters have settled before they show another ski area', () => {
+            wide.matches = true;
+            showAll();
+            choose('Add country', 'CH');
+            expect(weather.shown).toEqual(['id-Large']);
+            vi.runAllTimers();
+            expect(weather.shown).toEqual(['id-Large', 'id-Swiss']);
+        });
+
+        it('come and go with the width of the window', () => {
+            showAll();
             wide.matches = true;
             layoutChanged();
-            chooseOnMap('id-Large');
-            expect(card.hidden).toBe(false);
-            button('Filters').click();
-            expect(card.hidden).toBe(true);
-            expect(dialog().open).toBe(true);
-        });
-
-        it('stay a modal dialog on phones and in the list', async () => {
-            compact = true;
-            await openMap();
-            button('Filters').click();
-            expect(dialog().classList.contains('over-map')).toBe(false);
-            dialog().close();
-
-            compact = false;
-            button('List').click();
-            button('Filters').click();
-            expect(dialog().classList.contains('over-map')).toBe(false);
+            expect(title()).toBe('Large');
+            wide.matches = false;
+            layoutChanged();
+            expect(title()).toBeUndefined();
         });
     });
 
