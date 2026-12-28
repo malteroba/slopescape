@@ -26,6 +26,7 @@ export const SNOW_DEPTH_ARCHIVE_IDS = [
     'meteoswiss',
     'ehyd',
     'meteotrentino',
+    'avalanche-report',
 ] as const satisfies readonly (SnowDepthSourceId | 'ehyd')[];
 export type SnowDepthArchiveId = (typeof SNOW_DEPTH_ARCHIVE_IDS)[number];
 
