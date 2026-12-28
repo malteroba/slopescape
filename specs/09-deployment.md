@@ -70,7 +70,7 @@ Target: own server, run with Docker Compose (example service in the root
   It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.
   With `SNOW_DEPTH_COLLECTION_ENABLED=false` it does not read any, so none are shown unless another instance fills the file.
   `SNOW_DEPTH_ARCHIVE_ENABLED=false` switches off the import of past winters on its own,
-  `SNOW_DEPTH_ARCHIVES` (`geosphere,slf,dwd`) selects the archives one by one.
+  `SNOW_DEPTH_ARCHIVES` selects the archives one by one, e.g. `geosphere,slf` (default: `all`).
 - Privacy policy, when updating from 1.3.0 or older: opened without a selection, the app now shows the ski area viewed last
   (FR-SEARCH-012). Check whether your own `privacy.md` names this use of `slopescape.recentSkiAreas`; the template
   `examples/legal/privacy.md` does.

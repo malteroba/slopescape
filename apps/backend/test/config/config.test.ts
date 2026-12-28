@@ -64,6 +64,8 @@ describe('snow depth sources (ADR-0043)', () => {
 describe('snow depth archives (ADR-0055)', () => {
     it('are all archives by default and can be switched one by one', () => {
         expect(loadConfig({}).SNOW_DEPTH_ARCHIVES).toEqual([...SNOW_DEPTH_ARCHIVE_IDS]);
+        expect(loadConfig({ SNOW_DEPTH_ARCHIVES: 'all' }).SNOW_DEPTH_ARCHIVES).toEqual([...SNOW_DEPTH_ARCHIVE_IDS]);
+        expect(loadConfig({ SNOW_DEPTH_ARCHIVES: 'slf,all' }).SNOW_DEPTH_ARCHIVES).toEqual([...SNOW_DEPTH_ARCHIVE_IDS]);
         expect(loadConfig({ SNOW_DEPTH_ARCHIVES: 'slf, dwd' }).SNOW_DEPTH_ARCHIVES).toEqual(['slf', 'dwd']);
         expect(loadConfig({ SNOW_DEPTH_ARCHIVES: '' }).SNOW_DEPTH_ARCHIVES).toEqual([]);
     });
@@ -147,7 +149,9 @@ describe('specs/10-configuration.md', () => {
         const defaults = new Map(Object.entries(loadConfig({})).map(([name, value]) => [name, String(value)]));
         for (const [name, value] of documented) {
             const text = value.startsWith('–') ? '' : value.replaceAll(/`|<br>/g, '');
-            expect(text, name).toBe(defaults.get(name) ?? '');
+            // the configuration holds the archives that `all` stands for
+            const expected = text === 'all' ? SNOW_DEPTH_ARCHIVE_IDS.join(',') : text;
+            expect(expected, name).toBe(defaults.get(name) ?? '');
         }
     });
 });

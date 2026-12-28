@@ -70,12 +70,13 @@ const configSchema = z.object({
     SNOW_DEPTH_COLLECTION_ENABLED: z.stringbool().default(true),
     /** Imports the past winters from the archives of the networks, once for each (ADR-0055). */
     SNOW_DEPTH_ARCHIVE_ENABLED: z.stringbool().default(true),
-    /** The archives to import, of the networks in `SNOW_DEPTH_SOURCES` only; empty for none. */
+    /** The archives to import, of the networks in `SNOW_DEPTH_SOURCES` only; `all` for every one there is, empty for none. */
     SNOW_DEPTH_ARCHIVES: z
         .string()
-        .default(SNOW_DEPTH_ARCHIVE_IDS.join(','))
+        .default('all')
         .transform((s) => [...new Set(s.split(/[\s,]+/).filter(Boolean))])
-        .pipe(z.array(z.enum(SNOW_DEPTH_ARCHIVE_IDS))),
+        .pipe(z.array(z.enum(['all', ...SNOW_DEPTH_ARCHIVE_IDS])))
+        .transform((ids): SnowDepthArchiveId[] => (ids.includes('all') ? [...SNOW_DEPTH_ARCHIVE_IDS] : ids.filter((id) => id !== 'all'))),
     /** ISO 3166-1 alpha-2 codes of the countries in the ski-area catalog; empty for all (FR-SEARCH-002). */
     SKI_CATALOG_COUNTRIES: z
         .string()
