@@ -45,4 +45,16 @@ describe('AvalancheReportSnowDepthSource (FR-WEATHER-002)', () => {
         const southTyrol = await read(BoundingBox.create(11, 46, 12, 47));
         expect(southTyrol.map(({ provider }) => provider.name)).toEqual(['LWD Südtirol']);
     });
+
+    it('takes the short name where the ids change from file to file', async () => {
+        const features = [
+            station({ operator: 'LWD Salzburg', shortName: 'OTST1' }),
+            station({ operator: 'Land Steiermark LWD', shortName: 'TAUP1' }),
+            station({ operator: 'LWD Salzburg' }),
+            station({ shortName: 'TLAE2' }),
+        ];
+        const { options } = fakeJsonApi({ [URL_START]: Response.json({ type: 'FeatureCollection', features }) });
+        const found = await new AvalancheReportSnowDepthSource(options).readLatest(BOX);
+        expect(found.map(({ stationId }) => stationId)).toEqual(['OTST1', 'TAUP1', '028f3167']);
+    });
 });
