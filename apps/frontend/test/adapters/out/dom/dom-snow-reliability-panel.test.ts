@@ -63,7 +63,10 @@ describe('DomSnowReliabilityPanel (FR-SNOW-001 to 004)', () => {
         await settle();
         expect(details().getAttribute('aria-busy')).toBe('false');
         expect(query('.snow-season-reading').textContent).toBe('1 Nov: 25 cm, usually 20 cm');
-        expect(query('.snow-note').textContent).toBe('Obertauern at 1,772 m, 1 km · Usual: winters 2016/17 to 2025/26 · GeoSphere Austria');
+        expect([...details().querySelectorAll('.snow-note')].map(({ textContent }) => textContent)).toEqual([
+            'Obertauern at 1,772 m, 1 km',
+            'Usual: winters 2016/17 to 2025/26 · GeoSphere Austria',
+        ]);
         expect(query<HTMLAnchorElement>('.snow-note a').href).toBe('https://data.hub.geosphere.at/');
 
         toggle().click();

@@ -34,7 +34,8 @@ that is 100 m below that middle in the median, but the difference varies a lot.
   after a start and when the ski areas or the past winters have changed. The result is kept in memory only, since a start can
   repeat it within seconds.
 - **Season:** the chart shows the measured values of one station and names it, no estimate for the ski area, so that everybody can
-  tell what it stands for. It may therefore differ from the rating.
+  tell what it stands for. It may therefore differ from the rating. If possible it is a station whose
+  current snow depth is on the same card (at most 400 m above or below `h70`), else both would contradict each other.
 
 ## Consequences
 - + The rating can be said in one sentence, and the months show when a trip pays off.

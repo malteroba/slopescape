@@ -134,8 +134,9 @@ export class DomSnowReliabilityPanel implements SkiAreaSnow {
         const link = this.create('a', '', provider.name) as HTMLAnchorElement;
         Object.assign(link, { href: provider.url, target: '_blank', rel: 'noopener noreferrer' });
         const place = `${station} at ${formatGroupedElevation(elevationM, this.units)}, ${formatDistance(distanceKm, this.units)}`;
-        const source = this.create('p', 'snow-note', `${place} · Usual: winters ${firstWinter} to ${lastWinter} · `, link);
-        return [snowSeasonChart(this.doc, season.value, this.units), source];
+        const source = this.create('p', 'snow-note', `Usual: winters ${firstWinter} to ${lastWinter} · `, link);
+        // first, as the value read below it may differ from the snow depths of other stations on the card
+        return [this.create('p', 'snow-note', place), snowSeasonChart(this.doc, season.value, this.units), source];
     }
 
     private create(tag: string, className: string, ...children: (Node | string)[]): HTMLElement {

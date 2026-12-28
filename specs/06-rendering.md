@@ -201,7 +201,7 @@ colours (see "Look" below):
   - `snowSeasonChart`: usual depth (thin line) with the range of six of ten winters (grey area) and this winter (thick line in `--primary`,
     with gaps where nothing was measured) from November to April. The line above reads the newest value or the day pointed at, by mouse,
     finger or arrow keys (`role="slider"`).
-  - Below: station, elevation, distance, winters and the linked source. Placeholder, failure with "Try again" as in the weather.
+  - Station, elevation and distance stand above the chart, winters and the linked source below it. Placeholder, failure with "Try again" as in the weather.
 - Weather (FR-WEATHER-001 to 003, `DomWeatherPanel`, `src/styles/weather.css`): the last part of the ski-area card, here and on the map
   of ski areas; the panel does not know where it sits. Two sections, each below a line and with one heading:
   - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked

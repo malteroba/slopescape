@@ -246,8 +246,9 @@ read for 54 hours, or not yet.
 
 ## `GET /api/v1/ski-areas/{id}/snow-season` (M14)
 
-The snow depth through the season at the station that is nearest to the runs in distance and height (FR-SNOW-004), at most 30 km and
-250 m away, preferably one with a value of the last seven days. Same `Cache-Control` as `snow-depth`:
+The snow depth through the season at one station (FR-SNOW-004): one that `snow-depth` gives, if it is at most 400 m above or below the
+height of the runs and has enough winters, so that both fit together; else another one at most 30 km and 250 m away. Each time the
+nearest in distance and height, preferably one with a value of the last seven days. Same `Cache-Control` as `snow-depth`:
 
 ```ts
 interface SnowSeasonResponseDto { season?: SnowSeasonDto } // missing without a suitable station

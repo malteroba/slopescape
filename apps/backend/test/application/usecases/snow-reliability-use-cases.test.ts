@@ -3,11 +3,12 @@ import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { SnowRatings } from '@/application/services/snow-ratings';
 import { GetSnowSeasonUseCase } from '@/application/usecases/get-snow-season-use-case';
 import { RateSnowReliabilityUseCase } from '@/application/usecases/rate-snow-reliability-use-case';
-import { CatalogNotReadyError, SkiAreaNotFoundError } from '@/domain/errors';
+import { CatalogNotReadyError, SkiAreaNotFoundError, WeatherUnavailableError } from '@/domain/errors';
 import type { SkiArea } from '@/domain/ski-area';
+import type { NearbySnowMeasurement } from '@/domain/snow-depth';
 import { FakeLogger } from '~/fakes/fake-logger';
 import { FakeSnowHistory, depthsOfWinters, snowStation } from '~/fakes/fake-snow-history';
-import { NOW } from '~/fakes/fake-weather';
+import { NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
 const YEARS = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
@@ -24,7 +25,8 @@ const RECORDS = Array.from({ length: 8 }, (_, i) => ({
 
 const setup = (
     history = new FakeSnowHistory(RECORDS),
-    areas: SkiArea[] = [AREA, FAR]
+    areas: SkiArea[] = [AREA, FAR],
+    shownDepths: () => NearbySnowMeasurement[] = () => []
 ): {
     index: SkiAreaIndex;
     ratings: SnowRatings;
@@ -41,7 +43,7 @@ const setup = (
         ratings,
         history,
         rate: new RateSnowReliabilityUseCase(index, history, ratings, new FakeLogger(), now),
-        season: new GetSnowSeasonUseCase(index, ratings, history, now),
+        season: new GetSnowSeasonUseCase(index, ratings, history, { execute: shownDepths }, now),
     };
 };
 
@@ -93,6 +95,25 @@ describe('GetSnowSeasonUseCase (FR-SNOW-004)', () => {
         expect(found.season.usual[60]).toMatchObject({ lowCm: 10, highCm: 80 });
         expect(season.execute('far')).toBeUndefined();
         expect(() => season.execute('unknown')).toThrow(SkiAreaNotFoundError);
+    });
+
+    it('takes a station whose current snow depth is shown before one closer to the height of the runs', async () => {
+        const shown: NearbySnowMeasurement[] = [];
+        const { rate, season } = setup(undefined, undefined, () => shown);
+        await rate.execute();
+        // the station at 1900 m is 400 m above the runs, one at 1950 m would say too little about them
+        shown.push({ ...measurement({ station: 'Station 8', elevationM: 1900, provider: RECORDS[7]!.station.provider }), distanceKm: 0 });
+        expect(season.execute('a')!.station.id).toBe(8);
+        shown[0] = { ...shown[0]!, elevationM: 1950 };
+        expect(season.execute('a')!.station.id).toBe(4);
+    });
+
+    it('knows the season also while the current snow depths are not available', async () => {
+        const { rate, season } = setup(undefined, undefined, () => {
+            throw new WeatherUnavailableError('no network');
+        });
+        await rate.execute();
+        expect(season.execute('a')!.station.id).toBe(4);
     });
 
     it('prefers a station that still measures', async () => {

@@ -196,6 +196,7 @@ const createApp = (
     const elevation = new FakeElevationSource();
     const snowDepthStore = new FakeSnowDepthStore();
     if (snowDepths) snowDepthStore.save('fake', snowDepths, NOW);
+    const getSnowDepth = new GetSnowDepthUseCase(index, [new FakeSnowDepthSource('fake', [])], snowDepthStore, () => NOW.getTime());
     return buildServer(
         {
             getTerrain: new GetTerrainUseCase([elevation], new RegionLimits()),
@@ -256,8 +257,8 @@ const createApp = (
             },
             weather: {
                 getForecast: new GetWeatherForecastUseCase(index, new FakeForecastSource(), new FakeLogger(), () => NOW.getTime()),
-                getSnowSeason: new GetSnowSeasonUseCase(index, snowRatings, SNOW_HISTORY, () => NOW.getTime()),
-                getSnowDepth: new GetSnowDepthUseCase(index, [new FakeSnowDepthSource('fake', [])], snowDepthStore, () => NOW.getTime()),
+                getSnowSeason: new GetSnowSeasonUseCase(index, snowRatings, SNOW_HISTORY, getSnowDepth, () => NOW.getTime()),
+                getSnowDepth,
             },
             getStatus: new GetStatusUseCase({ status: () => OSM_STATUS }),
         },

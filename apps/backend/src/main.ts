@@ -106,6 +106,7 @@ const snowDepthStore = new SqliteSnowDepthStore(database);
 const snowHistory = new SqliteSnowHistory(database);
 const snowRatings = new SnowRatings();
 const weather = createWeatherSources(config, log);
+const getSnowDepth = new GetSnowDepthUseCase(skiData.index, weather.snowDepths, snowDepthStore);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
 const getLegalPage = new GetLegalPageUseCase(new FileSystemLegalPageStore(config.LEGAL_DIR), {
@@ -153,8 +154,8 @@ const app = await buildServer(
         },
         weather: {
             getForecast: new GetWeatherForecastUseCase(skiData.index, weather.forecast, log),
-            getSnowSeason: new GetSnowSeasonUseCase(skiData.index, snowRatings, snowHistory),
-            getSnowDepth: new GetSnowDepthUseCase(skiData.index, weather.snowDepths, snowDepthStore),
+            getSnowSeason: new GetSnowSeasonUseCase(skiData.index, snowRatings, snowHistory, getSnowDepth),
+            getSnowDepth,
         },
         getStatus: new GetStatusUseCase(overpass),
         legalPages: { list: new ListLegalPagesUseCase(getLegalPage), get: getLegalPage },
