@@ -62,6 +62,28 @@ export class JsonClient {
         return this.limiter.run(() => this.request(url, schema, decode));
     }
 
+    /**
+     * The lines of a large text file, as many at a time as have arrived. The timeout counts from one part to the next, and the next
+     * request starts after the last line. A transfer that breaks off is not repeated.
+     */
+    async *readLines(url: string): AsyncGenerator<string[]> {
+        const release = await this.limiter.acquire();
+        try {
+            const response = await fetchWithRetry(this.fetchFn, url, { ...this.retry, streaming: true });
+            await this.expectOk(response);
+            let rest = '';
+            const decoder = new TextDecoder();
+            for await (const chunk of (response.body ?? []) as AsyncIterable<Uint8Array>) {
+                const lines = (rest + decoder.decode(chunk, { stream: true })).split('\n');
+                rest = lines.pop() ?? '';
+                yield lines;
+            }
+            if (rest) yield [rest];
+        } finally {
+            release();
+        }
+    }
+
     /** Reads the body too, so that the next request starts after the transfer. */
     private async request<S extends z.ZodType>(
         url: string,
@@ -69,11 +91,15 @@ export class JsonClient {
         decode: (response: Response) => Promise<unknown>
     ): Promise<z.infer<S>> {
         const response = await fetchWithRetry(this.fetchFn, url, this.retry);
+        await this.expectOk(response);
+        return schema.parse(await decode(response));
+    }
+
+    private async expectOk(response: Response): Promise<void> {
         if (!response.ok) {
             await response.body?.cancel();
             const retryAfterS = Number(response.headers.get('Retry-After') ?? NaN);
             throw new HttpStatusError(this.source, response.status, retryAfterS > 0 ? retryAfterS * 1000 : undefined);
         }
-        return schema.parse(await decode(response));
     }
 }
