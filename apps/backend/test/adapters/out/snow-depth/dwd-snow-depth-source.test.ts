@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { deflateRawSync } from 'node:zlib';
 import { DwdSnowDepthSource } from '@/adapters/out/snow-depth/dwd-snow-depth-source';
 import { BoundingBox } from '@/domain/bounding-box';
 import { fakeJsonApi } from '~/fakes/fake-json-api';
+import { zip } from '~/fakes/zip';
 
 const API = 'https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/more_precip/recent';
 const BOX = BoundingBox.create(10, 47.3, 10.5, 47.6);
@@ -22,33 +22,6 @@ const TABLE = [
     '        275;20261223;    1;   8.4;   4;-999;-999;eor',
     '',
 ].join('\r\n');
-
-/** A ZIP archive of deflated files. */
-function zip(files: Record<string, string>): Uint8Array<ArrayBuffer> {
-    const local: Buffer[] = [];
-    const directory: Buffer[] = [];
-    let offset = 0;
-    for (const [name, text] of Object.entries(files)) {
-        const content = deflateRawSync(text);
-        const header = Buffer.alloc(30);
-        header.writeUInt32LE(0x04034b50, 0);
-        header.writeUInt16LE(name.length, 26);
-        const entry = Buffer.alloc(46);
-        entry.writeUInt32LE(0x02014b50, 0);
-        entry.writeUInt16LE(8, 10);
-        entry.writeUInt32LE(content.length, 20);
-        entry.writeUInt16LE(name.length, 28);
-        entry.writeUInt32LE(offset, 42);
-        local.push(header, Buffer.from(name), content);
-        directory.push(entry, Buffer.from(name));
-        offset += header.length + name.length + content.length;
-    }
-    const end = Buffer.alloc(22);
-    end.writeUInt32LE(0x06054b50, 0);
-    end.writeUInt16LE(Object.keys(files).length, 10);
-    end.writeUInt32LE(offset, 16);
-    return new Uint8Array(Buffer.concat([...local, ...directory, end]));
-}
 
 describe('DwdSnowDepthSource (FR-WEATHER-002)', () => {
     it('reads the last snow depth of the open stations in the box', async () => {
