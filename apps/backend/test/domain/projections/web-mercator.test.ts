@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WEB_MERCATOR } from '@/domain/projections/web-mercator';
+import { WEB_MERCATOR, fromWebMercator } from '@/domain/projections/web-mercator';
 
 describe('WEB_MERCATOR (EPSG:3857)', () => {
     it.each([
@@ -12,5 +12,12 @@ describe('WEB_MERCATOR (EPSG:3857)', () => {
 
         expect(Math.abs(point.x - x)).toBeLessThan(0.1);
         expect(Math.abs(point.y - y)).toBeLessThan(0.1);
+    });
+
+    it('finds the place again', () => {
+        const { x, y } = WEB_MERCATOR.forward({ lon: 12.4, lat: 47.45 });
+        const place = fromWebMercator(x, y);
+        expect(place.lon).toBeCloseTo(12.4, 9);
+        expect(place.lat).toBeCloseTo(47.45, 9);
     });
 });
