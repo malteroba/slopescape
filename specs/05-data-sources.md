@@ -289,7 +289,7 @@ run on a developer machine and copied to the server.
 ## 3. Map Texture — M2
 
 Texture sources are pluggable (backend port `MapTileSource`, frontend port
-`TextureRepository`); several can be offered and switched in the UI. Probed endpoints were
+`TextureRepository`); several can be offered and switched. Probed endpoints were
 reachable on 2026-12-10.
 
 ### A. Raster tile providers (XYZ / WMTS, Web Mercator)
@@ -388,13 +388,13 @@ four times as long (reproject ≈ 1 s, WebP encode ≈ 5 s on top of the downloa
 
 ### M2 Selection (decided)
 
-| Texture option (UI) | Composition |
+| Texture mode | Composition |
 |---------------------|-------------|
 | **Terrain** (default since M5) | Land cover from OSM on the ground from the DEM, drawn in the browser (FR-FEAT-009) |
-| **Aerial** | `basemap-ortho`, `bavaria-ortho`, `bw-ortho`, `south-tyrol-ortho`, `ign-ortho`, `cuzk-ortho`, `zbgis-ortho`, `gugik-ortho`, `pnoa`, `usgs-imagery`, `usgs-imagery-alaska`, `gsi-ortho`, `swissimage`, `s2cloudless-2016`, combined per pixel (see below) |
-| **OpenTopoMap** | `opentopomap`, unmodified |
+| **Aerial** (only with `?texture=aerial`) | `basemap-ortho`, `bavaria-ortho`, `bw-ortho`, `south-tyrol-ortho`, `ign-ortho`, `cuzk-ortho`, `zbgis-ortho`, `gugik-ortho`, `pnoa`, `usgs-imagery`, `usgs-imagery-alaska`, `gsi-ortho`, `swissimage`, `s2cloudless-2016`, combined per pixel (see below) |
+| **OpenTopoMap** (only with `?texture=topo`) | `opentopomap`, unmodified |
 | **Slope angle** | Generated from DEM in the frontend domain |
-| **Elevation** | Hypsometric vertex colours (M1); only reachable with `?texture=elevation` |
+| **Elevation** (only with `?texture=elevation`) | Hypsometric vertex colours (M1) |
 
 Coverage is a property of each provider configuration (an envelope bbox). `GetTextureUseCase`
 combines the base sources per pixel ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)): every pixel comes
@@ -488,6 +488,8 @@ which is how the import computes each area's extent.
   it more often in the whole build is right (`RegionCountries`).
 - Downhill ski areas without any run length (build of 2026-12-22: about 760 of 4,950 operating ones, e.g. sightseeing
   gondolas or places without mapped runs) are not in the list of ski areas (FR-SEARCH-015); the search finds them.
+- Height of the runs (FR-SNOW-001, import revision 13): `runElevationM`, the height above which 70 % of the length of the downhill
+  runs lie ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)), from the heights of the run geometry.
 - Run convention (FR-FEAT-003, import revision 10): `properties.runConvention` (`europe`, `north_america`, `japan`); other
   values are left out. Build of 2026-12-19: 3 440 / 1 763 / 530 named operating areas.
 - Ski-area statistics (FR-SEARCH-013, import revision 6): from `properties.statistics` the length of the
@@ -510,7 +512,8 @@ Known search limitation: digits do not match number words ("les 3 vallees" does 
 ## 5. Weather — M11
 
 The forecast is read when a ski area is looked at and kept in memory, a failure for 30 s ([ADR-0043](adr/0043-weather-from-several-sources.md)); measured snow
-depths are read regularly into the database ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). Two attempts, 8 s each (DWD 30 s).
+depths are read regularly into the database ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). Two attempts, 8 s each (DWD 30 s);
+the archives of past winters, which run in the background, get more time and mostly three attempts.
 
 ### Forecast: Open-Meteo
 

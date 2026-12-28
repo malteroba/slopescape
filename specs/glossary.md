@@ -13,6 +13,7 @@
 | **EGM2008** | Earth Gravitational Model 2008 – geoid used as vertical datum of Copernicus DEM. |
 | **Elevation grid** | Regular 2D array of elevations covering a bbox. |
 | **Freezing level** | Height above sea level at which the air has 0 °C. |
+| **Height of the runs** | Height above which 70 % of the length of the downhill runs of a ski area lie (`runElevationM`, `h70` in [ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)). |
 | **Hypsometric tinting** | Colouring terrain by elevation. |
 | **Local projection / ENU** | Local East-North-Up metric coordinate frame centred on the region. |
 | **Measuring network** | Stations of one operator that measure the snow depth; a `SnowDepthSource` (ADR-0043). |
@@ -25,6 +26,7 @@
 | **Piste** | Ski run; OSM `piste:type`, difficulty in `piste:difficulty`. |
 | **Region** | Named bbox (e.g. Damüls-Mellau). |
 | **Ski area** | Resort as defined by OpenSkiData (clustered lifts and runs); has a stable ID such as `osm-relation-6940815`. |
+| **Snow depth archive** | Past winters of a measuring network, imported into the database; a `SnowDepthArchive`. A new **edition** has newly checked values and is read again ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). |
 | **Snow depth** | Height of the snow on the ground, measured at a station, not on the slopes. |
 | **Snow reliability** | Share of the days from December to March on which most runs of a ski area have enough natural snow, shown as snowflakes ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)). |
 | **Vertical exaggeration** | Factor applied to elevations for visual emphasis. |

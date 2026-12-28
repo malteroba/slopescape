@@ -473,7 +473,8 @@ For the next version (maintainer, 2026-12-27).
   6. Frontend: the prototype with real values: rating and season on the ski-area card, column, sorting and filter in the list: done.
   - The list of ski areas (`GET /api/v1/ski-areas/list`) comes with the current snow depth: done. A column, sorting and a filter
     follow once enough ski areas have reliable values (maintainer, 2026-12-28).
-  - Further measuring networks at any time, first the precipitation stations of MeteoSwiss.
+  - Further measuring networks at any time, first the current values of the precipitation stations of MeteoSwiss (their past
+    winters are imported already).
 - **Data sources: open.** Findings so far:
   - The archives of the measuring networks cover the last ten winters well (checked 2026-12-28): SLF, MeteoSwiss, DWD,
     GeoSphere Austria, the Austrian hydrographic service (eHYD, up to summer 2023) and Météo-France. Together they reach
