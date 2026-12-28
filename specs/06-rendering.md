@@ -122,8 +122,9 @@ colours (see "Look" below):
     Below 600 px the filter button has only its icon and the badge. A select for the sorting stands beside the tabs, and the number of ski
     areas above the cards, where it scrolls away with them.
     From 1200 px on the page has a column at its left, as wide as the one of the 3D view (`--panel-width`): the title, below it the
-    details of a ski area. Text field (at most 35 rem wide) and, at the right end, tabs and filter button stand beside this column, right above table or map, whose contents they decide about; this
-    also sets the text field apart from the search of the 3D view.
+    details of a ski area. Beside this column, right above table or map, whose contents they decide about, are the text field (at most 35 rem
+    wide), next to it the tabs, so they stay above table or map when the filters are open as a column, and at the right end the
+    filter button. This also sets the text field apart from the search of the 3D view.
   - Details (`DomSkiAreaDetails`): the card of the 3D view (`renderSkiAreaCard`) with the button “Open in 3D”, one for list and map.
     From 1200 px on in the column at the left, as high as list or map: without ×, and with the first result until the user chooses a ski
     area. When filters or sorting change, this follows after 0.3 s, as the details load the weather. Below 1200 px, with touch or

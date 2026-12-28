@@ -413,7 +413,8 @@ body.listing #search {
    map, what decides about them */
 @media (--list-wide) {
     #ski-area-list {
-        grid-template-columns: var(--panel-width) minmax(0, 1fr) max-content max-content;
+        /* the text field gets the room first, but no more than 35rem; the tabs next to it stay above table or map when the filters are open */
+        grid-template-columns: var(--panel-width) minmax(0, 35rem) max-content minmax(max-content, 1fr);
     }
 
     .list-header h1 {
@@ -426,8 +427,6 @@ body.listing #search {
 
     .list-search label {
         grid-column: 2;
-        width: 100%;
-        max-width: 35rem;
     }
 
     .list-tabs {
@@ -436,6 +435,7 @@ body.listing #search {
 
     .list-filter-button {
         grid-column: 4;
+        justify-self: end;
     }
 
     .list-results,
