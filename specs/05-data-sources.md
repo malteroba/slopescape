@@ -550,6 +550,7 @@ The server imports past winters once from the archives (ADR-0055):
 |----|-----|---------|
 | `geosphere` | `https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d`, checked daily values at 6:00 UTC, `sh_manu` (observer), else `sh` (sensor), cm, -1 = no snow; a year of all stations a request | CC BY 4.0 |
 | `slf` | `https://measurement-data.slf.ch`, two files with all values of all stations, renewed every day: `/imis/data/daily_snow_values/daily_snow.csv` (automatic stations, 0:00 UTC, about 55 MB) and `/study-plot/data/all-stations.csv` (observers, 6:00 UTC, about 90 MB), read line by line; `HS` in cm, down to -5 = no snow (sensor error), lower values are left out; stations, also closed ones, from the `stations.csv` of each | CC BY 4.0 |
+| `dwd` | `https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/more_precip`, up to two ZIPs per station, also of closed ones, found through the listings of the folders: `historical/` (checked, up to the end of a year), then `recent/` (last 500 days) for the days after it; `SH_TAG` in cm, 6:00 UTC, -999 = no value | CC BY 4.0 |
 
 The file of avalanche.report holds stations of many operators; only those with an open licence are used:
 
