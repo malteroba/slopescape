@@ -62,10 +62,17 @@ interface SkiAreaSummaryDto {
   liftCount: number;          // operating lifts
   website?: string;           // http(s) URL
   statistics?: {              // OpenSkiData statistics (FR-SEARCH-013)
-    runLengthKm: Record<string, number>; // downhill runs by difficulty, "other" without one
-    minElevationM?: number;
+    runLengthKm: Record<string, number>; // downhill runs by difficulty, "other" without one; 3 decimals (whole metres)
+    minElevationM?: number;   // whole metres
     maxElevationM?: number;
   };
+  snowReliability?: SnowReliabilityDto; // missing without enough measurements nearby (FR-SNOW-003)
+}
+interface SnowReliabilityDto {
+  // share of the days from December to March on which at least 70 % of the runs have at least 30 cm of natural snow
+  snowDaysPercent: number;
+  monthsPercent: [december: number, january: number, february: number, march: number];
+  elevationM: number;         // 70 % of the length of the runs lie above it
 }
 interface SkiAreaSearchResultDto { items: SkiAreaSummaryDto[]; catalogVersion: string }
 ```
@@ -73,6 +80,8 @@ interface SkiAreaSearchResultDto { items: SkiAreaSummaryDto[]; catalogVersion: s
 - `catalogVersion`: upstream build version plus import revision, e.g.
   `2026-12-10T00:50:39.588Z+r1` (the revision is bumped when the derivation changes and
   triggers a re-import).
+- `snowReliability` ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)) is calculated in the background. Until that
+  is done after a start, it is missing everywhere and `Cache-Control` is `no-cache`, here, in the list and for a single ski area.
 - Errors: `400 invalid-bbox` for invalid `q`/`limit` (shared validation problem type),
   `503 catalog-not-ready` while no catalog has been imported yet.
 
@@ -85,10 +94,17 @@ Response `200` (`Cache-Control: public, max-age=3600`):
 
 ```ts
 type SkiAreaListItemDto = Pick<SkiAreaSummaryDto,
-  'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics' | 'website'>
-  & { location: [lon: number, lat: number] };  // centre of the lifts, 4 decimals
+  'id' | 'name' | 'countryCode' | 'country' | 'region' | 'locality' | 'otherPlaces' | 'runConvention' | 'liftCount' | 'statistics' | 'snowReliability' | 'website'>
+  & { location: [lon: number, lat: number];  // centre of the lifts, 4 decimals
+      // current; missing without a suitable station, else at least one of both
+      snowDepth?: { mountain?: SnowMeasurementDto; valley?: SnowMeasurementDto } };
 interface SkiAreaListDto { items: SkiAreaListItemDto[]; catalogVersion: string }
 ```
+
+`snowDepth` has the measurements that `GET /api/v1/ski-areas/{id}/snow-depth` gives
+([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), up to an hour older by the cache: `mountain` in the upper half of the elevation
+range of the ski area, `valley` in the lower one. If both stations are in the same half, only the nearer one is given. The app does
+not show it yet.
 
 Errors: `503 catalog-not-ready`.
 
@@ -225,7 +241,30 @@ interface SnowDepthDto {
 }
 ```
 
-Errors: as above; `502` only if a network failed and no other one has a station.
+The newest stored values ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). Errors: as above; `502` only if there is no station and a network could not be
+read for 54 hours, or not yet.
+
+## `GET /api/v1/ski-areas/{id}/snow-season` (M14)
+
+The snow depth through the season at the station that is nearest to the runs in distance and height (FR-SNOW-004), at most 30 km and
+250 m away, preferably one that measures this season. Same `Cache-Control` as `snow-depth`:
+
+```ts
+interface SnowSeasonResponseDto { season?: SnowSeasonDto } // missing without a suitable station
+interface SnowSeasonDto {
+  startsOn: string;                // "2026-11-01"; until October the last season
+  usual: { medianCm: number[]; lowCm: number[]; highCm: number[] }; // 181 days; six of ten winters lie between low and high
+  currentCm: (number | null)[];    // until today, null without a value
+  firstWinter: string;             // "2016/17"
+  lastWinter: string;
+  station: string;
+  elevationM: number;
+  distanceKm: number;              // from the centre of the lifts
+  provider: { name: string; url: string };
+}
+```
+
+Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.
 
 ## `GET /api/v1/layers/{layer}` (M4)
 
@@ -248,16 +287,16 @@ interface BuildingDto {
   levels?: number;
 }
 
-type LandCoverDto =                // clipped to the bbox, coordinates rounded to 7 decimals
+type LandCoverDto =                // clipped to the bbox, coordinates rounded to 6 decimals
   | { id: string; type: 'area'; kind: 'forest' | 'scrub' | 'grassland' | 'rock' | 'scree' | 'glacier' | 'water';
       rings: [lon, lat][][] }      // open rings, filled even-odd (holes included)
   | { id: string; type: 'line'; kind: 'river' | 'stream'; line: [lon, lat][] };
 
-type TreeDto =                     // coordinates rounded to 7 decimals, rows clipped to the bbox
+type TreeDto =                     // coordinates rounded to 6 decimals, rows clipped to the bbox
   | { id: string; type: 'tree'; position: [lon, lat]; leafType?: 'needleleaved' | 'broadleaved'; height?: number }
   | { id: string; type: 'row'; line: [lon, lat][]; leafType?: 'needleleaved' | 'broadleaved'; height?: number };
 
-type AvalancheBarrierDto =         // coordinates rounded to 7 decimals, lines split at the bbox edges
+type AvalancheBarrierDto =         // coordinates rounded to 6 decimals, lines split at the bbox edges
   { id: string; line: [lon, lat][] };
 
 type CliffDto =                    // top edge, lower side to the right; rounded and split like barriers

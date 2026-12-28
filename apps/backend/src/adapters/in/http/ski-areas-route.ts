@@ -8,13 +8,19 @@ import type {
     SkiFeatureCollectionDto,
     SkiLineGeometryDto,
 } from '@slopescape/contracts';
+import type { SnowRatings } from '@/application/services/snow-ratings';
 import type { GetSkiAreaFeaturesUseCase, SkiAreaFeaturesResult } from '@/application/usecases/get-ski-area-features-use-case';
 import type { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import type { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-use-case';
+import type { ListSnowDepthsUseCase } from '@/application/usecases/list-snow-depths-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import type { SkiArea } from '@/domain/ski-area';
 import { type Polyline, polylineCoordinates } from '@/domain/ski-feature';
+import type { SnowDepths } from '@/domain/snow-depth';
+import type { SnowReliability } from '@/domain/snow-reliability';
 import { RequestValidationError } from './problem-mapper';
+import { toSnowDepthsDto } from './snow-measurement-dto';
+import { toSnowReliabilityDto } from './snow-reliability-dto';
 
 const searchQuerySchema = z.object({
     q: z.string().trim().min(2).max(100),
@@ -26,9 +32,14 @@ const idParamsSchema = z.object({ id: z.string().min(1).max(100) });
 /** About 10 m: enough for a pin, and it keeps the list small. */
 const LOCATION_DECIMALS = 4;
 
-const CACHE_CONTROL = 'public, max-age=3600';
+/** Whole metres; the unrounded lengths of the catalog compress badly and made up a quarter of the list. */
+const RUN_LENGTH_DECIMALS = 3;
 
-function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
+const CACHE_CONTROL = 'public, max-age=3600';
+/** Shortly after the start, while the snow reliability is still being calculated. */
+const UNRATED_CACHE_CONTROL = 'no-cache';
+
+function toSkiAreaSummaryDto(area: SkiArea, snowReliability: SnowReliability | undefined): SkiAreaSummaryDto {
     const { region } = area;
     return {
         id: area.id,
@@ -50,19 +61,29 @@ function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
         isExcerpt: area.isExcerpt,
         liftCount: area.liftCount,
         ...(area.website && { website: area.website }),
+        ...(snowReliability && { snowReliability: toSnowReliabilityDto(snowReliability) }),
         ...(area.statistics && {
             statistics: {
-                runLengthKm: { ...area.statistics.runLengthKm },
-                ...(area.statistics.minElevationM !== undefined && { minElevationM: area.statistics.minElevationM }),
-                ...(area.statistics.maxElevationM !== undefined && { maxElevationM: area.statistics.maxElevationM }),
+                runLengthKm: Object.fromEntries(
+                    Object.entries(area.statistics.runLengthKm).map(([difficulty, km]) => [
+                        difficulty,
+                        Number(km.toFixed(RUN_LENGTH_DECIMALS)),
+                    ])
+                ),
+                ...(area.statistics.minElevationM !== undefined && { minElevationM: Math.round(area.statistics.minElevationM) }),
+                ...(area.statistics.maxElevationM !== undefined && { maxElevationM: Math.round(area.statistics.maxElevationM) }),
             },
         }),
     };
 }
 
-function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
+function toSkiAreaListItemDto(
+    area: SkiArea,
+    snowReliability: SnowReliability | undefined,
+    snowDepth: SnowDepths | undefined
+): SkiAreaListItemDto {
     const { id, name, countryCode, country, region, locality, otherPlaces, runConvention, liftCount, statistics, website } =
-        toSkiAreaSummaryDto(area);
+        toSkiAreaSummaryDto(area, snowReliability);
     return {
         id,
         name,
@@ -76,6 +97,8 @@ function toSkiAreaListItemDto(area: SkiArea): SkiAreaListItemDto {
         location: [roundDegrees(area.anchor.lon), roundDegrees(area.anchor.lat)],
         ...(statistics && { statistics }),
         ...(website && { website }),
+        ...(snowReliability && { snowReliability: toSnowReliabilityDto(snowReliability) }),
+        ...(snowDepth && { snowDepth: toSnowDepthsDto(snowDepth) }),
     };
 }
 
@@ -127,28 +150,37 @@ function toGeometry(lines: readonly Polyline[]): SkiLineGeometryDto {
 export interface SkiAreaUseCases {
     searchSkiAreas: SearchSkiAreasUseCase;
     listSkiAreas: ListSkiAreasUseCase;
+    listSnowDepths: ListSnowDepthsUseCase;
+    snowRatings: Pick<SnowRatings, 'isReady' | 'reliabilityOf'>;
     getSkiArea: GetSkiAreaUseCase;
     getSkiAreaFeatures: GetSkiAreaFeaturesUseCase;
 }
 
 export function registerSkiAreasRoute(
     app: FastifyInstance,
-    { searchSkiAreas, listSkiAreas, getSkiArea, getSkiAreaFeatures }: SkiAreaUseCases
+    { searchSkiAreas, listSkiAreas, listSnowDepths, snowRatings, getSkiArea, getSkiAreaFeatures }: SkiAreaUseCases
 ): void {
+    const cacheControl = (): string => (snowRatings.isReady ? CACHE_CONTROL : UNRATED_CACHE_CONTROL);
+    const toSummary = (area: SkiArea): SkiAreaSummaryDto => toSkiAreaSummaryDto(area, snowRatings.reliabilityOf(area.id));
+
     app.get('/api/v1/ski-areas', async (request, reply): Promise<SkiAreaSearchResultDto> => {
         const parsed = searchQuerySchema.safeParse(request.query);
         if (!parsed.success) {
             throw new RequestValidationError(z.prettifyError(parsed.error));
         }
         const result = searchSkiAreas.execute(parsed.data.q, parsed.data.limit);
-        void reply.header('Cache-Control', CACHE_CONTROL);
-        return { items: result.items.map(toSkiAreaSummaryDto), catalogVersion: result.catalogVersion };
+        void reply.header('Cache-Control', cacheControl());
+        return { items: result.items.map(toSummary), catalogVersion: result.catalogVersion };
     });
 
     app.get('/api/v1/ski-areas/list', async (_request, reply): Promise<SkiAreaListDto> => {
         const { items, catalogVersion } = listSkiAreas.execute();
-        void reply.header('Cache-Control', CACHE_CONTROL);
-        return { items: items.map(toSkiAreaListItemDto), catalogVersion };
+        const snowDepths = listSnowDepths.execute();
+        void reply.header('Cache-Control', cacheControl());
+        return {
+            items: items.map((area) => toSkiAreaListItemDto(area, snowRatings.reliabilityOf(area.id), snowDepths.get(area.id))),
+            catalogVersion,
+        };
     });
 
     app.get('/api/v1/ski-areas/:id', async (request, reply): Promise<SkiAreaSummaryDto> => {
@@ -157,8 +189,8 @@ export function registerSkiAreasRoute(
             throw new RequestValidationError(z.prettifyError(parsed.error));
         }
         const area = getSkiArea.execute(parsed.data.id);
-        void reply.header('Cache-Control', CACHE_CONTROL);
-        return toSkiAreaSummaryDto(area);
+        void reply.header('Cache-Control', cacheControl());
+        return toSummary(area);
     });
 
     app.get('/api/v1/ski-areas/:id/features', async (request, reply): Promise<SkiFeatureCollectionDto> => {

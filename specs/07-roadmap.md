@@ -443,23 +443,34 @@ Getting to a ski area again quickly, and to a place within it. Implemented 2026-
 
 Checked in the browser (Chromium) in desktop and phone sizes.
 
-## M14 – Snow Reliability & Snow Statistics `planned`
+## M14 – Snow Reliability & Snow Statistics `in-progress`
 
-Planned for the next version (maintainer, 2026-12-27); scope and acceptance criteria are still open.
+For the next version (maintainer, 2026-12-27).
 
-- **Snow reliability** of a ski area as a rating with its reason, e.g. the days per season with at least 30 cm of snow.
-  Natural snow only, no snowmaking (decided by the maintainer). The usual yardstick is 100 such days per season.
-- **Snow statistics** of a ski area, e.g. past winters compared; scope open.
-- Findings on the data so far:
-  - No ready-made free rating per ski area was found.
-  - Candidate for Europe: Copernicus "Mountain tourism meteorological and snow indicators"
-    ([doi:10.24381/cds.2fe6a082](https://doi.org/10.24381/cds.2fe6a082), CC BY 4.0 according to its catalogue), per NUTS-3
-    region and 100 m of elevation. The download needs a free account; its values and the exact definition of the snow
-    depths are not checked yet.
-  - Elevation alone is only a rough guess: at Austrian stations (GeoSphere, winters 2011/12 to 2025/26) it explains much
-    (correlation 0.89), but at a similar elevation Langen am Arlberg has 80 days with 30 cm and Nauders 31.
-  - Austria only: SNOWGRID-CL of GeoSphere (daily since 1961, 1 km), on average 23 days off at 21 stations. Worldwide:
-    CHELSA snow cover days (1981–2010, 1 km) count any snow cover, some values look wrong and the licence is not clear.
+- **Snow reliability** of a ski area as one to five snowflakes, with its reason and the values by month (FR-SNOW-001 to 004).
+  The calculation is decided ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)).
+- **Snow through the season**: this winter compared with the usual snow depth, opened from the rating. Needs values by day.
+- **Steps**, about a pull request each (2026-12-28):
+  1. SQLite database that keeps the snow depths read anyway ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): done.
+  2. Read every station around a ski area regularly, whether somebody looks or not (ADR-0055): done.
+  3. Show the snow depth from the database only, and read the networks several times a day (ADR-0055): done.
+  4. Import of the archives by the server in the background, one network after the other (ADR-0055): in progress.
+     GeoSphere Austria: done (201 stations around ski areas, 104 of them with ten complete winters).
+     SLF (Switzerland): done (260 stations, 204 of them with ten complete winters).
+  5. Height of the runs, rating, values by month and season, with an endpoint (ADR-0054, FR-SNOW-004): done. With the archives of
+     GeoSphere Austria and the SLF 604 ski areas have a rating, with that of the DWD about 850.
+  6. Frontend: the prototype with real values.
+  - The list of ski areas (`GET /api/v1/ski-areas/list`) comes with the current snow depth: done. A column, sorting and a filter
+    follow once enough ski areas have reliable values (maintainer, 2026-12-28).
+  - Further measuring networks at any time, first the precipitation stations of MeteoSwiss.
+- **Data sources: open.** Findings so far:
+  - The archives of the measuring networks cover the last ten winters well (checked 2026-12-28): SLF, MeteoSwiss, DWD,
+    GeoSphere Austria, the Austrian hydrographic service (eHYD, up to summer 2023) and Météo-France. Together they reach
+    1,202 of 1,395 ski areas in the Alps with a station within 30 km and 250 m of the height of the runs.
+  - Gaps: Italy (112 of 220 ski areas), Slovenia (6 of 26), high stations in Germany.
+  - The collection "Snow cover in the European Alps" ([doi:10.5281/zenodo.5109574](https://doi.org/10.5281/zenodo.5109574))
+    ends between 2016 and 2019 and is only of use for older winters.
+  - No free service was found that gathers current snow depths of many networks.
 
 ## Later Ideas
 

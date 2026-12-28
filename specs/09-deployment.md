@@ -63,6 +63,14 @@ Target: own server, run with Docker Compose (example service in the root
   access to `tiles.mapterhorn.com`. `BEV_ALS_DTM_URL` is gone, and an `ELEVATION_SOURCES` that still names `bev-als-dtm`
   keeps the backend from starting: remove it. The cache folders `bev-als-dtm/` and those in `terrain/` other than the highest
   version are no longer read and can be deleted.
+- Snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), when updating from 1.4.0 or older: the server creates
+  `/data/slopescape.db`. It does not start if it cannot write there. Stop the server before replacing the file.
+  After the first start it also imports the past ten winters in the background, so far of GeoSphere Austria and the SLF (about a minute each).
+  It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.
+  With `SNOW_DEPTH_COLLECTION_ENABLED=false` it does not read any, so none are shown unless another instance fills the file.
+  `SNOW_DEPTH_ARCHIVE_ENABLED=false` switches off the import of past winters on its own. Without past winters in the file no ski area has
+  a snow reliability ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)). After the update it appears once the ski areas
+  have been imported again, which happens by itself, at the next full hour at the latest.
 - Privacy policy, when updating from 1.3.0 or older: opened without a selection, the app now shows the ski area viewed last
   (FR-SEARCH-012). Check whether your own `privacy.md` names this use of `slopescape.recentSkiAreas`; the template
   `examples/legal/privacy.md` does.
@@ -76,12 +84,14 @@ Target: own server, run with Docker Compose (example service in the root
 |-------|---------|
 | `build` | `npm ci` + `npm run build` of backend (tsdown) and frontend (Vite) |
 | `runtime-deps` | `npm ci --omit=dev --workspace apps/backend` – backend runtime dependencies only (`@slopescape/contracts` is bundled) |
-| final (`node:26-slim`) | `dist/main.mjs`, `node_modules/`, frontend in `public/`; runs as user `node`; ≈ 300 MB |
+| final (`node:26-slim`) | `dist/main.mjs`, `migrations/`, `node_modules/`, frontend in `public/`; runs as user `node`; ≈ 300 MB |
 
 - `VOLUME /data` holds the cache (`CACHE_DIR`): DEM tiles, map tiles, textures, ski-area catalog, OSM tiles.
   Keep it across deployments, otherwise every region is a cold start again.
+- `/data/slopescape.db` (`DATABASE_FILE`) is the database of measured snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
+  It is no cache: do not delete it with the rest, and include it in your backups.
 - `HEALTHCHECK` calls `GET /api/v1/health`.
-- `SIGTERM` closes the server gracefully (open requests finish, import scheduler stops).
+- `SIGTERM` closes the server gracefully (open requests finish, schedulers stop, database is closed).
 - Logs are plain-text lines on stdout/stderr via `ConsoleLogger` ([ADR-0017](adr/0017-console-logging.md)).
 
 ## Configuration

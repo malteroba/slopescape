@@ -32,6 +32,8 @@ const configSchema = z.object({
     MAPTERHORN_URL: z.url().default('https://tiles.mapterhorn.com'),
     MAX_REGION_AREA_KM2: z.coerce.number().positive().default(400),
     CACHE_DIR: z.string().min(1).default('.cache'),
+    /** SQLite database of the measured snow depths (ADR-0055). Unlike the cache it cannot be loaded again. */
+    DATABASE_FILE: z.string().min(1).default('.data/slopescape.db'),
     /** Downloaded OSM extracts and intermediate files of `npm run import:osm` (ADR-0020). */
     OSM_EXTRACT_DIR: z.string().min(1).default('.osm-extracts'),
     STATIC_DIR: z.string().min(1).optional(),
@@ -60,6 +62,10 @@ const configSchema = z.object({
         .default(SNOW_DEPTH_SOURCE_IDS.join(','))
         .transform((s) => [...new Set(s.split(/[\s,]+/).filter(Boolean))])
         .pipe(z.array(z.enum(SNOW_DEPTH_SOURCE_IDS))),
+    /** Reads the stations around the ski areas regularly into the database, the only source of the snow depths shown (ADR-0055). */
+    SNOW_DEPTH_COLLECTION_ENABLED: z.stringbool().default(true),
+    /** Imports the past winters from the archives of the networks, once for each (ADR-0055). */
+    SNOW_DEPTH_ARCHIVE_ENABLED: z.stringbool().default(true),
     /** ISO 3166-1 alpha-2 codes of the countries in the ski-area catalog; empty for all (FR-SEARCH-002). */
     SKI_CATALOG_COUNTRIES: z
         .string()

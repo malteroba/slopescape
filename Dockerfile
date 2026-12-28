@@ -29,11 +29,13 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
     CACHE_DIR=/data \
+    DATABASE_FILE=/data/slopescape.db \
     LEGAL_DIR=/data/legal \
     STATIC_DIR=/app/public
 WORKDIR /app
 COPY --from=runtime-deps /app/node_modules node_modules
 COPY --from=build /app/apps/backend/dist dist
+COPY --from=build /app/apps/backend/migrations migrations
 COPY --from=build /app/apps/frontend/dist public
 RUN mkdir /data && chown node:node /data
 USER node

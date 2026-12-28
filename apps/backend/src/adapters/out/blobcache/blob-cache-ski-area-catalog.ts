@@ -30,6 +30,7 @@ const storedAreaSchema = z.object({
             maxElevationM: z.number().optional(),
         })
         .optional(),
+    runElevationM: z.number().optional(),
     website: z.string().optional(),
 });
 

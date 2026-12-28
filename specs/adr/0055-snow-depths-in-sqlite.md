@@ -1,0 +1,75 @@
+# ADR-0055: Snow Depths in One SQLite Database
+
+- **Status:** accepted
+- **Date:** 2026-12-28
+
+## Context
+The snow reliability ([ADR-0054](0054-snow-reliability-at-the-height-of-the-runs.md)) and the chart of the season need snow
+depths of many winters by day. So far the server kept only the latest values, in memory
+([ADR-0043](0043-weather-from-several-sources.md)). Most networks have archives, but no archive was found for the avalanche
+warning services: what is not stored there is lost. The files of the `BlobCache` suit neither queries over stations and days
+nor values that are added one by one.
+
+## Decision
+- **One SQLite database** in one file (`DATABASE_FILE`), read and written with `node:sqlite`, which needs no dependency.
+  Values collected by the server and values imported from archives lie in the same tables.
+- **Tables:** `station` (`network` = id of the `SnowDepthSource`, `code` = the operator's id, unique together; name, place,
+  elevation, operator) and `snow_depth` (station, `day`, `depth_cm`, `measured_at`), one row per station and day.
+  - No row means not measured, 0 means no snow.
+  - `day` is the day at the station by the position of the sun (`measuringDay`), `measured_at` seconds since 1970 (UTC).
+  - Of several values of a day the latest stays, so the newest row is also the current snow depth.
+  - Depths outside 0–1000 cm and times in the future are not stored. A doubtful 0 is: only the stations nearby can tell.
+- **Reading:** what the app shows is the newest stored value of a station, with the time of its measurement and at most
+  54 hours old. No visitor causes a request to a network. If nothing is found and a network of the place could not be read
+  for 54 hours, the answer is an error, not "no station".
+- **Collecting:** the server reads every station within 30 km of a downhill ski area, and those that can be shown for the
+  other ski areas. Networks with new values every hour are read every three hours, those that publish once a day (DWD,
+  Météo-France) at 11:00 UTC. By then the observers in Europe have reported, and both have published the day before.
+  - `snow_depth_collection` holds when each network was last read completely. At the start and at every full hour those are
+    read that have not been since their last time. So a start makes up for what was missed, and restarts cost the networks nothing.
+  - A network that fails is asked again up to three times, an hour apart, then at its next time.
+- **Past winters:** the server imports the archives itself in the background, once for each network, after it has read the
+  current values (`SnowDepthArchive`, one per network). It takes the ten complete winters that count for the rating (ADR-0054) and
+  the current one, for the stations it collects. An archive gives a station the same id, name and place as the `SnowDepthSource`.
+  - `snow_depth_archive` holds how far back a network has been imported completely. An import that was interrupted starts again
+    at the next start, one that failed a day later. Repeating it does no harm: what the server measured later that day stays.
+  - The values are written in small batches, so that visitors are served in between.
+- **Load on the networks:** each gets one request at a time. No terms were found that allow
+  more explicitly (DWD: FAQ and legal notice of the open data server, read 2026-12-28). A run ends for a network that answers
+  403 or 429, or fails five times in a row (a missing file does not count), so that the server does not end up on a block list.
+- **Migrations** are plain SQL files in `apps/backend/migrations/`, named as for Flyway (`V001__snow_depths.sql`). At the start
+  the server runs those the file does not have yet, all or none; `PRAGMA user_version` holds the number of the last one. A
+  database of a newer version is refused. A released migration is never changed, a further one is added.
+- **Rollback journal** instead of a write-ahead log: the file can be copied to another computer and back on its own.
+
+## Consequences
+- + SQL answers questions over years and stations, and archives can be merged with plain SQL by `network` and `code`.
+- + Repeated values write nothing.
+- − The file is no cache: deleting it loses values that nobody else keeps. Backups are up to the operator, outside the app.
+- + All snow depths are at hand at once, also to show and filter them in the list of ski areas.
+- − Values are up to three hours older than those of the network. The database has to be filled before anything is shown,
+  which takes up to four minutes after the first start.
+- − About 2,000 requests a day, 1,300 of them to DWD at 11:00 UTC, which has a file for each station.
+- − Calls of `node:sqlite` block the server while they run, a few milliseconds for a whole network.
+- − Networks number a station differently in their archives than in their current values in places (GeoSphere Austria,
+  Météo-France); the import has to translate. GeoSphere Austria: by place, at most 300 m and 20 m of height apart. Stations
+  only in the archive are stored as `klima-<id>`.
+- + A new server builds its database by itself, and a network whose archive is added later follows with the next version.
+- − Every instance asks the archives once, a computer of a developer too. Collection and archives can be switched off
+  separately (`SNOW_DEPTH_COLLECTION_ENABLED`, `SNOW_DEPTH_ARCHIVE_ENABLED`).
+- − Days on which the server does not run are missing.
+
+## Alternatives Considered
+- **Asking the networks for visitors, with the database for failures:** newer values by up to three hours, but visitors wait
+  for the networks, and the list of ski areas cannot show snow depths.
+- **Storing only what visitors look at:** gaps on most days for most stations.
+- **Import by a script on another computer**, on a copy of the server's file: nothing to do for the server, but the file has to
+  be copied there and back while it is stopped, and values collected meanwhile are lost.
+- **JSON files in the repository:** good to review, but daily values of thousands of stations are too many, and the server
+  adds some every day.
+- **Two databases, for the archive and for collected values:** the archive could be replaced at any time, but every query
+  would have to know both.
+- **Postgrator for the migrations:** the closest to Flyway for Node, with a table of the migrations run and checksums of their
+  files. Not needed so far for one database with one writer; the SQL files could be taken over.
+- **better-sqlite3:** a native dependency for what Node brings along.
+- **PostgreSQL:** a second service to run for one writer and little data.

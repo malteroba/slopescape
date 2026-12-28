@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { Logger } from '@/application/ports/logger';
+import { ConcurrencyLimiter } from './concurrency-limiter';
 import { loggingFetch } from './logging-fetch';
 import { type FetchFn, type RetryOptions, fetchWithRetry } from './retrying-fetch';
 
@@ -9,6 +10,8 @@ export interface JsonClientOptions {
     log: Logger;
     fetchFn?: FetchFn;
     retry?: RetryOptions;
+    /** Limits the requests at the same time, over all clients that share it; no limit if missing. */
+    limiter?: ConcurrencyLimiter;
 }
 
 /** Someone is waiting for the answer: fewer attempts than for downloads in the background. */
@@ -32,28 +35,71 @@ export class HttpStatusError extends Error {
 export class JsonClient {
     private readonly fetchFn: FetchFn;
     private readonly retry: RetryOptions;
+    private readonly limiter: ConcurrencyLimiter;
 
     constructor(
         private readonly source: string,
-        { userAgent, log, fetchFn = (input, init): Promise<Response> => fetch(input, init), retry }: JsonClientOptions
+        {
+            userAgent,
+            log,
+            fetchFn = (input, init): Promise<Response> => fetch(input, init),
+            retry,
+            limiter = new ConcurrencyLimiter(Infinity),
+        }: JsonClientOptions
     ) {
         const logged = loggingFetch(fetchFn, log, source);
         this.fetchFn = (input, init) => logged(input, { ...init, headers: { 'User-Agent': userAgent } });
+        this.limiter = limiter;
         this.retry = { ...RETRY, log, source, ...retry };
     }
 
     /** `decode` gets the body where it is not plain JSON. */
-    async read<S extends z.ZodType>(
+    read<S extends z.ZodType>(
         url: string,
         schema: S,
         decode: (response: Response) => Promise<unknown> = (response) => response.json()
     ): Promise<z.infer<S>> {
+        return this.limiter.run(() => this.request(url, schema, decode));
+    }
+
+    /**
+     * The lines of a large text file, as many at a time as have arrived. The timeout counts from one part to the next, and the next
+     * request starts after the last line. A transfer that breaks off is not repeated.
+     */
+    async *readLines(url: string): AsyncGenerator<string[]> {
+        const release = await this.limiter.acquire();
+        try {
+            const response = await fetchWithRetry(this.fetchFn, url, { ...this.retry, streaming: true });
+            await this.expectOk(response);
+            let rest = '';
+            const decoder = new TextDecoder();
+            for await (const chunk of (response.body ?? []) as AsyncIterable<Uint8Array>) {
+                const lines = (rest + decoder.decode(chunk, { stream: true })).split('\n');
+                rest = lines.pop() ?? '';
+                yield lines;
+            }
+            if (rest) yield [rest];
+        } finally {
+            release();
+        }
+    }
+
+    /** Reads the body too, so that the next request starts after the transfer. */
+    private async request<S extends z.ZodType>(
+        url: string,
+        schema: S,
+        decode: (response: Response) => Promise<unknown>
+    ): Promise<z.infer<S>> {
         const response = await fetchWithRetry(this.fetchFn, url, this.retry);
+        await this.expectOk(response);
+        return schema.parse(await decode(response));
+    }
+
+    private async expectOk(response: Response): Promise<void> {
         if (!response.ok) {
             await response.body?.cancel();
             const retryAfterS = Number(response.headers.get('Retry-After') ?? NaN);
             throw new HttpStatusError(this.source, response.status, retryAfterS > 0 ? retryAfterS * 1000 : undefined);
         }
-        return schema.parse(await decode(response));
     }
 }

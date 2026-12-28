@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { selectSnowMeasurements, snowStationBox } from '@/domain/snow-depth';
+import {
+    latestCollectionTime,
+    measuringDay,
+    mountainAndValley,
+    selectSnowMeasurements,
+    snowCollectionArea,
+    snowStationBox,
+    startOfWinters,
+} from '@/domain/snow-depth';
 import { NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
@@ -20,6 +28,16 @@ describe('selectSnowMeasurements (FR-WEATHER-002)', () => {
                 { station: 'high but far', elevationM: 1950, location: at(8) }
             )
         ).toEqual(['high', 'near']);
+    });
+
+    it('prefers one station on the mountain and one in the valley', () => {
+        expect(
+            select(
+                { station: 'near', elevationM: 1500, location: at(1) },
+                { station: 'high', elevationM: 1900, location: at(5) },
+                { station: 'valley', elevationM: 800, location: at(8) }
+            )
+        ).toEqual(['near', 'valley']);
     });
 
     it('gives the distance from the lifts', () => {
@@ -55,5 +73,77 @@ describe('selectSnowMeasurements (FR-WEATHER-002)', () => {
     it('believes a 0 below the snow or without any', () => {
         expect(select({ station: 'valley', elevationM: 750, depthCm: 0 }, { station: 'top', elevationM: 1900 })).toEqual(['top', 'valley']);
         expect(select({ station: 'autumn', depthCm: 0 })).toEqual(['autumn']);
+    });
+});
+
+describe('mountainAndValley (FR-SEARCH-015)', () => {
+    const split = (area: typeof AREA, ...candidates: Parameters<typeof measurement>[0][]): (string | undefined)[] => {
+        const { mountain, valley } = mountainAndValley(area, selectSnowMeasurements(area, candidates.map(measurement), NOW));
+        return [mountain?.station, valley?.station];
+    };
+
+    it('splits the elevation range of the ski area in the middle', () => {
+        const high = { station: 'high', elevationM: 1350 };
+        const low = { station: 'low', elevationM: 1190 };
+        expect(split(AREA, high, low)).toEqual(['high', 'low']);
+        expect(split(AREA, high)).toEqual(['high', undefined]);
+        expect(split(AREA, low)).toEqual([undefined, 'low']);
+    });
+
+    it('takes the nearer station if both are on the mountain', () => {
+        const top = { station: 'top', elevationM: 1900, location: at(5) };
+        expect(split(AREA, top, { station: 'near', elevationM: 1500, location: at(1) })).toEqual(['near', undefined]);
+    });
+
+    it('gives none if the elevation of the ski area is unknown', () => {
+        expect(split(skiArea({ name: 'X' }), {})).toEqual([undefined, undefined]);
+    });
+});
+
+describe('measuringDay (ADR-0055)', () => {
+    it.each([
+        ['the Alps', 10, '2026-12-23T23:40:00Z', '2026-12-24'],
+        ['Colorado', -106, '2026-12-24T05:00:00Z', '2026-12-23'],
+        ['Japan', 138, '2026-12-23T22:00:00Z', '2026-12-24'],
+    ])('is the day at the station in %s', (_place, lon, time, day) => {
+        expect(measuringDay({ location: { lon, lat: 40 }, measuredAt: new Date(time) })).toBe(day);
+    });
+});
+
+describe('snowCollectionArea (ADR-0055)', () => {
+    it('reaches 30 km around every ski area', () => {
+        const { lon, lat } = AREA.anchor;
+        const area = snowCollectionArea([AREA, skiArea({ name: 'Far', anchor: { lon: -106, lat: 39 } })]);
+        expect(area.contains({ lon, lat: lat + 0.25 })).toBe(true);
+        expect(area.contains({ lon, lat: lat + 0.4 })).toBe(false);
+        expect(area.contains({ lon: -106.2, lat: 39 })).toBe(true);
+    });
+
+    it('reaches only the stations shown where there are no downhill runs', () => {
+        const { lon, lat } = AREA.anchor;
+        const area = snowCollectionArea([{ ...AREA, activities: ['nordic'] }]);
+        expect(area.contains({ lon, lat: lat + 0.08 })).toBe(true);
+        expect(area.contains({ lon, lat: lat + 0.25 })).toBe(false);
+    });
+});
+
+describe('latestCollectionTime (ADR-0055)', () => {
+    it.each([
+        ['daily', '2026-12-24T10:59:59.000Z', '2026-12-23T11:00:00.000Z'],
+        ['daily', '2026-12-24T11:00:00.000Z', '2026-12-24T11:00:00.000Z'],
+        ['hourly', '2026-12-24T01:00:00.000Z', '2026-12-23T23:00:00.000Z'],
+        ['hourly', '2026-12-24T14:30:00.000Z', '2026-12-24T14:00:00.000Z'],
+    ] as const)('%s at %s', (publishes, now, expected) => {
+        expect(latestCollectionTime(publishes, new Date(now)).toISOString()).toBe(expected);
+    });
+});
+
+describe('startOfWinters (ADR-0054)', () => {
+    it.each([
+        ['2026-12-28T12:00:00Z', '2016-08-01'],
+        ['2026-08-01T00:00:00Z', '2016-08-01'],
+        ['2026-07-31T12:00:00Z', '2015-08-01'],
+    ])('goes back ten complete winters from %s', (now, from) => {
+        expect(startOfWinters(new Date(now), 10)).toEqual(new Date(`${from}T00:00:00Z`));
     });
 });

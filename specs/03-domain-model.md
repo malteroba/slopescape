@@ -61,6 +61,8 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `liftCount: number` – number of lifts assigned to the area (ranking tie-break, FR-SEARCH-013); the pieces of a
   funicular or railway of the same name count once.
 - `website?: string` – the first valid http(s) URL from OpenSkiData.
+- `runElevationM?: number` – the height above which 70 % of the length of the downhill runs lie, in steps of 10 m, without
+  freeride, closed runs and those mapped as areas (`RunHeights`, `domain/run-heights.ts`, ADR-0054).
 - `statistics?: SkiAreaStatistics` – from OpenSkiData (FR-SEARCH-013): `runLengthKm` (downhill runs by
   difficulty, `other` without one; only lengths > 0), `minElevationM?`/`maxElevationM?` (only both).
 - The raw extent is only used during import and is not stored: extent of all lifts and runs
@@ -94,10 +96,21 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
 - `withConnectedRegions(region, connected, maxAreaKm2)` – the region grown by the connected ones that fit.
 - Weather (ADR-0043):
   - `selectSnowMeasurements(area, candidates, now)` – the nearest suitable station and the nearest one at least 150 m
-    higher or lower, the highest first. Suitable: at most 10 km from the lifts' centre or inside the region, from 100 m
+    higher or lower, preferably in the other half of the elevation range, the highest first. Suitable: at most 10 km from the lifts' centre or inside the region, from 100 m
     below to 100 m above the ski area, at most 54 h old, 0–1000 cm. A 0 is not believed (broken sensor) while a station
     at most 100 m higher has 20 cm or more.
+  - `mountainAndValley(area, measurements)` – those of the upper and of the lower half of the elevation range, the nearer one if both
+    are in the same half; none if the range is unknown.
+  - `snowCollectionArea(areas)` – where stations are read every day: 30 km around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
+  - `startOfWinters(now, count)` – 1 August before the given number of complete winters: how far back archives are imported.
+  - `isRecordable(measurement, now)`, `measuringDay(measurement)` – what is stored, and for which day at the station
+    ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
   - `forecastElevations(statistics)`, `toForecastDays(points)` – where to ask, and the days joined over the elevations.
+  - `averageWinters(months, currentWinter)` – share of snow days at a station by month from December to March, the mean of its complete
+    winters among the last ten; `estimateSnowReliability(place, elevationM, stations)` – the same for a ski area at the height
+    of its runs (`SnowReliability`: `elevationM`, `snowDays`, `snowDaysByMonth`), none without a station nearby ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)).
+  - `describeSeason(depths, now)` – `SnowSeason`: for 181 days from 1 November the usual snow depth (median, 20 % and 80 % quantile
+    of the last ten winters, each day with the three before and after it) and the current one; none if a day has values of fewer than six winters.
   - `distanceKm`, `boxAround` (`domain/geo-distance.ts`); `fromUtm` (`domain/projections/utm.ts`).
 - `normalizeSearchText(s)` – lower case, strip diacritics (`Damüls` → `damuls`), collapse
   punctuation/whitespace.

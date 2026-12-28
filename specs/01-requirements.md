@@ -136,6 +136,15 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-WEATHER-002 | For a ski area the app SHOULD show the snow depth at up to two measuring stations nearby at different elevations, with station, elevation, distance, time and source. Values of models MUST NOT be shown as snow depth; without a suitable station the app says so ([ADR-0043](adr/0043-weather-from-several-sources.md)). | M11 |
 | FR-WEATHER-003 | Both SHOULD be sections at the end of the ski-area card, next to the 3D model (FR-SEARCH-013) and on the map of ski areas (FR-SEARCH-017). They MUST load only once they can be seen (on phones when the bottom sheet is opened), with placeholders meanwhile, and independently: if one fails, it offers to try again and the other stays. They follow the units (FR-SET-004) and name and link their sources. | M11 |
 
+### Snow Reliability
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-SNOW-001 | For a ski area the app SHOULD answer whether there is probably enough snow for a ski holiday, as a rating of one to five snowflakes: the share of the days from December to March on which at least 70 % of the length of its runs have at least 30 cm of natural snow. Five from 90 %, four from 75 %, three from 50 %, two from 25 %, otherwise one ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)). | M14 |
+| FR-SNOW-002 | The rating MUST count natural snow only and say so, since snowmaking is not known. Its reason SHOULD be given in words with rounded values, and the share SHOULD be available for each of the four months. | M14 |
+| FR-SNOW-003 | Without enough measurements for a ski area the app MUST NOT show a rating instead of guessing one. In the list of ski areas such ones have a dash and come last when sorted by it. | M14 |
+| FR-SNOW-004 | On demand the app SHOULD show the snow depth through the season at one measuring station near the runs, by day from November to April: the usual one of the past ten winters (median and the range of six of ten winters) and that of this winter. It MUST name the station with its elevation, distance, winters and source, and leave gaps where nothing was measured. | M14 |
+
 ### App Menu
 
 | ID | Requirement | MS |
@@ -177,7 +186,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | NFR-CACHE-002 | Cache entries for OSM data SHOULD expire: raw Overpass responses after 365 days, derived map-layer features after 14 days, or at once when the layer's `version` changes (part of the cache folder, `layers/<id>-v<version>/`; rebuilt from the cached responses), both configurable (`OSM_ELEMENTS_CACHE_DAYS`, `MAP_LAYER_CACHE_DAYS`); the age is checked on read, so changed lifetimes apply to existing entries ([ADR-0018](adr/0018-cache-age-checked-on-read.md)). GLO-30 tiles do not expire, Mapterhorn tiles after `TERRAIN_CACHE_DAYS`. |
 | NFR-CACHE-003 | Cache entries in formats that are not compressed themselves (JSON, terrain grids) SHOULD be stored compressed ([ADR-0036](adr/0036-compressed-cache-entries.md)). |
 | NFR-RESIL-001 | Calls to external services (Overpass, OpenSkiData, tile servers) MUST use timeouts and retry transient failures (HTTP 429/502/503/504, network errors) with exponential backoff and jitter; Overpass MUST support a configurable list of mirror endpoints tried in order, MUST NOT ask an endpoint again earlier than 30 s (or its `Retry-After`, if longer) after an HTTP 429, SHOULD wait for a free slot reported by the endpoint's `/api/status` before querying, and MUST NOT run more than one request at a time. |
-| NFR-RESIL-002 | Requests to weather services MUST stay below the limits of their terms whatever visitors or robots ask for: a budget for calls that depend on the ski area, whole networks read at once where possible, and a pause after HTTP 429 ([ADR-0043](adr/0043-weather-from-several-sources.md)). |
+| NFR-RESIL-002 | Requests to weather services MUST stay below the limits of their terms whatever visitors or robots ask for: a budget for calls that depend on the ski area, whole networks read at once where possible, one request at a time to each measuring network, and a pause after HTTP 429 ([ADR-0043](adr/0043-weather-from-several-sources.md)). |
 | NFR-PERF-004 | Ski-area search SHOULD respond in < 100 ms (served from the in-memory catalog, no external calls). |
 | NFR-PERF-005 | Small objects (boulders, single trees, buildings, avalanche barriers, lift pylons) SHOULD not be drawn beyond a configurable distance from the camera; heavy geometry and the ground SHOULD be built off the main thread (ADR-0021, ADR-0045). |
 | NFR-PERF-006 | Rendering SHOULD be light on phones: diffuse-only materials, no unused vertex attributes, a reduced pixel ratio while the camera moves and a smaller surface texture on touch devices. |

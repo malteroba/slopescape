@@ -1,13 +1,18 @@
-import { AvalancheReportSnowDepthSource } from '@/adapters/out/avalanchereport/avalanche-report-snow-depth-source';
-import { DwdSnowDepthSource } from '@/adapters/out/dwd/dwd-snow-depth-source';
-import { GeoSphereSnowDepthSource } from '@/adapters/out/geosphere/geosphere-snow-depth-source';
-import { MeteoFranceSnowDepthSource } from '@/adapters/out/meteofrance/meteo-france-snow-depth-source';
-import { MeteoSwissSnowDepthSource } from '@/adapters/out/meteoswiss/meteoswiss-snow-depth-source';
-import { MeteotrentinoSnowDepthSource } from '@/adapters/out/meteotrentino/meteotrentino-snow-depth-source';
-import { OpenMeteoForecastSource } from '@/adapters/out/openmeteo/open-meteo-forecast-source';
-import { SlfSnowDepthSource } from '@/adapters/out/slf/slf-snow-depth-source';
-import { SnotelSnowDepthSource } from '@/adapters/out/snotel/snotel-snow-depth-source';
+import { ConcurrencyLimiter } from '@/adapters/out/http/concurrency-limiter';
+import type { JsonClientOptions } from '@/adapters/out/http/json-client';
+import { AvalancheReportSnowDepthSource } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-source';
+import { DwdSnowDepthSource } from '@/adapters/out/snow-depth/dwd-snow-depth-source';
+import { GeoSphereSnowDepthArchive } from '@/adapters/out/snow-depth/geosphere-snow-depth-archive';
+import { GeoSphereSnowDepthSource } from '@/adapters/out/snow-depth/geosphere-snow-depth-source';
+import { MeteoFranceSnowDepthSource } from '@/adapters/out/snow-depth/meteo-france-snow-depth-source';
+import { MeteoSwissSnowDepthSource } from '@/adapters/out/snow-depth/meteoswiss-snow-depth-source';
+import { MeteotrentinoSnowDepthSource } from '@/adapters/out/snow-depth/meteotrentino-snow-depth-source';
+import { SlfSnowDepthArchive } from '@/adapters/out/snow-depth/slf-snow-depth-archive';
+import { SlfSnowDepthSource } from '@/adapters/out/snow-depth/slf-snow-depth-source';
+import { SnotelSnowDepthSource } from '@/adapters/out/snow-depth/snotel-snow-depth-source';
+import { OpenMeteoForecastSource } from '@/adapters/out/weather-forecast/open-meteo-forecast-source';
 import type { Logger } from '@/application/ports/logger';
+import type { SnowDepthArchive } from '@/application/ports/snow-depth-archive';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import type { WeatherForecastSource } from '@/application/ports/weather-forecast-source';
 import type { AppConfig, SnowDepthSourceId } from '@/config/config';
@@ -15,20 +20,27 @@ import type { AppConfig, SnowDepthSourceId } from '@/config/config';
 export interface WeatherSources {
     forecast: WeatherForecastSource;
     snowDepths: SnowDepthSource[];
+    /** Of the networks in `snowDepths` that offer one. */
+    snowDepthArchives: SnowDepthArchive[];
 }
 
 /** The forecast and the measuring networks of the configuration (ADR-0043). */
 export function createWeatherSources(config: AppConfig, log: Logger): WeatherSources {
     const options = { userAgent: config.TILE_USER_AGENT, log };
+    // one request at a time to each network (NFR-RESIL-002)
+    const networkOptions = (): JsonClientOptions => ({ ...options, limiter: new ConcurrencyLimiter(1) });
+    // shared by the current values and the archive of a network
+    const geosphere = networkOptions();
+    const slf = networkOptions();
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
-        'slf': () => new SlfSnowDepthSource(options),
-        'meteoswiss': () => new MeteoSwissSnowDepthSource(options),
-        'geosphere': () => new GeoSphereSnowDepthSource(options),
-        'avalanche-report': () => new AvalancheReportSnowDepthSource(options),
-        'meteotrentino': () => new MeteotrentinoSnowDepthSource(options),
-        'dwd': () => new DwdSnowDepthSource(options),
-        'meteo-france': () => new MeteoFranceSnowDepthSource(options),
-        'snotel': () => new SnotelSnowDepthSource(options),
+        'slf': () => new SlfSnowDepthSource(slf),
+        'meteoswiss': () => new MeteoSwissSnowDepthSource(networkOptions()),
+        'geosphere': () => new GeoSphereSnowDepthSource(geosphere),
+        'avalanche-report': () => new AvalancheReportSnowDepthSource(networkOptions()),
+        'meteotrentino': () => new MeteotrentinoSnowDepthSource(networkOptions()),
+        'dwd': () => new DwdSnowDepthSource(networkOptions()),
+        'meteo-france': () => new MeteoFranceSnowDepthSource(networkOptions()),
+        'snotel': () => new SnotelSnowDepthSource(networkOptions()),
     };
     return {
         forecast: new OpenMeteoForecastSource({
@@ -37,5 +49,8 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
             maxCallsPerDay: config.OPEN_METEO_MAX_CALLS_PER_DAY,
         }),
         snowDepths: config.SNOW_DEPTH_SOURCES.map((id) => networks[id]()),
+        snowDepthArchives: [new GeoSphereSnowDepthArchive(geosphere), new SlfSnowDepthArchive(slf)].filter(({ id }) =>
+            config.SNOW_DEPTH_SOURCES.some((source) => source === id)
+        ),
     };
 }

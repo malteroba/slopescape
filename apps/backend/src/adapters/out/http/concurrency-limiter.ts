@@ -11,15 +11,23 @@ export class ConcurrencyLimiter {
     }
 
     async run<T>(task: () => Promise<T>): Promise<T> {
+        const release = await this.acquire();
+        try {
+            return await task();
+        } finally {
+            release();
+        }
+    }
+
+    /** Waits for a free slot and takes it, for work that is not a single call; to be released exactly once. */
+    async acquire(): Promise<() => void> {
         if (this.active >= this.limit) {
             await new Promise<void>((resolve) => this.queue.push(resolve));
         }
         this.active++;
-        try {
-            return await task();
-        } finally {
+        return () => {
             this.active--;
             this.queue.shift()?.();
-        }
+        };
     }
 }
