@@ -56,6 +56,8 @@ nor values that are added one by one.
   only in the archive are stored as `klima-<id>`. Météo-France: by the number of the archive, which the files of the current values
   hold too; stations only in the archive are stored under its eight digits. MeteoSwiss has observers and automatic
   stations with the same code: the observers, which are only in the archive so far, are stored as `nime-<code>`.
+- − Observers and sensors of one station can differ by more than a metre: on the glacier in the Pitztal 230 cm and 120 cm. In the
+  current winter the archive of GeoSphere Austria therefore takes only the sensors, as the current values do.
 - + A network without current values can be an archive only, with an id of its own (eHYD, whose values end in summer 2023): its
   stations count for the rating, but are never shown as the current snow depth.
 - − An archive is read once, so a yearbook that eHYD adds later does not reach a database that has imported it already.

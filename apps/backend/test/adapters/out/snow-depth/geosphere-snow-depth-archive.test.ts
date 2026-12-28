@@ -46,12 +46,32 @@ describe('GeoSphereSnowDepthArchive (ADR-0055)', () => {
             elevationM: 1304,
             provider: { name: 'GeoSphere Austria', url: 'https://data.hub.geosphere.at/' },
         };
-        // the observer comes before the sensor
         expect(parts).toEqual([
             [
-                { ...expected, depthCm: 12, measuredAt: new Date('2026-12-23T06:00:00Z') },
+                { ...expected, depthCm: 10, measuredAt: new Date('2026-12-23T06:00:00Z') },
                 { ...expected, depthCm: 15, measuredAt: new Date('2026-12-24T06:00:00Z') },
             ],
+        ]);
+    });
+
+    it('takes the observer before the sensor in past winters, in the current one only the sensor, whose values go on', async () => {
+        const { parts } = await read([station(5)], [feature(5, [230, 235], [120, null])], '2025-08-01');
+        expect(parts.map((part) => part.map(({ depthCm }) => depthCm))).toEqual([[230, 235], [120]]);
+    });
+
+    it('takes the observer in the current winter where the sensor hardly measures', async () => {
+        const { parts } = await read([station(5)], [feature(5, [230, 235], [null, null])]);
+        expect(parts[0]!.map(({ depthCm }) => depthCm)).toEqual([230, 235]);
+    });
+
+    it('gives the id of a current station only to the nearest of two', async () => {
+        const { parts } = await read(
+            [station(5, { lat: 47.131 }), station(6)],
+            [feature(5, [3, null], [null, null]), feature(6, [4, null], [null, null])]
+        );
+        expect(parts[0]!.map(({ stationId, depthCm }) => [stationId, depthCm])).toEqual([
+            ['klima-5', 3],
+            ['11311', 4],
         ]);
     });
 
