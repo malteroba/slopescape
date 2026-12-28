@@ -539,6 +539,9 @@ Terms read at the operators on 2026-12-24.
 | `meteo-france` | Observers in the mountains, mostly of ski areas (daily) | `https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE/nivo_<year>.csv.gz`, `ht_neige` (m), one file up to the day before, 1 h | Licence Ouverte 2.0 ([dataset](https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique)) |
 | `snotel` | USDA NRCS SNOTEL, western USA and Alaska (hourly) | `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1`, inches and feet, local standard time, stations nearby, 30 min | US public domain |
 
+The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
+avalanche.report the `id` of the feature, for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
+
 The file of avalanche.report holds stations of many operators; only those with an open licence are used:
 
 | Operator in the file | Licence (each CC BY 4.0) |
