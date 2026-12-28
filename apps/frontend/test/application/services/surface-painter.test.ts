@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import { ViewerState } from '@/application/services/viewer-state';
+import { snowCover } from '@/domain/map-features/snow';
 import type { TextureMode } from '@/domain/settings/texture-mode';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { slopeColors } from '@/domain/style/slope';
@@ -151,6 +152,8 @@ describe('SurfacePainter', () => {
                 kind: 'land-cover',
                 image: deps.rasterizer.bitmaps[0],
                 colors: DEFAULT_RENDERING_STYLE.landCover.colors,
+                // the same snow as on the canopy
+                forestSnow: snowCover(DEFAULT_RENDERING_STYLE.forest.snowCover, DEFAULT_RENDERING_STYLE.landCover.background),
                 groundColors: expect.any(Float32Array),
             },
         ]);
