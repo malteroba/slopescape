@@ -75,6 +75,13 @@ export function snowCollectionArea(areas: readonly (MeasuredArea & Pick<SkiArea,
     return { contains: (point) => boxes.some((box) => box.contains(point)) };
 }
 
+/** Winters are kept apart in August, when there is hardly any snow: the start of the `count` complete ones before the current one. */
+export function startOfWinters(now: Date, count: number): Date {
+    const august = 7;
+    const current = now.getUTCMonth() >= august ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+    return new Date(Date.UTC(current - count, august));
+}
+
 /** The last time at which a network was to be collected. */
 export function latestCollectionTime(publishes: PublishingInterval, now: Date): Date {
     const interval = COLLECTION_INTERVAL_MS[publishes];

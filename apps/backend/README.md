@@ -64,7 +64,9 @@ with `zstdcat`); all other formats are compressed already (ADR-0036).
 
 Measured snow depths are stored in a SQLite file, `DATABASE_FILE` (default
 `apps/backend/.data/slopescape.db`, gitignored; ADR-0055). It is created on the
-first start. Unlike the cache it cannot be loaded again. To look into it:
+first start, and the server fills it with the past ten winters in the
+background. What it collects itself cannot be loaded again, unlike the cache. To
+look into it:
 
 ```sh
 sqlite3 apps/backend/.data/slopescape.db \

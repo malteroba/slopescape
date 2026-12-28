@@ -6,6 +6,7 @@ import {
     selectSnowMeasurements,
     snowCollectionArea,
     snowStationBox,
+    startOfWinters,
 } from '@/domain/snow-depth';
 import { NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
@@ -134,5 +135,15 @@ describe('latestCollectionTime (ADR-0055)', () => {
         ['hourly', '2026-12-24T14:30:00.000Z', '2026-12-24T14:00:00.000Z'],
     ] as const)('%s at %s', (publishes, now, expected) => {
         expect(latestCollectionTime(publishes, new Date(now)).toISOString()).toBe(expected);
+    });
+});
+
+describe('startOfWinters (ADR-0054)', () => {
+    it.each([
+        ['2026-12-28T12:00:00Z', '2016-08-01'],
+        ['2026-08-01T00:00:00Z', '2016-08-01'],
+        ['2026-07-31T12:00:00Z', '2015-08-01'],
+    ])('goes back ten complete winters from %s', (now, from) => {
+        expect(startOfWinters(new Date(now), 10)).toEqual(new Date(`${from}T00:00:00Z`));
     });
 });

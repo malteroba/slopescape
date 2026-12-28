@@ -64,6 +64,8 @@ const configSchema = z.object({
         .pipe(z.array(z.enum(SNOW_DEPTH_SOURCE_IDS))),
     /** Reads the stations around the ski areas regularly into the database, the only source of the snow depths shown (ADR-0055). */
     SNOW_DEPTH_COLLECTION_ENABLED: z.stringbool().default(true),
+    /** Imports the past winters from the archives of the networks, once for each (ADR-0055). */
+    SNOW_DEPTH_ARCHIVE_ENABLED: z.stringbool().default(true),
     /** ISO 3166-1 alpha-2 codes of the countries in the ski-area catalog; empty for all (FR-SEARCH-002). */
     SKI_CATALOG_COUNTRIES: z
         .string()
