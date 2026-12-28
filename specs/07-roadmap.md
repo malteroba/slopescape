@@ -454,7 +454,7 @@ For the next version (maintainer, 2026-12-27).
   1. SQLite database that keeps the snow depths read anyway ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): done.
   2. Read every station around a ski area regularly, whether somebody looks or not (ADR-0055): done.
   3. Show the snow depth from the database only, and read the networks several times a day (ADR-0055): done.
-  4. Import of the archives by the server in the background, one network after the other (ADR-0055): in progress.
+  4. Import of the archives by the server in the background, one network after the other (ADR-0055): done.
      GeoSphere Austria: done (201 stations around ski areas, 104 of them with ten complete winters).
      SLF (Switzerland): done (260 stations, 204 of them with ten complete winters).
      DWD (Germany): done (1,116 stations, 648 of them with ten complete winters).
@@ -464,6 +464,7 @@ For the next version (maintainer, 2026-12-27).
      Meteotrentino: done (41 stations, nine of them with at least six complete winters, as many observers do not measure every day).
      Avalanche warning services: done (198 stations; 59 of 66 of the LWD Tirol and 20 of 25 in South Tyrol have at least six complete
      winters. The other networks, among them Salzburg with Obertauern, publish the last twelve months only).
+     SNOTEL (western USA and Alaska): done (924 stations, 873 of them with at least six complete winters, 742 with ten).
   5. Height of the runs, rating, values by month and season, with an endpoint (ADR-0054, FR-SNOW-004): done. With the
      archives of GeoSphere Austria, the SLF and the DWD about 850 ski areas have a rating.
   6. Frontend: the prototype with real values: rating and season on the ski-area card, column, sorting and filter in the list: done.
