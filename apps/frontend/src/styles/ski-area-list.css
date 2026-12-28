@@ -488,7 +488,6 @@ body.listing #search {
 
     [data-tab='list'] .list-sort {
         display: block;
-        margin-right: -0.5rem;
         min-height: 2.5rem;
         padding: 0 0.5rem;
         border: none;
