@@ -55,7 +55,8 @@ nor values that are added one by one.
   Météo-France); the import has to translate. GeoSphere Austria: by place, at most 300 m and 20 m of height apart. Stations
   only in the archive are stored as `klima-<id>`.
 - + A new server builds its database by itself, and a network whose archive is added later follows with the next version.
-- − Every instance asks the archives once, a computer of a developer too.
+- − Every instance asks the archives once, a computer of a developer too. Collection and archives can be switched off
+  separately (`SNOW_DEPTH_COLLECTION_ENABLED`, `SNOW_DEPTH_ARCHIVE_ENABLED`).
 - − Days on which the server does not run are missing.
 
 ## Alternatives Considered

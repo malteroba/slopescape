@@ -159,21 +159,19 @@ const scheduler = config.SKI_IMPORT_ENABLED
     ? new PeriodicImportScheduler(skiData.importSkiData, log, config.SKI_IMPORT_INTERVAL_HOURS * 3_600_000)
     : undefined;
 scheduler?.start();
-const snowDepthScheduler = config.SNOW_DEPTH_COLLECTION_ENABLED
-    ? new SnowDepthScheduler(
-          new CollectSnowDepthsUseCase(skiData.index, weather.snowDepths, snowDepthStore, log),
-          new ImportSnowDepthsUseCase(skiData.index, weather.snowDepthArchives, snowDepthStore, log),
-          log
-      )
-    : undefined;
-snowDepthScheduler?.start();
+const snowDepthScheduler = new SnowDepthScheduler(
+    new CollectSnowDepthsUseCase(skiData.index, config.SNOW_DEPTH_COLLECTION_ENABLED ? weather.snowDepths : [], snowDepthStore, log),
+    new ImportSnowDepthsUseCase(skiData.index, config.SNOW_DEPTH_ARCHIVE_ENABLED ? weather.snowDepthArchives : [], snowDepthStore, log),
+    log
+);
+if (config.SNOW_DEPTH_COLLECTION_ENABLED || config.SNOW_DEPTH_ARCHIVE_ENABLED) snowDepthScheduler.start();
 
 // Containers stop with SIGTERM; finish open requests instead of being killed after the grace period.
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.once(signal, () => {
         log.info(`Shutting down (${signal})`, { signal });
         scheduler?.stop();
-        snowDepthScheduler?.stop();
+        snowDepthScheduler.stop();
         void app.close().then(() => {
             database.close();
             process.exit(0);
