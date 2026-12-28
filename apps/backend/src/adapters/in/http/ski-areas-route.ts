@@ -29,6 +29,9 @@ const idParamsSchema = z.object({ id: z.string().min(1).max(100) });
 /** About 10 m: enough for a pin, and it keeps the list small. */
 const LOCATION_DECIMALS = 4;
 
+/** Whole metres; the unrounded lengths of the catalog compress badly and made up a quarter of the list. */
+const RUN_LENGTH_DECIMALS = 3;
+
 const CACHE_CONTROL = 'public, max-age=3600';
 
 function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
@@ -55,9 +58,14 @@ function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
         ...(area.website && { website: area.website }),
         ...(area.statistics && {
             statistics: {
-                runLengthKm: { ...area.statistics.runLengthKm },
-                ...(area.statistics.minElevationM !== undefined && { minElevationM: area.statistics.minElevationM }),
-                ...(area.statistics.maxElevationM !== undefined && { maxElevationM: area.statistics.maxElevationM }),
+                runLengthKm: Object.fromEntries(
+                    Object.entries(area.statistics.runLengthKm).map(([difficulty, km]) => [
+                        difficulty,
+                        Number(km.toFixed(RUN_LENGTH_DECIMALS)),
+                    ])
+                ),
+                ...(area.statistics.minElevationM !== undefined && { minElevationM: Math.round(area.statistics.minElevationM) }),
+                ...(area.statistics.maxElevationM !== undefined && { maxElevationM: Math.round(area.statistics.maxElevationM) }),
             },
         }),
     };

@@ -66,7 +66,7 @@ const readyIndex = (): SkiAreaIndex => {
                 name: 'Lech Zürs',
                 otherPlaces: [{ countryCode: 'CH', countryName: 'Switzerland', regionName: 'Grisons' }],
                 runConvention: 'europe',
-                statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
+                statistics: { runLengthKm: { easy: 87.50012345 }, minElevationM: 1304.4, maxElevationM: 2810.5 },
                 website: 'https://www.lechzuers.com/',
             }),
             skiArea({ id: 'osm-relation-3', name: 'Big Area' }),
