@@ -114,7 +114,7 @@ export class TerrainSurface {
         texture.anisotropy = this.maxAnisotropy();
         texture.needsUpdate = true;
         if (isLandCover) {
-            this.landCover.set(appearance.colors);
+            this.landCover.set(appearance.colors, appearance.forestSnow);
             this.setGroundColors(mesh, appearance.groundColors);
         }
         this.applyMaterial(mesh, texture, isLandCover);

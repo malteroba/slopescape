@@ -15,6 +15,7 @@ the ground (facet colours) and the water (draped surfaces) are sharp at any zoom
 - The terrain shader (`land-cover-shading.ts`) gives each pixel the colour of the kind (or the ground) with the largest share.
   The edge is a line, smoothed over one pixel of the screen. It takes the mean of four places half a texel apart, otherwise
   straight edges would be wavy.
+- Forests also get the snow of the canopy in that shader, by the slope of the face (added 2026-12-28).
 - Where a screen pixel holds a texel or more, the shares mix the colours as they are, so overviews do not flicker.
 - The ground is always colours of the mesh, on the full grid too (per vertex, `groundVertices`) instead of a ground image
   in the texture.

@@ -3,6 +3,7 @@ import type { MeshLambertMaterial } from 'three';
 import { Mesh, NoColorSpace, SRGBColorSpace, Scene } from 'three';
 import { TerrainLightUniforms } from '@/adapters/out/three/terrain-light-shading';
 import { TerrainSurface } from '@/adapters/out/three/terrain-surface';
+import { snowCover } from '@/domain/map-features/snow';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { buildTerrainModel, simplifyTerrainModel } from '@/domain/terrain/terrain-model';
 
@@ -101,6 +102,7 @@ describe('TerrainSurface: land cover (ADR-0050)', () => {
             kind: 'land-cover',
             image,
             colors: { scrub: 0xff0000, forest: 0x00ff00, glacier: 0x0000ff },
+            forestSnow: snowCover(0.25, 0xffffff),
             groundColors: new Float32Array(model.positions.length).fill(1),
         });
 
