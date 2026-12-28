@@ -55,6 +55,9 @@ nor values that are added one by one.
   Météo-France); the import has to translate. GeoSphere Austria: by place, at most 300 m and 20 m of height apart. Stations
   only in the archive are stored as `klima-<id>`. MeteoSwiss has observers and automatic stations with the same code: the observers,
   which are only in the archive so far, are stored as `nime-<code>`.
+- + A network without current values can be an archive only, with an id of its own (eHYD, whose yearbooks end three years ago): its
+  stations count for the rating, but are never shown as the current snow depth.
+- − An archive is read once, so a yearbook that eHYD adds later does not reach a database that has imported it already.
 - + A new server builds its database by itself, and a network whose archive is added later follows with the next version.
 - − Every instance asks the archives once, a computer of a developer too. Collection and archives can be switched off
   separately (`SNOW_DEPTH_COLLECTION_ENABLED`, `SNOW_DEPTH_ARCHIVE_ENABLED`), and each archive on its own (`SNOW_DEPTH_ARCHIVES`).

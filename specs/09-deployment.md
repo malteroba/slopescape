@@ -66,8 +66,8 @@ Target: own server, run with Docker Compose (example service in the root
 - Snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), when updating from 1.4.0 or older: the server creates
   `/data/slopescape.db`. It does not start if it cannot write there. Stop the server before replacing the file.
   After the first start it also imports the past ten winters in the background, so far of GeoSphere Austria and the SLF (about a minute
-  each), of the DWD (about eight minutes, a file or two for each station) and of MeteoSwiss (about three minutes). The database then
-  has roughly 140 MB.
+  each), of the DWD (about eight minutes, a file or two for each station) of MeteoSwiss (about three minutes) and of eHYD (about five minutes, needs access to `ehyd.gv.at`). The database then
+  has roughly 180 MB.
   It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.
   With `SNOW_DEPTH_COLLECTION_ENABLED=false` it does not read any, so none are shown unless another instance fills the file.
   `SNOW_DEPTH_ARCHIVE_ENABLED=false` switches off the import of past winters on its own,

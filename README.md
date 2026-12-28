@@ -184,8 +184,9 @@ covered by the code licence:
   Bozen, Lawinenwarndienst Kärnten, Amt der Kärntner Landesregierung, Land
   Salzburg, Lawinenwarndienst Salzburg, Lawinenwarndienst Steiermark, Amt der
   Steiermärkischen Landesregierung, Hydrographischer Dienst Tirol,
-  Meteotrentino, Deutscher Wetterdienst; Météo-France (Licence Ouverte 2.0);
-  USDA NRCS SNOTEL (US public domain).
+  Meteotrentino, Deutscher Wetterdienst, Datenquelle:
+  [ehyd.gv.at](https://ehyd.gv.at); Météo-France (Licence Ouverte 2.0); USDA
+  NRCS SNOTEL (US public domain).
 
 Details and usage policies:
 [specs/05-data-sources.md](specs/05-data-sources.md).

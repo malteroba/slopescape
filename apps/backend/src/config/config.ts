@@ -17,8 +17,10 @@ export const SNOW_DEPTH_SOURCE_IDS = [
 ] as const;
 export type SnowDepthSourceId = (typeof SNOW_DEPTH_SOURCE_IDS)[number];
 
-/** The networks whose past winters can be imported, in the order of the import. */
-export const SNOW_DEPTH_ARCHIVE_IDS = ['geosphere', 'slf', 'dwd', 'meteoswiss'] as const satisfies readonly SnowDepthSourceId[];
+/** The networks whose past winters can be imported, in the order of the import. eHYD has no current values, so it is no source. */
+export const SNOW_DEPTH_ARCHIVE_IDS = ['geosphere', 'slf', 'dwd', 'meteoswiss', 'ehyd'] as const satisfies readonly (
+    SnowDepthSourceId | 'ehyd'
+)[];
 export type SnowDepthArchiveId = (typeof SNOW_DEPTH_ARCHIVE_IDS)[number];
 
 const configSchema = z.object({
@@ -70,7 +72,7 @@ const configSchema = z.object({
     SNOW_DEPTH_COLLECTION_ENABLED: z.stringbool().default(true),
     /** Imports the past winters from the archives of the networks, once for each (ADR-0055). */
     SNOW_DEPTH_ARCHIVE_ENABLED: z.stringbool().default(true),
-    /** The archives to import, of the networks in `SNOW_DEPTH_SOURCES` only; `all` for every one there is, empty for none. */
+    /** The archives to import, of those that are sources too only with their network in `SNOW_DEPTH_SOURCES`; `all` for every one there is, empty for none. */
     SNOW_DEPTH_ARCHIVES: z
         .string()
         .default('all')
