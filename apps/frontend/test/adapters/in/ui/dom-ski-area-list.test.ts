@@ -135,6 +135,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         list.showAreas(AREAS);
         expect(names()).toEqual(['Large', 'Swiss', 'Small', 'Unknown']);
         expect(summary()).toBe('4 ski areas');
+        expect(query('.list-results caption').textContent).toBe('4 ski areas');
         const cells = Array.from(query('tbody tr').children).map((cell) => cell.textContent);
         expect(cells).toEqual(['LargeTyrol, Austria', '120.0 km40 lifts', '1000 – 2000 m', '73 %', '']);
         expect(element.querySelector('tbody tr:last-child .list-runs')!.textContent).toBe('unknown');
@@ -200,7 +201,8 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         showAll();
         choose('Add country', 'CH');
         expect(names()).toEqual(['Swiss', 'Unknown']);
-        expect(button('Filters').textContent).toBe('Filters (1)');
+        expect(query('.list-filter-button span').textContent).toBe('Filters (1)');
+        expect(query('.list-filter-badge').textContent).toBe('1');
 
         query<HTMLButtonElement>('[aria-label="Remove Switzerland"]').click();
         expect(names()).toHaveLength(4);

@@ -158,6 +158,12 @@ body.listing #search {
     margin-right: -0.75rem;
 }
 
+/* only on phones: the number of criteria instead of the text, the number of ski areas above the cards */
+.list-filter-badge,
+.list-results caption {
+    display: none;
+}
+
 .list-sort {
     display: none;
 }
@@ -412,10 +418,14 @@ body.listing #search {
         left: calc(var(--gap) + 0.5rem);
     }
 
-    /* tabs and filters, then the number and the sorting of the list */
+    /* the filter button lies in the right end of the search field, as the menu button in the left one */
+    .list-search input {
+        padding-right: 5.5rem;
+    }
+
     .list-tools {
-        display: grid;
-        grid-template-columns: 1fr auto;
+        position: relative;
+        justify-content: space-between;
         padding: 0.375rem var(--gap);
     }
 
@@ -437,16 +447,43 @@ body.listing #search {
     }
 
     .list-count {
-        margin-left: 0;
+        display: none;
     }
 
     .list-filter-button {
-        order: 0;
-        margin-right: -0.5rem;
+        position: absolute;
+        /* centred in the header above */
+        top: -3.125rem;
+        right: calc(var(--gap) + 0.375rem);
+        min-width: 2.75rem;
+        height: 2.75rem;
+        margin: 0;
     }
 
-    [data-tab='map'] .list-count {
-        display: none;
+    .list-filter-button .icon {
+        font-size: 1.1rem;
+    }
+
+    /* its text is for screen readers only */
+    .list-filter-button span:not(.list-filter-badge) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .list-filter-badge:not(:empty) {
+        display: block;
+        box-sizing: border-box;
+        min-width: 1.25rem;
+        padding: 0 0.25rem;
+        border-radius: var(--corner-full);
+        font-size: 0.75rem;
+        line-height: 1.25rem;
+        text-align: center;
+        color: var(--on-primary);
+        background: var(--primary);
     }
 
     [data-tab='list'] .list-sort {
@@ -486,14 +523,23 @@ body.listing #search {
         display: none;
     }
 
+    .list-results caption:not(:empty) {
+        display: block;
+        padding: 0.125rem 0.25rem 0.5rem;
+        font-size: 0.8125rem;
+        text-align: left;
+        color: var(--on-surface-variant);
+    }
+
+    /* name and place, the run lengths as a bar, then the labels and below them the figures */
     .list-results tbody tr {
         display: grid;
         position: relative;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.75rem 1.25rem;
+        grid-template-columns: 3.75rem 2.25rem 1fr auto;
+        column-gap: 0.75rem;
         margin-bottom: 0.5rem;
-        padding: 1rem;
-        border-radius: var(--corner-medium);
+        padding: 0.75rem 1rem;
+        border-radius: var(--corner-large);
         background: var(--page-card);
     }
 
@@ -515,34 +561,111 @@ body.listing #search {
         padding-right: 2.75rem;
     }
 
-    /* in one line: label, days and snowflakes */
-    .list-results td.list-snow {
-        display: flex;
+    .list-name a {
+        font-size: 1.0625rem;
+        font-weight: 500;
+    }
+
+    .list-location {
+        margin-top: 0;
+        font-size: 0.8125rem;
+        color: var(--on-surface-variant);
+    }
+
+    /* its parts are placed on the grid of the card */
+    .list-results td.list-runs {
+        display: contents;
+    }
+
+    .list-results .run-length-bar {
+        grid-row: 2;
         grid-column: 1 / -1;
-        align-items: center;
-        gap: 0.5rem;
+        height: 0.375rem;
+        margin-top: 0.625rem;
+    }
+
+    .list-runs::before,
+    .list-runs > span:first-child {
+        grid-column: 1;
+    }
+
+    .list-runs::before {
+        grid-row: 3;
+    }
+
+    .list-runs > span:first-child {
+        grid-row: 4;
+    }
+
+    .list-lifts,
+    .list-elevation,
+    .list-snow {
+        grid-row: 3 / 5;
+    }
+
+    .list-lifts {
+        grid-column: 2;
+        padding: 0;
+        color: inherit;
+    }
+
+    .list-elevation {
+        grid-column: 3;
+    }
+
+    .list-snow {
+        grid-column: 4;
+        text-align: right;
+    }
+
+    .list-results :is(.list-runs, .list-elevation, .list-snow) {
+        font-weight: 500;
+    }
+
+    /* said by the label, the bar of the runs and the snowflakes */
+    .list-lifts span,
+    .list-elevation .elevation-bar,
+    .list-snow span:has(+ .snowflakes) {
+        display: none;
     }
 
     .list-snow .snowflakes {
-        margin: 0 0 0 auto;
+        gap: 0.125rem;
+        margin: 0.25rem 0 0;
     }
 
     .list-results td.list-favourite {
         position: absolute;
-        top: 0.5rem;
-        right: 0.5rem;
+        top: 0.375rem;
+        right: 0.375rem;
         width: auto;
         padding: 0;
     }
 
-    .list-results td[data-label]::before {
+    .list-results [data-label]::before {
         display: block;
+        margin-top: 0.5rem;
         font-size: 0.75rem;
+        font-weight: 400;
+        line-height: 1rem;
         color: var(--on-surface-variant);
         content: attr(data-label);
     }
 
-    .list-results :is(.run-length-bar, .elevation-bar) {
+    .list-results :is(.run-length-bar, .list-unknown) {
         min-width: 0;
+    }
+}
+
+/* the narrowest phones: the four figures just fit */
+@media (max-width: 359px) {
+    .list-results tbody tr {
+        grid-template-columns: 3.625rem 1.5rem 1fr auto;
+        column-gap: 0.375rem;
+        padding: 0.75rem;
+    }
+
+    .list-snow .snowflakes {
+        font-size: 0.75rem;
     }
 }

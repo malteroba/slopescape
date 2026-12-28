@@ -114,6 +114,9 @@ colours (see "Look" below):
   (`body.listing`), opened from the menu with the last used tab, filters and sorting (FR-SEARCH-018).
   - Above the list: title, text field and, right above table or map, a row with the tabs List and Map and, at its right end, the number
     of ski areas and the filter button (without a background, with the number of active filters), on the side its sheet comes from.
+    Below 600 px the filter button lies in the right end of the text field, as the menu button in the left one: only its icon and the number of
+    active filters as a badge. The select for the sorting takes its place beside the tabs, and the number of ski areas stands above the
+    cards and scrolls away with them.
     From 1200 px on the page has a column at its left, as wide as the one of the 3D view (`--panel-width`): the title, below it the
     details of a ski area. Beside this column are tabs, text field (at most 35 rem wide), number and filter button in one line right
     above table or map, whose contents they decide about; this also sets the text field apart from the search of the 3D view.
@@ -126,8 +129,9 @@ colours (see "Look" below):
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
     (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other, with
     the number of lifts at the end of the line of the run length. The snow reliability comes last: the share of the days and the snowflakes, a
-    dash without a rating. A table narrower than 46 rem has no column for the elevation (container query). Below 600 px the rows are cards, below a row with the
-    number of ski areas and a select for the sorting, with the snow reliability in one line at their end.
+    dash without a rating. A table narrower than 46 rem has no column for the elevation (container query). Below 600 px the rows are cards: name and
+    place, the run lengths as a bar over the whole width, and below it runs, lifts, elevation and snow reliability side by side, each under its
+    label. To fit there, the elevation has no bar and the snow reliability only its snowflakes.
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, a modal side sheet that slides in from the right, at most 25 rem wide, as the menu
     comes from the left. It is detached, as Material 3 allows: 16 px from the edges of the window, with corners of 16 px; on phones,
     which lack the room, it stands at the edge. From 1600 px on it is a column of the page instead (`--list-extra-wide`), closed at first:
