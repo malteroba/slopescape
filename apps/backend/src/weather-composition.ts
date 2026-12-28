@@ -1,6 +1,7 @@
 import { ConcurrencyLimiter } from '@/adapters/out/http/concurrency-limiter';
 import type { JsonClientOptions } from '@/adapters/out/http/json-client';
 import { AvalancheReportSnowDepthSource } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-source';
+import { DwdSnowDepthArchive } from '@/adapters/out/snow-depth/dwd-snow-depth-archive';
 import { DwdSnowDepthSource } from '@/adapters/out/snow-depth/dwd-snow-depth-source';
 import { GeoSphereSnowDepthArchive } from '@/adapters/out/snow-depth/geosphere-snow-depth-archive';
 import { GeoSphereSnowDepthSource } from '@/adapters/out/snow-depth/geosphere-snow-depth-source';
@@ -32,13 +33,14 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
     // shared by the current values and the archive of a network
     const geosphere = networkOptions();
     const slf = networkOptions();
+    const dwd = networkOptions();
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
         'slf': () => new SlfSnowDepthSource(slf),
         'meteoswiss': () => new MeteoSwissSnowDepthSource(networkOptions()),
         'geosphere': () => new GeoSphereSnowDepthSource(geosphere),
         'avalanche-report': () => new AvalancheReportSnowDepthSource(networkOptions()),
         'meteotrentino': () => new MeteotrentinoSnowDepthSource(networkOptions()),
-        'dwd': () => new DwdSnowDepthSource(networkOptions()),
+        'dwd': () => new DwdSnowDepthSource(dwd),
         'meteo-france': () => new MeteoFranceSnowDepthSource(networkOptions()),
         'snotel': () => new SnotelSnowDepthSource(networkOptions()),
     };
@@ -49,8 +51,8 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
             maxCallsPerDay: config.OPEN_METEO_MAX_CALLS_PER_DAY,
         }),
         snowDepths: config.SNOW_DEPTH_SOURCES.map((id) => networks[id]()),
-        snowDepthArchives: [new GeoSphereSnowDepthArchive(geosphere), new SlfSnowDepthArchive(slf)].filter(({ id }) =>
-            config.SNOW_DEPTH_SOURCES.some((source) => source === id)
+        snowDepthArchives: [new GeoSphereSnowDepthArchive(geosphere), new SlfSnowDepthArchive(slf), new DwdSnowDepthArchive(dwd)].filter(
+            ({ id }) => config.SNOW_DEPTH_SOURCES.some((source) => source === id)
         ),
     };
 }

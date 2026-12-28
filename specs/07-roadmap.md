@@ -457,6 +457,7 @@ For the next version (maintainer, 2026-12-27).
   4. Import of the archives by the server in the background, one network after the other (ADR-0055): in progress.
      GeoSphere Austria: done (201 stations around ski areas, 104 of them with ten complete winters).
      SLF (Switzerland): done (260 stations, 204 of them with ten complete winters).
+     DWD (Germany): done (1,116 stations, 648 of them with ten complete winters).
   5. Height of the runs, rating, values by month and season, with an endpoint.
   6. Frontend: the prototype with real values.
   - The list of ski areas (`GET /api/v1/ski-areas/list`) comes with the current snow depth: done. A column, sorting and a filter
