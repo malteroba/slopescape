@@ -69,8 +69,8 @@ body:
       label: Screenshots
       description: >-
         Drag images or a short video in here, with the spot marked if it is
-        small. A photo, or the same spot with the `Aerial` texture, shows how it
-        should look.
+        small. A photo, or the same spot with `?texture=aerial` in the URL,
+        shows how it should look.
     validations:
       required: true
   - type: textarea
