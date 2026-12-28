@@ -96,13 +96,15 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
 - `withConnectedRegions(region, connected, maxAreaKm2)` – the region grown by the connected ones that fit.
 - Weather (ADR-0043):
   - `selectSnowMeasurements(area, candidates, now)` – first the station that stands for the ski area: the best on the mountain by
-    distance (10 km count as much as 200 m of height) and height above or below that of the runs, before others one with values on at least half of the
-    days of the season. Then the nearest in the valley, at least 150 m lower. Without one on the mountain only the best of the others.
-    Suitable: at most 10 km from the lifts' centre or inside the region, from 100 m
+    distance (10 km count as much as 100 m of height) and height above or below that of the runs. Without one on the mountain or if it is more
+    than 500 m above the runs, the best farther away stands for it: at most 30 km from the lifts' centre and 250 m above or below the height of the
+    runs. In both, one with values on at least half of the days of the season comes before others. Then the nearest in the valley, at least 150 m
+    lower. Without any for the mountain only the best of the others.
+    Suitable: at most 10 km from the lifts' centre or inside the region (except those farther away), from 100 m
     below to 100 m above the ski area, at most 54 h old, 0–1000 cm. A 0 is not believed (broken sensor) while a station
-    at most 100 m higher has 20 cm or more.
-  - `mountainAndValley(area, measurements)` – those on the mountain (upper half of the elevation range, or at most 100 m below the
-    height of the runs) and in the valley; none if the range is unknown.
+    within 20 km and at most 100 m higher has 20 cm or more.
+  - `mountainAndValley(area, measurements)` – those for the mountain (upper half of the elevation range, at most 100 m below the
+    height of the runs, or farther away as above) and in the valley; none if the range is unknown.
   - `snowCollectionArea(areas)` – where stations are read every day: 30 km around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
   - `startOfWinters(now, count)` – 1 August before the given number of complete winters: how far back archives are imported.
   - `isRecordable(measurement, now)`, `measuringDay(measurement)` – what is stored, and for which day at the station
