@@ -136,6 +136,14 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-WEATHER-002 | For a ski area the app SHOULD show the snow depth at up to two measuring stations nearby at different elevations, with station, elevation, distance, time and source. Values of models MUST NOT be shown as snow depth; without a suitable station the app says so ([ADR-0043](adr/0043-weather-from-several-sources.md)). | M11 |
 | FR-WEATHER-003 | Both SHOULD be sections at the end of the ski-area card, next to the 3D model (FR-SEARCH-013) and on the map of ski areas (FR-SEARCH-017). They MUST load only once they can be seen (on phones when the bottom sheet is opened), with placeholders meanwhile, and independently: if one fails, it offers to try again and the other stays. They follow the units (FR-SET-004) and name and link their sources. | M11 |
 
+### Snow Reliability
+
+| ID | Requirement | MS |
+|----|-------------|----|
+| FR-SNOW-001 | For a ski area the app SHOULD answer whether there is probably enough snow for a ski holiday, as a rating of one to five snowflakes: the share of the days from December to March on which at least 70 % of the length of its runs have at least 30 cm of natural snow. Five from 90 %, four from 75 %, three from 50 %, two from 25 %, otherwise one ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)). | M14 |
+| FR-SNOW-002 | The rating MUST count natural snow only and say so, since snowmaking is not known. Its reason SHOULD be given in words with rounded values, and the share SHOULD be available for each of the four months. | M14 |
+| FR-SNOW-003 | Without enough measurements for a ski area the app MUST NOT show a rating instead of guessing one. In the list of ski areas such ones have a dash and come last when sorted by it. | M14 |
+
 ### App Menu
 
 | ID | Requirement | MS |
