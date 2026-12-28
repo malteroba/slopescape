@@ -201,7 +201,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         showAll();
         choose('Add country', 'CH');
         expect(names()).toEqual(['Swiss', 'Unknown']);
-        expect(query('.list-filter-button span').textContent).toBe('Filters (1)');
+        expect(query('.list-filter-button').getAttribute('aria-label')).toBe('Filters (1)');
         expect(query('.list-filter-badge').textContent).toBe('1');
 
         query<HTMLButtonElement>('[aria-label="Remove Switzerland"]').click();

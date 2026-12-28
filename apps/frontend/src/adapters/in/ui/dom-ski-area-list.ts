@@ -113,7 +113,7 @@ export class DomSkiAreaList implements SkiAreaListView {
     private readonly count: HTMLElement;
     /** The same number above the cards on phones, where it scrolls away with them. */
     private readonly caption: HTMLElement;
-    private readonly filterButtonLabel: HTMLElement;
+    private readonly filterButton: HTMLButtonElement;
     private readonly filterBadge: HTMLElement;
     private readonly sortSelect: HTMLSelectElement;
     private readonly results: HTMLElement;
@@ -146,29 +146,32 @@ export class DomSkiAreaList implements SkiAreaListView {
         const header = create('header', 'list-header');
         const title = doc.createElement('h1');
         title.textContent = 'Browse ski areas';
-        const search = create('label', 'list-search');
+        const search = create('div', 'list-search');
+        // a click on the magnifier or the number leads to the text field too
+        const searchLabel = doc.createElement('label');
         this.searchField = doc.createElement('input');
         Object.assign(this.searchField, { type: 'search', placeholder: 'Name or region', autocomplete: 'off' });
         this.searchField.setAttribute('aria-label', 'Filter by name or region');
         this.searchField.addEventListener('input', () => this.changeFilter({ ...this.query.filter, text: this.searchField.value }));
-        search.append(createIcon(doc, faMagnifyingGlass), this.searchField);
+        this.count = create('span', 'list-count');
+        searchLabel.append(createIcon(doc, faMagnifyingGlass), this.searchField, this.count);
+        this.filterButton = create('button', 'text-button list-filter-button');
+        this.filterButton.type = 'button';
+        const filterText = doc.createElement('span');
+        filterText.textContent = 'Filters';
+        this.filterBadge = create('span', 'list-filter-badge');
+        this.filterButton.append(createIcon(doc, faSliders), filterText, this.filterBadge);
+        search.append(searchLabel, this.filterButton);
         header.append(title, search);
 
         const tools = create('div', 'list-tools');
-        this.count = create('span', 'list-count');
-        const filterButton = create('button', 'text-button list-filter-button');
-        filterButton.type = 'button';
-        this.filterButtonLabel = doc.createElement('span');
-        this.filterBadge = create('span', 'list-filter-badge');
-        this.filterBadge.setAttribute('aria-hidden', 'true');
-        filterButton.append(createIcon(doc, faSliders), this.filterButtonLabel, this.filterBadge);
         this.sortSelect = create('select', 'list-sort');
         this.sortSelect.setAttribute('aria-label', 'Sort by');
         this.sortSelect.addEventListener('change', () => {
             const [key, direction] = this.sortSelect.value.split(' ');
             this.change({ ...this.query, sort: { key: key as SortKey, descending: direction === 'descending' } });
         });
-        tools.append(this.createTabs(), filterButton, this.count, this.sortSelect);
+        tools.append(this.createTabs(), this.sortSelect);
 
         this.results = create('div', 'list-results');
         const table = doc.createElement('table');
@@ -197,7 +200,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         footer.append(this.moreButton, this.summary, sources);
         this.results.append(table, footer);
 
-        this.filters = new DomSkiAreaFilters(doc, filterButton, options.extraWideLayout, (filter) => this.changeFilter(filter));
+        this.filters = new DomSkiAreaFilters(doc, this.filterButton, options.extraWideLayout, (filter) => this.changeFilter(filter));
         const { wideLayout, map, details } = options;
         map.onChoose = (id) => {
             const area = this.shown.find((entry) => entry.area.id === id)?.area;
@@ -429,7 +432,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.shown = sortEntries(filterEntries(entries, filter), sort);
         this.renderSort(sort);
         const criteria = criteriaCount(filter);
-        this.filterButtonLabel.textContent = criteria > 0 ? `Filters (${criteria})` : 'Filters';
+        this.filterButton.setAttribute('aria-label', criteria > 0 ? `Filters (${criteria})` : 'Filters');
         this.filterBadge.textContent = criteria > 0 ? String(criteria) : '';
         this.filters.update({ entries, filter, units: this.units, resultCount: this.shown.length });
         this.renderResults();
