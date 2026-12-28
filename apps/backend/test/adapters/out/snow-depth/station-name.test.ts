@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stationName } from '@/adapters/out/stations/station-name';
+import { stationName } from '@/adapters/out/snow-depth/station-name';
 
 describe('stationName', () => {
     it.each([

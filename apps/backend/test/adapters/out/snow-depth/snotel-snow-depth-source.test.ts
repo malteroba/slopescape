@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SnotelSnowDepthSource } from '@/adapters/out/snotel/snotel-snow-depth-source';
+import { SnotelSnowDepthSource } from '@/adapters/out/snow-depth/snotel-snow-depth-source';
 import { BoundingBox } from '@/domain/bounding-box';
 import { fakeJsonApi } from '~/fakes/fake-json-api';
 

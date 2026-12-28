@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GeoSphereSnowDepthSource } from '@/adapters/out/geosphere/geosphere-snow-depth-source';
+import { GeoSphereSnowDepthSource } from '@/adapters/out/snow-depth/geosphere-snow-depth-source';
 import { BoundingBox } from '@/domain/bounding-box';
 import { fakeJsonApi } from '~/fakes/fake-json-api';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deflateRawSync } from 'node:zlib';
-import { DwdSnowDepthSource } from '@/adapters/out/dwd/dwd-snow-depth-source';
+import { DwdSnowDepthSource } from '@/adapters/out/snow-depth/dwd-snow-depth-source';
 import { BoundingBox } from '@/domain/bounding-box';
 import { fakeJsonApi } from '~/fakes/fake-json-api';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { MapterhornElevationSource, chooseElevationZoom } from '@/adapters/out/mapterhorn/mapterhorn-elevation-source';
+import { MapterhornElevationSource, chooseElevationZoom } from '@/adapters/out/elevation/mapterhorn-elevation-source';
 import { BoundingBox } from '@/domain/bounding-box';
 import { ElevationDataUnavailableError } from '@/domain/errors';
 import { type GridSpec, sampleSpacing } from '@/domain/grid-spec';

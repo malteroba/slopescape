@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
-import { stationName } from '@/adapters/out/stations/station-name';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import { ExpiringCache } from '@/application/services/expiring-cache';
 import { BoundingBox } from '@/domain/bounding-box';
 import type { SnowMeasurement } from '@/domain/snow-depth';
+import { stationName } from './station-name';
 
 const BASE_URL = 'https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min';
 const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;

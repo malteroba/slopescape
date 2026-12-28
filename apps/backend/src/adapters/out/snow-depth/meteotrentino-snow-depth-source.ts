@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
-import { stationName } from '@/adapters/out/stations/station-name';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import { ExpiringCache } from '@/application/services/expiring-cache';
 import { BoundingBox } from '@/domain/bounding-box';
 import { fromUtm } from '@/domain/projections/utm';
 import type { SnowMeasurement } from '@/domain/snow-depth';
+import { stationName } from './station-name';
 
 const BASE_URL = 'https://dati.meteotrentino.it/service.asmx';
 const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;

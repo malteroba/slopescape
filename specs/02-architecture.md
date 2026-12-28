@@ -52,7 +52,7 @@ slopescape/
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation, static frontend (STATIC_DIR)
 │   │       │   ├── in/scheduler/  # periodic OpenSkiData import trigger
-│   │       │   └── out/           # copernicus/, mapterhorn/, openskidata/, overpass/, xyz/, osmium/, http/, logging/, filesystem/, blobcache/, sharp/, static/, openmeteo/, slf/, meteoswiss/, geosphere/, avalanchereport/, meteotrentino/, dwd/, meteofrance/, snotel/, stations/
+│   │       │   └── out/           # sources of the same kind by capability: elevation/, snow-depth/, weather-forecast/; others by technology: openskidata/, overpass/, osmium/, xyz/, sharp/, filesystem/, blobcache/, http/, logging/, static/
 │   │       ├── config/            # env parsing
 │   │       ├── main.ts            # composition root (wires adapters to ports)
 │   │       ├── *-composition.ts, map-layers.ts  # parts of it, shared with the CLI scripts
