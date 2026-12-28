@@ -18,7 +18,7 @@ export const SNOW_DEPTH_SOURCE_IDS = [
 export type SnowDepthSourceId = (typeof SNOW_DEPTH_SOURCE_IDS)[number];
 
 /** The networks whose past winters can be imported, in the order of the import. eHYD has no current values, so it is no source. */
-export const SNOW_DEPTH_ARCHIVE_IDS = ['geosphere', 'slf', 'dwd', 'meteoswiss', 'ehyd'] as const satisfies readonly (
+export const SNOW_DEPTH_ARCHIVE_IDS = ['geosphere', 'slf', 'dwd', 'meteo-france', 'meteoswiss', 'ehyd'] as const satisfies readonly (
     SnowDepthSourceId | 'ehyd'
 )[];
 export type SnowDepthArchiveId = (typeof SNOW_DEPTH_ARCHIVE_IDS)[number];

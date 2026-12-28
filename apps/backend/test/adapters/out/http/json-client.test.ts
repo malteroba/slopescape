@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { gzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { ConcurrencyLimiter } from '@/adapters/out/http/concurrency-limiter';
 import { JsonClient } from '@/adapters/out/http/json-client';
@@ -81,6 +82,14 @@ describe('JsonClient', () => {
         it('gives whole lines, also the last one without a line break', async () => {
             const lines: string[] = [];
             for await (const part of clientOf(() => Promise.resolve(inParts())).readLines('https://x.example/a')) lines.push(...part);
+            expect(lines).toEqual(['Bärentälli', 'zwei', 'drei']);
+        });
+
+        it.each([{}, { 'Content-Encoding': 'gzip' }])('unpacks a compressed file unless `fetch` did (%o)', async (headers) => {
+            const content = 'Content-Encoding' in headers ? bytes : new Uint8Array(gzipSync(bytes));
+            const client = clientOf(() => Promise.resolve(new Response(content, { headers })));
+            const lines: string[] = [];
+            for await (const part of client.readLines('https://x.example/a.gz', { gzipped: true })) lines.push(...part);
             expect(lines).toEqual(['Bärentälli', 'zwei', 'drei']);
         });
 

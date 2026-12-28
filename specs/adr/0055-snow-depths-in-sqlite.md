@@ -53,9 +53,10 @@ nor values that are added one by one.
 - − Calls of `node:sqlite` block the server while they run, a few milliseconds for a whole network.
 - − Networks number a station differently in their archives than in their current values in places (GeoSphere Austria,
   Météo-France); the import has to translate. GeoSphere Austria: by place, at most 300 m and 20 m of height apart. Stations
-  only in the archive are stored as `klima-<id>`. MeteoSwiss has observers and automatic stations with the same code: the observers,
-  which are only in the archive so far, are stored as `nime-<code>`.
-- + A network without current values can be an archive only, with an id of its own (eHYD, whose yearbooks end three years ago): its
+  only in the archive are stored as `klima-<id>`. Météo-France: by the number of the archive, which the files of the current values
+  hold too; stations only in the archive are stored under its eight digits. MeteoSwiss has observers and automatic
+  stations with the same code: the observers, which are only in the archive so far, are stored as `nime-<code>`.
+- + A network without current values can be an archive only, with an id of its own (eHYD, whose values end in summer 2023): its
   stations count for the rating, but are never shown as the current snow depth.
 - − An archive is read once, so a yearbook that eHYD adds later does not reach a database that has imported it already.
 - + A new server builds its database by itself, and a network whose archive is added later follows with the next version.

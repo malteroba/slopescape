@@ -80,15 +80,20 @@ export class JsonClient {
     /**
      * The lines of a large text file, as many at a time as have arrived. The timeout counts from one part to the next, and the next
      * request starts after the last line. A transfer that breaks off is not repeated.
+     *
+     * @param options.gzipped for a file that is compressed itself.
      */
-    async *readLines(url: string): AsyncGenerator<string[]> {
+    async *readLines(url: string, { gzipped = false }: { gzipped?: boolean } = {}): AsyncGenerator<string[]> {
         const release = await this.limiter.acquire();
         try {
             const response = await fetchWithRetry(this.fetchFn, url, { ...this.retry, streaming: true });
             await this.expectOk(response);
             let rest = '';
             const decoder = new TextDecoder();
-            for await (const chunk of (response.body ?? []) as AsyncIterable<Uint8Array>) {
+            // `fetch` has already unpacked it if the server declares that as the encoding
+            const isPacked = gzipped && !response.headers.has('Content-Encoding');
+            const body = isPacked ? response.body?.pipeThrough(new DecompressionStream('gzip')) : response.body;
+            for await (const chunk of (body ?? []) as AsyncIterable<Uint8Array>) {
                 const lines = (rest + decoder.decode(chunk, { stream: true })).split('\n');
                 rest = lines.pop() ?? '';
                 yield lines;
