@@ -8,7 +8,6 @@ import { stationName } from './station-name';
 
 const BASE_URL = 'https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min';
 const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;
-const MEASUREMENTS_LIFETIME_MS = 20 * 60 * 1000;
 
 const metadataSchema = z.object({
     stations: z.array(
@@ -33,17 +32,17 @@ type Station = z.infer<typeof metadataSchema>['stations'][number];
 export class GeoSphereSnowDepthSource implements SnowDepthSource {
     readonly id = 'geosphere';
     readonly attribution = 'Snow depths: © GeoSphere Austria (CC BY 4.0)';
+    readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(9.5, 46.3, 17.2, 49.1);
     private readonly client: JsonClient;
     private readonly stations = new ExpiringCache<Station[]>(STATIONS_LIFETIME_MS);
-    private readonly measurements = new ExpiringCache<SnowMeasurement[]>(MEASUREMENTS_LIFETIME_MS);
 
     constructor(options: JsonClientOptions) {
         this.client = new JsonClient(this.id, options);
     }
 
     async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
-        const all = await this.measurements.get('all', () => this.readAll());
+        const all = await this.readAll();
         return all.filter(({ location }) => area.contains(location));
     }
 

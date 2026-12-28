@@ -9,7 +9,6 @@ const BASE_URL = 'https://measurement-api.slf.ch/public/api';
 /** Automatic stations (every 30 minutes) and observers (every morning). */
 const NETWORKS = ['imis', 'study-plot'] as const;
 const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;
-const MEASUREMENTS_LIFETIME_MS = 30 * 60 * 1000;
 
 const stationsSchema = z.array(
     z.object({ code: z.string(), label: z.string(), lon: z.number(), lat: z.number(), elevation: z.number(), type: z.string().optional() })
@@ -22,17 +21,17 @@ type Station = z.infer<typeof stationsSchema>[number] & { network: (typeof NETWO
 export class SlfSnowDepthSource implements SnowDepthSource {
     readonly id = 'slf';
     readonly attribution = 'Snow depths: © WSL Institute for Snow and Avalanche Research SLF (CC BY 4.0)';
+    readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(5.9, 45.7, 10.6, 47.9);
     private readonly client: JsonClient;
     private readonly stations = new ExpiringCache<Station[]>(STATIONS_LIFETIME_MS);
-    private readonly measurements = new ExpiringCache<SnowMeasurement[]>(MEASUREMENTS_LIFETIME_MS);
 
     constructor(options: JsonClientOptions) {
         this.client = new JsonClient(this.id, options);
     }
 
     async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
-        const all = await this.measurements.get('all', () => this.readAll());
+        const all = await this.readAll();
         return all.filter(({ location }) => area.contains(location));
     }
 

@@ -1,7 +1,7 @@
 # ADR-0043: Weather From One Forecast and Several Measuring Networks
 
 - **Status:** accepted
-- **Date:** 2026-12-24; values of the networks also stored, and read once a day, since 2026-12-28 ([ADR-0055](0055-snow-depths-in-sqlite.md))
+- **Date:** 2026-12-24; snow depths collected regularly instead of on request since 2026-12-28 ([ADR-0055](0055-snow-depths-in-sqlite.md))
 
 ## Context
 Skiers want to know the snow depth, the expected new snow and the clouds of a ski area. The vision listed weather as a
@@ -18,12 +18,12 @@ Weather models give a snow depth everywhere, but for the same places they differ
   licence, Meteotrentino, DWD, Météo-France and SNOTEL. `SNOW_DEPTH_SOURCES` switches them. A further network is a further
   adapter.
 - Values are named with station, elevation, distance, time and source, since they are not measured on the slopes.
-- The backend asks when somebody looks, and keeps answers in memory (forecast 2 h, networks 15 min to 3 h). The two have
-  endpoints of their own, so one can fail or be slow without the other. A network slower than 6 s is left out.
-- **Load on the sources** (NFR-RESIL-002): networks that allow it are read as a whole and kept, so their requests do not
-  grow with the visitors. The others are read per station and kept. Only the forecast depends on the ski area; a budget
-  below the limits of Open-Meteo covers it. Nothing queues as for Overpass: somebody is waiting for the card.
-- If a network fails and no other has a station, the answer is an error, not "no station".
+- The backend asks for the forecast when somebody looks, and keeps it in memory for 2 h. The snow depths are collected
+  regularly and shown from the database ([ADR-0055](0055-snow-depths-in-sqlite.md)). The two have endpoints of their own, so one can fail or be slow
+  without the other.
+- **Load on the sources** (NFR-RESIL-002): the requests to the networks do not depend on the visitors. Only the forecast depends on the
+  ski area; a budget below the limits of Open-Meteo covers it. Nothing queues as for Overpass: somebody is waiting for the card.
+- If nothing is found and a network could not be read lately, the answer is an error, not "no station".
 
 ## Consequences
 - + Nobody but our server talks to the sources; they do not see the visitors' IP addresses.
@@ -40,5 +40,5 @@ Weather models give a snow depth everywhere, but for the same places they differ
 - **ECMWF open data directly:** also for commercial use, but gigabytes of GRIB files to process.
 - **OnTheSnow or similar reports:** depths on the slopes, but proprietary and paid (NFR-DATA-001).
 - **NOAA GHCN-Daily for the USA:** the files per station lagged by up to two weeks; the daily ones need a Parquet reader.
-- **Fetching all stations periodically:** much traffic for ski areas that nobody opens. Since ADR-0055 done once a day all the
-  same, for the statistics.
+- **Fetching all stations periodically:** rejected at first as much traffic for ski areas that nobody opens. Done since ADR-0055,
+  for the statistics and the list of ski areas.

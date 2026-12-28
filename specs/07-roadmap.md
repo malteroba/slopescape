@@ -452,11 +452,12 @@ For the next version (maintainer, 2026-12-27).
 - **Snow through the season**: this winter compared with the usual snow depth, opened from the rating. Needs values by day.
 - **Steps**, about a pull request each (2026-12-28):
   1. SQLite database that keeps the snow depths read anyway ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): done.
-  2. Read every station around a ski area once a day, whether somebody looks or not (ADR-0055): done.
-  3. Answer with the stored snow depth while it is new enough, or if the network cannot be reached.
+  2. Read every station around a ski area regularly, whether somebody looks or not (ADR-0055): done.
+  3. Show the snow depth from the database only, and read the networks several times a day (ADR-0055): done.
   4. Import of the archives by a script on the maintainer's computer, one network after the other.
   5. Height of the runs, rating, values by month and season, with an endpoint.
   6. Frontend: the prototype with real values.
+  - After step 3 at any time: today's snow depth in the list of ski areas, to sort and filter by.
   - Further measuring networks at any time, first the precipitation stations of MeteoSwiss.
 - **Data sources: open.** Findings so far:
   - The archives of the measuring networks cover the last ten winters well (checked 2026-12-28): SLF, MeteoSwiss, DWD,

@@ -9,7 +9,6 @@ import { stationName } from './station-name';
 
 const BASE_URL = 'https://dati.meteotrentino.it/service.asmx';
 const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;
-const LIFETIME_MS = 30 * 60 * 1000;
 const UTM_ZONE = 32;
 
 type Station = Pick<SnowMeasurement, 'stationId' | 'station' | 'location' | 'elevationM'>;
@@ -18,17 +17,17 @@ type Station = Pick<SnowMeasurement, 'stationId' | 'station' | 'location' | 'ele
 export class MeteotrentinoSnowDepthSource implements SnowDepthSource {
     readonly id = 'meteotrentino';
     readonly attribution = 'Snow depths: Meteotrentino, Provincia autonoma di Trento (CC BY 4.0)';
+    readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(10.4, 45.6, 12.1, 46.6);
     private readonly client: JsonClient;
     private readonly stations = new ExpiringCache<Map<string, Station>>(STATIONS_LIFETIME_MS);
-    private readonly measurements = new ExpiringCache<SnowMeasurement[]>(LIFETIME_MS);
 
     constructor(options: JsonClientOptions) {
         this.client = new JsonClient(this.id, options);
     }
 
     async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
-        const all = await this.measurements.get('all', () => this.readAll());
+        const all = await this.readAll();
         return all.filter(({ location }) => area.contains(location));
     }
 

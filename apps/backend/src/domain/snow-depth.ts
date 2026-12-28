@@ -20,6 +20,9 @@ export interface SnowMeasurement {
     readonly provider: WeatherProvider;
 }
 
+/** How often a network has new values. */
+export type PublishingInterval = 'hourly' | 'daily';
+
 export interface NearbySnowMeasurement extends SnowMeasurement {
     /** From the centre of the lifts. */
     readonly distanceKm: number;
@@ -28,6 +31,10 @@ export interface NearbySnowMeasurement extends SnowMeasurement {
 const HOUR_MS = 60 * 60 * 1000;
 /** Longitude the sun passes in an hour. */
 const DEGREES_PER_HOUR = 15;
+/** 11:00 UTC: the observers in Europe have reported, and DWD and Météo-France have published the day before. */
+const COLLECTION_TIME_MS = 11 * HOUR_MS;
+/** Networks with new values every hour are read more often than once a day, but not for each value. */
+const COLLECTION_INTERVAL_MS: Readonly<Record<PublishingInterval, number>> = { hourly: 3 * HOUR_MS, daily: 24 * HOUR_MS };
 const MAX_CLOCK_ERROR_MS = HOUR_MS;
 /** How far a station outside the ski area may be from the centre of its lifts. */
 const MAX_DISTANCE_KM = 10;
@@ -48,10 +55,24 @@ type MeasuredArea = Pick<SkiArea, 'anchor' | 'region' | 'statistics'>;
 /** Where stations for a ski area are looked for: around its lifts and in the whole ski area. */
 export const snowStationBox = ({ anchor, region }: MeasuredArea): BoundingBox => boxAround(anchor, MAX_DISTANCE_KM).union(region);
 
-/** Where stations are collected (ADR-0055): around all ski areas, wide enough to estimate their snow reliability. */
-export function snowCollectionArea(areas: readonly Pick<SkiArea, 'anchor' | 'region'>[]): GeoArea {
-    const boxes = areas.map(({ anchor, region }) => boxAround(anchor, COLLECTION_DISTANCE_KM).union(region));
+/** Measurements from before that are not shown any more. */
+export const oldestSnowMeasurement = (now: Date): Date => new Date(now.getTime() - MAX_AGE_MS);
+
+/**
+ * Where stations are collected (ADR-0055): around all ski areas where their stations are looked for, and around those with
+ * downhill runs wide enough to estimate their snow reliability.
+ */
+export function snowCollectionArea(areas: readonly (MeasuredArea & Pick<SkiArea, 'activities'>)[]): GeoArea {
+    const boxes = areas.map((area) =>
+        area.activities.includes('downhill') ? boxAround(area.anchor, COLLECTION_DISTANCE_KM).union(area.region) : snowStationBox(area)
+    );
     return { contains: (point) => boxes.some((box) => box.contains(point)) };
+}
+
+/** The last time at which a network was to be collected. */
+export function latestCollectionTime(publishes: PublishingInterval, now: Date): Date {
+    const interval = COLLECTION_INTERVAL_MS[publishes];
+    return new Date(now.getTime() - ((now.getTime() - COLLECTION_TIME_MS) % interval));
 }
 
 /**

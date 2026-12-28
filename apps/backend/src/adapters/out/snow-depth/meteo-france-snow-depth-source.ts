@@ -4,14 +4,11 @@ import { z } from 'zod';
 import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
 import { numberIn, readTable } from '@/adapters/out/http/semicolon-table';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
-import { ExpiringCache } from '@/application/services/expiring-cache';
 import { BoundingBox, type GeoArea } from '@/domain/bounding-box';
 import type { SnowMeasurement } from '@/domain/snow-depth';
 import { stationName } from './station-name';
 
 const BASE_URL = 'https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE';
-/** The file is written once a day, early in the morning. */
-const LIFETIME_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CM_PER_M = 100;
 
@@ -19,19 +16,18 @@ const CM_PER_M = 100;
 export class MeteoFranceSnowDepthSource implements SnowDepthSource {
     readonly id = 'meteo-france';
     readonly attribution = 'Snow depths: Météo-France (Licence Ouverte 2.0)';
+    readonly publishes = 'daily';
     readonly coverage = BoundingBox.create(-2, 41.3, 9.7, 48.6);
     private readonly client: JsonClient;
     private readonly now: () => number;
-    private readonly stations: ExpiringCache<SnowMeasurement[]>;
 
     constructor(options: JsonClientOptions & { now?: () => number }) {
         this.client = new JsonClient(this.id, options);
         this.now = options.now ?? Date.now;
-        this.stations = new ExpiringCache(LIFETIME_MS, this.now);
     }
 
     async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
-        const all = await this.stations.get('all', () => this.readAll());
+        const all = await this.readAll();
         return all.filter(({ location }) => area.contains(location));
     }
 

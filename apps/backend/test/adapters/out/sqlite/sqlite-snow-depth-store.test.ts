@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import { SqliteDatabase } from '@/adapters/out/sqlite/sqlite-database';
 import { SqliteSnowDepthStore } from '@/adapters/out/sqlite/sqlite-snow-depth-store';
-import { measurement } from '~/fakes/fake-weather';
+import { BoundingBox } from '@/domain/bounding-box';
+import { NOW, measurement } from '~/fakes/fake-weather';
 
 const MIGRATIONS = fileURLToPath(new URL('../../../../migrations', import.meta.url));
 
@@ -26,9 +27,9 @@ const at = (time: string, depthCm: number): ReturnType<typeof measurement> => me
 describe('SqliteSnowDepthStore (ADR-0055)', () => {
     it('keeps the latest value of each day in whole centimetres', () => {
         const { store, depths } = setup();
-        store.save('slf', [at('2026-12-23T11:00:00Z', 80)]);
-        store.save('slf', [at('2026-12-24T11:00:00Z', 85.6)]);
-        store.save('slf', [at('2026-12-24T09:00:00Z', 82)]);
+        store.save('slf', [at('2026-12-23T11:00:00Z', 80)], NOW);
+        store.save('slf', [at('2026-12-24T11:00:00Z', 85.6)], NOW);
+        store.save('slf', [at('2026-12-24T09:00:00Z', 82)], NOW);
 
         expect(depths()).toEqual([
             { code: '1', day: '2026-12-23', cm: 80 },
@@ -36,22 +37,22 @@ describe('SqliteSnowDepthStore (ADR-0055)', () => {
         ]);
     });
 
-    it('takes over a corrected value and writes nothing for the same one', () => {
+    it('takes over a corrected value and writes only the time for the same one', () => {
         const { store, depths, changes } = setup();
-        store.save('slf', [measurement({ depthCm: 850 })]);
-        store.save('slf', [measurement({ depthCm: 85 })]);
+        store.save('slf', [measurement({ depthCm: 850 })], NOW);
+        store.save('slf', [measurement({ depthCm: 85 })], NOW);
         expect(depths()).toEqual([{ code: '1', day: '2026-12-24', cm: 85 }]);
 
         const before = changes();
-        store.save('slf', [measurement({ depthCm: 85 })]);
-        expect(changes()).toBe(before);
+        store.save('slf', [measurement({ depthCm: 85 })], NOW);
+        expect(changes()).toBe(Number(before) + 1);
     });
 
     it('tells stations with the same id apart by their network and follows a new name', () => {
         const { store, stations } = setup();
-        store.save('slf', [measurement({ station: 'Uga' })]);
-        store.save('dwd', [measurement({ station: 'Other' })]);
-        store.save('slf', [measurement({ station: 'Uga Alp' })]);
+        store.save('slf', [measurement({ station: 'Uga' })], NOW);
+        store.save('dwd', [measurement({ station: 'Other' })], NOW);
+        store.save('slf', [measurement({ station: 'Uga Alp' })], NOW);
 
         expect(stations()).toEqual([
             { network: 'slf', code: '1', name: 'Uga Alp' },
@@ -59,11 +60,33 @@ describe('SqliteSnowDepthStore (ADR-0055)', () => {
         ]);
     });
 
+    it('finds the latest value of the stations of a network in a box', () => {
+        const { store } = setup();
+        const latest = at('2026-12-24T11:00:00Z', 85);
+        store.save('slf', [at('2026-12-23T11:00:00Z', 80), latest], NOW);
+        store.save('slf', [measurement({ stationId: 'far', location: { lon: 7, lat: 46 } })], NOW);
+        store.save('slf', [{ ...at('2026-12-20T11:00:00Z', 60), stationId: 'silent' }], NOW);
+        store.save('dwd', [measurement()], NOW);
+        const box = BoundingBox.create(9, 47, 10, 48);
+
+        expect(store.findLatest('slf', box, new Date('2026-12-22T06:00:00Z'))).toEqual([latest]);
+        expect(store.findLatest('slf', box, new Date('2026-12-24T11:00:01Z'))).toEqual([]);
+    });
+
+    it('remembers when a network was collected, also without stations', () => {
+        const { store } = setup();
+        expect(store.collectedAt('slf')).toBeUndefined();
+        store.save('slf', [], new Date('2026-12-23T11:00:00Z'));
+        store.save('slf', [], NOW);
+        expect(store.collectedAt('slf')).toEqual(NOW);
+        expect(store.collectedAt('dwd')).toBeUndefined();
+    });
+
     it('stores all measurements or none', () => {
         const { store, stations } = setup();
-        expect(() => store.save('slf', [measurement(), measurement({ stationId: '2', depthCm: NaN })])).toThrow();
+        expect(() => store.save('slf', [measurement(), measurement({ stationId: '2', depthCm: NaN })], NOW)).toThrow();
         expect(stations()).toEqual([]);
-        store.save('slf', [measurement()]);
+        store.save('slf', [measurement()], NOW);
         expect(stations()).toHaveLength(1);
     });
 });

@@ -61,7 +61,7 @@ export function registerWeatherRoutes(app: FastifyInstance, { getForecast, getSn
     });
 
     app.get('/api/v1/ski-areas/:id/snow-depth', async (request, reply): Promise<SnowDepthDto> => {
-        const measurements = await getSnowDepth.execute(idOf(request.params));
+        const measurements = getSnowDepth.execute(idOf(request.params));
         void reply.header('Cache-Control', CACHE_CONTROL);
         return toSnowDepthDto(measurements);
     });

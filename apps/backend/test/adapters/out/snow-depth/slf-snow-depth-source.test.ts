@@ -38,8 +38,10 @@ describe('SlfSnowDepthSource (FR-WEATHER-002)', () => {
             measuredAt: new Date('2026-12-24T14:30:00Z'),
             provider: { name: 'SLF', url: 'https://www.slf.ch/' },
         });
-        await source.readLatest(BOX);
         expect(urls).toHaveLength(4);
+        // the stations are kept
+        await source.readLatest(BOX);
+        expect(urls).toHaveLength(6);
     });
 
     it('fails if the measurements are not available', async () => {

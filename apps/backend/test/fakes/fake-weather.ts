@@ -1,7 +1,8 @@
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
+import type { SnowDepthStore } from '@/application/ports/snow-depth-store';
 import type { WeatherForecastSource } from '@/application/ports/weather-forecast-source';
 import { BoundingBox } from '@/domain/bounding-box';
-import type { SnowMeasurement } from '@/domain/snow-depth';
+import type { PublishingInterval, SnowMeasurement } from '@/domain/snow-depth';
 import type { PointForecast } from '@/domain/weather-forecast';
 
 export const NOW = new Date('2026-12-24T12:00:00Z');
@@ -19,6 +20,7 @@ export const measurement = (overrides: Partial<SnowMeasurement> = {}): SnowMeasu
 
 export class FakeSnowDepthSource implements SnowDepthSource {
     readonly attribution = 'fake snow';
+    publishes: PublishingInterval = 'hourly';
     calls = 0;
 
     constructor(
@@ -31,6 +33,23 @@ export class FakeSnowDepthSource implements SnowDepthSource {
         this.calls++;
         if (this.answer instanceof Error) throw this.answer;
         return [...this.answer];
+    }
+}
+
+/** Keeps what was saved last, regardless of place and age. */
+export class FakeSnowDepthStore implements SnowDepthStore {
+    private readonly networks = new Map<string, { measurements: readonly SnowMeasurement[]; collectedAt: Date }>();
+
+    save(network: string, measurements: readonly SnowMeasurement[], collectedAt: Date): void {
+        this.networks.set(network, { measurements, collectedAt });
+    }
+
+    collectedAt(network: string): Date | undefined {
+        return this.networks.get(network)?.collectedAt;
+    }
+
+    findLatest(network: string): SnowMeasurement[] {
+        return [...(this.networks.get(network)?.measurements ?? [])];
     }
 }
 
