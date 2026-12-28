@@ -147,6 +147,7 @@ export function createSkiAreas({
         colors: style.runs.colors,
         units: state.settings.units,
         wideLayout: wideListLayout,
+        extraWideLayout: window.matchMedia(MEDIA_QUERIES['list-extra-wide']),
         phoneLayout,
         onOpen: (area) => void urlSelector.selectSkiArea(area),
         onQueryChange: (query) => {

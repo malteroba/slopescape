@@ -39,6 +39,11 @@ export class ModalDialog {
         this.element.showModal();
     }
 
+    /** Opens it as a part of the page, which stays usable. */
+    openInPage(): void {
+        this.element.show();
+    }
+
     close(): void {
         this.element.close();
     }

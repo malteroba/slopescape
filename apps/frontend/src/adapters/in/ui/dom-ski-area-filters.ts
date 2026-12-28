@@ -52,8 +52,8 @@ export interface SkiAreaFiltersState {
 }
 
 /**
- * The filters of the ski-area list (FR-SEARCH-015): a modal side sheet from the right, on every screen. Every change is
- * reported at once; the owner answers with `update`.
+ * The filters of the ski-area list (FR-SEARCH-015): a modal side sheet from the right, on extra-wide screens a column of the
+ * page that stays open beside the results. Every change is reported at once; the owner answers with `update`.
  */
 export class DomSkiAreaFilters {
     private readonly dialog: ModalDialog;
@@ -69,6 +69,10 @@ export class DomSkiAreaFilters {
 
     constructor(
         private readonly doc: Document,
+        /** The button that opens the filters, and closes them where they are a column. */
+        private readonly toggle: HTMLButtonElement,
+        /** Extra-wide screens, where the filters are a column (same query as in `styles/`). */
+        private readonly columnLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>,
         private readonly onChange: (filter: SkiAreaFilter) => void
     ) {
         this.dialog = new ModalDialog(doc, { id: 'ski-area-filters', className: 'dialog-side-sheet filter-sheet', label: 'Filters' });
@@ -128,14 +132,46 @@ export class DomSkiAreaFilters {
             this.applyButton
         );
         this.element.append(header, body, actions);
+
+        toggle.setAttribute('aria-controls', this.element.id);
+        toggle.addEventListener('click', () => (this.element.open ? this.close() : this.open()));
+        this.element.addEventListener('close', () => this.updateToggle());
+        columnLayout.addEventListener('change', () => this.changeLayout());
+        this.updateToggle();
     }
 
-    open(): void {
-        if (!this.element.open) this.dialog.open();
+    /** Closes the side sheet; a column stays. */
+    closeSheet(): void {
+        if (!this.columnLayout.matches) this.close();
     }
 
-    close(): void {
+    private open(): void {
+        if (this.columnLayout.matches) this.dialog.openInPage();
+        else this.dialog.open();
+        this.updateToggle();
+    }
+
+    private close(): void {
         if (this.element.open) this.dialog.close();
+    }
+
+    /** An open side sheet becomes a column; a column closes, as a side sheet would cover the page unasked. */
+    private changeLayout(): void {
+        const { open } = this.element;
+        this.close();
+        if (open && this.columnLayout.matches) this.dialog.openInPage();
+        this.updateToggle();
+    }
+
+    private updateToggle(): void {
+        const { toggle } = this;
+        if (this.columnLayout.matches) {
+            toggle.removeAttribute('aria-haspopup');
+            toggle.setAttribute('aria-expanded', String(this.element.open));
+        } else {
+            toggle.setAttribute('aria-haspopup', 'dialog');
+            toggle.removeAttribute('aria-expanded');
+        }
     }
 
     get element(): HTMLDialogElement {

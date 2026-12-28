@@ -1,4 +1,4 @@
-/* --- filters of the ski-area list (FR-SEARCH-015): modal side sheet from the right ------------------ */
+/* --- filters of the ski-area list (FR-SEARCH-015): modal side sheet from the right, or a column -------- */
 
 .filter-sheet {
     /* the colour behind the bars */
@@ -162,6 +162,39 @@
 .connected-buttons button:focus-visible {
     outline: 3px solid var(--primary);
     outline-offset: 2px;
+}
+
+/* a column at the right of list or map, below the button that opens and closes it */
+@media (--list-extra-wide) {
+    #ski-area-list {
+        --filter-width: 22rem;
+    }
+
+    .dialog-side-sheet.filter-sheet {
+        position: static;
+        grid-row: 3;
+        grid-column: 2 / -1;
+        justify-self: end;
+        width: var(--filter-width);
+        min-height: 0;
+        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+        box-shadow: none;
+        translate: none;
+        transition: none;
+    }
+
+    .filter-sheet:not([open]) {
+        display: none;
+    }
+
+    #ski-area-list:has(> .filter-sheet[open]) > :is(.list-results, .list-map) {
+        margin-right: calc(var(--filter-width) + var(--gap));
+    }
+
+    /* the results are in sight */
+    .filter-sheet footer .filled-button {
+        display: none;
+    }
 }
 
 /* --- slider with two handles below a histogram (DomRangeSlider) ------------------------------------- */

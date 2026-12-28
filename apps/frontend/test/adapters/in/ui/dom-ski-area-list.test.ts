@@ -39,6 +39,8 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
     let favourites: FavouriteSkiAreas;
     let saved: SkiAreaListQuery[];
     let wide: { matches: boolean; addEventListener: (type: string, listener: () => void) => void };
+    let extraWide: { matches: boolean; addEventListener: (type: string, listener: () => void) => void };
+    let extraWideChanged: () => void;
     let mapShows: string[][];
     let compact: boolean;
     let chooseOnMap: (id: string | undefined) => void;
@@ -54,6 +56,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         favourites = fakeFavourites();
         saved = [];
         wide = { matches: false, addEventListener: (_type, listener) => void (layoutChanged = listener) };
+        extraWide = { matches: false, addEventListener: (_type, listener) => void (extraWideChanged = listener) };
         mapShows = [];
         compact = false;
         const map: SkiAreaMap = {
@@ -96,6 +99,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',
             wideLayout: wide as unknown as MediaQueryList,
+            extraWideLayout: extraWide as unknown as MediaQueryList,
             phoneLayout,
             onOpen: (chosen) => selected.push(chosen.id),
             onQueryChange: (query) => saved.push(query),
@@ -313,6 +317,40 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             expect(dialog.open).toBe(false);
         }
         expect(showModal).toHaveBeenCalledTimes(2);
+    });
+
+    describe('filters on extra-wide screens (FR-SEARCH-015)', () => {
+        const dialog = (): HTMLDialogElement => query<HTMLDialogElement>('#ski-area-filters');
+        const toggle = (): HTMLElement => query('.list-filter-button');
+        const setExtraWide = (matches: boolean): void => {
+            extraWide.matches = matches;
+            extraWideChanged();
+        };
+
+        it('are a column that its button opens and closes, without blocking the page', () => {
+            setExtraWide(true);
+            showAll();
+            const showModal = vi.spyOn(dialog(), 'showModal');
+            expect(toggle().getAttribute('aria-expanded')).toBe('false');
+            toggle().click();
+            expect([dialog().open, toggle().getAttribute('aria-expanded')]).toEqual([true, 'true']);
+            button('Map').click();
+            expect(dialog().open).toBe(true);
+            toggle().click();
+            expect([dialog().open, toggle().getAttribute('aria-expanded')]).toEqual([false, 'false']);
+            expect(showModal).not.toHaveBeenCalled();
+        });
+
+        it('stay open when the window grows, and close when it shrinks', () => {
+            showAll();
+            toggle().click();
+            const show = vi.spyOn(dialog(), 'show');
+            setExtraWide(true);
+            expect([dialog().open, show.mock.calls.length]).toEqual([true, 1]);
+            setExtraWide(false);
+            expect(dialog().open).toBe(false);
+            expect(toggle().getAttribute('aria-haspopup')).toBe('dialog');
+        });
     });
 
     describe('details (FR-SEARCH-017)', () => {

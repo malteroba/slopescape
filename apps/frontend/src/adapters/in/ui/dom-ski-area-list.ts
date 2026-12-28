@@ -86,6 +86,8 @@ export interface DomSkiAreaListOptions {
     units: UnitSystem;
     /** Wide screens, where the details have a column of their own, which is never empty (same query as in `styles/`). */
     wideLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
+    /** Extra-wide screens, where the filters can stay open in a column of their own (same query as in `styles/`). */
+    extraWideLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     /** Phones, where the list opens a ski area without its details (same query as in `styles/`). */
     phoneLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     /** The results on a map (FR-SEARCH-017). */
@@ -153,7 +155,6 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.count = create('span', 'list-count');
         const filterButton = create('button', 'text-button list-filter-button');
         filterButton.type = 'button';
-        filterButton.setAttribute('aria-haspopup', 'dialog');
         this.filterButtonLabel = doc.createElement('span');
         filterButton.append(createIcon(doc, faSliders), this.filterButtonLabel);
         this.sortSelect = create('select', 'list-sort');
@@ -190,8 +191,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         footer.append(this.moreButton, this.summary, sources);
         this.results.append(table, footer);
 
-        this.filters = new DomSkiAreaFilters(doc, (filter) => this.changeFilter(filter));
-        filterButton.addEventListener('click', () => this.filters.open());
+        this.filters = new DomSkiAreaFilters(doc, filterButton, options.extraWideLayout, (filter) => this.changeFilter(filter));
         const { wideLayout, map, details } = options;
         map.onChoose = (id) => {
             const area = this.shown.find((entry) => entry.area.id === id)?.area;
@@ -244,7 +244,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.pendingSave = undefined;
         if (this.element.hidden) return;
         if (this.query.tab === 'list') this.scrollTop = this.results.scrollTop;
-        this.filters.close();
+        this.filters.closeSheet();
         this.options.map.hide();
         this.options.details.hide();
         this.element.hidden = true;
@@ -312,7 +312,7 @@ export class DomSkiAreaList implements SkiAreaListView {
     private selectTab(tab: ListTab): void {
         if (tab === this.query.tab) return;
         if (tab === 'map') this.scrollTop = this.results.scrollTop;
-        this.filters.close();
+        this.filters.closeSheet();
         this.query = { ...this.query, tab };
         this.renderTabs();
         this.renderResults();
