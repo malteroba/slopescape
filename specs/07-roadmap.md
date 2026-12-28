@@ -459,7 +459,7 @@ For the next version (maintainer, 2026-12-27).
      SLF (Switzerland): done (260 stations, 204 of them with ten complete winters).
   5. Height of the runs, rating, values by month and season, with an endpoint (ADR-0054, FR-SNOW-004): done. With the archives of
      GeoSphere Austria and the SLF 604 ski areas have a rating, with that of the DWD about 850.
-  6. Frontend: the prototype with real values.
+  6. Frontend: the prototype with real values: rating and season on the ski-area card, column, sorting and filter in the list: done.
   - The list of ski areas (`GET /api/v1/ski-areas/list`) comes with the current snow depth: done. A column, sorting and a filter
     follow once enough ski areas have reliable values (maintainer, 2026-12-28).
   - Further measuring networks at any time, first the precipitation stations of MeteoSwiss.

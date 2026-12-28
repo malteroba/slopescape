@@ -18,10 +18,11 @@ the camera. Hover or tap a lift, run, restaurant, ski service, medical place or
 stop for its details, e.g. a run's elevation profile or a bus stop's lines, or
 search for it by name. Rotate, zoom and fly the camera with mouse, touch or
 keyboard; a compass shows where you are looking. To find a ski area, browse all
-of them as a list or on a map, filtered and sorted by country, run length, lifts
-or elevation, and mark your favourites with a star. The details of a ski area
-show the measured snow depth of a station nearby and a weather forecast. Light
-and dark mode, units, terrain height and graphics quality are in the settings.
+of them as a list or on a map, filtered and sorted by country, snow reliability,
+run length, lifts or elevation, and mark your favourites with a star. The
+details of a ski area show how reliable its natural snow is, the measured snow
+depth of a station nearby and a weather forecast. Light and dark mode, units,
+terrain height and graphics quality are in the settings.
 
 [![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
 [![Docker](https://github.com/malteroba/slopescape/actions/workflows/docker.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/docker.yml)

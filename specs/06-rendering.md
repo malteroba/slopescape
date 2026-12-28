@@ -119,10 +119,10 @@ colours (see "Look" below):
     or details. The number of ski areas is in the header of the filters there. Beside this column are tabs and text field (at most 35 rem wide) in one line right above table or map, whose contents they decide about; this
     also sets the text field apart from the search of the 3D view. The filter button, which shows with the details, follows the text field.
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
-    (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other; the plain numbers
-    come last. A table narrower than 46 rem has no column for the vertical drop, one narrower than 34 rem
-    none for the elevation either (container queries). Below 600 px the rows are cards, below a row with the
-    number of ski areas and a select for the sorting, with the lifts at the right end of the name's line.
+    (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other, with
+    the number of lifts at the end of the line of the run length. The snow reliability comes last: the share of the days and the snowflakes, a
+    dash without a rating. A table narrower than 46 rem has no column for the elevation (container query). Below 600 px the rows are cards, below a row with the
+    number of ski areas and a select for the sorting, with the snow reliability in one line at their end.
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, modal as bottom sheet (below 600 px, pulled down to close) or side
     sheet from the left. In the map tab, except on phones and touch screens, it is not modal but a sheet over the left
     part of the map, below the filter button and without a dimmed page (`toggleOverMap`), so the map shows the results at
@@ -131,8 +131,9 @@ colours (see "Look" below):
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
     vertical swipe scrolls the filters.
-  - Favourites (FR-FAV-002/003): a star at the end of each row (`favouriteButton`), on phones at the right end of the name's line after the
-    lifts: an outline, filled with `--favourite` (amber, no role of the colour scheme, as it has to stand out from the dots) for a
+  - Snow reliability (`DomSnowflakePicker`): five snowflakes, one press sets the least number, another one on the same removes it.
+  - Favourites (FR-FAV-002/003): a star at the end of each row (`favouriteButton`), on phones at the right end of the name's line:
+    an outline, filled with `--favourite` (amber, no role of the colour scheme, as it has to stand out from the dots) for a
     favourite. The switch "Only favourites" is the first of the filters; a row unmarked then goes at once. Without any favourites, a message below the
     rows or on the map explains them (FR-FAV-006).
   - Map (FR-SEARCH-017, `DomSkiAreaMapPanel` with `DomSkiAreaMap`, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)):
@@ -192,7 +193,15 @@ colours (see "Look" below):
   (`--header`), only this card's: name, location with the website after it (link in a new tab) and the key figures (length of all runs, lifts, vertical; runs without
   difficulty are left out, Q11). Below it the excerpt hint, then sections with one heading each (`.card-section`): the elevation range with a bar on a
   scale from 0 to 4000 m (`elevationBar`), the run lengths by difficulty as a bar of their shares and a list in two columns
-  (dot in the run colour), without a line between these two, and the weather. It cannot be closed (no ×); the star at the right end of the header makes it a favourite (`DomFavouriteStar`).
+  (dot in the run colour), without a line between these two, the snow reliability and the weather. It cannot be closed (no ×); the star at the right end of the header makes it a favourite (`DomFavouriteStar`).
+- Snow reliability (FR-SNOW-001 to 004, `DomSnowReliabilityPanel`, `src/styles/snow-reliability.css`): a section of the ski-area card above
+  the weather, here and on the map of ski areas; hidden without a rating. Snowflakes (`snowflakes`, the missing ones pale) with the name of the
+  rating, and the reason in one sentence. "Snow through the season" opens the chart, which is loaded only then and stays open for the
+  next ski area:
+  - `snowSeasonChart`: usual depth (thin line) with the range of six of ten winters (grey area) and this winter (thick line in `--primary`,
+    with gaps where nothing was measured) from November to April. The line above reads the newest value or the day pointed at, by mouse,
+    finger or arrow keys (`role="slider"`).
+  - Below: station, elevation, distance, winters and the linked source. Placeholder, failure with "Try again" as in the weather.
 - Weather (FR-WEATHER-001 to 003, `DomWeatherPanel`, `src/styles/weather.css`): the last part of the ski-area card, here and on the map
   of ski areas; the panel does not know where it sits. Two sections, each below a line and with one heading:
   - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked

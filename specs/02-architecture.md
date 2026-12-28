@@ -186,6 +186,7 @@ slopescape/
 | `ShowFoundPlaceUseCase` | Fly to a result of that search and select it, also while its category is hidden (FR-SEARCH-023) | `DomSkiAreaSearchBox` |
 | `ListRecentSkiAreasUseCase` | The recently shown ski areas, offered before anything is typed (FR-SEARCH-011) and in the menu (FR-MENU-004) | `DomSkiAreaSearchBox`, whose list `DomAppMenu` shows too |
 | `GetWeatherForecastUseCase`, `GetSnowDepthUseCase` | Weather of a ski area (FR-WEATHER-001/002) | `DomWeatherPanel`, once visible |
+| `GetSnowSeasonUseCase` | The snow depth through the season near a ski area (FR-SNOW-004) | `DomSnowReliabilityPanel`, once opened |
 
 Shared services:
 
@@ -242,7 +243,7 @@ Shared services:
 | `RecentSkiAreaStore` | Keep the recently shown ski areas, most recent first (FR-SEARCH-011); a ski area that is no longer in the catalog is forgotten; the first one is where the redirect of FR-SEARCH-012 leads | `LocalStorageRecentSkiAreaStore` (`localStorage` key `slopescape.recentSkiAreas`, up to 6 entries with name and location: 5 listed plus the shown one) |
 | `FavouriteSkiAreaStore` | Keep the favourite ski areas and tell when another tab changes them (FR-FAV-001) | `LocalStorageFavouriteSkiAreaStore` (`localStorage` key `slopescape.favouriteSkiAreas`, ID, name and location of each) |
 | `SkiAreaListView` | Show/hide the list of ski areas with its filters (FR-SEARCH-015) | `DomSkiAreaList` (`#ski-area-list`, an inbound adapter too: it filters and sorts by `domain/ski-areas/ski-area-list.ts`), with the map tab `DomSkiAreaMapPanel` and, loaded on demand, `DomSkiAreaMap` (Leaflet, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
-| `SkiAreaListStore` | Keep tab, filters and sorting of the list in the URL (FR-SEARCH-016) and, for the next time it is opened from the menu, on this device (FR-SEARCH-018) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `favourites`, `sort`; defaults left out, `replaceState`), `LocalStorageSkiAreaListStore` (`localStorage` key `slopescape.skiAreaList`, the same parameters as text) |
+| `SkiAreaListStore` | Keep tab, filters and sorting of the list in the URL (FR-SEARCH-016) and, for the next time it is opened from the menu, on this device (FR-SEARCH-018) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `snow`, `favourites`, `sort`; defaults left out, `replaceState`), `LocalStorageSkiAreaListStore` (`localStorage` key `slopescape.skiAreaList`, the same parameters as text) |
 | `TextureModeStore` | Keep the chosen texture mode (FR-TEX-007) | `UrlTextureModeStore` (`?texture=<mode>`, default left out, `replaceState`) |
 | `RunCategoryStore` | Keep the shown run categories (FR-FEAT-013); a `CategoryStore<RunCategory>` | `UrlRunCategoryStore` (`?runs=<category,…>`, default left out, `replaceState`) |
 | `CategoryStore<LabelCategory>` | Keep the shown label categories (FR-FEAT-019) | `UrlLabelCategoryStore` (`?labels=<category,…>`) |
@@ -251,6 +252,7 @@ Shared services:
 | `PoiRepository` | Points of interest of a region (FR-FEAT-017); the restaurants, ski services, medical places and transport (bus stops, stations, parking) are hovered (FR-FEAT-008) | `HttpPoiRepository` (`pois` layer) |
 | `BusRouteRepository` | Bus routes of a region, cut to it; the lines at the bus stops (FR-FEAT-020) | `HttpBusRouteRepository` (`bus-routes` layer) |
 | `WeatherRepository` | Forecast and snow depth of a ski area (FR-WEATHER-001/002) | `HttpWeatherRepository` |
+| `SnowSeasonRepository` | Snow depth through the season near a ski area (FR-SNOW-004) | `HttpSnowSeasonRepository` |
 | `SkiFeatureRepository`, `BuildingRepository`, `CliffRepository`, `DamRepository`, `TreeRepository`, `AvalancheBarrierRepository`, `RoadRepository`, `LandCoverRepository` | Fetch the ski features or one map layer of a region | `HttpSkiFeatureRepository`, `HttpBuildingRepository`, … (`adapters/out/http/`) |
 | `RenderingStyleRepository` | Load `rendering-style.json` | `HttpRenderingStyleRepository` |
 | `SurfaceBuilder` | Compute the ground of the terrain and draw the land cover over it, possibly in another thread, abortable (ADR-0045) | `WorkerLayerGeometryBuilder` (same workers and queue), `SameThreadLayerGeometryBuilder` |

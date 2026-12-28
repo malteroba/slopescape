@@ -227,6 +227,10 @@ circle: a folder only imports from folders above it in this table. Types used in
 - `ski-areas/weather.ts`: `WeatherForecast`, `SnowMeasurement`; `skyOf` – the sky of a day (`snow` from 1 cm at either elevation, else
   `sunny` below 30 % clouds, `partly cloudy` below 70 %, `cloudy`); `totalSnowfallCm`; `describeTimes`.
 
+#### Snow reliability (FR-SNOW-001 to 004, [ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md))
+- `ski-areas/snow-reliability.ts`: `SnowReliability` (`snowDaysPercent`); `snowflakesOf` – 1 to 5 (from 25, 50, 75 and 90 %), with their
+  `snowRatingName`; `describeSnowDays` – the share in rounded words ("about 7 of 10 days"); `SnowSeason` with `seasonDate` and `seasonMonths`.
+
 #### Favourites (FR-FAV-001 to 006)
 - `ski-areas/favourites.ts`: `FavouriteSkiArea` (ID, name and location, enough to list and open it without a request); `sortFavourites`;
   `searchFavourites` – by the beginnings of the words of the name. The filter for them is part of `SkiAreaFilter`.
