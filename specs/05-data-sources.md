@@ -544,7 +544,7 @@ Terms read at the operators on 2026-12-24.
 The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
 avalanche.report the `id` of the feature, for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
 
-Past winters are imported once by a script (ADR-0055):
+The server imports past winters once from the archives (ADR-0055):
 
 | Network | Archive, how it is read | Licence |
 |----|-----|---------|

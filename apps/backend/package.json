@@ -9,8 +9,7 @@
     "start": "node dist/main.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "import:skidata": "tsx src/import-skidata.ts",
-    "import:osm": "tsx src/import-osm.ts",
-    "import:snowdepths": "tsx src/import-snowdepths.ts"
+    "import:osm": "tsx src/import-osm.ts"
   },
   "dependencies": {
     "@fastify/compress": "^9.4.3",

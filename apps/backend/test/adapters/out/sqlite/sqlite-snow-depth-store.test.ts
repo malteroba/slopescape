@@ -97,6 +97,15 @@ describe('SqliteSnowDepthStore (ADR-0055)', () => {
         expect(store.collectedAt('dwd')).toBeUndefined();
     });
 
+    it('remembers how far back an archive was imported', () => {
+        const { store } = setup();
+        expect(store.importedFrom('slf')).toBeUndefined();
+        store.markImported('slf', new Date('2016-08-01T00:00:00Z'));
+        store.markImported('slf', new Date('2010-08-01T00:00:00Z'));
+        expect(store.importedFrom('slf')).toEqual(new Date('2010-08-01T00:00:00Z'));
+        expect(store.importedFrom('dwd')).toBeUndefined();
+    });
+
     it('stores all measurements or none', () => {
         const { store, stations } = setup();
         expect(() => store.save('slf', [measurement(), measurement({ stationId: '2', depthCm: NaN })], NOW)).toThrow();

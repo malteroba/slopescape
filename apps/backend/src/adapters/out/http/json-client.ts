@@ -10,8 +10,8 @@ export interface JsonClientOptions {
     log: Logger;
     fetchFn?: FetchFn;
     retry?: RetryOptions;
-    /** Requests at the same time, over all callers; no limit if missing. */
-    maxParallel?: number;
+    /** Limits the requests at the same time, over all clients that share it; no limit if missing. */
+    limiter?: ConcurrencyLimiter;
 }
 
 /** Someone is waiting for the answer: fewer attempts than for downloads in the background. */
@@ -44,12 +44,12 @@ export class JsonClient {
             log,
             fetchFn = (input, init): Promise<Response> => fetch(input, init),
             retry,
-            maxParallel = Infinity,
+            limiter = new ConcurrencyLimiter(Infinity),
         }: JsonClientOptions
     ) {
         const logged = loggingFetch(fetchFn, log, source);
         this.fetchFn = (input, init) => logged(input, { ...init, headers: { 'User-Agent': userAgent } });
-        this.limiter = new ConcurrencyLimiter(maxParallel);
+        this.limiter = limiter;
         this.retry = { ...RETRY, log, source, ...retry };
     }
 

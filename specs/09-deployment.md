@@ -65,6 +65,7 @@ Target: own server, run with Docker Compose (example service in the root
   version are no longer read and can be deleted.
 - Snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), when updating from 1.4.0 or older: the server creates
   `/data/slopescape.db`. It does not start if it cannot write there. Stop the server before replacing the file.
+  After the first start it also imports the past ten winters in the background, so far of GeoSphere Austria (about a minute).
   It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.
   With `SNOW_DEPTH_COLLECTION_ENABLED=false` it does not read any, so none are shown unless another instance fills the file.
 - Privacy policy, when updating from 1.3.0 or older: opened without a selection, the app now shows the ski area viewed last
@@ -89,30 +90,6 @@ Target: own server, run with Docker Compose (example service in the root
 - `HEALTHCHECK` calls `GET /api/v1/health`.
 - `SIGTERM` closes the server gracefully (open requests finish, schedulers stop, database is closed).
 - Logs are plain-text lines on stdout/stderr via `ConsoleLogger` ([ADR-0017](adr/0017-console-logging.md)).
-
-## Importing Snow Depth Archives
-
-The script for past winters ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) is not in the image. It runs on a computer with the
-repository, on a copy of the server's database:
-
-```sh
-# on the server: stop it, so that the file is complete
-docker compose stop
-# on the computer, with the version of SlopeScape the server runs
-mkdir -p apps/backend/.data
-scp user@server:/srv/slopescape/data/slopescape.db apps/backend/.data/server.db
-npm run import:skidata -w apps/backend
-DATABASE_FILE=.data/server.db npm run import:snowdepths -w apps/backend -- geosphere
-scp apps/backend/.data/server.db user@server:/srv/slopescape/data/slopescape.db
-# on the server
-sudo chown 1000:1000 data/slopescape.db
-docker compose start
-```
-
-- The server may run while the import does, but has to be stopped while the file is copied, in both directions. What it collects in
-  between is lost; at the start it reads the current values again.
-- Keep the server's file until the new one works.
-- A database written by a newer version is refused by the server: import with the same version.
 
 ## Configuration
 

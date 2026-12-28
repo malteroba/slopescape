@@ -44,6 +44,7 @@ import { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { GetWeatherForecastUseCase } from '@/application/usecases/get-weather-forecast-use-case';
+import { ImportSnowDepthsUseCase } from '@/application/usecases/import-snow-depths-use-case';
 import { ListLegalPagesUseCase } from '@/application/usecases/list-legal-pages-use-case';
 import { ListSnowDepthsUseCase } from '@/application/usecases/list-snow-depths-use-case';
 import { daysToMs, loadConfig, loadEnvFileIfExists } from '@/config/config';
@@ -159,7 +160,11 @@ const scheduler = config.SKI_IMPORT_ENABLED
     : undefined;
 scheduler?.start();
 const snowDepthScheduler = config.SNOW_DEPTH_COLLECTION_ENABLED
-    ? new SnowDepthScheduler(new CollectSnowDepthsUseCase(skiData.index, weather.snowDepths, snowDepthStore, log), log)
+    ? new SnowDepthScheduler(
+          new CollectSnowDepthsUseCase(skiData.index, weather.snowDepths, snowDepthStore, log),
+          new ImportSnowDepthsUseCase(skiData.index, weather.snowDepthArchives, snowDepthStore, log),
+          log
+      )
     : undefined;
 snowDepthScheduler?.start();
 

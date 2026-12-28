@@ -1,3 +1,5 @@
+import { ConcurrencyLimiter } from '@/adapters/out/http/concurrency-limiter';
+import type { JsonClientOptions } from '@/adapters/out/http/json-client';
 import { AvalancheReportSnowDepthSource } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-source';
 import { DwdSnowDepthSource } from '@/adapters/out/snow-depth/dwd-snow-depth-source';
 import { GeoSphereSnowDepthArchive } from '@/adapters/out/snow-depth/geosphere-snow-depth-archive';
@@ -17,22 +19,25 @@ import type { AppConfig, SnowDepthSourceId } from '@/config/config';
 export interface WeatherSources {
     forecast: WeatherForecastSource;
     snowDepths: SnowDepthSource[];
+    /** Of the networks in `snowDepths` that offer one. */
+    snowDepthArchives: SnowDepthArchive[];
 }
 
 /** The forecast and the measuring networks of the configuration (ADR-0043). */
 export function createWeatherSources(config: AppConfig, log: Logger): WeatherSources {
     const options = { userAgent: config.TILE_USER_AGENT, log };
     // one request at a time to each network (NFR-RESIL-002)
-    const networkOptions = { ...options, maxParallel: 1 };
+    const networkOptions = (): JsonClientOptions => ({ ...options, limiter: new ConcurrencyLimiter(1) });
+    const geosphere = networkOptions();
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
-        'slf': () => new SlfSnowDepthSource(networkOptions),
-        'meteoswiss': () => new MeteoSwissSnowDepthSource(networkOptions),
-        'geosphere': () => new GeoSphereSnowDepthSource(networkOptions),
-        'avalanche-report': () => new AvalancheReportSnowDepthSource(networkOptions),
-        'meteotrentino': () => new MeteotrentinoSnowDepthSource(networkOptions),
-        'dwd': () => new DwdSnowDepthSource(networkOptions),
-        'meteo-france': () => new MeteoFranceSnowDepthSource(networkOptions),
-        'snotel': () => new SnotelSnowDepthSource(networkOptions),
+        'slf': () => new SlfSnowDepthSource(networkOptions()),
+        'meteoswiss': () => new MeteoSwissSnowDepthSource(networkOptions()),
+        'geosphere': () => new GeoSphereSnowDepthSource(geosphere),
+        'avalanche-report': () => new AvalancheReportSnowDepthSource(networkOptions()),
+        'meteotrentino': () => new MeteotrentinoSnowDepthSource(networkOptions()),
+        'dwd': () => new DwdSnowDepthSource(networkOptions()),
+        'meteo-france': () => new MeteoFranceSnowDepthSource(networkOptions()),
+        'snotel': () => new SnotelSnowDepthSource(networkOptions()),
     };
     return {
         forecast: new OpenMeteoForecastSource({
@@ -41,10 +46,8 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
             maxCallsPerDay: config.OPEN_METEO_MAX_CALLS_PER_DAY,
         }),
         snowDepths: config.SNOW_DEPTH_SOURCES.map((id) => networks[id]()),
+        snowDepthArchives: [new GeoSphereSnowDepthArchive(geosphere)].filter(({ id }) =>
+            config.SNOW_DEPTH_SOURCES.some((source) => source === id)
+        ),
     };
-}
-
-/** The past winters of the networks that offer them, for `npm run import:snowdepths` (ADR-0055). */
-export function createSnowDepthArchives(config: AppConfig, log: Logger): SnowDepthArchive[] {
-    return [new GeoSphereSnowDepthArchive({ userAgent: config.TILE_USER_AGENT, log, maxParallel: 1 })];
 }

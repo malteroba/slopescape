@@ -14,6 +14,11 @@ export interface SnowDepthStore {
     /** Stores measurements from elsewhere, e.g. from an archive, by the same rule. The network does not count as collected by it. */
     add(network: string, measurements: readonly SnowMeasurement[]): void;
 
+    /** The day since which the archive of the network has been imported completely. */
+    importedFrom(network: string): Date | undefined;
+
+    markImported(network: string, from: Date): void;
+
     /** When the network was last read completely. */
     collectedAt(network: string): Date | undefined;
 

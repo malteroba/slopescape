@@ -23,6 +23,9 @@ const SAVE_DEPTH = `
 const SAVE_COLLECTION = `
     INSERT INTO snow_depth_collection (network, collected_at) VALUES (:network, :collectedAt)
     ON CONFLICT (network) DO UPDATE SET collected_at = excluded.collected_at`;
+const SAVE_ARCHIVE = `
+    INSERT INTO snow_depth_archive (network, imported_from) VALUES (:network, :from)
+    ON CONFLICT (network) DO UPDATE SET imported_from = excluded.imported_from`;
 const FIND_LATEST = `
     SELECT code, name, lon, lat, elevation_m, provider_name, provider_url, depth_cm, measured_at
     FROM station JOIN snow_depth ON station_id = station.id
@@ -48,6 +51,8 @@ export class SqliteSnowDepthStore implements SnowDepthStore {
     private readonly saveCollection: StatementSync;
     private readonly latest: StatementSync;
     private readonly collection: StatementSync;
+    private readonly saveArchive: StatementSync;
+    private readonly archive: StatementSync;
 
     constructor(private readonly database: SqliteDatabase) {
         this.saveStation = database.prepare(SAVE_STATION);
@@ -55,6 +60,8 @@ export class SqliteSnowDepthStore implements SnowDepthStore {
         this.saveCollection = database.prepare(SAVE_COLLECTION);
         this.latest = database.prepare(FIND_LATEST);
         this.collection = database.prepare('SELECT collected_at FROM snow_depth_collection WHERE network = ?');
+        this.saveArchive = database.prepare(SAVE_ARCHIVE);
+        this.archive = database.prepare('SELECT imported_from FROM snow_depth_archive WHERE network = ?');
     }
 
     save(network: string, measurements: readonly SnowMeasurement[], collectedAt: Date): void {
@@ -68,6 +75,15 @@ export class SqliteSnowDepthStore implements SnowDepthStore {
         this.database.transaction(() => {
             for (const measurement of measurements) this.saveOne(network, measurement);
         });
+    }
+
+    importedFrom(network: string): Date | undefined {
+        const row = this.archive.get(network);
+        return row && new Date(`${String(row.imported_from)}T00:00:00Z`);
+    }
+
+    markImported(network: string, from: Date): void {
+        this.saveArchive.run({ network, from: from.toISOString().slice(0, 10) });
     }
 
     collectedAt(network: string): Date | undefined {

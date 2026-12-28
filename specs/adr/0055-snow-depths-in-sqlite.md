@@ -12,8 +12,7 @@ nor values that are added one by one.
 
 ## Decision
 - **One SQLite database** in one file (`DATABASE_FILE`), read and written with `node:sqlite`, which needs no dependency.
-  Values collected by the server and values imported from archives lie in the same tables. How they are brought together is
-  a matter of the import, not of the application.
+  Values collected by the server and values imported from archives lie in the same tables.
 - **Tables:** `station` (`network` = id of the `SnowDepthSource`, `code` = the operator's id, unique together; name, place,
   elevation, operator) and `snow_depth` (station, `day`, `depth_cm`, `measured_at`), one row per station and day.
   - No row means not measured, 0 means no snow.
@@ -29,11 +28,12 @@ nor values that are added one by one.
   - `snow_depth_collection` holds when each network was last read completely. At the start and at every full hour those are
     read that have not been since their last time. So a start makes up for what was missed, and restarts cost the networks nothing.
   - A network that fails is asked again up to three times, an hour apart, then at its next time.
-- **Past winters** are added by a script on the maintainer's computer, `npm run import:snowdepths -- <network>`, on a copy of the
-  file ([09 – Deployment](../09-deployment.md#importing-snow-depth-archives)). It takes the stations the server collects, by
-  default for the ten complete winters that count for the rating (ADR-0054) and the current one. Each network has a
-  `SnowDepthArchive` that gives a station the same id, name and place as its `SnowDepthSource`.
-  - The rule for several values of a day holds here too: what the server measured later that day stays. So an import can be repeated.
+- **Past winters:** the server imports the archives itself in the background, once for each network, after it has read the
+  current values (`SnowDepthArchive`, one per network). It takes the ten complete winters that count for the rating (ADR-0054) and
+  the current one, for the stations it collects. An archive gives a station the same id, name and place as the `SnowDepthSource`.
+  - `snow_depth_archive` holds how far back a network has been imported completely. An import that was interrupted starts again
+    at the next start, one that failed a day later. Repeating it does no harm: what the server measured later that day stays.
+  - The values are written in small batches, so that visitors are served in between.
 - **Load on the networks:** each gets one request at a time. No terms were found that allow
   more explicitly (DWD: FAQ and legal notice of the open data server, read 2026-12-28). A run ends for a network that answers
   403 or 429, or fails five times in a row (a missing file does not count), so that the server does not end up on a block list.
@@ -54,13 +54,16 @@ nor values that are added one by one.
 - − Networks number a station differently in their archives than in their current values in places (GeoSphere Austria,
   Météo-France); the import has to translate. GeoSphere Austria: by place, at most 300 m and 20 m of height apart. Stations
   only in the archive are stored as `klima-<id>`.
-- − While the archive is imported on a copy of the file, the server's own values of that time are lost when it is copied back.
+- + A new server builds its database by itself, and a network whose archive is added later follows with the next version.
+- − Every instance asks the archives once, a computer of a developer too.
 - − Days on which the server does not run are missing.
 
 ## Alternatives Considered
 - **Asking the networks for visitors, with the database for failures:** newer values by up to three hours, but visitors wait
   for the networks, and the list of ski areas cannot show snow depths.
 - **Storing only what visitors look at:** gaps on most days for most stations.
+- **Import by a script on another computer**, on a copy of the server's file: nothing to do for the server, but the file has to
+  be copied there and back while it is stopped, and values collected meanwhile are lost.
 - **JSON files in the repository:** good to review, but daily values of thousands of stations are too many, and the server
   adds some every day.
 - **Two databases, for the archive and for collected values:** the archive could be replaced at any time, but every query
