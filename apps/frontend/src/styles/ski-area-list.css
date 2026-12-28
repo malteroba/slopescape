@@ -333,8 +333,8 @@ body.listing #search {
     font-size: 0.75rem;
 }
 
-/* one line, all equally high: search field, as wide as the one of the 3D view and a little lower, tabs as a segmented button in the
-   middle of the rest, filter button */
+/* one line, all equally high: search field, as wide as the one of the 3D view and a little lower, next to it the
+   tabs as a segmented button, at the right end the filter button */
 @media (--list-one-line) {
     #ski-area-list {
         grid-template: var(--search-height) 0.5rem minmax(0, 1fr) / var(--panel-width) minmax(0, 1fr) max-content;
@@ -352,7 +352,7 @@ body.listing #search {
     .list-tabs {
         grid-row: 1;
         grid-column: 2;
-        place-self: center;
+        place-self: center start;
         padding: 0.25rem;
         border-radius: var(--corner-full);
         background: var(--surface-container-highest);
@@ -413,8 +413,8 @@ body.listing #search {
    map, what decides about them */
 @media (--list-wide) {
     #ski-area-list {
-        /* the text field gets the room first, but no more than 35rem; the tabs next to it stay above table or map when the filters are open */
-        grid-template-columns: var(--panel-width) minmax(0, 35rem) max-content minmax(max-content, 1fr);
+        /* the text field gets the room first, but no more than 35rem; so it stays above table or map when the filters are open */
+        grid-template-columns: var(--panel-width) max-content minmax(0, 35rem) minmax(max-content, 1fr);
     }
 
     .list-header h1 {
@@ -426,10 +426,6 @@ body.listing #search {
     }
 
     .list-search label {
-        grid-column: 2;
-    }
-
-    .list-tabs {
         grid-column: 3;
     }
 
