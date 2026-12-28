@@ -3,6 +3,7 @@ import type { JsonClientOptions } from '@/adapters/out/http/json-client';
 import { AvalancheReportSnowDepthSource } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-source';
 import { DwdSnowDepthArchive } from '@/adapters/out/snow-depth/dwd-snow-depth-archive';
 import { DwdSnowDepthSource } from '@/adapters/out/snow-depth/dwd-snow-depth-source';
+import { EhydSnowDepthArchive } from '@/adapters/out/snow-depth/ehyd-snow-depth-archive';
 import { GeoSphereSnowDepthArchive } from '@/adapters/out/snow-depth/geosphere-snow-depth-archive';
 import { GeoSphereSnowDepthSource } from '@/adapters/out/snow-depth/geosphere-snow-depth-source';
 import { MeteoFranceSnowDepthArchive } from '@/adapters/out/snow-depth/meteo-france-snow-depth-archive';
@@ -23,7 +24,7 @@ import type { AppConfig, SnowDepthArchiveId, SnowDepthSourceId } from '@/config/
 export interface WeatherSources {
     forecast: WeatherForecastSource;
     snowDepths: SnowDepthSource[];
-    /** The archives switched on, of the networks in `snowDepths` only. */
+    /** The archives switched on, of the networks in `snowDepths` and of those without current values. */
     snowDepthArchives: SnowDepthArchive[];
 }
 
@@ -54,6 +55,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'dwd': () => new DwdSnowDepthArchive(dwd),
         'meteo-france': () => new MeteoFranceSnowDepthArchive(meteoFrance),
         'meteoswiss': () => new MeteoSwissSnowDepthArchive(meteoSwiss),
+        'ehyd': () => new EhydSnowDepthArchive(networkOptions()),
     };
     return {
         forecast: new OpenMeteoForecastSource({
@@ -62,6 +64,8 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
             maxCallsPerDay: config.OPEN_METEO_MAX_CALLS_PER_DAY,
         }),
         snowDepths: config.SNOW_DEPTH_SOURCES.map((id) => networks[id]()),
-        snowDepthArchives: config.SNOW_DEPTH_ARCHIVES.filter((id) => config.SNOW_DEPTH_SOURCES.includes(id)).map((id) => archives[id]()),
+        snowDepthArchives: config.SNOW_DEPTH_ARCHIVES.filter((id) => id === 'ehyd' || config.SNOW_DEPTH_SOURCES.includes(id)).map((id) =>
+            archives[id]()
+        ),
     };
 }

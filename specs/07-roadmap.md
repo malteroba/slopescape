@@ -460,6 +460,7 @@ For the next version (maintainer, 2026-12-27).
      DWD (Germany): done (1,116 stations, 648 of them with ten complete winters).
      Météo-France: done (985 stations in the mountain departments, 231 of them with at least six complete winters, 58 with ten).
      MeteoSwiss: done (310 stations, 186 of them with ten complete winters).
+     Austrian hydrographic service (eHYD): done (646 stations in all of Austria, 602 of them with the seven winters up to 2022/23).
   5. Height of the runs, rating, values by month and season, with an endpoint (ADR-0054, FR-SNOW-004): done. With the
      archives of GeoSphere Austria, the SLF and the DWD about 850 ski areas have a rating.
   6. Frontend: the prototype with real values.
