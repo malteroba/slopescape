@@ -1,6 +1,7 @@
 import compress from '@fastify/compress';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { PROBLEM_CONTENT_TYPE, TERRAIN_CONTENT_TYPE } from '@slopescape/contracts';
+import type { SnowRatings } from '@/application/services/snow-ratings';
 import type { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import type { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
 import type { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
@@ -39,6 +40,7 @@ export interface ServerDependencies {
     searchSkiAreas: SearchSkiAreasUseCase;
     listSkiAreas: ListSkiAreasUseCase;
     listSnowDepths: ListSnowDepthsUseCase;
+    snowRatings: Pick<SnowRatings, 'isReady' | 'reliabilityOf'>;
     getSkiArea: GetSkiAreaUseCase;
     getSkiAreaFeatures: GetSkiAreaFeaturesUseCase;
     getMapLayer: GetMapLayerUseCase<MapLayers>;
