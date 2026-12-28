@@ -65,6 +65,8 @@ Target: own server, run with Docker Compose (example service in the root
   version are no longer read and can be deleted.
 - Snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), when updating from 1.4.0 or older: the server creates
   `/data/slopescape.db`. It does not start if it cannot write there. Stop the server before replacing the file.
+  Every day at 11:00 UTC it reads all stations around the ski areas; `SNOW_DEPTH_COLLECTION_ENABLED=false` turns that off, e.g. for a
+  second instance.
 - Privacy policy, when updating from 1.3.0 or older: opened without a selection, the app now shows the ski area viewed last
   (FR-SEARCH-012). Check whether your own `privacy.md` names this use of `slopescape.recentSkiAreas`; the template
   `examples/legal/privacy.md` does.
@@ -85,7 +87,7 @@ Target: own server, run with Docker Compose (example service in the root
 - `/data/slopescape.db` (`DATABASE_FILE`) is the database of measured snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
   It is no cache: do not delete it with the rest, and include it in your backups.
 - `HEALTHCHECK` calls `GET /api/v1/health`.
-- `SIGTERM` closes the server gracefully (open requests finish, import scheduler stops, database is closed).
+- `SIGTERM` closes the server gracefully (open requests finish, schedulers stop, database is closed).
 - Logs are plain-text lines on stdout/stderr via `ConsoleLogger` ([ADR-0017](adr/0017-console-logging.md)).
 
 ## Configuration

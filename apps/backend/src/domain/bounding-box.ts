@@ -8,7 +8,12 @@ export interface GeoPoint {
 const EARTH_RADIUS_KM = 6371.0088;
 const toRad = (deg: number): number => (deg * Math.PI) / 180;
 
-export class BoundingBox {
+/** Any part of the earth that can tell whether a place lies in it. */
+export interface GeoArea {
+    contains(point: GeoPoint): boolean;
+}
+
+export class BoundingBox implements GeoArea {
     private constructor(
         readonly minLon: number,
         readonly minLat: number,

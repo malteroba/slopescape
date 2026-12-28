@@ -62,6 +62,8 @@ const configSchema = z.object({
         .default(SNOW_DEPTH_SOURCE_IDS.join(','))
         .transform((s) => [...new Set(s.split(/[\s,]+/).filter(Boolean))])
         .pipe(z.array(z.enum(SNOW_DEPTH_SOURCE_IDS))),
+    /** Reads all stations around the ski areas once a day for the database (ADR-0055). */
+    SNOW_DEPTH_COLLECTION_ENABLED: z.stringbool().default(true),
     /** ISO 3166-1 alpha-2 codes of the countries in the ski-area catalog; empty for all (FR-SEARCH-002). */
     SKI_CATALOG_COUNTRIES: z
         .string()

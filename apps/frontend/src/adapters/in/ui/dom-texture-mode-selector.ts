@@ -13,9 +13,9 @@ const TEXTURE_MODE_LABELS: Record<TextureMode, string> = {
 };
 
 /**
- * Modes offered in the panel; aerial and OpenTopoMap help comparing the model with reality while it is developed.
- * The elevation colours (the placeholder while the land cover loads) stay reachable with `?texture=` (FR-TEX-007), the
- * button then shows that mode and no tile is checked.
+ * Modes offered in the panel. The others stay reachable with `?texture=` (FR-TEX-007): aerial and OpenTopoMap, which help
+ * comparing the model with reality while it is developed, and the elevation colours (the placeholder while the land cover
+ * loads). The button then shows that mode and no tile is checked.
  */
 const SELECTABLE_TEXTURE_MODES: readonly TextureMode[] = ['landcover', 'slope'];
 

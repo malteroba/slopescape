@@ -1,7 +1,7 @@
 # ADR-0043: Weather From One Forecast and Several Measuring Networks
 
 - **Status:** accepted
-- **Date:** 2026-12-24; values of the networks also stored since 2026-12-28 ([ADR-0055](0055-snow-depths-in-sqlite.md))
+- **Date:** 2026-12-24; values of the networks also stored, and read once a day, since 2026-12-28 ([ADR-0055](0055-snow-depths-in-sqlite.md))
 
 ## Context
 Skiers want to know the snow depth, the expected new snow and the clouds of a ski area. The vision listed weather as a
@@ -40,4 +40,5 @@ Weather models give a snow depth everywhere, but for the same places they differ
 - **ECMWF open data directly:** also for commercial use, but gigabytes of GRIB files to process.
 - **OnTheSnow or similar reports:** depths on the slopes, but proprietary and paid (NFR-DATA-001).
 - **NOAA GHCN-Daily for the USA:** the files per station lagged by up to two weeks; the daily ones need a Parquet reader.
-- **Fetching all stations periodically:** much traffic for ski areas that nobody opens.
+- **Fetching all stations periodically:** much traffic for ski areas that nobody opens. Since ADR-0055 done once a day all the
+  same, for the statistics.

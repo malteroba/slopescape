@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { ConcurrencyLimiter } from '@/adapters/out/http/concurrency-limiter';
 import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
 import { numberIn, readTable } from '@/adapters/out/http/semicolon-table';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import { ExpiringCache } from '@/application/services/expiring-cache';
-import { BoundingBox } from '@/domain/bounding-box';
+import { BoundingBox, type GeoArea } from '@/domain/bounding-box';
 import type { SnowMeasurement } from '@/domain/snow-depth';
+import { readStations } from './read-stations';
 import { unzipFile } from './unzip';
 
 const BASE_URL = 'https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/more_precip/recent';
@@ -15,7 +15,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MEASUREMENTS_LIFETIME_MS = 3 * 60 * 60 * 1000;
 /** Stations without values for longer are closed or interrupted. */
 const MAX_DAYS_SINCE_LAST_VALUE = 5;
-const MAX_PARALLEL = 4;
 /** The list of stations has several megabytes. */
 const TIMEOUT_MS = 30_000;
 /** Columns: id, first day, last day, elevation, latitude, longitude, name (padded with spaces), state. */
@@ -35,7 +34,6 @@ export class DwdSnowDepthSource implements SnowDepthSource {
     readonly coverage = BoundingBox.create(5.8, 47.2, 15.1, 55.1);
     private readonly client: JsonClient;
     private readonly now: () => number;
-    private readonly limiter = new ConcurrencyLimiter(MAX_PARALLEL);
     private readonly stations: ExpiringCache<Station[]>;
     private readonly measurements: ExpiringCache<SnowMeasurement[]>;
 
@@ -46,14 +44,9 @@ export class DwdSnowDepthSource implements SnowDepthSource {
         this.measurements = new ExpiringCache(MEASUREMENTS_LIFETIME_MS, this.now);
     }
 
-    async readLatest(box: BoundingBox): Promise<SnowMeasurement[]> {
-        const stations = (await this.stations.get('all', () => this.readStations())).filter(({ location }) => box.contains(location));
-        const results = await Promise.allSettled(
-            stations.map((station) => this.measurements.get(station.id, () => this.limiter.run(() => this.readStation(station))))
-        );
-        const failure = results.find((result) => result.status === 'rejected');
-        if (failure && results.every(({ status }) => status === 'rejected')) throw failure.reason;
-        return results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
+    async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
+        const stations = (await this.stations.get('all', () => this.readStations())).filter(({ location }) => area.contains(location));
+        return readStations(stations, (station) => this.measurements.get(station.id, () => this.readStation(station)));
     }
 
     private async readStations(): Promise<Station[]> {

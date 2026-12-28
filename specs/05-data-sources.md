@@ -510,7 +510,7 @@ Known search limitation: digits do not match number words ("les 3 vallees" does 
 ## 5. Weather — M11
 
 Read when a ski area's weather is looked at and kept in memory ([ADR-0043](adr/0043-weather-from-several-sources.md)); measured snow
-depths are also stored for good ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). Two attempts, 8 s each
+depths are also stored for good, and read once a day around all ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). Two attempts, 8 s each
 (DWD 30 s). A failure is kept for 30 s.
 
 ### Forecast: Open-Meteo
@@ -525,6 +525,9 @@ depths are also stored for good ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
 After an HTTP 429 no calls for a minute, doubled after each further one in a row up to an hour. Forecasts are kept for 2 h.
 
 ### Measured snow depth
+
+One request at a time to each network, over all visitors and the daily collection (NFR-RESIL-002). Networks with a file per station are
+read one station after the other, so a visitor's request takes its turn between those of the collection.
 
 Terms read at the operators on 2026-12-24.
 

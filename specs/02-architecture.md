@@ -52,7 +52,7 @@ slopescape/
 │   │       │   └── services/      # logic/state shared by several use cases
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation, static frontend (STATIC_DIR)
-│   │       │   ├── in/scheduler/  # periodic OpenSkiData import trigger
+│   │       │   ├── in/scheduler/  # periodic OpenSkiData import, daily snow depths
 │   │       │   └── out/           # sources of the same kind by capability: elevation/, snow-depth/, weather-forecast/; others by technology: openskidata/, overpass/, osmium/, xyz/, sharp/, sqlite/, filesystem/, blobcache/, http/, logging/, static/
 │   │       ├── config/            # env parsing
 │   │       ├── main.ts            # composition root (wires adapters to ports)
@@ -127,6 +127,7 @@ slopescape/
 | `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox; one OSM query per layer and Web Mercator z12 tile, tile elements and region features cached; concurrent requests share one load ([ADR-0011](adr/0011-map-layers.md), [ADR-0016](adr/0016-one-overpass-query-per-layer.md), [ADR-0019](adr/0019-overpass-queries-on-a-tile-grid.md)) | HTTP route `GET /api/v1/layers/{layer}` |
 | `GetWeatherForecastUseCase` | Forecast at the highest and the lowest point of a ski area, kept in memory for 2 h (FR-WEATHER-001) | HTTP route `GET /api/v1/ski-areas/{id}/forecast` |
 | `GetSnowDepthUseCase` | Ask all networks around a ski area and choose the stations, without networks slower than 6 s (FR-WEATHER-002, [ADR-0043](adr/0043-weather-from-several-sources.md)) | HTTP route `GET /api/v1/ski-areas/{id}/snow-depth` |
+| `CollectSnowDepthsUseCase` | Read every station around the downhill ski areas for the database ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `DailySnowDepthScheduler` |
 | `ListLegalPagesUseCase`, `GetLegalPageUseCase` | List the legal pages the operator has provided; get one: its configured URL, else its Markdown (FR-MENU-002/003, ADR-0034) | HTTP routes `GET /api/v1/legal`, `GET /legal/{id}` |
 | `GetStatusUseCase` | State of background work for monitoring: queued/running OSM queries, paused Overpass endpoints, counts since start (via `OsmQueryMonitor`) | HTTP route `GET /api/v1/status` |
 | `ImportOsmExtractUseCase` | Fill the OSM tile cache from a regional extract: every z12 tile of a ski area in the catalog inside the extract boundary × every map layer, same keys as Overpass answers (via `OsmTileCache`, [ADR-0020](adr/0020-osm-tile-cache-from-extracts.md)) | CLI script `npm run import:osm` |
@@ -150,7 +151,7 @@ slopescape/
 | `ElementSpool` | Group many OSM elements by bucket on disk | `FileSystemElementSpool` (NDJSON files) |
 | `LegalPageStore` | `read(id)`: the operator's Markdown of a legal page, `undefined` if missing (ADR-0034) | `FileSystemLegalPageStore` (`LEGAL_DIR/<id>.md`) |
 | `WeatherForecastSource` | `read(point, elevations)`: forecast of a place at each elevation | `OpenMeteoForecastSource` (with a `CallBudget`) |
-| `SnowDepthSource` | `id`, `attribution`, `coverage`; `readLatest(box)`: the latest value of each station of one network ([ADR-0043](adr/0043-weather-from-several-sources.md)) | `SlfSnowDepthSource`, `MeteoSwissSnowDepthSource`, `GeoSphereSnowDepthSource`, `AvalancheReportSnowDepthSource`, `MeteotrentinoSnowDepthSource`, `DwdSnowDepthSource`, `MeteoFranceSnowDepthSource`, `SnotelSnowDepthSource` (all through `JsonClient`, each keeps what it has loaded in an `ExpiringCache`) |
+| `SnowDepthSource` | `id`, `attribution`, `coverage`; `readLatest(area)`: the latest value of each station of one network in a box or around all ski areas ([ADR-0043](adr/0043-weather-from-several-sources.md)) | `SlfSnowDepthSource`, `MeteoSwissSnowDepthSource`, `GeoSphereSnowDepthSource`, `AvalancheReportSnowDepthSource`, `MeteotrentinoSnowDepthSource`, `DwdSnowDepthSource`, `MeteoFranceSnowDepthSource`, `SnotelSnowDepthSource` (all through `JsonClient`, each keeps what it has loaded in an `ExpiringCache`) |
 | `SnowDepthStore` | `save(network, measurements)`: keep one value per station and day ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)); called by the service `RecordingSnowDepthSource`, which wraps each `SnowDepthSource` | `SqliteSnowDepthStore` (`node:sqlite`, on `SqliteDatabase`) |
 | `Logger` | `debug/info/warn/error(message, fields?)`; fields only in structured output | `ConsoleLogger` (plain text, fields hidden) |
 

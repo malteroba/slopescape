@@ -46,4 +46,13 @@ describe('SnotelSnowDepthSource (FR-WEATHER-002)', () => {
             endDate: '2026-12-24 16:00',
         });
     });
+
+    it('asks for many stations in several requests', async () => {
+        const { urls, options } = fakeJsonApi({
+            [`${API}/stations`]: Array.from({ length: 150 }, (_, i) => station(`${i}:CO:SNTL`, -106)),
+            [`${API}/data`]: [],
+        });
+        await new SnotelSnowDepthSource(options).readLatest({ contains: () => true });
+        expect(urls.slice(1).map((url) => new URL(url).searchParams.get('stationTriplets')!.split(',').length)).toEqual([100, 50]);
+    });
 });

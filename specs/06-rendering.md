@@ -238,10 +238,9 @@ colours (see "Look" below):
 - Top right: the render stats if switched on (FR-SET-007).
 - Bottom, to the right of the column with search field and cards (`--panel-width`; at the left edge on phones and beside a closed side sheet): layer button
   (square, preview of the current texture mode, label "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
-  `role="radiogroup"`): Terrain (`landcover`), Aerial, OpenTopoMap and Slope angle (aerial and
-  OpenTopoMap for comparing the model with reality while it is developed). Elevation (the
-  placeholder while the land cover loads) is only reachable with `?texture=elevation`;
-  the button then shows that mode and no tile is checked. The panel stays open while switching
+  `role="radiogroup"`): Terrain (`landcover`) and Slope angle. Aerial and OpenTopoMap (for comparing the model with
+  reality while it is developed) and Elevation (the placeholder while the land cover loads) are only reachable with
+  `?texture=aerial`, `topo` and `elevation`; the button then shows that mode and no tile is checked. The panel stays open while switching
   and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
   button, in windows below 1200 px above it. On phones it is a bottom sheet of its own over the sheet of the cards (ADR-0030), at most 80 % of the screen:
   a fixed header (grabber, "Layers", ×) and the content scrolling below it, fading out at the lower edge while there is

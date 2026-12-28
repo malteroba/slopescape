@@ -452,7 +452,7 @@ For the next version (maintainer, 2026-12-27).
 - **Snow through the season**: this winter compared with the usual snow depth, opened from the rating. Needs values by day.
 - **Steps**, about a pull request each (2026-12-28):
   1. SQLite database that keeps the snow depths read anyway ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): done.
-  2. Read every station around a ski area once a day, whether somebody looks or not. This changes ADR-0043.
+  2. Read every station around a ski area once a day, whether somebody looks or not (ADR-0055): done.
   3. Answer with the stored snow depth while it is new enough, or if the network cannot be reached.
   4. Import of the archives by a script on the maintainer's computer, one network after the other.
   5. Height of the runs, rating, values by month and season, with an endpoint.
