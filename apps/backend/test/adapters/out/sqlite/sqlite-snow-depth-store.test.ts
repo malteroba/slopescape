@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import { SqliteDatabase } from '@/adapters/out/sqlite/sqlite-database';
 import { SqliteSnowDepthStore } from '@/adapters/out/sqlite/sqlite-snow-depth-store';
+import { BoundingBox } from '@/domain/bounding-box';
 import { measurement } from '~/fakes/fake-weather';
 
 const MIGRATIONS = fileURLToPath(new URL('../../../../migrations', import.meta.url));
@@ -57,6 +58,19 @@ describe('SqliteSnowDepthStore (ADR-0055)', () => {
             { network: 'slf', code: '1', name: 'Uga Alp' },
             { network: 'dwd', code: '1', name: 'Other' },
         ]);
+    });
+
+    it('finds the latest value of the stations of a network in a box', () => {
+        const { store } = setup();
+        const latest = at('2026-12-24T11:00:00Z', 85);
+        store.save('slf', [at('2026-12-23T11:00:00Z', 80), latest]);
+        store.save('slf', [measurement({ stationId: 'far', location: { lon: 7, lat: 46 } })]);
+        store.save('slf', [{ ...at('2026-12-20T11:00:00Z', 60), stationId: 'silent' }]);
+        store.save('dwd', [measurement()]);
+        const box = BoundingBox.create(9, 47, 10, 48);
+
+        expect(store.findLatest('slf', box, new Date('2026-12-22T06:00:00Z'))).toEqual([latest]);
+        expect(store.findLatest('slf', box, new Date('2026-12-24T11:00:01Z'))).toEqual([]);
     });
 
     it('stores all measurements or none', () => {

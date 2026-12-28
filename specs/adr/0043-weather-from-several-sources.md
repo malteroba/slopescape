@@ -19,11 +19,11 @@ Weather models give a snow depth everywhere, but for the same places they differ
   adapter.
 - Values are named with station, elevation, distance, time and source, since they are not measured on the slopes.
 - The backend asks when somebody looks, and keeps answers in memory (forecast 2 h, networks 15 min to 3 h). The two have
-  endpoints of their own, so one can fail or be slow without the other. A network slower than 6 s is left out.
+  endpoints of their own, so one can fail or be slow without the other. A network slower than 6 s counts as failed.
 - **Load on the sources** (NFR-RESIL-002): networks that allow it are read as a whole and kept, so their requests do not
   grow with the visitors. The others are read per station and kept. Only the forecast depends on the ski area; a budget
   below the limits of Open-Meteo covers it. Nothing queues as for Overpass: somebody is waiting for the card.
-- If a network fails and no other has a station, the answer is an error, not "no station".
+- If a network fails, its values in the database stand in (ADR-0055). If that gives no station either, the answer is an error, not "no station".
 
 ## Consequences
 - + Nobody but our server talks to the sources; they do not see the visitors' IP addresses.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { SnowDepthStore } from '@/application/ports/snow-depth-store';
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
 import { BoundingBox } from '@/domain/bounding-box';
@@ -7,10 +8,15 @@ import { FakeLogger } from '~/fakes/fake-logger';
 import { FakeSnowDepthSource, NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
-function setup(...sources: FakeSnowDepthSource[]): GetSnowDepthUseCase {
+type Store = Pick<SnowDepthStore, 'findLatest'>;
+const EMPTY: Store = { findLatest: () => [] };
+
+const setup = (...sources: FakeSnowDepthSource[]): GetSnowDepthUseCase => setupWith(EMPTY, ...sources);
+
+function setupWith(store: Store, ...sources: FakeSnowDepthSource[]): GetSnowDepthUseCase {
     const index = new SkiAreaIndex();
     index.replace({ version: 'v1', importedAt: NOW, areas: [skiArea({ id: 'a', name: 'Damüls' })] });
-    return new GetSnowDepthUseCase(index, sources, new FakeLogger(), () => NOW.getTime(), 20);
+    return new GetSnowDepthUseCase(index, sources, store, new FakeLogger(), () => NOW.getTime(), 20);
 }
 
 describe('GetSnowDepthUseCase (FR-WEATHER-002)', () => {
@@ -45,8 +51,41 @@ describe('GetSnowDepthUseCase (FR-WEATHER-002)', () => {
         await expect(setup(slow).execute('a')).rejects.toThrow(WeatherUnavailableError);
     });
 
+    it('uses the stored values of a failed or slow network, and only of that', async () => {
+        const slow = new FakeSnowDepthSource('slow', []);
+        slow.readLatest = () => new Promise(() => undefined);
+        const asked: [string, string][] = [];
+        const store: Store = {
+            findLatest: (network, _box, since) => {
+                asked.push([network, since.toISOString()]);
+                return network === 'failed' ? [measurement({ station: 'stored' })] : [];
+            },
+        };
+        const failed = new FakeSnowDepthSource('failed', new Error('down'));
+        const found = await setupWith(store, failed, slow, new FakeSnowDepthSource('ok', [])).execute('a');
+
+        expect(found.map(({ station }) => station)).toEqual(['stored']);
+        expect(asked).toEqual([
+            ['failed', '2026-12-22T06:00:00.000Z'],
+            ['slow', '2026-12-22T06:00:00.000Z'],
+        ]);
+    });
+
+    it('reports the failed network if the stored values cannot be read either', async () => {
+        const store: Store = {
+            findLatest: () => {
+                throw new Error('disk error');
+            },
+        };
+        await expect(setupWith(store, new FakeSnowDepthSource('failed', new Error('down'))).execute('a')).rejects.toThrow(
+            WeatherUnavailableError
+        );
+    });
+
     it('rejects unknown ski areas and an empty catalog', async () => {
         await expect(setup().execute('b')).rejects.toThrow(SkiAreaNotFoundError);
-        await expect(new GetSnowDepthUseCase(new SkiAreaIndex(), [], new FakeLogger()).execute('a')).rejects.toThrow(CatalogNotReadyError);
+        await expect(new GetSnowDepthUseCase(new SkiAreaIndex(), [], EMPTY, new FakeLogger()).execute('a')).rejects.toThrow(
+            CatalogNotReadyError
+        );
     });
 });

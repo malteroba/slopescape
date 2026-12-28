@@ -1,5 +1,6 @@
 import type { StatementSync } from 'node:sqlite';
 import type { SnowDepthStore } from '@/application/ports/snow-depth-store';
+import type { BoundingBox } from '@/domain/bounding-box';
 import { type SnowMeasurement, measuringDay } from '@/domain/snow-depth';
 import type { SqliteDatabase } from './sqlite-database';
 
@@ -19,14 +20,34 @@ const SAVE_DEPTH = `
     ON CONFLICT (station_id, day) DO UPDATE SET depth_cm = excluded.depth_cm, measured_at = excluded.measured_at
     WHERE excluded.measured_at > measured_at OR (excluded.measured_at = measured_at AND excluded.depth_cm <> depth_cm)`;
 
+const FIND_LATEST = `
+    SELECT code, name, lon, lat, elevation_m, provider_name, provider_url, depth_cm, measured_at
+    FROM station JOIN snow_depth ON station_id = station.id
+        AND day = (SELECT MAX(day) FROM snow_depth WHERE station_id = station.id)
+    WHERE network = :network AND lon BETWEEN :minLon AND :maxLon AND lat BETWEEN :minLat AND :maxLat AND measured_at >= :since`;
+
+interface LatestRow {
+    code: string;
+    name: string;
+    lon: number;
+    lat: number;
+    elevation_m: number;
+    provider_name: string;
+    provider_url: string;
+    depth_cm: number;
+    measured_at: number;
+}
+
 /** Stores snow depths in whole centimetres, times in seconds since 1970. */
 export class SqliteSnowDepthStore implements SnowDepthStore {
     private readonly saveStation: StatementSync;
     private readonly saveDepth: StatementSync;
+    private readonly latest: StatementSync;
 
     constructor(private readonly database: SqliteDatabase) {
         this.saveStation = database.prepare(SAVE_STATION);
         this.saveDepth = database.prepare(SAVE_DEPTH);
+        this.latest = database.prepare(FIND_LATEST);
     }
 
     save(network: string, measurements: readonly SnowMeasurement[]): void {
@@ -34,6 +55,19 @@ export class SqliteSnowDepthStore implements SnowDepthStore {
         this.database.transaction(() => {
             for (const measurement of measurements) this.saveOne(network, measurement);
         });
+    }
+
+    findLatest(network: string, { minLon, minLat, maxLon, maxLat }: BoundingBox, since: Date): SnowMeasurement[] {
+        const rows = this.latest.all({ network, minLon, minLat, maxLon, maxLat, since: Math.ceil(since.getTime() / 1000) });
+        return (rows as unknown as LatestRow[]).map((row) => ({
+            stationId: row.code,
+            station: row.name,
+            location: { lon: row.lon, lat: row.lat },
+            elevationM: row.elevation_m,
+            depthCm: row.depth_cm,
+            measuredAt: new Date(row.measured_at * 1000),
+            provider: { name: row.provider_name, url: row.provider_url },
+        }));
     }
 
     private saveOne(network: string, measurement: SnowMeasurement): void {

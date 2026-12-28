@@ -12,7 +12,7 @@ export class RecordingSnowDepthSource implements SnowDepthSource {
 
     constructor(
         private readonly source: SnowDepthSource,
-        private readonly store: SnowDepthStore,
+        private readonly store: Pick<SnowDepthStore, 'save'>,
         private readonly log: Logger,
         private readonly now: () => number = Date.now
     ) {

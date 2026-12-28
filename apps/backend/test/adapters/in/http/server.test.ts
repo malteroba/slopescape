@@ -224,7 +224,7 @@ const createApp = (
             },
             weather: {
                 getForecast: new GetWeatherForecastUseCase(index, new FakeForecastSource(), new FakeLogger(), () => NOW.getTime()),
-                getSnowDepth: new GetSnowDepthUseCase(index, [snowDepths], new FakeLogger(), () => NOW.getTime()),
+                getSnowDepth: new GetSnowDepthUseCase(index, [snowDepths], { findLatest: () => [] }, new FakeLogger(), () => NOW.getTime()),
             },
             getStatus: new GetStatusUseCase({ status: () => OSM_STATUS }),
         },

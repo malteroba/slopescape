@@ -22,6 +22,10 @@ nor values that are added one by one.
   - Depths outside 0–1000 cm and times in the future are not stored. A doubtful 0 is: only the stations nearby can tell.
 - **Writing:** `RecordingSnowDepthSource` wraps every network and stores what it reads. If that fails, it is logged and the
   visitor still gets the values.
+- **Reading:** if a network fails or is too slow for a visitor, its latest stored values stand in, with the time of the
+  measurement as always and at most 54 hours old like any value shown. As long as the networks answer, the caches in memory
+  decide how old a value may be (ADR-0043). The database does not replace them, since it does not know when a network was
+  last asked, nor whether all stations of a place are stored.
 - **Collecting:** once a day, at 11:00 UTC, the server reads every station within 30 km of a downhill ski area, each once.
   By then the observers in Europe have reported, and DWD and Météo-France have published the day before. Networks that fail
   are asked again up to three times, an hour apart. Nothing is read at the start, so restarts cost the networks nothing.

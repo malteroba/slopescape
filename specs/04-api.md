@@ -225,7 +225,7 @@ interface SnowDepthDto {
 }
 ```
 
-Errors: as above; `502` only if a network failed and no other one has a station.
+Errors: as above; `502` only if a network failed and neither its stored values nor another network have a station.
 
 ## `GET /api/v1/layers/{layer}` (M4)
 

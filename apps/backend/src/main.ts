@@ -96,7 +96,8 @@ const topo = new XyzMapTileSource(withTileLifetime(OPENTOPOMAP), cache, tileOpti
 const baseMap = new XyzMapTileSource(withTileLifetime(TERRAIN_LIGHT), cache, tileOptions);
 const skiData = createSkiData(config, cache, limits, log);
 const database = new SqliteDatabase(config.DATABASE_FILE, fileURLToPath(new URL('../migrations', import.meta.url)));
-const weather = createWeatherSources(config, new SqliteSnowDepthStore(database), log);
+const snowDepthStore = new SqliteSnowDepthStore(database);
+const weather = createWeatherSources(config, snowDepthStore, log);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
 const getLegalPage = new GetLegalPageUseCase(new FileSystemLegalPageStore(config.LEGAL_DIR), {
@@ -142,7 +143,7 @@ const app = await buildServer(
         },
         weather: {
             getForecast: new GetWeatherForecastUseCase(skiData.index, weather.forecast, log),
-            getSnowDepth: new GetSnowDepthUseCase(skiData.index, weather.snowDepths, log),
+            getSnowDepth: new GetSnowDepthUseCase(skiData.index, weather.snowDepths, snowDepthStore, log),
         },
         getStatus: new GetStatusUseCase(overpass),
         legalPages: { list: new ListLegalPagesUseCase(getLegalPage), get: getLegalPage },

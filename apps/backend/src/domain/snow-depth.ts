@@ -48,6 +48,9 @@ type MeasuredArea = Pick<SkiArea, 'anchor' | 'region' | 'statistics'>;
 /** Where stations for a ski area are looked for: around its lifts and in the whole ski area. */
 export const snowStationBox = ({ anchor, region }: MeasuredArea): BoundingBox => boxAround(anchor, MAX_DISTANCE_KM).union(region);
 
+/** Measurements from before that are not shown any more. */
+export const oldestSnowMeasurement = (now: Date): Date => new Date(now.getTime() - MAX_AGE_MS);
+
 /** Where stations are collected (ADR-0055): around all ski areas, wide enough to estimate their snow reliability. */
 export function snowCollectionArea(areas: readonly Pick<SkiArea, 'anchor' | 'region'>[]): GeoArea {
     const boxes = areas.map(({ anchor, region }) => boxAround(anchor, COLLECTION_DISTANCE_KM).union(region));
