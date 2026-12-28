@@ -98,13 +98,18 @@ describe('SqliteSnowDepthStore (ADR-0055)', () => {
         expect(store.collectedAt('dwd')).toBeUndefined();
     });
 
-    it('remembers how far back an archive was imported', () => {
+    it('remembers the last import of an archive and when its edition was compared', () => {
         const { store } = setup();
-        expect(store.importedFrom('slf')).toBeUndefined();
-        store.markImported('slf', new Date('2016-08-01T00:00:00Z'));
-        store.markImported('slf', new Date('2010-08-01T00:00:00Z'));
-        expect(store.importedFrom('slf')).toEqual(new Date('2010-08-01T00:00:00Z'));
-        expect(store.importedFrom('dwd')).toBeUndefined();
+        const from = new Date('2016-08-01T00:00:00Z');
+        const later = new Date('2027-08-01T00:00:00Z');
+        expect(store.archiveImport('slf')).toBeUndefined();
+        store.markImported('slf', { from, importedAt: NOW, edition: '2023' });
+        expect(store.archiveImport('slf')).toEqual({ from, importedAt: NOW, edition: '2023', checkedAt: NOW });
+        store.markChecked('slf', later);
+        expect(store.archiveImport('slf')).toEqual({ from, importedAt: NOW, edition: '2023', checkedAt: later });
+        store.markImported('slf', { from: later, importedAt: later, edition: undefined });
+        expect(store.archiveImport('slf')).toEqual({ from: later, importedAt: later, edition: undefined, checkedAt: later });
+        expect(store.archiveImport('dwd')).toBeUndefined();
     });
 
     it('stores all measurements or none', () => {

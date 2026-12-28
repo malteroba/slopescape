@@ -12,7 +12,7 @@ export class SqliteSnowHistory implements SnowHistory {
 
     constructor(database: SqliteDatabase) {
         this.allStations = database.prepare('SELECT id, name, lon, lat, elevation_m, provider_name, provider_url FROM station');
-        this.archives = database.prepare('SELECT network, imported_from FROM snow_depth_archive ORDER BY network');
+        this.archives = database.prepare('SELECT network, imported_at FROM snow_depth_archive ORDER BY network');
         this.months = database.prepare(`
             SELECT substr(day, 1, 7) AS month, COUNT(*) AS measured, SUM(depth_cm >= :minDepthCm) AS snow
             FROM snow_depth WHERE station_id = :stationId AND day >= :from GROUP BY 1`);
@@ -32,7 +32,7 @@ export class SqliteSnowHistory implements SnowHistory {
     archiveVersion(): string {
         return this.archives
             .all()
-            .map((row) => `${String(row.network)}:${String(row.imported_from)}`)
+            .map((row) => `${String(row.network)}:${String(row.imported_at)}`)
             .join();
     }
 

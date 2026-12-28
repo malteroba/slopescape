@@ -10,11 +10,11 @@ const AREA = BoundingBox.create(10, 46.8, 13, 47.8);
 const FROM = new Date('2016-08-01');
 
 const latin1 = (...lines: string[]): Response => new Response(new Uint8Array(Buffer.from(lines.join('\r\n'), 'latin1')));
-const station = (id: string, { lon = 12.4, till = 2023, type = 'nlv_schneehoehe' } = {}): unknown => {
+const station = (id: string, { lon = 12.4, till = 2023, type = 'nlv_schneehoehe', written = '2024-02-08' } = {}): unknown => {
     const { x, y } = WEB_MERCATOR.forward({ lon, lat: 47.45 });
     const files = [
-        { hzbnr: id, filenr: 1, filefrom: 0, fileto: 0, ftyp: null },
-        { hzbnr: id, filenr: 4, filefrom: 1970, fileto: till, ftyp: type },
+        { hzbnr: id, filenr: 1, filefrom: 0, fileto: 0, ftime: 0, ftyp: null },
+        { hzbnr: id, filenr: 4, filefrom: 1970, fileto: till, ftime: Date.parse(written) / 1000, ftyp: type },
     ];
     return { geometry: { type: 'Point', coordinates: [x, y] }, properties: { fjson: JSON.stringify(files) } };
 };
@@ -104,6 +104,12 @@ describe('EhydSnowDepthArchive (ADR-0055)', () => {
             station('104', { type: 'nlv_tagessummen' }),
         ]);
         expect(files).toEqual([]);
+    });
+
+    it('names its edition by the last year and the newest file', async () => {
+        const stations = [station('101', { till: 2021 }), station('102', { written: '2026-04-24' }), station('103')];
+        const { options } = fakeJsonApi({ [`${BASE}/Messstellen?filter=nlv`]: { features: stations } });
+        expect(await new EhydSnowDepthArchive(options).readEdition()).toBe('2023 of 2026-04-24');
     });
 
     it('fails if no snow depths are listed, as the form may have changed', async () => {

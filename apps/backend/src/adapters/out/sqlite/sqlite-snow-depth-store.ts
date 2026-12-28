@@ -1,5 +1,5 @@
 import type { StatementSync } from 'node:sqlite';
-import type { SnowDepthStore } from '@/application/ports/snow-depth-store';
+import type { ArchiveImport, SnowDepthStore } from '@/application/ports/snow-depth-store';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { type SnowMeasurement, type StoredSnowMeasurement, measuringDay } from '@/domain/snow-depth';
 import type { SqliteDatabase } from './sqlite-database';
@@ -24,8 +24,10 @@ const SAVE_COLLECTION = `
     INSERT INTO snow_depth_collection (network, collected_at) VALUES (:network, :collectedAt)
     ON CONFLICT (network) DO UPDATE SET collected_at = excluded.collected_at`;
 const SAVE_ARCHIVE = `
-    INSERT INTO snow_depth_archive (network, imported_from) VALUES (:network, :from)
-    ON CONFLICT (network) DO UPDATE SET imported_from = excluded.imported_from`;
+    INSERT INTO snow_depth_archive (network, imported_from, imported_at, edition, checked_at)
+    VALUES (:network, :from, :importedAt, :edition, :importedAt)
+    ON CONFLICT (network) DO UPDATE SET imported_from = excluded.imported_from, imported_at = excluded.imported_at,
+        edition = excluded.edition, checked_at = excluded.checked_at`;
 const FIND_LATEST = `
     SELECT code, name, lon, lat, elevation_m, provider_name, provider_url, depth_cm, measured_at,
         (SELECT COUNT(*) FROM snow_depth WHERE station_id = station.id AND day >= :seasonStart) AS season_days
@@ -55,6 +57,7 @@ export class SqliteSnowDepthStore implements SnowDepthStore {
     private readonly collection: StatementSync;
     private readonly saveArchive: StatementSync;
     private readonly archive: StatementSync;
+    private readonly checkArchive: StatementSync;
 
     constructor(private readonly database: SqliteDatabase) {
         this.saveStation = database.prepare(SAVE_STATION);
@@ -63,7 +66,8 @@ export class SqliteSnowDepthStore implements SnowDepthStore {
         this.latest = database.prepare(FIND_LATEST);
         this.collection = database.prepare('SELECT collected_at FROM snow_depth_collection WHERE network = ?');
         this.saveArchive = database.prepare(SAVE_ARCHIVE);
-        this.archive = database.prepare('SELECT imported_from FROM snow_depth_archive WHERE network = ?');
+        this.archive = database.prepare('SELECT imported_from, imported_at, edition, checked_at FROM snow_depth_archive WHERE network = ?');
+        this.checkArchive = database.prepare('UPDATE snow_depth_archive SET checked_at = :checkedAt WHERE network = :network');
     }
 
     save(network: string, measurements: readonly SnowMeasurement[], collectedAt: Date): void {
@@ -79,13 +83,29 @@ export class SqliteSnowDepthStore implements SnowDepthStore {
         });
     }
 
-    importedFrom(network: string): Date | undefined {
+    archiveImport(network: string): (ArchiveImport & { checkedAt: Date }) | undefined {
         const row = this.archive.get(network);
-        return row && new Date(`${String(row.imported_from)}T00:00:00Z`);
+        return (
+            row && {
+                from: new Date(`${String(row.imported_from)}T00:00:00Z`),
+                importedAt: new Date(Number(row.imported_at) * 1000),
+                edition: typeof row.edition === 'string' ? row.edition : undefined,
+                checkedAt: new Date(Number(row.checked_at) * 1000),
+            }
+        );
     }
 
-    markImported(network: string, from: Date): void {
-        this.saveArchive.run({ network, from: from.toISOString().slice(0, 10) });
+    markImported(network: string, { from, importedAt, edition }: ArchiveImport): void {
+        this.saveArchive.run({
+            network,
+            from: from.toISOString().slice(0, 10),
+            importedAt: Math.floor(importedAt.getTime() / 1000),
+            edition: edition ?? null,
+        });
+    }
+
+    markChecked(network: string, checkedAt: Date): void {
+        this.checkArchive.run({ network, checkedAt: Math.floor(checkedAt.getTime() / 1000) });
     }
 
     collectedAt(network: string): Date | undefined {

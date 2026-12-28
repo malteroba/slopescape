@@ -1,6 +1,16 @@
 import type { BoundingBox } from '@/domain/bounding-box';
 import type { SnowMeasurement, StoredSnowMeasurement } from '@/domain/snow-depth';
 
+/** The last complete import of the archive of a network. */
+export interface ArchiveImport {
+    /** The first day. */
+    readonly from: Date;
+    /** When it began. */
+    readonly importedAt: Date;
+    /** `undefined` if the archive names none. */
+    readonly edition: string | undefined;
+}
+
 /** Keeps the measured snow depths, one value per station and day (ADR-0055). */
 export interface SnowDepthStore {
     /**
@@ -14,10 +24,13 @@ export interface SnowDepthStore {
     /** Stores measurements from elsewhere, e.g. from an archive, by the same rule. The network does not count as collected by it. */
     add(network: string, measurements: readonly SnowMeasurement[]): void;
 
-    /** The day since which the archive of the network has been imported completely. */
-    importedFrom(network: string): Date | undefined;
+    /** The last complete import of the archive of the network, and when its edition was last compared. */
+    archiveImport(network: string): (ArchiveImport & { readonly checkedAt: Date }) | undefined;
 
-    markImported(network: string, from: Date): void;
+    markImported(network: string, archiveImport: ArchiveImport): void;
+
+    /** The archive still has the imported edition. */
+    markChecked(network: string, checkedAt: Date): void;
 
     /** When the network was last read completely. */
     collectedAt(network: string): Date | undefined;

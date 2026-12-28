@@ -13,12 +13,23 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 class FakeArchive implements SnowDepthArchive {
     readonly asked: Date[] = [];
+    hasOnlyEditions = false;
     error: Error | undefined;
+    checks = 0;
+    readEdition?: () => Promise<string>;
 
     constructor(
         readonly id: string,
         private readonly parts: SnowMeasurement[][]
     ) {}
+
+    /** The archive names its edition from now on. */
+    publish(edition: string): void {
+        this.readEdition = (): Promise<string> => {
+            this.checks++;
+            return Promise.resolve(edition);
+        };
+    }
 
     async *read(area: Parameters<SnowDepthArchive['read']>[0], from: Date): AsyncGenerator<SnowMeasurement[]> {
         this.asked.push(from);
@@ -57,11 +68,11 @@ describe('ImportSnowDepthsUseCase (ADR-0055)', () => {
         expect(store.findLatest('one')).toHaveLength(1201);
     });
 
-    it('imports each archive only once', async () => {
+    it('imports each archive only once in a winter', async () => {
         const one = new FakeArchive('one', []);
         const two = new FakeArchive('two', []);
         const { store, useCase } = setup(one, two);
-        store.markImported('one', FROM);
+        store.markImported('one', { from: FROM, importedAt: NOW, edition: undefined });
         await useCase.execute();
         await useCase.execute();
         expect(one.asked).toHaveLength(0);
@@ -71,8 +82,76 @@ describe('ImportSnowDepthsUseCase (ADR-0055)', () => {
     it('imports again if older winters are needed than were imported', async () => {
         const archive = new FakeArchive('one', []);
         const { store, useCase } = setup(archive);
-        store.markImported('one', new Date('2020-08-01T00:00:00Z'));
+        store.markImported('one', { from: new Date('2020-08-01T00:00:00Z'), importedAt: NOW, edition: undefined });
         await useCase.execute();
+        expect(archive.asked).toHaveLength(1);
+    });
+
+    it('imports all winters again once another one has ended', async () => {
+        const archive = new FakeArchive('one', []);
+        const { clock, useCase } = setup(archive);
+        await useCase.execute();
+        clock.now = Date.parse('2027-07-31T23:00:00Z');
+        await useCase.execute();
+        expect(archive.asked).toHaveLength(1);
+        clock.now = Date.parse('2027-08-01T00:00:00Z');
+        await useCase.execute();
+        await useCase.execute();
+        expect(archive.asked).toEqual([FROM, new Date('2017-08-01T00:00:00Z')]);
+    });
+
+    it('compares the edition every 30 days and imports only a new one', async () => {
+        const archive = new FakeArchive('one', []);
+        archive.publish('2023');
+        const { store, clock, useCase } = setup(archive);
+        await useCase.execute();
+        clock.now += 30 * DAY_MS - 1;
+        await useCase.execute();
+        expect(archive.checks).toBe(1);
+
+        clock.now += 1;
+        await useCase.execute();
+        await useCase.execute();
+        expect(archive.checks).toBe(2);
+        expect(archive.asked).toHaveLength(1);
+
+        archive.publish('2024');
+        clock.now += 30 * DAY_MS;
+        await useCase.execute();
+        expect(archive.asked).toHaveLength(2);
+        expect(store.archiveImport('one')?.edition).toBe('2024');
+    });
+
+    it('does not import an archive again after a winter if values come only with an edition', async () => {
+        const archive = new FakeArchive('one', []);
+        archive.hasOnlyEditions = true;
+        archive.publish('2023');
+        const { clock, useCase } = setup(archive);
+        await useCase.execute();
+        clock.now = Date.parse('2027-08-01T00:00:00Z');
+        await useCase.execute();
+        expect(archive.checks).toBe(2);
+        expect(archive.asked).toHaveLength(1);
+    });
+
+    it('tries again after a day if the edition cannot be read, and keeps the former import', async () => {
+        const archive = new FakeArchive('one', []);
+        archive.publish('2023');
+        const { store, clock, useCase } = setup(archive);
+        await useCase.execute();
+        let attempts = 0;
+        archive.readEdition = (): Promise<string> => {
+            attempts++;
+            return Promise.reject(new Error('down'));
+        };
+        clock.now += 30 * DAY_MS;
+        await useCase.execute();
+        await useCase.execute();
+        expect(attempts).toBe(1);
+        expect(store.archiveImport('one')?.edition).toBe('2023');
+        clock.now += DAY_MS;
+        await useCase.execute();
+        expect(attempts).toBe(2);
         expect(archive.asked).toHaveLength(1);
     });
 
@@ -83,8 +162,8 @@ describe('ImportSnowDepthsUseCase (ADR-0055)', () => {
         const { store, clock, useCase } = setup(broken, other);
         await useCase.execute();
         expect(store.findLatest('broken')).toHaveLength(1);
-        expect(store.importedFrom('broken')).toBeUndefined();
-        expect(store.importedFrom('other')).toEqual(FROM);
+        expect(store.archiveImport('broken')).toBeUndefined();
+        expect(store.archiveImport('other')?.from).toEqual(FROM);
 
         clock.now += DAY_MS - 1;
         await useCase.execute();
