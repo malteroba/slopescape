@@ -6,8 +6,8 @@
 ## Context
 The snow reliability ([ADR-0054](0054-snow-reliability-at-the-height-of-the-runs.md)) and the chart of the season need snow
 depths of many winters by day. So far the server kept only the latest values, in memory
-([ADR-0043](0043-weather-from-several-sources.md)). Most networks have archives, but no archive was found for the avalanche
-warning services: what is not stored there is lost. The files of the `BlobCache` suit neither queries over stations and days
+([ADR-0043](0043-weather-from-several-sources.md)). Most networks have archives, but some avalanche warning services publish
+the last twelve months only: what is not stored there is lost. The files of the `BlobCache` suit neither queries over stations and days
 nor values that are added one by one.
 
 ## Decision
@@ -62,6 +62,9 @@ nor values that are added one by one.
   stations count for the rating, but are never shown as the current snow depth.
 - − An archive is read once, so a yearbook that eHYD adds later does not reach a database that has imported it already.
 - − A season that Meteotrentino cannot read out is missing for that station, also when the network has repaired it later.
+- − Of the avalanche warning services only those of Tyrol and South Tyrol have files with many winters. In Salzburg (Obertauern),
+  Styria, Carinthia and at the hydrographic service of Tyrol a station gets the current winter, but counts for the rating only
+  after six complete winters in the database.
 - + A new server builds its database by itself, and a network whose archive is added later follows with the next version.
 - − Every instance asks the archives once, a computer of a developer too. Collection and archives can be switched off
   separately (`SNOW_DEPTH_COLLECTION_ENABLED`, `SNOW_DEPTH_ARCHIVE_ENABLED`), and each archive on its own (`SNOW_DEPTH_ARCHIVES`).
