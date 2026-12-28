@@ -25,6 +25,9 @@ nor values that are added one by one.
 - **Collecting:** once a day, at 11:00 UTC, the server reads every station within 30 km of a downhill ski area, each once.
   By then the observers in Europe have reported, and DWD and Météo-France have published the day before. Networks that fail
   are asked again up to three times, an hour apart. Nothing is read at the start, so restarts cost the networks nothing.
+- **Load on the networks:** each gets one request at a time, over visitors and collection. No terms were found that allow
+  more explicitly (DWD: FAQ and legal notice of the open data server, read 2026-12-28). A run ends for a network that answers
+  403 or 429, or fails five times in a row (a missing file does not count), so that the server does not end up on a block list.
 - **Migrations** are plain SQL files in `apps/backend/migrations/`, named as for Flyway (`V001__snow_depths.sql`). At the start
   the server runs those the file does not have yet, all or none; `PRAGMA user_version` holds the number of the last one. A
   database of a newer version is refused. A released migration is never changed, a further one is added.
@@ -34,7 +37,7 @@ nor values that are added one by one.
 - + SQL answers questions over years and stations, and archives can be merged with plain SQL by `network` and `code`.
 - + Repeated values write nothing.
 - − The file is no cache: deleting it loses values that nobody else keeps. Backups are up to the operator, outside the app.
-- − About 1,400 requests a day in one minute, most of them to DWD, which has a file for each station (measured 2026-12-28).
+- − About 1,400 requests a day within three minutes, most of them to DWD, which has a file for each station (measured 2026-12-28).
 - − Calls of `node:sqlite` block the server while they run, a few milliseconds for a whole network.
 - − Networks number a station differently in their archives than in their current values in places (GeoSphere Austria,
   Météo-France); the import has to translate.

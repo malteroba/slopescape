@@ -526,6 +526,9 @@ After an HTTP 429 no calls for a minute, doubled after each further one in a row
 
 ### Measured snow depth
 
+One request at a time to each network, over all visitors and the daily collection (NFR-RESIL-002). Networks with a file per station are
+read one station after the other, so a visitor's request takes its turn between those of the collection.
+
 Terms read at the operators on 2026-12-24.
 
 | `SNOW_DEPTH_SOURCES` | Network | API, how it is read | Licence |

@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { Logger } from '@/application/ports/logger';
+import { ConcurrencyLimiter } from './concurrency-limiter';
 import { loggingFetch } from './logging-fetch';
 import { type FetchFn, type RetryOptions, fetchWithRetry } from './retrying-fetch';
 
@@ -9,6 +10,8 @@ export interface JsonClientOptions {
     log: Logger;
     fetchFn?: FetchFn;
     retry?: RetryOptions;
+    /** Requests at the same time, over all callers; no limit if missing. */
+    maxParallel?: number;
 }
 
 /** Someone is waiting for the answer: fewer attempts than for downloads in the background. */
@@ -32,21 +35,38 @@ export class HttpStatusError extends Error {
 export class JsonClient {
     private readonly fetchFn: FetchFn;
     private readonly retry: RetryOptions;
+    private readonly limiter: ConcurrencyLimiter;
 
     constructor(
         private readonly source: string,
-        { userAgent, log, fetchFn = (input, init): Promise<Response> => fetch(input, init), retry }: JsonClientOptions
+        {
+            userAgent,
+            log,
+            fetchFn = (input, init): Promise<Response> => fetch(input, init),
+            retry,
+            maxParallel = Infinity,
+        }: JsonClientOptions
     ) {
         const logged = loggingFetch(fetchFn, log, source);
         this.fetchFn = (input, init) => logged(input, { ...init, headers: { 'User-Agent': userAgent } });
+        this.limiter = new ConcurrencyLimiter(maxParallel);
         this.retry = { ...RETRY, log, source, ...retry };
     }
 
     /** `decode` gets the body where it is not plain JSON. */
-    async read<S extends z.ZodType>(
+    read<S extends z.ZodType>(
         url: string,
         schema: S,
         decode: (response: Response) => Promise<unknown> = (response) => response.json()
+    ): Promise<z.infer<S>> {
+        return this.limiter.run(() => this.request(url, schema, decode));
+    }
+
+    /** Reads the body too, so that the next request starts after the transfer. */
+    private async request<S extends z.ZodType>(
+        url: string,
+        schema: S,
+        decode: (response: Response) => Promise<unknown>
     ): Promise<z.infer<S>> {
         const response = await fetchWithRetry(this.fetchFn, url, this.retry);
         if (!response.ok) {

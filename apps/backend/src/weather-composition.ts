@@ -22,15 +22,17 @@ export interface WeatherSources {
 /** The forecast and the measuring networks of the configuration (ADR-0043), whose values are stored (ADR-0055). */
 export function createWeatherSources(config: AppConfig, snowDepthStore: SnowDepthStore, log: Logger): WeatherSources {
     const options = { userAgent: config.TILE_USER_AGENT, log };
+    // one request at a time to each network, whether for visitors or the daily collection
+    const networkOptions = { ...options, maxParallel: 1 };
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
-        'slf': () => new SlfSnowDepthSource(options),
-        'meteoswiss': () => new MeteoSwissSnowDepthSource(options),
-        'geosphere': () => new GeoSphereSnowDepthSource(options),
-        'avalanche-report': () => new AvalancheReportSnowDepthSource(options),
-        'meteotrentino': () => new MeteotrentinoSnowDepthSource(options),
-        'dwd': () => new DwdSnowDepthSource(options),
-        'meteo-france': () => new MeteoFranceSnowDepthSource(options),
-        'snotel': () => new SnotelSnowDepthSource(options),
+        'slf': () => new SlfSnowDepthSource(networkOptions),
+        'meteoswiss': () => new MeteoSwissSnowDepthSource(networkOptions),
+        'geosphere': () => new GeoSphereSnowDepthSource(networkOptions),
+        'avalanche-report': () => new AvalancheReportSnowDepthSource(networkOptions),
+        'meteotrentino': () => new MeteotrentinoSnowDepthSource(networkOptions),
+        'dwd': () => new DwdSnowDepthSource(networkOptions),
+        'meteo-france': () => new MeteoFranceSnowDepthSource(networkOptions),
+        'snotel': () => new SnotelSnowDepthSource(networkOptions),
     };
     return {
         forecast: new OpenMeteoForecastSource({
