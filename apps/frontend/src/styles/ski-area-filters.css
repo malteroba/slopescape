@@ -1,10 +1,10 @@
-/* --- filters of the ski-area list (FR-SEARCH-015): modal side sheet from the left ------------------- */
+/* --- filters of the ski-area list (FR-SEARCH-015): modal side sheet from the right ------------------ */
 
 .filter-sheet {
     /* the colour behind the bars */
     --sheet: var(--surface-container-low);
     position: fixed;
-    inset: 0 auto 0 0;
+    inset: 0 0 0 auto;
     box-sizing: border-box;
     flex-direction: column;
     width: min(25rem, calc(100vw - 3.5rem));
@@ -13,11 +13,11 @@
     max-height: none;
     margin: 0;
     overflow: hidden;
-    border-radius: 0 var(--corner-extra-large) var(--corner-extra-large) 0;
+    border-radius: var(--corner-extra-large) 0 0 var(--corner-extra-large);
     font-size: 0.875rem;
     background: var(--sheet);
     /* slides out too, where the browser can delay `display` */
-    translate: -100% 0;
+    translate: 100% 0;
     transition:
         translate 0.25s ease-out,
         display 0.25s allow-discrete,
@@ -31,7 +31,7 @@
 
 @starting-style {
     .filter-sheet[open] {
-        translate: -100% 0;
+        translate: 100% 0;
     }
 }
 

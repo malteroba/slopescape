@@ -153,10 +153,10 @@ body.listing #search {
     color: var(--on-surface-variant);
 }
 
-/* at the left, where the sheet comes from; its icon lines up with the edge of the table */
+/* at the right end, where the sheet comes from; its text lines up with the edge of the table */
 .list-filter-button {
-    order: -1;
-    margin-left: -0.75rem;
+    order: 1;
+    margin-right: -0.75rem;
 }
 
 .list-sort {
@@ -329,7 +329,7 @@ body.listing #search {
         /* the text field gets the room first, but no more than 35rem */
         grid-template:
             var(--search-height) 0.5rem auto minmax(0, 1fr) / var(--side-sheet-width) max-content minmax(0, 35rem)
-            max-content minmax(max-content, 1fr);
+            minmax(max-content, 1fr) max-content;
         gap: 0 var(--gap);
         padding: var(--gap) var(--gap) 0;
     }
@@ -361,22 +361,22 @@ body.listing #search {
 
     .list-filter-button {
         grid-row: 1;
-        grid-column: 4;
+        grid-column: 5;
         align-self: center;
-        justify-self: start;
-        margin: 0;
+        margin-right: 0;
     }
 
     .list-count {
         grid-row: 1;
-        grid-column: 5;
+        grid-column: 4;
         align-self: center;
-        padding-right: 0.5rem;
     }
 
     .list-active-filters {
         grid-row: 3;
         grid-column: 2 / -1;
+        /* else its width would widen the last columns at the expense of the text field */
+        contain: inline-size;
     }
 
     .list-results,
@@ -485,7 +485,6 @@ body.listing #search {
     .list-filter-button {
         order: 0;
         margin-right: -0.5rem;
-        margin-left: 0;
     }
 
     [data-tab='map'] .list-count {

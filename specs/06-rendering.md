@@ -112,11 +112,11 @@ colours (see "Look" below):
 
 - List of ski areas (FR-SEARCH-015, `DomSkiAreaList`, `#ski-area-list`): a page over the hidden 3D view
   (`body.listing`), opened from the menu with the last used tab, filters and sorting (FR-SEARCH-018).
-  - Above the list: title, text field and, right above table or map, a row with the filter button (without a background, with the
-    number of active filters), the tabs List and Map and, at its right end, the number of ski areas. On phones the filter button is at
-    the right end. From 1200 px on the page has a column at its left, as wide as the one of the 3D view (`--panel-width`): the title,
-    below it the details of a ski area. Beside this column are tabs, text field (at most 35 rem wide), filter button and number in one
-    line right above table or map, whose contents they decide about; this also sets the text field apart from the search of the 3D view.
+  - Above the list: title, text field and, right above table or map, a row with the tabs List and Map and, at its right end, the number
+    of ski areas and the filter button (without a background, with the number of active filters), on the side its sheet comes from.
+    From 1200 px on the page has a column at its left, as wide as the one of the 3D view (`--panel-width`): the title, below it the
+    details of a ski area. Beside this column are tabs, text field (at most 35 rem wide), number and filter button in one line right
+    above table or map, whose contents they decide about; this also sets the text field apart from the search of the 3D view.
   - Active filters (FR-SEARCH-024, `DomActiveFilters`): a row of chips below that, in the order of the filter sheet, each with a × that
     removes it, and “Clear all” from two on. The row wraps, on phones it is one line that scrolls sideways; without filters it takes no
     room (`--active-filters-height`).
@@ -132,7 +132,8 @@ colours (see "Look" below):
     the number of lifts at the end of the line of the run length. The snow reliability comes last: the share of the days and the snowflakes, a
     dash without a rating. A table narrower than 46 rem has no column for the elevation, below 34 rem none for the snow reliability either (container queries). Below 600 px the rows are cards, below a row with the
     number of ski areas and a select for the sorting, with the snow reliability in one line at their end.
-  - Filters (`DomSkiAreaFilters`): one `<dialog>`, on every screen a modal side sheet that slides in from the left, at most 25 rem wide. ×,
+  - Filters (`DomSkiAreaFilters`): one `<dialog>`, on every screen a modal side sheet that slides in from the right, at most 25 rem wide, as the menu
+    comes from the left. ×,
     the button with the number of results, Escape or a click beside it close it. The ready-made filters are chips at the top.
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a

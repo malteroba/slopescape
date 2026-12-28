@@ -53,7 +53,7 @@ export interface SkiAreaFiltersState {
 }
 
 /**
- * The filters of the ski-area list (FR-SEARCH-015): a modal side sheet from the left, on every screen. Every change is
+ * The filters of the ski-area list (FR-SEARCH-015): a modal side sheet from the right, on every screen. Every change is
  * reported at once; the owner answers with `update`.
  */
 export class DomSkiAreaFilters {
