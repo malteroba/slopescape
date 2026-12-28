@@ -186,6 +186,8 @@ body.listing #search {
 
 .list-results {
     grid-row: 4;
+    /* over the empty place of the details, not in a column of its own beside it */
+    grid-column: 1;
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;

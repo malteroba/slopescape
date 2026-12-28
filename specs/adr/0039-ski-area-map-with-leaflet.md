@@ -26,6 +26,8 @@ and zoomed by mouse, touch and keyboard, with names for as many ski areas as fit
 - Details of the chosen ski area use the card and the bottom sheet of the 3D view (`renderSkiAreaCard`, `DomBottomSheet`), in
   instances of their own. Amended 2026-12-24: except on phones and tablets they are a side sheet that shares its place with the
   filters, and the card has a layout of its own (`sections`), see [06-rendering.md](../06-rendering.md).
+  Amended 2026-12-28: the details (`DomSkiAreaDetails`) belong to list and map alike and no longer share their place with the filters,
+  which are a modal side sheet.
 
 ## Consequences
 - + Gestures and tile handling are proven code; the start screen and the 3D view load nothing more.
