@@ -26,6 +26,7 @@ const NOVEMBER = 10;
 const SEASON_DAYS = 181;
 /** The days around a day count too: ten values alone make a jagged line. */
 const SMOOTHING_DAYS = 3;
+const RECENT_DAYS = 7;
 const LOW = 0.2;
 const HIGH = 0.8;
 
@@ -66,8 +67,8 @@ export function describeSeason(depthsCm: ReadonlyMap<string, number>, now: Date)
     };
 }
 
-/** Whether the station has measured in the current season. */
-export const hasCurrentDepths = ({ currentCm }: SnowSeason): boolean => currentCm.some((depth) => depth !== undefined);
+/** Whether the station still measures: some have stopped, others report a few days late. */
+export const hasCurrentDepths = ({ currentCm }: SnowSeason): boolean => currentCm.slice(-RECENT_DAYS).some((depth) => depth !== undefined);
 
 const depthsOfSeason = (depthsCm: ReadonlyMap<string, number>, year: number): (number | undefined)[] =>
     Array.from({ length: SEASON_DAYS }, (_, day) => depthsCm.get(dayOfSeason(year, day)));

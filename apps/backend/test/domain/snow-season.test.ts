@@ -20,6 +20,8 @@ describe('describeSeason (FR-SNOW-004)', () => {
         expect(season.currentCm).toHaveLength(58);
         expect([season.currentCm[0], season.currentCm[1], season.currentCm[57]]).toEqual([5, undefined, 50]);
         expect(hasCurrentDepths(season)).toBe(true);
+        // a station that has stopped measuring
+        expect(hasCurrentDepths({ ...season, currentCm: season.currentCm.slice(0, -1) })).toBe(false);
     });
 
     it('needs six winters in every part of the season', () => {
