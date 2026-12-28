@@ -67,8 +67,9 @@ Target: own server, run with Docker Compose (example service in the root
   `/data/slopescape.db`. It does not start if it cannot write there. Stop the server before replacing the file.
   After the first start it also imports the past ten winters in the background, so far of GeoSphere Austria and the SLF (about a minute
   each), of the DWD (about eight minutes, a file or two for each station), of Météo-France (a few minutes, about 160 MB to download),
-  of MeteoSwiss (about three minutes), of eHYD (about five minutes, needs access to `ehyd.gv.at`) and of Meteotrentino (about two
-  minutes). The database then has roughly 220 MB.
+  of MeteoSwiss (about three minutes), of eHYD (about five minutes, needs access to `ehyd.gv.at`), of Meteotrentino (about two
+  minutes) and of the avalanche warning services (about two minutes, needs access to `wiski.tirol.gv.at`,
+  `geoservices.buergernetz.bz.it`, `smet.hydrographie.info` and `lawinen.at`). The database then has roughly 230 MB.
   It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.
   With `SNOW_DEPTH_COLLECTION_ENABLED=false` it does not read any, so none are shown unless another instance fills the file.
   `SNOW_DEPTH_ARCHIVE_ENABLED=false` switches off the import of past winters on its own,

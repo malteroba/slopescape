@@ -92,6 +92,16 @@ describe('AvalancheReportSnowDepthArchive (ADR-0055)', () => {
         expect(short(values)).toEqual([['2026-12-26T11:00:00.000Z', 0]]);
     });
 
+    it('takes the last year of a station whose file with all winters is missing', async () => {
+        const files = [`${TYROL}/woche/D.smet.gz`, `${TYROL}/winter/D.smet.gz`, `${TYROL}/all/D.smet.gz`];
+        const { values, urls } = await read([station('HD Tirol', 'D', files)], {
+            [`${TYROL}/all/`]: new Response('', { status: 404 }),
+            [`${TYROL}/winter/`]: new Response(smet('timestamp HS', '2026-12-26T10:00:00Z 0.40', '2026-12-26T10:15:00Z 0.40')),
+        });
+        expect(urls).toEqual([`${TYROL}/all/D.smet.gz`, `${TYROL}/winter/D.smet.gz`]);
+        expect(short(values)).toEqual([['2026-12-26T11:00:00.000Z', 40]]);
+    });
+
     it('leaves out stations elsewhere, files on unknown servers and those without snow depths', async () => {
         const { values, urls } = await read(
             [

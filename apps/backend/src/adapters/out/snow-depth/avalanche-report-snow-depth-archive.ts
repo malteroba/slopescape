@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
+import { HttpStatusError, JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
 import type { SnowDepthArchive } from '@/application/ports/snow-depth-archive';
 import type { GeoArea } from '@/domain/bounding-box';
 import type { SnowMeasurement } from '@/domain/snow-depth';
@@ -9,16 +9,20 @@ import { readEachStation } from './read-stations';
 /** Several megabytes, and nobody waits. */
 const RETRY = { attempts: 3, baseDelayMs: 5_000, timeoutMs: 60_000 };
 
-/** Of the files of a station the one that reaches back the farthest; there are others with the last week only. */
+/** Files of a station, those that reach back the farthest first; there are others with the last week only. */
 const PAST_VALUES = [
     // Tyrol: all winters by day
     /^https:\/\/wiski\.tirol\.gv\.at\/lawine\/grafiken\/smet\/all\//,
-    // South Tyrol: since the last autumn by day
+    // the hydrographic service of Tyrol, whose files with all winters are listed but missing: a year, every 15 minutes
+    /^https:\/\/wiski\.tirol\.gv\.at\/lawine\/grafiken\/smet\/winter\//,
+    // South Tyrol: all winters by day
     /^https:\/\/geoservices\.buergernetz\.bz\.it\/services\/meteo\/v1\/station\/data\/smetwinterstats\//,
     // Carinthia, Salzburg and Styria: a year, every ten minutes
     /^https:\/\/smet\.hydrographie\.info\/.+_12m\.smet$/,
     /^https:\/\/lawinen\.at\/smet\/(sbg|stm)\/jahr\//,
 ];
+
+const NOT_FOUND = 404;
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -42,13 +46,23 @@ export class AvalancheReportSnowDepthArchive implements SnowDepthArchive {
     async *read(area: GeoArea, from: Date): AsyncGenerator<SnowMeasurement[]> {
         const stations = await readAvalancheReportStations(this.client);
         const files = stations.flatMap(({ current, dataUrls }) => {
-            const url = dataUrls.find((candidate) => PAST_VALUES.some((pattern) => pattern.test(candidate)));
-            return url && area.contains(current.location) ? [{ station: current, url }] : [];
+            const urls = PAST_VALUES.flatMap((pattern) => dataUrls.filter((url) => pattern.test(url)));
+            return urls.length > 0 && area.contains(current.location) ? [{ station: current, urls }] : [];
         });
-        yield* readEachStation(files, async ({ station, url }) => {
-            const text = await this.client.read(url, z.string().startsWith('SMET'), readGzippedText);
+        yield* readEachStation(files, async ({ station, urls }) => {
+            const text = await this.readFirst(urls);
             return dailyDepths(text, from.getTime(), this.now()).map((day) => ({ ...station, ...day }));
         });
+    }
+
+    /** The first of the files that exists. */
+    private async readFirst([url = '', ...others]: readonly string[]): Promise<string> {
+        try {
+            return await this.client.read(url, z.string().startsWith('SMET'), readGzippedText);
+        } catch (reason) {
+            if (others.length > 0 && reason instanceof HttpStatusError && reason.status === NOT_FOUND) return this.readFirst(others);
+            throw reason;
+        }
     }
 }
 
