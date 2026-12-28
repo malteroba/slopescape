@@ -114,14 +114,15 @@ colours (see "Look" below):
   (`body.listing`), opened from the menu with the last used tab, filters and sorting (FR-SEARCH-018).
   - Above the list: title, text field, the tabs List and Map and the filter button (with the number of active filters as a badge) at the right
     end, on the side its sheet comes from. The number of ski areas stands in the right end of the text field.
-    From 960 px on (`--list-one-line`) all of it is one line: the title, the text field (at most 35 rem wide) and, at the right end, the tabs as
-    a segmented button and the filter button, all 48 px high, lower than the search field of the 3D view.
-    In narrower windows the text field takes the whole width, without the title, with the menu button in its left end and the filter
-    button in its right one; the tabs are underlined and stand in a row below it.
+    Below 920 px the text field takes the whole width, with the menu button in its left end and the filter button in its right one; the tabs
+    are underlined and stand in a row below it. The title shows from 1200 px on only.
+    From 920 px on (`--list-one-line`, as wide as `--medium-roomy` of the 3D view) all of it is one line, with the tabs as a segmented button. Up to 1199 px the text field, with the menu
+    button in it, has the place and the size of the search field of the 3D view; the tabs stand in the middle of the room between it and
+    the filter button.
     Below 600 px the filter button has only its icon and the badge. A select for the sorting stands beside the tabs, and the number of ski
     areas above the cards, where it scrolls away with them.
     From 1200 px on the page has a column at its left, as wide as the one of the 3D view (`--panel-width`): the title, below it the
-    details of a ski area. Text field, tabs and filter button stand beside this column, right above table or map, whose contents they decide about; this
+    details of a ski area. Text field (at most 35 rem wide) and, at the right end, tabs and filter button, all 48 px high, stand beside this column, right above table or map, whose contents they decide about; this
     also sets the text field apart from the search of the 3D view.
   - Details (`DomSkiAreaDetails`): the card of the 3D view (`renderSkiAreaCard`) with the button “Open in 3D”, one for list and map.
     From 1200 px on in the column at the left, as high as list or map: without ×, and with the first result until the user chooses a ski
@@ -252,7 +253,7 @@ colours (see "Look" below):
   is open. The attribution's background reaches down to the screen edge behind the sheet (`#attribution::after`),
   so the rounded corners of the sheet show no gaps.
 - Menu button (`#menu`, FR-MENU-001): in the left end of the search field, in the place of a magnifier. On the list of ski areas it stands at the same
-  place before the title, below 960 px in the left end of the text field there.
+  place before the title, below 1200 px in the left end of the text field there.
 - Top right: the render stats if switched on (FR-SET-007).
 - Bottom, to the right of the column with search field and cards (`--panel-width`; at the left edge on phones and beside a closed side sheet): layer button
   (square, preview of the current texture mode, label "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;

@@ -333,11 +333,13 @@ body.listing #search {
     font-size: 0.75rem;
 }
 
-/* one line: title, search field, tabs as a segmented button and filter button, a little lower than the search field of the 3D view */
+/* one line: search field, at the place and in the size of the one of the 3D view, tabs as a segmented button in the middle of the rest,
+   filter button */
 @media (--list-one-line) {
     #ski-area-list {
-        grid-template: var(--search-height) 0.5rem minmax(0, 1fr) / max-content minmax(0, 1fr) max-content max-content;
+        grid-template: var(--search-height) 0.5rem minmax(0, 1fr) / var(--panel-width) minmax(0, 1fr) max-content;
         gap: 0 var(--gap);
+        padding: var(--gap) var(--gap) 0;
     }
 
     /* their parts are placed on the grid of the page */
@@ -347,18 +349,10 @@ body.listing #search {
         display: contents;
     }
 
-    .list-header h1 {
-        grid-row: 1;
-        grid-column: 1;
-        align-self: center;
-        /* the menu button */
-        padding-left: 3.25rem;
-    }
-
     .list-tabs {
         grid-row: 1;
-        grid-column: 3;
-        align-self: center;
+        grid-column: 2;
+        place-self: center;
         padding: 0.25rem;
         border-radius: var(--corner-full);
         background: var(--surface-container-highest);
@@ -380,12 +374,8 @@ body.listing #search {
     /* the field without the filter button, which stands at the right end of the line */
     .list-search label {
         grid-row: 1;
-        grid-column: 2;
-        align-self: center;
+        grid-column: 1;
         box-sizing: border-box;
-        width: 100%;
-        max-width: 35rem;
-        height: 3rem;
         padding-right: 1.25rem;
         border-radius: var(--corner-full);
         background: var(--surface-container-highest);
@@ -398,7 +388,7 @@ body.listing #search {
 
     .list-filter-button {
         grid-row: 1;
-        grid-column: 4;
+        grid-column: 3;
         align-self: center;
         height: 3rem;
         margin: 0;
@@ -418,15 +408,34 @@ body.listing #search {
 }
 
 /* a column at the left as wide as in the 3D view: the title and below it the details of a ski area; beside it, right above table or
-   map, what decides about them */
+   map, what decides about them; the search field is a little lower than the one of the 3D view */
 @media (--list-wide) {
     #ski-area-list {
         grid-template-columns: var(--panel-width) minmax(0, 1fr) max-content max-content;
-        padding: var(--gap) var(--gap) 0;
     }
 
     .list-header h1 {
+        grid-row: 1;
+        grid-column: 1;
+        align-self: center;
+        /* the menu button */
         padding-left: 3.5rem;
+    }
+
+    .list-search label {
+        grid-column: 2;
+        align-self: center;
+        width: 100%;
+        max-width: 35rem;
+        height: 3rem;
+    }
+
+    .list-tabs {
+        grid-column: 3;
+    }
+
+    .list-filter-button {
+        grid-column: 4;
     }
 
     .list-results,
@@ -449,9 +458,8 @@ body.listing #search {
     }
 }
 
-/* the search field over the whole width, the tabs in a line of their own below */
-@media not (--list-one-line) {
-    /* the menu button lies in the left end of the search field, in the place of the magnifier */
+/* the menu button lies in the left end of the search field, in the place of the magnifier, as in the 3D view */
+@media not (--list-wide) {
     .list-header {
         padding-left: 0;
     }
@@ -464,12 +472,15 @@ body.listing #search {
         display: none;
     }
 
-    body.listing #menu {
-        left: 2rem;
-    }
-
     .list-header h1 {
         display: none;
+    }
+}
+
+/* the search field over the whole width, the tabs in a line of their own below */
+@media not (--list-one-line) {
+    body.listing #menu {
+        left: 2rem;
     }
 }
 

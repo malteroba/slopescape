@@ -198,7 +198,7 @@
     }
 }
 
-/* title, search field, tabs and filter button in one line cover less; what groups them has no box there, only the parts */
+/* search field, tabs and filter button in one line cover less; what groups them has no box there, only the parts */
 @media (--list-one-line) and (max-width: 1199px) {
     #ski-area-list[data-tab='map'] {
         --map-covered-top: calc(var(--gap) + var(--search-height) + 0.5rem);
