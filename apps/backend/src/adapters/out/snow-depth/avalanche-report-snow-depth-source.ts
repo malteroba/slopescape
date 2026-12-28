@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import { ExpiringCache } from '@/application/services/expiring-cache';
-import { BoundingBox } from '@/domain/bounding-box';
+import { BoundingBox, type GeoArea } from '@/domain/bounding-box';
 import type { SnowMeasurement, WeatherProvider } from '@/domain/snow-depth';
 
 const STATIONS_URL = 'https://static.avalanche.report/eaws_weather_stations/linea.geojson.gz';
@@ -46,9 +46,9 @@ export class AvalancheReportSnowDepthSource implements SnowDepthSource {
         this.client = new JsonClient(this.id, options);
     }
 
-    async readLatest(box: BoundingBox): Promise<SnowMeasurement[]> {
+    async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
         const all = await this.stations.get('all', () => this.readAll());
-        return all.filter(({ location }) => box.contains(location));
+        return all.filter(({ location }) => area.contains(location));
     }
 
     private async readAll(): Promise<SnowMeasurement[]> {

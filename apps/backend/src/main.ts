@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { FastifyLogger } from '@/adapters/in/http/fastify-logger';
 import { buildServer } from '@/adapters/in/http/server';
+import { DailySnowDepthScheduler } from '@/adapters/in/scheduler/daily-snow-depth-scheduler';
 import { PeriodicImportScheduler } from '@/adapters/in/scheduler/periodic-import-scheduler';
 import { CopernicusElevationSource } from '@/adapters/out/elevation/copernicus-elevation-source';
 import { MapterhornElevationSource } from '@/adapters/out/elevation/mapterhorn-elevation-source';
@@ -32,6 +33,7 @@ import {
 } from '@/adapters/out/xyz/map-tile-providers';
 import { XyzMapTileSource, type XyzProviderConfig } from '@/adapters/out/xyz/xyz-map-tile-source';
 import type { ElevationSource } from '@/application/ports/elevation-source';
+import { CollectSnowDepthsUseCase } from '@/application/usecases/collect-snow-depths-use-case';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetBaseMapTileUseCase } from '@/application/usecases/get-base-map-tile-use-case';
 import { GetLegalPageUseCase } from '@/application/usecases/get-legal-page-use-case';
@@ -153,12 +155,17 @@ const scheduler = config.SKI_IMPORT_ENABLED
     ? new PeriodicImportScheduler(skiData.importSkiData, log, config.SKI_IMPORT_INTERVAL_HOURS * 3_600_000)
     : undefined;
 scheduler?.start();
+const snowDepthScheduler = config.SNOW_DEPTH_COLLECTION_ENABLED
+    ? new DailySnowDepthScheduler(new CollectSnowDepthsUseCase(skiData.index, weather.snowDepths, log), log)
+    : undefined;
+snowDepthScheduler?.start();
 
 // Containers stop with SIGTERM; finish open requests instead of being killed after the grace period.
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.once(signal, () => {
         log.info(`Shutting down (${signal})`, { signal });
         scheduler?.stop();
+        snowDepthScheduler?.stop();
         void app.close().then(() => {
             database.close();
             process.exit(0);

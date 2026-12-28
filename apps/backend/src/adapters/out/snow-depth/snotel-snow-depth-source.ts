@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import { ExpiringCache } from '@/application/services/expiring-cache';
-import { BoundingBox } from '@/domain/bounding-box';
+import { BoundingBox, type GeoArea } from '@/domain/bounding-box';
 import type { SnowMeasurement } from '@/domain/snow-depth';
 
 const BASE_URL = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1';
@@ -11,6 +11,8 @@ const MEASUREMENTS_LIFETIME_MS = 30 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 /** The hours asked for: back far enough for a station that has missed some transmissions. */
 const HOURS_BACK = 24;
+/** They are listed in the URL. */
+const STATIONS_PER_REQUEST = 100;
 const M_PER_FOOT = 0.3048;
 const CM_PER_INCH = 2.54;
 
@@ -51,18 +53,19 @@ export class SnotelSnowDepthSource implements SnowDepthSource {
         this.now = options.now ?? Date.now;
     }
 
-    async readLatest(box: BoundingBox): Promise<SnowMeasurement[]> {
+    async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
         const all = await this.stations.get('all', () => {
             const params = new URLSearchParams({ stationTriplets: '*:*:SNTL', elements: 'SNWD', activeOnly: 'true' });
             return this.client.read(`${BASE_URL}/stations?${params.toString()}`, stationsSchema);
         });
-        const stations = new Map(
-            all
-                .filter(({ longitude: lon, latitude: lat }) => box.contains({ lon, lat }))
-                .map((station) => [station.stationTriplet, station])
-        );
-        if (stations.size === 0) return [];
-        return this.measurements.get([...stations.keys()].join(), () => this.readStations(stations));
+        const stations = all.filter(({ longitude: lon, latitude: lat }) => area.contains({ lon, lat }));
+        const measurements: SnowMeasurement[] = [];
+        // one request after the other: many are asked for only when collecting, and nobody waits for that
+        for (let i = 0; i < stations.length; i += STATIONS_PER_REQUEST) {
+            const some = new Map(stations.slice(i, i + STATIONS_PER_REQUEST).map((station) => [station.stationTriplet, station]));
+            measurements.push(...(await this.measurements.get([...some.keys()].join(), () => this.readStations(some))));
+        }
+        return measurements;
     }
 
     private async readStations(stations: ReadonlyMap<string, Station>): Promise<SnowMeasurement[]> {

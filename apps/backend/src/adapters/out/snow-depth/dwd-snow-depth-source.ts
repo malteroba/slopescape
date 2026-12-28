@@ -4,7 +4,7 @@ import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-cli
 import { numberIn, readTable } from '@/adapters/out/http/semicolon-table';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import { ExpiringCache } from '@/application/services/expiring-cache';
-import { BoundingBox } from '@/domain/bounding-box';
+import { BoundingBox, type GeoArea } from '@/domain/bounding-box';
 import type { SnowMeasurement } from '@/domain/snow-depth';
 import { unzipFile } from './unzip';
 
@@ -46,8 +46,8 @@ export class DwdSnowDepthSource implements SnowDepthSource {
         this.measurements = new ExpiringCache(MEASUREMENTS_LIFETIME_MS, this.now);
     }
 
-    async readLatest(box: BoundingBox): Promise<SnowMeasurement[]> {
-        const stations = (await this.stations.get('all', () => this.readStations())).filter(({ location }) => box.contains(location));
+    async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
+        const stations = (await this.stations.get('all', () => this.readStations())).filter(({ location }) => area.contains(location));
         const results = await Promise.allSettled(
             stations.map((station) => this.measurements.get(station.id, () => this.limiter.run(() => this.readStation(station))))
         );

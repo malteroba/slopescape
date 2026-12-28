@@ -1,4 +1,4 @@
-import type { BoundingBox, GeoPoint } from './bounding-box';
+import type { BoundingBox, GeoArea, GeoPoint } from './bounding-box';
 import { boxAround, distanceKm } from './geo-distance';
 import type { SkiArea } from './ski-area';
 
@@ -37,6 +37,8 @@ const ELEVATION_MARGIN_M = 100;
 const MAX_AGE_MS = 54 * HOUR_MS;
 /** A second station is only worth showing at another elevation. */
 const MIN_ELEVATION_DIFFERENCE_M = 150;
+/** How far from a ski area stations say something about its snow reliability (ADR-0054). */
+const COLLECTION_DISTANCE_KM = 30;
 const MAX_PLAUSIBLE_DEPTH_CM = 1000;
 /** A sensor without signal reports 0: not believed while a station that is not much higher has at least this much snow. */
 const SNOW_NEARBY_CM = 20;
@@ -45,6 +47,12 @@ type MeasuredArea = Pick<SkiArea, 'anchor' | 'region' | 'statistics'>;
 
 /** Where stations for a ski area are looked for: around its lifts and in the whole ski area. */
 export const snowStationBox = ({ anchor, region }: MeasuredArea): BoundingBox => boxAround(anchor, MAX_DISTANCE_KM).union(region);
+
+/** Where stations are collected (ADR-0055): around all ski areas, wide enough to estimate their snow reliability. */
+export function snowCollectionArea(areas: readonly Pick<SkiArea, 'anchor' | 'region'>[]): GeoArea {
+    const boxes = areas.map(({ anchor, region }) => boxAround(anchor, COLLECTION_DISTANCE_KM).union(region));
+    return { contains: (point) => boxes.some((box) => box.contains(point)) };
+}
 
 /**
  * The measurements to show for a ski area (FR-WEATHER-002), the highest first: of the nearest suitable station and of the

@@ -22,6 +22,9 @@ nor values that are added one by one.
   - Depths outside 0–1000 cm and times in the future are not stored. A doubtful 0 is: only the stations nearby can tell.
 - **Writing:** `RecordingSnowDepthSource` wraps every network and stores what it reads. If that fails, it is logged and the
   visitor still gets the values.
+- **Collecting:** once a day, at 11:00 UTC, the server reads every station within 30 km of a downhill ski area, each once.
+  By then the observers in Europe have reported, and DWD and Météo-France have published the day before. Networks that fail
+  are asked again up to three times, an hour apart. Nothing is read at the start, so restarts cost the networks nothing.
 - **Migrations** are plain SQL files in `apps/backend/migrations/`, named as for Flyway (`V001__snow_depths.sql`). At the start
   the server runs those the file does not have yet, all or none; `PRAGMA user_version` holds the number of the last one. A
   database of a newer version is refused. A released migration is never changed, a further one is added.
@@ -31,12 +34,16 @@ nor values that are added one by one.
 - + SQL answers questions over years and stations, and archives can be merged with plain SQL by `network` and `code`.
 - + Repeated values write nothing.
 - − The file is no cache: deleting it loses values that nobody else keeps. Backups are up to the operator, outside the app.
+- − About 1,400 requests a day in one minute, most of them to DWD, which has a file for each station (measured 2026-12-28).
 - − Calls of `node:sqlite` block the server while they run, a few milliseconds for a whole network.
 - − Networks number a station differently in their archives than in their current values in places (GeoSphere Austria,
   Météo-France); the import has to translate.
 - − While the archive is imported on a copy of the file, the server's own values of that time are lost when it is copied back.
 
+- − A day on which the server does not run at 11:00 UTC is missing, except for stations somebody looked at.
+
 ## Alternatives Considered
+- **Storing only what visitors look at:** gaps on most days for most stations.
 - **JSON files in the repository:** good to review, but daily values of thousands of stations are too many, and the server
   adds some every day.
 - **Two databases, for the archive and for collected values:** the archive could be replaced at any time, but every query

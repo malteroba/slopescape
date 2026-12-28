@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measuringDay, selectSnowMeasurements, snowStationBox } from '@/domain/snow-depth';
+import { measuringDay, selectSnowMeasurements, snowCollectionArea, snowStationBox } from '@/domain/snow-depth';
 import { NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
@@ -65,5 +65,15 @@ describe('measuringDay (ADR-0055)', () => {
         ['Japan', 138, '2026-12-23T22:00:00Z', '2026-12-24'],
     ])('is the day at the station in %s', (_place, lon, time, day) => {
         expect(measuringDay({ location: { lon, lat: 40 }, measuredAt: new Date(time) })).toBe(day);
+    });
+});
+
+describe('snowCollectionArea (ADR-0055)', () => {
+    it('reaches 30 km around every ski area', () => {
+        const { lon, lat } = AREA.anchor;
+        const area = snowCollectionArea([AREA, skiArea({ name: 'Far', anchor: { lon: -106, lat: 39 } })]);
+        expect(area.contains({ lon, lat: lat + 0.25 })).toBe(true);
+        expect(area.contains({ lon, lat: lat + 0.4 })).toBe(false);
+        expect(area.contains({ lon: -106.2, lat: 39 })).toBe(true);
     });
 });

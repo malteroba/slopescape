@@ -1,7 +1,7 @@
 import type { Logger } from '@/application/ports/logger';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import type { SnowDepthStore } from '@/application/ports/snow-depth-store';
-import type { BoundingBox } from '@/domain/bounding-box';
+import type { BoundingBox, GeoArea } from '@/domain/bounding-box';
 import { type SnowMeasurement, isRecordable } from '@/domain/snow-depth';
 
 /** A network whose measurements are stored as they are read (ADR-0055), also those that arrive too late for a visitor. */
@@ -21,8 +21,8 @@ export class RecordingSnowDepthSource implements SnowDepthSource {
         this.coverage = source.coverage;
     }
 
-    async readLatest(box: BoundingBox): Promise<SnowMeasurement[]> {
-        const measurements = await this.source.readLatest(box);
+    async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
+        const measurements = await this.source.readLatest(area);
         this.record(measurements);
         return measurements;
     }

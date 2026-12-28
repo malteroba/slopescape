@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import { ExpiringCache } from '@/application/services/expiring-cache';
-import { BoundingBox } from '@/domain/bounding-box';
+import { BoundingBox, type GeoArea } from '@/domain/bounding-box';
 import type { SnowMeasurement } from '@/domain/snow-depth';
 
 const BASE_URL = 'https://measurement-api.slf.ch/public/api';
@@ -31,9 +31,9 @@ export class SlfSnowDepthSource implements SnowDepthSource {
         this.client = new JsonClient(this.id, options);
     }
 
-    async readLatest(box: BoundingBox): Promise<SnowMeasurement[]> {
+    async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
         const all = await this.measurements.get('all', () => this.readAll());
-        return all.filter(({ location }) => box.contains(location));
+        return all.filter(({ location }) => area.contains(location));
     }
 
     /** All stations at once: the SLF asks not to serve the requests of its users' visitors. */
