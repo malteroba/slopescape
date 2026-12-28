@@ -2,7 +2,7 @@ import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import type { SnowDepthStore } from '@/application/ports/snow-depth-store';
 import type { WeatherForecastSource } from '@/application/ports/weather-forecast-source';
 import { BoundingBox } from '@/domain/bounding-box';
-import type { PublishingInterval, SnowMeasurement } from '@/domain/snow-depth';
+import type { PublishingInterval, SnowMeasurement, StoredSnowMeasurement } from '@/domain/snow-depth';
 import type { PointForecast } from '@/domain/weather-forecast';
 
 export const NOW = new Date('2026-12-24T12:00:00Z');
@@ -62,8 +62,8 @@ export class FakeSnowDepthStore implements SnowDepthStore {
         return this.networks.get(network)?.collectedAt;
     }
 
-    findLatest(network: string): SnowMeasurement[] {
-        return [...(this.networks.get(network)?.measurements ?? [])];
+    findLatest(network: string): StoredSnowMeasurement[] {
+        return (this.networks.get(network)?.measurements ?? []).map((each) => ({ ...each, seasonDays: 1 }));
     }
 }
 

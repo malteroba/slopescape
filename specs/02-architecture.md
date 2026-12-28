@@ -131,7 +131,7 @@ slopescape/
 | `CollectSnowDepthsUseCase` | Read the networks that are due and store the values of all stations around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `SnowDepthScheduler` |
 | `ImportSnowDepthsUseCase` | Import the past winters of the networks once from their archives, for the stations around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `SnowDepthScheduler`, after the current values |
 | `RateSnowReliabilityUseCase` | Calculate the snow reliability of all ski areas from the stored winters and keep it in `SnowRatings`, if the ski areas or the past winters have changed (FR-SNOW-001, [ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)) | `SnowDepthScheduler`, before and after the import of past winters |
-| `GetSnowSeasonUseCase` | The snow depth through the season at the station nearest to the runs (FR-SNOW-004) | HTTP route `GET /api/v1/ski-areas/{id}/snow-season` |
+| `GetSnowSeasonUseCase` | This winter at the first station of `GetSnowDepthUseCase` with its past winters or those of a comparable one; without a current snow depth both of the station nearest to the runs (FR-SNOW-004) | HTTP route `GET /api/v1/ski-areas/{id}/snow-season` |
 | `ListLegalPagesUseCase`, `GetLegalPageUseCase` | List the legal pages the operator has provided; get one: its configured URL, else its Markdown (FR-MENU-002/003, ADR-0034) | HTTP routes `GET /api/v1/legal`, `GET /legal/{id}` |
 | `GetStatusUseCase` | State of background work for monitoring: queued/running OSM queries, paused Overpass endpoints, counts since start (via `OsmQueryMonitor`) | HTTP route `GET /api/v1/status` |
 | `ImportOsmExtractUseCase` | Fill the OSM tile cache from a regional extract: every z12 tile of a ski area in the catalog inside the extract boundary × every map layer, same keys as Overpass answers (via `OsmTileCache`, [ADR-0020](adr/0020-osm-tile-cache-from-extracts.md)) | CLI script `npm run import:osm` |
@@ -186,6 +186,7 @@ slopescape/
 | `ShowFoundPlaceUseCase` | Fly to a result of that search and select it, also while its category is hidden (FR-SEARCH-023) | `DomSkiAreaSearchBox` |
 | `ListRecentSkiAreasUseCase` | The recently shown ski areas, offered before anything is typed (FR-SEARCH-011) and in the menu (FR-MENU-004) | `DomSkiAreaSearchBox`, whose list `DomAppMenu` shows too |
 | `GetWeatherForecastUseCase`, `GetSnowDepthUseCase` | Weather of a ski area (FR-WEATHER-001/002) | `DomWeatherPanel`, once visible |
+| `GetSnowSeasonUseCase` | The snow depth through the season near a ski area (FR-SNOW-004) | `DomSnowReliabilityPanel`, once opened |
 
 Shared services:
 
@@ -242,7 +243,7 @@ Shared services:
 | `RecentSkiAreaStore` | Keep the recently shown ski areas, most recent first (FR-SEARCH-011); a ski area that is no longer in the catalog is forgotten; the first one is where the redirect of FR-SEARCH-012 leads | `LocalStorageRecentSkiAreaStore` (`localStorage` key `slopescape.recentSkiAreas`, up to 6 entries with name and location: 5 listed plus the shown one) |
 | `FavouriteSkiAreaStore` | Keep the favourite ski areas and tell when another tab changes them (FR-FAV-001) | `LocalStorageFavouriteSkiAreaStore` (`localStorage` key `slopescape.favouriteSkiAreas`, ID, name and location of each) |
 | `SkiAreaListView` | Show/hide the list of ski areas with its filters (FR-SEARCH-015) | `DomSkiAreaList` (`#ski-area-list`, an inbound adapter too: it filters and sorts by `domain/ski-areas/ski-area-list.ts`), with the map tab `DomSkiAreaMapPanel` and, loaded on demand, `DomSkiAreaMap` (Leaflet, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
-| `SkiAreaListStore` | Keep tab, filters and sorting of the list in the URL (FR-SEARCH-016) and, for the next time it is opened from the menu, on this device (FR-SEARCH-018) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `favourites`, `sort`; defaults left out, `replaceState`), `LocalStorageSkiAreaListStore` (`localStorage` key `slopescape.skiAreaList`, the same parameters as text) |
+| `SkiAreaListStore` | Keep tab, filters and sorting of the list in the URL (FR-SEARCH-016) and, for the next time it is opened from the menu, on this device (FR-SEARCH-018) | `UrlSkiAreaListStore` (`?tab=`, `q`, `country`, `runLength`, `lifts`, `highest`, `vertical`, `slopes`, `snow`, `favourites`, `sort`; defaults left out, `replaceState`), `LocalStorageSkiAreaListStore` (`localStorage` key `slopescape.skiAreaList`, the same parameters as text) |
 | `TextureModeStore` | Keep the chosen texture mode (FR-TEX-007) | `UrlTextureModeStore` (`?texture=<mode>`, default left out, `replaceState`) |
 | `RunCategoryStore` | Keep the shown run categories (FR-FEAT-013); a `CategoryStore<RunCategory>` | `UrlRunCategoryStore` (`?runs=<category,…>`, default left out, `replaceState`) |
 | `CategoryStore<LabelCategory>` | Keep the shown label categories (FR-FEAT-019) | `UrlLabelCategoryStore` (`?labels=<category,…>`) |
@@ -251,6 +252,7 @@ Shared services:
 | `PoiRepository` | Points of interest of a region (FR-FEAT-017); the restaurants, ski services, medical places and transport (bus stops, stations, parking) are hovered (FR-FEAT-008) | `HttpPoiRepository` (`pois` layer) |
 | `BusRouteRepository` | Bus routes of a region, cut to it; the lines at the bus stops (FR-FEAT-020) | `HttpBusRouteRepository` (`bus-routes` layer) |
 | `WeatherRepository` | Forecast and snow depth of a ski area (FR-WEATHER-001/002) | `HttpWeatherRepository` |
+| `SnowSeasonRepository` | Snow depth through the season near a ski area (FR-SNOW-004) | `HttpSnowSeasonRepository` |
 | `SkiFeatureRepository`, `BuildingRepository`, `CliffRepository`, `DamRepository`, `TreeRepository`, `AvalancheBarrierRepository`, `RoadRepository`, `LandCoverRepository` | Fetch the ski features or one map layer of a region | `HttpSkiFeatureRepository`, `HttpBuildingRepository`, … (`adapters/out/http/`) |
 | `RenderingStyleRepository` | Load `rendering-style.json` | `HttpRenderingStyleRepository` |
 | `SurfaceBuilder` | Compute the ground of the terrain and draw the land cover over it, possibly in another thread, abortable (ADR-0045) | `WorkerLayerGeometryBuilder` (same workers and queue), `SameThreadLayerGeometryBuilder` |

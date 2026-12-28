@@ -28,6 +28,14 @@ export function formatElevation(metres: number, units: UnitSystem = DEFAULT_UNIT
 export const formatElevationRange = (minM: number, maxM: number, units: UnitSystem = DEFAULT_UNITS): string =>
     `${formatElevation(minM, units).replace(/ \S+$/, '')} – ${formatElevation(maxM, units)}`;
 
+/** With the thousands grouped, for texts: `1,772 m`. */
+export const formatGroupedElevation = (metres: number, units: UnitSystem = DEFAULT_UNITS): string =>
+    units === 'metric' ? `${grouped(metres)} m` : formatElevation(metres, units);
+
+/** How far away a place is, in whole kilometres: `8 km`. */
+export const formatDistance = (km: number, units: UnitSystem = DEFAULT_UNITS): string =>
+    units === 'metric' ? `${Math.max(1, Math.round(km))} km` : formatLength(km * 1000, units);
+
 /** The speed of a lift: `5.0 m/s` or, as usual for lifts in the US, `984 ft/min`. */
 export function formatSpeed(metresPerSecond: number, units: UnitSystem = DEFAULT_UNITS): string {
     return units === 'imperial'

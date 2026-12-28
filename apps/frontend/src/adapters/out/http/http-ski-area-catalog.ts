@@ -64,6 +64,7 @@ const commonFields = (dto: Omit<SkiAreaListItemDto, 'location'>): Omit<SkiAreaOv
             ...(dto.statistics.maxElevationM !== undefined && { maxElevationM: dto.statistics.maxElevationM }),
         },
     }),
+    ...(dto.snowReliability && { snowReliability: { snowDaysPercent: dto.snowReliability.snowDaysPercent } }),
     ...(dto.website && { website: dto.website }),
 });
 

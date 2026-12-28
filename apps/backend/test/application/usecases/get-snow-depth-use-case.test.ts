@@ -10,7 +10,11 @@ const network = (id: string, coverage?: BoundingBox): FakeSnowDepthSource => new
 
 function setup(store: FakeSnowDepthStore, ...networks: FakeSnowDepthSource[]): GetSnowDepthUseCase {
     const index = new SkiAreaIndex();
-    index.replace({ version: 'v1', importedAt: NOW, areas: [skiArea({ id: 'a', name: 'Damüls' })] });
+    index.replace({
+        version: 'v1',
+        importedAt: NOW,
+        areas: [skiArea({ id: 'a', name: 'Damüls', statistics: { runLengthKm: {}, minElevationM: 1100, maxElevationM: 2000 } })],
+    });
     return new GetSnowDepthUseCase(index, networks, store, () => NOW.getTime());
 }
 

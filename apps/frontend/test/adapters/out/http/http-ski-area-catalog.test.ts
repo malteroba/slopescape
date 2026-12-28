@@ -60,13 +60,19 @@ describe('HttpSkiAreaCatalog', () => {
     it('lists the ski areas (FR-SEARCH-015)', async () => {
         const urls: string[] = [];
         const item = { id: 'osm-way-1', name: 'Lift', countryCode: 'AT', country: 'Austria', liftCount: 1, website: 'https://a.at/' };
-        const dto: SkiAreaListItemDto = { ...item, location: [11.5, 47.2] };
+        const dto: SkiAreaListItemDto = {
+            ...item,
+            location: [11.5, 47.2],
+            snowReliability: { snowDaysPercent: 73, monthsPercent: [50, 80, 90, 72], elevationM: 1500 },
+        };
         const catalog = new HttpSkiAreaCatalog('', async (url) => {
             urls.push(url);
             return Response.json({ items: [dto], catalogVersion: 'v1' });
         });
 
-        await expect(catalog.list()).resolves.toEqual([{ ...item, location: { lon: 11.5, lat: 47.2 } }]);
+        await expect(catalog.list()).resolves.toEqual([
+            { ...item, location: { lon: 11.5, lat: 47.2 }, snowReliability: { snowDaysPercent: 73 } },
+        ]);
         expect(urls).toEqual(['/api/v1/ski-areas/list']);
         await expect(new HttpSkiAreaCatalog('', async () => problem(503, 'x')).list()).rejects.toThrow('not ready yet');
         await expect(new HttpSkiAreaCatalog('', async () => problem(500, 'broken')).list()).rejects.toThrow('broken');

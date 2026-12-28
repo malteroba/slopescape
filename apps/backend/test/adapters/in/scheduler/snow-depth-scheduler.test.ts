@@ -65,12 +65,23 @@ describe('SnowDepthScheduler (ADR-0055)', () => {
         expect(importArchives).toHaveBeenCalledTimes(2);
     });
 
-    it('rates the ski areas before an import, which takes long, and after it', async () => {
+    it('rates the ski areas first, as the networks and an import take longer, and again after the import', async () => {
         const order: string[] = [];
         rate.mockImplementation(() => Promise.resolve(void order.push('rate')));
         importArchives.mockImplementation(() => Promise.resolve(void order.push('import')));
+        execute.mockImplementation(() => {
+            order.push('collect');
+            return Promise.resolve({ networks: [], stations: 0, failed: [] });
+        });
         await vi.advanceTimersByTimeAsync(0);
-        expect(order).toEqual(['rate', 'import', 'rate']);
+        expect(order).toEqual(['rate', 'collect', 'import', 'rate']);
+    });
+
+    it('collects although the ski areas cannot be rated, and warns unless they are only not loaded yet', async () => {
+        rate.mockRejectedValueOnce(new CatalogNotReadyError()).mockRejectedValueOnce(new Error('disk full'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(execute).toHaveBeenCalledTimes(1);
+        expect(log.messages('warn')).toEqual(['Past winters cannot be imported or rated: disk full']);
     });
 
     it('goes on after an import that failed', async () => {

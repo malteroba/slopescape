@@ -7,6 +7,7 @@ import {
     MapTileNotFoundError,
     RegionTooLargeError,
     SkiAreaNotFoundError,
+    SnowRatingsNotReadyError,
     TextureUnavailableError,
     WeatherUnavailableError,
 } from '@/domain/errors';
@@ -47,6 +48,9 @@ export function toProblem(error: unknown): ProblemDto {
     }
     if (error instanceof CatalogNotReadyError) {
         return problem('catalog-not-ready', 'Ski-area catalog not ready', 503, error.message);
+    }
+    if (error instanceof SnowRatingsNotReadyError) {
+        return problem('snow-ratings-not-ready', 'Snow ratings not ready', 503, error.message);
     }
     return problem('internal', 'Internal server error', 500);
 }

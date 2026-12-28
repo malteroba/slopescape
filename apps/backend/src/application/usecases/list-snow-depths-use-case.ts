@@ -6,6 +6,7 @@ import type { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-
 import { BoundingBox } from '@/domain/bounding-box';
 import type { SkiArea } from '@/domain/ski-area';
 import { type SnowDepths, mountainAndValley, oldestSnowMeasurement, selectSnowMeasurements, snowStationBox } from '@/domain/snow-depth';
+import { startOfSeason } from '@/domain/snow-season';
 
 const WORLD = BoundingBox.create(-180, -90, 180, 90);
 /** New values come every three hours; going through all ski areas takes too long for every visitor. */
@@ -52,7 +53,10 @@ export class ListSnowDepthsUseCase {
 
     private find(areas: readonly SkiArea[], now: Date): Map<string, SnowDepths> {
         const oldest = oldestSnowMeasurement(now);
-        const networks = this.networks.map(({ id, coverage }) => ({ coverage, measurements: this.store.findLatest(id, WORLD, oldest) }));
+        const networks = this.networks.map(({ id, coverage }) => ({
+            coverage,
+            measurements: this.store.findLatest(id, WORLD, oldest, startOfSeason(now)),
+        }));
         const depths = new Map<string, SnowDepths>();
         for (const area of areas) {
             const box = snowStationBox(area);

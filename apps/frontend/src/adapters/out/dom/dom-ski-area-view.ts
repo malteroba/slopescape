@@ -15,6 +15,7 @@ export interface DomSkiAreaViewElements {
     card: HTMLElement;
     page: { title: string };
     colors: RunColors;
+    snow: SkiAreaSnow;
     weather: SkiAreaWeather;
     favourite: SkiAreaStar;
 }
@@ -23,6 +24,13 @@ export interface DomSkiAreaViewElements {
 export interface SkiAreaStar {
     readonly element: HTMLElement;
     showSkiArea(area: FavouriteSkiArea | undefined): void;
+}
+
+/** The part of the card with the snow reliability (`DomSnowReliabilityPanel`). */
+export interface SkiAreaSnow {
+    readonly element: HTMLElement;
+    showSkiArea(area: Pick<SkiArea, 'id' | 'snowReliability'> | undefined): void;
+    setUnits(units: UnitSystem): void;
 }
 
 /** The part of the card with the weather (`DomWeatherPanel`). */
@@ -50,11 +58,12 @@ export class DomSkiAreaView implements SkiAreaView {
     }
 
     showSkiArea(area: SkiArea | undefined): void {
-        const { searchBox, card, page, weather, favourite } = this.elements;
+        const { searchBox, card, page, snow, weather, favourite } = this.elements;
         this.area = area;
         this.computed = undefined;
         page.title = area ? `${area.name} – ${APP_TITLE}` : APP_TITLE;
         searchBox.showSkiArea(area);
+        snow.showSkiArea(area);
         weather.showSkiArea(area?.id);
         favourite.showSkiArea(area);
         card.hidden = area === undefined;
@@ -69,16 +78,18 @@ export class DomSkiAreaView implements SkiAreaView {
 
     setUnits(units: UnitSystem): void {
         this.units = units;
+        this.elements.snow.setUnits(units);
         this.elements.weather.setUnits(units);
         if (this.area) this.render(this.area, this.computed);
     }
 
     private render(area: SkiArea, computed: ComputedSkiAreaStatistics | undefined): void {
-        const { card, colors, weather, favourite } = this.elements;
+        const { card, colors, snow, weather, favourite } = this.elements;
         renderSkiAreaCard(card, area, {
             colors,
             units: this.units,
             computed,
+            snow: snow.element,
             weather: weather.element,
             favourite: favourite.element,
         });

@@ -33,8 +33,13 @@ that is 100 m below that middle in the median, but the difference varies a lot.
 - Calculated in advance, not while somebody waits: in the background from the stored values ([ADR-0055](0055-snow-depths-in-sqlite.md)),
   after a start and when the ski areas or the past winters have changed. The result is kept in memory only, since a start can
   repeat it within seconds.
-- **Season:** the chart shows the measured values of one station and names it, no estimate for the ski area, so that everybody can
-  tell what it stands for. It may therefore differ from the rating.
+- **Season:** the chart shows the measured values of stations and names them, no estimate for the ski area, so that everybody can
+  tell what it stands for. It may therefore differ from the rating. This winter always comes from the station whose current snow
+  depth is on the same card, else both would contradict each other (maintainer, 2026-12-28).
+- **Past winters of another station** stand in where that one has fewer than six, if both differ by at most 35 % on the days
+  measured at both. Checked with 3,435 pairs of stations up to 30 km apart that both have the winters: among those up to 250 m of
+  height apart the usual depths of half of the pairs that agree so well differ by less than about 20 %, of those that differ by
+  more than 75 % by 76 %. Distance and height alone say much less.
 
 ## Consequences
 - + The rating can be said in one sentence, and the months show when a trip pays off.

@@ -3,11 +3,12 @@ import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { SnowRatings } from '@/application/services/snow-ratings';
 import { GetSnowSeasonUseCase } from '@/application/usecases/get-snow-season-use-case';
 import { RateSnowReliabilityUseCase } from '@/application/usecases/rate-snow-reliability-use-case';
-import { CatalogNotReadyError, SkiAreaNotFoundError } from '@/domain/errors';
+import { CatalogNotReadyError, SkiAreaNotFoundError, SnowRatingsNotReadyError, WeatherUnavailableError } from '@/domain/errors';
 import type { SkiArea } from '@/domain/ski-area';
+import type { NearbySnowMeasurement } from '@/domain/snow-depth';
 import { FakeLogger } from '~/fakes/fake-logger';
 import { FakeSnowHistory, depthsOfWinters, snowStation } from '~/fakes/fake-snow-history';
-import { NOW } from '~/fakes/fake-weather';
+import { NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
 const YEARS = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
@@ -24,7 +25,8 @@ const RECORDS = Array.from({ length: 8 }, (_, i) => ({
 
 const setup = (
     history = new FakeSnowHistory(RECORDS),
-    areas: SkiArea[] = [AREA, FAR]
+    areas: SkiArea[] = [AREA, FAR],
+    shownDepths: () => NearbySnowMeasurement[] = () => []
 ): {
     index: SkiAreaIndex;
     ratings: SnowRatings;
@@ -41,7 +43,7 @@ const setup = (
         ratings,
         history,
         rate: new RateSnowReliabilityUseCase(index, history, ratings, new FakeLogger(), now),
-        season: new GetSnowSeasonUseCase(index, ratings, history, now),
+        season: new GetSnowSeasonUseCase(index, ratings, history, { execute: shownDepths }, now),
     };
 };
 
@@ -90,9 +92,63 @@ describe('GetSnowSeasonUseCase (FR-SNOW-004)', () => {
         await rate.execute();
         const found = season.execute('a')!;
         expect(found.station.id).toBe(4);
-        expect(found.season.usual[60]).toMatchObject({ lowCm: 10, highCm: 80 });
+        expect(found.usual!.depths[60]).toMatchObject({ lowCm: 10, highCm: 80 });
         expect(season.execute('far')).toBeUndefined();
         expect(() => season.execute('unknown')).toThrow(SkiAreaNotFoundError);
+    });
+
+    describe('with a current snow depth', () => {
+        const shownAt = (id: number, elevationM: number): NearbySnowMeasurement => ({
+            ...measurement({ ...snowStation({ id, elevationM }) }),
+            distanceKm: 2,
+        });
+        /** Its current winter only, with this depth on every day. */
+        const thisWinter = (depth: number): Map<string, number> => depthsOfWinters([2026], () => depth);
+
+        it('takes that station, whatever its height, with its own past winters', async () => {
+            const { rate, season } = setup(undefined, undefined, () => [shownAt(8, 1900), shownAt(1, 1200)]);
+            await rate.execute();
+            const found = season.execute('a')!;
+            expect(found).toMatchObject({ station: { id: 8 }, distanceKm: 2 });
+            expect(found.usual).toBeDefined();
+            expect(found.usual!.substitute).toBeUndefined();
+        });
+
+        it('takes the past winters of the station nearby that differs the least, if they are too few', async () => {
+            const withCurrent = (current: number): Map<string, number> => new Map([...depths(), ...thisWinter(current)]);
+            const currents = [100, 60, 130, 90];
+            const records = [
+                ...RECORDS.map((record, i) => ({ ...record, depths: withCurrent(currents[i] ?? 300) })),
+                { station: snowStation({ id: 9, elevationM: 1350 }), depths: thisWinter(95) },
+            ];
+            const { rate, season } = setup(new FakeSnowHistory(records), undefined, () => [shownAt(9, 1350)]);
+            await rate.execute();
+            const found = season.execute('a')!;
+            expect(found.station.id).toBe(9);
+            expect(found.season.currentCm[0]).toBe(95);
+            // both 1 and 4 differ by 5 cm, which is less at 100 cm
+            expect(found.usual!.substitute).toMatchObject({ station: { id: 1 }, distanceKm: 0 });
+        });
+
+        it('has no past winters if no station nearby is comparable', async () => {
+            const records = [
+                ...RECORDS.map((record) => ({ ...record, depths: new Map([...depths(), ...thisWinter(100)]) })),
+                { station: snowStation({ id: 9, elevationM: 1500 }), depths: thisWinter(50) },
+            ];
+            const { rate, season } = setup(new FakeSnowHistory(records), undefined, () => [shownAt(9, 1500)]);
+            await rate.execute();
+            const found = season.execute('a')!;
+            expect(found.station.id).toBe(9);
+            expect(found.usual).toBeUndefined();
+        });
+    });
+
+    it('knows the season also while the current snow depths are not available', async () => {
+        const { rate, season } = setup(undefined, undefined, () => {
+            throw new WeatherUnavailableError('no network');
+        });
+        await rate.execute();
+        expect(season.execute('a')!.station.id).toBe(4);
     });
 
     it('prefers a station that still measures', async () => {
@@ -102,9 +158,9 @@ describe('GetSnowSeasonUseCase (FR-SNOW-004)', () => {
         expect(season.execute('a')!.station.id).toBe(5);
     });
 
-    it('has none before the first rating and for a ski area without known runs', async () => {
+    it('says that it is not known before the first rating, and has none for a ski area without known runs', async () => {
         const { rate, season } = setup(undefined, [AREA, skiArea({ id: 'b', name: 'Without runs' })]);
-        expect(season.execute('a')).toBeUndefined();
+        expect(() => season.execute('a')).toThrow(SnowRatingsNotReadyError);
         await rate.execute();
         expect(season.execute('b')).toBeUndefined();
     });

@@ -1,6 +1,6 @@
 import type { KeyFigure } from '@/domain/feature-info/feature-info';
 import { websiteName } from '@/domain/map-features/restaurants';
-import { type UnitSystem, formatElevation, formatLength } from '@/domain/shared/units';
+import { type UnitSystem, formatGroupedElevation, formatLength } from '@/domain/shared/units';
 import { type SkiArea, skiAreaLocation } from '@/domain/ski-areas/ski-area';
 import {
     type ComputedSkiAreaStatistics,
@@ -36,6 +36,8 @@ export interface SkiAreaCardOptions {
     onClose?: () => void;
     /** A button below the key figures. */
     action?: HTMLElement;
+    /** Snow reliability (`DomSnowReliabilityPanel`), above the weather. */
+    snow?: HTMLElement;
     /** Snow depth and forecast, below everything else (`DomWeatherPanel`). */
     weather?: HTMLElement;
 }
@@ -47,7 +49,7 @@ export interface SkiAreaCardOptions {
  * difficulty and the weather (FR-WEATHER-003).
  */
 export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, options: SkiAreaCardOptions): void {
-    const { colors, units, computed, favourite, onClose, action, weather } = options;
+    const { colors, units, computed, favourite, onClose, action, snow, weather } = options;
     const doc = card.ownerDocument;
     const figures = skiAreaFigures(area.statistics, colors, computed, area.runConvention);
 
@@ -86,6 +88,7 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
         empty.textContent = 'No figures available.';
         parts.push(empty);
     }
+    if (snow) parts.push(snow);
     if (weather) parts.push(weather);
     card.replaceChildren(header, cardBody(doc, ...parts));
 }
@@ -104,7 +107,13 @@ function figureSections(doc: Document, figures: SkiAreaFigures, units: UnitSyste
     };
     return [
         ...(min !== undefined && max !== undefined
-            ? [section('Elevation', `${groupedElevation(min, units)} – ${groupedElevation(max, units)}`, elevationBar(doc, min, max))]
+            ? [
+                  section(
+                      'Elevation',
+                      `${formatGroupedElevation(min, units)} – ${formatGroupedElevation(max, units)}`,
+                      elevationBar(doc, min, max)
+                  ),
+              ]
             : []),
         ...(runLengths.length > 0 ? [section('Runs', '', runLengthBar(doc, runLengths), runLengthList(doc, runLengths, units))] : []),
     ];
@@ -121,17 +130,13 @@ function externalLink(doc: Document, text: string, href: string): HTMLAnchorElem
     return link;
 }
 
-/** The card groups the thousands of metres too: `1,628 m`. */
-const groupedElevation = (metres: number, units: UnitSystem): string =>
-    units === 'metric' ? `${Math.round(metres).toLocaleString('en-GB')} m` : formatElevation(metres, units);
-
 /** The length of all runs, the lifts and the vertical, as far as known. */
 function keyFiguresOf(area: SkiAreaCardContent, figures: SkiAreaFigures, units: UnitSystem): KeyFigure[] {
     const { totalRunKm, minElevationM: min, maxElevationM: max } = figures;
     return [
         ...(totalRunKm !== undefined ? [{ label: 'Runs', value: formatLength(totalRunKm * 1000, units) }] : []),
         ...(area.liftCount ? [{ label: 'Lifts', value: area.liftCount.toLocaleString('en-GB') }] : []),
-        ...(min !== undefined && max !== undefined ? [{ label: 'Vertical', value: groupedElevation(max - min, units) }] : []),
+        ...(min !== undefined && max !== undefined ? [{ label: 'Vertical', value: formatGroupedElevation(max - min, units) }] : []),
     ];
 }
 
