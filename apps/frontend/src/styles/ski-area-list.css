@@ -380,6 +380,9 @@ body.listing #search {
         grid-row: 1;
         grid-column: 3;
         align-self: center;
+        justify-self: end;
+        width: 100%;
+        max-width: 40rem;
         height: 3rem;
     }
 

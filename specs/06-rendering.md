@@ -114,8 +114,8 @@ colours (see "Look" below):
   (`body.listing`), opened from the menu with the last used tab, filters and sorting (FR-SEARCH-018).
   - Above the list: title, text field and the tabs List and Map. The text field has the number of ski areas and the filter button in its right
     end (with the number of active filters as a badge), on the side its sheet comes from.
-    From 960 px on (`--list-one-line`) all of it is one line: the title, the tabs as a segmented button and the text field, which takes the
-    remaining width; tabs and text field are 48 px high, lower than the search field of the 3D view.
+    From 960 px on (`--list-one-line`) all of it is one line: the title, the tabs as a segmented button and, at the right end, the text
+    field (at most 40 rem wide); tabs and text field are 48 px high, lower than the search field of the 3D view.
     In narrower windows the text field takes the whole width, without the title and with the menu button in its left end; the tabs are
     underlined and stand in a row below it.
     Below 600 px the filter button has only its icon and the badge. A select for the sorting stands beside the tabs, and the number of ski
