@@ -542,7 +542,7 @@ Terms read at the operators on 2026-12-24.
 | `snotel` | USDA NRCS SNOTEL, western USA and Alaska (hourly) | `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1`, inches and feet, local standard time, 100 stations a request, every 3 h | US public domain |
 
 The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
-avalanche.report the `id` of the feature, for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
+avalanche.report the `id` of the feature (`shortName` for Salzburg and Styria, whose ids change within the hour), for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
 
 The server imports past winters once from the archives (ADR-0055):
 
