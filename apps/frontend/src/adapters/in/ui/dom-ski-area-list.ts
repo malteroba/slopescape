@@ -210,6 +210,7 @@ export class DomSkiAreaList implements SkiAreaListView {
             // beside the map there is always a ski area
             if (area || !wideLayout.matches) this.choose(area);
         };
+        map.floatingHeight = () => this.activeFilters.element.offsetHeight;
         details.onClose = () => this.closeDetails();
         wideLayout.addEventListener('change', () => this.updateSelection());
 
@@ -220,8 +221,8 @@ export class DomSkiAreaList implements SkiAreaListView {
         element.replaceChildren(
             header,
             tools,
-            this.activeFilters.element,
             details.element,
+            this.activeFilters.element,
             this.results,
             map.element,
             details.sheetElement,

@@ -10,8 +10,11 @@ export interface SkiAreaMap {
     /** Highlights a ski area. */
     select(id: string | undefined): void;
     fitEntries(): void;
-    /** Search field, tabs and active filters lie over the map down to `top`, the details over its left `left` pixels. */
-    setCovered(covered: { top: number; left: number }): void;
+    /**
+     * Search field and tabs lie over the map down to `top`, below them float the active filters (`floating` pixels high); the
+     * details lie over its left `left` pixels.
+     */
+    setCovered(covered: { top: number; floating: number; left: number }): void;
     /** Moves the map, if necessary, so that neither its covered parts nor the bottom sheet hide the ski area. */
     reveal(id: string, coveredBottom: number): void;
     /** To be called when the map is shown again. */
@@ -46,6 +49,8 @@ export class DomSkiAreaMapPanel {
     private selectedId: string | undefined;
     /** The map has yet to move to the selected ski area. */
     private mustReveal = false;
+    /** Height of what floats over the top of the map (set by the owner of the active filters). */
+    floatingHeight: () => number = () => 0;
     /** Called when the user chooses a ski area on the map, or none (set by the owner of the selection). */
     onChoose: (id: string | undefined) => void = () => undefined;
 
@@ -125,6 +130,7 @@ export class DomSkiAreaMapPanel {
         const map = this.container.getBoundingClientRect();
         this.map?.setCovered({
             top: this.free.getBoundingClientRect().top - map.top,
+            floating: this.floatingHeight(),
             // on wide screens the details are beside the map, not over it
             left: Math.max(0, (this.options.details.right ?? 0) - map.left),
         });

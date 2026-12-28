@@ -69,11 +69,11 @@
         grid-template-columns: var(--side-sheet-width) minmax(0, 1fr);
         column-gap: var(--gap);
 
-        > :is(.list-header, .list-tools, .list-active-filters) {
+        > :is(.list-header, .list-tools) {
             grid-column: 1 / -1;
         }
 
-        > .list-results {
+        > :is(.list-results, .list-active-filters) {
             grid-column: 2;
         }
     }
@@ -83,8 +83,23 @@
         margin: 0.75rem 0 0.75rem -0.75rem;
     }
 
+    /* as far left as the details, or beside them */
+    [data-tab='map'] > .list-active-filters {
+        margin-inline: -1.5rem;
+    }
+
+    [data-tab='map'] > .list-details:has(> .card:not([hidden])) ~ .list-active-filters {
+        margin-left: calc(var(--side-sheet-width) - 0.75rem);
+    }
+
     [data-tab='map'] > .list-details .card {
         border-radius: var(--corner-extra-large);
         box-shadow: var(--elevation-2);
+    }
+}
+
+@media (--list-phone) {
+    [data-tab='map'] > .list-active-filters {
+        margin-inline: 0;
     }
 }

@@ -117,9 +117,10 @@ colours (see "Look" below):
     From 1200 px on the page has a column at its left, as wide as the one of the 3D view (`--panel-width`): the title, below it the
     details of a ski area. Beside this column are tabs, text field (at most 35 rem wide), number and filter button in one line right
     above table or map, whose contents they decide about; this also sets the text field apart from the search of the 3D view.
-  - Active filters (FR-SEARCH-024, `DomActiveFilters`): a row of chips below that, in the order of the filter sheet, each with a × that
-    removes it, and “Clear all” from two on. The row wraps, on phones it is one line that scrolls sideways; without filters it takes no
-    room (`--active-filters-height`).
+  - Active filters (FR-SEARCH-024, `DomActiveFilters`): chips in the order of the filter sheet, each with a × that removes it, and
+    “Clear all” from two on. List and map keep their size and place whether there are some or not, level with the details: the chips
+    float over the top of the map, and in the list they are the first part of its surface, above the header, and do not scroll
+    (`--active-filters-height`). The row wraps, on phones it is one line that scrolls sideways, in the list above the cards.
   - Details (`DomSkiAreaDetails`): the card of the 3D view (`renderSkiAreaCard`) with the button “Open in 3D”, one for list and map, always
     as high as these. From 1200 px on in the column at the left: without ×, and with the first result until the user chooses a ski area.
     When filters or sorting change, this follows after 0.3 s, as the details load the weather. Below 1200 px a sheet of 22 rem
@@ -153,7 +154,7 @@ colours (see "Look" below):
     40 km): the map is an overview of the region, the 3D view has the details. Zoomed out it shows about a continent
     (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
     mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,
-    and search field, tabs and active filters lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
+    and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
     free when it moves to results. The attribution (EOX asks for the lower right corner) and the zoom buttons above
     it stay free at the lower right, beside the details. The map moves if these would hide the chosen ski area, also one chosen in the list before. The map takes the focus without scrolling:
     Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a

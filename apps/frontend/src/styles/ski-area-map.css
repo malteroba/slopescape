@@ -103,7 +103,7 @@
     display: none;
 }
 
-/* what lies over the map, below search field, tabs and active filters where they cover it (`--map-covered-top`) */
+/* what lies over the map, below search field and tabs where they cover it (`--map-covered-top`) */
 .map-free {
     position: absolute;
     inset: var(--map-covered-top, 0) 0 0;
@@ -113,7 +113,7 @@
 
 .map-status {
     position: absolute;
-    top: 1rem;
+    top: calc(var(--active-filters-height, 0px) + 1rem);
     left: 50%;
     width: max-content;
     max-width: calc(100% - 4rem);
@@ -170,11 +170,10 @@
     opacity: 0.6;
 }
 
-/* below the width that has the details beside it, the map takes the whole page; search field, tabs and active filters lie over
-   its top */
+/* below the width that has the details beside it, the map takes the whole page; search field and tabs lie over its top */
 @media (max-width: 1199px) {
     #ski-area-list[data-tab='map'] {
-        --map-covered-top: calc(var(--gap) + 7rem + var(--active-filters-height, 0px));
+        --map-covered-top: calc(var(--gap) + 7rem);
     }
 
     .list-map {
@@ -198,7 +197,7 @@
         content: '';
     }
 
-    [data-tab='map'] :is(.list-header, .list-tools, .list-active-filters) {
+    [data-tab='map'] :is(.list-header, .list-tools) {
         position: relative;
         z-index: 1;
     }
@@ -206,7 +205,7 @@
 
 @media (--list-phone) {
     #ski-area-list[data-tab='map'] {
-        --map-covered-top: calc(var(--gap) + 6.75rem + var(--active-filters-height, 0px));
+        --map-covered-top: calc(var(--gap) + 6.75rem);
     }
 
     /* over the whole width, so no piece of the map is left beside it */
