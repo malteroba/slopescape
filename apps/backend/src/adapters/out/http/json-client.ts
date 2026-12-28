@@ -17,6 +17,8 @@ export interface JsonClientOptions {
 /** Someone is waiting for the answer: fewer attempts than for downloads in the background. */
 const RETRY: RetryOptions = { attempts: 2, baseDelayMs: 500, timeoutMs: 8_000 };
 
+const PARTIAL_CONTENT = 206;
+
 /** The API answered with an error status. */
 export class HttpStatusError extends Error {
     override readonly name = 'HttpStatusError';
@@ -48,7 +50,7 @@ export class JsonClient {
         }: JsonClientOptions
     ) {
         const logged = loggingFetch(fetchFn, log, source);
-        this.fetchFn = (input, init) => logged(input, { ...init, headers: { 'User-Agent': userAgent } });
+        this.fetchFn = (input, init) => logged(input, { ...init, headers: { ...init?.headers, 'User-Agent': userAgent } });
         this.limiter = limiter;
         this.retry = { ...RETRY, log, source, ...retry };
     }
@@ -60,6 +62,19 @@ export class JsonClient {
         decode: (response: Response) => Promise<unknown> = (response) => response.json()
     ): Promise<z.infer<S>> {
         return this.limiter.run(() => this.request(url, schema, decode));
+    }
+
+    /** The whole lines within the last `bytes` of a text file (UTF-8), or all of it if it is shorter or the server gives no parts. */
+    readEnd(url: string, bytes: number): Promise<{ text: string; isWhole: boolean }> {
+        return this.limiter.run(async () => {
+            const fetchEnd: FetchFn = (input, init) => this.fetchFn(input, { ...init, headers: { Range: `bytes=-${bytes}` } });
+            const response = await fetchWithRetry(fetchEnd, url, this.retry);
+            await this.expectOk(response);
+            const text = await response.text();
+            const isWhole = response.status !== PARTIAL_CONTENT || (response.headers.get('Content-Range') ?? '').startsWith('bytes 0-');
+            // the first line may have been cut
+            return { text: isWhole ? text : text.slice(text.indexOf('\n') + 1), isWhole };
+        });
     }
 
     /**

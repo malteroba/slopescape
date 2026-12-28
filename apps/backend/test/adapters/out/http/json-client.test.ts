@@ -33,6 +33,30 @@ describe('JsonClient', () => {
         expect(most).toBe(expected);
     });
 
+    describe('readEnd', () => {
+        const readEnd = async (response: Response): Promise<{ result: unknown; headers: unknown }> => {
+            let headers: unknown;
+            const fetchFn = (_url: string, init?: RequestInit): Promise<Response> => {
+                headers = init?.headers;
+                return Promise.resolve(response);
+            };
+            const client = new JsonClient('test', { userAgent: 'test', log: new FakeLogger(), fetchFn, retry: { attempts: 1 } });
+            return { result: await client.readEnd('https://x.example/a', 7), headers };
+        };
+        const part = (range: string): ResponseInit => ({ status: 206, headers: { 'Content-Range': range } });
+
+        it('asks for the last bytes and leaves out the line that is cut', async () => {
+            expect(await readEnd(new Response('i\ndrei\n', part('bytes 3-9/10')))).toEqual({
+                result: { text: 'drei\n', isWhole: false },
+                headers: { 'Range': 'bytes=-7', 'User-Agent': 'test' },
+            });
+        });
+
+        it.each([part('bytes 0-4/5'), { status: 200 }])('gives a short file as a whole (%o)', async (init) => {
+            expect((await readEnd(new Response('a\nb', init))).result).toEqual({ text: 'a\nb', isWhole: true });
+        });
+    });
+
     describe('readLines', () => {
         const bytes = new TextEncoder().encode('Bärentälli\nzwei\ndrei');
         /** The text in parts of 2 bytes, which also cuts letters of two bytes. */
