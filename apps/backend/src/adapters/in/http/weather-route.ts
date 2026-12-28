@@ -6,6 +6,7 @@ import type { GetWeatherForecastUseCase } from '@/application/usecases/get-weath
 import type { NearbySnowMeasurement } from '@/domain/snow-depth';
 import type { WeatherForecast } from '@/domain/weather-forecast';
 import { RequestValidationError } from './problem-mapper';
+import { toSnowMeasurementDto } from './snow-measurement-dto';
 
 const idParamsSchema = z.object({ id: z.string().min(1).max(100) });
 
@@ -17,18 +18,9 @@ export interface WeatherUseCases {
     getSnowDepth: GetSnowDepthUseCase;
 }
 
-function toSnowDepthDto(measurements: readonly NearbySnowMeasurement[]): SnowDepthDto {
-    return {
-        measurements: measurements.map(({ station, elevationM, distanceKm, depthCm, measuredAt, provider }) => ({
-            station,
-            elevationM: Math.round(elevationM),
-            distanceKm: round(distanceKm),
-            depthCm: Math.round(depthCm),
-            measuredAt: measuredAt.toISOString(),
-            provider: { ...provider },
-        })),
-    };
-}
+const toSnowDepthDto = (measurements: readonly NearbySnowMeasurement[]): SnowDepthDto => ({
+    measurements: measurements.map(toSnowMeasurementDto),
+});
 
 function toWeatherForecastDto({ elevationsM, days, updatedAt, provider }: WeatherForecast): WeatherForecastDto {
     return {

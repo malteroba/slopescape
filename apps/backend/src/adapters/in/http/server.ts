@@ -10,6 +10,7 @@ import type { GetStatusUseCase } from '@/application/usecases/get-status-use-cas
 import type { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import type { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import type { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-use-case';
+import type { ListSnowDepthsUseCase } from '@/application/usecases/list-snow-depths-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import { registerAttributionsRoute } from './attributions-route';
 import { type BaseMapDependencies, registerBaseMapRoute } from './base-map-route';
@@ -37,6 +38,7 @@ export interface ServerDependencies {
     getTexture: GetTextureUseCase;
     searchSkiAreas: SearchSkiAreasUseCase;
     listSkiAreas: ListSkiAreasUseCase;
+    listSnowDepths: ListSnowDepthsUseCase;
     getSkiArea: GetSkiAreaUseCase;
     getSkiAreaFeatures: GetSkiAreaFeaturesUseCase;
     getMapLayer: GetMapLayerUseCase<MapLayers>;

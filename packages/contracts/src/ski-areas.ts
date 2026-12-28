@@ -1,4 +1,5 @@
 import type { BBoxDto } from './terrain';
+import type { SnowDepthsDto } from './weather';
 
 export type SkiAreaActivityDto = 'downhill' | 'nordic';
 
@@ -65,6 +66,8 @@ export interface SkiAreaListItemDto extends Pick<
 > {
     /** Position on the map (centre of the lifts): `[lon, lat]` in WGS84 degrees. */
     location: [lon: number, lat: number];
+    /** Current snow depth, measured nearby; missing without a suitable station. */
+    snowDepth?: SnowDepthsDto;
 }
 
 /** Response of `GET /api/v1/ski-areas/list`. */

@@ -45,6 +45,7 @@ import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
 import { GetWeatherForecastUseCase } from '@/application/usecases/get-weather-forecast-use-case';
 import { ListLegalPagesUseCase } from '@/application/usecases/list-legal-pages-use-case';
+import { ListSnowDepthsUseCase } from '@/application/usecases/list-snow-depths-use-case';
 import { daysToMs, loadConfig, loadEnvFileIfExists } from '@/config/config';
 import { RegionLimits } from '@/domain/region-limits';
 import { MAP_LAYERS } from '@/map-layers';
@@ -130,6 +131,7 @@ const app = await buildServer(
         ),
         searchSkiAreas: skiData.searchSkiAreas,
         listSkiAreas: skiData.listSkiAreas,
+        listSnowDepths: new ListSnowDepthsUseCase(skiData.index, skiData.listSkiAreas, weather.snowDepths, snowDepthStore, log),
         getSkiArea: skiData.getSkiArea,
         getSkiAreaFeatures: skiData.getSkiAreaFeatures,
         getMapLayer: new GetMapLayerUseCase(MAP_LAYERS, overpass, cache, limits, {

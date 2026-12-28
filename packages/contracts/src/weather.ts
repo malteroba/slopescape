@@ -15,6 +15,14 @@ export interface SnowMeasurementDto {
     provider: WeatherProviderDto;
 }
 
+/** At least one of both. */
+export interface SnowDepthsDto {
+    /** Measured in the upper half of the ski area's elevation range. */
+    mountain?: SnowMeasurementDto;
+    /** Measured in the lower half. */
+    valley?: SnowMeasurementDto;
+}
+
 /** Response of `GET /api/v1/ski-areas/{id}/snow-depth` (FR-WEATHER-002). */
 export interface SnowDepthDto {
     /** At most two, the highest first; empty if there is no suitable station. */
