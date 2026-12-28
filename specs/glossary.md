@@ -26,5 +26,4 @@
 | **Region** | Named bbox (e.g. Damüls-Mellau). |
 | **Ski area** | Resort as defined by OpenSkiData (clustered lifts and runs); has a stable ID such as `osm-relation-6940815`. |
 | **Snow depth** | Height of the snow on the ground, measured at a station, not on the slopes. |
-| **Snow reliability** | Share of the days from December to March on which most runs of a ski area have enough natural snow, shown as snowflakes ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)). |
 | **Vertical exaggeration** | Factor applied to elevations for visual emphasis. |
