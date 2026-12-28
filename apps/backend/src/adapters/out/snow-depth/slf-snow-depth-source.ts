@@ -67,6 +67,7 @@ export class SlfSnowDepthSource implements SnowDepthSource {
             if (!measurement) return [];
             return [
                 {
+                    stationId: station.code,
                     station: station.label,
                     location: { lon: station.lon, lat: station.lat },
                     elevationM: station.elevation,

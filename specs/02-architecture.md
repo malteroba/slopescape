@@ -52,7 +52,7 @@ slopescape/
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation, static frontend (STATIC_DIR)
 │   │       │   ├── in/scheduler/  # periodic OpenSkiData import trigger
-│   │       │   └── out/           # sources of the same kind by capability: elevation/, snow-depth/, weather-forecast/; others by technology: openskidata/, overpass/, osmium/, xyz/, sharp/, filesystem/, blobcache/, http/, logging/, static/
+│   │       │   └── out/           # sources of the same kind by capability: elevation/, snow-depth/, weather-forecast/; others by technology: openskidata/, overpass/, osmium/, xyz/, sharp/, sqlite/, filesystem/, blobcache/, http/, logging/, static/
 │   │       ├── config/            # env parsing
 │   │       ├── main.ts            # composition root (wires adapters to ports)
 │   │       ├── *-composition.ts, map-layers.ts  # parts of it, shared with the CLI scripts
@@ -150,6 +150,7 @@ slopescape/
 | `LegalPageStore` | `read(id)`: the operator's Markdown of a legal page, `undefined` if missing (ADR-0034) | `FileSystemLegalPageStore` (`LEGAL_DIR/<id>.md`) |
 | `WeatherForecastSource` | `read(point, elevations)`: forecast of a place at each elevation | `OpenMeteoForecastSource` (with a `CallBudget`) |
 | `SnowDepthSource` | `id`, `attribution`, `coverage`; `readLatest(box)`: the latest value of each station of one network ([ADR-0043](adr/0043-weather-from-several-sources.md)) | `SlfSnowDepthSource`, `MeteoSwissSnowDepthSource`, `GeoSphereSnowDepthSource`, `AvalancheReportSnowDepthSource`, `MeteotrentinoSnowDepthSource`, `DwdSnowDepthSource`, `MeteoFranceSnowDepthSource`, `SnotelSnowDepthSource` (all through `JsonClient`, each keeps what it has loaded in an `ExpiringCache`) |
+| `SnowDepthStore` | `save(network, measurements)`: keep one value per station and day ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)); called by the service `RecordingSnowDepthSource`, which wraps each `SnowDepthSource` | `SqliteSnowDepthStore` (`node:sqlite`, on `SqliteDatabase`) |
 | `Logger` | `debug/info/warn/error(message, fields?)`; fields only in structured output | `ConsoleLogger` (plain text, fields hidden) |
 
 ## Frontend Use Cases

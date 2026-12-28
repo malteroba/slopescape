@@ -443,13 +443,21 @@ Getting to a ski area again quickly, and to a place within it. Implemented 2026-
 
 Checked in the browser (Chromium) in desktop and phone sizes.
 
-## M14 – Snow Reliability & Snow Statistics `planned`
+## M14 – Snow Reliability & Snow Statistics `in-progress`
 
-Planned for the next version (maintainer, 2026-12-27).
+For the next version (maintainer, 2026-12-27).
 
 - **Snow reliability** of a ski area as one to five snowflakes, with its reason and the values by month (FR-SNOW-001 to 003).
   The calculation is decided ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)).
 - **Snow through the season**: this winter compared with the usual snow depth, opened from the rating. Needs values by day.
+- **Steps**, about a pull request each (2026-12-28):
+  1. SQLite database that keeps the snow depths read anyway ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): done.
+  2. Read every station around a ski area once a day, whether somebody looks or not. This changes ADR-0043.
+  3. Answer with the stored snow depth while it is new enough, or if the network cannot be reached.
+  4. Import of the archives by a script on the maintainer's computer, one network after the other.
+  5. Height of the runs, rating, values by month and season, with an endpoint.
+  6. Frontend: the prototype with real values.
+  - Further measuring networks at any time, first the precipitation stations of MeteoSwiss.
 - **Data sources: open.** Findings so far:
   - The archives of the measuring networks cover the last ten winters well (checked 2026-12-28): SLF, MeteoSwiss, DWD,
     GeoSphere Austria, the Austrian hydrographic service (eHYD, up to summer 2023) and Météo-France. Together they reach

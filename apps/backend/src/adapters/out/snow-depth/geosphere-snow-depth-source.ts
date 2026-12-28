@@ -62,6 +62,7 @@ export class GeoSphereSnowDepthSource implements SnowDepthSource {
             if (!station || time === undefined) return [];
             return [
                 {
+                    stationId: station.id,
                     station: stationName(station.name),
                     location: { lon: station.lon, lat: station.lat },
                     elevationM: station.altitude,

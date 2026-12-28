@@ -10,6 +10,8 @@ export interface WeatherProvider {
 
 /** The latest snow depth of a measuring station. */
 export interface SnowMeasurement {
+    /** The operator's own id of the station, stable and unique within the network. */
+    readonly stationId: string;
     readonly station: string;
     readonly location: GeoPoint;
     readonly elevationM: number;
@@ -23,12 +25,16 @@ export interface NearbySnowMeasurement extends SnowMeasurement {
     readonly distanceKm: number;
 }
 
+const HOUR_MS = 60 * 60 * 1000;
+/** Longitude the sun passes in an hour. */
+const DEGREES_PER_HOUR = 15;
+const MAX_CLOCK_ERROR_MS = HOUR_MS;
 /** How far a station outside the ski area may be from the centre of its lifts. */
 const MAX_DISTANCE_KM = 10;
 /** How far a station may be below the lowest or above the highest point of the ski area. */
 const ELEVATION_MARGIN_M = 100;
 /** Older values say too little about today, e.g. of a broken station. Some networks publish the values of a morning only on the next day. */
-const MAX_AGE_MS = 54 * 60 * 60 * 1000;
+const MAX_AGE_MS = 54 * HOUR_MS;
 /** A second station is only worth showing at another elevation. */
 const MIN_ELEVATION_DIFFERENCE_M = 150;
 const MAX_PLAUSIBLE_DEPTH_CM = 1000;
@@ -46,8 +52,7 @@ export const snowStationBox = ({ anchor, region }: MeasuredArea): BoundingBox =>
  */
 export function selectSnowMeasurements(area: MeasuredArea, candidates: readonly SnowMeasurement[], now: Date): NearbySnowMeasurement[] {
     const current = candidates.filter(
-        ({ depthCm, measuredAt }) =>
-            depthCm >= 0 && depthCm <= MAX_PLAUSIBLE_DEPTH_CM && Math.abs(now.getTime() - measuredAt.getTime()) <= MAX_AGE_MS
+        (measurement) => hasPossibleDepth(measurement) && Math.abs(now.getTime() - measurement.measuredAt.getTime()) <= MAX_AGE_MS
     );
     const suitable = current
         .filter((measurement) => !isImplausibleZero(measurement, current) && hasElevationOf(area, measurement.elevationM))
@@ -59,6 +64,21 @@ export function selectSnowMeasurements(area: MeasuredArea, candidates: readonly 
     const other = suitable.find(({ elevationM }) => Math.abs(elevationM - nearest.elevationM) >= MIN_ELEVATION_DIFFERENCE_M);
     return (other ? [nearest, other] : [nearest]).sort((a, b) => b.elevationM - a.elevationM);
 }
+
+/**
+ * Whether a measurement is worth keeping (ADR-0055): a possible depth, and not from the future as of a station whose clock is
+ * wrong. A doubtful 0 is kept, since only the stations nearby can tell.
+ */
+export const isRecordable = (measurement: SnowMeasurement, now: Date): boolean =>
+    hasPossibleDepth(measurement) && measurement.measuredAt.getTime() <= now.getTime() + MAX_CLOCK_ERROR_MS;
+
+/** The day of a measurement at its station, `2026-12-28`: by the position of the sun, which needs no time zones. */
+export function measuringDay({ location, measuredAt }: Pick<SnowMeasurement, 'location' | 'measuredAt'>): string {
+    const offsetHours = Math.round(location.lon / DEGREES_PER_HOUR);
+    return new Date(measuredAt.getTime() + offsetHours * HOUR_MS).toISOString().slice(0, 10);
+}
+
+const hasPossibleDepth = ({ depthCm }: SnowMeasurement): boolean => depthCm >= 0 && depthCm <= MAX_PLAUSIBLE_DEPTH_CM;
 
 function hasElevationOf({ statistics }: MeasuredArea, elevationM: number): boolean {
     const { minElevationM = -Infinity, maxElevationM = Infinity } = statistics ?? {};

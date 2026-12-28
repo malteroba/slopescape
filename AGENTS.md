@@ -204,7 +204,7 @@ If a change seems to require breaking these rules, stop and ask.
   send `User-Agent`.
 - Weather (ADR-0043): Open-Meteo only through its `CallBudget` (free for
   non-commercial use); networks for snow depths read as a whole where possible
-  and kept in memory.
+  and kept in memory; their values also go to the database (ADR-0055).
 - Every data source in use must have its attribution displayed in the UI
   (`FR-ATTR-001`).
 - Do not add proprietary or key-based data sources (Google, Mapbox, …) without
@@ -219,7 +219,7 @@ If a change seems to require breaking these rules, stop and ask.
 
 ## Don'ts
 
-- Don't commit `.cache/`, downloaded tiles, `.env`, or large binaries (fixtures
-  < 500 kB).
+- Don't commit `.cache/`, `.data/`, downloaded tiles, `.env`, or large binaries
+  (fixtures < 500 kB).
 - Don't put secrets in code.
 - Don't refactor unrelated code in a feature change.

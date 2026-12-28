@@ -30,6 +30,7 @@ describe('SlfSnowDepthSource (FR-WEATHER-002)', () => {
 
         expect(measurements).toHaveLength(2);
         expect(measurements[0]).toEqual({
+            stationId: 'WFJ2',
             station: 'Weissfluhjoch',
             location: { lon: 9.81, lat: 46.83 },
             elevationM: 2536,

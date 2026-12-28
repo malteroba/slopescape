@@ -32,6 +32,8 @@ const configSchema = z.object({
     MAPTERHORN_URL: z.url().default('https://tiles.mapterhorn.com'),
     MAX_REGION_AREA_KM2: z.coerce.number().positive().default(400),
     CACHE_DIR: z.string().min(1).default('.cache'),
+    /** SQLite database of the measured snow depths (ADR-0055). Unlike the cache it cannot be loaded again. */
+    DATABASE_FILE: z.string().min(1).default('.data/slopescape.db'),
     /** Downloaded OSM extracts and intermediate files of `npm run import:osm` (ADR-0020). */
     OSM_EXTRACT_DIR: z.string().min(1).default('.osm-extracts'),
     STATIC_DIR: z.string().min(1).optional(),

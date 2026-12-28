@@ -509,7 +509,8 @@ Known search limitation: digits do not match number words ("les 3 vallees" does 
 
 ## 5. Weather — M11
 
-Read when a ski area's weather is looked at, kept in memory only ([ADR-0043](adr/0043-weather-from-several-sources.md)). Two attempts, 8 s each
+Read when a ski area's weather is looked at and kept in memory ([ADR-0043](adr/0043-weather-from-several-sources.md)); measured snow
+depths are also stored for good ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). Two attempts, 8 s each
 (DWD 30 s). A failure is kept for 30 s.
 
 ### Forecast: Open-Meteo

@@ -26,6 +26,7 @@ const OPERATORS: Readonly<Record<string, WeatherProvider>> = {
 
 const collectionSchema = z.object({ features: z.array(z.unknown()) });
 const stationSchema = z.object({
+    id: z.string(),
     geometry: z.object({ coordinates: z.tuple([z.number(), z.number(), z.number()]) }),
     properties: z.object({ name: z.string(), operator: z.string(), date: z.iso.datetime({ offset: true }), HS: z.number() }),
 });
@@ -53,13 +54,23 @@ export class AvalancheReportSnowDepthSource implements SnowDepthSource {
     private async readAll(): Promise<SnowMeasurement[]> {
         const { features } = await this.client.read(STATIONS_URL, collectionSchema, readGzippedJson);
         return features.flatMap((feature) => {
-            // stations without a snow depth, a date or an elevation do not match
+            // stations without an id, a snow depth, a date or an elevation do not match
             const station = stationSchema.safeParse(feature).data;
             const provider = station && OPERATORS[station.properties.operator];
             if (!provider) return [];
             const [lon, lat, elevationM] = station.geometry.coordinates;
             const { name, HS, date } = station.properties;
-            return [{ station: name, location: { lon, lat }, elevationM, depthCm: HS * CM_PER_M, measuredAt: new Date(date), provider }];
+            return [
+                {
+                    stationId: station.id,
+                    station: name,
+                    location: { lon, lat },
+                    elevationM,
+                    depthCm: HS * CM_PER_M,
+                    measuredAt: new Date(date),
+                    provider,
+                },
+            ];
         });
     }
 }

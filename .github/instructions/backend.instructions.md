@@ -10,8 +10,8 @@ applyTo: 'apps/backend/**'
   `src/adapters/{in/http,in/scheduler}`, `src/adapters/out/<capability>` for
   interchangeable sources of the same kind (`elevation`, `snow-depth`,
   `weather-forecast`), otherwise `src/adapters/out/<technology>` (`openskidata`,
-  `overpass`, `osmium`, `xyz`, `sharp`, `filesystem`, `blobcache`, `http`,
-  `logging`, `static`), `src/config`, `src/main.ts`.
+  `overpass`, `osmium`, `xyz`, `sharp`, `sqlite`, `filesystem`, `blobcache`,
+  `http`, `logging`, `static`), `src/config`, `src/main.ts`.
 - HTTP adapter: validate query params with zod, map to domain value objects,
   call a use case (`execute`), map result to DTO / binary via
   `@slopescape/contracts`. Map domain errors to RFC 9457 problem+json in one

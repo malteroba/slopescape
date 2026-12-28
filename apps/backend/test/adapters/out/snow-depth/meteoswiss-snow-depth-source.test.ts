@@ -31,6 +31,7 @@ describe('MeteoSwissSnowDepthSource (FR-WEATHER-002)', () => {
 
         expect(await new MeteoSwissSnowDepthSource(options).readLatest(BoundingBox.create(7.5, 46, 8, 46.5))).toEqual([
             {
+                stationId: 'GRC',
                 station: 'Grächen',
                 location: { lon: 7.837, lat: 46.195 },
                 elevationM: 1605,

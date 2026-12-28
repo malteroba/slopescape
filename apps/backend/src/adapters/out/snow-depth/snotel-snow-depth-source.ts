@@ -81,6 +81,7 @@ export class SnotelSnowDepthSource implements SnowDepthSource {
             if (!station || !latest) return [];
             return [
                 {
+                    stationId: stationTriplet,
                     station: station.name,
                     location: { lon: station.longitude, lat: station.latitude },
                     elevationM: station.elevation * M_PER_FOOT,

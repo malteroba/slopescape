@@ -29,6 +29,7 @@ describe('GeoSphereSnowDepthSource (FR-WEATHER-002)', () => {
 
         expect(await new GeoSphereSnowDepthSource(options).readLatest(BoundingBox.create(10, 47, 11, 48))).toEqual([
             {
+                stationId: '1',
                 station: 'St.Anton/Arlberg',
                 location: { lon: 10.27, lat: 47.13 },
                 elevationM: 1304,

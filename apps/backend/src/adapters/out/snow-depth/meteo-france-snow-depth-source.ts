@@ -46,9 +46,13 @@ export class MeteoFranceSnowDepthSource implements SnowDepthSource {
             const elevationM = numberIn(row.Altitude);
             const depthM = numberIn(row.ht_neige);
             const measuredAt = new Date(row.validity_time ?? '');
-            if (!row.name || lat === undefined || lon === undefined || elevationM === undefined || depthM === undefined) continue;
-            if (Number.isNaN(measuredAt.getTime()) || (latest.get(row.name)?.measuredAt ?? 0) > measuredAt) continue;
-            latest.set(row.name, {
+            // unlike `geo_id_wigos`, never empty
+            const stationId = row.geo_id_wmo;
+            if (!stationId || !row.name || lat === undefined || lon === undefined || elevationM === undefined || depthM === undefined)
+                continue;
+            if (Number.isNaN(measuredAt.getTime()) || (latest.get(stationId)?.measuredAt ?? 0) > measuredAt) continue;
+            latest.set(stationId, {
+                stationId,
                 station: stationName(row.name),
                 location: { lon, lat },
                 elevationM,

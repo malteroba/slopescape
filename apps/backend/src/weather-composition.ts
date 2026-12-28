@@ -9,7 +9,9 @@ import { SnotelSnowDepthSource } from '@/adapters/out/snow-depth/snotel-snow-dep
 import { OpenMeteoForecastSource } from '@/adapters/out/weather-forecast/open-meteo-forecast-source';
 import type { Logger } from '@/application/ports/logger';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
+import type { SnowDepthStore } from '@/application/ports/snow-depth-store';
 import type { WeatherForecastSource } from '@/application/ports/weather-forecast-source';
+import { RecordingSnowDepthSource } from '@/application/services/recording-snow-depth-source';
 import type { AppConfig, SnowDepthSourceId } from '@/config/config';
 
 export interface WeatherSources {
@@ -17,8 +19,8 @@ export interface WeatherSources {
     snowDepths: SnowDepthSource[];
 }
 
-/** The forecast and the measuring networks of the configuration (ADR-0043). */
-export function createWeatherSources(config: AppConfig, log: Logger): WeatherSources {
+/** The forecast and the measuring networks of the configuration (ADR-0043), whose values are stored (ADR-0055). */
+export function createWeatherSources(config: AppConfig, snowDepthStore: SnowDepthStore, log: Logger): WeatherSources {
     const options = { userAgent: config.TILE_USER_AGENT, log };
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
         'slf': () => new SlfSnowDepthSource(options),
@@ -36,6 +38,6 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
             baseUrl: config.OPEN_METEO_URL,
             maxCallsPerDay: config.OPEN_METEO_MAX_CALLS_PER_DAY,
         }),
-        snowDepths: config.SNOW_DEPTH_SOURCES.map((id) => networks[id]()),
+        snowDepths: config.SNOW_DEPTH_SOURCES.map((id) => new RecordingSnowDepthSource(networks[id](), snowDepthStore, log)),
     };
 }

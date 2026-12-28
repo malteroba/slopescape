@@ -63,6 +63,8 @@ Target: own server, run with Docker Compose (example service in the root
   access to `tiles.mapterhorn.com`. `BEV_ALS_DTM_URL` is gone, and an `ELEVATION_SOURCES` that still names `bev-als-dtm`
   keeps the backend from starting: remove it. The cache folders `bev-als-dtm/` and those in `terrain/` other than the highest
   version are no longer read and can be deleted.
+- Snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), when updating from 1.4.0 or older: the server creates
+  `/data/slopescape.db`. It does not start if it cannot write there. Stop the server before replacing the file.
 - Privacy policy, when updating from 1.3.0 or older: opened without a selection, the app now shows the ski area viewed last
   (FR-SEARCH-012). Check whether your own `privacy.md` names this use of `slopescape.recentSkiAreas`; the template
   `examples/legal/privacy.md` does.
@@ -80,6 +82,8 @@ Target: own server, run with Docker Compose (example service in the root
 
 - `VOLUME /data` holds the cache (`CACHE_DIR`): DEM tiles, map tiles, textures, ski-area catalog, OSM tiles.
   Keep it across deployments, otherwise every region is a cold start again.
+- `/data/slopescape.db` (`DATABASE_FILE`) is the database of measured snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
+  It is no cache: do not delete it with the rest, and include it in your backups.
 - `HEALTHCHECK` calls `GET /api/v1/health`.
 - `SIGTERM` closes the server gracefully (open requests finish, import scheduler stops).
 - Logs are plain-text lines on stdout/stderr via `ConsoleLogger` ([ADR-0017](adr/0017-console-logging.md)).

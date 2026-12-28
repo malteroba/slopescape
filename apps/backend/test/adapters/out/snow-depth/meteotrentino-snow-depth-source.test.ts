@@ -29,6 +29,7 @@ describe('MeteotrentinoSnowDepthSource (FR-WEATHER-002)', () => {
 
         expect(measurements).toHaveLength(1);
         expect(measurements[0]).toMatchObject({
+            stationId: '11AN',
             station: 'Andalo Paese',
             elevationM: 1047,
             depthCm: 25,
