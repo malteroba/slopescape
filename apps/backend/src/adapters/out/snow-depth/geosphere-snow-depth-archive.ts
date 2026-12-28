@@ -48,7 +48,8 @@ type Station = Omit<SnowMeasurement, 'depthCm' | 'measuredAt'>;
 
 /**
  * Checked daily snow depths of GeoSphere Austria (dataset `klima-v2-1d`), a year of all stations per request. Stations that report
- * their current values too are numbered as there, the others `klima-<id>`.
+ * their current values too are numbered as there, the others `klima-<id>`. The values are those of the observer, else of the sensor; in the
+ * current winter only those of the sensor, where there is one.
  */
 export class GeoSphereSnowDepthArchive implements SnowDepthArchive {
     readonly id = GEOSPHERE_ID;
@@ -69,7 +70,7 @@ export class GeoSphereSnowDepthArchive implements SnowDepthArchive {
             const next = new Date(start);
             next.setUTCFullYear(next.getUTCFullYear() + 1);
             const end = Math.min(next.getTime() - DAY_MS, now);
-            yield await this.readDays(stations, isoDay(start), isoDay(end));
+            yield await this.readDays(stations, isoDay(start), isoDay(end), next.getTime() > now);
             start = next.getTime();
         }
     }
@@ -78,14 +79,21 @@ export class GeoSphereSnowDepthArchive implements SnowDepthArchive {
     private async readStations(area: GeoArea, from: Date): Promise<Map<string, Station>> {
         const current = await readTawesStations(this.client);
         const { stations } = await this.client.read(`${BASE_URL}/metadata`, metadataSchema);
-        const result = new Map<string, Station>();
-        for (const { id, group_id: group, name, lat, lon, altitude, valid_to: validTo } of stations) {
+        const candidates = stations.flatMap(({ id, group_id: group, name, lat, lon, altitude, valid_to: validTo }) => {
             // a station with a group is a part of the combined one with that id
-            if (group !== null || altitude === null || new Date(validTo) < from || !area.contains({ lon, lat })) continue;
+            if (group !== null || altitude === null || new Date(validTo) < from || !area.contains({ lon, lat })) return [];
             const same = current
                 .map((station) => ({ station, km: distanceKm({ lon, lat }, station) }))
                 .filter(({ station, km }) => km <= SAME_PLACE_KM && Math.abs(station.altitude - altitude) <= SAME_PLACE_ELEVATION_M)
-                .toSorted((a, b) => a.km - b.km)[0]?.station;
+                .toSorted((a, b) => a.km - b.km)[0];
+            return [{ id, name, lat, lon, altitude, same: same?.station, km: same?.km ?? Infinity }];
+        });
+        const result = new Map<string, Station>();
+        const taken = new Set<string>();
+        // two stations beside the same one would mix their values: the nearest gets its id
+        for (const { id, name, lat, lon, altitude, same: nearest } of candidates.toSorted((a, b) => a.km - b.km)) {
+            const same = nearest && !taken.has(nearest.id) ? nearest : undefined;
+            if (same) taken.add(same.id);
             result.set(String(id), {
                 stationId: same?.id ?? `klima-${id}`,
                 station: stationName(same?.name ?? name),
@@ -97,21 +105,30 @@ export class GeoSphereSnowDepthArchive implements SnowDepthArchive {
         return result;
     }
 
-    private async readDays(stations: ReadonlyMap<string, Station>, start: string, end: string): Promise<SnowMeasurement[]> {
+    private async readDays(
+        stations: ReadonlyMap<string, Station>,
+        start: string,
+        end: string,
+        isCurrentWinter: boolean
+    ): Promise<SnowMeasurement[]> {
         const params = new URLSearchParams({ parameters: 'sh_manu,sh', start, end, station_ids: [...stations.keys()].join(',') });
         const { timestamps, features } = await this.client.read(`${BASE_URL}?${params.toString()}`, historicalSchema);
         return features.flatMap(({ properties: { station: id, parameters } }) => {
             const station = stations.get(String(id));
             if (!station) return [];
+            const [observer, sensor] = [parameters.sh_manu.data, parameters.sh.data];
+            // both can differ by more than a metre, and the current values that follow are those of the sensor
+            const onlySensor = isCurrentWinter && countDays(sensor) >= countDays(observer) / 2 && countDays(sensor) > 0;
             return timestamps.flatMap((time, i) => {
-                // measured by an observer, else by the sensor
-                const depthCm = parameters.sh_manu.data[i] ?? parameters.sh.data[i] ?? undefined;
-                if (depthCm === undefined) return [];
+                const depthCm = onlySensor ? sensor[i] : (observer[i] ?? sensor[i]);
+                if (depthCm === undefined || depthCm === null) return [];
                 // -1: no snow
                 return [{ ...station, depthCm: Math.max(depthCm, 0), measuredAt: new Date(new Date(time).getTime() + MEASURED_AT_MS) }];
             });
         });
     }
 }
+
+const countDays = (depths: readonly (number | null)[]): number => depths.filter((depth) => depth !== null).length;
 
 const isoDay = (time: number): string => new Date(time).toISOString().slice(0, 10);
