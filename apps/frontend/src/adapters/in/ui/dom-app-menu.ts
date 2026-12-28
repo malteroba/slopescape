@@ -113,7 +113,7 @@ export class DomAppMenu implements LegalPagesView {
         const name = doc.createElement('span');
         name.className = 'app-menu-name';
         name.textContent = 'SlopeScape';
-        header.append(menuDialog.createCloseButton('Close menu'), logo, name);
+        header.append(logo, name, menuDialog.createCloseButton('Close menu'));
 
         const { sourceCodeUrl } = this.options;
         const list = doc.createElement('ul');

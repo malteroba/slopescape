@@ -266,10 +266,10 @@ colours (see "Look" below):
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
 - Menu (`DomAppMenu`, FR-MENU-001/002): the button in the search field opens a modal `<dialog>`
   sliding in from the left at every size (full height, dimmed backdrop; no slide with reduced motion). It ends at the right edge of the search field and the
-  cards (`--gap` and `--panel-width`, at most 85vw), so it covers them exactly and leaves the layer button free. It has ×, logo, name and the entries
+  cards (`--gap` and `--panel-width`, at most 85vw), so it covers them exactly and leaves the layer button free. Its header has logo and name at the left and × at the right; below it are the entries
   `Browse ski areas`, `Settings`, `About & data sources`, `Legal notice`, `Privacy`
   and `Source code on GitHub`. Escape, ×, a click on the backdrop or choosing an entry close it, and the focus returns to the button.
-  The × is where the button was. Opening the menu closes the layer panel.
+  Opening the menu closes the layer panel.
   Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
   location under a "Recently viewed" caption; read each time the menu opens, left out without any.
   Below them the favourites that are not among them, with a star, under "Favourites" (FR-FAV-005): the first five by name, "Show all" adds

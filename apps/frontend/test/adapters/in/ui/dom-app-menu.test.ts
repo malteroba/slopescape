@@ -75,9 +75,14 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         expect(showModal).toHaveBeenCalledOnce();
     });
 
-    it('closes with ×, which comes first, as it is where the button was', () => {
+    it('has the logo and the name at the left of its header and × at the right', () => {
+        const header = menu.menu.querySelector('header')!;
+        expect(Array.from(header.children, (child) => child.tagName)).toEqual(['IMG', 'SPAN', 'BUTTON']);
+    });
+
+    it('closes with ×', () => {
         menu.button.click();
-        const close = menu.menu.querySelector('button')!;
+        const close = menu.menu.querySelector<HTMLButtonElement>('header button')!;
         expect(close.getAttribute('aria-label')).toBe('Close menu');
 
         close.click();
