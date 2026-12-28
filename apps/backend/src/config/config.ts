@@ -18,7 +18,13 @@ export const SNOW_DEPTH_SOURCE_IDS = [
 export type SnowDepthSourceId = (typeof SNOW_DEPTH_SOURCE_IDS)[number];
 
 /** The networks whose past winters can be imported, in the order of the import. */
-export const SNOW_DEPTH_ARCHIVE_IDS = ['geosphere', 'slf', 'dwd', 'meteo-france'] as const satisfies readonly SnowDepthSourceId[];
+export const SNOW_DEPTH_ARCHIVE_IDS = [
+    'geosphere',
+    'slf',
+    'dwd',
+    'meteo-france',
+    'meteoswiss',
+] as const satisfies readonly SnowDepthSourceId[];
 export type SnowDepthArchiveId = (typeof SNOW_DEPTH_ARCHIVE_IDS)[number];
 
 const configSchema = z.object({

@@ -7,6 +7,7 @@ import { GeoSphereSnowDepthArchive } from '@/adapters/out/snow-depth/geosphere-s
 import { GeoSphereSnowDepthSource } from '@/adapters/out/snow-depth/geosphere-snow-depth-source';
 import { MeteoFranceSnowDepthArchive } from '@/adapters/out/snow-depth/meteo-france-snow-depth-archive';
 import { MeteoFranceSnowDepthSource } from '@/adapters/out/snow-depth/meteo-france-snow-depth-source';
+import { MeteoSwissSnowDepthArchive } from '@/adapters/out/snow-depth/meteoswiss-snow-depth-archive';
 import { MeteoSwissSnowDepthSource } from '@/adapters/out/snow-depth/meteoswiss-snow-depth-source';
 import { MeteotrentinoSnowDepthSource } from '@/adapters/out/snow-depth/meteotrentino-snow-depth-source';
 import { SlfSnowDepthArchive } from '@/adapters/out/snow-depth/slf-snow-depth-archive';
@@ -36,9 +37,10 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
     const slf = networkOptions();
     const dwd = networkOptions();
     const meteoFrance = networkOptions();
+    const meteoSwiss = networkOptions();
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
         'slf': () => new SlfSnowDepthSource(slf),
-        'meteoswiss': () => new MeteoSwissSnowDepthSource(networkOptions()),
+        'meteoswiss': () => new MeteoSwissSnowDepthSource(meteoSwiss),
         'geosphere': () => new GeoSphereSnowDepthSource(geosphere),
         'avalanche-report': () => new AvalancheReportSnowDepthSource(networkOptions()),
         'meteotrentino': () => new MeteotrentinoSnowDepthSource(networkOptions()),
@@ -51,6 +53,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'slf': () => new SlfSnowDepthArchive(slf),
         'dwd': () => new DwdSnowDepthArchive(dwd),
         'meteo-france': () => new MeteoFranceSnowDepthArchive(meteoFrance),
+        'meteoswiss': () => new MeteoSwissSnowDepthArchive(meteoSwiss),
     };
     return {
         forecast: new OpenMeteoForecastSource({
