@@ -8,8 +8,7 @@ const REFUSALS: ReadonlySet<number | undefined> = new Set([403, 429]);
 const NOT_FOUND = 404;
 
 /**
- * Reads networks that have an answer for each station: one station after the other, so that a visitor's few stations need not
- * wait for all those that are being collected. Single stations that fail are left out.
+ * Reads networks that have an answer for each station. Single stations that fail are left out.
  *
  * @throws the last failure if no station could be read, on an outage, or if the network refuses.
  */

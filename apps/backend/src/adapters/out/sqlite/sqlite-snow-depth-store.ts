@@ -4,7 +4,7 @@ import type { BoundingBox } from '@/domain/bounding-box';
 import { type SnowMeasurement, measuringDay } from '@/domain/snow-depth';
 import type { SqliteDatabase } from './sqlite-database';
 
-// The conditions keep what is unchanged from being written: the same values come again with every visitor.
+// The conditions keep what is unchanged from being written: the same values come again with every collection.
 const SAVE_STATION = `
     INSERT INTO station (network, code, name, lon, lat, elevation_m, provider_name, provider_url)
     VALUES (:network, :code, :name, :lon, :lat, :elevationM, :providerName, :providerUrl)
@@ -20,6 +20,9 @@ const SAVE_DEPTH = `
     ON CONFLICT (station_id, day) DO UPDATE SET depth_cm = excluded.depth_cm, measured_at = excluded.measured_at
     WHERE excluded.measured_at > measured_at OR (excluded.measured_at = measured_at AND excluded.depth_cm <> depth_cm)`;
 
+const SAVE_COLLECTION = `
+    INSERT INTO snow_depth_collection (network, collected_at) VALUES (:network, :collectedAt)
+    ON CONFLICT (network) DO UPDATE SET collected_at = excluded.collected_at`;
 const FIND_LATEST = `
     SELECT code, name, lon, lat, elevation_m, provider_name, provider_url, depth_cm, measured_at
     FROM station JOIN snow_depth ON station_id = station.id
@@ -42,19 +45,28 @@ interface LatestRow {
 export class SqliteSnowDepthStore implements SnowDepthStore {
     private readonly saveStation: StatementSync;
     private readonly saveDepth: StatementSync;
+    private readonly saveCollection: StatementSync;
     private readonly latest: StatementSync;
+    private readonly collection: StatementSync;
 
     constructor(private readonly database: SqliteDatabase) {
         this.saveStation = database.prepare(SAVE_STATION);
         this.saveDepth = database.prepare(SAVE_DEPTH);
+        this.saveCollection = database.prepare(SAVE_COLLECTION);
         this.latest = database.prepare(FIND_LATEST);
+        this.collection = database.prepare('SELECT collected_at FROM snow_depth_collection WHERE network = ?');
     }
 
-    save(network: string, measurements: readonly SnowMeasurement[]): void {
-        if (measurements.length === 0) return;
+    save(network: string, measurements: readonly SnowMeasurement[], collectedAt: Date): void {
         this.database.transaction(() => {
             for (const measurement of measurements) this.saveOne(network, measurement);
+            this.saveCollection.run({ network, collectedAt: Math.floor(collectedAt.getTime() / 1000) });
         });
+    }
+
+    collectedAt(network: string): Date | undefined {
+        const row = this.collection.get(network);
+        return row && new Date(Number(row.collected_at) * 1000);
     }
 
     findLatest(network: string, { minLon, minLat, maxLon, maxLat }: BoundingBox, since: Date): SnowMeasurement[] {

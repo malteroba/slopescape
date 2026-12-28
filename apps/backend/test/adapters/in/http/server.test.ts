@@ -41,6 +41,7 @@ import { PLACES_LAYER } from '@/domain/places';
 import { POIS_LAYER } from '@/domain/pois';
 import { RegionLimits } from '@/domain/region-limits';
 import { ROADS_LAYER } from '@/domain/roads';
+import type { SnowMeasurement } from '@/domain/snow-depth';
 import { TREES_LAYER } from '@/domain/trees';
 import { FakeBlobCache } from '~/fakes/fake-blob-cache';
 import { FakeElevationSource } from '~/fakes/fake-elevation-source';
@@ -49,7 +50,7 @@ import { FakeLogger } from '~/fakes/fake-logger';
 import { FakeMapTileSource } from '~/fakes/fake-map-tile-source';
 import { FakeOsmElementSource, squareWay } from '~/fakes/fake-osm-element-source';
 import { FakeSkiFeatureStore } from '~/fakes/fake-ski-data';
-import { FakeForecastSource, FakeSnowDepthSource, NOW, measurement } from '~/fakes/fake-weather';
+import { FakeForecastSource, FakeSnowDepthSource, FakeSnowDepthStore, NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
 const readyIndex = (): SkiAreaIndex => {
@@ -170,9 +171,11 @@ const createApp = (
     staticDir?: string,
     osmSource = osm,
     delivery: BaseMapDelivery = 'backend',
-    snowDepths = new FakeSnowDepthSource('fake', [measurement({ depthCm: 84.6, elevationM: 1800.4 })])
+    snowDepths: readonly SnowMeasurement[] | null = [measurement({ depthCm: 84.6, elevationM: 1800.4 })]
 ): Promise<FastifyInstance> => {
     const elevation = new FakeElevationSource();
+    const snowDepthStore = new FakeSnowDepthStore();
+    if (snowDepths) snowDepthStore.save('fake', snowDepths, NOW);
     return buildServer(
         {
             getTerrain: new GetTerrainUseCase([elevation], new RegionLimits()),
@@ -224,7 +227,7 @@ const createApp = (
             },
             weather: {
                 getForecast: new GetWeatherForecastUseCase(index, new FakeForecastSource(), new FakeLogger(), () => NOW.getTime()),
-                getSnowDepth: new GetSnowDepthUseCase(index, [snowDepths], { findLatest: () => [] }, new FakeLogger(), () => NOW.getTime()),
+                getSnowDepth: new GetSnowDepthUseCase(index, [new FakeSnowDepthSource('fake', [])], snowDepthStore, () => NOW.getTime()),
             },
             getStatus: new GetStatusUseCase({ status: () => OSM_STATUS }),
         },
@@ -264,8 +267,8 @@ describe('weather of a ski area (FR-WEATHER-001/002)', () => {
         });
     });
 
-    it('answers 404 for unknown ski areas and 502 if a source fails', async () => {
-        const app = await createApp(undefined, undefined, undefined, undefined, new FakeSnowDepthSource('fake', new Error('down')));
+    it('answers 404 for unknown ski areas and 502 without snow depths of a network', async () => {
+        const app = await createApp(undefined, undefined, undefined, undefined, null);
         for (const path of ['forecast', 'snow-depth']) {
             const unknown = await app.inject({ url: `/api/v1/ski-areas/nope/${path}` });
             expect(unknown.statusCode).toBe(404);

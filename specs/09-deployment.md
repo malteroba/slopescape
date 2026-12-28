@@ -65,8 +65,8 @@ Target: own server, run with Docker Compose (example service in the root
   version are no longer read and can be deleted.
 - Snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), when updating from 1.4.0 or older: the server creates
   `/data/slopescape.db`. It does not start if it cannot write there. Stop the server before replacing the file.
-  Every day at 11:00 UTC it reads all stations around the ski areas; `SNOW_DEPTH_COLLECTION_ENABLED=false` turns that off, e.g. for a
-  second instance.
+  It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.
+  With `SNOW_DEPTH_COLLECTION_ENABLED=false` it does not read any, so none are shown unless another instance fills the file.
 - Privacy policy, when updating from 1.3.0 or older: opened without a selection, the app now shows the ski area viewed last
   (FR-SEARCH-012). Check whether your own `privacy.md` names this use of `slopescape.recentSkiAreas`; the template
   `examples/legal/privacy.md` does.

@@ -7,7 +7,6 @@ import type { SnowMeasurement } from '@/domain/snow-depth';
 
 const BASE_URL = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1';
 const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;
-const MEASUREMENTS_LIFETIME_MS = 30 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 /** The hours asked for: back far enough for a station that has missed some transmissions. */
 const HOURS_BACK = 24;
@@ -41,12 +40,11 @@ type Station = z.infer<typeof stationsSchema>[number];
 export class SnotelSnowDepthSource implements SnowDepthSource {
     readonly id = 'snotel';
     readonly attribution = 'Snow depths: SNOTEL, USDA Natural Resources Conservation Service';
+    readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(-170, 31, -102, 71);
     private readonly client: JsonClient;
     private readonly now: () => number;
     private readonly stations = new ExpiringCache<Station[]>(STATIONS_LIFETIME_MS);
-    /** By the stations asked for: the API has no answer for all at once. */
-    private readonly measurements = new ExpiringCache<SnowMeasurement[]>(MEASUREMENTS_LIFETIME_MS);
 
     constructor(options: JsonClientOptions & { now?: () => number }) {
         this.client = new JsonClient(this.id, options);
@@ -60,10 +58,9 @@ export class SnotelSnowDepthSource implements SnowDepthSource {
         });
         const stations = all.filter(({ longitude: lon, latitude: lat }) => area.contains({ lon, lat }));
         const measurements: SnowMeasurement[] = [];
-        // one request after the other: many are asked for only when collecting, and nobody waits for that
         for (let i = 0; i < stations.length; i += STATIONS_PER_REQUEST) {
             const some = new Map(stations.slice(i, i + STATIONS_PER_REQUEST).map((station) => [station.stationTriplet, station]));
-            measurements.push(...(await this.measurements.get([...some.keys()].join(), () => this.readStations(some))));
+            measurements.push(...(await this.readStations(some)));
         }
         return measurements;
     }

@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { FastifyLogger } from '@/adapters/in/http/fastify-logger';
 import { buildServer } from '@/adapters/in/http/server';
-import { DailySnowDepthScheduler } from '@/adapters/in/scheduler/daily-snow-depth-scheduler';
 import { PeriodicImportScheduler } from '@/adapters/in/scheduler/periodic-import-scheduler';
+import { SnowDepthScheduler } from '@/adapters/in/scheduler/snow-depth-scheduler';
 import { CopernicusElevationSource } from '@/adapters/out/elevation/copernicus-elevation-source';
 import { MapterhornElevationSource } from '@/adapters/out/elevation/mapterhorn-elevation-source';
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
@@ -97,7 +97,7 @@ const baseMap = new XyzMapTileSource(withTileLifetime(TERRAIN_LIGHT), cache, til
 const skiData = createSkiData(config, cache, limits, log);
 const database = new SqliteDatabase(config.DATABASE_FILE, fileURLToPath(new URL('../migrations', import.meta.url)));
 const snowDepthStore = new SqliteSnowDepthStore(database);
-const weather = createWeatherSources(config, snowDepthStore, log);
+const weather = createWeatherSources(config, log);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
 const getLegalPage = new GetLegalPageUseCase(new FileSystemLegalPageStore(config.LEGAL_DIR), {
@@ -143,7 +143,7 @@ const app = await buildServer(
         },
         weather: {
             getForecast: new GetWeatherForecastUseCase(skiData.index, weather.forecast, log),
-            getSnowDepth: new GetSnowDepthUseCase(skiData.index, weather.snowDepths, snowDepthStore, log),
+            getSnowDepth: new GetSnowDepthUseCase(skiData.index, weather.snowDepths, snowDepthStore),
         },
         getStatus: new GetStatusUseCase(overpass),
         legalPages: { list: new ListLegalPagesUseCase(getLegalPage), get: getLegalPage },
@@ -157,7 +157,7 @@ const scheduler = config.SKI_IMPORT_ENABLED
     : undefined;
 scheduler?.start();
 const snowDepthScheduler = config.SNOW_DEPTH_COLLECTION_ENABLED
-    ? new DailySnowDepthScheduler(new CollectSnowDepthsUseCase(skiData.index, weather.snowDepths, log), log)
+    ? new SnowDepthScheduler(new CollectSnowDepthsUseCase(skiData.index, weather.snowDepths, snowDepthStore, log), log)
     : undefined;
 snowDepthScheduler?.start();
 

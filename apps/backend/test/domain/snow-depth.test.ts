@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measuringDay, selectSnowMeasurements, snowCollectionArea, snowStationBox } from '@/domain/snow-depth';
+import { latestCollectionTime, measuringDay, selectSnowMeasurements, snowCollectionArea, snowStationBox } from '@/domain/snow-depth';
 import { NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
@@ -75,5 +75,23 @@ describe('snowCollectionArea (ADR-0055)', () => {
         expect(area.contains({ lon, lat: lat + 0.25 })).toBe(true);
         expect(area.contains({ lon, lat: lat + 0.4 })).toBe(false);
         expect(area.contains({ lon: -106.2, lat: 39 })).toBe(true);
+    });
+
+    it('reaches only the stations shown where there are no downhill runs', () => {
+        const { lon, lat } = AREA.anchor;
+        const area = snowCollectionArea([{ ...AREA, activities: ['nordic'] }]);
+        expect(area.contains({ lon, lat: lat + 0.08 })).toBe(true);
+        expect(area.contains({ lon, lat: lat + 0.25 })).toBe(false);
+    });
+});
+
+describe('latestCollectionTime (ADR-0055)', () => {
+    it.each([
+        ['daily', '2026-12-24T10:59:59.000Z', '2026-12-23T11:00:00.000Z'],
+        ['daily', '2026-12-24T11:00:00.000Z', '2026-12-24T11:00:00.000Z'],
+        ['hourly', '2026-12-24T01:00:00.000Z', '2026-12-23T23:00:00.000Z'],
+        ['hourly', '2026-12-24T14:30:00.000Z', '2026-12-24T14:00:00.000Z'],
+    ] as const)('%s at %s', (publishes, now, expected) => {
+        expect(latestCollectionTime(publishes, new Date(now)).toISOString()).toBe(expected);
     });
 });

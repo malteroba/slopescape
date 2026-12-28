@@ -225,7 +225,8 @@ interface SnowDepthDto {
 }
 ```
 
-Errors: as above; `502` only if a network failed and neither its stored values nor another network have a station.
+The newest stored values ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). Errors: as above; `502` only if there is no station and a network could not be
+read for 54 hours, or not yet.
 
 ## `GET /api/v1/layers/{layer}` (M4)
 

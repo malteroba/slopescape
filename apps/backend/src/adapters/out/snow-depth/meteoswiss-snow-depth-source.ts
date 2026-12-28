@@ -11,7 +11,6 @@ const BASE_URL = 'https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn';
 /** The automatic snow depth of the hour, in centimetres. */
 const SNOW_DEPTH = 'htoauths';
 const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;
-const MEASUREMENTS_LIFETIME_MS = 30 * 60 * 1000;
 
 interface Station {
     code: string;
@@ -24,10 +23,10 @@ interface Station {
 export class MeteoSwissSnowDepthSource implements SnowDepthSource {
     readonly id = 'meteoswiss';
     readonly attribution = 'Snow depths: MeteoSwiss (CC BY 4.0)';
+    readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(5.9, 45.7, 10.6, 47.9);
     private readonly client: JsonClient;
     private readonly stations = new ExpiringCache<Station[]>(STATIONS_LIFETIME_MS);
-    private readonly measurements = new ExpiringCache<SnowMeasurement[]>(MEASUREMENTS_LIFETIME_MS);
 
     constructor(options: JsonClientOptions) {
         this.client = new JsonClient(this.id, options);
@@ -35,7 +34,7 @@ export class MeteoSwissSnowDepthSource implements SnowDepthSource {
 
     async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
         const stations = (await this.stations.get('all', () => this.readStations())).filter(({ location }) => area.contains(location));
-        return readStations(stations, (station) => this.measurements.get(station.code, () => this.readStation(station)));
+        return readStations(stations, (station) => this.readStation(station));
     }
 
     /** Those that measure snow. */

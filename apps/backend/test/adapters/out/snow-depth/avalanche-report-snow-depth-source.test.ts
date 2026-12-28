@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { gzipSync } from 'node:zlib';
 import { AvalancheReportSnowDepthSource } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-source';
 import { BoundingBox } from '@/domain/bounding-box';
+import type { SnowMeasurement } from '@/domain/snow-depth';
 import { fakeJsonApi } from '~/fakes/fake-json-api';
 
 const URL_START = 'https://static.avalanche.report/eaws_weather_stations/';
@@ -27,10 +28,10 @@ describe('AvalancheReportSnowDepthSource (FR-WEATHER-002)', () => {
         ['the compressed file', gzipSync(JSON.stringify(COLLECTION))],
         ['a file unpacked by fetch', Buffer.from(JSON.stringify(COLLECTION))],
     ])('reads the stations with an open licence from %s', async (_name, body) => {
-        const { urls, options } = fakeJsonApi({ [URL_START]: new Response(new Uint8Array(body)) });
-        const source = new AvalancheReportSnowDepthSource(options);
+        const read = (box: BoundingBox): Promise<SnowMeasurement[]> =>
+            new AvalancheReportSnowDepthSource(fakeJsonApi({ [URL_START]: new Response(new Uint8Array(body)) }).options).readLatest(box);
 
-        expect(await source.readLatest(BOX)).toEqual([
+        expect(await read(BOX)).toEqual([
             {
                 stationId: '028f3167',
                 station: 'Lämmerbichlalm',
@@ -41,8 +42,7 @@ describe('AvalancheReportSnowDepthSource (FR-WEATHER-002)', () => {
                 provider: { name: 'LWD Tirol', url: 'https://lawine.tirol.gv.at/' },
             },
         ]);
-        const southTyrol = await source.readLatest(BoundingBox.create(11, 46, 12, 47));
+        const southTyrol = await read(BoundingBox.create(11, 46, 12, 47));
         expect(southTyrol.map(({ provider }) => provider.name)).toEqual(['LWD Südtirol']);
-        expect(urls).toHaveLength(1);
     });
 });

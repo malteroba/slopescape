@@ -509,9 +509,8 @@ Known search limitation: digits do not match number words ("les 3 vallees" does 
 
 ## 5. Weather — M11
 
-Read when a ski area's weather is looked at and kept in memory ([ADR-0043](adr/0043-weather-from-several-sources.md)); measured snow
-depths are also stored for good, and read once a day around all ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). Two attempts, 8 s each
-(DWD 30 s). A failure is kept for 30 s.
+The forecast is read when a ski area is looked at and kept in memory, a failure for 30 s ([ADR-0043](adr/0043-weather-from-several-sources.md)); measured snow
+depths are read regularly into the database ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). Two attempts, 8 s each (DWD 30 s).
 
 ### Forecast: Open-Meteo
 
@@ -526,21 +525,21 @@ After an HTTP 429 no calls for a minute, doubled after each further one in a row
 
 ### Measured snow depth
 
-One request at a time to each network, over all visitors and the daily collection (NFR-RESIL-002). Networks with a file per station are
-read one station after the other, so a visitor's request takes its turn between those of the collection.
+Read every three hours or once a day into the database, from which the app shows them ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), with one
+request at a time to each network (NFR-RESIL-002).
 
 Terms read at the operators on 2026-12-24.
 
 | `SNOW_DEPTH_SOURCES` | Network | API, how it is read | Licence |
 |----|---------|-----|---------|
-| `slf` | SLF, Switzerland: IMIS stations (30 min) and study plots (daily) | `https://measurement-api.slf.ch/public/api/{imis,study-plot}/measurements`, all stations at once, 30 min | CC BY 4.0, link to slf.ch; not to be asked for every request of our visitors ([terms](https://www.slf.ch/en/services-and-products/slf-data-service)) |
-| `meteoswiss` | SwissMetNet (hourly) | `https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn`, CSV per station, `htoauths` (cm), 30 min | CC BY |
-| `geosphere` | GeoSphere Austria, TAWES (10 min) | `https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min`, `SCHNEE` (cm), all stations at once, 20 min | CC BY 4.0; [5 requests a second, 240 an hour](https://dataset.api.hub.geosphere.at/v1/docs/user-guide/request-limit.html) |
-| `avalanche-report` | Avalanche warning services, see below | `https://static.avalanche.report/eaws_weather_stations/linea.geojson.gz`, `HS` in metres, unchecked raw data, one file, 15 min | see below; fair use, own User-Agent |
-| `meteotrentino` | Observers of the province of Trento (daily) | `https://dati.meteotrentino.it/service.asmx/{listaCampiNeve,tuttiUltimiRilieviNeve}`, XML, places in UTM 32 (`utmlat` is the easting), 30 min | CC BY 4.0 ([dataset](https://dati.trentino.it)) |
-| `dwd` | Precipitation stations of the Deutscher Wetterdienst (daily) | `https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/more_precip/recent`, ZIP per station, `SH_TAG` (cm), published a day later, 3 h | CC BY 4.0 ([terms](https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html)) |
-| `meteo-france` | Observers in the mountains, mostly of ski areas (daily) | `https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE/nivo_<year>.csv.gz`, `ht_neige` (m), one file up to the day before, 1 h | Licence Ouverte 2.0 ([dataset](https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique)) |
-| `snotel` | USDA NRCS SNOTEL, western USA and Alaska (hourly) | `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1`, inches and feet, local standard time, stations nearby, 30 min | US public domain |
+| `slf` | SLF, Switzerland: IMIS stations (30 min) and study plots (daily) | `https://measurement-api.slf.ch/public/api/{imis,study-plot}/measurements`, all stations at once, every 3 h | CC BY 4.0, link to slf.ch; not to be asked for every request of our visitors ([terms](https://www.slf.ch/en/services-and-products/slf-data-service)) |
+| `meteoswiss` | SwissMetNet (hourly) | `https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn`, CSV per station, `htoauths` (cm), every 3 h | CC BY |
+| `geosphere` | GeoSphere Austria, TAWES (10 min) | `https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min`, `SCHNEE` (cm), all stations at once, every 3 h | CC BY 4.0; [5 requests a second, 240 an hour](https://dataset.api.hub.geosphere.at/v1/docs/user-guide/request-limit.html) |
+| `avalanche-report` | Avalanche warning services, see below | `https://static.avalanche.report/eaws_weather_stations/linea.geojson.gz`, `HS` in metres, unchecked raw data, one file, every 3 h | see below; fair use, own User-Agent |
+| `meteotrentino` | Observers of the province of Trento (daily) | `https://dati.meteotrentino.it/service.asmx/{listaCampiNeve,tuttiUltimiRilieviNeve}`, XML, places in UTM 32 (`utmlat` is the easting), every 3 h | CC BY 4.0 ([dataset](https://dati.trentino.it)) |
+| `dwd` | Precipitation stations of the Deutscher Wetterdienst (daily) | `https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/more_precip/recent`, ZIP per station, `SH_TAG` (cm), published a day later, once a day | CC BY 4.0 ([terms](https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html)) |
+| `meteo-france` | Observers in the mountains, mostly of ski areas (daily) | `https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE/nivo_<year>.csv.gz`, `ht_neige` (m), one file up to the day before, once a day | Licence Ouverte 2.0 ([dataset](https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique)) |
+| `snotel` | USDA NRCS SNOTEL, western USA and Alaska (hourly) | `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1`, inches and feet, local standard time, 100 stations a request, every 3 h | US public domain |
 
 The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
 avalanche.report the `id` of the feature, for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).

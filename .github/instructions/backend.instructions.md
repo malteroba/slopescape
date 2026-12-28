@@ -29,10 +29,10 @@ applyTo: 'apps/backend/**'
   ones with a counted warning. Country filter, extent, `deriveRegionBox`, stable
   IDs and search ranking are domain/application logic, not adapter logic.
 - Weather adapters (ADR-0043): a snow network implements `SnowDepthSource` with
-  its coverage box, keeps what it has loaded and passes on the operator's stable
-  station ids, under which the values are stored (ADR-0055); Open-Meteo stays
-  within its `CallBudget` and pauses after 429 instead of retrying
-  (NFR-RESIL-002).
+  its coverage box and publishing interval and passes on the operator's stable
+  station ids. It is read by the regular collection only, never for a visitor;
+  the values are shown from the database (ADR-0055); Open-Meteo stays within its
+  `CallBudget` and pauses after 429 instead of retrying (NFR-RESIL-002).
 - Database (ADR-0055): schema changes are a further SQL file in `migrations/`;
   never change a released one. SQL only in `src/adapters/out/sqlite`.
 - External HTTP: timeouts + retry with exponential backoff and jitter on

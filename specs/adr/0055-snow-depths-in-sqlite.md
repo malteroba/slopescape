@@ -20,16 +20,16 @@ nor values that are added one by one.
   - `day` is the day at the station by the position of the sun (`measuringDay`), `measured_at` seconds since 1970 (UTC).
   - Of several values of a day the latest stays, so the newest row is also the current snow depth.
   - Depths outside 0–1000 cm and times in the future are not stored. A doubtful 0 is: only the stations nearby can tell.
-- **Writing:** `RecordingSnowDepthSource` wraps every network and stores what it reads. If that fails, it is logged and the
-  visitor still gets the values.
-- **Reading:** if a network fails or is too slow for a visitor, its latest stored values stand in, with the time of the
-  measurement as always and at most 54 hours old like any value shown. As long as the networks answer, the caches in memory
-  decide how old a value may be (ADR-0043). The database does not replace them, since it does not know when a network was
-  last asked, nor whether all stations of a place are stored.
-- **Collecting:** once a day, at 11:00 UTC, the server reads every station within 30 km of a downhill ski area, each once.
-  By then the observers in Europe have reported, and DWD and Météo-France have published the day before. Networks that fail
-  are asked again up to three times, an hour apart. Nothing is read at the start, so restarts cost the networks nothing.
-- **Load on the networks:** each gets one request at a time, over visitors and collection. No terms were found that allow
+- **Reading:** what the app shows is the newest stored value of a station, with the time of its measurement and at most
+  54 hours old. No visitor causes a request to a network. If nothing is found and a network of the place could not be read
+  for 54 hours, the answer is an error, not "no station".
+- **Collecting:** the server reads every station within 30 km of a downhill ski area, and those that can be shown for the
+  other ski areas. Networks with new values every hour are read every three hours, those that publish once a day (DWD,
+  Météo-France) at 11:00 UTC. By then the observers in Europe have reported, and both have published the day before.
+  - `snow_depth_collection` holds when each network was last read completely. At the start and at every full hour those are
+    read that have not been since their last time. So a start makes up for what was missed, and restarts cost the networks nothing.
+  - A network that fails is asked again up to three times, an hour apart, then at its next time.
+- **Load on the networks:** each gets one request at a time. No terms were found that allow
   more explicitly (DWD: FAQ and legal notice of the open data server, read 2026-12-28). A run ends for a network that answers
   403 or 429, or fails five times in a row (a missing file does not count), so that the server does not end up on a block list.
 - **Migrations** are plain SQL files in `apps/backend/migrations/`, named as for Flyway (`V001__snow_depths.sql`). At the start
@@ -41,15 +41,19 @@ nor values that are added one by one.
 - + SQL answers questions over years and stations, and archives can be merged with plain SQL by `network` and `code`.
 - + Repeated values write nothing.
 - − The file is no cache: deleting it loses values that nobody else keeps. Backups are up to the operator, outside the app.
-- − About 1,400 requests a day within three minutes, most of them to DWD, which has a file for each station (measured 2026-12-28).
+- + All snow depths are at hand at once, also to show and filter them in the list of ski areas.
+- − Values are up to three hours older than those of the network. The database has to be filled before anything is shown,
+  which takes up to four minutes after the first start.
+- − About 2,000 requests a day, 1,300 of them to DWD at 11:00 UTC, which has a file for each station.
 - − Calls of `node:sqlite` block the server while they run, a few milliseconds for a whole network.
 - − Networks number a station differently in their archives than in their current values in places (GeoSphere Austria,
   Météo-France); the import has to translate.
 - − While the archive is imported on a copy of the file, the server's own values of that time are lost when it is copied back.
-
-- − A day on which the server does not run at 11:00 UTC is missing, except for stations somebody looked at.
+- − Days on which the server does not run are missing.
 
 ## Alternatives Considered
+- **Asking the networks for visitors, with the database for failures:** newer values by up to three hours, but visitors wait
+  for the networks, and the list of ski areas cannot show snow depths.
 - **Storing only what visitors look at:** gaps on most days for most stations.
 - **JSON files in the repository:** good to review, but daily values of thousands of stations are too many, and the server
   adds some every day.

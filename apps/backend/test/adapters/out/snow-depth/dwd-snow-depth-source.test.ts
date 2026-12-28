@@ -71,7 +71,5 @@ describe('DwdSnowDepthSource (FR-WEATHER-002)', () => {
             },
         ]);
         expect(urls).toHaveLength(3);
-        await source.readLatest(BOX);
-        expect(urls).toHaveLength(3);
     });
 });

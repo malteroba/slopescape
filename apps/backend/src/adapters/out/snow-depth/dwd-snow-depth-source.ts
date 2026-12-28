@@ -11,8 +11,6 @@ import { unzipFile } from './unzip';
 const BASE_URL = 'https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/more_precip/recent';
 const STATIONS_URL = `${BASE_URL}/RR_Tageswerte_Beschreibung_Stationen.txt`;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** New values come once a day. */
-const MEASUREMENTS_LIFETIME_MS = 3 * 60 * 60 * 1000;
 /** Stations without values for longer are closed or interrupted. */
 const MAX_DAYS_SINCE_LAST_VALUE = 5;
 /** The list of stations has several megabytes. */
@@ -31,22 +29,21 @@ interface Station {
 export class DwdSnowDepthSource implements SnowDepthSource {
     readonly id = 'dwd';
     readonly attribution = 'Snow depths: Deutscher Wetterdienst (CC BY 4.0)';
+    readonly publishes = 'daily';
     readonly coverage = BoundingBox.create(5.8, 47.2, 15.1, 55.1);
     private readonly client: JsonClient;
     private readonly now: () => number;
     private readonly stations: ExpiringCache<Station[]>;
-    private readonly measurements: ExpiringCache<SnowMeasurement[]>;
 
     constructor(options: JsonClientOptions & { now?: () => number }) {
         this.client = new JsonClient(this.id, { ...options, retry: { timeoutMs: TIMEOUT_MS, ...options.retry } });
         this.now = options.now ?? Date.now;
         this.stations = new ExpiringCache(DAY_MS, this.now);
-        this.measurements = new ExpiringCache(MEASUREMENTS_LIFETIME_MS, this.now);
     }
 
     async readLatest(area: GeoArea): Promise<SnowMeasurement[]> {
         const stations = (await this.stations.get('all', () => this.readStations())).filter(({ location }) => area.contains(location));
-        return readStations(stations, (station) => this.measurements.get(station.id, () => this.readStation(station)));
+        return readStations(stations, (station) => this.readStation(station));
     }
 
     private async readStations(): Promise<Station[]> {
