@@ -23,7 +23,7 @@ export class GetSnowSeasonUseCase {
     ) {}
 
     /**
-     * Of the station that is nearest to the runs in distance and height, preferably one that measures this season;
+     * Of the station that is nearest to the runs in distance and height, preferably one that still measures;
      * `undefined` without a suitable one.
      *
      * @throws CatalogNotReadyError before the first import.

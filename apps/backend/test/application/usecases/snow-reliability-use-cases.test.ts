@@ -95,7 +95,7 @@ describe('GetSnowSeasonUseCase (FR-SNOW-004)', () => {
         expect(() => season.execute('unknown')).toThrow(SkiAreaNotFoundError);
     });
 
-    it('prefers a station that measures this season', async () => {
+    it('prefers a station that still measures', async () => {
         const records = RECORDS.map((record) => (record.station.id === 5 ? { ...record, depths: depths([...YEARS, 2026]) } : record));
         const { rate, season } = setup(new FakeSnowHistory(records));
         await rate.execute();
