@@ -99,6 +99,7 @@ repository, on a copy of the server's database:
 # on the server: stop it, so that the file is complete
 docker compose stop
 # on the computer, with the version of SlopeScape the server runs
+mkdir -p apps/backend/.data
 scp user@server:/srv/slopescape/data/slopescape.db apps/backend/.data/server.db
 npm run import:skidata -w apps/backend
 DATABASE_FILE=.data/server.db npm run import:snowdepths -w apps/backend -- geosphere

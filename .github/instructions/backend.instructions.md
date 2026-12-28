@@ -32,8 +32,9 @@ applyTo: 'apps/backend/**'
   its coverage box and publishing interval and passes on the operator's stable
   station ids. It is read by the regular collection only, never for a visitor;
   the values are shown from the database (ADR-0055). Its past winters come from
-  a `SnowDepthArchive`, which must give a station the same id; Open-Meteo stays within its
-  `CallBudget` and pauses after 429 instead of retrying (NFR-RESIL-002).
+  a `SnowDepthArchive`, which must give a station the same id; Open-Meteo stays
+  within its `CallBudget` and pauses after 429 instead of retrying
+  (NFR-RESIL-002).
 - Database (ADR-0055): schema changes are a further SQL file in `migrations/`;
   never change a released one. SQL only in `src/adapters/out/sqlite`.
 - External HTTP: timeouts + retry with exponential backoff and jitter on
