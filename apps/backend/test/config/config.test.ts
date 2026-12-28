@@ -75,8 +75,8 @@ describe('snow depth archives (ADR-0055)', () => {
         expect(() => loadConfig({ SNOW_DEPTH_SOURCES: 'ehyd' })).toThrow();
     });
 
-    it('reject networks without an archive', () => {
-        expect(() => loadConfig({ SNOW_DEPTH_ARCHIVES: 'snotel' })).toThrow();
+    it('reject unknown networks', () => {
+        expect(() => loadConfig({ SNOW_DEPTH_ARCHIVES: 'unknown' })).toThrow();
     });
 });
 

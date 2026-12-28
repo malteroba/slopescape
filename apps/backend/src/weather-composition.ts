@@ -1,5 +1,6 @@
 import { ConcurrencyLimiter } from '@/adapters/out/http/concurrency-limiter';
 import type { JsonClientOptions } from '@/adapters/out/http/json-client';
+import { AvalancheReportSnowDepthArchive } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-archive';
 import { AvalancheReportSnowDepthSource } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-source';
 import { DwdSnowDepthArchive } from '@/adapters/out/snow-depth/dwd-snow-depth-archive';
 import { DwdSnowDepthSource } from '@/adapters/out/snow-depth/dwd-snow-depth-source';
@@ -14,6 +15,7 @@ import { MeteotrentinoSnowDepthArchive } from '@/adapters/out/snow-depth/meteotr
 import { MeteotrentinoSnowDepthSource } from '@/adapters/out/snow-depth/meteotrentino-snow-depth-source';
 import { SlfSnowDepthArchive } from '@/adapters/out/snow-depth/slf-snow-depth-archive';
 import { SlfSnowDepthSource } from '@/adapters/out/snow-depth/slf-snow-depth-source';
+import { SnotelSnowDepthArchive } from '@/adapters/out/snow-depth/snotel-snow-depth-archive';
 import { SnotelSnowDepthSource } from '@/adapters/out/snow-depth/snotel-snow-depth-source';
 import { OpenMeteoForecastSource } from '@/adapters/out/weather-forecast/open-meteo-forecast-source';
 import type { Logger } from '@/application/ports/logger';
@@ -41,15 +43,17 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
     const meteoFrance = networkOptions();
     const meteoSwiss = networkOptions();
     const meteotrentino = networkOptions();
+    const avalancheReport = networkOptions();
+    const snotel = networkOptions();
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
         'slf': () => new SlfSnowDepthSource(slf),
         'meteoswiss': () => new MeteoSwissSnowDepthSource(meteoSwiss),
         'geosphere': () => new GeoSphereSnowDepthSource(geosphere),
-        'avalanche-report': () => new AvalancheReportSnowDepthSource(networkOptions()),
+        'avalanche-report': () => new AvalancheReportSnowDepthSource(avalancheReport),
         'meteotrentino': () => new MeteotrentinoSnowDepthSource(meteotrentino),
         'dwd': () => new DwdSnowDepthSource(dwd),
         'meteo-france': () => new MeteoFranceSnowDepthSource(meteoFrance),
-        'snotel': () => new SnotelSnowDepthSource(networkOptions()),
+        'snotel': () => new SnotelSnowDepthSource(snotel),
     };
     const archives: Record<SnowDepthArchiveId, () => SnowDepthArchive> = {
         'geosphere': () => new GeoSphereSnowDepthArchive(geosphere),
@@ -59,6 +63,8 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'meteoswiss': () => new MeteoSwissSnowDepthArchive(meteoSwiss),
         'ehyd': () => new EhydSnowDepthArchive(networkOptions()),
         'meteotrentino': () => new MeteotrentinoSnowDepthArchive(meteotrentino),
+        'avalanche-report': () => new AvalancheReportSnowDepthArchive(avalancheReport),
+        'snotel': () => new SnotelSnowDepthArchive(snotel),
     };
     return {
         forecast: new OpenMeteoForecastSource({
