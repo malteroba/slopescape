@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SnowDepthScheduler } from '@/adapters/in/scheduler/snow-depth-scheduler';
 import type { CollectSnowDepthsResult } from '@/application/usecases/collect-snow-depths-use-case';
+import { CatalogNotReadyError } from '@/domain/errors';
 import { FakeLogger } from '~/fakes/fake-logger';
 
 const MINUTE_MS = 60 * 1000;
@@ -9,12 +10,14 @@ describe('SnowDepthScheduler (ADR-0055)', () => {
     const execute = vi.fn<() => Promise<CollectSnowDepthsResult>>();
     const importArchives = vi.fn<() => Promise<void>>();
     let scheduler: SnowDepthScheduler;
+    let log: FakeLogger;
 
     beforeEach(() => {
         vi.useFakeTimers({ now: new Date('2026-12-28T09:30:00Z') });
         execute.mockReset().mockResolvedValue({ networks: ['slf'], stations: 5, failed: [] });
         importArchives.mockReset().mockResolvedValue();
-        scheduler = new SnowDepthScheduler({ execute }, { execute: importArchives }, new FakeLogger());
+        log = new FakeLogger();
+        scheduler = new SnowDepthScheduler({ execute }, { execute: importArchives }, log);
         scheduler.start();
     });
     afterEach(() => {
@@ -31,10 +34,19 @@ describe('SnowDepthScheduler (ADR-0055)', () => {
         expect(execute).toHaveBeenCalledTimes(3);
     });
 
-    it('tries again soon if there are no ski areas yet', async () => {
-        execute.mockRejectedValueOnce(new Error('not ready'));
+    it('waits for the ski areas after the start and says so once', async () => {
+        execute.mockRejectedValueOnce(new CatalogNotReadyError()).mockRejectedValueOnce(new CatalogNotReadyError());
+        await vi.advanceTimersByTimeAsync(MINUTE_MS + 1);
+        expect(execute).toHaveBeenCalledTimes(3);
+        expect(log.messages('info').filter((message) => message.includes('once the ski areas are loaded'))).toHaveLength(1);
+        expect(log.messages('warn')).toEqual([]);
+    });
+
+    it('warns about any other error and tries again soon', async () => {
+        execute.mockRejectedValueOnce(new Error('disk full'));
         await vi.advanceTimersByTimeAsync(MINUTE_MS);
         expect(execute).toHaveBeenCalledTimes(2);
+        expect(log.messages('warn')).toEqual(['Snow depths could not be collected: disk full']);
     });
 
     it('imports past winters after the current values, once at a time, and collects meanwhile', async () => {
