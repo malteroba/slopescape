@@ -46,34 +46,43 @@
     margin: 0;
 }
 
-/* a sheet as high as the window at its right edge, or at its left one (`from-left`). Hidden by `visibility`, not by `display`,
-   whose change not every browser (Firefox) can delay until the sheet has slid out */
+/* a sheet beside the right edge of the window, or beside its left one (`from-left`): detached, with the margin and corners of
+   Material 3; on phones, which lack the room, at the edge. Hidden by `visibility`, not by `display`, whose change not every
+   browser (Firefox) can delay until the sheet has slid out */
 .dialog-side-sheet {
+    --sheet-margin: 1rem;
     position: fixed;
-    inset: 0 0 0 auto;
+    inset: var(--sheet-margin) var(--sheet-margin) var(--sheet-margin) auto;
     z-index: 4;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     width: min(25rem, calc(100vw - 3.5rem));
     max-width: none;
-    height: 100%;
+    height: auto;
     max-height: none;
     margin: 0;
     overflow: hidden;
-    border-radius: var(--corner-extra-large) 0 0 var(--corner-extra-large);
+    border-radius: var(--corner-large);
     background: var(--surface-container-low);
     visibility: hidden;
-    translate: 100% 0;
+    translate: calc(100% + var(--sheet-margin)) 0;
     transition:
         translate 0.25s ease-out,
         visibility 0.25s;
 }
 
 .dialog-side-sheet.from-left {
-    inset: 0 auto 0 0;
-    border-radius: 0 var(--corner-extra-large) var(--corner-extra-large) 0;
-    translate: -100% 0;
+    right: auto;
+    left: var(--sheet-margin);
+    translate: calc(-100% - var(--sheet-margin)) 0;
+}
+
+@media (--phone) {
+    .dialog-side-sheet {
+        --sheet-margin: 0rem;
+        border-radius: var(--corner-large) 0 0 var(--corner-large);
+    }
 }
 
 /* visible at once, else it could not take the focus */

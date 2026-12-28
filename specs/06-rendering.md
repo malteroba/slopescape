@@ -120,7 +120,7 @@ colours (see "Look" below):
   - Details (`DomSkiAreaDetails`): the card of the 3D view (`renderSkiAreaCard`) with the button “Open in 3D”, one for list and map.
     From 1200 px on in the column at the left, as high as list or map: without ×, and with the first result until the user chooses a ski
     area. When filters or sorting change, this follows after 0.3 s, as the details load the weather. Below 1200 px, with touch or
-    not, a modal side sheet that slides in from the left like the menu; ×, Escape or a click beside it close it. On phones
+    not, a modal side sheet that slides in from the left like the menu, detached like the one of the filters; ×, Escape or a click beside it close it. On phones
     (`--phone`, as in the 3D view) the map has a bottom sheet that starts in the peek with the button; × or pulling it down closes
     it. The list has no details there, a tap opens the ski area in 3D. The row of the chosen ski area is highlighted (`aria-current`).
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
@@ -128,9 +128,9 @@ colours (see "Look" below):
     the number of lifts at the end of the line of the run length. The snow reliability comes last: the share of the days and the snowflakes, a
     dash without a rating. A table narrower than 46 rem has no column for the elevation (container query). Below 600 px the rows are cards, below a row with the
     number of ski areas and a select for the sorting, with the snow reliability in one line at their end.
-  - Filters (`DomSkiAreaFilters`): one `<dialog>`, on every screen a modal side sheet that slides in from the right, at most 25 rem wide, as the menu
-    comes from the left. ×,
-    the button with the number of results, Escape or a click beside it close it. The ready-made filters are chips at the top.
+  - Filters (`DomSkiAreaFilters`): one `<dialog>`, a modal side sheet that slides in from the right, at most 25 rem wide, as the menu
+    comes from the left. It is detached, as Material 3 allows: 16 px from the edges of the window, with corners of 16 px; on phones,
+    which lack the room, it stands at the edge. ×, the button with the number of results, Escape or a click beside it close it. The ready-made filters are chips at the top.
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
     vertical swipe scrolls the filters.

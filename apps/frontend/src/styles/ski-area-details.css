@@ -55,7 +55,6 @@
         grid-row: 3;
         grid-column: 1;
         width: auto;
-        height: auto;
         min-height: 0;
         border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
         box-shadow: none;

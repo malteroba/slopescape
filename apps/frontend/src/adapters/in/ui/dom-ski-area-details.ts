@@ -99,7 +99,7 @@ export class DomSkiAreaDetails {
     /** The right edge of the details, `undefined` while they are closed or in the bottom sheet. */
     get right(): number | undefined {
         // the side sheet may still be on its way
-        if (this.isSheet) return this.element.offsetWidth;
+        if (this.isSheet) return this.element.offsetLeft + this.element.offsetWidth;
         return this.area && !this.options.phoneLayout.matches ? this.element.getBoundingClientRect().right : undefined;
     }
 
