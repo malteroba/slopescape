@@ -164,7 +164,7 @@ body.listing #search {
     white-space: nowrap;
 }
 
-/* in the right end of the search field, on the side its sheet comes from */
+/* in the right end of the search field or of the line, on the side its sheet comes from */
 .list-filter-button {
     flex: none;
     height: 2.5rem;
@@ -333,15 +333,16 @@ body.listing #search {
     font-size: 0.75rem;
 }
 
-/* one line: title, tabs as a segmented button and the search field, a little lower than the one of the 3D view */
+/* one line: title, search field, tabs as a segmented button and filter button, a little lower than the search field of the 3D view */
 @media (--list-one-line) {
     #ski-area-list {
-        grid-template: var(--search-height) 0.5rem minmax(0, 1fr) / max-content max-content minmax(0, 1fr);
+        grid-template: var(--search-height) 0.5rem minmax(0, 1fr) / max-content minmax(0, 1fr) max-content max-content;
         gap: 0 var(--gap);
     }
 
     /* their parts are placed on the grid of the page */
     .list-header,
+    .list-search,
     .list-tools {
         display: contents;
     }
@@ -356,7 +357,7 @@ body.listing #search {
 
     .list-tabs {
         grid-row: 1;
-        grid-column: 2;
+        grid-column: 3;
         align-self: center;
         padding: 0.25rem;
         border-radius: var(--corner-full);
@@ -376,14 +377,38 @@ body.listing #search {
         display: none;
     }
 
-    .list-search {
+    /* the field without the filter button, which stands at the right end of the line */
+    .list-search label {
         grid-row: 1;
-        grid-column: 3;
+        grid-column: 2;
         align-self: center;
-        justify-self: end;
+        box-sizing: border-box;
         width: 100%;
-        max-width: 40rem;
+        max-width: 35rem;
         height: 3rem;
+        padding-right: 1.25rem;
+        border-radius: var(--corner-full);
+        background: var(--surface-container-highest);
+    }
+
+    .list-search label:has(input:focus-visible) {
+        outline: 3px solid var(--primary);
+        outline-offset: -3px;
+    }
+
+    .list-filter-button {
+        grid-row: 1;
+        grid-column: 4;
+        align-self: center;
+        height: 3rem;
+        margin: 0;
+        padding: 0 1.25rem;
+        color: var(--on-surface);
+        background: var(--surface-container-highest);
+    }
+
+    .list-filter-button:hover {
+        background: color-mix(in srgb, var(--on-surface) 8%, var(--surface-container-highest));
     }
 
     .list-results {
@@ -396,7 +421,7 @@ body.listing #search {
    map, what decides about them */
 @media (--list-wide) {
     #ski-area-list {
-        grid-template-columns: var(--panel-width) max-content minmax(0, 1fr);
+        grid-template-columns: var(--panel-width) minmax(0, 1fr) max-content max-content;
         padding: var(--gap) var(--gap) 0;
     }
 
