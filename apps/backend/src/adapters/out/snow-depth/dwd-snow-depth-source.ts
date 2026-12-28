@@ -78,6 +78,7 @@ export class DwdSnowDepthSource implements SnowDepthSource {
         if (!latest || !year) return [];
         return [
             {
+                stationId: id,
                 station: name,
                 location,
                 elevationM,

@@ -4,6 +4,7 @@ node_modules/
 dist/
 .env
 .cache/
+.data/
 .legal/
 .osm-extracts/
 /imports.txt

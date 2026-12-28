@@ -37,7 +37,9 @@ docker run -d -p 3000:3000 -v slopescape-data:/data ghcr.io/malteroba/slopescape
 
 Or as a Docker Compose service behind a reverse proxy that terminates TLS. The
 cache lives in `./data` next to the `compose.yaml`, so it survives updates and
-can be filled from outside (see [Pre-caching OSM data](#pre-caching-osm-data)):
+can be filled from outside (see [Pre-caching OSM data](#pre-caching-osm-data)).
+Beside it, `./data/slopescape.db` collects the measured snow depths; it cannot
+be loaded again, so back it up:
 
 ```yaml
 services:

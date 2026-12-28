@@ -1,7 +1,7 @@
 # ADR-0043: Weather From One Forecast and Several Measuring Networks
 
 - **Status:** accepted
-- **Date:** 2026-12-24
+- **Date:** 2026-12-24; values of the networks also stored since 2026-12-28 ([ADR-0055](0055-snow-depths-in-sqlite.md))
 
 ## Context
 Skiers want to know the snow depth, the expected new snow and the clouds of a ski area. The vision listed weather as a

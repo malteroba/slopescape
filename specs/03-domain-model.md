@@ -97,6 +97,8 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
     higher or lower, the highest first. Suitable: at most 10 km from the lifts' centre or inside the region, from 100 m
     below to 100 m above the ski area, at most 54 h old, 0–1000 cm. A 0 is not believed (broken sensor) while a station
     at most 100 m higher has 20 cm or more.
+  - `isRecordable(measurement, now)`, `measuringDay(measurement)` – what is stored, and for which day at the station
+    ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
   - `forecastElevations(statistics)`, `toForecastDays(points)` – where to ask, and the days joined over the elevations.
   - `distanceKm`, `boxAround` (`domain/geo-distance.ts`); `fromUtm` (`domain/projections/utm.ts`).
 - `normalizeSearchText(s)` – lower case, strip diacritics (`Damüls` → `damuls`), collapse

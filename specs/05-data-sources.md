@@ -509,7 +509,8 @@ Known search limitation: digits do not match number words ("les 3 vallees" does 
 
 ## 5. Weather — M11
 
-Read when a ski area's weather is looked at, kept in memory only ([ADR-0043](adr/0043-weather-from-several-sources.md)). Two attempts, 8 s each
+Read when a ski area's weather is looked at and kept in memory ([ADR-0043](adr/0043-weather-from-several-sources.md)); measured snow
+depths are also stored for good ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). Two attempts, 8 s each
 (DWD 30 s). A failure is kept for 30 s.
 
 ### Forecast: Open-Meteo
@@ -537,6 +538,9 @@ Terms read at the operators on 2026-12-24.
 | `dwd` | Precipitation stations of the Deutscher Wetterdienst (daily) | `https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/more_precip/recent`, ZIP per station, `SH_TAG` (cm), published a day later, 3 h | CC BY 4.0 ([terms](https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html)) |
 | `meteo-france` | Observers in the mountains, mostly of ski areas (daily) | `https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE/nivo_<year>.csv.gz`, `ht_neige` (m), one file up to the day before, 1 h | Licence Ouverte 2.0 ([dataset](https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique)) |
 | `snotel` | USDA NRCS SNOTEL, western USA and Alaska (hourly) | `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1`, inches and feet, local standard time, stations nearby, 30 min | US public domain |
+
+The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
+avalanche.report the `id` of the feature, for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
 
 The file of avalanche.report holds stations of many operators; only those with an open licence are used:
 

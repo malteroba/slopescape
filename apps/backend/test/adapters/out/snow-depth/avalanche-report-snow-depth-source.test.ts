@@ -7,6 +7,7 @@ import { fakeJsonApi } from '~/fakes/fake-json-api';
 const URL_START = 'https://static.avalanche.report/eaws_weather_stations/';
 const BOX = BoundingBox.create(11, 47, 12, 48);
 const station = (properties: object, coordinates: (number | null)[] = [11.75, 47.18, 2020]): object => ({
+    id: '028f3167',
     geometry: { type: 'Point', coordinates },
     properties: { name: 'Lämmerbichlalm', operator: 'LWD Tirol', date: '2026-12-24T15:20:00.000Z', HS: 0.872, ...properties },
 });
@@ -31,6 +32,7 @@ describe('AvalancheReportSnowDepthSource (FR-WEATHER-002)', () => {
 
         expect(await source.readLatest(BOX)).toEqual([
             {
+                stationId: '028f3167',
                 station: 'Lämmerbichlalm',
                 location: { lon: 11.75, lat: 47.18 },
                 elevationM: 2020,

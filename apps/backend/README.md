@@ -55,10 +55,25 @@ cannot be read). Overpass responses are cached under `$CACHE_DIR/osm/`
 layer's `version` in the code builds them again, folders of older versions can
 be deleted. Every entry has a `.meta.json` with its creation time; lifetimes are
 checked on read, so changing a variable also applies to entries already cached
-(ADR-0018). The weather is kept in memory only (ADR-0043).
+(ADR-0018). The weather is kept in memory (ADR-0043).
 
 JSON entries and terrain grids are stored compressed as `<key>.zst` (read them
 with `zstdcat`); all other formats are compressed already (ADR-0036).
+
+## Database
+
+Measured snow depths are stored in a SQLite file, `DATABASE_FILE` (default
+`apps/backend/.data/slopescape.db`, gitignored; ADR-0055). It is created on the
+first start. Unlike the cache it cannot be loaded again. To look into it:
+
+```sh
+sqlite3 apps/backend/.data/slopescape.db \
+  "SELECT network, name, day, depth_cm FROM snow_depth JOIN station ON station.id = station_id ORDER BY day DESC LIMIT 20"
+```
+
+The schema is built by the SQL files in `migrations/`, which run at the start as
+needed. To change it, add the next file (`V002__name.sql`, …); never change one
+that was released.
 
 ## OSM extract import
 

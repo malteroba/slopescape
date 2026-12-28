@@ -7,6 +7,7 @@ import type { PointForecast } from '@/domain/weather-forecast';
 export const NOW = new Date('2026-12-24T12:00:00Z');
 
 export const measurement = (overrides: Partial<SnowMeasurement> = {}): SnowMeasurement => ({
+    stationId: '1',
     station: 'Uga',
     location: { lon: 9.86, lat: 47.25 },
     elevationM: 1800,

@@ -83,7 +83,13 @@ already cached; expired files are replaced when they are needed again, not delet
 | `OSM_ELEMENTS_CACHE_DAYS` | `365` | Raw Overpass answers (`osm/`) |
 | `OSM_EXTRACT_DIR` | `.osm-extracts` | Downloads and intermediate files of `npm run import:osm`; not used by the server |
 
-Relative folders start at the working directory, which is `apps/backend` for the npm scripts.
+### Database
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DATABASE_FILE` | `.data/slopescape.db` | SQLite file with the measured snow depths, created if missing ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)). No cache: it cannot be loaded again |
+
+Relative paths start at the working directory, which is `apps/backend` for the npm scripts.
 
 ## Docker image
 
@@ -95,6 +101,7 @@ The image sets these, other defaults stay as above:
 | `HOST` | `0.0.0.0` |
 | `PORT` | `3000` |
 | `CACHE_DIR` | `/data` |
+| `DATABASE_FILE` | `/data/slopescape.db` |
 | `LEGAL_DIR` | `/data/legal` |
 | `STATIC_DIR` | `/app/public` |
 

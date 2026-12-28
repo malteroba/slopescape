@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectSnowMeasurements, snowStationBox } from '@/domain/snow-depth';
+import { measuringDay, selectSnowMeasurements, snowStationBox } from '@/domain/snow-depth';
 import { NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
@@ -55,5 +55,15 @@ describe('selectSnowMeasurements (FR-WEATHER-002)', () => {
     it('believes a 0 below the snow or without any', () => {
         expect(select({ station: 'valley', elevationM: 750, depthCm: 0 }, { station: 'top', elevationM: 1900 })).toEqual(['top', 'valley']);
         expect(select({ station: 'autumn', depthCm: 0 })).toEqual(['autumn']);
+    });
+});
+
+describe('measuringDay (ADR-0055)', () => {
+    it.each([
+        ['the Alps', 10, '2026-12-23T23:40:00Z', '2026-12-24'],
+        ['Colorado', -106, '2026-12-24T05:00:00Z', '2026-12-23'],
+        ['Japan', 138, '2026-12-23T22:00:00Z', '2026-12-24'],
+    ])('is the day at the station in %s', (_place, lon, time, day) => {
+        expect(measuringDay({ location: { lon, lat: 40 }, measuredAt: new Date(time) })).toBe(day);
     });
 });

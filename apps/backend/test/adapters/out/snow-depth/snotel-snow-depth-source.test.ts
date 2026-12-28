@@ -37,7 +37,7 @@ describe('SnotelSnowDepthSource (FR-WEATHER-002)', () => {
         const [found, ...others] = await source.readLatest(BoundingBox.create(-106.5, 39.5, -106.2, 39.7));
 
         expect(others).toEqual([]);
-        expect(found).toMatchObject({ station: 'Vail Mountain', measuredAt: new Date('2026-12-24T16:00:00Z') });
+        expect(found).toMatchObject({ stationId: '842:CO:SNTL', station: 'Vail Mountain', measuredAt: new Date('2026-12-24T16:00:00Z') });
         expect(found!.elevationM).toBeCloseTo(3136.4, 1);
         expect(found!.depthCm).toBeCloseTo(43.2, 1);
         expect(Object.fromEntries(new URL(urls[1]!).searchParams)).toMatchObject({

@@ -61,6 +61,7 @@ describe('DwdSnowDepthSource (FR-WEATHER-002)', () => {
 
         expect(await source.readLatest(BOX)).toEqual([
             {
+                stationId: '00275',
                 station: 'Balderschwang',
                 location: { lon: 10.1043, lat: 47.465 },
                 elevationM: 1039,

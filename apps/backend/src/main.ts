@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { FastifyLogger } from '@/adapters/in/http/fastify-logger';
 import { buildServer } from '@/adapters/in/http/server';
 import { PeriodicImportScheduler } from '@/adapters/in/scheduler/periodic-import-scheduler';
@@ -8,6 +9,8 @@ import { FileSystemLegalPageStore } from '@/adapters/out/filesystem/file-system-
 import { ConsoleLogger } from '@/adapters/out/logging/console-logger';
 import { OverpassElementSource } from '@/adapters/out/overpass/overpass-element-source';
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
+import { SqliteDatabase } from '@/adapters/out/sqlite/sqlite-database';
+import { SqliteSnowDepthStore } from '@/adapters/out/sqlite/sqlite-snow-depth-store';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import {
     BADEN_WUERTTEMBERG_ORTHO,
@@ -46,7 +49,7 @@ import { MAP_LAYERS } from '@/map-layers';
 import { createSkiData } from '@/ski-data-composition';
 import { createWeatherSources } from '@/weather-composition';
 
-// `apps/backend/.env`, from `src/main.ts` and the bundled `dist/main.mjs` alike.
+// `apps/backend/.env` and below `apps/backend/migrations`, from `src/main.ts` and the bundled `dist/main.mjs` alike.
 loadEnvFileIfExists(new URL('../.env', import.meta.url));
 const config = loadConfig();
 const log = new ConsoleLogger();
@@ -90,7 +93,8 @@ const aerial = [
 const topo = new XyzMapTileSource(withTileLifetime(OPENTOPOMAP), cache, tileOptions);
 const baseMap = new XyzMapTileSource(withTileLifetime(TERRAIN_LIGHT), cache, tileOptions);
 const skiData = createSkiData(config, cache, limits, log);
-const weather = createWeatherSources(config, log);
+const database = new SqliteDatabase(config.DATABASE_FILE, fileURLToPath(new URL('../migrations', import.meta.url)));
+const weather = createWeatherSources(config, new SqliteSnowDepthStore(database), log);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
 
 const getLegalPage = new GetLegalPageUseCase(new FileSystemLegalPageStore(config.LEGAL_DIR), {
@@ -155,6 +159,9 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.once(signal, () => {
         log.info(`Shutting down (${signal})`, { signal });
         scheduler?.stop();
-        void app.close().then(() => process.exit(0));
+        void app.close().then(() => {
+            database.close();
+            process.exit(0);
+        });
     });
 }

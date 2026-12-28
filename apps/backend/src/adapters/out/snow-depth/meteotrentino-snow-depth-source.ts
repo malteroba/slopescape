@@ -12,7 +12,7 @@ const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const LIFETIME_MS = 30 * 60 * 1000;
 const UTM_ZONE = 32;
 
-type Station = Pick<SnowMeasurement, 'station' | 'location' | 'elevationM'>;
+type Station = Pick<SnowMeasurement, 'stationId' | 'station' | 'location' | 'elevationM'>;
 
 /** Snow depths that observers of the province of Trento measure in the morning. */
 export class MeteotrentinoSnowDepthSource implements SnowDepthSource {
@@ -63,7 +63,12 @@ export class MeteotrentinoSnowDepthSource implements SnowDepthSource {
                 const easting = Number(utmlat);
                 const northing = Number(utmlon);
                 if (!codice || !nome || !quota || !(easting > 0) || !(northing > 0)) return [];
-                const station = { station: stationName(nome), location: fromUtm(UTM_ZONE, easting, northing), elevationM: Number(quota) };
+                const station = {
+                    stationId: codice,
+                    station: stationName(nome),
+                    location: fromUtm(UTM_ZONE, easting, northing),
+                    elevationM: Number(quota),
+                };
                 return [[codice, station] as const];
             })
         );

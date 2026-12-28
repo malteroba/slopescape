@@ -72,6 +72,7 @@ export class MeteoSwissSnowDepthSource implements SnowDepthSource {
         if (!latest || !year) return [];
         return [
             {
+                stationId: code,
                 station: name,
                 location,
                 elevationM,
