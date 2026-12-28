@@ -71,6 +71,10 @@ sqlite3 apps/backend/.data/slopescape.db \
   "SELECT network, name, day, depth_cm FROM snow_depth JOIN station ON station.id = station_id ORDER BY day DESC LIMIT 20"
 ```
 
+The schema is built by the SQL files in `migrations/`, which run at the start as
+needed. To change it, add the next file (`V002__name.sql`, …); never change one
+that was released.
+
 ## OSM extract import
 
 Map layers query Overpass per z12 tile and cache the answers under

@@ -22,7 +22,9 @@ nor values that are added one by one.
   - Depths outside 0–1000 cm and times in the future are not stored. A doubtful 0 is: only the stations nearby can tell.
 - **Writing:** `RecordingSnowDepthSource` wraps every network and stores what it reads. If that fails, it is logged and the
   visitor still gets the values.
-- **Schema versions** in `PRAGMA user_version`; missing steps run at the start. A database of a newer version is refused.
+- **Migrations** are plain SQL files in `apps/backend/migrations/`, named as for Flyway (`V001__snow_depths.sql`). At the start
+  the server runs those the file does not have yet, all or none; `PRAGMA user_version` holds the number of the last one. A
+  database of a newer version is refused. A released migration is never changed, a further one is added.
 - **Rollback journal** instead of a write-ahead log: the file can be copied to another computer and back on its own.
 
 ## Consequences
@@ -39,5 +41,7 @@ nor values that are added one by one.
   adds some every day.
 - **Two databases, for the archive and for collected values:** the archive could be replaced at any time, but every query
   would have to know both.
+- **Postgrator for the migrations:** the closest to Flyway for Node, with a table of the migrations run and checksums of their
+  files. Not needed so far for one database with one writer; the SQL files could be taken over.
 - **better-sqlite3:** a native dependency for what Node brings along.
 - **PostgreSQL:** a second service to run for one writer and little data.

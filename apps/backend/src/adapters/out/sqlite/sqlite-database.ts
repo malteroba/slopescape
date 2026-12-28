@@ -1,33 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-
-/**
- * Each entry leads to the next version of the schema, `PRAGMA user_version`. Never change one that was released, add another.
- */
-const MIGRATIONS: readonly string[] = [
-    `
-    CREATE TABLE station (
-        id INTEGER PRIMARY KEY,
-        network TEXT NOT NULL,
-        code TEXT NOT NULL,
-        name TEXT NOT NULL,
-        lon REAL NOT NULL,
-        lat REAL NOT NULL,
-        elevation_m REAL NOT NULL,
-        provider_name TEXT NOT NULL,
-        provider_url TEXT NOT NULL,
-        UNIQUE (network, code)
-    ) STRICT;
-    CREATE TABLE snow_depth (
-        station_id INTEGER NOT NULL REFERENCES station (id),
-        day TEXT NOT NULL,
-        depth_cm INTEGER NOT NULL,
-        measured_at INTEGER NOT NULL,
-        PRIMARY KEY (station_id, day)
-    ) STRICT, WITHOUT ROWID;
-    `,
-];
+import { readMigrations } from './migrations';
 
 /** How long to wait for another program that is writing, e.g. an import. */
 const BUSY_TIMEOUT_MS = 5_000;
@@ -39,12 +13,15 @@ const BUSY_TIMEOUT_MS = 5_000;
 export class SqliteDatabase {
     private readonly db: DatabaseSync;
 
-    /** @param file Path, or `:memory:`. */
-    constructor(file: string) {
+    /**
+     * @param file Path, or `:memory:`.
+     * @param migrationsDir Folder of the SQL files that build the schema; those the file does not have yet are run.
+     */
+    constructor(file: string, migrationsDir: string) {
         if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
         this.db = new DatabaseSync(file, { timeout: BUSY_TIMEOUT_MS });
         try {
-            this.migrate(file);
+            this.migrate(file, readMigrations(migrationsDir));
         } catch (error) {
             this.db.close();
             throw error;
@@ -72,13 +49,14 @@ export class SqliteDatabase {
         this.db.close();
     }
 
-    private migrate(file: string): void {
+    /** `PRAGMA user_version` is the number of the last migration run. */
+    private migrate(file: string, migrations: readonly string[]): void {
         const version = Number(this.db.prepare('PRAGMA user_version').get()?.user_version);
-        if (version > MIGRATIONS.length) throw new Error(`${file} was written by a newer version of SlopeScape (schema ${version}).`);
-        if (version === MIGRATIONS.length) return;
+        if (version > migrations.length) throw new Error(`${file} was written by a newer version of SlopeScape (schema ${version}).`);
+        if (version === migrations.length) return;
         this.transaction(() => {
-            for (const migration of MIGRATIONS.slice(version)) this.db.exec(migration);
-            this.db.exec(`PRAGMA user_version = ${MIGRATIONS.length}`);
+            for (const migration of migrations.slice(version)) this.db.exec(migration);
+            this.db.exec(`PRAGMA user_version = ${migrations.length}`);
         });
     }
 }

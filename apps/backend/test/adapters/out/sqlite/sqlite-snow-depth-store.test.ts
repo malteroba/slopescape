@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
 import { SqliteDatabase } from '@/adapters/out/sqlite/sqlite-database';
 import { SqliteSnowDepthStore } from '@/adapters/out/sqlite/sqlite-snow-depth-store';
 import { measurement } from '~/fakes/fake-weather';
 
+const MIGRATIONS = fileURLToPath(new URL('../../../../migrations', import.meta.url));
+
 function setup(): { store: SqliteSnowDepthStore; stations: () => unknown[]; depths: () => unknown[]; changes: () => unknown } {
-    const database = new SqliteDatabase(':memory:');
+    const database = new SqliteDatabase(':memory:', MIGRATIONS);
     const rows = (sql: string): unknown[] =>
         database
             .prepare(sql)

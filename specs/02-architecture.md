@@ -43,6 +43,7 @@ slopescape/
 │       └── src/
 ├── apps/
 │   ├── backend/
+│   │   ├── migrations/            # SQL files that build the database schema (ADR-0055)
 │   │   └── src/
 │   │       ├── domain/            # pure model + domain services
 │   │       ├── application/
