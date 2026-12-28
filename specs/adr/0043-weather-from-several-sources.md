@@ -30,7 +30,7 @@ Weather models give a snow depth everywhere, but for the same places they differ
 - + Ski areas get stations automatically, also new ones.
 - − No snow depth where no network with cleared terms is connected (e.g. stations of Vorarlberg and Bavaria, Japan).
 - − DWD and Météo-France publish the values of a day on the next one.
-- − The nearest station can lie on another side of the mountain. Single ski areas cannot be overridden yet.
+- − The station that is the best in distance and height can lie on another side of the mountain. Single ski areas cannot be overridden yet.
 - − Open-Meteo is free for non-commercial use only, below 10,000 calls a day per IP address (each elevation counts). With
   advertising or subscriptions an instance needs their paid plan.
 - − Memory and budget start from zero after a restart; several instances behind one IP address share no budget.

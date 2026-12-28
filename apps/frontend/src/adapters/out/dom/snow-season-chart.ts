@@ -1,5 +1,5 @@
 import { type UnitSystem, snowAmount, snowUnit } from '@/domain/shared/units';
-import { type SnowSeason, seasonDate, seasonMonths } from '@/domain/ski-areas/snow-reliability';
+import { SEASON_DAYS, type SnowSeason, interpolatedDepth, seasonDate, seasonGaps, seasonMonths } from '@/domain/ski-areas/snow-reliability';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const LABEL = 'Snow depth through the season';
@@ -7,14 +7,17 @@ const CM_PER_INCH = 2.54;
 /** Steps of the depth axis in the shown unit; the smallest that needs no more than `MAX_LINES` lines is taken. */
 const AXIS_STEPS = [10, 20, 50, 100, 200];
 const MAX_LINES = 4;
+/** So many days without a value are bridged like measured ones, longer gaps with a dashed line. */
+const SHORT_GAP_DAYS = 2;
 
 /**
  * The snow depth from the start to the end of the season: the usual one with the range of most winters, and the current winter
- * until now, with gaps where nothing was measured. Pointing at it, moving a finger across it or the arrow keys read a day, shown above the chart.
+ * until now, dashed where nothing was measured for longer. The usual one may be missing. Pointing at it, moving a finger across it or the arrow keys read a day, shown above the chart.
  */
 export function snowSeasonChart(doc: Document, season: SnowSeason, units: UnitSystem): HTMLElement {
-    const { startsOn, usual, currentCm } = season;
-    const days = usual.length;
+    const { startsOn, currentCm } = season;
+    const usual = season.usual?.depths ?? [];
+    const days = season.usual ? usual.length : SEASON_DAYS;
     const unitCm = units === 'imperial' ? CM_PER_INCH : 1;
     const maxCm = Math.max(...usual.map(({ highCm }) => highCm), ...currentCm.map((cm) => cm ?? 0), 10);
     const step = (AXIS_STEPS.find((size) => size * unitCm * MAX_LINES >= maxCm) ?? AXIS_STEPS.at(-1)!) * unitCm;
@@ -45,18 +48,27 @@ export function snowSeasonChart(doc: Document, season: SnowSeason, units: UnitSy
     const upper = usual.map(({ highCm }, day) => point(day, highCm));
     const lower = usual.map(({ lowCm }, day) => point(day, lowCm)).reverse();
     const median = usual.map(({ medianCm }, day) => point(day, medianCm));
-    // after a gap a new line starts, at the point itself so that a single day shows as a dot
-    const current = currentCm.map((cm, day) =>
-        cm === undefined ? '' : `${currentCm[day - 1] === undefined ? `M${point(day, cm)} ` : ''}L${point(day, cm)}`
+    const longGaps = seasonGaps(currentCm).filter(({ from, to }) => to - from - 1 > SHORT_GAP_DAYS);
+    const gapEnds = new Set(longGaps.map(({ to }) => to));
+    const first = currentCm.findIndex((cm) => cm !== undefined);
+    // after a long gap a new line starts, at the point itself so that a single day shows as a dot
+    const current = currentCm.flatMap((cm, day) =>
+        cm === undefined ? [] : [`${day === first || gapEnds.has(day) ? `M${point(day, cm)} ` : ''}L${point(day, cm)}`]
     );
+    const gaps = longGaps.map(({ from, to }) => `M${point(from, currentCm[from]!)} L${point(to, currentCm[to]!)}`);
     const svg = doc.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 100 100');
     svg.setAttribute('preserveAspectRatio', 'none');
     svg.setAttribute('aria-hidden', 'true');
     for (const [className, d] of [
-        ['snow-season-range', `M${[...upper, ...lower].join(' L')} Z`],
-        ['snow-season-usual', `M${median.join(' L')}`],
-        ['snow-season-current', current.join(' ').trim()],
+        ...(season.usual
+            ? ([
+                  ['snow-season-range', `M${[...upper, ...lower].join(' L')} Z`],
+                  ['snow-season-usual', `M${median.join(' L')}`],
+              ] as const)
+            : []),
+        ['snow-season-gap', gaps.join(' ')],
+        ['snow-season-current', current.join(' ')],
     ] as const) {
         const shape = doc.createElementNS(SVG_NS, 'path');
         shape.setAttribute('class', className);
@@ -92,13 +104,17 @@ export function snowSeasonChart(doc: Document, season: SnowSeason, units: UnitSy
     const read = (at: number): void => {
         day = Math.max(0, Math.min(days - 1, Math.round(at)));
         const date = seasonDate(startsOn, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-        const depth = currentCm[day];
-        const usually = `usually ${amount(usual[day]!.medianCm)}`;
+        const measured = currentCm[day];
+        const depth = measured ?? interpolatedDepth(currentCm, day);
+        const usualCm = usual[day]?.medianCm;
+        const usually = usualCm === undefined ? undefined : `usually ${amount(usualCm)}`;
+        const now = depth === undefined ? undefined : `${measured === undefined ? 'about ' : ''}${amount(depth)}`;
         const value = doc.createElement('strong');
-        value.textContent = depth === undefined ? usually : amount(depth);
-        reading.replaceChildren(`${date}: `, value, ...(depth === undefined ? [] : [`, ${usually}`]));
+        value.textContent = now ?? usually ?? 'no value';
+        reading.replaceChildren(`${date}: `, value, ...(now && usually ? [`, ${usually}`] : []));
         cursor.style.left = dot.style.left = `${left(day)}%`;
-        dot.style.top = `${top(depth ?? usual[day]!.medianCm)}%`;
+        dot.style.top = `${top(depth ?? usualCm ?? 0)}%`;
+        dot.hidden = depth === undefined && usualCm === undefined;
         dot.classList.toggle('usual', depth === undefined);
         plot.setAttribute('aria-valuenow', String(day));
         plot.setAttribute('aria-valuetext', reading.textContent);
@@ -140,8 +156,7 @@ export function snowSeasonChart(doc: Document, season: SnowSeason, units: UnitSy
     const legend = element('snow-season-legend');
     for (const [className, text] of [
         ['current', 'This winter'],
-        ['usual', 'Usual'],
-        ['range', '6 of 10 winters'],
+        ...(season.usual ? [['usual', 'Usual'] as const, ['range', '6 of 10 winters'] as const] : []),
     ] as const) {
         const entry = doc.createElement('span');
         entry.className = className;

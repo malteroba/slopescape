@@ -198,10 +198,11 @@ colours (see "Look" below):
   the weather, here and on the map of ski areas; hidden without a rating. Snowflakes (`snowflakes`, the missing ones pale) with the name of the
   rating, and the reason in one sentence. "Snow through the season" opens the chart, which is loaded only then and stays open for the
   next ski area:
-  - `snowSeasonChart`: usual depth (thin line) with the range of six of ten winters (grey area) and this winter (thick line in `--primary`,
-    with gaps where nothing was measured) from November to April. The line above reads the newest value or the day pointed at, by mouse,
+  - `snowSeasonChart`: usual depth (thin line) with the range of six of ten winters (grey area) and this winter (thick line in `--primary`)
+    from November to April. Up to two days without a value are bridged, longer gaps with a thin dashed line; there the reading says "about". Without past
+    winters only this one. The line above reads the newest value or the day pointed at, by mouse,
     finger or arrow keys (`role="slider"`).
-  - Station, elevation and distance stand above the chart, winters and the linked source below it. Placeholder, failure with "Try again" as in the weather.
+  - Station, elevation and distance stand above the chart; below it the winters, the station they come from if it is another one, and the linked sources. Placeholder, failure with "Try again" as in the weather.
 - Weather (FR-WEATHER-001 to 003, `DomWeatherPanel`, `src/styles/weather.css`): the last part of the ski-area card, here and on the map
   of ski areas; the panel does not know where it sits. Two sections, each below a line and with one heading:
   - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked

@@ -92,20 +92,55 @@ describe('GetSnowSeasonUseCase (FR-SNOW-004)', () => {
         await rate.execute();
         const found = season.execute('a')!;
         expect(found.station.id).toBe(4);
-        expect(found.season.usual[60]).toMatchObject({ lowCm: 10, highCm: 80 });
+        expect(found.usual!.depths[60]).toMatchObject({ lowCm: 10, highCm: 80 });
         expect(season.execute('far')).toBeUndefined();
         expect(() => season.execute('unknown')).toThrow(SkiAreaNotFoundError);
     });
 
-    it('takes a station whose current snow depth is shown, whatever its height, before one closer to the height of the runs', async () => {
-        const shown: NearbySnowMeasurement[] = [];
-        const { rate, season } = setup(undefined, undefined, () => shown);
-        await rate.execute();
-        shown.push({ ...measurement({ station: 'Station 8', elevationM: 1900, provider: RECORDS[7]!.station.provider }), distanceKm: 0 });
-        expect(season.execute('a')!.station.id).toBe(8);
-        // another one, without past winters
-        shown[0] = { ...shown[0]!, station: 'New' };
-        expect(season.execute('a')!.station.id).toBe(4);
+    describe('with a current snow depth', () => {
+        const shownAt = (id: number, elevationM: number): NearbySnowMeasurement => ({
+            ...measurement({ ...snowStation({ id, elevationM }) }),
+            distanceKm: 2,
+        });
+        /** Its current winter only, with this depth on every day. */
+        const thisWinter = (depth: number): Map<string, number> => depthsOfWinters([2026], () => depth);
+
+        it('takes that station, whatever its height, with its own past winters', async () => {
+            const { rate, season } = setup(undefined, undefined, () => [shownAt(8, 1900), shownAt(1, 1200)]);
+            await rate.execute();
+            const found = season.execute('a')!;
+            expect(found).toMatchObject({ station: { id: 8 }, distanceKm: 2 });
+            expect(found.usual).toBeDefined();
+            expect(found.usual!.substitute).toBeUndefined();
+        });
+
+        it('takes the past winters of the station nearby that differs the least, if they are too few', async () => {
+            const withCurrent = (current: number): Map<string, number> => new Map([...depths(), ...thisWinter(current)]);
+            const currents = [100, 60, 130, 90];
+            const records = [
+                ...RECORDS.map((record, i) => ({ ...record, depths: withCurrent(currents[i] ?? 300) })),
+                { station: snowStation({ id: 9, elevationM: 1350 }), depths: thisWinter(95) },
+            ];
+            const { rate, season } = setup(new FakeSnowHistory(records), undefined, () => [shownAt(9, 1350)]);
+            await rate.execute();
+            const found = season.execute('a')!;
+            expect(found.station.id).toBe(9);
+            expect(found.season.currentCm[0]).toBe(95);
+            // both 1 and 4 differ by 5 cm, which is less at 100 cm
+            expect(found.usual!.substitute).toMatchObject({ station: { id: 1 }, distanceKm: 0 });
+        });
+
+        it('has no past winters if no station nearby is comparable', async () => {
+            const records = [
+                ...RECORDS.map((record) => ({ ...record, depths: new Map([...depths(), ...thisWinter(100)]) })),
+                { station: snowStation({ id: 9, elevationM: 1500 }), depths: thisWinter(50) },
+            ];
+            const { rate, season } = setup(new FakeSnowHistory(records), undefined, () => [shownAt(9, 1500)]);
+            await rate.execute();
+            const found = season.execute('a')!;
+            expect(found.station.id).toBe(9);
+            expect(found.usual).toBeUndefined();
+        });
     });
 
     it('knows the season also while the current snow depths are not available', async () => {

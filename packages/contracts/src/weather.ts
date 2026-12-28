@@ -17,15 +17,15 @@ export interface SnowMeasurementDto {
 
 /** At least one of both. */
 export interface SnowDepthsDto {
-    /** Measured in the upper half of the ski area's elevation range. */
+    /** Measured in the upper half of the ski area's elevation range or at least at the height of its runs. */
     mountain?: SnowMeasurementDto;
-    /** Measured in the lower half. */
+    /** Measured below. */
     valley?: SnowMeasurementDto;
 }
 
 /** Response of `GET /api/v1/ski-areas/{id}/snow-depth` (FR-WEATHER-002). */
 export interface SnowDepthDto {
-    /** At most two, the highest first; empty if there is no suitable station. */
+    /** Of the station that stands for the ski area, on the mountain if possible, and then of one in the valley; empty without a suitable station. */
     measurements: SnowMeasurementDto[];
 }
 
@@ -39,27 +39,32 @@ export interface SnowReliabilityDto {
     elevationM: number;
 }
 
-/** The snow depth at a station near the runs, by day from `startsOn`. */
-export interface SnowSeasonDto {
-    /** First day of the current season, or of the last one between two seasons: `2026-11-01`. */
-    startsOn: string;
-    /** Of the past winters, one value per day until the end of April. */
-    usual: {
-        medianCm: number[];
-        /** Six of ten winters lie between `lowCm` and `highCm`. */
-        lowCm: number[];
-        highCm: number[];
-    };
-    /** Until now; null for days without a value. */
-    currentCm: (number | null)[];
-    /** `2016/17` */
-    firstWinter: string;
-    lastWinter: string;
+export interface SnowStationDto {
     station: string;
     elevationM: number;
     /** From the centre of the ski area's lifts. */
     distanceKm: number;
     provider: WeatherProviderDto;
+}
+
+/** The snow depth in a ski area by day from `startsOn`, at the first station of `SnowDepthDto` if there is one. */
+export interface SnowSeasonDto extends SnowStationDto {
+    /** First day of the current season, or of the last one between two seasons: `2026-11-01`. */
+    startsOn: string;
+    /** Until now; null for days without a value. */
+    currentCm: (number | null)[];
+    /** Of the past winters, one value per day until the end of April; missing if there are too few of them. */
+    usual?: {
+        medianCm: number[];
+        /** Six of ten winters lie between `lowCm` and `highCm`. */
+        lowCm: number[];
+        highCm: number[];
+        /** `2016/17` */
+        firstWinter: string;
+        lastWinter: string;
+        /** The comparable station where they were measured, if not at the same one. */
+        substitute?: SnowStationDto;
+    };
 }
 
 /** Response of `GET /api/v1/ski-areas/{id}/snow-season` (FR-SNOW-004). */

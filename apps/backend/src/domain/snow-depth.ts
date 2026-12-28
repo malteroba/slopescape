@@ -1,6 +1,7 @@
 import type { BoundingBox, GeoArea, GeoPoint } from './bounding-box';
 import { boxAround, distanceKm } from './geo-distance';
 import type { SkiArea } from './ski-area';
+import { daysOfSeason } from './snow-season';
 
 /** Who measures, to be named and linked next to the values. */
 export interface WeatherProvider {
@@ -20,6 +21,11 @@ export interface SnowMeasurement {
     readonly provider: WeatherProvider;
 }
 
+export interface StoredSnowMeasurement extends SnowMeasurement {
+    /** Days of the current season with a value at this station. */
+    readonly seasonDays: number;
+}
+
 /** How often a network has new values. */
 export type PublishingInterval = 'hourly' | 'daily';
 
@@ -28,7 +34,7 @@ export interface NearbySnowMeasurement extends SnowMeasurement {
     readonly distanceKm: number;
 }
 
-/** The snow depth on the mountain (upper half of the ski area) and in the valley (lower half), where it is measured. */
+/** The snow depth on the mountain, at the height of the runs or above, and in the valley, where it is measured. */
 export interface SnowDepths {
     readonly mountain?: NearbySnowMeasurement;
     readonly valley?: NearbySnowMeasurement;
@@ -44,19 +50,22 @@ const COLLECTION_INTERVAL_MS: Readonly<Record<PublishingInterval, number>> = { h
 const MAX_CLOCK_ERROR_MS = HOUR_MS;
 /** How far a station outside the ski area may be from the centre of its lifts. */
 const MAX_DISTANCE_KM = 10;
-/** How far a station may be below the lowest or above the highest point of the ski area. */
+/** How far a station may be below the lowest or above the highest point of the ski area, or below the height of its runs. */
 const ELEVATION_MARGIN_M = 100;
 /** Older values say too little about today, e.g. of a broken station. Some networks publish the values of a morning only on the next day. */
 const MAX_AGE_MS = 54 * HOUR_MS;
+/** Changes the snow depth about as much as `MAX_DISTANCE_KM`, by comparing 1,500 stations. */
+const SAME_DIFFERENCE_M = 200;
 /** A second station is only worth showing at another elevation. */
 const MIN_ELEVATION_DIFFERENCE_M = 150;
 /** How far from a ski area stations say something about its snow reliability (ADR-0054). */
 const COLLECTION_DISTANCE_KM = 30;
+const MIN_MEASURED_SHARE = 0.5;
 const MAX_PLAUSIBLE_DEPTH_CM = 1000;
 /** A sensor without signal reports 0: not believed while a station that is not much higher has at least this much snow. */
 const SNOW_NEARBY_CM = 20;
 
-type MeasuredArea = Pick<SkiArea, 'anchor' | 'region' | 'statistics'>;
+type MeasuredArea = Pick<SkiArea, 'anchor' | 'region' | 'statistics' | 'runElevationM'>;
 
 /** Where stations for a ski area are looked for: around its lifts and in the whole ski area. */
 export const snowStationBox = ({ anchor, region }: MeasuredArea): BoundingBox => boxAround(anchor, MAX_DISTANCE_KM).union(region);
@@ -89,10 +98,15 @@ export function latestCollectionTime(publishes: PublishingInterval, now: Date): 
 }
 
 /**
- * The measurements to show for a ski area (FR-WEATHER-002), the highest first: of the nearest suitable station and of the
- * nearest one at a clearly different elevation, if there is one, preferably so that one is on the mountain and one in the valley.
+ * The measurements to show for a ski area (FR-WEATHER-002): first that of the station on the mountain that is the best in distance and
+ * height, which stands for the ski area, then of the nearest one in the valley. Without one on the mountain only the best of the others.
+ * One that has measured through the season comes before one with single days, which could not be shown in the chart (FR-SNOW-004).
  */
-export function selectSnowMeasurements(area: MeasuredArea, candidates: readonly SnowMeasurement[], now: Date): NearbySnowMeasurement[] {
+export function selectSnowMeasurements(
+    area: MeasuredArea,
+    candidates: readonly StoredSnowMeasurement[],
+    now: Date
+): NearbySnowMeasurement[] {
     const current = candidates.filter(
         (measurement) => hasPossibleDepth(measurement) && Math.abs(now.getTime() - measurement.measuredAt.getTime()) <= MAX_AGE_MS
     );
@@ -101,21 +115,22 @@ export function selectSnowMeasurements(area: MeasuredArea, candidates: readonly 
         .map((measurement) => ({ ...measurement, distanceKm: distanceKm(area.anchor, measurement.location) }))
         .filter((measurement) => measurement.distanceKm <= MAX_DISTANCE_KM || area.region.contains(measurement.location))
         .sort((a, b) => a.distanceKm - b.distanceKm);
-    const nearest = suitable[0];
-    if (!nearest) return [];
-    const others = suitable.filter(({ elevationM }) => Math.abs(elevationM - nearest.elevationM) >= MIN_ELEVATION_DIFFERENCE_M);
-    const other = others.find((measurement) => isOnMountain(area, measurement) !== isOnMountain(area, nearest)) ?? others[0];
-    return (other ? [nearest, other] : [nearest]).sort((a, b) => b.elevationM - a.elevationM);
+    const onMountain = suitable.filter((measurement) => isOnMountain(area, measurement));
+    const possible = onMountain.length > 0 ? onMountain : suitable;
+    const regular = possible.filter(({ seasonDays }) => seasonDays >= daysOfSeason(now) * MIN_MEASURED_SHARE);
+    const [main] = (regular.length > 0 ? regular : possible).toSorted((a, b) => differenceFrom(area, a) - differenceFrom(area, b));
+    if (!main) return [];
+    if (onMountain.length === 0) return [main];
+    const valley = suitable.find(
+        (measurement) => !isOnMountain(area, measurement) && main.elevationM - measurement.elevationM >= MIN_ELEVATION_DIFFERENCE_M
+    );
+    return valley ? [main, valley] : [main];
 }
 
-/**
- * The measurements of `selectSnowMeasurements` as mountain and valley, the nearer one if both are in the same half. Neither if
- * the elevation of the ski area is unknown.
- */
+/** The measurements of `selectSnowMeasurements` as mountain and valley. Neither if the elevation of the ski area is unknown. */
 export function mountainAndValley(area: MeasuredArea, measurements: readonly NearbySnowMeasurement[]): SnowDepths {
-    const nearestFirst = measurements.toSorted((a, b) => a.distanceKm - b.distanceKm);
-    const mountain = nearestFirst.find((measurement) => isOnMountain(area, measurement) === true);
-    const valley = nearestFirst.find((measurement) => isOnMountain(area, measurement) === false);
+    const mountain = measurements.find((measurement) => isOnMountain(area, measurement) === true);
+    const valley = measurements.find((measurement) => isOnMountain(area, measurement) === false);
     return { ...(mountain && { mountain }), ...(valley && { valley }) };
 }
 
@@ -140,9 +155,24 @@ function hasElevationOf({ statistics }: MeasuredArea, elevationM: number): boole
 }
 
 /** Undefined if the elevation of the ski area is unknown. */
-function isOnMountain({ statistics }: MeasuredArea, { elevationM }: SnowMeasurement): boolean | undefined {
+function middleOf({ statistics }: MeasuredArea): number | undefined {
     const { minElevationM, maxElevationM } = statistics ?? {};
-    return minElevationM === undefined || maxElevationM === undefined ? undefined : elevationM >= (minElevationM + maxElevationM) / 2;
+    return minElevationM === undefined || maxElevationM === undefined ? undefined : (minElevationM + maxElevationM) / 2;
+}
+
+/**
+ * On the mountain is what lies in the upper half of the ski area or about at the height above which most of its runs are.
+ * Undefined if the elevation of the ski area is unknown.
+ */
+function isOnMountain(area: MeasuredArea, { elevationM }: SnowMeasurement): boolean | undefined {
+    const middleM = middleOf(area);
+    return middleM === undefined ? undefined : elevationM >= Math.min(middleM, (area.runElevationM ?? Infinity) - ELEVATION_MARGIN_M);
+}
+
+/** How little a station says about the runs: from its distance and its height above or below them. */
+function differenceFrom(area: MeasuredArea, { distanceKm: km, elevationM }: NearbySnowMeasurement): number {
+    const runsM = area.runElevationM ?? middleOf(area) ?? elevationM;
+    return Math.hypot(km / MAX_DISTANCE_KM, (elevationM - runsM) / SAME_DIFFERENCE_M);
 }
 
 const isImplausibleZero = ({ depthCm, elevationM }: SnowMeasurement, others: readonly SnowMeasurement[]): boolean =>

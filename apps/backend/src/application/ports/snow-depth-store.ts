@@ -1,5 +1,5 @@
 import type { BoundingBox } from '@/domain/bounding-box';
-import type { SnowMeasurement } from '@/domain/snow-depth';
+import type { SnowMeasurement, StoredSnowMeasurement } from '@/domain/snow-depth';
 
 /** Keeps the measured snow depths, one value per station and day (ADR-0055). */
 export interface SnowDepthStore {
@@ -22,6 +22,10 @@ export interface SnowDepthStore {
     /** When the network was last read completely. */
     collectedAt(network: string): Date | undefined;
 
-    /** The latest measurement of every station of a network in the box, without stations whose latest one is from before `since`. */
-    findLatest(network: string, box: BoundingBox, since: Date): SnowMeasurement[];
+    /**
+     * The latest measurement of every station of a network in the box, without stations whose latest one is from before `since`.
+     *
+     * @param seasonStart The first day of `seasonDays`, `2026-11-01`.
+     */
+    findLatest(network: string, box: BoundingBox, since: Date, seasonStart: string): StoredSnowMeasurement[];
 }

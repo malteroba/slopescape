@@ -1,7 +1,7 @@
-import type { SnowSeasonResponseDto } from '@slopescape/contracts';
+import type { SnowSeasonDto, SnowSeasonResponseDto } from '@slopescape/contracts';
 import { type FetchFn, readJson } from '@/adapters/out/http/http-support';
 import type { SnowSeasonRepository } from '@/application/ports/snow-season-repository';
-import type { SnowSeason } from '@/domain/ski-areas/snow-reliability';
+import type { SnowSeason, UsualSnowSeason } from '@/domain/ski-areas/snow-reliability';
 
 export class HttpSnowSeasonRepository implements SnowSeasonRepository {
     constructor(
@@ -13,11 +13,16 @@ export class HttpSnowSeasonRepository implements SnowSeasonRepository {
         const response = await this.fetchFn(`${this.baseUrl}/api/v1/ski-areas/${encodeURIComponent(skiAreaId)}/snow-season`);
         const { season } = await readJson<SnowSeasonResponseDto>(response, 'Snow season');
         if (!season) return undefined;
-        const { medianCm, lowCm, highCm } = season.usual;
+        const { usual, currentCm, ...rest } = season;
         return {
-            ...season,
-            usual: medianCm.map((median, day) => ({ medianCm: median, lowCm: lowCm[day]!, highCm: highCm[day]! })),
-            currentCm: season.currentCm.map((depth) => depth ?? undefined),
+            ...rest,
+            currentCm: currentCm.map((depth) => depth ?? undefined),
+            ...(usual && { usual: toUsual(usual) }),
         };
     }
 }
+
+const toUsual = ({ medianCm, lowCm, highCm, ...rest }: NonNullable<SnowSeasonDto['usual']>): UsualSnowSeason => ({
+    ...rest,
+    depths: medianCm.map((median, day) => ({ medianCm: median, lowCm: lowCm[day]!, highCm: highCm[day]! })),
+});

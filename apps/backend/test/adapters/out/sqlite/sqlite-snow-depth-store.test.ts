@@ -69,8 +69,9 @@ describe('SqliteSnowDepthStore (ADR-0055)', () => {
         store.save('dwd', [measurement()], NOW);
         const box = BoundingBox.create(9, 47, 10, 48);
 
-        expect(store.findLatest('slf', box, new Date('2026-12-22T06:00:00Z'))).toEqual([latest]);
-        expect(store.findLatest('slf', box, new Date('2026-12-24T11:00:01Z'))).toEqual([]);
+        expect(store.findLatest('slf', box, new Date('2026-12-22T06:00:00Z'), '2026-11-01')).toEqual([{ ...latest, seasonDays: 2 }]);
+        expect(store.findLatest('slf', box, new Date('2026-12-22T06:00:00Z'), '2026-12-24')).toMatchObject([{ seasonDays: 1 }]);
+        expect(store.findLatest('slf', box, new Date('2026-12-24T11:00:01Z'), '2026-11-01')).toEqual([]);
     });
 
     it('remembers when a network was collected, also without stations', () => {

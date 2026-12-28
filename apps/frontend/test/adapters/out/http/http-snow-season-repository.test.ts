@@ -4,10 +4,8 @@ import { HttpSnowSeasonRepository } from '@/adapters/out/http/http-snow-season-r
 
 const SEASON: SnowSeasonDto = {
     startsOn: '2026-11-01',
-    usual: { medianCm: [10, 20], lowCm: [0, 5], highCm: [30, 40] },
+    usual: { medianCm: [10, 20], lowCm: [0, 5], highCm: [30, 40], firstWinter: '2016/17', lastWinter: '2025/26' },
     currentCm: [12, null, 0],
-    firstWinter: '2016/17',
-    lastWinter: '2025/26',
     station: 'Obertauern',
     elevationM: 1772,
     distanceKm: 0.7,
@@ -24,13 +22,23 @@ describe('HttpSnowSeasonRepository (FR-SNOW-004)', () => {
 
         expect(await repository.snowSeason('a/b')).toEqual({
             ...SEASON,
-            usual: [
-                { medianCm: 10, lowCm: 0, highCm: 30 },
-                { medianCm: 20, lowCm: 5, highCm: 40 },
-            ],
+            usual: {
+                depths: [
+                    { medianCm: 10, lowCm: 0, highCm: 30 },
+                    { medianCm: 20, lowCm: 5, highCm: 40 },
+                ],
+                firstWinter: '2016/17',
+                lastWinter: '2025/26',
+            },
             currentCm: [12, undefined, 0],
         });
         expect(urls).toEqual(['http://api/api/v1/ski-areas/a%2Fb/snow-season']);
+    });
+
+    it('reads a season without past winters', async () => {
+        const alone = { ...SEASON, usual: undefined };
+        const season = await new HttpSnowSeasonRepository('', async () => Response.json({ season: alone } satisfies SnowSeasonResponseDto)).snowSeason('a');
+        expect(season).toEqual({ ...alone, currentCm: [12, undefined, 0] });
     });
 
     it('has none without a suitable station', async () => {

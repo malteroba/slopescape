@@ -104,8 +104,7 @@ interface SkiAreaListDto { items: SkiAreaListItemDto[]; catalogVersion: string }
 
 `snowDepth` has the measurements that `GET /api/v1/ski-areas/{id}/snow-depth` gives
 ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), up to an hour older by the cache: `mountain` in the upper half of the elevation
-range of the ski area, `valley` in the lower one. If both stations are in the same half, only the nearer one is given. The app does
-not show it yet.
+range of the ski area or about at the height of its runs, `valley` below. The app does not show it yet.
 
 Errors: `503 catalog-not-ready`.
 
@@ -231,7 +230,7 @@ Measured snow depths nearby (FR-WEATHER-002, [ADR-0043](adr/0043-weather-from-se
 
 ```ts
 interface SnowDepthDto {
-  measurements: {                  // at most two, the highest first; empty without a suitable station
+  measurements: {                  // the one that stands for the ski area, on the mountain if possible, then one in the valley; may be empty
     station: string;
     elevationM: number;
     distanceKm: number;            // from the centre of the lifts
@@ -247,22 +246,28 @@ read for 54 hours, or not yet.
 
 ## `GET /api/v1/ski-areas/{id}/snow-season` (M14)
 
-The snow depth through the season at one station (FR-SNOW-004): one that `snow-depth` gives, if it has enough
-winters, whatever its height, so that both fit together; else another one at most 30 km and 250 m away. Each time the
-nearest in distance and height, preferably one with a value of the last seven days. Same `Cache-Control` as `snow-depth`:
+The snow depth through the season (FR-SNOW-004): this winter at the first station of `snow-depth`, with its own past winters or those of a
+comparable `substitute` at most 30 km and 250 m away, whose depths differ by at most 35 % on the days measured at both. Without a
+current snow depth both come from the station at most 30 km away and 250 m above or below the height of the runs that is the best in
+distance and height, preferably one with a value of the last seven days. Same `Cache-Control` as `snow-depth`:
 
 ```ts
 interface SnowSeasonResponseDto { season?: SnowSeasonDto } // missing without a suitable station
-interface SnowSeasonDto {
-  startsOn: string;                // "2026-11-01"; until October the last season
-  usual: { medianCm: number[]; lowCm: number[]; highCm: number[] }; // 181 days; six of ten winters lie between low and high
-  currentCm: (number | null)[];    // until today, null without a value
-  firstWinter: string;             // "2016/17"
-  lastWinter: string;
+interface SnowStationDto {
   station: string;
   elevationM: number;
   distanceKm: number;              // from the centre of the lifts
   provider: { name: string; url: string };
+}
+interface SnowSeasonDto extends SnowStationDto {
+  startsOn: string;                // "2026-11-01"; until October the last season
+  currentCm: (number | null)[];    // until today, null without a value
+  usual?: {                        // missing with too few past winters
+    medianCm: number[]; lowCm: number[]; highCm: number[]; // 181 days; six of ten winters lie between low and high
+    firstWinter: string;           // "2016/17"
+    lastWinter: string;
+    substitute?: SnowStationDto;   // where they were measured, if elsewhere
+  };
 }
 ```
 

@@ -6,10 +6,12 @@ import type { SnowSeason } from '@/domain/ski-areas/snow-reliability';
 
 const season = (currentCm: SnowSeason['currentCm']): SnowSeason => ({
     startsOn: '2026-11-01',
-    usual: Array.from({ length: 101 }, (_, day) => ({ lowCm: day / 2, medianCm: day, highCm: day * 1.5 })),
+    usual: {
+        depths: Array.from({ length: 101 }, (_, day) => ({ lowCm: day / 2, medianCm: day, highCm: day * 1.5 })),
+        firstWinter: '2016/17',
+        lastWinter: '2025/26',
+    },
     currentCm,
-    firstWinter: '2016/17',
-    lastWinter: '2025/26',
     station: 'Obertauern',
     elevationM: 1772,
     distanceKm: 0.7,
@@ -47,15 +49,37 @@ describe('snowSeasonChart (FR-SNOW-004)', () => {
         expect(element.querySelector('.snow-season-dot')!.classList.contains('usual')).toBe(true);
     });
 
-    it('leaves gaps, and shows a single day between two of them', () => {
-        const parts = chart([1, 2, undefined, 3, undefined, 4])
-            .line()
+    it('bridges single days, and longer gaps with a dashed line', () => {
+        const { element, line } = chart([undefined, 1, undefined, undefined, 4, undefined, undefined, undefined, 8, undefined]);
+        const parts = line()
             .split('M')
             .slice(1)
             .map((part) => part.split('L').length);
-        // the first point twice, then the others
-        expect(parts).toEqual([3, 2, 2]);
-        expect(chart([]).line()).toBe('');
+        // the first point twice, then the other one; a single day after the gap
+        expect(parts).toEqual([3, 2]);
+        const gaps = (of: HTMLElement): string => of.querySelector('.snow-season-gap')!.getAttribute('d')!;
+        expect(gaps(element)).toMatch(/^M4\.00,\S+ L8\.00,\S+$/);
+        expect([chart([]).line(), gaps(chart([]).element)]).toEqual(['', '']);
+    });
+
+    it('reads an estimate in a gap', () => {
+        const { plot, reading } = chart([10, undefined, 20]);
+        plot.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+        expect(reading()).toBe('2 Nov: about 15 cm, usually 1 cm');
+    });
+
+    it('shows this winter alone without past ones', () => {
+        const alone = { ...season([5, 12]), usual: undefined };
+        const element = snowSeasonChart(document, alone, 'metric');
+        const reading = (): string => element.querySelector('.snow-season-reading')!.textContent;
+        expect(reading()).toBe('2 Nov: 12 cm');
+        expect(element.querySelector('.snow-season-usual, .snow-season-range')).toBeNull();
+        expect(element.querySelector('.snow-season-legend')!.textContent).toBe('This winter');
+        const plot = element.querySelector<HTMLElement>('.snow-season-plot')!;
+        expect(plot.getAttribute('aria-valuemax')).toBe('180');
+        plot.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+        expect(reading()).toBe('30 Apr: no value');
+        expect(element.querySelector<HTMLElement>('.snow-season-dot')!.hidden).toBe(true);
     });
 
     it('reads the day pointed at and returns to the newest value', () => {

@@ -37,21 +37,58 @@ export interface UsualSnowDepth {
     readonly highCm: number;
 }
 
-/** The snow depth at a measuring station near the runs of a ski area through the season, day by day (FR-SNOW-004). */
-export interface SnowSeason {
-    /** The first day of the current season, `2026-11-01`. */
-    readonly startsOn: string;
-    readonly usual: readonly UsualSnowDepth[];
-    /** The current season from its first day until now; `undefined` for days without a value. */
-    readonly currentCm: readonly (number | undefined)[];
-    /** The past winters, `2016/17` to `2025/26`. */
-    readonly firstWinter: string;
-    readonly lastWinter: string;
+/** A measuring station of any network. */
+export interface SnowStation {
     readonly station: string;
     readonly elevationM: number;
     /** From the centre of the ski area's lifts. */
     readonly distanceKm: number;
     readonly provider: WeatherProvider;
+}
+
+/** The snow depths of the past winters. */
+export interface UsualSnowSeason {
+    /** Day by day from the start of the season to its end. */
+    readonly depths: readonly UsualSnowDepth[];
+    /** `2016/17` to `2025/26` */
+    readonly firstWinter: string;
+    readonly lastWinter: string;
+    /** The comparable station where they were measured, if not at the same one. */
+    readonly substitute?: SnowStation;
+}
+
+/** The snow depth at a measuring station through the season. */
+export interface SnowSeason extends SnowStation {
+    /** The first day of the current season, `2026-11-01`. */
+    readonly startsOn: string;
+    /** The current season from its first day until now; `undefined` for days without a value. */
+    readonly currentCm: readonly (number | undefined)[];
+    /** Missing if there are too few past winters. */
+    readonly usual?: UsualSnowSeason;
+}
+
+/** From November to April. */
+export const SEASON_DAYS = 181;
+
+/** Days without a value between two that have one. */
+export interface SeasonGap {
+    /** The day before it and the one after it. */
+    readonly from: number;
+    readonly to: number;
+}
+
+/** The gaps between measured days; not what is missing before the first or after the last one. */
+export function seasonGaps(depths: SnowSeason['currentCm']): SeasonGap[] {
+    const measured = depths.flatMap((depth, day) => (depth === undefined ? [] : [day]));
+    return measured.slice(1).flatMap((to, i) => (to - measured[i]! > 1 ? [{ from: measured[i]!, to }] : []));
+}
+
+/** The depth on a day in a gap, on the straight line between the days around it; `undefined` outside of gaps. */
+export function interpolatedDepth(depths: SnowSeason['currentCm'], day: number): number | undefined {
+    const gap = seasonGaps(depths).find(({ from, to }) => day > from && day < to);
+    if (!gap) return undefined;
+    const [before, after] = [depths[gap.from]!, depths[gap.to]!];
+    return before + ((after - before) * (day - gap.from)) / (gap.to - gap.from);
 }
 
 const DAY_MS = 86_400_000;

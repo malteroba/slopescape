@@ -1,15 +1,17 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DomSnowReliabilityPanel, NO_SEASON, SEASON_FAILED } from '@/adapters/out/dom/dom-snow-reliability-panel';
+import { DomSnowReliabilityPanel, NO_SEASON, NO_USUAL, SEASON_FAILED } from '@/adapters/out/dom/dom-snow-reliability-panel';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
 import type { SnowSeason } from '@/domain/ski-areas/snow-reliability';
 
 const SEASON: SnowSeason = {
     startsOn: '2026-11-01',
-    usual: Array.from({ length: 181 }, () => ({ lowCm: 10, medianCm: 20, highCm: 40 })),
+    usual: {
+        depths: Array.from({ length: 181 }, () => ({ lowCm: 10, medianCm: 20, highCm: 40 })),
+        firstWinter: '2016/17',
+        lastWinter: '2025/26',
+    },
     currentCm: [25],
-    firstWinter: '2016/17',
-    lastWinter: '2025/26',
     station: 'Obertauern',
     elevationM: 1772,
     distanceKm: 0.7,
@@ -86,6 +88,25 @@ describe('DomSnowReliabilityPanel (FR-SNOW-001 to 004)', () => {
         answers.get('b')!({ ...SEASON, station: 'B' });
         await settle();
         expect(query('.snow-note').textContent).toContain('B at');
+    });
+
+    it('names the station of the past winters if it is another one, and says so without any', async () => {
+        const substitute = {
+            station: 'Tauplitz',
+            elevationM: 1600,
+            distanceKm: 12,
+            provider: { name: 'Other', url: 'https://other.example/' },
+        };
+        const { usual, ...alone } = SEASON;
+        loadSeason = async (id) => (id === 'a' ? { ...SEASON, usual: { ...usual!, substitute } } : alone);
+        const past = (): string => [...details().querySelectorAll('.snow-note')].at(-1)!.textContent;
+        panel.showSkiArea(rated('a'));
+        toggle().click();
+        await settle();
+        expect(past()).toBe('Usual: winters 2016/17 to 2025/26 from Tauplitz at 1,600 m, 12 km · GeoSphere Austria · Other');
+        panel.showSkiArea(rated('b'));
+        await settle();
+        expect(past()).toBe(`${NO_USUAL} · GeoSphere Austria`);
     });
 
     it('says so when there is no station', async () => {

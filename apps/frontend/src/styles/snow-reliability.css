@@ -205,6 +205,7 @@
 }
 
 .snow-season-usual,
+.snow-season-gap,
 .snow-season-current {
     fill: none;
     stroke-linejoin: round;
@@ -220,6 +221,13 @@
 .snow-season-current {
     stroke: var(--primary);
     stroke-width: 2.5px;
+}
+
+/* nothing measured for a while */
+.snow-season-gap {
+    stroke: var(--primary);
+    stroke-width: 1.5px;
+    stroke-dasharray: 4 4;
 }
 
 .snow-season-cursor,
@@ -247,6 +255,10 @@
     background: var(--primary);
     box-shadow: 0 0 0 2px var(--card-surface, var(--surface-container-low));
     translate: -50% -50%;
+}
+
+.snow-season-dot[hidden] {
+    display: none;
 }
 
 .snow-season-dot.usual {

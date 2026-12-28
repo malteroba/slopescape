@@ -489,13 +489,12 @@ describe('snow reliability (FR-SNOW-001, FR-SNOW-004)', () => {
         const { season } = response.json<SnowSeasonResponseDto>();
         expect(season).toMatchObject({
             startsOn: '2026-11-01',
-            firstWinter: '2016/17',
-            lastWinter: '2025/26',
+            usual: { firstWinter: '2016/17', lastWinter: '2025/26' },
             station: 'Uga',
             elevationM: 1800,
             provider: { name: 'Fake', url: 'https://snow.example/' },
         });
-        expect(season!.usual.medianCm).toHaveLength(181);
+        expect(season!.usual!.medianCm).toHaveLength(181);
         expect(season!.currentCm.at(-1)).toBe(33);
     });
 
@@ -533,7 +532,7 @@ describe('GET /api/v1/ski-areas/list', () => {
             statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
             website: 'https://www.lechzuers.com/',
             snowDepth: {
-                valley: {
+                mountain: {
                     station: 'Uga',
                     elevationM: 1800,
                     distanceKm: 0.8,

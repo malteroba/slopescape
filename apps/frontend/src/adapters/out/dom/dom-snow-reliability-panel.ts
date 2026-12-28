@@ -6,6 +6,7 @@ import {
     SNOW_DAY_CM,
     type SnowReliability,
     type SnowSeason,
+    type SnowStation,
     describeSnowDays,
     snowRatingName,
     snowflakesOf,
@@ -16,6 +17,7 @@ import { snowSeasonChart } from './snow-season-chart';
 import { snowflakes } from './snowflakes';
 
 export const NO_SEASON = 'No measuring station nearby has enough past winters for a chart.';
+export const NO_USUAL = 'Too few past winters to compare with.';
 export const SEASON_FAILED = 'The snow depths could not be loaded.';
 
 export interface DomSnowReliabilityPanelOptions {
@@ -130,13 +132,27 @@ export class DomSnowReliabilityPanel implements SkiAreaSnow {
             return [this.create('div', 'snow-season-failure', this.create('span', '', SEASON_FAILED), retry)];
         }
         if (!season.value) return [this.create('p', 'snow-note', NO_SEASON)];
-        const { firstWinter, lastWinter, station, elevationM, distanceKm, provider } = season.value;
-        const link = this.create('a', '', provider.name) as HTMLAnchorElement;
-        Object.assign(link, { href: provider.url, target: '_blank', rel: 'noopener noreferrer' });
-        const place = `${station} at ${formatGroupedElevation(elevationM, this.units)}, ${formatDistance(distanceKm, this.units)}`;
-        const source = this.create('p', 'snow-note', `Usual: winters ${firstWinter} to ${lastWinter} · `, link);
-        // first, as the value read below it may differ from the snow depths of other stations on the card
-        return [this.create('p', 'snow-note', place), snowSeasonChart(this.doc, season.value, this.units), source];
+        const { usual } = season.value;
+        const past = usual
+            ? this.create(
+                  'p',
+                  'snow-note',
+                  `Usual: winters ${usual.firstWinter} to ${usual.lastWinter}`,
+                  ...(usual.substitute ? [` from ${this.placeOf(usual.substitute)}`] : [])
+              )
+            : this.create('p', 'snow-note', NO_USUAL);
+        const providers = new Map([season.value, usual?.substitute ?? season.value].map(({ provider }) => [provider.name, provider]));
+        for (const { name, url } of providers.values()) {
+            const link = this.create('a', '', name) as HTMLAnchorElement;
+            Object.assign(link, { href: url, target: '_blank', rel: 'noopener noreferrer' });
+            past.append(' · ', link);
+        }
+        // first, as it is the station of the snow depth on the card
+        return [this.create('p', 'snow-note', this.placeOf(season.value)), snowSeasonChart(this.doc, season.value, this.units), past];
+    }
+
+    private placeOf({ station, elevationM, distanceKm }: SnowStation): string {
+        return `${station} at ${formatGroupedElevation(elevationM, this.units)}, ${formatDistance(distanceKm, this.units)}`;
     }
 
     private create(tag: string, className: string, ...children: (Node | string)[]): HTMLElement {
