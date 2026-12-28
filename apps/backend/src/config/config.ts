@@ -17,6 +17,10 @@ export const SNOW_DEPTH_SOURCE_IDS = [
 ] as const;
 export type SnowDepthSourceId = (typeof SNOW_DEPTH_SOURCE_IDS)[number];
 
+/** The networks whose past winters can be imported, in the order of the import. */
+export const SNOW_DEPTH_ARCHIVE_IDS = ['geosphere', 'slf', 'dwd'] as const satisfies readonly SnowDepthSourceId[];
+export type SnowDepthArchiveId = (typeof SNOW_DEPTH_ARCHIVE_IDS)[number];
+
 const configSchema = z.object({
     PORT: z.coerce.number().int().positive().default(3000),
     HOST: z.string().default('127.0.0.1'),
@@ -66,6 +70,13 @@ const configSchema = z.object({
     SNOW_DEPTH_COLLECTION_ENABLED: z.stringbool().default(true),
     /** Imports the past winters from the archives of the networks, once for each (ADR-0055). */
     SNOW_DEPTH_ARCHIVE_ENABLED: z.stringbool().default(true),
+    /** The archives to import, of the networks in `SNOW_DEPTH_SOURCES` only; `all` for every one there is, empty for none. */
+    SNOW_DEPTH_ARCHIVES: z
+        .string()
+        .default('all')
+        .transform((s) => [...new Set(s.split(/[\s,]+/).filter(Boolean))])
+        .pipe(z.array(z.enum(['all', ...SNOW_DEPTH_ARCHIVE_IDS])))
+        .transform((ids): SnowDepthArchiveId[] => (ids.includes('all') ? [...SNOW_DEPTH_ARCHIVE_IDS] : ids.filter((id) => id !== 'all'))),
     /** ISO 3166-1 alpha-2 codes of the countries in the ski-area catalog; empty for all (FR-SEARCH-002). */
     SKI_CATALOG_COUNTRIES: z
         .string()
