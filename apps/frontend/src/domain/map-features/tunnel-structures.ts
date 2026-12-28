@@ -982,7 +982,7 @@ export function addFace(solids: SolidBuilder, corners: readonly Xyz[], normal: X
 
 const negated = ([x, y, z]: Xyz): Xyz => [-x, -y, -z];
 
-/** The same OSM node in two ways, whose coordinates come rounded to 7 decimals. */
+/** The same OSM node in two ways, whose coordinates come rounded to 6 decimals. */
 export const pointKey = ({ lon, lat }: GeoPoint): string => `${lon.toFixed(6)},${lat.toFixed(6)}`;
 
 const isInside = ({ x, z }: Point2, { bounds: { min, max } }: TerrainModel): boolean =>
