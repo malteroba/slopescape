@@ -28,7 +28,7 @@ export interface SkiAreaOverview extends Pick<
 export const LIST_FIGURES = ['runs', 'lifts', 'elevation', 'vertical'] as const;
 export type ListFigure = (typeof LIST_FIGURES)[number];
 
-/** The columns of the table first, in their order. `snow`: days per season with enough snow. */
+/** The columns of the table first, in their order. `snow`: percentage of the days with enough snow. */
 export const SORT_KEYS = ['name', 'runs', 'elevation', 'snow', 'vertical', 'lifts'] as const satisfies readonly (
     'name' | 'snow' | ListFigure
 )[];
@@ -106,7 +106,7 @@ export function toListEntry(area: SkiAreaOverview, isFavourite = false): SkiArea
             // no rated runs or no lifts mean missing data in OpenSkiData, not a ski area without them
             ...(runs > 0 && { runs }),
             ...(area.liftCount && { lifts: area.liftCount }),
-            ...(area.snowReliability && { snow: area.snowReliability.daysPerSeason }),
+            ...(area.snowReliability && { snow: area.snowReliability.snowDaysPercent }),
             ...(max !== undefined && { elevation: max }),
             ...(min !== undefined && max !== undefined && { vertical: max - min }),
         },
@@ -151,7 +151,7 @@ export function filterEntries(
             (!filter.favourites || entry.isFavourite) &&
             (filter.slopes === undefined || entry.slopes.includes(filter.slopes)) &&
             (filter.snowflakes === undefined ||
-                (entry.figures.snow !== undefined && snowflakesOf(entry.figures.snow) >= filter.snowflakes)) &&
+                (entry.area.snowReliability !== undefined && snowflakesOf(entry.area.snowReliability) >= filter.snowflakes)) &&
             ranges.every(({ figure, min, max }) => {
                 const value = entry.figures[figure];
                 return value !== undefined && value >= min && value <= max;

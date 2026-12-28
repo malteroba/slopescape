@@ -10,13 +10,13 @@ const MAX_LINES = 4;
 
 /**
  * The snow depth from the start to the end of the season: the usual one with the range of most winters, and the current winter
- * until now. Pointing at it, moving a finger across it or the arrow keys read a day, shown above the chart.
+ * until now, with gaps where nothing was measured. Pointing at it, moving a finger across it or the arrow keys read a day, shown above the chart.
  */
 export function snowSeasonChart(doc: Document, season: SnowSeason, units: UnitSystem): HTMLElement {
     const { startsOn, usual, currentCm } = season;
     const days = usual.length;
     const unitCm = units === 'imperial' ? CM_PER_INCH : 1;
-    const maxCm = Math.max(...usual.map(({ highCm }) => highCm), ...currentCm, 10);
+    const maxCm = Math.max(...usual.map(({ highCm }) => highCm), ...currentCm.map((cm) => cm ?? 0), 10);
     const step = (AXIS_STEPS.find((size) => size * unitCm * MAX_LINES >= maxCm) ?? AXIS_STEPS.at(-1)!) * unitCm;
     const topCm = maxCm * 1.08;
     // in percent of the plot, from its upper left corner
@@ -41,18 +41,22 @@ export function snowSeasonChart(doc: Document, season: SnowSeason, units: UnitSy
         plot.append(line);
     }
 
-    const path = (depthsCm: readonly number[]): string =>
-        depthsCm.map((cm, day) => `${left(day).toFixed(2)},${top(cm).toFixed(2)}`).join(' L');
-    const upper = path(usual.map(({ highCm }) => highCm));
-    const lower = usual.map(({ lowCm }, day) => `${left(day).toFixed(2)},${top(lowCm).toFixed(2)}`).reverse();
+    const point = (day: number, cm: number): string => `${left(day).toFixed(2)},${top(cm).toFixed(2)}`;
+    const upper = usual.map(({ highCm }, day) => point(day, highCm));
+    const lower = usual.map(({ lowCm }, day) => point(day, lowCm)).reverse();
+    const median = usual.map(({ medianCm }, day) => point(day, medianCm));
+    // after a gap a new line starts, at the point itself so that a single day shows as a dot
+    const current = currentCm.map((cm, day) =>
+        cm === undefined ? '' : `${currentCm[day - 1] === undefined ? `M${point(day, cm)} ` : ''}L${point(day, cm)}`
+    );
     const svg = doc.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 100 100');
     svg.setAttribute('preserveAspectRatio', 'none');
     svg.setAttribute('aria-hidden', 'true');
     for (const [className, d] of [
-        ['snow-season-range', `M${upper} L${lower.join(' L')} Z`],
-        ['snow-season-usual', `M${path(usual.map(({ medianCm }) => medianCm))}`],
-        ['snow-season-current', currentCm.length > 0 ? `M${path(currentCm)}` : ''],
+        ['snow-season-range', `M${[...upper, ...lower].join(' L')} Z`],
+        ['snow-season-usual', `M${median.join(' L')}`],
+        ['snow-season-current', current.join(' ').trim()],
     ] as const) {
         const shape = doc.createElementNS(SVG_NS, 'path');
         shape.setAttribute('class', className);
@@ -79,19 +83,23 @@ export function snowSeasonChart(doc: Document, season: SnowSeason, units: UnitSy
     plot.setAttribute('aria-valuemin', '0');
     plot.setAttribute('aria-valuemax', String(days - 1));
     const amount = (cm: number): string => `${snowAmount(cm, units)} ${snowUnit(units)}`;
-    const today = Math.min(currentCm.length, days) - 1;
-    let day = Math.max(0, today);
+    // the newest value; some stations report a day later
+    const latest = Math.max(
+        0,
+        currentCm.findLastIndex((cm) => cm !== undefined)
+    );
+    let day = latest;
     const read = (at: number): void => {
         day = Math.max(0, Math.min(days - 1, Math.round(at)));
         const date = seasonDate(startsOn, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-        const current = currentCm[day];
+        const depth = currentCm[day];
         const usually = `usually ${amount(usual[day]!.medianCm)}`;
         const value = doc.createElement('strong');
-        value.textContent = current === undefined ? usually : amount(current);
-        reading.replaceChildren(`${date}: `, value, ...(current === undefined ? [] : [`, ${usually}`]));
+        value.textContent = depth === undefined ? usually : amount(depth);
+        reading.replaceChildren(`${date}: `, value, ...(depth === undefined ? [] : [`, ${usually}`]));
         cursor.style.left = dot.style.left = `${left(day)}%`;
-        dot.style.top = `${top(current ?? usual[day]!.medianCm)}%`;
-        dot.classList.toggle('usual', current === undefined);
+        dot.style.top = `${top(depth ?? usual[day]!.medianCm)}%`;
+        dot.classList.toggle('usual', depth === undefined);
         plot.setAttribute('aria-valuenow', String(day));
         plot.setAttribute('aria-valuetext', reading.textContent);
     };
@@ -104,11 +112,11 @@ export function snowSeasonChart(doc: Document, season: SnowSeason, units: UnitSy
     };
     plot.addEventListener('pointerdown', readPointer);
     plot.addEventListener('pointermove', readPointer);
-    // back to today
+    // back to the newest value
     plot.addEventListener('pointerleave', (event) => {
         if (event.pointerType !== 'mouse') return;
         root.classList.remove('reading');
-        read(today);
+        read(latest);
     });
     plot.addEventListener('keydown', (event) => {
         const target = {

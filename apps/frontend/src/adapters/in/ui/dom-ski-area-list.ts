@@ -449,7 +449,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         location.className = 'list-location';
         location.textContent = skiAreaLocation(area);
 
-        const cell = (key: Column, value: string | undefined, ...content: Node[]): void => {
+        const cell = (key: Column, value: string | undefined, ...content: Node[]): HTMLElement => {
             const element = row.insertCell();
             element.className = `list-${key}`;
             element.dataset['label'] = COLUMN_TITLES[key];
@@ -457,6 +457,7 @@ export class DomSkiAreaList implements SkiAreaListView {
             text.textContent = value ?? 'unknown';
             if (value === undefined) text.className = 'list-unknown';
             element.append(text, ...(value === undefined ? [] : content));
+            return text;
         };
         const name = row.insertCell();
         name.className = 'list-name';
@@ -466,18 +467,21 @@ export class DomSkiAreaList implements SkiAreaListView {
             minElevationM: min,
             maxElevationM: max,
         } = skiAreaFigures(area.statistics, this.options.colors, undefined, area.runConvention);
-        const { runs, lifts, snow } = figures;
-        cell('runs', runs === undefined ? undefined : formatLength(runs * 1000, units), runLengthBar(doc, runLengths));
+        const { runs, lifts } = figures;
+        const length = cell('runs', runs === undefined ? undefined : formatLength(runs * 1000, units), runLengthBar(doc, runLengths));
         if (lifts !== undefined) {
             const count = doc.createElement('span');
             count.className = 'list-lifts';
             count.textContent = `${lifts.toLocaleString('en-GB')} ${lifts === 1 ? 'lift' : 'lifts'}`;
-            row.lastElementChild!.firstElementChild!.after(count);
+            length.after(count);
         }
         if (min !== undefined && max !== undefined) {
             cell('elevation', formatElevationRange(min, max, units), elevationBar(doc, min, max));
         } else cell('elevation', max === undefined ? undefined : formatElevation(max, units));
-        cell('snow', snow === undefined ? undefined : `${snow} days`, ...(snow === undefined ? [] : [snowflakes(doc, snowflakesOf(snow))]));
+        const { snowReliability } = area;
+        if (snowReliability) cell('snow', `${snowReliability.snowDaysPercent} %`, snowflakes(doc, snowflakesOf(snowReliability)));
+        // most ski areas have none, a word in every row would be too much (FR-SNOW-003)
+        else cell('snow', '–').className = 'list-unknown';
         const star = favouriteButton(doc, () => this.options.favourites.toggle(area));
         setFavourite(star, area.name, isFavourite);
         const favourite = row.insertCell();

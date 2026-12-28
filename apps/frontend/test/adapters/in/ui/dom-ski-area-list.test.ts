@@ -7,6 +7,7 @@ import type { FavouriteSkiAreas } from '@/application/services/favourite-ski-are
 import { DEFAULT_SORT, NO_FILTER, type SkiAreaListQuery, type SkiAreaOverview } from '@/domain/ski-areas/ski-area-list';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { fakeFavourites } from '~/fakes/fake-favourites';
+import { FakeSnowPanel } from '~/fakes/fake-snow-panel';
 import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const QUERY: SkiAreaListQuery = { tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT };
@@ -25,7 +26,7 @@ const area = (name: string, easyKm: number, overrides: Partial<SkiAreaOverview> 
 
 const AREAS = [
     area('Small', 3),
-    area('Large', 120, { liftCount: 40 }),
+    area('Large', 120, { liftCount: 40, snowReliability: { snowDaysPercent: 73 } }),
     area('Swiss', 30, { countryCode: 'CH', country: 'Switzerland', region: 'Valais' }),
     { id: 'id-Unknown', name: 'Unknown', countryCode: 'CH', country: 'Switzerland', location: { lon: 8, lat: 46 } },
 ];
@@ -72,6 +73,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
                     return map;
                 },
                 onOpen: () => undefined,
+                snow: new FakeSnowPanel(),
                 weather: new FakeWeatherPanel(),
                 favourite: new DomFavouriteStar(document, favourites),
             }),
@@ -120,8 +122,10 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(names()).toEqual(['Large', 'Swiss', 'Small', 'Unknown']);
         expect(summary()).toBe('4 ski areas');
         const cells = Array.from(query('tbody tr').children).map((cell) => cell.textContent);
-        expect(cells).toEqual(['LargeTyrol, Austria', '120.0 km', '1000 – 2000 m', '1000 m', '40', '']);
+        expect(cells).toEqual(['LargeTyrol, Austria', '120.0 km40 lifts', '1000 – 2000 m', '73 %', '']);
         expect(element.querySelector('tbody tr:last-child .list-runs')!.textContent).toBe('unknown');
+        expect(query('.list-snow .snowflakes').getAttribute('aria-label')).toBe('3 of 5 snowflakes');
+        expect(element.querySelector('tbody tr:last-child .list-snow')!.textContent).toBe('–');
     });
 
     it('shows the filtered ski areas on the map in the second tab (FR-SEARCH-017)', async () => {
@@ -196,6 +200,20 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(names()).toHaveLength(4);
     });
 
+    it('sorts and filters by the snow reliability, ski areas without one come last (FR-SNOW-003)', () => {
+        showAll();
+        button('Snow reliability').click();
+        expect(names()).toEqual(['Large', 'Small', 'Swiss', 'Unknown']);
+
+        const atLeast = (count: number): HTMLButtonElement => query(`[aria-label="At least ${count} snowflakes"]`);
+        atLeast(3).click();
+        expect(names()).toEqual(['Large']);
+        atLeast(4).click();
+        expect(names()).toEqual([]);
+        atLeast(4).click();
+        expect(names()).toHaveLength(4);
+    });
+
     it('applies a preset and takes it back', () => {
         showAll();
         button('Large, 100+ km').click();
@@ -234,7 +252,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
     it('keeps the filters once they have settled (FR-SEARCH-016)', () => {
         showAll();
         button('For beginners').click();
-        button('Lifts').click();
+        choose('Sort by', 'lifts descending');
         expect(saved).toEqual([]);
         vi.runAllTimers();
         expect(saved).toHaveLength(1);

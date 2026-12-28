@@ -19,6 +19,7 @@ import {
     withFavourites,
     withRange,
     withSlopes,
+    withSnowflakes,
     withoutCountry,
 } from '@/domain/ski-areas/ski-area-list';
 
@@ -81,6 +82,16 @@ describe('filterEntries', () => {
 
     it('filters by the character of the slopes', () => {
         expect(names(filterEntries(ALL, filter({ slopes: 'challenging' })))).toEqual(['KitzSki']);
+    });
+
+    it('finds the ski areas with at least so many snowflakes, never those without a rating (FR-SNOW-003)', () => {
+        const rated = [entry('A', { snowReliability: { snowDaysPercent: 74 } }), entry('B', { snowReliability: { snowDaysPercent: 92 } })];
+        const passing = (snowflakes: number): string[] => names(filterEntries([...rated, DAVOS], filter({ snowflakes })));
+        expect(passing(1)).toEqual(['A', 'B']);
+        expect(passing(3)).toEqual(['A', 'B']);
+        expect(passing(4)).toEqual(['B']);
+        expect(withSnowflakes(filter({ snowflakes: 4 }), undefined)).toEqual(NO_FILTER);
+        expect(criteriaCount(withSnowflakes(NO_FILTER, 4))).toBe(1);
     });
 
     it('can leave out one criterion', () => {

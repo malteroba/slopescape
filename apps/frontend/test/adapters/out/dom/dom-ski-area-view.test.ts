@@ -6,6 +6,7 @@ import { EXCERPT_HINT } from '@/adapters/out/dom/ski-area-card';
 import type { SkiArea, SkiAreaStatistics } from '@/domain/ski-areas/ski-area';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { fakeFavourites } from '~/fakes/fake-favourites';
+import { FakeSnowPanel } from '~/fakes/fake-snow-panel';
 import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const area = (extra: Partial<SkiArea> = {}): SkiArea => ({
@@ -31,22 +32,25 @@ function setup(): {
     card: HTMLElement;
     shown: (string | undefined)[];
     page: { title: string };
+    snow: FakeSnowPanel;
     weather: FakeWeatherPanel;
 } {
     const card = document.createElement('section');
     document.body.replaceChildren(card);
     const shown: (string | undefined)[] = [];
     const page = { title: APP_TITLE };
+    const snow = new FakeSnowPanel();
     const weather = new FakeWeatherPanel();
     const view = new DomSkiAreaView({
         searchBox: { showSkiArea: (shownArea) => void shown.push(shownArea?.id) },
         card,
         page,
         colors: DEFAULT_RENDERING_STYLE.runs.colors,
+        snow,
         weather,
         favourite: new DomFavouriteStar(document, fakeFavourites(area())),
     });
-    return { view, card, shown, page, weather };
+    return { view, card, shown, page, snow, weather };
 }
 
 const sections = (card: HTMLElement): (string | null)[] =>
@@ -56,14 +60,16 @@ const keyFigures = (card: HTMLElement): (string | null)[] =>
     [...card.querySelectorAll('header .key-figures li')].map((item) => item.textContent);
 
 describe('DomSkiAreaView (FR-SEARCH-013)', () => {
-    it('keeps the weather below the figures (FR-WEATHER-003)', () => {
-        const { view, card, weather } = setup();
+    it('keeps snow reliability and weather below the figures (FR-SNOW-001, FR-WEATHER-003)', () => {
+        const { view, card, snow, weather } = setup();
         view.showSkiArea(area({ statistics: STATISTICS }));
         expect(card.querySelector('.card-body')!.lastElementChild).toBe(weather.element);
+        expect(weather.element.previousElementSibling).toBe(snow.element);
         view.setUnits('imperial');
-        expect(weather.units).toBe('imperial');
+        expect([snow.units, weather.units]).toEqual(['imperial', 'imperial']);
         expect(card.contains(weather.element)).toBe(true);
         view.showSkiArea(undefined);
+        expect(snow.shown).toEqual(['osm-relation-1', undefined]);
         expect(weather.shown).toEqual(['osm-relation-1', undefined]);
     });
 

@@ -6,6 +6,7 @@ import type { FavouriteSkiAreas } from '@/application/services/favourite-ski-are
 import { DEFAULT_SORT, NO_FILTER, type SkiAreaListEntry, type SkiAreaListQuery, toListEntry } from '@/domain/ski-areas/ski-area-list';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { fakeFavourites } from '~/fakes/fake-favourites';
+import { FakeSnowPanel } from '~/fakes/fake-snow-panel';
 import { FakeWeatherPanel } from '~/fakes/fake-weather-panel';
 
 const QUERY: SkiAreaListQuery = { tab: 'map', filter: NO_FILTER, sort: DEFAULT_SORT };
@@ -51,6 +52,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
     let choose: (id: string | undefined) => void;
     let opened: string[];
     let compact: boolean;
+    let snow: FakeSnowPanel;
     let weather: FakeWeatherPanel;
     let favourites: FavouriteSkiAreas;
 
@@ -64,6 +66,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
                 return createMap();
             },
             onOpen: ({ id }) => opened.push(id),
+            snow,
             weather,
             favourite: new DomFavouriteStar(document, favourites),
         });
@@ -79,6 +82,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         createMap = async () => map;
         opened = [];
         compact = false;
+        snow = new FakeSnowPanel();
         weather = new FakeWeatherPanel();
         favourites = fakeFavourites();
     });
@@ -147,6 +151,8 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         expect(map.calls.slice(-2)).toEqual(['select b', 'reveal b']);
         expect(card().contains(weather.element)).toBe(true);
         expect(weather.shown).toEqual(['b']);
+        expect(card().contains(snow.element)).toBe(true);
+        expect(snow.shown).toEqual(['b']);
         const open = card().querySelector<HTMLAnchorElement>('.map-open')!;
         expect(open.getAttribute('href')).toBe('?skiArea=b');
         open.click();
@@ -226,7 +232,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         choose('a');
         panel.setUnits('imperial');
         expect(card().textContent).toContain('7.5 mi');
-        expect(weather.units).toBe('imperial');
+        expect([snow.units, weather.units]).toEqual(['imperial', 'imperial']);
     });
 
     it('has a star in the details that makes the ski area a favourite (FR-FAV-002)', async () => {

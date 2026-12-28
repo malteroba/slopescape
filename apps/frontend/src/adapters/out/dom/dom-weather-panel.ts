@@ -1,5 +1,5 @@
 import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
-import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength, snowAmount, snowUnit } from '@/domain/shared/units';
+import { DEFAULT_UNITS, type UnitSystem, formatDistance, formatGroupedElevation, snowAmount, snowUnit } from '@/domain/shared/units';
 import {
     type ForecastDay,
     type SnowMeasurement,
@@ -141,7 +141,7 @@ export class DomWeatherPanel implements SkiAreaWeather {
                     '',
                     this.create('span', 'snow-depth-value', this.amount(depthCm)),
                     this.create('span', '', `at ${this.elevation(elevationM)}`),
-                    this.create('span', 'weather-note', `${station}, ${this.distance(distanceKm)}`)
+                    this.create('span', 'weather-note', `${station}, ${formatDistance(distanceKm, this.units)}`)
                 )
             );
         }
@@ -260,11 +260,7 @@ export class DomWeatherPanel implements SkiAreaWeather {
     }
 
     private elevation(metres: number): string {
-        return this.units === 'metric' ? `${Math.round(metres).toLocaleString('en-GB')} m` : formatElevation(metres, this.units);
-    }
-
-    private distance(km: number): string {
-        return this.units === 'metric' ? `${Math.max(1, Math.round(km))} km` : formatLength(km * 1000, this.units);
+        return formatGroupedElevation(metres, this.units);
     }
 
     private freezingLevel(metres: number): string {

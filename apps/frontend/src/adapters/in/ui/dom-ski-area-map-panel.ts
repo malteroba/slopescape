@@ -32,7 +32,7 @@ export interface DomSkiAreaMapPanelOptions {
     compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     createMap: (container: HTMLElement, onSelect: (id: string | undefined) => void) => Promise<SkiAreaMap>;
     onOpen: (area: SkiAreaOverview) => void;
-    snow?: SkiAreaSnow;
+    snow: SkiAreaSnow;
     weather: SkiAreaWeather;
     favourite: SkiAreaStar;
 }
@@ -129,7 +129,7 @@ export class DomSkiAreaMapPanel {
 
     setUnits(units: UnitSystem): void {
         this.units = units;
-        this.options.snow?.setUnits(units);
+        this.options.snow.setUnits(units);
         this.options.weather.setUnits(units);
         this.renderCard();
     }
@@ -184,7 +184,7 @@ export class DomSkiAreaMapPanel {
     private select(id: string | undefined): void {
         this.selected = this.entries?.find(({ area }) => area.id === id)?.area;
         this.map?.select(this.selected?.id);
-        this.options.snow?.showSkiArea(this.selected);
+        this.options.snow.showSkiArea(this.selected);
         this.options.weather.showSkiArea(this.selected?.id);
         this.options.favourite.showSkiArea(this.selected);
         this.renderCard();
@@ -219,7 +219,7 @@ export class DomSkiAreaMapPanel {
             units: this.units,
             onClose: () => this.select(undefined),
             action: open,
-            snow: this.options.snow?.element,
+            snow: this.options.snow.element,
             weather: this.options.weather.element,
             favourite: this.options.favourite.element,
         });

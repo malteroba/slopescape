@@ -7,10 +7,10 @@ import { DomSkiAreaView } from '@/adapters/out/dom/dom-ski-area-view';
 import { DomSnowReliabilityPanel } from '@/adapters/out/dom/dom-snow-reliability-panel';
 import { DomWeatherPanel } from '@/adapters/out/dom/dom-weather-panel';
 import { DomFavouriteStar } from '@/adapters/out/dom/favourite-button';
-import { FakeSnowCatalog, FakeSnowSeasonRepository } from '@/adapters/out/fake/fake-snow-reliability';
 import { HttpBaseMap } from '@/adapters/out/http/http-base-map';
 import { HttpCountryBorders } from '@/adapters/out/http/http-country-borders';
 import { HttpSkiAreaCatalog } from '@/adapters/out/http/http-ski-area-catalog';
+import { HttpSnowSeasonRepository } from '@/adapters/out/http/http-snow-season-repository';
 import { HttpWeatherRepository } from '@/adapters/out/http/http-weather-repository';
 import { UrlSkiAreaListStore } from '@/adapters/out/url/url-ski-area-list-store';
 import type { RecentSkiAreaStore } from '@/application/ports/recent-ski-area-store';
@@ -71,8 +71,7 @@ export function createSkiAreas({
     showFoundPlace,
     reducedMotion,
 }: SkiAreaOptions): SkiAreaComponents {
-    // PROTOTYPE: invented snow data until the backend delivers them
-    const catalog = new FakeSnowCatalog(new HttpSkiAreaCatalog(apiBaseUrl));
+    const catalog = new HttpSkiAreaCatalog(apiBaseUrl);
     const listRecentSkiAreas = new ListRecentSkiAreasUseCase(recentSkiAreas);
     const searchBox = new DomSkiAreaSearchBox(
         byId('search'),
@@ -94,7 +93,7 @@ export function createSkiAreas({
             loadForecast: (id) => getForecast.execute(id),
             loadSnowDepth: (id) => getSnowDepth.execute(id),
         });
-    const getSnowSeason = new GetSnowSeasonUseCase(new FakeSnowSeasonRepository(catalog));
+    const getSnowSeason = new GetSnowSeasonUseCase(new HttpSnowSeasonRepository(apiBaseUrl));
     const snowPanel = (): DomSnowReliabilityPanel =>
         new DomSnowReliabilityPanel(document, { units: state.settings.units, loadSeason: (id) => getSnowSeason.execute(id) });
     const skiAreaView = new DomSkiAreaView(

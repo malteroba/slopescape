@@ -1,11 +1,12 @@
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
-import { DEFAULT_UNITS, type UnitSystem, snowAmount, snowUnit } from '@/domain/shared/units';
+import { DEFAULT_UNITS, type UnitSystem, formatDistance, formatGroupedElevation, snowAmount, snowUnit } from '@/domain/shared/units';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
 import {
-    RELIABLE_DAYS,
+    RUN_SHARE_PERCENT,
     SNOW_DAY_CM,
     type SnowReliability,
     type SnowSeason,
+    describeSnowDays,
     snowRatingName,
     snowflakesOf,
 } from '@/domain/ski-areas/snow-reliability';
@@ -14,8 +15,8 @@ import { createIcon } from './icons';
 import { snowSeasonChart } from './snow-season-chart';
 import { snowflakes } from './snowflakes';
 
-const NO_SEASON = 'No daily snow depths for this ski area.';
-const SEASON_FAILED = 'The snow depths could not be loaded.';
+export const NO_SEASON = 'No measuring station with daily snow depths nearby.';
+export const SEASON_FAILED = 'The snow depths could not be loaded.';
 
 export interface DomSnowReliabilityPanelOptions {
     units?: UnitSystem;
@@ -25,7 +26,7 @@ export interface DomSnowReliabilityPanelOptions {
 type Season = { state: 'none' } | { state: 'loading' } | { state: 'failed' } | { state: 'ready'; value: SnowSeason | undefined };
 
 /**
- * How reliably snow lies in a ski area, as a section of its card: the rating in snowflakes with its reason and, on demand, the snow
+ * The snow reliability of a ski area as a section of its card (FR-SNOW-001 to 004), hidden without one: the rating in snowflakes with its reason and, on demand, the snow
  * depth through the season. That is loaded when it is opened; it stays open for the next ski area.
  */
 export class DomSnowReliabilityPanel implements SkiAreaSnow {
@@ -100,8 +101,8 @@ export class DomSnowReliabilityPanel implements SkiAreaSnow {
         this.details.replaceChildren(...this.seasonContent());
     }
 
-    private ratingOf({ daysPerSeason, reliableSeasons, seasons }: SnowReliability): HTMLElement[] {
-        const count = snowflakesOf(daysPerSeason);
+    private ratingOf(reliability: SnowReliability): HTMLElement[] {
+        const count = snowflakesOf(reliability);
         const depth = `${snowAmount(SNOW_DAY_CM, this.units)} ${snowUnit(this.units)}`;
         return [
             this.create('h3', '', 'Snow reliability', this.create('span', '', 'natural snow')),
@@ -109,11 +110,9 @@ export class DomSnowReliabilityPanel implements SkiAreaSnow {
             this.create(
                 'p',
                 '',
-                'On average ',
-                this.create('strong', '', `${daysPerSeason} days`),
-                ` a season with at least ${depth} of snow, and ${RELIABLE_DAYS} or more in `,
-                this.create('strong', '', `${reliableSeasons} of ${seasons}`),
-                ' winters.'
+                `From December to March, at least ${RUN_SHARE_PERCENT} % of the runs have ${depth} of snow or more on `,
+                this.create('strong', '', describeSnowDays(reliability)),
+                '.'
             ),
         ];
     }
@@ -131,14 +130,11 @@ export class DomSnowReliabilityPanel implements SkiAreaSnow {
             return [this.create('div', 'snow-season-failure', this.create('span', '', SEASON_FAILED), retry)];
         }
         if (!season.value) return [this.create('p', 'snow-note', NO_SEASON)];
-        const { firstWinter, lastWinter, provider } = season.value;
-        const source = this.create('p', 'snow-note', `Winters ${firstWinter} to ${lastWinter} · `);
-        if (provider.url === undefined) source.append(provider.name);
-        else {
-            const link = this.create('a', '', provider.name) as HTMLAnchorElement;
-            Object.assign(link, { href: provider.url, target: '_blank', rel: 'noopener noreferrer' });
-            source.append(link);
-        }
+        const { firstWinter, lastWinter, station, elevationM, distanceKm, provider } = season.value;
+        const link = this.create('a', '', provider.name) as HTMLAnchorElement;
+        Object.assign(link, { href: provider.url, target: '_blank', rel: 'noopener noreferrer' });
+        const place = `${station} at ${formatGroupedElevation(elevationM, this.units)}, ${formatDistance(distanceKm, this.units)}`;
+        const source = this.create('p', 'snow-note', `${place} · Usual: winters ${firstWinter} to ${lastWinter} · `, link);
         return [snowSeasonChart(this.doc, season.value, this.units), source];
     }
 

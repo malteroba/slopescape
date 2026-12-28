@@ -15,7 +15,7 @@ export interface DomSkiAreaViewElements {
     card: HTMLElement;
     page: { title: string };
     colors: RunColors;
-    snow?: SkiAreaSnow;
+    snow: SkiAreaSnow;
     weather: SkiAreaWeather;
     favourite: SkiAreaStar;
 }
@@ -63,7 +63,7 @@ export class DomSkiAreaView implements SkiAreaView {
         this.computed = undefined;
         page.title = area ? `${area.name} – ${APP_TITLE}` : APP_TITLE;
         searchBox.showSkiArea(area);
-        snow?.showSkiArea(area);
+        snow.showSkiArea(area);
         weather.showSkiArea(area?.id);
         favourite.showSkiArea(area);
         card.hidden = area === undefined;
@@ -78,7 +78,7 @@ export class DomSkiAreaView implements SkiAreaView {
 
     setUnits(units: UnitSystem): void {
         this.units = units;
-        this.elements.snow?.setUnits(units);
+        this.elements.snow.setUnits(units);
         this.elements.weather.setUnits(units);
         if (this.area) this.render(this.area, this.computed);
     }
@@ -89,7 +89,7 @@ export class DomSkiAreaView implements SkiAreaView {
             colors,
             units: this.units,
             computed,
-            snow: snow?.element,
+            snow: snow.element,
             weather: weather.element,
             favourite: favourite.element,
         });
