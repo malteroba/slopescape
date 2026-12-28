@@ -7,8 +7,11 @@ import {
     faMagnifyingGlass,
     faSliders,
 } from '@fortawesome/free-solid-svg-icons';
+import { DomActiveFilters } from '@/adapters/in/ui/dom-active-filters';
+import type { DomSkiAreaDetails } from '@/adapters/in/ui/dom-ski-area-details';
 import { DomSkiAreaFilters, countText } from '@/adapters/in/ui/dom-ski-area-filters';
 import type { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel';
+import { trackElementHeight } from '@/adapters/in/ui/element-height';
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { APP_TITLE } from '@/adapters/out/dom/dom-ski-area-view';
 import { elevationBar } from '@/adapters/out/dom/elevation-bar';
@@ -83,23 +86,26 @@ const TABS: Readonly<Record<ListTab, { label: string; icon: IconDefinition }>> =
 export interface DomSkiAreaListOptions {
     colors: RunColors;
     units: UnitSystem;
-    /** Wide screens, where the filters are part of the page (same query as in `styles/`). */
+    /** Wide screens, where the details have a column of their own, which is never empty (same query as in `styles/`). */
     wideLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
-    /** Phones and tablets (same query as in `styles/`). */
+    /** Phones and tablets, where the list opens a ski area without its details (same query as in `styles/`). */
     compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     /** The results on a map (FR-SEARCH-017). */
     map: DomSkiAreaMapPanel;
+    /** The details of the chosen ski area, beside or over list and map. */
+    details: DomSkiAreaDetails;
     /** Marked in the list and on the map, and to filter by (FR-FAV-002/003). */
     favourites: Pick<FavouriteSkiAreas, 'has' | 'toggle' | 'onChange'>;
-    onSelect: (area: SkiAreaOverview) => void;
+    onOpen: (area: SkiAreaOverview) => void;
     /** The user has changed tab, filters or sorting. */
     onQueryChange: (query: SkiAreaListQuery) => void;
 }
 
 /**
- * The page listing the ski areas (FR-SEARCH-015): a text field, the filters (`DomSkiAreaFilters`) and two tabs with the
- * results: a map (`DomSkiAreaMapPanel`) and a table
- * with sortable columns, which CSS turns into cards on phones, sorted by a select there. Filters and sorts in the browser.
+ * The page listing the ski areas (FR-SEARCH-015): a text field, the filters (`DomSkiAreaFilters`), the active ones as chips
+ * (`DomActiveFilters`), and two tabs with the results: a map (`DomSkiAreaMapPanel`) and a table with sortable columns, which
+ * CSS turns into cards on phones, sorted by a select there. Both share the chosen ski area and its details
+ * (`DomSkiAreaDetails`). Filters and sorts in the browser.
  */
 export class DomSkiAreaList implements SkiAreaListView {
     private readonly doc: Document;
@@ -114,9 +120,14 @@ export class DomSkiAreaList implements SkiAreaListView {
     private readonly summary: HTMLElement;
     private readonly moreButton: HTMLButtonElement;
     private readonly filters: DomSkiAreaFilters;
+    private readonly activeFilters: DomActiveFilters;
+    private readonly measureActiveFilters: () => void;
     private entries: readonly SkiAreaListEntry[] | undefined;
     private shown: readonly SkiAreaListEntry[] = [];
     private query: SkiAreaListQuery = { tab: DEFAULT_TAB, filter: NO_FILTER, sort: DEFAULT_SORT };
+    private selected: SkiAreaOverview | undefined;
+    /** Chosen by the page, not by the user: it follows the first result. */
+    private isPreselected = true;
     private units: UnitSystem;
     private limit = PAGE_SIZE;
     private error: string | undefined;
@@ -185,28 +196,41 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.results.append(table, footer);
 
         this.filters = new DomSkiAreaFilters(doc, (filter) => this.changeFilter(filter));
-        const { wideLayout, compactLayout, map } = options;
-        filterButton.addEventListener('click', () => {
-            if (this.query.tab === 'map' && !compactLayout.matches) {
-                // filters and details share one place: the last one chosen shows
-                map.closeDetails();
-                this.filters.toggleOverMap();
-            } else this.filters.open();
+        filterButton.addEventListener('click', () => this.filters.open());
+        this.activeFilters = new DomActiveFilters(doc, (filter) => {
+            this.changeFilter(filter);
+            // the last chip is gone, and the focus with it
+            if (this.activeFilters.element.hidden) filterButton.focus();
         });
-        map.filtersRight = () => (this.filters.isOverMap ? this.filters.element.getBoundingClientRect().right : undefined);
-        map.onChoose = () => this.filters.close();
-        this.filters.setPermanent(wideLayout.matches);
-        wideLayout.addEventListener('change', () => this.filters.setPermanent(wideLayout.matches));
-        compactLayout.addEventListener('change', () => this.filters.close());
+        this.measureActiveFilters = trackElementHeight(this.activeFilters.element, element, '--active-filters-height');
+
+        const { wideLayout, map, details } = options;
+        map.onChoose = (id) => {
+            const area = this.shown.find((entry) => entry.area.id === id)?.area;
+            // beside the map there is always a ski area
+            if (area || !wideLayout.matches) this.choose(area);
+        };
+        details.onClose = () => this.closeDetails();
+        wideLayout.addEventListener('change', () => this.updateSelection());
 
         options.favourites.onChange(() => this.updateFavourites());
 
         this.asTabPanel(this.results, 'list');
-        this.asTabPanel(options.map.element, 'map');
-        element.replaceChildren(header, tools, this.results, options.map.element, this.filters.element);
+        this.asTabPanel(map.element, 'map');
+        element.replaceChildren(
+            header,
+            tools,
+            this.activeFilters.element,
+            details.element,
+            this.results,
+            map.element,
+            details.sheetElement,
+            this.filters.element
+        );
     }
 
     show(query: SkiAreaListQuery): void {
+        const { details } = this.options;
         this.doc.title = LIST_TITLE;
         this.element.hidden = false;
         this.doc.body.classList.add(LIST_CLASS);
@@ -217,6 +241,8 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.searchField.value = query.filter.text;
         this.renderTabs();
         this.render();
+        this.updateSelection();
+        details.render();
         if (!unchanged) this.scrollTop = 0;
         this.results.scrollTop = this.scrollTop;
     }
@@ -225,6 +251,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.entries = areas.map((area) => toListEntry(area, this.options.favourites.has(area.id)));
         this.error = undefined;
         this.render();
+        this.updateSelection();
     }
 
     showError(message: string): void {
@@ -257,6 +284,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         const focused = stars().findIndex((star) => star === this.doc.activeElement);
         const { scrollTop } = this.results;
         this.render();
+        this.updateSelection();
         if (this.query.tab !== 'list') return;
         this.results.scrollTop = scrollTop;
         if (focused < 0) return;
@@ -266,7 +294,7 @@ export class DomSkiAreaList implements SkiAreaListView {
 
     setUnits(units: UnitSystem): void {
         this.units = units;
-        this.options.map.setUnits(units);
+        this.options.details.setUnits(units);
         this.render();
     }
 
@@ -308,6 +336,8 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.query = { ...this.query, tab };
         this.renderTabs();
         this.renderResults();
+        // the bottom sheet only shows on the map
+        this.options.details.render();
         if (tab === 'list') this.results.scrollTop = this.scrollTop;
         this.saveSoon();
     }
@@ -349,7 +379,11 @@ export class DomSkiAreaList implements SkiAreaListView {
 
     private saveSoon(): void {
         clearTimeout(this.pendingSave);
-        this.pendingSave = setTimeout(() => this.saveNow(), SAVE_DELAY_MS);
+        this.pendingSave = setTimeout(() => {
+            this.saveNow();
+            // not with every letter or step of a slider, as the details load the weather
+            this.updateSelection();
+        }, SAVE_DELAY_MS);
     }
 
     private saveNow(): void {
@@ -360,10 +394,46 @@ export class DomSkiAreaList implements SkiAreaListView {
     }
 
     /** Opens the ski area in the 3D view. */
-    select(area: SkiAreaOverview): void {
+    open(area: SkiAreaOverview): void {
         // the page left behind keeps its filters in the history
         this.saveNow();
-        this.options.onSelect(area);
+        this.options.onOpen(area);
+    }
+
+    /** Shows the details of a ski area, or closes them. */
+    private choose(area: SkiAreaOverview | undefined, isPreselected = false): void {
+        this.isPreselected = isPreselected;
+        if (area !== this.selected) this.options.details.show(area);
+        this.selected = area;
+        // the map stays where it is for a choice of the page
+        this.options.map.select(area?.id, !isPreselected);
+        this.markSelected();
+    }
+
+    private closeDetails(): void {
+        const row = this.rows.querySelector<HTMLElement>('.selected a');
+        this.choose(undefined);
+        // the × is gone, and the focus with it
+        if (this.query.tab === 'list') row?.focus({ preventScroll: true });
+    }
+
+    /** Closes the details of a ski area that is no longer among the results; wide screens show the first one instead. */
+    private updateSelection(): void {
+        if (!this.entries) return;
+        const { selected, shown } = this;
+        if (selected && !this.isPreselected && shown.some(({ area }) => area.id === selected.id)) return;
+        this.choose(this.options.wideLayout.matches ? shown[0]?.area : undefined, true);
+    }
+
+    private markSelected(): void {
+        const id = this.selected?.id;
+        for (const row of this.rows.querySelectorAll('tr')) {
+            const isSelected = id !== undefined && row.dataset['id'] === id;
+            row.classList.toggle('selected', isSelected);
+            const link = row.querySelector('a')!;
+            if (isSelected) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
+        }
     }
 
     private render(): void {
@@ -374,6 +444,9 @@ export class DomSkiAreaList implements SkiAreaListView {
         const criteria = criteriaCount(filter);
         this.filterButtonLabel.textContent = criteria > 0 ? `Filters (${criteria})` : 'Filters';
         this.filters.update({ entries, filter, units: this.units, resultCount: this.shown.length });
+        this.activeFilters.update({ entries, filter, units: this.units });
+        // the map measures what lies over it right away
+        this.measureActiveFilters();
         this.renderResults();
     }
 
@@ -415,6 +488,7 @@ export class DomSkiAreaList implements SkiAreaListView {
     private renderRows(): void {
         const { shown, limit } = this;
         this.rows.replaceChildren(...shown.slice(0, limit).map((entry) => this.createRow(entry)));
+        this.markSelected();
         this.moreButton.hidden = shown.length <= limit;
         this.summary.textContent = this.summaryText();
     }
@@ -436,6 +510,7 @@ export class DomSkiAreaList implements SkiAreaListView {
     private createRow({ area, figures, isFavourite }: SkiAreaListEntry): HTMLTableRowElement {
         const { doc, units } = this;
         const row = doc.createElement('tr');
+        row.dataset['id'] = area.id;
         // the link is there for keyboards, screen readers and new tabs; a click anywhere on the row does the same
         const link = doc.createElement('a');
         link.href = `?${new URLSearchParams({ [SKI_AREA_PARAM]: area.id }).toString()}`;
@@ -443,7 +518,9 @@ export class DomSkiAreaList implements SkiAreaListView {
         row.addEventListener('click', (event) => {
             if (event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();
-            this.select(area);
+            // on phones and tablets there is no room for the details beside the list
+            if (this.options.compactLayout.matches) this.open(area);
+            else this.choose(area);
         });
         const location = doc.createElement('span');
         location.className = 'list-location';

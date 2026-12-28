@@ -1,4 +1,4 @@
-/* --- map of ski areas (FR-SEARCH-017): Leaflet map, labels, details beside or over the map ------------ */
+/* --- map of ski areas (FR-SEARCH-017): Leaflet map and labels -------------------------------- */
 
 .list-map {
     --map-dot: var(--primary);
@@ -103,7 +103,7 @@
     display: none;
 }
 
-/* what lies over the map, below the search field and the tabs where they cover it (`--map-covered-top`) */
+/* what lies over the map, below search field, tabs and active filters where they cover it (`--map-covered-top`) */
 .map-free {
     position: absolute;
     inset: var(--map-covered-top, 0) 0 0;
@@ -127,42 +127,6 @@
 
 .map-status[hidden] {
     display: none;
-}
-
-/* the details over the left part of the map, below the filter button, always as high as it; the filters take the same place */
-.map-cards {
-    position: absolute;
-    inset: 0.75rem auto 0.75rem 0.75rem;
-    display: flex;
-    flex-direction: column;
-    width: var(--side-sheet-width);
-}
-
-.map-cards .card {
-    flex: 1;
-    margin: 0;
-    pointer-events: auto;
-}
-
-.map-cards .card header {
-    row-gap: 0.625rem;
-    padding-bottom: 0.875rem;
-}
-
-.map-cards .card-body {
-    flex: 1;
-}
-
-/* set off from the key figures, and no wider than its text: the header is small in the peek of the sheet */
-.map-open {
-    min-height: 2.25rem;
-    margin-top: 0.25rem;
-    padding: 0 1rem;
-    text-decoration: none;
-}
-
-.bottom-sheet .map-open {
-    margin-top: 0.5rem;
 }
 
 /* attribution and zoom buttons */
@@ -206,42 +170,11 @@
     opacity: 0.6;
 }
 
-/* wide screens: the details are beside the map, in the place of the filters (`.filter-sheet.permanent`) */
-@media (--list-wide) {
-    .list-map {
-        grid-row: 2;
-        grid-column: 1 / -1;
-        border-radius: 0;
-        background: none;
-    }
-
-    .list-map .map-canvas {
-        left: calc(var(--side-sheet-width) + var(--gap));
-        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
-    }
-
-    .map-status {
-        left: calc((100% + var(--side-sheet-width) + var(--gap)) / 2);
-    }
-
-    .map-cards {
-        inset: 0 auto 0 0;
-    }
-
-    .map-cards .card {
-        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
-        box-shadow: none;
-    }
-
-    #ski-area-list[data-tab='map']:has(.map-cards > .card:not([hidden])) .filter-sheet.permanent {
-        display: none;
-    }
-}
-
-/* below the width that has the filters beside it, the map takes the whole page; search field and tabs lie over its top */
+/* below the width that has the details beside it, the map takes the whole page; search field, tabs and active filters lie over
+   its top */
 @media (max-width: 1199px) {
     #ski-area-list[data-tab='map'] {
-        --map-covered-top: calc(var(--gap) + 7rem);
+        --map-covered-top: calc(var(--gap) + 7rem + var(--active-filters-height, 0px));
     }
 
     .list-map {
@@ -250,8 +183,8 @@
         border-radius: 0;
     }
 
-    /* the attribution has to stay visible beside details and filters */
-    #ski-area-list:has(.map-cards > .card:not([hidden]), .filter-sheet.over-map[open]) .map-canvas .leaflet-control-attribution {
+    /* the attribution has to stay visible beside the details */
+    #ski-area-list:has(.list-details > .card:not([hidden])) .map-canvas .leaflet-control-attribution {
         max-width: calc(100vw - var(--side-sheet-width) - 2.5rem);
     }
 
@@ -265,7 +198,7 @@
         content: '';
     }
 
-    [data-tab='map'] :is(.list-header, .list-tools) {
+    [data-tab='map'] :is(.list-header, .list-tools, .list-active-filters) {
         position: relative;
         z-index: 1;
     }
@@ -273,7 +206,7 @@
 
 @media (--list-phone) {
     #ski-area-list[data-tab='map'] {
-        --map-covered-top: calc(var(--gap) + 6.75rem);
+        --map-covered-top: calc(var(--gap) + 6.75rem + var(--active-filters-height, 0px));
     }
 
     /* over the whole width, so no piece of the map is left beside it */

@@ -1,3 +1,4 @@
+import { DomSkiAreaDetails } from '@/adapters/in/ui/dom-ski-area-details';
 import { DomSkiAreaList } from '@/adapters/in/ui/dom-ski-area-list';
 import { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { DomSkiAreaSearchBox } from '@/adapters/in/ui/dom-ski-area-search-box';
@@ -111,10 +112,21 @@ export function createSkiAreas({
     const listStore = new UrlSkiAreaListStore(window);
     /** The map of ski areas has room for its details beside it on wide touch screens too. */
     const compactListLayout = window.matchMedia(MEDIA_QUERIES['list-compact']);
-    const skiAreaMap = new DomSkiAreaMapPanel(document, {
+    const wideListLayout = window.matchMedia(MEDIA_QUERIES['list-wide']);
+    const listElement = byId('ski-area-list');
+    const skiAreaDetails = new DomSkiAreaDetails(document, {
         colors: style.runs.colors,
         units: state.settings.units,
+        wideLayout: wideListLayout,
         compactLayout: compactListLayout,
+        root: listElement,
+        onOpen: (area) => skiAreaList.open(area),
+        snow: snowPanel(),
+        weather: weatherPanel(),
+        favourite: new DomFavouriteStar(document, favourites),
+    });
+    const skiAreaMap = new DomSkiAreaMapPanel(document, {
+        details: skiAreaDetails,
         // the map library is only loaded for the map (ADR-0039)
         createMap: async (container, onSelect) => {
             const [{ DomSkiAreaMap }, tileUrl] = await Promise.all([
@@ -128,19 +140,16 @@ export function createSkiAreas({
                 onSelect,
             });
         },
-        onOpen: (area) => skiAreaList.select(area),
-        snow: snowPanel(),
-        weather: weatherPanel(),
-        favourite: new DomFavouriteStar(document, favourites),
     });
-    const skiAreaList = new DomSkiAreaList(byId('ski-area-list'), {
+    const skiAreaList = new DomSkiAreaList(listElement, {
         map: skiAreaMap,
+        details: skiAreaDetails,
         favourites,
         colors: style.runs.colors,
         units: state.settings.units,
-        wideLayout: window.matchMedia(MEDIA_QUERIES['list-wide']),
+        wideLayout: wideListLayout,
         compactLayout: compactListLayout,
-        onSelect: (area) => void urlSelector.selectSkiArea(area),
+        onOpen: (area) => void urlSelector.selectSkiArea(area),
         onQueryChange: (query) => {
             listStore.save(query);
             lastList.save(query);

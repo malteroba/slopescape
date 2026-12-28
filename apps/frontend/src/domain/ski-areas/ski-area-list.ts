@@ -326,6 +326,9 @@ export function withRange(filter: SkiAreaFilter, figure: ListFigure, range: Figu
     return { ...filter, ranges };
 }
 
+/** The filter with nothing but the text, which has its own field. */
+export const withoutCriteria = ({ text }: SkiAreaFilter): SkiAreaFilter => ({ ...NO_FILTER, text });
+
 /** Number of criteria set in the filter panel (the text has its own field). */
 export const criteriaCount = (filter: SkiAreaFilter): number =>
     filter.countries.length +

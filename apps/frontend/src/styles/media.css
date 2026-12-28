@@ -13,8 +13,8 @@
 @custom-media --medium-narrow (min-width: 700px) and (max-width: 919px) and ((min-height: 500px) or (pointer: fine));
 @custom-media --medium-roomy (min-width: 920px) and (max-width: 1199px) and ((min-height: 500px) or (pointer: fine));
 
-/* the list and the map of ski areas, which need other widths: phones show cards instead of a table; the filters are part of
-   the page in wide windows; the details on the map are a bottom sheet in compact ones */
+/* the list and the map of ski areas, which need other widths: phones show cards instead of a table; the details have a
+   column of their own in wide windows and are a bottom sheet on the map in compact ones */
 @custom-media --list-phone (max-width: 599px);
 @custom-media --list-wide (min-width: 1200px);
 @custom-media --list-compact (max-width: 768px), ((pointer: coarse) and (max-width: 1199px));

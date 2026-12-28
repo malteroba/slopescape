@@ -1,6 +1,5 @@
 import { faCheck, faStar, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { DomRangeSlider } from '@/adapters/in/ui/dom-range-slider';
-import { pullToClose } from '@/adapters/in/ui/pull-to-close';
 import { createIcon } from '@/adapters/out/dom/icons';
 import type { UnitSystem } from '@/domain/shared/units';
 import { skiAreaPlaces } from '@/domain/ski-areas/ski-area';
@@ -27,18 +26,19 @@ import {
     withSlopes,
     withSnowflakes,
     withoutCountry,
+    withoutCriteria,
 } from '@/domain/ski-areas/ski-area-list';
 import { DomSnowflakePicker } from './dom-snowflake-picker';
 import { ModalDialog } from './modal-dialog';
 
-const FIGURE_LABELS: Readonly<Record<ListFigure, string>> = {
+export const FIGURE_LABELS: Readonly<Record<ListFigure, string>> = {
     runs: 'Run length',
     lifts: 'Lifts',
     elevation: 'Highest point',
     vertical: 'Vertical drop',
 };
 
-const SLOPE_CHOICES: readonly { label: string; value: SlopeCharacter | undefined }[] = [
+export const SLOPE_CHOICES: readonly { label: string; value: SlopeCharacter | undefined }[] = [
     { label: 'All', value: undefined },
     { label: 'Mostly easy', value: 'easy' },
     { label: 'Challenging', value: 'challenging' },
@@ -53,10 +53,8 @@ export interface SkiAreaFiltersState {
 }
 
 /**
- * The filters of the ski-area list (FR-SEARCH-015): one `<dialog>` that CSS places as a bottom sheet on phones, a side
- * sheet on tablets (both modal), a sheet over the map that leaves it usable (`toggleOverMap`) and a permanent side sheet on
- * wide screens (`setPermanent`). Every change is reported at
- * once; the owner answers with `update`.
+ * The filters of the ski-area list (FR-SEARCH-015): a modal side sheet from the left, on every screen. Every change is
+ * reported at once; the owner answers with `update`.
  */
 export class DomSkiAreaFilters {
     private readonly dialog: ModalDialog;
@@ -67,11 +65,8 @@ export class DomSkiAreaFilters {
     private readonly sliders = new Map<ListFigure, DomRangeSlider>();
     private readonly snowflakes: DomSnowflakePicker;
     private readonly slopeButtons: HTMLButtonElement[];
-    /** The number of results; only shown while the filters are part of the page. */
-    private readonly count: HTMLElement;
     private readonly applyButton: HTMLButtonElement;
     private filter: SkiAreaFilter = NO_FILTER;
-    private permanent = false;
 
     constructor(
         private readonly doc: Document,
@@ -82,18 +77,10 @@ export class DomSkiAreaFilters {
         const header = doc.createElement('header');
         const title = doc.createElement('h2');
         title.textContent = 'Filters';
-        this.count = doc.createElement('span');
-        this.count.className = 'filter-sheet-count';
-        const close = this.createButton('icon-button filter-sheet-close', '', () => this.close());
+        const close = this.createButton('icon-button', '', () => this.close());
         close.setAttribute('aria-label', 'Close filters');
         close.append(createIcon(doc, faXmark));
-        header.append(
-            title,
-            this.count,
-            this.createButton('text-button filter-sheet-reset', 'Reset', () => this.reset()),
-            close
-        );
-        pullToClose(this.element, header, () => this.close());
+        header.append(title, close);
 
         this.favourites = doc.createElement('input');
         Object.assign(this.favourites, { type: 'checkbox', className: 'switch' });
@@ -144,42 +131,16 @@ export class DomSkiAreaFilters {
         this.element.append(header, body, actions);
     }
 
-    /** Wide screens show the filters all the time, as part of the page; others open them with `open`. */
-    setPermanent(permanent: boolean): void {
-        if (this.element.open) this.dialog.close();
-        this.permanent = permanent;
-        this.element.classList.remove('over-map');
-        this.element.classList.toggle('permanent', permanent);
-        // not `show()`, which would move the focus into the filters
-        this.element.toggleAttribute('open', permanent);
-    }
-
     open(): void {
-        if (this.permanent || this.element.open) return;
-        this.element.classList.remove('over-map');
-        this.dialog.open();
+        if (!this.element.open) this.dialog.open();
     }
 
-    /** Opens the filters over the map, which stays usable and shows the results at once; closes them if they are open. */
-    toggleOverMap(): void {
-        if (this.permanent) return;
-        if (this.element.open) this.close();
-        else {
-            this.element.classList.add('over-map');
-            this.dialog.openBeside();
-        }
+    close(): void {
+        if (this.element.open) this.dialog.close();
     }
 
     get element(): HTMLDialogElement {
         return this.dialog.element;
-    }
-
-    get isOverMap(): boolean {
-        return this.dialog.isBeside;
-    }
-
-    close(): void {
-        if (!this.permanent && this.element.open) this.dialog.close();
     }
 
     update({ entries, filter, units, resultCount }: SkiAreaFiltersState): void {
@@ -188,10 +149,8 @@ export class DomSkiAreaFilters {
         this.updatePresets(filter, units);
         this.snowflakes.update(filter.snowflakes);
         fillCountrySelect(this.countrySelect, countryOptions(entries, filter), filter.countries);
-        const countryNames = new Map(
-            entries.flatMap(({ area }) => skiAreaPlaces(area).map(({ countryCode, country }) => [countryCode, country]))
-        );
-        this.countries.replaceChildren(...filter.countries.map((code) => this.createCountryChip(code, countryNames.get(code) ?? code)));
+        const names = countryNames(entries);
+        this.countries.replaceChildren(...filter.countries.map((code) => this.createCountryChip(code, names.get(code) ?? code)));
         for (const [figure, slider] of this.sliders) {
             const steps = figureSteps(figure, units);
             const range = filter.ranges[figure];
@@ -199,10 +158,7 @@ export class DomSkiAreaFilters {
             slider.update({ range, steps, counts, text: formatRange(figure, range, units) });
         }
         this.slopeButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(SLOPE_CHOICES[i]!.value === filter.slopes)));
-        const results = countText(resultCount);
-        // nothing to count while the ski areas load
-        this.count.textContent = entries.length > 0 ? results : '';
-        this.applyButton.textContent = `Show ${results}`;
+        this.applyButton.textContent = `Show ${countText(resultCount)}`;
     }
 
     private updatePresets(filter: SkiAreaFilter, units: UnitSystem): void {
@@ -222,7 +178,7 @@ export class DomSkiAreaFilters {
 
     /** The text has its own field outside the panel and stays. */
     private reset(): void {
-        this.onChange({ ...NO_FILTER, text: this.filter.text });
+        this.onChange(withoutCriteria(this.filter));
     }
 
     private createButton(className: string, text: string, onClick: () => void): HTMLButtonElement {
@@ -262,6 +218,10 @@ export class DomSkiAreaFilters {
 }
 
 export const countText = (count: number): string => `${count.toLocaleString('en-GB')} ski ${count === 1 ? 'area' : 'areas'}`;
+
+/** The names of the countries by their codes. */
+export const countryNames = (entries: readonly SkiAreaListEntry[]): Map<string, string> =>
+    new Map(entries.flatMap(({ area }) => skiAreaPlaces(area).map(({ countryCode, country }) => [countryCode, country] as const)));
 
 function fillCountrySelect(select: HTMLSelectElement, options: readonly CountryOption[], chosen: readonly string[]): void {
     const createOption = (value: string, text: string): HTMLOptionElement => {

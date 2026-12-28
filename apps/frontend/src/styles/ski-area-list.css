@@ -1,15 +1,15 @@
 /* --- list of ski areas (FR-SEARCH-015) ------------------------------------------------------------- */
 
 /*
- * Phones (`--list-phone`): cards, filters in a bottom sheet; tablets: table, filters in a side sheet; wide windows
- * (`--list-wide`): the filters are a panel of the page.
+ * Phones (`--list-phone`): cards; others: table; wide windows (`--list-wide`): beside it a column for the details of a ski
+ * area. The details are placed in ski-area-details.css.
  */
 #ski-area-list {
     --side-sheet-width: 22rem;
     position: fixed;
     inset: 0;
     display: grid;
-    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr);
     padding: var(--gap) 1.5rem 0;
     font-size: 0.875rem;
     color: var(--on-surface);
@@ -163,11 +163,29 @@ body.listing #search {
     display: none;
 }
 
+/* the active filters as chips (DomActiveFilters) */
+.list-active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.list-active-filters[hidden] {
+    display: none;
+}
+
+.list-active-filters .text-button {
+    min-height: 2rem;
+}
+
 .list-results[hidden] {
     display: none;
 }
 
 .list-results {
+    grid-row: 4;
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
@@ -301,14 +319,16 @@ body.listing #search {
     font-size: 0.75rem;
 }
 
-/* a column at the left as wide as in the 3D view: the title and below it the filters or the details of a ski area; beside it, in
-   one line above table or map, what decides about them: tabs and text field */
+/* a column at the left as wide as in the 3D view: the title and below it the details of a ski area; beside it, in one line above
+   table or map, what decides about them: tabs, text field and filter button, and below it the active filters */
 @media (--list-wide) {
     #ski-area-list {
         --side-sheet-width: var(--panel-width);
         /* the text field gets the room first, but no more than 35rem */
-        grid-template: var(--search-height) minmax(0, 1fr) / var(--side-sheet-width) max-content minmax(0, 35rem) minmax(max-content, 1fr);
-        gap: 0.5rem var(--gap);
+        grid-template:
+            var(--search-height) 0.5rem auto minmax(0, 1fr) / var(--side-sheet-width) max-content minmax(0, 35rem)
+            max-content minmax(max-content, 1fr);
+        gap: 0 var(--gap);
         padding: var(--gap) var(--gap) 0;
     }
 
@@ -337,7 +357,6 @@ body.listing #search {
         grid-column: 3;
     }
 
-    /* after the text field, so tabs and field stay where they are when it shows */
     .list-filter-button {
         grid-row: 1;
         grid-column: 4;
@@ -346,19 +365,22 @@ body.listing #search {
         margin: 0;
     }
 
-    /* it is in the header of the filters */
     .list-count {
-        display: none;
+        grid-row: 1;
+        grid-column: 5;
+        align-self: center;
+        padding-right: 0.5rem;
     }
 
-    .list-results {
-        grid-row: 2;
+    .list-active-filters {
+        grid-row: 3;
         grid-column: 2 / -1;
     }
 
-    /* the filters show, unless the details have taken their place; the button brings them back */
-    #ski-area-list:not([data-tab='map']:has(.map-cards > .card:not([hidden]))) .list-filter-button {
-        display: none;
+    .list-results,
+    .list-map {
+        grid-row: 4;
+        grid-column: 2 / -1;
     }
 }
 
@@ -370,6 +392,13 @@ body.listing #search {
 
     @container (max-width: 45.99rem) {
         .list-results .list-elevation {
+            display: none;
+        }
+    }
+
+    /* beside the details in smaller windows */
+    @container (max-width: 33.99rem) {
+        .list-results .list-snow {
             display: none;
         }
     }
@@ -420,6 +449,18 @@ body.listing #search {
 
     [data-tab='map'] .list-sort {
         display: none;
+    }
+
+    /* one line that scrolls sideways */
+    .list-active-filters {
+        flex-wrap: nowrap;
+        padding: 0 var(--gap) 0.5rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .list-active-filters > * {
+        flex: none;
     }
 
     .list-tabs {
