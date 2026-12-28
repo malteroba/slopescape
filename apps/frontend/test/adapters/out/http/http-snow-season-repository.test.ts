@@ -37,7 +37,9 @@ describe('HttpSnowSeasonRepository (FR-SNOW-004)', () => {
 
     it('reads a season without past winters', async () => {
         const alone = { ...SEASON, usual: undefined };
-        const season = await new HttpSnowSeasonRepository('', async () => Response.json({ season: alone } satisfies SnowSeasonResponseDto)).snowSeason('a');
+        const season = await new HttpSnowSeasonRepository('', async () =>
+            Response.json({ season: alone } satisfies SnowSeasonResponseDto)
+        ).snowSeason('a');
         expect(season).toEqual({ ...alone, currentCm: [12, undefined, 0] });
     });
 
