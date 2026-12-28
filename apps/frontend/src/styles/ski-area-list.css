@@ -333,8 +333,8 @@ body.listing #search {
     font-size: 0.75rem;
 }
 
-/* one line: search field, at the place and in the size of the one of the 3D view, tabs as a segmented button in the middle of the rest,
-   filter button */
+/* one line, all equally high: search field, as wide as the one of the 3D view and a little lower, tabs as a segmented button in the
+   middle of the rest, filter button */
 @media (--list-one-line) {
     #ski-area-list {
         grid-template: var(--search-height) 0.5rem minmax(0, 1fr) / var(--panel-width) minmax(0, 1fr) max-content;
@@ -375,7 +375,9 @@ body.listing #search {
     .list-search label {
         grid-row: 1;
         grid-column: 1;
+        align-self: center;
         box-sizing: border-box;
+        height: 3rem;
         padding-right: 1.25rem;
         border-radius: var(--corner-full);
         background: var(--surface-container-highest);
@@ -408,7 +410,7 @@ body.listing #search {
 }
 
 /* a column at the left as wide as in the 3D view: the title and below it the details of a ski area; beside it, right above table or
-   map, what decides about them; the search field is a little lower than the one of the 3D view */
+   map, what decides about them */
 @media (--list-wide) {
     #ski-area-list {
         grid-template-columns: var(--panel-width) minmax(0, 1fr) max-content max-content;
@@ -424,10 +426,8 @@ body.listing #search {
 
     .list-search label {
         grid-column: 2;
-        align-self: center;
         width: 100%;
         max-width: 35rem;
-        height: 3rem;
     }
 
     .list-tabs {
