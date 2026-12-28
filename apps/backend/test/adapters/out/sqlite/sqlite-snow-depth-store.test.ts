@@ -82,6 +82,21 @@ describe('SqliteSnowDepthStore (ADR-0055)', () => {
         expect(store.collectedAt('dwd')).toBeUndefined();
     });
 
+    it('adds values of an archive without replacing later ones of the day or counting as collected', () => {
+        const { store, depths } = setup();
+        store.save('slf', [at('2026-12-24T11:00:00Z', 85)], NOW);
+        store.add('slf', [at('2026-12-23T06:00:00Z', 70), at('2026-12-24T06:00:00Z', 80)]);
+        store.add('dwd', [measurement()]);
+
+        expect(depths()).toEqual([
+            { code: '1', day: '2026-12-23', cm: 70 },
+            { code: '1', day: '2026-12-24', cm: 85 },
+            { code: '1', day: '2026-12-24', cm: 85 },
+        ]);
+        expect(store.collectedAt('slf')).toEqual(NOW);
+        expect(store.collectedAt('dwd')).toBeUndefined();
+    });
+
     it('stores all measurements or none', () => {
         const { store, stations } = setup();
         expect(() => store.save('slf', [measurement(), measurement({ stationId: '2', depthCm: NaN })], NOW)).toThrow();

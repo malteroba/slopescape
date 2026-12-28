@@ -544,6 +544,12 @@ Terms read at the operators on 2026-12-24.
 The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
 avalanche.report the `id` of the feature, for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
 
+Past winters are imported once by a script (ADR-0055):
+
+| Network | Archive, how it is read | Licence |
+|----|-----|---------|
+| `geosphere` | `https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d`, checked daily values at 6:00 UTC, `sh_manu` (observer), else `sh` (sensor), cm, -1 = no snow; a year of all stations a request | CC BY 4.0 |
+
 The file of avalanche.report holds stations of many operators; only those with an open licence are used:
 
 | Operator in the file | Licence (each CC BY 4.0) |

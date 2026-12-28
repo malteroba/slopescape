@@ -29,6 +29,11 @@ nor values that are added one by one.
   - `snow_depth_collection` holds when each network was last read completely. At the start and at every full hour those are
     read that have not been since their last time. So a start makes up for what was missed, and restarts cost the networks nothing.
   - A network that fails is asked again up to three times, an hour apart, then at its next time.
+- **Past winters** are added by a script on the maintainer's computer, `npm run import:snowdepths -- <network>`, on a copy of the
+  file ([09 – Deployment](../09-deployment.md#importing-snow-depth-archives)). It takes the stations the server collects, by
+  default for the ten complete winters that count for the rating (ADR-0054) and the current one. Each network has a
+  `SnowDepthArchive` that gives a station the same id, name and place as its `SnowDepthSource`.
+  - The rule for several values of a day holds here too: what the server measured later that day stays. So an import can be repeated.
 - **Load on the networks:** each gets one request at a time. No terms were found that allow
   more explicitly (DWD: FAQ and legal notice of the open data server, read 2026-12-28). A run ends for a network that answers
   403 or 429, or fails five times in a row (a missing file does not count), so that the server does not end up on a block list.
@@ -47,7 +52,8 @@ nor values that are added one by one.
 - − About 2,000 requests a day, 1,300 of them to DWD at 11:00 UTC, which has a file for each station.
 - − Calls of `node:sqlite` block the server while they run, a few milliseconds for a whole network.
 - − Networks number a station differently in their archives than in their current values in places (GeoSphere Austria,
-  Météo-France); the import has to translate.
+  Météo-France); the import has to translate. GeoSphere Austria: by place, at most 300 m and 20 m of height apart. Stations
+  only in the archive are stored as `klima-<id>`.
 - − While the archive is imported on a copy of the file, the server's own values of that time are lost when it is copied back.
 - − Days on which the server does not run are missing.
 

@@ -64,6 +64,12 @@ export class SqliteSnowDepthStore implements SnowDepthStore {
         });
     }
 
+    add(network: string, measurements: readonly SnowMeasurement[]): void {
+        this.database.transaction(() => {
+            for (const measurement of measurements) this.saveOne(network, measurement);
+        });
+    }
+
     collectedAt(network: string): Date | undefined {
         const row = this.collection.get(network);
         return row && new Date(Number(row.collected_at) * 1000);

@@ -129,6 +129,7 @@ slopescape/
 | `GetWeatherForecastUseCase` | Forecast at the highest and the lowest point of a ski area, kept in memory for 2 h (FR-WEATHER-001) | HTTP route `GET /api/v1/ski-areas/{id}/forecast` |
 | `GetSnowDepthUseCase` | Choose the stations of a ski area from the newest stored values (FR-WEATHER-002, [ADR-0043](adr/0043-weather-from-several-sources.md), [ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | HTTP route `GET /api/v1/ski-areas/{id}/snow-depth` |
 | `CollectSnowDepthsUseCase` | Read the networks that are due and store the values of all stations around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `SnowDepthScheduler` |
+| `ImportSnowDepthsUseCase` | Add the past winters of a network from its archive for the stations around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | CLI `npm run import:snowdepths` |
 | `ListLegalPagesUseCase`, `GetLegalPageUseCase` | List the legal pages the operator has provided; get one: its configured URL, else its Markdown (FR-MENU-002/003, ADR-0034) | HTTP routes `GET /api/v1/legal`, `GET /legal/{id}` |
 | `GetStatusUseCase` | State of background work for monitoring: queued/running OSM queries, paused Overpass endpoints, counts since start (via `OsmQueryMonitor`) | HTTP route `GET /api/v1/status` |
 | `ImportOsmExtractUseCase` | Fill the OSM tile cache from a regional extract: every z12 tile of a ski area in the catalog inside the extract boundary × every map layer, same keys as Overpass answers (via `OsmTileCache`, [ADR-0020](adr/0020-osm-tile-cache-from-extracts.md)) | CLI script `npm run import:osm` |
@@ -153,7 +154,8 @@ slopescape/
 | `LegalPageStore` | `read(id)`: the operator's Markdown of a legal page, `undefined` if missing (ADR-0034) | `FileSystemLegalPageStore` (`LEGAL_DIR/<id>.md`) |
 | `WeatherForecastSource` | `read(point, elevations)`: forecast of a place at each elevation | `OpenMeteoForecastSource` (with a `CallBudget`) |
 | `SnowDepthSource` | `id`, `attribution`, `coverage`, `publishes` (hourly or daily); `readLatest(area)`: the latest value of each station of one network around the ski areas ([ADR-0043](adr/0043-weather-from-several-sources.md)) | `SlfSnowDepthSource`, `MeteoSwissSnowDepthSource`, `GeoSphereSnowDepthSource`, `AvalancheReportSnowDepthSource`, `MeteotrentinoSnowDepthSource`, `DwdSnowDepthSource`, `MeteoFranceSnowDepthSource`, `SnotelSnowDepthSource` (all through `JsonClient`, each keeps what it has loaded in an `ExpiringCache`) |
-| `SnowDepthStore` | `save(network, measurements, collectedAt)`: keep one value per station and day; `findLatest(network, box, since)`; `collectedAt(network)` ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `SqliteSnowDepthStore` (`node:sqlite`, on `SqliteDatabase`) |
+| `SnowDepthArchive` | `id` of the `SnowDepthSource`; `read(area, from)`: the values by day in parts ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `GeoSphereSnowDepthArchive` |
+| `SnowDepthStore` | `save(network, measurements, collectedAt)`: keep one value per station and day; `add(network, measurements)`: the same for an archive; `findLatest(network, box, since)`; `collectedAt(network)` ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `SqliteSnowDepthStore` (`node:sqlite`, on `SqliteDatabase`) |
 | `Logger` | `debug/info/warn/error(message, fields?)`; fields only in structured output | `ConsoleLogger` (plain text, fields hidden) |
 
 ## Frontend Use Cases

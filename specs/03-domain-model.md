@@ -100,6 +100,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
   - `mountainAndValley(area, measurements)` – those of the upper and of the lower half of the elevation range, the nearer one if both
     are in the same half; none if the range is unknown.
   - `snowCollectionArea(areas)` – where stations are read every day: 30 km around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
+  - `startOfWinters(now, count)` – 1 August before the given number of complete winters: how far back archives are imported.
   - `isRecordable(measurement, now)`, `measuringDay(measurement)` – what is stored, and for which day at the station
     ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
   - `forecastElevations(statistics)`, `toForecastDays(points)` – where to ask, and the days joined over the elevations.

@@ -38,10 +38,15 @@ export class FakeSnowDepthSource implements SnowDepthSource {
 
 /** Keeps what was saved last, regardless of place and age. */
 export class FakeSnowDepthStore implements SnowDepthStore {
-    private readonly networks = new Map<string, { measurements: readonly SnowMeasurement[]; collectedAt: Date }>();
+    private readonly networks = new Map<string, { measurements: readonly SnowMeasurement[]; collectedAt: Date | undefined }>();
 
     save(network: string, measurements: readonly SnowMeasurement[], collectedAt: Date): void {
         this.networks.set(network, { measurements, collectedAt });
+    }
+
+    add(network: string, measurements: readonly SnowMeasurement[]): void {
+        const former = this.networks.get(network);
+        this.networks.set(network, { measurements: [...(former?.measurements ?? []), ...measurements], collectedAt: former?.collectedAt });
     }
 
     collectedAt(network: string): Date | undefined {

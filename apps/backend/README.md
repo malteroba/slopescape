@@ -11,15 +11,16 @@ contracts: [`specs/02-architecture.md`](../../specs/02-architecture.md),
 
 Run from the repository root:
 
-| Command                                                | Purpose                                                                         |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `npm run dev`                                          | Backend (`tsx watch`, port 3000) + frontend with `/api` proxy                   |
-| `npm run dev -w apps/backend`                          | Backend only                                                                    |
-| `npm run build -w apps/backend`                        | Bundle to `dist/` (tsdown)                                                      |
-| `npm run start -w apps/backend`                        | Run the built bundle                                                            |
-| `docker build -t slopescape .`                         | Single image with API + frontend, see `specs/09-deployment.md`                  |
-| `npm run import:osm -w apps/backend -- europe/austria` | Fill the OSM tile cache from a Geofabrik extract (needs osmium-tool), see below |
-| `npm run import:skidata -w apps/backend`               | Run the OpenSkiData catalog import once (also runs on start and periodically)   |
+| Command                                                  | Purpose                                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `npm run dev`                                            | Backend (`tsx watch`, port 3000) + frontend with `/api` proxy                   |
+| `npm run dev -w apps/backend`                            | Backend only                                                                    |
+| `npm run build -w apps/backend`                          | Bundle to `dist/` (tsdown)                                                      |
+| `npm run start -w apps/backend`                          | Run the built bundle                                                            |
+| `docker build -t slopescape .`                           | Single image with API + frontend, see `specs/09-deployment.md`                  |
+| `npm run import:osm -w apps/backend -- europe/austria`   | Fill the OSM tile cache from a Geofabrik extract (needs osmium-tool), see below |
+| `npm run import:skidata -w apps/backend`                 | Run the OpenSkiData catalog import once (also runs on start and periodically)   |
+| `npm run import:snowdepths -w apps/backend -- geosphere` | Add the past winters of a measuring network to the database, see below          |
 
 ## Configuration
 
@@ -74,6 +75,24 @@ sqlite3 apps/backend/.data/slopescape.db \
 The schema is built by the SQL files in `migrations/`, which run at the start as
 needed. To change it, add the next file (`V002__name.sql`, …); never change one
 that was released.
+
+## Snow depth archive import
+
+The server collects snow depths only from its first start on. The winters before
+come from the archives of the networks (ADR-0055), so far `geosphere`:
+
+```sh
+npm run import:snowdepths -w apps/backend -- geosphere        # the last ten winters and the current one
+npm run import:snowdepths -w apps/backend -- geosphere 2010   # from the winter 2010/11 on
+```
+
+- Writes to `DATABASE_FILE`. Values of the server from later the same day stay,
+  and the import can be run again at any time, e.g. after a failure.
+- Needs the ski-area catalog in the cache
+  (`npm run import:skidata -w apps/backend`): only stations around ski areas are
+  imported.
+- For the database of a server see
+  [`specs/09-deployment.md`](../../specs/09-deployment.md#importing-snow-depth-archives).
 
 ## OSM extract import
 

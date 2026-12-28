@@ -90,6 +90,29 @@ Target: own server, run with Docker Compose (example service in the root
 - `SIGTERM` closes the server gracefully (open requests finish, schedulers stop, database is closed).
 - Logs are plain-text lines on stdout/stderr via `ConsoleLogger` ([ADR-0017](adr/0017-console-logging.md)).
 
+## Importing Snow Depth Archives
+
+The script for past winters ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) is not in the image. It runs on a computer with the
+repository, on a copy of the server's database:
+
+```sh
+# on the server: stop it, so that the file is complete
+docker compose stop
+# on the computer, with the version of SlopeScape the server runs
+scp user@server:/srv/slopescape/data/slopescape.db apps/backend/.data/server.db
+npm run import:skidata -w apps/backend
+DATABASE_FILE=.data/server.db npm run import:snowdepths -w apps/backend -- geosphere
+scp apps/backend/.data/server.db user@server:/srv/slopescape/data/slopescape.db
+# on the server
+sudo chown 1000:1000 data/slopescape.db
+docker compose start
+```
+
+- The server may run while the import does, but has to be stopped while the file is copied, in both directions. What it collects in
+  between is lost; at the start it reads the current values again.
+- Keep the server's file until the new one works.
+- A database written by a newer version is refused by the server: import with the same version.
+
 ## Configuration
 
 All environment variables, and the values the image sets: [10 – Configuration](10-configuration.md).
