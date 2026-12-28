@@ -1,5 +1,5 @@
 import type { BBoxDto } from './terrain';
-import type { SnowDepthsDto } from './weather';
+import type { SnowDepthsDto, SnowReliabilityDto } from './weather';
 
 export type SkiAreaActivityDto = 'downhill' | 'nordic';
 
@@ -42,6 +42,8 @@ export interface SkiAreaSummaryDto {
     /** Number of operating lifts. */
     liftCount: number;
     statistics?: SkiAreaStatisticsDto;
+    /** Missing without enough measurements nearby. */
+    snowReliability?: SnowReliabilityDto;
     /** An http(s) URL. */
     website?: string;
 }
@@ -62,6 +64,7 @@ export interface SkiAreaListItemDto extends Pick<
     | 'runConvention'
     | 'liftCount'
     | 'statistics'
+    | 'snowReliability'
     | 'website'
 > {
     /** Position on the map (centre of the lifts): `[lon, lat]` in WGS84 degrees. */

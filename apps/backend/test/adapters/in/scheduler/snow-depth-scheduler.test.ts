@@ -9,6 +9,7 @@ const MINUTE_MS = 60 * 1000;
 describe('SnowDepthScheduler (ADR-0055)', () => {
     const execute = vi.fn<() => Promise<CollectSnowDepthsResult>>();
     const importArchives = vi.fn<() => Promise<void>>();
+    const rate = vi.fn<() => Promise<void>>();
     let scheduler: SnowDepthScheduler;
     let log: FakeLogger;
 
@@ -16,8 +17,9 @@ describe('SnowDepthScheduler (ADR-0055)', () => {
         vi.useFakeTimers({ now: new Date('2026-12-28T09:30:00Z') });
         execute.mockReset().mockResolvedValue({ networks: ['slf'], stations: 5, failed: [] });
         importArchives.mockReset().mockResolvedValue();
+        rate.mockReset().mockResolvedValue();
         log = new FakeLogger();
-        scheduler = new SnowDepthScheduler({ execute }, { execute: importArchives }, log);
+        scheduler = new SnowDepthScheduler({ execute }, { execute: importArchives }, { execute: rate }, log);
         scheduler.start();
     });
     afterEach(() => {
@@ -36,7 +38,7 @@ describe('SnowDepthScheduler (ADR-0055)', () => {
 
     it('waits for the ski areas after the start and says so once', async () => {
         execute.mockRejectedValueOnce(new CatalogNotReadyError()).mockRejectedValueOnce(new CatalogNotReadyError());
-        await vi.advanceTimersByTimeAsync(MINUTE_MS + 1);
+        await vi.advanceTimersByTimeAsync(MINUTE_MS);
         expect(execute).toHaveBeenCalledTimes(3);
         expect(log.messages('info').filter((message) => message.includes('once the ski areas are loaded'))).toHaveLength(1);
         expect(log.messages('warn')).toEqual([]);
@@ -61,6 +63,14 @@ describe('SnowDepthScheduler (ADR-0055)', () => {
         finish?.();
         await vi.advanceTimersByTimeAsync(60 * MINUTE_MS);
         expect(importArchives).toHaveBeenCalledTimes(2);
+    });
+
+    it('rates the ski areas before an import, which takes long, and after it', async () => {
+        const order: string[] = [];
+        rate.mockImplementation(() => Promise.resolve(void order.push('rate')));
+        importArchives.mockImplementation(() => Promise.resolve(void order.push('import')));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(order).toEqual(['rate', 'import', 'rate']);
     });
 
     it('goes on after an import that failed', async () => {

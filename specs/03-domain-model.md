@@ -61,6 +61,8 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `liftCount: number` – number of lifts assigned to the area (ranking tie-break, FR-SEARCH-013); the pieces of a
   funicular or railway of the same name count once.
 - `website?: string` – the first valid http(s) URL from OpenSkiData.
+- `runElevationM?: number` – the height above which 70 % of the length of the downhill runs lie, in steps of 10 m, without
+  freeride, closed runs and those mapped as areas (`RunHeights`, `domain/run-heights.ts`, ADR-0054).
 - `statistics?: SkiAreaStatistics` – from OpenSkiData (FR-SEARCH-013): `runLengthKm` (downhill runs by
   difficulty, `other` without one; only lengths > 0), `minElevationM?`/`maxElevationM?` (only both).
 - The raw extent is only used during import and is not stored: extent of all lifts and runs
@@ -104,6 +106,11 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
   - `isRecordable(measurement, now)`, `measuringDay(measurement)` – what is stored, and for which day at the station
     ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
   - `forecastElevations(statistics)`, `toForecastDays(points)` – where to ask, and the days joined over the elevations.
+  - `averageWinters(months, currentWinter)` – share of snow days at a station by month from December to March, the mean of its complete
+    winters among the last ten; `estimateSnowReliability(place, elevationM, stations)` – the same for a ski area at the height
+    of its runs (`SnowReliability`: `elevationM`, `snowDays`, `snowDaysByMonth`), none without a station nearby ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)).
+  - `describeSeason(depths, now)` – `SnowSeason`: for 181 days from 1 November the usual snow depth (median, 20 % and 80 % quantile
+    of the last ten winters, each day with the three before and after it) and the current one; none if a day has values of fewer than six winters.
   - `distanceKm`, `boxAround` (`domain/geo-distance.ts`); `fromUtm` (`domain/projections/utm.ts`).
 - `normalizeSearchText(s)` – lower case, strip diacritics (`Damüls` → `damuls`), collapse
   punctuation/whitespace.
