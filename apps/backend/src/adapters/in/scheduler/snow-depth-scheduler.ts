@@ -1,24 +1,27 @@
 import type { Logger } from '@/application/ports/logger';
 import type { CollectSnowDepthsUseCase } from '@/application/usecases/collect-snow-depths-use-case';
 import type { ImportSnowDepthsUseCase } from '@/application/usecases/import-snow-depths-use-case';
+import type { RateSnowReliabilityUseCase } from '@/application/usecases/rate-snow-reliability-use-case';
 import { CatalogNotReadyError } from '@/domain/errors';
 
 const HOUR_MS = 60 * 60 * 1000;
 /** While the ski areas are still being loaded after the start, or after an error that is not of a network. */
-const RETRY_MS = 30 * 1000;
+const RETRY_MS = 5 * 1000;
 
 /**
  * Lets the snow depths that are due be collected, at the start and at every full hour, and then the past winters that are missing
- * be imported (ADR-0055). An import takes longer; the current values do not wait for it.
+ * be imported (ADR-0055), before and after which the snow reliability is calculated again if necessary (ADR-0054). An import takes
+ * longer; the current values do not wait for it.
  */
 export class SnowDepthScheduler {
     private timer: NodeJS.Timeout | undefined;
-    private isImporting = false;
+    private isUpdating = false;
     private isWaiting = false;
 
     constructor(
         private readonly collector: Pick<CollectSnowDepthsUseCase, 'execute'>,
         private readonly importer: Pick<ImportSnowDepthsUseCase, 'execute'>,
+        private readonly rater: Pick<RateSnowReliabilityUseCase, 'execute'>,
         private readonly log: Logger,
         private readonly now: () => number = Date.now
     ) {}
@@ -43,21 +46,23 @@ export class SnowDepthScheduler {
         const succeeded = await this.collect();
         // stopped meanwhile
         if (this.timer !== timer) return;
-        if (succeeded) void this.importArchives();
+        if (succeeded) void this.updatePastWinters();
         this.schedule(succeeded ? HOUR_MS - (this.now() % HOUR_MS) : RETRY_MS);
     }
 
     /** Never rejects. */
-    private async importArchives(): Promise<void> {
-        if (this.isImporting) return;
-        this.isImporting = true;
+    private async updatePastWinters(): Promise<void> {
+        if (this.isUpdating) return;
+        this.isUpdating = true;
         try {
+            await this.rater.execute();
             await this.importer.execute();
+            await this.rater.execute();
         } catch (reason) {
             const error = reason instanceof Error ? reason.message : String(reason);
-            this.log.warn(`Past snow depths cannot be imported: ${error}`, { error });
+            this.log.warn(`Past winters cannot be imported or rated: ${error}`, { error });
         } finally {
-            this.isImporting = false;
+            this.isUpdating = false;
         }
     }
 

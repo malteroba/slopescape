@@ -57,7 +57,7 @@ nor values that are added one by one.
   hold too; stations only in the archive are stored under its eight digits.
 - + A new server builds its database by itself, and a network whose archive is added later follows with the next version.
 - − Every instance asks the archives once, a computer of a developer too. Collection and archives can be switched off
-  separately (`SNOW_DEPTH_COLLECTION_ENABLED`, `SNOW_DEPTH_ARCHIVE_ENABLED`).
+  separately (`SNOW_DEPTH_COLLECTION_ENABLED`, `SNOW_DEPTH_ARCHIVE_ENABLED`), and each archive on its own (`SNOW_DEPTH_ARCHIVES`).
 - − Days on which the server does not run are missing.
 
 ## Alternatives Considered

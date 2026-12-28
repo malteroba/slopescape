@@ -6,6 +6,7 @@ import path from 'node:path';
 import {
     type BaseMapDelivery,
     PROBLEM_CONTENT_TYPE,
+    type SnowSeasonResponseDto,
     TERRAIN_CONTENT_TYPE,
     TEXTURE_ATTRIBUTIONS_HEADER,
     TEXTURE_SOURCES_HEADER,
@@ -16,6 +17,7 @@ import { buildServer } from '@/adapters/in/http/server';
 import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import type { OsmQueryStatus } from '@/application/ports/osm-query-monitor';
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
+import { SnowRatings } from '@/application/services/snow-ratings';
 import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetBaseMapTileUseCase } from '@/application/usecases/get-base-map-tile-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
@@ -23,6 +25,7 @@ import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetSkiAreaFeaturesUseCase } from '@/application/usecases/get-ski-area-features-use-case';
 import { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
+import { GetSnowSeasonUseCase } from '@/application/usecases/get-snow-season-use-case';
 import { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
 import { GetTerrainUseCase } from '@/application/usecases/get-terrain-use-case';
 import { GetTextureUseCase } from '@/application/usecases/get-texture-use-case';
@@ -51,6 +54,7 @@ import { FakeLogger } from '~/fakes/fake-logger';
 import { FakeMapTileSource } from '~/fakes/fake-map-tile-source';
 import { FakeOsmElementSource, squareWay } from '~/fakes/fake-osm-element-source';
 import { FakeSkiFeatureStore } from '~/fakes/fake-ski-data';
+import { FakeSnowHistory, depthsOfWinters, snowStation } from '~/fakes/fake-snow-history';
 import { FakeForecastSource, FakeSnowDepthSource, FakeSnowDepthStore, NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
@@ -67,6 +71,7 @@ const readyIndex = (): SkiAreaIndex => {
                 otherPlaces: [{ countryCode: 'CH', countryName: 'Switzerland', regionName: 'Grisons' }],
                 runConvention: 'europe',
                 statistics: { runLengthKm: { easy: 87.50012345 }, minElevationM: 1304.4, maxElevationM: 2810.5 },
+                runElevationM: 1800,
                 website: 'https://www.lechzuers.com/',
             }),
             skiArea({ id: 'osm-relation-3', name: 'Big Area' }),
@@ -167,12 +172,26 @@ const osm = new FakeOsmElementSource([
     },
 ]);
 
+const SNOW_STATION = snowStation({ id: 1, station: 'Uga', elevationM: 1800.4 });
+const SNOW_HISTORY = new FakeSnowHistory([
+    { station: SNOW_STATION, depths: depthsOfWinters([2016, 2017, 2018, 2019, 2020, 2021, 2026], (year) => (year === 2026 ? 33 : 50)) },
+]);
+const RATINGS = new SnowRatings();
+RATINGS.replace({
+    reliabilities: new Map([['osm-relation-2', { elevationM: 1800, snowDays: 0.756, snowDaysByMonth: [0.5, 0.8, 0.9, 0.824] }]]),
+    stations: [{ ...SNOW_STATION, snowDaysByMonth: [1, 1, 1, 1] }],
+});
+
+const NO_RATINGS = new SnowRatings();
+NO_RATINGS.replace({ reliabilities: new Map(), stations: [] });
+
 const createApp = (
     index: SkiAreaIndex = readyIndex(),
     staticDir?: string,
     osmSource = osm,
     delivery: BaseMapDelivery = 'backend',
-    snowDepths: readonly SnowMeasurement[] | null = [measurement({ depthCm: 84.6, elevationM: 1800.4 })]
+    snowDepths: readonly SnowMeasurement[] | null = [measurement({ depthCm: 84.6, elevationM: 1800.4 })],
+    snowRatings: SnowRatings = NO_RATINGS
 ): Promise<FastifyInstance> => {
     const elevation = new FakeElevationSource();
     const snowDepthStore = new FakeSnowDepthStore();
@@ -202,6 +221,7 @@ const createApp = (
                 new FakeLogger(),
                 () => NOW.getTime()
             ),
+            snowRatings,
             getSkiArea: new GetSkiAreaUseCase(index),
             getSkiAreaFeatures: new GetSkiAreaFeaturesUseCase({ index, store: featureStore }, 'Fake ski data', { hideCutNeighbours: true }),
             getMapLayer: new GetMapLayerUseCase(
@@ -236,6 +256,7 @@ const createApp = (
             },
             weather: {
                 getForecast: new GetWeatherForecastUseCase(index, new FakeForecastSource(), new FakeLogger(), () => NOW.getTime()),
+                getSnowSeason: new GetSnowSeasonUseCase(index, snowRatings, SNOW_HISTORY, () => NOW.getTime()),
                 getSnowDepth: new GetSnowDepthUseCase(index, [new FakeSnowDepthSource('fake', [])], snowDepthStore, () => NOW.getTime()),
             },
             getStatus: new GetStatusUseCase({ status: () => OSM_STATUS }),
@@ -440,6 +461,46 @@ describe('GET /api/v1/ski-areas', () => {
 
         expect(response.statusCode).toBe(503);
         expect(response.json<{ type: string }>().type).toContain('catalog-not-ready');
+    });
+});
+
+describe('snow reliability (FR-SNOW-001, FR-SNOW-004)', () => {
+    const createRatedApp = (ratings: SnowRatings): Promise<FastifyInstance> =>
+        createApp(undefined, undefined, undefined, undefined, undefined, ratings);
+    const RELIABILITY = { snowDaysPercent: 76, monthsPercent: [50, 80, 90, 82], elevationM: 1800 };
+
+    it.each(['/api/v1/ski-areas/osm-relation-2', '/api/v1/ski-areas?q=lech', '/api/v1/ski-areas/list'])('is part of %s', async (url) => {
+        const response = await (await createRatedApp(RATINGS)).inject({ url });
+        const body = response.json<{ id: string; snowReliability?: unknown; items?: { id: string; snowReliability?: unknown }[] }>();
+        expect((body.items ?? [body]).find(({ id }) => id === 'osm-relation-2')?.snowReliability).toEqual(RELIABILITY);
+    });
+
+    it('is asked for again while it is still being calculated', async () => {
+        const app = await createRatedApp(new SnowRatings());
+        const response = await app.inject({ url: '/api/v1/ski-areas/list' });
+        expect(response.headers['cache-control']).toBe('no-cache');
+        expect(response.body).not.toContain('snowReliability');
+    });
+
+    it('comes with the season of a station', async () => {
+        const response = await (await createRatedApp(RATINGS)).inject({ url: '/api/v1/ski-areas/osm-relation-2/snow-season' });
+        expect(response.statusCode).toBe(200);
+        const { season } = response.json<SnowSeasonResponseDto>();
+        expect(season).toMatchObject({
+            startsOn: '2026-11-01',
+            firstWinter: '2016/17',
+            lastWinter: '2025/26',
+            station: 'Uga',
+            elevationM: 1800,
+            provider: { name: 'Fake', url: 'https://snow.example/' },
+        });
+        expect(season!.usual.medianCm).toHaveLength(181);
+        expect(season!.currentCm.at(-1)).toBe(33);
+    });
+
+    it('has no season without a suitable station', async () => {
+        const response = await (await createRatedApp(RATINGS)).inject({ url: '/api/v1/ski-areas/osm-relation-1/snow-season' });
+        expect(response.json()).toEqual({});
     });
 });
 
