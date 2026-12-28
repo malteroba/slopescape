@@ -28,6 +28,12 @@ export interface NearbySnowMeasurement extends SnowMeasurement {
     readonly distanceKm: number;
 }
 
+/** The snow depth on the mountain (upper half of the ski area) and in the valley (lower half), where it is measured. */
+export interface SnowDepths {
+    readonly mountain?: NearbySnowMeasurement;
+    readonly valley?: NearbySnowMeasurement;
+}
+
 const HOUR_MS = 60 * 60 * 1000;
 /** Longitude the sun passes in an hour. */
 const DEGREES_PER_HOUR = 15;
@@ -77,7 +83,7 @@ export function latestCollectionTime(publishes: PublishingInterval, now: Date): 
 
 /**
  * The measurements to show for a ski area (FR-WEATHER-002), the highest first: of the nearest suitable station and of the
- * nearest one at a clearly different elevation, if there is one.
+ * nearest one at a clearly different elevation, if there is one, preferably so that one is on the mountain and one in the valley.
  */
 export function selectSnowMeasurements(area: MeasuredArea, candidates: readonly SnowMeasurement[], now: Date): NearbySnowMeasurement[] {
     const current = candidates.filter(
@@ -90,8 +96,20 @@ export function selectSnowMeasurements(area: MeasuredArea, candidates: readonly 
         .sort((a, b) => a.distanceKm - b.distanceKm);
     const nearest = suitable[0];
     if (!nearest) return [];
-    const other = suitable.find(({ elevationM }) => Math.abs(elevationM - nearest.elevationM) >= MIN_ELEVATION_DIFFERENCE_M);
+    const others = suitable.filter(({ elevationM }) => Math.abs(elevationM - nearest.elevationM) >= MIN_ELEVATION_DIFFERENCE_M);
+    const other = others.find((measurement) => isOnMountain(area, measurement) !== isOnMountain(area, nearest)) ?? others[0];
     return (other ? [nearest, other] : [nearest]).sort((a, b) => b.elevationM - a.elevationM);
+}
+
+/**
+ * The measurements of `selectSnowMeasurements` as mountain and valley, the nearer one if both are in the same half. Neither if
+ * the elevation of the ski area is unknown.
+ */
+export function mountainAndValley(area: MeasuredArea, measurements: readonly NearbySnowMeasurement[]): SnowDepths {
+    const nearestFirst = measurements.toSorted((a, b) => a.distanceKm - b.distanceKm);
+    const mountain = nearestFirst.find((measurement) => isOnMountain(area, measurement) === true);
+    const valley = nearestFirst.find((measurement) => isOnMountain(area, measurement) === false);
+    return { ...(mountain && { mountain }), ...(valley && { valley }) };
 }
 
 /**
@@ -112,6 +130,12 @@ const hasPossibleDepth = ({ depthCm }: SnowMeasurement): boolean => depthCm >= 0
 function hasElevationOf({ statistics }: MeasuredArea, elevationM: number): boolean {
     const { minElevationM = -Infinity, maxElevationM = Infinity } = statistics ?? {};
     return elevationM >= minElevationM - ELEVATION_MARGIN_M && elevationM <= maxElevationM + ELEVATION_MARGIN_M;
+}
+
+/** Undefined if the elevation of the ski area is unknown. */
+function isOnMountain({ statistics }: MeasuredArea, { elevationM }: SnowMeasurement): boolean | undefined {
+    const { minElevationM, maxElevationM } = statistics ?? {};
+    return minElevationM === undefined || maxElevationM === undefined ? undefined : elevationM >= (minElevationM + maxElevationM) / 2;
 }
 
 const isImplausibleZero = ({ depthCm, elevationM }: SnowMeasurement, others: readonly SnowMeasurement[]): boolean =>

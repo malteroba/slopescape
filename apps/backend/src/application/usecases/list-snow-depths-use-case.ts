@@ -5,7 +5,7 @@ import type { SkiAreaIndex } from '@/application/services/ski-area-index';
 import type { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-use-case';
 import { BoundingBox } from '@/domain/bounding-box';
 import type { SkiArea } from '@/domain/ski-area';
-import { type NearbySnowMeasurement, oldestSnowMeasurement, selectSnowMeasurements, snowStationBox } from '@/domain/snow-depth';
+import { type SnowDepths, mountainAndValley, oldestSnowMeasurement, selectSnowMeasurements, snowStationBox } from '@/domain/snow-depth';
 
 const WORLD = BoundingBox.create(-180, -90, 180, 90);
 /** New values come every three hours; going through all ski areas takes too long for every visitor. */
@@ -13,7 +13,7 @@ const LIFETIME_MS = 5 * 60 * 1000;
 
 /** The current snow depth of all listed ski areas (FR-SEARCH-015), from the same stations as on their cards. */
 export class ListSnowDepthsUseCase {
-    private last: { version: string | undefined; expiresAt: number; depths: ReadonlyMap<string, NearbySnowMeasurement> } | undefined;
+    private last: { version: string | undefined; expiresAt: number; depths: ReadonlyMap<string, SnowDepths> } | undefined;
 
     constructor(
         private readonly index: Pick<SkiAreaIndex, 'version'>,
@@ -25,11 +25,11 @@ export class ListSnowDepthsUseCase {
     ) {}
 
     /**
-     * By ID of the ski area the measurement of its highest station; ski areas without a suitable one are left out.
+     * By ID of the ski area the snow depth on its mountain and in its valley; ski areas without a suitable station are left out.
      *
      * @throws CatalogNotReadyError before the first import.
      */
-    execute(): ReadonlyMap<string, NearbySnowMeasurement> {
+    execute(): ReadonlyMap<string, SnowDepths> {
         const { version } = this.index;
         const now = this.now();
         if (!this.last || this.last.version !== version || this.last.expiresAt <= now) {
@@ -39,7 +39,7 @@ export class ListSnowDepthsUseCase {
     }
 
     /** The list of ski areas is of use without the snow depths too. */
-    private findOrNone(now: Date): ReadonlyMap<string, NearbySnowMeasurement> {
+    private findOrNone(now: Date): ReadonlyMap<string, SnowDepths> {
         const areas = this.listSkiAreas.execute().items;
         try {
             return this.find(areas, now);
@@ -50,17 +50,17 @@ export class ListSnowDepthsUseCase {
         }
     }
 
-    private find(areas: readonly SkiArea[], now: Date): Map<string, NearbySnowMeasurement> {
+    private find(areas: readonly SkiArea[], now: Date): Map<string, SnowDepths> {
         const oldest = oldestSnowMeasurement(now);
         const networks = this.networks.map(({ id, coverage }) => ({ coverage, measurements: this.store.findLatest(id, WORLD, oldest) }));
-        const depths = new Map<string, NearbySnowMeasurement>();
+        const depths = new Map<string, SnowDepths>();
         for (const area of areas) {
             const box = snowStationBox(area);
             const candidates = networks
                 .filter(({ coverage }) => coverage.intersects(box))
                 .flatMap(({ measurements }) => measurements.filter(({ location }) => box.contains(location)));
-            const [highest] = selectSnowMeasurements(area, candidates, now);
-            if (highest) depths.set(area.id, highest);
+            const snowDepths = mountainAndValley(area, selectSnowMeasurements(area, candidates, now));
+            if (snowDepths.mountain || snowDepths.valley) depths.set(area.id, snowDepths);
         }
         return depths;
     }

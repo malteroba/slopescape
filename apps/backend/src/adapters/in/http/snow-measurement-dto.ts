@@ -1,5 +1,5 @@
-import type { SnowMeasurementDto } from '@slopescape/contracts';
-import type { NearbySnowMeasurement } from '@/domain/snow-depth';
+import type { SnowDepthsDto, SnowMeasurementDto } from '@slopescape/contracts';
+import type { NearbySnowMeasurement, SnowDepths } from '@/domain/snow-depth';
 
 export const toSnowMeasurementDto = ({
     station,
@@ -15,4 +15,9 @@ export const toSnowMeasurementDto = ({
     depthCm: Math.round(depthCm),
     measuredAt: measuredAt.toISOString(),
     provider: { ...provider },
+});
+
+export const toSnowDepthsDto = ({ mountain, valley }: SnowDepths): SnowDepthsDto => ({
+    ...(mountain && { mountain: toSnowMeasurementDto(mountain) }),
+    ...(valley && { valley: toSnowMeasurementDto(valley) }),
 });

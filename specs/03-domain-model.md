@@ -94,9 +94,11 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
 - `withConnectedRegions(region, connected, maxAreaKm2)` – the region grown by the connected ones that fit.
 - Weather (ADR-0043):
   - `selectSnowMeasurements(area, candidates, now)` – the nearest suitable station and the nearest one at least 150 m
-    higher or lower, the highest first. Suitable: at most 10 km from the lifts' centre or inside the region, from 100 m
+    higher or lower, preferably in the other half of the elevation range, the highest first. Suitable: at most 10 km from the lifts' centre or inside the region, from 100 m
     below to 100 m above the ski area, at most 54 h old, 0–1000 cm. A 0 is not believed (broken sensor) while a station
     at most 100 m higher has 20 cm or more.
+  - `mountainAndValley(area, measurements)` – those of the upper and of the lower half of the elevation range, the nearer one if both
+    are in the same half; none if the range is unknown.
   - `snowCollectionArea(areas)` – where stations are read every day: 30 km around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
   - `isRecordable(measurement, now)`, `measuringDay(measurement)` – what is stored, and for which day at the station
     ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).

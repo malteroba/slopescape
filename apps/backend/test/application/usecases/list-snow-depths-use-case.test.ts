@@ -8,10 +8,10 @@ import { FakeLogger } from '~/fakes/fake-logger';
 import { FakeSnowDepthSource, FakeSnowDepthStore, NOW, measurement } from '~/fakes/fake-weather';
 import { skiArea } from '~/fakes/ski-area-fixtures';
 
-const statistics = { runLengthKm: { easy: 2 } };
+const statistics = { runLengthKm: { easy: 2 }, minElevationM: 1000, maxElevationM: 2000 };
 
 describe('ListSnowDepthsUseCase (FR-SEARCH-015)', () => {
-    it('gives the highest station of each ski area that has one, and keeps that for some minutes', () => {
+    it('gives mountain and valley of each ski area that has a station, and keeps that for some minutes', () => {
         const index = new SkiAreaIndex();
         const far = skiArea({
             id: 'far',
@@ -32,9 +32,10 @@ describe('ListSnowDepthsUseCase (FR-SEARCH-015)', () => {
             new FakeLogger(),
             () => now
         );
-        const stations = (): [string, string][] => [...useCase.execute()].map(([id, { station }]) => [id, station]);
+        const stations = (): unknown[] =>
+            [...useCase.execute()].map(([id, { mountain, valley }]) => [id, mountain?.station, valley?.station]);
 
-        expect(stations()).toEqual([['a', 'high']]);
+        expect(stations()).toEqual([['a', 'high', 'low']]);
         store.save('one', [], NOW);
         expect(stations()).toHaveLength(1);
         now += 5 * 60 * 1000;

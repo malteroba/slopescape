@@ -15,9 +15,9 @@ import type { ListSnowDepthsUseCase } from '@/application/usecases/list-snow-dep
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
 import type { SkiArea } from '@/domain/ski-area';
 import { type Polyline, polylineCoordinates } from '@/domain/ski-feature';
-import type { NearbySnowMeasurement } from '@/domain/snow-depth';
+import type { SnowDepths } from '@/domain/snow-depth';
 import { RequestValidationError } from './problem-mapper';
-import { toSnowMeasurementDto } from './snow-measurement-dto';
+import { toSnowDepthsDto } from './snow-measurement-dto';
 
 const searchQuerySchema = z.object({
     q: z.string().trim().min(2).max(100),
@@ -71,7 +71,7 @@ function toSkiAreaSummaryDto(area: SkiArea): SkiAreaSummaryDto {
     };
 }
 
-function toSkiAreaListItemDto(area: SkiArea, snowDepth: NearbySnowMeasurement | undefined): SkiAreaListItemDto {
+function toSkiAreaListItemDto(area: SkiArea, snowDepth: SnowDepths | undefined): SkiAreaListItemDto {
     const { id, name, countryCode, country, region, locality, otherPlaces, runConvention, liftCount, statistics, website } =
         toSkiAreaSummaryDto(area);
     return {
@@ -87,7 +87,7 @@ function toSkiAreaListItemDto(area: SkiArea, snowDepth: NearbySnowMeasurement | 
         location: [roundDegrees(area.anchor.lon), roundDegrees(area.anchor.lat)],
         ...(statistics && { statistics }),
         ...(website && { website }),
-        ...(snowDepth && { snowDepth: toSnowMeasurementDto(snowDepth) }),
+        ...(snowDepth && { snowDepth: toSnowDepthsDto(snowDepth) }),
     };
 }
 

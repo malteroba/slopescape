@@ -464,12 +464,14 @@ describe('GET /api/v1/ski-areas/list', () => {
             statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
             website: 'https://www.lechzuers.com/',
             snowDepth: {
-                station: 'Uga',
-                elevationM: 1800,
-                distanceKm: 0.8,
-                depthCm: 85,
-                measuredAt: '2026-12-24T11:00:00.000Z',
-                provider: { name: 'Fake', url: 'https://snow.example/' },
+                valley: {
+                    station: 'Uga',
+                    elevationM: 1800,
+                    distanceKm: 0.8,
+                    depthCm: 85,
+                    measuredAt: '2026-12-24T11:00:00.000Z',
+                    provider: { name: 'Fake', url: 'https://snow.example/' },
+                },
             },
         });
     });
