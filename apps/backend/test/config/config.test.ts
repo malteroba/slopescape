@@ -76,7 +76,7 @@ describe('snow depth archives (ADR-0055)', () => {
     });
 
     it('reject networks without an archive', () => {
-        expect(() => loadConfig({ SNOW_DEPTH_ARCHIVES: 'snotel' })).toThrow();
+        expect(() => loadConfig({ SNOW_DEPTH_ARCHIVES: 'avalanche-report' })).toThrow();
     });
 });
 
