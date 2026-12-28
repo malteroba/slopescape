@@ -74,8 +74,8 @@ sqlite3 apps/backend/.data/slopescape.db \
 ```
 
 The schema is built by the SQL files in `migrations/`, which run at the start as
-needed. To change it, add the next file (`V002__name.sql`, …); never change one
-that was released.
+needed. To change it, add a file with the next number (`V<number>__<name>.sql`);
+never change one that was released.
 
 ## OSM extract import
 

@@ -61,4 +61,4 @@ See [07-roadmap.md](07-roadmap.md) for details.
 11. **M11** – Weather forecast and measured snow depth.
 12. **M12** – Richer 3D landscape: light, rock, water, lift vehicles.
 13. **M13** – Favourites, search in the shown ski area, compass.
-14. **M14** – Snow reliability and snow statistics of the ski areas (planned).
+14. **M14** – Snow reliability and snow statistics of the ski areas (in progress).

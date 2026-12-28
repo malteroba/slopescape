@@ -8,7 +8,7 @@ Tool: **Vitest** only (unit + integration). No E2E framework for now.
 |-------|------|-----|
 | Domain (both apps) | Value-object invariants, grid math, projection, mesh generation, palette | Pure unit tests, no mocks needed. Highest coverage target (≥ 90 % lines). |
 | Application | Use case orchestration, caching decisions, error propagation | Unit tests with **hand-written in-memory fakes** of driven ports (no mocking libraries for ports). |
-| Adapters out | Copernicus reader, OpenSkiData stream parser, Overpass client, file cache | Integration tests against small **synthetic data built in the test**: GeoTIFFs from `writeArrayBuffer` (a GLO-30 tile), Mapterhorn tiles as lossless WebP encoded with `sharp`, a few OpenSkiData features incl. an invalid one, Overpass answers incl. error responses. No network access in tests. |
+| Adapters out | Copernicus reader, OpenSkiData stream parser, Overpass client, file cache | Integration tests against small **synthetic data built in the test**: GeoTIFFs from `writeArrayBuffer` (a GLO-30 tile), Mapterhorn tiles as lossless WebP encoded with `sharp`, a few OpenSkiData features incl. an invalid one, Overpass answers incl. error responses, answers and files of the measuring networks; the SQLite adapters on a database in memory with the real migrations. No network access in tests. |
 | Adapters in | Fastify routes | `fastify.inject()` with fake use cases; assert status codes, headers, problem+json. |
 | Contracts | Binary codec | Round-trip & malformed-input tests. |
 | Three.js adapter | Geometry conversion, camera, selection, scene objects | Test the pure conversion functions and the parts of the renderer that need no WebGL context (happy-dom); no WebGL rendering in tests. |
