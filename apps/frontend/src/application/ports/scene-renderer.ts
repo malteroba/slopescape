@@ -1,4 +1,5 @@
 import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info/feature-info';
+import type { SnowCover } from '@/domain/geometry/solid-mesh';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { LandCoverDrawnKind } from '@/domain/map-data/land-cover';
 import type { FoundPlace } from '@/domain/map-search/map-search';
@@ -11,13 +12,19 @@ import type { ViewState } from '@/domain/view/view-state';
  * How the terrain surface is coloured; an image is north up and spans the terrain's bounding box. Facet colours are
  * one sRGB colour (0–1) per triangle of the terrain's `indices`. Land cover is an image of the kinds
  * (`LandCoverRasterizer`), drawn in their `colors` with sharp edges over the ground, whose sRGB colours (0–1) are per
- * triangle of a low-poly terrain and per vertex of the full grid.
+ * triangle of a low-poly terrain and per vertex of the full grid. `forestSnow` lies on the forest areas like on the canopy.
  */
 export type SurfaceAppearance =
     | { kind: 'vertex-colors'; colors: Float32Array }
     | { kind: 'facet-colors'; colors: Float32Array }
     | { kind: 'image'; image: Blob }
-    | { kind: 'land-cover'; image: ImageBitmap; colors: Readonly<Record<LandCoverDrawnKind, HexColor>>; groundColors: Float32Array };
+    | {
+          kind: 'land-cover';
+          image: ImageBitmap;
+          colors: Readonly<Record<LandCoverDrawnKind, HexColor>>;
+          forestSnow: SnowCover;
+          groundColors: Float32Array;
+      };
 
 export type FeatureSelectListener = (info: FeatureInfo | undefined, distanceM?: number) => void;
 

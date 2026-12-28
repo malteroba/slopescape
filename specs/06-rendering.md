@@ -367,7 +367,8 @@ colours (see "Look" below):
   The texture holds only scrub, forest and glacier, and no colours but the share of each kind, one per colour channel
   (`LAND_COVER_DRAWN_KINDS`), black = ground ([ADR-0050](adr/0050-land-cover-with-sharp-edges.md)). The shader patch `withLandCover`
   gives each pixel the colour of the kind with the largest share, or the ground, so the edges are sharp at any zoom; from
-  afar, where a pixel holds a texel or more, it mixes the colours by their shares. The image is therefore read
+  afar, where a pixel holds a texel or more, it mixes the colours by their shares. Forest areas get the snow of the canopy
+  (`forest.snowCover`, by the slope of the facet, see Snow on Solids), so that they look the same with and without the 3D forest. The image is therefore read
   without sRGB decoding (`NoColorSpace`). Areas are filled
   per feature even-odd in the order scrub, forest, scree, rock, glacier; scree and rock
   erase to the ground. Water areas and
@@ -1233,7 +1234,7 @@ small objects (see "Small Objects"):
 ## Snow on Solids
 
 Winter look: snow lies on the upward faces of the building roofs (`buildings.snowCover`, default 0.9), the forest
-canopy (`forest.snowCover`, 0.25, so the forest still reads as forest), the boulders (`rocks.snowCover`, 0.7), the crowns of dams (`dams.snowCover`, 0.6) and the crests and
+canopy and the forest areas of the land-cover texture (`forest.snowCover`, 0.25, so the forest still reads as forest), the boulders (`rocks.snowCover`, 0.7), the crowns of dams (`dams.snowCover`, 0.6) and the crests and
 ledges of the cliff faces (`cliffs.snowCover`, 0.85);
 single trees (steep cones) and avalanche barriers stay free. `withSnow` (domain, `snow.ts`) marks the
 `SolidMesh` with a `SnowCover` (amount, colour = `landCover.background`, the snow of the ground; full cover up to 25°

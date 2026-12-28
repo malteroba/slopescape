@@ -8,6 +8,7 @@ import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-
 import { type Attributions, NO_ATTRIBUTIONS } from '@/domain/legal/attributions';
 import type { LandCoverStyle } from '@/domain/map-data/land-cover';
 import type { ForestAisleStyle } from '@/domain/map-features/forest-aisles';
+import { snowCover } from '@/domain/map-features/snow';
 import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/settings/texture-mode';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { type SlopePalette, slopeColors } from '@/domain/style/slope';
@@ -31,7 +32,7 @@ export interface SurfacePainterOptions {
     slopePalette?: SlopePalette;
     /** Defaults to the land-cover colours of the default rendering style. */
     landCoverStyle?: LandCoverStyle;
-    /** Widths of the forest aisles; defaults to the default rendering style, like the forest canopy. */
+    /** Widths of the forest aisles and the snow on the forests; defaults to the default rendering style, like the forest canopy. */
     forestAisleStyle?: ForestAisleStyle;
 }
 
@@ -140,18 +141,24 @@ export class SurfacePainter {
         const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
         const drawLandCover = async (): Promise<PaintedSurface> => {
             const [landCover, clearings, cliffs] = await Promise.all([data.landCover(), data.forestClearings(), data.cliffsIfLoaded()]);
+            const aisleStyle = this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE;
             const input = {
                 bbox,
                 landCover,
                 clearings,
                 cliffs,
                 style,
-                aisleStyle: this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE,
+                aisleStyle,
                 maxSize: this.options.maxTextureSize ?? DEFAULT_MAX_TEXTURE_SIZE,
             };
             const drawn = await surfaces.buildLandCover(input, model, { signal });
             return {
-                appearance: { kind: 'land-cover', ...drawn, colors: style.colors },
+                appearance: {
+                    kind: 'land-cover',
+                    ...drawn,
+                    colors: style.colors,
+                    forestSnow: snowCover(aisleStyle.forest.snowCover, style.background),
+                },
                 attributions: { onMap: [landCover.attribution], about: [] },
             };
         };
