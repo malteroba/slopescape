@@ -4,6 +4,7 @@ import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import { ExpiringCache } from '@/application/services/expiring-cache';
 import { BoundingBox, type GeoArea } from '@/domain/bounding-box';
 import type { SnowMeasurement } from '@/domain/snow-depth';
+import { SLF_ID, SLF_PROVIDER, measuresSnow } from './slf-stations';
 
 const BASE_URL = 'https://measurement-api.slf.ch/public/api';
 /** Automatic stations (every 30 minutes) and observers (every morning). */
@@ -19,7 +20,7 @@ type Station = z.infer<typeof stationsSchema>[number] & { network: (typeof NETWO
 
 /** Snow depths of the WSL Institute for Snow and Avalanche Research SLF, Switzerland. */
 export class SlfSnowDepthSource implements SnowDepthSource {
-    readonly id = 'slf';
+    readonly id = SLF_ID;
     readonly attribution = 'Snow depths: © WSL Institute for Snow and Avalanche Research SLF (CC BY 4.0)';
     readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(5.9, 45.7, 10.6, 47.9);
@@ -48,8 +49,7 @@ export class SlfSnowDepthSource implements SnowDepthSource {
                 (await this.client.read(`${BASE_URL}/${network}/stations`, stationsSchema)).map((station) => ({ ...station, network }))
             )
         );
-        // the others measure wind on the ridges
-        return networks.flat().filter(({ type }) => type === undefined || type.startsWith('SNOW'));
+        return networks.flat().filter(({ type }) => measuresSnow(type));
     }
 
     private async readNetwork(network: Station['network'], stations: readonly Station[]): Promise<SnowMeasurement[]> {
@@ -72,7 +72,7 @@ export class SlfSnowDepthSource implements SnowDepthSource {
                     elevationM: station.elevation,
                     depthCm: measurement.depthCm,
                     measuredAt: new Date(measurement.date),
-                    provider: { name: 'SLF', url: 'https://www.slf.ch/' },
+                    provider: SLF_PROVIDER,
                 },
             ];
         });
