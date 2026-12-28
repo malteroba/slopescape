@@ -158,7 +158,7 @@ colours (see "Look" below):
     40 km): the map is an overview of the region, the 3D view has the details. Zoomed out it shows about a continent
     (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
     mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,
-    and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
+    and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`, lower where they stand in one line); the map keeps that part
     free when it moves to results. The attribution (EOX asks for the lower right corner) and the zoom buttons above
     it stay free at the lower right. The map moves if these would hide the chosen ski area, also one chosen in the list before. The map takes the focus without scrolling:
     Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a

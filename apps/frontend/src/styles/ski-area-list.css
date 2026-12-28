@@ -386,8 +386,7 @@ body.listing #search {
         height: 3rem;
     }
 
-    .list-results,
-    .list-map {
+    .list-results {
         grid-row: 3;
         grid-column: 1 / -1;
     }
@@ -407,6 +406,7 @@ body.listing #search {
 
     .list-results,
     .list-map {
+        grid-row: 3;
         grid-column: 2 / -1;
     }
 }
