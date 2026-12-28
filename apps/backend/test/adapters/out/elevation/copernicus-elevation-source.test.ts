@@ -5,7 +5,7 @@ import {
     type FetchFn,
     copernicusTileName,
     copernicusTileUrl,
-} from '@/adapters/out/copernicus/copernicus-elevation-source';
+} from '@/adapters/out/elevation/copernicus-elevation-source';
 import { BoundingBox } from '@/domain/bounding-box';
 import { DemTileId } from '@/domain/dem-tile-id';
 import { ElevationDataUnavailableError } from '@/domain/errors';

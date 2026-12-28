@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OpenMeteoForecastSource } from '@/adapters/out/openmeteo/open-meteo-forecast-source';
+import { OpenMeteoForecastSource } from '@/adapters/out/weather-forecast/open-meteo-forecast-source';
 import { fakeJsonApi } from '~/fakes/fake-json-api';
 
 const answer = (elevation: number, snow: number): object => ({

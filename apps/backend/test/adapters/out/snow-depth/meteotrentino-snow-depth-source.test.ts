@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MeteotrentinoSnowDepthSource } from '@/adapters/out/meteotrentino/meteotrentino-snow-depth-source';
+import { MeteotrentinoSnowDepthSource } from '@/adapters/out/snow-depth/meteotrentino-snow-depth-source';
 import { BoundingBox } from '@/domain/bounding-box';
 import { fakeJsonApi } from '~/fakes/fake-json-api';
 

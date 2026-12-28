@@ -3,11 +3,11 @@ import { gunzip } from 'node:zlib';
 import { z } from 'zod';
 import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
 import { numberIn, readTable } from '@/adapters/out/http/semicolon-table';
-import { stationName } from '@/adapters/out/stations/station-name';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import { ExpiringCache } from '@/application/services/expiring-cache';
 import { BoundingBox } from '@/domain/bounding-box';
 import type { SnowMeasurement } from '@/domain/snow-depth';
+import { stationName } from './station-name';
 
 const BASE_URL = 'https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE';
 /** The file is written once a day, early in the morning. */

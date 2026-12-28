@@ -1,11 +1,11 @@
 import { FastifyLogger } from '@/adapters/in/http/fastify-logger';
 import { buildServer } from '@/adapters/in/http/server';
 import { PeriodicImportScheduler } from '@/adapters/in/scheduler/periodic-import-scheduler';
-import { CopernicusElevationSource } from '@/adapters/out/copernicus/copernicus-elevation-source';
+import { CopernicusElevationSource } from '@/adapters/out/elevation/copernicus-elevation-source';
+import { MapterhornElevationSource } from '@/adapters/out/elevation/mapterhorn-elevation-source';
 import { FileSystemBlobCache } from '@/adapters/out/filesystem/file-system-blob-cache';
 import { FileSystemLegalPageStore } from '@/adapters/out/filesystem/file-system-legal-page-store';
 import { ConsoleLogger } from '@/adapters/out/logging/console-logger';
-import { MapterhornElevationSource } from '@/adapters/out/mapterhorn/mapterhorn-elevation-source';
 import { OverpassElementSource } from '@/adapters/out/overpass/overpass-element-source';
 import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
