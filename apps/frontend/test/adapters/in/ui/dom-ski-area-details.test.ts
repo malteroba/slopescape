@@ -31,7 +31,7 @@ describe('DomSkiAreaDetails (FR-SEARCH-017)', () => {
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',
             wideLayout: { matches: wide, addEventListener: () => undefined },
-            compactLayout: { matches: compact, addEventListener: () => undefined },
+            phoneLayout: { matches: compact, addEventListener: () => undefined },
             root: document.body,
             onOpen: ({ id }) => opened.push(id),
             snow,
@@ -75,9 +75,29 @@ describe('DomSkiAreaDetails (FR-SEARCH-017)', () => {
         expect(card().hidden).toBe(true);
     });
 
+    it('is a modal side sheet that Escape or a click beside it closes', () => {
+        const details = setup();
+        details.show(AREA);
+        expect(details.element.open).toBe(true);
+        details.element.close();
+        expect(closed).toBe(1);
+    });
+
+    it('does not block other pages while it is hidden and comes back with its own', () => {
+        const details = setup();
+        details.show(AREA);
+        details.hide();
+        expect(details.element.open).toBe(false);
+        details.element.dispatchEvent(new Event('close'));
+        expect(closed).toBe(0);
+        details.render();
+        expect(details.element.open).toBe(true);
+    });
+
     it('cannot be closed on wide screens', () => {
         setup({ wide: true }).show(AREA);
         expect(card().querySelector('.card-close')).toBeNull();
+        expect(document.querySelector('dialog')!.open).toBe(false);
     });
 
     it('shows elevation and runs as sections and the website in the header', () => {

@@ -110,15 +110,14 @@ export function createSkiAreas({
         state.settings.units
     );
     const listStore = new UrlSkiAreaListStore(window);
-    /** The map of ski areas has room for its details beside it on wide touch screens too. */
-    const compactListLayout = window.matchMedia(MEDIA_QUERIES['list-compact']);
+    const phoneLayout = window.matchMedia(MEDIA_QUERIES.phone);
     const wideListLayout = window.matchMedia(MEDIA_QUERIES['list-wide']);
     const listElement = byId('ski-area-list');
     const skiAreaDetails = new DomSkiAreaDetails(document, {
         colors: style.runs.colors,
         units: state.settings.units,
         wideLayout: wideListLayout,
-        compactLayout: compactListLayout,
+        phoneLayout,
         root: listElement,
         onOpen: (area) => skiAreaList.open(area),
         snow: snowPanel(),
@@ -148,7 +147,7 @@ export function createSkiAreas({
         colors: style.runs.colors,
         units: state.settings.units,
         wideLayout: wideListLayout,
-        compactLayout: compactListLayout,
+        phoneLayout,
         onOpen: (area) => void urlSelector.selectSkiArea(area),
         onQueryChange: (query) => {
             listStore.save(query);

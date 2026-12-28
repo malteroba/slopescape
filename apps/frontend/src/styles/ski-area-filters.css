@@ -3,40 +3,7 @@
 .filter-sheet {
     /* the colour behind the bars */
     --sheet: var(--surface-container-low);
-    position: fixed;
-    inset: 0 0 0 auto;
-    box-sizing: border-box;
-    flex-direction: column;
-    width: min(25rem, calc(100vw - 3.5rem));
-    max-width: none;
-    height: 100%;
-    max-height: none;
-    margin: 0;
-    overflow: hidden;
-    border-radius: var(--corner-extra-large) 0 0 var(--corner-extra-large);
     font-size: 0.875rem;
-    background: var(--sheet);
-    /* slides out too, where the browser can delay `display` */
-    translate: 100% 0;
-    transition:
-        translate 0.25s ease-out,
-        display 0.25s allow-discrete,
-        overlay 0.25s allow-discrete;
-}
-
-.filter-sheet[open] {
-    display: flex;
-    translate: 0 0;
-}
-
-@starting-style {
-    .filter-sheet[open] {
-        translate: 100% 0;
-    }
-}
-
-:where([data-motion='reduced']) .filter-sheet {
-    transition: none;
 }
 
 .filter-sheet header {

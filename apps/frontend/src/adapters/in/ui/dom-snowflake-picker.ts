@@ -31,14 +31,15 @@ export class DomSnowflakePicker {
 
     update(chosen: number | undefined): void {
         this.chosen = chosen;
-        this.output.textContent = chosen === undefined ? 'Any' : snowflakesText(chosen);
+        this.output.textContent =
+            chosen === undefined
+                ? 'Any'
+                : chosen === MAX_SNOWFLAKES
+                  ? `${chosen} snowflakes`
+                  : `${chosen}+ ${chosen === 1 ? 'snowflake' : 'snowflakes'}`;
         this.buttons.forEach((button, i) => {
             button.classList.toggle('chosen', chosen !== undefined && i < chosen);
             button.setAttribute('aria-pressed', String(chosen === i + 1));
         });
     }
 }
-
-/** The least number of snowflakes, e.g. `3+ snowflakes`. */
-export const snowflakesText = (least: number): string =>
-    least === MAX_SNOWFLAKES ? `${least} snowflakes` : `${least}+ ${least === 1 ? 'snowflake' : 'snowflakes'}`;

@@ -65,7 +65,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             reveal: () => undefined,
             resize: () => undefined,
         };
-        const compactLayout = {
+        const phoneLayout = {
             get matches() {
                 return compact;
             },
@@ -76,7 +76,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',
             wideLayout: { ...wide, addEventListener: () => undefined },
-            compactLayout,
+            phoneLayout,
             root: element,
             onOpen: (area) => list.open(area),
             snow: new FakeSnowPanel(),
@@ -96,7 +96,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             colors: DEFAULT_RENDERING_STYLE.runs.colors,
             units: 'metric',
             wideLayout: wide as unknown as MediaQueryList,
-            compactLayout,
+            phoneLayout,
             onOpen: (chosen) => selected.push(chosen.id),
             onQueryChange: (query) => saved.push(query),
         });
@@ -302,7 +302,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
 
     it('opens the filters as a modal dialog over list and map (FR-SEARCH-015)', () => {
         showAll();
-        const dialog = query<HTMLDialogElement>('dialog');
+        const dialog = query<HTMLDialogElement>('#ski-area-filters');
         const showModal = vi.spyOn(dialog, 'showModal');
         for (const tab of ['List', 'Map']) {
             button(tab).click();
@@ -313,52 +313,6 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             expect(dialog.open).toBe(false);
         }
         expect(showModal).toHaveBeenCalledTimes(2);
-    });
-
-    describe('active filters (FR-SEARCH-024)', () => {
-        const FILTER: SkiAreaListQuery['filter'] = {
-            text: 'a',
-            countries: ['CH'],
-            ranges: { runs: { min: 10 } },
-            slopes: 'easy',
-            snowflakes: 3,
-            favourites: true,
-        };
-        const chips = (): HTMLButtonElement[] => [...element.querySelectorAll<HTMLButtonElement>('.list-active-filters button')];
-        const labels = (): (string | null)[] => chips().map(({ textContent }) => textContent);
-
-        it('shows each of them, in the chosen units', () => {
-            showAll();
-            expect(query('.list-active-filters').hidden).toBe(true);
-            list.show({ ...QUERY, filter: FILTER });
-            expect(query('.list-active-filters').hidden).toBe(false);
-            const others = ['Only favourites', 'Switzerland', '3+ snowflakes'];
-            expect(labels()).toEqual([...others, 'Run length: 10+ km', 'Mostly easy', 'Clear all']);
-            list.setUnits('imperial');
-            expect(labels()[3]).toBe('Run length: 6+ mi');
-        });
-
-        it('removes one by its chip and moves the focus on', () => {
-            showAll();
-            list.show({ ...QUERY, filter: { ...NO_FILTER, countries: ['CH', 'AT'] } });
-            chips()[0]!.click();
-            expect(labels()).toEqual(['Austria']);
-            expect(document.activeElement).toBe(chips()[0]);
-            expect(names()).toEqual(['Large', 'Small']);
-
-            chips()[0]!.click();
-            expect(query('.list-active-filters').hidden).toBe(true);
-            expect(document.activeElement).toBe(button('Filters'));
-            expect(names()).toHaveLength(4);
-        });
-
-        it('clears all but the text', () => {
-            showAll();
-            list.show({ ...QUERY, filter: FILTER });
-            button('Clear all').click();
-            vi.runAllTimers();
-            expect(saved.at(-1)!.filter).toEqual({ ...NO_FILTER, text: 'a' });
-        });
     });
 
     describe('details (FR-SEARCH-017)', () => {

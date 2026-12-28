@@ -7,11 +7,9 @@ import {
     faMagnifyingGlass,
     faSliders,
 } from '@fortawesome/free-solid-svg-icons';
-import { DomActiveFilters } from '@/adapters/in/ui/dom-active-filters';
 import type { DomSkiAreaDetails } from '@/adapters/in/ui/dom-ski-area-details';
 import { DomSkiAreaFilters, countText } from '@/adapters/in/ui/dom-ski-area-filters';
 import type { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel';
-import { trackElementHeight } from '@/adapters/in/ui/element-height';
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { APP_TITLE } from '@/adapters/out/dom/dom-ski-area-view';
 import { elevationBar } from '@/adapters/out/dom/elevation-bar';
@@ -88,8 +86,8 @@ export interface DomSkiAreaListOptions {
     units: UnitSystem;
     /** Wide screens, where the details have a column of their own, which is never empty (same query as in `styles/`). */
     wideLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
-    /** Phones and tablets, where the list opens a ski area without its details (same query as in `styles/`). */
-    compactLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
+    /** Phones, where the list opens a ski area without its details (same query as in `styles/`). */
+    phoneLayout: Pick<MediaQueryList, 'matches' | 'addEventListener'>;
     /** The results on a map (FR-SEARCH-017). */
     map: DomSkiAreaMapPanel;
     /** The details of the chosen ski area, beside or over list and map. */
@@ -102,10 +100,9 @@ export interface DomSkiAreaListOptions {
 }
 
 /**
- * The page listing the ski areas (FR-SEARCH-015): a text field, the filters (`DomSkiAreaFilters`), the active ones as chips
- * (`DomActiveFilters`), and two tabs with the results: a map (`DomSkiAreaMapPanel`) and a table with sortable columns, which
- * CSS turns into cards on phones, sorted by a select there. Both share the chosen ski area and its details
- * (`DomSkiAreaDetails`). Filters and sorts in the browser.
+ * The page listing the ski areas (FR-SEARCH-015): a text field, the filters (`DomSkiAreaFilters`) and two tabs with the
+ * results: a map (`DomSkiAreaMapPanel`) and a table with sortable columns, which CSS turns into cards on phones, sorted by a
+ * select there. Both share the chosen ski area and its details (`DomSkiAreaDetails`). Filters and sorts in the browser.
  */
 export class DomSkiAreaList implements SkiAreaListView {
     private readonly doc: Document;
@@ -120,8 +117,6 @@ export class DomSkiAreaList implements SkiAreaListView {
     private readonly summary: HTMLElement;
     private readonly moreButton: HTMLButtonElement;
     private readonly filters: DomSkiAreaFilters;
-    private readonly activeFilters: DomActiveFilters;
-    private readonly measureActiveFilters: () => void;
     private entries: readonly SkiAreaListEntry[] | undefined;
     private shown: readonly SkiAreaListEntry[] = [];
     private query: SkiAreaListQuery = { tab: DEFAULT_TAB, filter: NO_FILTER, sort: DEFAULT_SORT };
@@ -197,20 +192,12 @@ export class DomSkiAreaList implements SkiAreaListView {
 
         this.filters = new DomSkiAreaFilters(doc, (filter) => this.changeFilter(filter));
         filterButton.addEventListener('click', () => this.filters.open());
-        this.activeFilters = new DomActiveFilters(doc, (filter) => {
-            this.changeFilter(filter);
-            // the last chip is gone, and the focus with it
-            if (this.activeFilters.element.hidden) filterButton.focus();
-        });
-        this.measureActiveFilters = trackElementHeight(this.activeFilters.element, element, '--active-filters-height');
-
         const { wideLayout, map, details } = options;
         map.onChoose = (id) => {
             const area = this.shown.find((entry) => entry.area.id === id)?.area;
             // beside the map there is always a ski area
             if (area || !wideLayout.matches) this.choose(area);
         };
-        map.floatingHeight = () => this.activeFilters.element.offsetHeight;
         details.onClose = () => this.closeDetails();
         wideLayout.addEventListener('change', () => this.updateSelection());
 
@@ -218,16 +205,7 @@ export class DomSkiAreaList implements SkiAreaListView {
 
         this.asTabPanel(this.results, 'list');
         this.asTabPanel(map.element, 'map');
-        element.replaceChildren(
-            header,
-            tools,
-            details.element,
-            this.activeFilters.element,
-            this.results,
-            map.element,
-            details.sheetElement,
-            this.filters.element
-        );
+        element.replaceChildren(header, tools, details.element, this.results, map.element, details.sheetElement, this.filters.element);
     }
 
     show(query: SkiAreaListQuery): void {
@@ -268,6 +246,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         if (this.query.tab === 'list') this.scrollTop = this.results.scrollTop;
         this.filters.close();
         this.options.map.hide();
+        this.options.details.hide();
         this.element.hidden = true;
         this.doc.body.classList.remove(LIST_CLASS);
     }
@@ -445,9 +424,6 @@ export class DomSkiAreaList implements SkiAreaListView {
         const criteria = criteriaCount(filter);
         this.filterButtonLabel.textContent = criteria > 0 ? `Filters (${criteria})` : 'Filters';
         this.filters.update({ entries, filter, units: this.units, resultCount: this.shown.length });
-        this.activeFilters.update({ entries, filter, units: this.units });
-        // the map measures what lies over it right away
-        this.measureActiveFilters();
         this.renderResults();
     }
 
@@ -519,8 +495,8 @@ export class DomSkiAreaList implements SkiAreaListView {
         row.addEventListener('click', (event) => {
             if (event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();
-            // on phones and tablets there is no room for the details beside the list
-            if (this.options.compactLayout.matches) this.open(area);
+            // on phones the details would hide the list
+            if (this.options.phoneLayout.matches) this.open(area);
             else this.choose(area);
         });
         const location = doc.createElement('span');

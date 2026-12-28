@@ -113,7 +113,7 @@
 
 .map-status {
     position: absolute;
-    top: calc(var(--active-filters-height, 0px) + 1rem);
+    top: 1rem;
     left: 50%;
     width: max-content;
     max-width: calc(100% - 4rem);
@@ -182,11 +182,6 @@
         border-radius: 0;
     }
 
-    /* the attribution has to stay visible beside the details */
-    #ski-area-list:has(.list-details > .card:not([hidden])) .map-canvas .leaflet-control-attribution {
-        max-width: calc(100vw - var(--side-sheet-width) - 2.5rem);
-    }
-
     .list-map::before {
         position: absolute;
         inset: 0 0 auto;
@@ -215,8 +210,8 @@
     }
 }
 
-/* phones and tablets: two fingers zoom; the attribution stays above the peek of the sheet */
-@media (--list-compact) {
+/* phones: the attribution stays above the peek of the sheet */
+@media (--phone) {
     .list-map .leaflet-bottom {
         bottom: var(--sheet-peek, 0px);
         transition: bottom 0.2s ease;

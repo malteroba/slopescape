@@ -18,7 +18,7 @@ const ENTRIES = [entry('a'), entry('b')];
 
 class FakeMap implements SkiAreaMap {
     anyVisible = true;
-    covered: { top: number; floating: number; left: number } | undefined;
+    covered: { top: number; left: number } | undefined;
     readonly calls: string[] = [];
     showEntries(entries: readonly SkiAreaListEntry[]): void {
         this.calls.push(`show ${entries.length}`);
@@ -29,7 +29,7 @@ class FakeMap implements SkiAreaMap {
     fitEntries(): void {
         this.calls.push('fit');
     }
-    setCovered(covered: { top: number; floating: number; left: number }): void {
+    setCovered(covered: { top: number; left: number }): void {
         this.covered = covered;
     }
     reveal(id: string): void {
@@ -78,7 +78,7 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         await settle();
         expect(status().hidden).toBe(true);
         expect(map.calls).toEqual(['select undefined', 'show 2']);
-        expect(map.covered).toEqual({ top: 0, floating: 0, left: 0 });
+        expect(map.covered).toEqual({ top: 0, left: 0 });
 
         panel.hide();
         panel.show(ENTRIES, QUERY);
@@ -172,9 +172,5 @@ describe('DomSkiAreaMapPanel (FR-SEARCH-017)', () => {
         details.right = 384;
         panel.show(ENTRIES, QUERY);
         expect(map.covered!.left).toBe(0);
-
-        panel.floatingHeight = () => 44;
-        panel.show(ENTRIES, QUERY);
-        expect(map.covered!.floating).toBe(44);
     });
 });

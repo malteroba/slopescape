@@ -5,11 +5,10 @@
  * area. The details are placed in ski-area-details.css.
  */
 #ski-area-list {
-    --side-sheet-width: 22rem;
     position: fixed;
     inset: 0;
     display: grid;
-    grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
     padding: var(--gap) 1.5rem 0;
     font-size: 0.875rem;
     color: var(--on-surface);
@@ -163,61 +162,13 @@ body.listing #search {
     display: none;
 }
 
-/* the active filters as chips (DomActiveFilters): over the top of list or map, which keep their size and place whether there are
-   some or not */
-.list-active-filters {
-    z-index: 1;
-    display: flex;
-    grid-row: 4;
-    grid-column: 1;
-    flex-wrap: wrap;
-    align-items: center;
-    align-self: start;
-    gap: 0.5rem;
-    padding: 0.75rem;
-}
-
-/* a part of the list's surface, above its header */
-[data-tab='list'] > .list-active-filters {
-    padding: 0.75rem 1.5rem 0.25rem;
-}
-
-/* floats over the map, which stays usable between the chips */
-[data-tab='map'] > .list-active-filters {
-    pointer-events: none;
-
-    > * {
-        box-shadow: var(--elevation-2);
-        pointer-events: auto;
-    }
-
-    > .text-button {
-        background: var(--surface);
-    }
-
-    > .text-button:hover {
-        background: color-mix(in srgb, var(--primary) 8%, var(--surface));
-    }
-}
-
-.list-active-filters[hidden] {
-    display: none;
-}
-
-.list-active-filters .text-button {
-    min-height: 2rem;
-}
-
 .list-results[hidden] {
     display: none;
 }
 
 .list-results {
-    grid-row: 4;
-    /* over the empty place of the details, not in a column of its own beside it */
+    grid-row: 3;
     grid-column: 1;
-    /* the room for the active filters, outside of what scrolls */
-    border-top: var(--active-filters-height, 0) solid var(--page-card);
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
@@ -352,13 +303,12 @@ body.listing #search {
 }
 
 /* a column at the left as wide as in the 3D view: the title and below it the details of a ski area; beside it, in one line above
-   table or map, what decides about them: tabs, text field and filter button, and below it the active filters */
+   table or map, what decides about them: tabs, text field and filter button */
 @media (--list-wide) {
     #ski-area-list {
-        --side-sheet-width: var(--panel-width);
         /* the text field gets the room first, but no more than 35rem */
         grid-template:
-            var(--search-height) 0.5rem auto minmax(0, 1fr) / var(--side-sheet-width) max-content minmax(0, 35rem)
+            var(--search-height) 0.5rem minmax(0, 1fr) / var(--panel-width) max-content minmax(0, 35rem)
             minmax(max-content, 1fr) max-content;
         gap: 0 var(--gap);
         padding: var(--gap) var(--gap) 0;
@@ -402,18 +352,12 @@ body.listing #search {
         align-self: center;
     }
 
-    .list-active-filters {
-        grid-column: 2 / -1;
-        /* else its width would widen the last columns at the expense of the text field */
-        contain: inline-size;
-    }
-
     .list-results {
         grid-column: 2 / -1;
     }
 
     .list-map {
-        grid-row: 4;
+        grid-row: 3;
         grid-column: 2 / -1;
     }
 }
@@ -426,13 +370,6 @@ body.listing #search {
 
     @container (max-width: 45.99rem) {
         .list-results .list-elevation {
-            display: none;
-        }
-    }
-
-    /* beside the details in smaller windows */
-    @container (max-width: 33.99rem) {
-        .list-results .list-snow {
             display: none;
         }
     }
@@ -485,27 +422,6 @@ body.listing #search {
         display: none;
     }
 
-    /* one line that scrolls sideways */
-    .list-active-filters {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-
-    .list-active-filters > * {
-        flex: none;
-    }
-
-    /* the cards have no common surface: a line of its own above them */
-    [data-tab='list'] > .list-active-filters {
-        grid-row: 3;
-        padding: 0 var(--gap) 0.5rem;
-    }
-
-    [data-tab='map'] > .list-active-filters {
-        padding-inline: var(--gap);
-    }
-
     .list-tabs {
         margin-left: -0.5rem;
     }
@@ -556,7 +472,6 @@ body.listing #search {
 
     .list-results {
         padding: 0 var(--gap);
-        border-top: none;
         border-radius: 0;
         background: none;
     }

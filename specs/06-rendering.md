@@ -117,21 +117,16 @@ colours (see "Look" below):
     From 1200 px on the page has a column at its left, as wide as the one of the 3D view (`--panel-width`): the title, below it the
     details of a ski area. Beside this column are tabs, text field (at most 35 rem wide), number and filter button in one line right
     above table or map, whose contents they decide about; this also sets the text field apart from the search of the 3D view.
-  - Active filters (FR-SEARCH-024, `DomActiveFilters`): chips in the order of the filter sheet, each with a × that removes it, and
-    “Clear all” from two on. List and map keep their size and place whether there are some or not, level with the details: the chips
-    float over the top of the map, and in the list they are the first part of its surface, above the header, and do not scroll
-    (`--active-filters-height`). The row wraps, on phones it is one line that scrolls sideways, in the list above the cards.
-  - Details (`DomSkiAreaDetails`): the card of the 3D view (`renderSkiAreaCard`) with the button “Open in 3D”, one for list and map, always
-    as high as these. From 1200 px on in the column at the left: without ×, and with the first result until the user chooses a ski area.
-    When filters or sorting change, this follows after 0.3 s, as the details load the weather. Below 1200 px a sheet of 22 rem
-    (`--side-sheet-width`), open while a ski area is chosen: beside the list, which gives way, or floating over the left part of the map.
-    Up to 768 px, and on touch screens below 1200 px (`--list-compact`), the map has a bottom sheet that starts in the peek with the
-    button; × or pulling it down closes it. The list has no details there, a tap opens the ski area in 3D. The row of the chosen ski
-    area is highlighted (`aria-current`).
+  - Details (`DomSkiAreaDetails`): the card of the 3D view (`renderSkiAreaCard`) with the button “Open in 3D”, one for list and map.
+    From 1200 px on in the column at the left, as high as list or map: without ×, and with the first result until the user chooses a ski
+    area. When filters or sorting change, this follows after 0.3 s, as the details load the weather. Below 1200 px, with touch or
+    not, a modal side sheet that slides in from the left like the menu; ×, Escape or a click beside it close it. On phones
+    (`--phone`, as in the 3D view) the map has a bottom sheet that starts in the peek with the button; × or pulling it down closes
+    it. The list has no details there, a tap opens the ski area in 3D. The row of the chosen ski area is highlighted (`aria-current`).
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
     (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other, with
     the number of lifts at the end of the line of the run length. The snow reliability comes last: the share of the days and the snowflakes, a
-    dash without a rating. A table narrower than 46 rem has no column for the elevation, below 34 rem none for the snow reliability either (container queries). Below 600 px the rows are cards, below a row with the
+    dash without a rating. A table narrower than 46 rem has no column for the elevation (container query). Below 600 px the rows are cards, below a row with the
     number of ski areas and a select for the sorting, with the snow reliability in one line at their end.
   - Filters (`DomSkiAreaFilters`): one `<dialog>`, on every screen a modal side sheet that slides in from the right, at most 25 rem wide, as the menu
     comes from the left. ×,
@@ -156,7 +151,7 @@ colours (see "Look" below):
     mouse over a dot shows its name; a click or tap takes the nearest dot. Below 1200 px the map takes the whole page,
     and search field and tabs lie over its top on the page colour at 85 % (`--map-covered-top`); the map keeps that part
     free when it moves to results. The attribution (EOX asks for the lower right corner) and the zoom buttons above
-    it stay free at the lower right, beside the details. The map moves if these would hide the chosen ski area, also one chosen in the list before. The map takes the focus without scrolling:
+    it stay free at the lower right. The map moves if these would hide the chosen ski area, also one chosen in the list before. The map takes the focus without scrolling:
     Firefox for Android would else move search field and tabs off the screen while the keyboard is open. In dark mode a
     CSS filter inverts the map images.
     Pinching or scrolling with two fingers on a trackpad and the mouse wheel zoom smoothly around the pointer (`SmoothZoom`:

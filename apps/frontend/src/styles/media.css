@@ -14,7 +14,6 @@
 @custom-media --medium-roomy (min-width: 920px) and (max-width: 1199px) and ((min-height: 500px) or (pointer: fine));
 
 /* the list and the map of ski areas, which need other widths: phones show cards instead of a table; the details have a
-   column of their own in wide windows and are a bottom sheet on the map in compact ones */
+   column of their own in wide windows and are a bottom sheet on the map where the 3D view has one (`--phone`) */
 @custom-media --list-phone (max-width: 599px);
 @custom-media --list-wide (min-width: 1200px);
-@custom-media --list-compact (max-width: 768px), ((pointer: coarse) and (max-width: 1199px));

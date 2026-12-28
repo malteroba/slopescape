@@ -26,19 +26,18 @@ import {
     withSlopes,
     withSnowflakes,
     withoutCountry,
-    withoutCriteria,
 } from '@/domain/ski-areas/ski-area-list';
 import { DomSnowflakePicker } from './dom-snowflake-picker';
 import { ModalDialog } from './modal-dialog';
 
-export const FIGURE_LABELS: Readonly<Record<ListFigure, string>> = {
+const FIGURE_LABELS: Readonly<Record<ListFigure, string>> = {
     runs: 'Run length',
     lifts: 'Lifts',
     elevation: 'Highest point',
     vertical: 'Vertical drop',
 };
 
-export const SLOPE_CHOICES: readonly { label: string; value: SlopeCharacter | undefined }[] = [
+const SLOPE_CHOICES: readonly { label: string; value: SlopeCharacter | undefined }[] = [
     { label: 'All', value: undefined },
     { label: 'Mostly easy', value: 'easy' },
     { label: 'Challenging', value: 'challenging' },
@@ -72,7 +71,7 @@ export class DomSkiAreaFilters {
         private readonly doc: Document,
         private readonly onChange: (filter: SkiAreaFilter) => void
     ) {
-        this.dialog = new ModalDialog(doc, { id: 'ski-area-filters', className: 'filter-sheet', label: 'Filters' });
+        this.dialog = new ModalDialog(doc, { id: 'ski-area-filters', className: 'dialog-side-sheet filter-sheet', label: 'Filters' });
 
         const header = doc.createElement('header');
         const title = doc.createElement('h2');
@@ -149,7 +148,7 @@ export class DomSkiAreaFilters {
         this.updatePresets(filter, units);
         this.snowflakes.update(filter.snowflakes);
         fillCountrySelect(this.countrySelect, countryOptions(entries, filter), filter.countries);
-        const names = countryNames(entries);
+        const names = new Map(entries.flatMap(({ area }) => skiAreaPlaces(area).map(({ countryCode, country }) => [countryCode, country])));
         this.countries.replaceChildren(...filter.countries.map((code) => this.createCountryChip(code, names.get(code) ?? code)));
         for (const [figure, slider] of this.sliders) {
             const steps = figureSteps(figure, units);
@@ -178,7 +177,7 @@ export class DomSkiAreaFilters {
 
     /** The text has its own field outside the panel and stays. */
     private reset(): void {
-        this.onChange(withoutCriteria(this.filter));
+        this.onChange({ ...NO_FILTER, text: this.filter.text });
     }
 
     private createButton(className: string, text: string, onClick: () => void): HTMLButtonElement {
@@ -218,10 +217,6 @@ export class DomSkiAreaFilters {
 }
 
 export const countText = (count: number): string => `${count.toLocaleString('en-GB')} ski ${count === 1 ? 'area' : 'areas'}`;
-
-/** The names of the countries by their codes. */
-export const countryNames = (entries: readonly SkiAreaListEntry[]): Map<string, string> =>
-    new Map(entries.flatMap(({ area }) => skiAreaPlaces(area).map(({ countryCode, country }) => [countryCode, country] as const)));
 
 function fillCountrySelect(select: HTMLSelectElement, options: readonly CountryOption[], chosen: readonly string[]): void {
     const createOption = (value: string, text: string): HTMLOptionElement => {

@@ -1,25 +1,17 @@
 /* --- details of the ski area chosen in the list or on the map (DomSkiAreaDetails) ------------------ */
 
-/* at the left: a column on wide screens, else a sheet beside the list or over the map; empty in compact windows, where the card
-   is in the bottom sheet */
-.list-details {
-    z-index: 1;
-    grid-row: 4;
-    grid-column: 1;
-    display: flex;
-    flex-direction: column;
-    width: var(--side-sheet-width);
-    min-height: 0;
-    pointer-events: none;
-}
-
-/* always as high as list or map */
+/* a modal side sheet from the left (`.dialog-side-sheet`), on wide screens a column of the page; empty on phones, where the card is
+   in the bottom sheet */
 .list-details .card {
     flex: 1;
     margin: 0;
-    border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+    border-radius: 0;
     box-shadow: none;
-    pointer-events: auto;
+}
+
+/* stays while the sheet slides out */
+.list-details .card[hidden] {
+    display: flex;
 }
 
 .list-details .card header {
@@ -43,7 +35,7 @@
     margin-top: 0.5rem;
 }
 
-/* the ski area whose details show; in compact windows the list has none */
+/* the ski area whose details show; on phones the list has none */
 .list-details:has(> .card:not([hidden])) ~ .list-results tbody tr.selected {
     background: var(--secondary-container);
 }
@@ -58,48 +50,22 @@
 }
 
 @media (--list-wide) {
-    .list-details {
-        grid-row: 3 / -1;
-    }
-}
-
-@media (max-width: 1199px) {
-    /* the list gives way */
-    #ski-area-list[data-tab='list']:has(> .list-details > .card:not([hidden])) {
-        grid-template-columns: var(--side-sheet-width) minmax(0, 1fr);
-        column-gap: var(--gap);
-
-        > :is(.list-header, .list-tools) {
-            grid-column: 1 / -1;
-        }
-
-        > :is(.list-results, .list-active-filters) {
-            grid-column: 2;
-        }
+    .dialog-side-sheet.list-details {
+        position: static;
+        grid-row: 3;
+        grid-column: 1;
+        width: auto;
+        height: auto;
+        min-height: 0;
+        border-radius: var(--corner-extra-large) var(--corner-extra-large) 0 0;
+        box-shadow: none;
+        visibility: visible;
+        translate: none;
+        transition: none;
     }
 
-    /* floats over the left part of the map */
-    [data-tab='map'] > .list-details {
-        margin: 0.75rem 0 0.75rem -0.75rem;
-    }
-
-    /* as far left as the details, or beside them */
-    [data-tab='map'] > .list-active-filters {
-        margin-inline: -1.5rem;
-    }
-
-    [data-tab='map'] > .list-details:has(> .card:not([hidden])) ~ .list-active-filters {
-        margin-left: calc(var(--side-sheet-width) - 0.75rem);
-    }
-
-    [data-tab='map'] > .list-details .card {
-        border-radius: var(--corner-extra-large);
-        box-shadow: var(--elevation-2);
-    }
-}
-
-@media (--list-phone) {
-    [data-tab='map'] > .list-active-filters {
-        margin-inline: 0;
+    /* without results */
+    .dialog-side-sheet.list-details:has(> .card[hidden]) {
+        visibility: hidden;
     }
 }
