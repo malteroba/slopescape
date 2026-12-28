@@ -37,7 +37,6 @@ async function read(
 describe('MeteotrentinoSnowDepthArchive (ADR-0055)', () => {
     it('gives the surveys of all seasons under the id and name of the current values', async () => {
         const { values } = await read([station('11AN', 'ANDALO PAESE')], {
-            [seasonUrl('11AN', 2023)]: [],
             [seasonUrl('11AN', 2024)]: [survey('2025-01-02', 815, '035')],
             [seasonUrl('11AN', 2025)]: [survey('2025-12-24', 940, '9  ')],
         });
@@ -73,13 +72,12 @@ describe('MeteotrentinoSnowDepthArchive (ADR-0055)', () => {
         ]);
     });
 
-    it('asks only for the stations of the area', async () => {
+    it('asks only for the stations of the area and the seasons since then', async () => {
         const { urls } = await read([station('11AN', 'ANDALO'), station('FAR', 'LONTANO', 754463)], {
-            [seasonUrl('11AN', 2023)]: [],
             [seasonUrl('11AN', 2024)]: [],
             [seasonUrl('11AN', 2025)]: [],
         });
-        expect(urls.filter((url) => url.includes('FAR'))).toEqual([]);
+        expect(urls).toEqual([`${API}/listaCampiNeve`, seasonUrl('11AN', 2024), seasonUrl('11AN', 2025)]);
     });
 
     it('keeps the other seasons where the service cannot read one of any station', async () => {

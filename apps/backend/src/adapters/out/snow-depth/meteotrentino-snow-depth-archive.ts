@@ -14,8 +14,8 @@ import {
 import { readEachStation } from './read-stations';
 
 const RETRY = { attempts: 2, baseDelayMs: 2_000, timeoutMs: 30_000 };
-/** The seasons of the service begin on the first of September. */
-const SEPTEMBER = 8;
+/** The seasons of the service begin in September. August has no snow, so it is no reason to ask for one more. */
+const AUGUST = 7;
 
 const surveysSchema = z.object({
     osservazioni: z.array(
@@ -63,7 +63,7 @@ export class MeteotrentinoSnowDepthArchive implements SnowDepthArchive {
     }
 }
 
-const seasonOf = (date: Date): number => (date.getUTCMonth() >= SEPTEMBER ? date.getUTCFullYear() : date.getUTCFullYear() - 1);
+const seasonOf = (date: Date): number => (date.getUTCMonth() >= AUGUST ? date.getUTCFullYear() : date.getUTCFullYear() - 1);
 
 /** The years in which the seasons began. */
 const seasonsBetween = (from: Date, to: Date): number[] =>
