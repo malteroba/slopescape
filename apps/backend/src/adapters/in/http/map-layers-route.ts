@@ -57,17 +57,17 @@ const querySchema = z.object({ bbox: bboxQuerySchema });
 
 const CACHE_CONTROL = 'public, max-age=86400';
 
-function toBuildingDto(building: Building): BuildingDto {
+export function toBuildingDto(building: Building): BuildingDto {
     const { shape } = building;
     return {
         id: building.id,
         category: building.category,
         shape:
             shape.type === 'footprint'
-                ? { type: 'footprint', ring: shape.ring.map(([lon, lat]) => [lon, lat]) }
+                ? { type: 'footprint', ring: roundedLine(shape.ring) }
                 : {
                       type: 'point',
-                      position: [shape.position[0], shape.position[1]],
+                      position: rounded(shape.position),
                       ...(shape.bearingDeg !== undefined && { bearingDeg: shape.bearingDeg }),
                   },
         ...(building.name !== undefined && { name: building.name }),
@@ -76,13 +76,26 @@ function toBuildingDto(building: Building): BuildingDto {
     };
 }
 
-/** Clipped coordinates to 7 decimals (about 1 cm), which keeps large land-cover responses small. */
-const rounded = ([lon, lat]: LonLat): LonLatDto => [Math.round(lon * 1e7) / 1e7, Math.round(lat * 1e7) / 1e7];
+/** Steps per degree: 6 decimals (about 10 cm) as for lifts and runs, which keeps large layers small. */
+const STEPS_PER_DEGREE = 1e6;
+
+const roundDegrees = (degrees: number): number => Math.round(degrees * STEPS_PER_DEGREE) / STEPS_PER_DEGREE;
+
+const rounded = ([lon, lat]: LonLat): LonLatDto => [roundDegrees(lon), roundDegrees(lat)];
+
+/**
+ * A line or ring with rounded coordinates, without points that fall onto the one before: a segment without length has no
+ * direction to build walls and cliffs along. A line shorter than the rounding keeps its exact points.
+ */
+function roundedLine(points: readonly LonLat[]): LonLatDto[] {
+    const line = points.map(rounded).filter(([lon, lat], i, all) => i === 0 || lon !== all[i - 1]![0] || lat !== all[i - 1]![1]);
+    return line.length > 1 ? line : points.map(([lon, lat]) => [lon, lat]);
+}
 
 function toLandCoverDto(feature: LandCover): LandCoverDto {
     return feature.type === 'area'
-        ? { id: feature.id, type: 'area', kind: feature.kind, rings: feature.rings.map((ring) => ring.map(rounded)) }
-        : { id: feature.id, type: 'line', kind: feature.kind, line: feature.line.map(rounded) };
+        ? { id: feature.id, type: 'area', kind: feature.kind, rings: feature.rings.map(roundedLine) }
+        : { id: feature.id, type: 'line', kind: feature.kind, line: roundedLine(feature.line) };
 }
 
 function toTreeDto(tree: Tree): TreeDto {
@@ -93,23 +106,23 @@ function toTreeDto(tree: Tree): TreeDto {
     };
     return tree.type === 'tree'
         ? { ...details, type: 'tree', position: rounded(tree.position) }
-        : { ...details, type: 'row', line: tree.line.map(rounded) };
+        : { ...details, type: 'row', line: roundedLine(tree.line) };
 }
 
 function toAvalancheBarrierDto(barrier: AvalancheBarrier): AvalancheBarrierDto {
-    return { id: barrier.id, line: barrier.line.map(rounded) };
+    return { id: barrier.id, line: roundedLine(barrier.line) };
 }
 
-function toCliffDto(cliff: Cliff): CliffDto {
-    return { id: cliff.id, line: cliff.line.map(rounded) };
+export function toCliffDto(cliff: Cliff): CliffDto {
+    return { id: cliff.id, line: roundedLine(cliff.line) };
 }
 
 function toDamDto(dam: Dam): DamDto {
-    return { id: dam.id, ring: dam.ring.map(rounded) };
+    return { id: dam.id, ring: roundedLine(dam.ring) };
 }
 
 function toRoadDto(road: Road): RoadDto {
-    return { id: road.id, roadClass: road.roadClass, ...(road.structure && { structure: road.structure }), line: road.line.map(rounded) };
+    return { id: road.id, roadClass: road.roadClass, ...(road.structure && { structure: road.structure }), line: roundedLine(road.line) };
 }
 
 function toPeakDto(peak: Peak): PeakDto {
@@ -169,7 +182,7 @@ export function toPoiDto(poi: Poi): PoiDto {
 }
 
 function toPathDto(path: Path): PathDto {
-    return { id: path.id, pathClass: path.pathClass, ...(path.structure && { structure: path.structure }), line: path.line.map(rounded) };
+    return { id: path.id, pathClass: path.pathClass, ...(path.structure && { structure: path.structure }), line: roundedLine(path.line) };
 }
 
 export function toBusRouteDto(route: BusRoute): BusRouteDto {
@@ -183,7 +196,7 @@ export function toBusRouteDto(route: BusRoute): BusRouteDto {
         ...(route.network !== undefined && { network: route.network }),
         ...(route.colour !== undefined && { colour: route.colour }),
         stops: route.stops.map((stop) => ({ id: stop.id, position: rounded(stop.position) })),
-        lines: route.lines.map((line) => line.map(rounded)),
+        lines: route.lines.map(roundedLine),
     };
 }
 

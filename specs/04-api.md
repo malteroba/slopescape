@@ -62,8 +62,8 @@ interface SkiAreaSummaryDto {
   liftCount: number;          // operating lifts
   website?: string;           // http(s) URL
   statistics?: {              // OpenSkiData statistics (FR-SEARCH-013)
-    runLengthKm: Record<string, number>; // downhill runs by difficulty, "other" without one
-    minElevationM?: number;
+    runLengthKm: Record<string, number>; // downhill runs by difficulty, "other" without one; 3 decimals (whole metres)
+    minElevationM?: number;   // whole metres
     maxElevationM?: number;
   };
 }
@@ -249,16 +249,16 @@ interface BuildingDto {
   levels?: number;
 }
 
-type LandCoverDto =                // clipped to the bbox, coordinates rounded to 7 decimals
+type LandCoverDto =                // clipped to the bbox, coordinates rounded to 6 decimals
   | { id: string; type: 'area'; kind: 'forest' | 'scrub' | 'grassland' | 'rock' | 'scree' | 'glacier' | 'water';
       rings: [lon, lat][][] }      // open rings, filled even-odd (holes included)
   | { id: string; type: 'line'; kind: 'river' | 'stream'; line: [lon, lat][] };
 
-type TreeDto =                     // coordinates rounded to 7 decimals, rows clipped to the bbox
+type TreeDto =                     // coordinates rounded to 6 decimals, rows clipped to the bbox
   | { id: string; type: 'tree'; position: [lon, lat]; leafType?: 'needleleaved' | 'broadleaved'; height?: number }
   | { id: string; type: 'row'; line: [lon, lat][]; leafType?: 'needleleaved' | 'broadleaved'; height?: number };
 
-type AvalancheBarrierDto =         // coordinates rounded to 7 decimals, lines split at the bbox edges
+type AvalancheBarrierDto =         // coordinates rounded to 6 decimals, lines split at the bbox edges
   { id: string; line: [lon, lat][] };
 
 type CliffDto =                    // top edge, lower side to the right; rounded and split like barriers
