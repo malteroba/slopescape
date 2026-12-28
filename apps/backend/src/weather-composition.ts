@@ -10,6 +10,7 @@ import { MeteoFranceSnowDepthArchive } from '@/adapters/out/snow-depth/meteo-fra
 import { MeteoFranceSnowDepthSource } from '@/adapters/out/snow-depth/meteo-france-snow-depth-source';
 import { MeteoSwissSnowDepthArchive } from '@/adapters/out/snow-depth/meteoswiss-snow-depth-archive';
 import { MeteoSwissSnowDepthSource } from '@/adapters/out/snow-depth/meteoswiss-snow-depth-source';
+import { MeteotrentinoSnowDepthArchive } from '@/adapters/out/snow-depth/meteotrentino-snow-depth-archive';
 import { MeteotrentinoSnowDepthSource } from '@/adapters/out/snow-depth/meteotrentino-snow-depth-source';
 import { SlfSnowDepthArchive } from '@/adapters/out/snow-depth/slf-snow-depth-archive';
 import { SlfSnowDepthSource } from '@/adapters/out/snow-depth/slf-snow-depth-source';
@@ -39,12 +40,13 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
     const dwd = networkOptions();
     const meteoFrance = networkOptions();
     const meteoSwiss = networkOptions();
+    const meteotrentino = networkOptions();
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
         'slf': () => new SlfSnowDepthSource(slf),
         'meteoswiss': () => new MeteoSwissSnowDepthSource(meteoSwiss),
         'geosphere': () => new GeoSphereSnowDepthSource(geosphere),
         'avalanche-report': () => new AvalancheReportSnowDepthSource(networkOptions()),
-        'meteotrentino': () => new MeteotrentinoSnowDepthSource(networkOptions()),
+        'meteotrentino': () => new MeteotrentinoSnowDepthSource(meteotrentino),
         'dwd': () => new DwdSnowDepthSource(dwd),
         'meteo-france': () => new MeteoFranceSnowDepthSource(meteoFrance),
         'snotel': () => new SnotelSnowDepthSource(networkOptions()),
@@ -56,6 +58,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'meteo-france': () => new MeteoFranceSnowDepthArchive(meteoFrance),
         'meteoswiss': () => new MeteoSwissSnowDepthArchive(meteoSwiss),
         'ehyd': () => new EhydSnowDepthArchive(networkOptions()),
+        'meteotrentino': () => new MeteotrentinoSnowDepthArchive(meteotrentino),
     };
     return {
         forecast: new OpenMeteoForecastSource({
