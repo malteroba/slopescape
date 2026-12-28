@@ -22,11 +22,20 @@ const OPERATORS: Readonly<Record<string, WeatherProvider>> = {
     'HD Tirol': { name: 'Hydrographischer Dienst Tirol', url: 'https://www.tirol.gv.at/umwelt/wasserwirtschaft/wasserkreislauf/' },
 };
 
+/** Their stations get other ids in the file within less than an hour; their short names stay (seen on 2026-12-28). */
+const WITH_CHANGING_IDS: ReadonlySet<string> = new Set(['LWD Salzburg', 'Land Steiermark LWD']);
+
 const collectionSchema = z.object({ features: z.array(z.unknown()) });
 const stationSchema = z.object({
     id: z.string(),
     geometry: z.object({ coordinates: z.tuple([z.number(), z.number(), z.number()]) }),
-    properties: z.object({ name: z.string(), operator: z.string(), date: z.iso.datetime({ offset: true }), HS: z.number() }),
+    properties: z.object({
+        name: z.string(),
+        shortName: z.string().optional(),
+        operator: z.string(),
+        date: z.iso.datetime({ offset: true }),
+        HS: z.number(),
+    }),
 });
 
 /** Snow depths of the avalanche warning services in Austria and South Tyrol with an open licence (raw data, not checked by them). */
@@ -57,10 +66,13 @@ export class AvalancheReportSnowDepthSource implements SnowDepthSource {
             const provider = station && OPERATORS[station.properties.operator];
             if (!provider) return [];
             const [lon, lat, elevationM] = station.geometry.coordinates;
-            const { name, HS, date } = station.properties;
+            const { name, shortName, operator, HS, date } = station.properties;
+            const stationId = WITH_CHANGING_IDS.has(operator) ? shortName : station.id;
+            // with a changing id every value would be that of a new station
+            if (!stationId) return [];
             return [
                 {
-                    stationId: station.id,
+                    stationId,
                     station: name,
                     location: { lon, lat },
                     elevationM,
