@@ -16,6 +16,8 @@ const MEASURED_AT_MS = 6 * 60 * 60 * 1000;
 /** A station of the same place in both datasets: the coordinates differ by a few metres at most, for a few by some hundred. */
 const SAME_PLACE_KM = 0.3;
 const SAME_PLACE_ELEVATION_M = 20;
+/** The first winter with values of the server itself, which are those of the sensors. */
+const FIRST_COLLECTED_WINTER = Date.UTC(2026, 7);
 
 const metadataSchema = z.object({
     stations: z.array(
@@ -48,8 +50,8 @@ type Station = Omit<SnowMeasurement, 'depthCm' | 'measuredAt'>;
 
 /**
  * Checked daily snow depths of GeoSphere Austria (dataset `klima-v2-1d`), a year of all stations per request. Stations that report
- * their current values too are numbered as there, the others `klima-<id>`. The values are those of the observer, else of the sensor; in the
- * current winter only those of the sensor, where there is one.
+ * their current values too are numbered as there, the others `klima-<id>`. The values are those of the observer, else of the sensor; since
+ * the first collected winter only those of the sensor, where there is one.
  */
 export class GeoSphereSnowDepthArchive implements SnowDepthArchive {
     readonly id = GEOSPHERE_ID;
@@ -70,7 +72,7 @@ export class GeoSphereSnowDepthArchive implements SnowDepthArchive {
             const next = new Date(start);
             next.setUTCFullYear(next.getUTCFullYear() + 1);
             const end = Math.min(next.getTime() - DAY_MS, now);
-            yield await this.readDays(stations, isoDay(start), isoDay(end), next.getTime() > now);
+            yield await this.readDays(stations, isoDay(start), isoDay(end), start >= FIRST_COLLECTED_WINTER);
             start = next.getTime();
         }
     }
@@ -109,7 +111,7 @@ export class GeoSphereSnowDepthArchive implements SnowDepthArchive {
         stations: ReadonlyMap<string, Station>,
         start: string,
         end: string,
-        isCurrentWinter: boolean
+        isCollectedWinter: boolean
     ): Promise<SnowMeasurement[]> {
         const params = new URLSearchParams({ parameters: 'sh_manu,sh', start, end, station_ids: [...stations.keys()].join(',') });
         const { timestamps, features } = await this.client.read(`${BASE_URL}?${params.toString()}`, historicalSchema);
@@ -117,8 +119,8 @@ export class GeoSphereSnowDepthArchive implements SnowDepthArchive {
             const station = stations.get(String(id));
             if (!station) return [];
             const [observer, sensor] = [parameters.sh_manu.data, parameters.sh.data];
-            // both can differ by more than a metre, and the current values that follow are those of the sensor
-            const onlySensor = isCurrentWinter && countDays(sensor) >= countDays(observer) / 2 && countDays(sensor) > 0;
+            // both can differ by more than a metre, and the values collected in between are those of the sensor
+            const onlySensor = isCollectedWinter && countDays(sensor) >= countDays(observer) / 2 && countDays(sensor) > 0;
             return timestamps.flatMap((time, i) => {
                 const depthCm = onlySensor ? sensor[i] : (observer[i] ?? sensor[i]);
                 if (depthCm === undefined || depthCm === null) return [];

@@ -24,13 +24,18 @@ const feature = (id: number, manual: (number | null)[], sensor: (number | null)[
     properties: { station: id, parameters: { sh_manu: { data: manual }, sh: { data: sensor } } },
 });
 
-async function read(stations: object[], features: object[], from = '2026-08-01'): Promise<{ parts: SnowMeasurement[][]; urls: string[] }> {
+async function read(
+    stations: object[],
+    features: object[],
+    from = '2026-08-01',
+    now = '2026-12-24T12:00:00Z'
+): Promise<{ parts: SnowMeasurement[][]; urls: string[] }> {
     const { urls, options } = fakeJsonApi({
         [TAWES]: { stations: [tawes] },
         [`${ARCHIVE}/metadata`]: { stations },
         [`${ARCHIVE}?`]: { timestamps: ['2026-12-23T00:00+00:00', '2026-12-24T00:00+00:00'], features },
     });
-    const archive = new GeoSphereSnowDepthArchive(options, () => Date.parse('2026-12-24T12:00:00Z'));
+    const archive = new GeoSphereSnowDepthArchive(options, () => Date.parse(now));
     const parts: SnowMeasurement[][] = [];
     for await (const part of archive.read(AREA, new Date(from))) parts.push(part);
     return { parts, urls };
@@ -54,9 +59,14 @@ describe('GeoSphereSnowDepthArchive (ADR-0055)', () => {
         ]);
     });
 
-    it('takes the observer before the sensor in past winters, in the current one only the sensor, whose values go on', async () => {
+    it('takes the observer before the sensor in past winters, in the current one only the sensor', async () => {
         const { parts } = await read([station(5)], [feature(5, [230, 235], [120, null])], '2025-08-01');
         expect(parts.map((part) => part.map(({ depthCm }) => depthCm))).toEqual([[230, 235], [120]]);
+    });
+
+    it('stays with the sensor in a winter collected by the server once it is a past one', async () => {
+        const { parts } = await read([station(5)], [feature(5, [230, 235], [120, null])], '2026-08-01', '2027-08-01T12:00:00Z');
+        expect(parts[0]!.map(({ depthCm }) => depthCm)).toEqual([120]);
     });
 
     it('takes the observer in the current winter where the sensor hardly measures', async () => {

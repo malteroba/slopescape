@@ -110,6 +110,17 @@ describe('MeteoFranceSnowDepthArchive (ADR-0055)', () => {
         expect(values.map(({ depthCm }) => depthCm)).toEqual([120]);
     });
 
+    it('names its edition by the years of the files', async () => {
+        const { urls, options } = api({
+            [LATEST]: gzipped(HEADER),
+            [PREVIOUS]: gzipped(HEADER),
+            [PREVIOUS.replace('73', '74')]: gzipped(HEADER),
+            'Q_75_previous-1950-2023_autres-parametres.csv.gz': gzipped(HEADER),
+        });
+        expect(await new MeteoFranceSnowDepthArchive(options).readEdition()).toBe('1950-2024,2025-2026');
+        expect(urls).toHaveLength(1);
+    });
+
     it('fails if no file is listed or a column is missing, as the form may have changed', async () => {
         await expect(read(api({}).options)).rejects.toThrow('No files listed');
         const { options } = api({ [LATEST]: gzipped('NUM_POSTE;AAAAMMJJ') });

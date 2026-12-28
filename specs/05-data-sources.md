@@ -544,11 +544,21 @@ Terms read at the operators on 2026-12-24.
 The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
 avalanche.report the `id` of the feature (`shortName` for Salzburg and Styria, whose ids change within the hour), for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
 
-The server imports past winters once from the archives (ADR-0055):
+The server imports past winters from the archives and reads them again after each winter, `ehyd` only with a new edition. Every 30
+days it asks four of them for their edition (ADR-0055, checked 2026-12-28):
+
+| Archive | Edition |
+|----|-----|
+| `ehyd` | highest `fileto` and `ftime` of the files with snow depths in the list of stations (2023, written on 2026-04-24) |
+| `dwd` | last day in the names of the files in `historical/` (2025-12-31) |
+| `meteo-france` | years in the names of the files in the listing (1950–2024 and 2025–2026) |
+| `meteoswiss` | newest `updated` of the files `…_d_historical.csv` of the first 100 stations of each dataset, from `https://data.geo.admin.ch/api/stac/v1/collections/<dataset>/items?limit=100` (2026-02-19) |
+
+The files of `geosphere`, `slf`, `snotel` and `avalanche-report` grow every day, `meteotrentino` does not tell. How the archives are read:
 
 | `SNOW_DEPTH_ARCHIVES` | Archive, how it is read | Licence |
 |----|-----|---------|
-| `geosphere` | `https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d`, checked daily values at 6:00 UTC, `sh_manu` (observer), else `sh` (sensor), cm, -1 = no snow; a year of all stations a request | CC BY 4.0 |
+| `geosphere` | `https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d`, checked daily values at 6:00 UTC, `sh_manu` (observer), else `sh` (sensor), since the winter 2026/27 only `sh` where there is a sensor, cm, -1 = no snow; a year of all stations a request | CC BY 4.0 |
 | `slf` | `https://measurement-data.slf.ch`, two files with all values of all stations, renewed every day: `/imis/data/daily_snow_values/daily_snow.csv` (automatic stations, 0:00 UTC, about 55 MB) and `/study-plot/data/all-stations.csv` (observers, 6:00 UTC, about 90 MB), read line by line; `HS` in cm, down to -5 = no snow (sensor error), lower values are left out; stations, also closed ones, from the `stations.csv` of each | CC BY 4.0 |
 | `dwd` | `https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/more_precip`, up to two ZIPs per station, also of closed ones, found through the listings of the folders: `historical/` (checked, up to the end of a year), then `recent/` (last 500 days) for the days after it; `SH_TAG` in cm, 6:00 UTC, -999 = no value | CC BY 4.0 |
 | `meteo-france` | `https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/`, checked daily values of the climatological stations, up to two files per department (`Q_73_previous-1950-2024_autres-parametres.csv.gz` and `Q_73_latest-2025-2026_…`; the years change every January, so the names are read from the listing), 31 departments with mountains, about 160 MB in all, read line by line; `NEIGETOT06` in cm, 6:00 UTC, empty = no value, values of quality code 2 (doubtful) are left out. The number of the current values comes from `geo_id_wigos` in `nivo_<year>.csv.gz`, which holds the number of the archive | Licence Ouverte 2.0 ([dataset](https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-quotidiennes), read 2026-12-28) |

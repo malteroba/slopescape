@@ -28,11 +28,19 @@ nor values that are added one by one.
   - `snow_depth_collection` holds when each network was last read completely. At the start and at every full hour those are
     read that have not been since their last time. So a start makes up for what was missed, and restarts cost the networks nothing.
   - A network that fails is asked again up to three times, an hour apart, then at its next time.
-- **Past winters:** the server imports the archives itself in the background, once for each network, after it has read the
+- **Past winters:** the server imports the archives itself in the background, one after the other, after it has read the
   current values (`SnowDepthArchive`, one per network). It takes the ten complete winters that count for the rating (ADR-0054) and
   the current one, for the stations it collects. An archive gives a station the same id, name and place as the `SnowDepthSource`.
-  - `snow_depth_archive` holds how far back a network has been imported completely. An import that was interrupted starts again
-    at the next start, one that failed a day later. Repeating it does no harm: what the server measured later that day stays.
+  - `snow_depth_archive` holds how far back, when and in which edition a network has last been imported completely. An import that
+    was interrupted starts again at the next start, one that failed a day later. Repeating it does no harm: what the server measured
+    later that day stays.
+  - An archive is **read again** once a winter has ended (in August), since many stations are only in the archive and get no values
+    otherwise. eHYD is not, as nothing is added there between two yearbooks.
+  - Every 30 days the server also asks the archives that show it for their **edition** (`readEdition`, one or two requests) and reads
+    those with a new one again: eHYD (last year and date of the files), DWD (last day of the checked values), Météo-France (years in
+    the names of the files) and MeteoSwiss (date of the files of past years). The files of the others grow every day or tell nothing.
+  - Always all winters are read again, not only those that are missing: that closes older gaps too (stations that could not be read,
+    ski areas added since) and takes over corrections.
   - The values are written in small batches, so that visitors are served in between.
 - **Load on the networks:** each gets one request at a time. No terms were found that allow
   more explicitly (DWD: FAQ and legal notice of the open data server, read 2026-12-28). A run ends for a network that answers
@@ -56,23 +64,29 @@ nor values that are added one by one.
   only in the archive are stored as `klima-<id>`. Météo-France: by the number of the archive, which the files of the current values
   hold too; stations only in the archive are stored under its eight digits. MeteoSwiss has observers and automatic
   stations with the same code: the observers, which are only in the archive so far, are stored as `nime-<code>`.
-- − Observers and sensors of one station can differ by more than a metre: on the glacier in the Pitztal 230 cm and 120 cm. In the
-  current winter the archive of GeoSphere Austria therefore takes only the sensors, as the current values do.
+- − Observers and sensors of one station can differ by more than a metre: on the glacier in the Pitztal 230 cm and 120 cm. Since the
+  winter 2026/27, the first one collected, the archive of GeoSphere Austria therefore takes only the sensors, as the current values do.
 - + A network without current values can be an archive only, with an id of its own (eHYD, whose values end in summer 2023): its
   stations count for the rating, but are never shown as the current snow depth.
-- − An archive is read once, so a yearbook that eHYD adds later does not reach a database that has imported it already.
-- − A season that Meteotrentino cannot read out is missing for that station, also when the network has repaired it later.
+- + A new yearbook of eHYD reaches the database within 30 days. Without it the stations would have fewer than six of the last ten
+  winters from August 2028 on and no longer count for the rating.
+- − Values that an archive takes back stay in the database.
+- − A season that Meteotrentino cannot read out is missing for that station, until an import after it has been repaired.
 - − Of the avalanche warning services only those of Tyrol and South Tyrol have files with many winters. In Salzburg (Obertauern),
   Styria, Carinthia and at the hydrographic service of Tyrol a station gets the current winter, but counts for the rating only
   after six complete winters in the database.
 - + A new server builds its database by itself, and a network whose archive is added later follows with the next version.
-- − Every instance asks the archives once, a computer of a developer too. Collection and archives can be switched off
+- − Every instance reads the archives once a year and with each new edition, a computer of a developer too. Collection and archives can be switched off
   separately (`SNOW_DEPTH_COLLECTION_ENABLED`, `SNOW_DEPTH_ARCHIVE_ENABLED`), and each archive on its own (`SNOW_DEPTH_ARCHIVES`).
-- − Days on which the server does not run are missing.
+- − Days on which the server does not run are missing until the archive of the network is read again after the winter.
 
 ## Alternatives Considered
 - **Asking the networks for visitors, with the database for failures:** newer values by up to three hours, but visitors wait
   for the networks, and the list of ski areas cannot show snow depths.
+- **Looking for missing days in the database** to import only those: a day that was not measured looks the same as one that is not
+  published yet, so closed stations would be asked for again and again.
+- **Importing only the winters since the last import:** saves little, as DWD, Météo-France and the SLF have whole files only, and
+  eHYD and MeteoSwiss still need requests for each station.
 - **Storing only what visitors look at:** gaps on most days for most stations.
 - **Import by a script on another computer**, on a copy of the server's file: nothing to do for the server, but the file has to
   be copied there and back while it is stopped, and values collected meanwhile are lost.

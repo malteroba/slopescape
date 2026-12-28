@@ -36,14 +36,15 @@ describe('SqliteSnowHistory (ADR-0055)', () => {
         ]);
     });
 
-    it('changes its version with every imported archive', () => {
+    it('changes its version with every import of an archive', () => {
         const database = new SqliteDatabase(':memory:', MIGRATIONS);
         const store = new SqliteSnowDepthStore(database);
         const history = new SqliteSnowHistory(database);
+        const from = new Date('2016-08-01');
         const versions = [history.archiveVersion()];
-        store.markImported('slf', new Date('2016-08-01'));
+        store.markImported('slf', { from, importedAt: new Date('2026-12-28'), edition: undefined });
         versions.push(history.archiveVersion());
-        store.markImported('slf', new Date('2015-08-01'));
+        store.markImported('slf', { from, importedAt: new Date('2027-08-01'), edition: undefined });
         versions.push(history.archiveVersion());
         expect(new Set(versions).size).toBe(3);
     });

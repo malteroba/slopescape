@@ -85,6 +85,14 @@ describe('DwdSnowDepthArchive (ADR-0055)', () => {
         expect(values.map(({ depthCm }) => depthCm)).toEqual([40]);
     });
 
+    it('names its edition by the last day of the checked values', async () => {
+        const { urls, options } = fakeJsonApi({
+            [`${API}/historical/`]: listing(HISTORICAL, 'tageswerte_RR_00300_19510101_20101231_hist.zip'),
+        });
+        expect(await new DwdSnowDepthArchive(options).readEdition()).toBe('20251231');
+        expect(urls).toHaveLength(1);
+    });
+
     it('fails if the listing has no files, as its form may have changed', async () => {
         const { options } = fakeJsonApi({
             [`${API}/recent/RR_Tageswerte_Beschreibung_Stationen.txt`]: new Response(station('00275', '20261227')),

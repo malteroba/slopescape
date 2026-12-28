@@ -16,7 +16,7 @@ export interface SnowStation {
 export interface SnowHistory {
     stations(): SnowStation[];
 
-    /** Changes when the past winters of another network have been imported. */
+    /** Changes with every import of the past winters of a network. */
     archiveVersion(): string;
 
     /** By month since the day `from`, months without values left out; `minDepthCm` makes a day a snow day. */

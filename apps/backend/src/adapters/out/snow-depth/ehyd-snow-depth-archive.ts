@@ -27,14 +27,17 @@ const listSchema = z.object({
     ),
 });
 /** The files of a station, as JSON within the JSON. */
-const filesSchema = z.array(z.object({ hzbnr: z.string(), filenr: z.number(), fileto: z.number(), ftyp: z.string().nullable() }));
+const filesSchema = z.array(
+    z.object({ hzbnr: z.string(), filenr: z.number(), fileto: z.number(), ftime: z.number(), ftyp: z.string().nullable() })
+);
 
 interface Station {
     id: string;
     location: GeoPoint;
-    /** The number of the file with the snow depths and the last year it reaches into. */
+    /** The number of the file with the snow depths, the last year it reaches into and when it was written, in seconds since 1970. */
     file: number;
     lastYear: number;
+    writtenAt: number;
 }
 
 /**
@@ -43,16 +46,25 @@ interface Station {
  */
 export class EhydSnowDepthArchive implements SnowDepthArchive {
     readonly id = 'ehyd';
+    readonly hasOnlyEditions = true;
     private readonly client: JsonClient;
 
     constructor(options: JsonClientOptions) {
         this.client = new JsonClient(this.id, { ...options, retry: { ...RETRY, ...options.retry } });
     }
 
+    /** `2023 of 2026-04-24`: the last year and when the newest file was written, which also changes with a correction. */
+    async readEdition(): Promise<string> {
+        const stations = await this.readStations();
+        const newest = (values: number[]): number => values.reduce((a, b) => Math.max(a, b), 0);
+        const writtenAt = new Date(newest(stations.map((station) => station.writtenAt)) * 1000);
+        return `${newest(stations.map(({ lastYear }) => lastYear))} of ${writtenAt.toISOString().slice(0, 10)}`;
+    }
+
     async *read(area: GeoArea, from: Date): AsyncGenerator<SnowMeasurement[]> {
-        const all = await this.readStations();
-        if (all.length === 0) throw new Error('No stations with snow depths listed');
-        const stations = all.filter(({ location, lastYear }) => lastYear >= from.getUTCFullYear() && area.contains(location));
+        const stations = (await this.readStations()).filter(
+            ({ location, lastYear }) => lastYear >= from.getUTCFullYear() && area.contains(location)
+        );
         yield* readEachStation(stations, async (station) => {
             try {
                 return await this.readStation(station, from);
@@ -66,13 +78,23 @@ export class EhydSnowDepthArchive implements SnowDepthArchive {
 
     private async readStations(): Promise<Station[]> {
         const { features } = await this.client.read(`${BASE_URL}/Messstellen?filter=nlv`, listSchema);
-        return features.flatMap(({ geometry, properties }) => {
+        const stations = features.flatMap(({ geometry, properties }) => {
             const files = filesSchema.parse(JSON.parse(properties.fjson ?? '[]'));
             const depths = files.find(({ ftyp }) => ftyp === 'nlv_schneehoehe');
             if (!depths) return [];
             const [x, y] = geometry.coordinates;
-            return [{ id: depths.hzbnr, location: fromWebMercator(x, y), file: depths.filenr, lastYear: depths.fileto }];
+            return [
+                {
+                    id: depths.hzbnr,
+                    location: fromWebMercator(x, y),
+                    file: depths.filenr,
+                    lastYear: depths.fileto,
+                    writtenAt: depths.ftime,
+                },
+            ];
         });
+        if (stations.length === 0) throw new Error('No stations with snow depths listed');
+        return stations;
     }
 
     private async readStation(station: Station, from: Date): Promise<SnowMeasurement[]> {

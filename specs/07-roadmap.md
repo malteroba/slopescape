@@ -456,7 +456,8 @@ For the next version (maintainer, 2026-12-27).
   1. SQLite database that keeps the snow depths read anyway ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): done.
   2. Read every station around a ski area regularly, whether somebody looks or not (ADR-0055): done.
   3. Show the snow depth from the database only, and read the networks several times a day (ADR-0055): done.
-  4. Import of the archives by the server in the background, one network after the other (ADR-0055): done.
+  4. Import of the archives by the server in the background, one network after the other, read again after each winter and
+     with a new edition (ADR-0055): done.
      GeoSphere Austria: done (201 stations around ski areas, 104 of them with ten complete winters).
      SLF (Switzerland): done (260 stations, 204 of them with ten complete winters).
      DWD (Germany): done (1,116 stations, 648 of them with ten complete winters).

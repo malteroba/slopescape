@@ -78,7 +78,7 @@ const configSchema = z.object({
         .pipe(z.array(z.enum(SNOW_DEPTH_SOURCE_IDS))),
     /** Reads the stations around the ski areas regularly into the database, the only source of the snow depths shown (ADR-0055). */
     SNOW_DEPTH_COLLECTION_ENABLED: z.stringbool().default(true),
-    /** Imports the past winters from the archives of the networks, once for each (ADR-0055). */
+    /** Imports the past winters from the archives of the networks and keeps them up to date (ADR-0055). */
     SNOW_DEPTH_ARCHIVE_ENABLED: z.stringbool().default(true),
     /** The archives to import, of those that are sources too only with their network in `SNOW_DEPTH_SOURCES`; `all` for every one there is, empty for none. */
     SNOW_DEPTH_ARCHIVES: z

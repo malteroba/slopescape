@@ -31,6 +31,10 @@ const NETWORKS: readonly Network[] = [
 ];
 /** Their stations are also in the archive of the SLF. */
 const SLF_OWNER = /\bSLF\b/;
+/** The files of the first 100 stations of a dataset, with the time of their last change; all of them are renewed within a day or two. */
+const catalogUrl = (dataset: MeteoSwissDataset): string =>
+    `https://data.geo.admin.ch/api/stac/v1/collections/ch.meteoschweiz.${dataset}/items?limit=100`;
+const catalogSchema = z.object({ features: z.array(z.object({ assets: z.record(z.string(), z.object({ updated: z.string() })) })) });
 /** Patient, as nobody waits and a station that is left out is not read again. */
 const RETRY = { attempts: 3, baseDelayMs: 5_000, timeoutMs: 30_000 };
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -47,6 +51,20 @@ export class MeteoSwissSnowDepthArchive implements SnowDepthArchive {
         private readonly now: () => number = Date.now
     ) {
         this.client = new JsonClient(this.id, { ...options, retry: { ...RETRY, ...options.retry } });
+    }
+
+    /** The day on which the values of the years before were last renewed, `2026-02-19`. */
+    async readEdition(): Promise<string> {
+        const days: string[] = [];
+        for (const { dataset } of NETWORKS) {
+            const { features } = await this.client.read(catalogUrl(dataset), catalogSchema);
+            for (const [name, { updated }] of features.flatMap(({ assets }) => Object.entries(assets))) {
+                if (name.endsWith('_d_historical.csv')) days.push(updated.slice(0, 10));
+            }
+        }
+        const newest = days.toSorted().at(-1);
+        if (!newest) throw new Error('No files of past years listed');
+        return newest;
     }
 
     async *read(area: GeoArea, from: Date): AsyncGenerator<SnowMeasurement[]> {
