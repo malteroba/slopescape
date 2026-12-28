@@ -1,0 +1,346 @@
+/* --- snow reliability of a ski area: rating and season (DomSnowReliabilityPanel, snowflakes) ------------ */
+
+.snowflakes {
+    display: inline-flex;
+    gap: 0.2rem;
+    color: var(--primary);
+}
+
+.snowflakes .snowflake {
+    width: 1em;
+}
+
+.snowflakes .missing {
+    color: color-mix(in srgb, var(--on-surface-variant) 32%, transparent);
+}
+
+.snow-reliability {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--outline-variant);
+    font-size: 0.875rem;
+}
+
+.snow-reliability[hidden] {
+    display: none;
+}
+
+.snow-reliability h3 {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 0.75rem;
+    font-size: inherit;
+    font-weight: 500;
+}
+
+.snow-reliability h3 span {
+    font-weight: 400;
+    color: var(--on-surface-variant);
+}
+
+.snow-reliability strong {
+    font-weight: 500;
+}
+
+.snow-reliability p {
+    margin: 0.625rem 0 0;
+}
+
+.snow-reliability a {
+    color: inherit;
+    text-underline-offset: 0.15em;
+}
+
+.snow-rating {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.snow-rating .snowflakes {
+    font-size: 1.5rem;
+}
+
+.snow-season-toggle {
+    margin: 0.25rem 0 -0.5rem -0.75rem;
+}
+
+.snow-season-toggle .icon {
+    font-size: 0.75rem;
+    transition: rotate 0.2s;
+}
+
+.snow-season-toggle[aria-expanded='true'] .icon {
+    rotate: 180deg;
+}
+
+.snow-season-details {
+    margin-top: 0.75rem;
+}
+
+.snow-season-details[hidden] {
+    display: none;
+}
+
+.snow-reliability .snow-note {
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+    color: var(--on-surface-variant);
+}
+
+/* the station above the value read from the chart */
+.snow-reliability .snow-note:first-child {
+    margin: 0 0 0.25rem;
+}
+
+.snow-season-failure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+/* as high as the chart with its reading, months and legend, so nothing jumps */
+.snow-season-loading {
+    height: 13.5rem;
+    border-radius: var(--corner-medium);
+    background: var(--surface-container-highest);
+    animation: snow-season-loading 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes snow-season-loading {
+    to {
+        opacity: 0.5;
+    }
+}
+
+:where([data-motion='reduced']) .snow-season-loading {
+    animation: none;
+}
+
+:where([data-motion='reduced']) .snow-season-toggle .icon {
+    transition: none;
+}
+
+/* --- chart --- */
+
+.snow-season {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 0.5rem;
+    font-size: 0.75rem;
+    color: var(--on-surface-variant);
+    font-variant-numeric: tabular-nums;
+}
+
+.snow-season-reading {
+    grid-column: 1 / -1;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.snow-season-reading strong {
+    color: var(--on-surface);
+}
+
+.snow-season-depths {
+    display: grid;
+    position: relative;
+}
+
+/* all in one cell, so the column is as wide as the longest; `top` places each at its depth */
+.snow-season-depths div {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: start;
+    height: 0;
+    line-height: 0;
+    text-align: right;
+}
+
+/* `top` in percent needs the height of the plot */
+.snow-season-depths,
+.snow-season-plot {
+    height: 8.5rem;
+}
+
+.snow-season-plot {
+    position: relative;
+    cursor: crosshair;
+    /* a finger moving sideways reads the chart, up and down scrolls the panel */
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.snow-season-plot:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+}
+
+.snow-season-plot svg {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.snow-season-line {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-top: 1px solid var(--outline-variant);
+    opacity: 0.6;
+}
+
+.snow-season-line:first-child {
+    opacity: 1;
+}
+
+.snow-season-range {
+    fill: var(--on-surface-variant);
+    fill-opacity: 0.17;
+}
+
+.snow-season-usual,
+.snow-season-gap,
+.snow-season-current {
+    fill: none;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.snow-season-usual {
+    stroke: var(--on-surface-variant);
+    stroke-width: 1.5px;
+}
+
+.snow-season-current {
+    stroke: var(--primary);
+    stroke-width: 2.5px;
+}
+
+/* nothing measured for a while */
+.snow-season-gap {
+    stroke: var(--primary);
+    stroke-width: 1.5px;
+    stroke-dasharray: 4 4;
+}
+
+.snow-season-cursor,
+.snow-season-dot {
+    position: absolute;
+    pointer-events: none;
+}
+
+.snow-season-cursor {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--on-surface-variant);
+    translate: -50% 0;
+}
+
+.snow-season:not(.reading) .snow-season-cursor {
+    visibility: hidden;
+}
+
+.snow-season-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--card-surface, var(--surface-container-low));
+    translate: -50% -50%;
+}
+
+.snow-season-dot[hidden] {
+    display: none;
+}
+
+.snow-season-dot.usual {
+    background: var(--on-surface-variant);
+}
+
+.snow-season-months {
+    display: flex;
+    grid-column: 2;
+    margin-top: 0.375rem;
+}
+
+.snow-season-months div {
+    flex: 1 0 0;
+    text-align: center;
+}
+
+.snow-season-legend {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: 0.25rem 1rem;
+    margin-top: 0.625rem;
+    font-size: 0.8rem;
+}
+
+.snow-season-legend span {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.snow-season-legend span::before {
+    width: 0.9rem;
+    height: 0.1875rem;
+    border-radius: 0.1rem;
+    background: var(--primary);
+    content: '';
+}
+
+.snow-season-legend .usual::before {
+    height: 0.125rem;
+    background: var(--on-surface-variant);
+}
+
+.snow-season-legend .range::before {
+    height: 0.7rem;
+    border-radius: 0.2rem;
+    background: color-mix(in srgb, var(--on-surface-variant) 22%, transparent);
+}
+
+/* --- the least number of snowflakes in the filters of the ski-area list (DomSnowflakePicker) --- */
+
+.snowflake-picker {
+    display: flex;
+    gap: 0.25rem;
+    margin-left: -0.5rem;
+    padding-top: 0.375rem;
+}
+
+.snowflake-picker button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    color: color-mix(in srgb, var(--on-surface-variant) 32%, transparent);
+    background: none;
+    cursor: pointer;
+}
+
+.snowflake-picker button.chosen {
+    color: var(--primary);
+}
+
+.snowflake-picker button:hover {
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.snowflake-picker button:focus-visible {
+    outline: 3px solid var(--primary);
+}

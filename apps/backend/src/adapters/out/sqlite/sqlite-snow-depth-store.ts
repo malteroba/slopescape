@@ -1,7 +1,7 @@
 import type { StatementSync } from 'node:sqlite';
 import type { SnowDepthStore } from '@/application/ports/snow-depth-store';
 import type { BoundingBox } from '@/domain/bounding-box';
-import { type SnowMeasurement, measuringDay } from '@/domain/snow-depth';
+import { type SnowMeasurement, type StoredSnowMeasurement, measuringDay } from '@/domain/snow-depth';
 import type { SqliteDatabase } from './sqlite-database';
 
 // The conditions keep what is unchanged from being written: the same values come again with every collection.
@@ -27,7 +27,8 @@ const SAVE_ARCHIVE = `
     INSERT INTO snow_depth_archive (network, imported_from) VALUES (:network, :from)
     ON CONFLICT (network) DO UPDATE SET imported_from = excluded.imported_from`;
 const FIND_LATEST = `
-    SELECT code, name, lon, lat, elevation_m, provider_name, provider_url, depth_cm, measured_at
+    SELECT code, name, lon, lat, elevation_m, provider_name, provider_url, depth_cm, measured_at,
+        (SELECT COUNT(*) FROM snow_depth WHERE station_id = station.id AND day >= :seasonStart) AS season_days
     FROM station JOIN snow_depth ON station_id = station.id
         AND day = (SELECT MAX(day) FROM snow_depth WHERE station_id = station.id)
     WHERE network = :network AND lon BETWEEN :minLon AND :maxLon AND lat BETWEEN :minLat AND :maxLat AND measured_at >= :since`;
@@ -42,6 +43,7 @@ interface LatestRow {
     provider_url: string;
     depth_cm: number;
     measured_at: number;
+    season_days: number;
 }
 
 /** Stores snow depths in whole centimetres, times in seconds since 1970. */
@@ -91,8 +93,21 @@ export class SqliteSnowDepthStore implements SnowDepthStore {
         return row && new Date(Number(row.collected_at) * 1000);
     }
 
-    findLatest(network: string, { minLon, minLat, maxLon, maxLat }: BoundingBox, since: Date): SnowMeasurement[] {
-        const rows = this.latest.all({ network, minLon, minLat, maxLon, maxLat, since: Math.ceil(since.getTime() / 1000) });
+    findLatest(
+        network: string,
+        { minLon, minLat, maxLon, maxLat }: BoundingBox,
+        since: Date,
+        seasonStart: string
+    ): StoredSnowMeasurement[] {
+        const rows = this.latest.all({
+            network,
+            minLon,
+            minLat,
+            maxLon,
+            maxLat,
+            since: Math.ceil(since.getTime() / 1000),
+            seasonStart,
+        });
         return (rows as unknown as LatestRow[]).map((row) => ({
             stationId: row.code,
             station: row.name,
@@ -100,6 +115,7 @@ export class SqliteSnowDepthStore implements SnowDepthStore {
             elevationM: row.elevation_m,
             depthCm: row.depth_cm,
             measuredAt: new Date(row.measured_at * 1000),
+            seasonDays: row.season_days,
             provider: { name: row.provider_name, url: row.provider_url },
         }));
     }

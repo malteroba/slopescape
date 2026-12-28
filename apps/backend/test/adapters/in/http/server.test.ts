@@ -196,6 +196,7 @@ const createApp = (
     const elevation = new FakeElevationSource();
     const snowDepthStore = new FakeSnowDepthStore();
     if (snowDepths) snowDepthStore.save('fake', snowDepths, NOW);
+    const getSnowDepth = new GetSnowDepthUseCase(index, [new FakeSnowDepthSource('fake', [])], snowDepthStore, () => NOW.getTime());
     return buildServer(
         {
             getTerrain: new GetTerrainUseCase([elevation], new RegionLimits()),
@@ -256,8 +257,8 @@ const createApp = (
             },
             weather: {
                 getForecast: new GetWeatherForecastUseCase(index, new FakeForecastSource(), new FakeLogger(), () => NOW.getTime()),
-                getSnowSeason: new GetSnowSeasonUseCase(index, snowRatings, SNOW_HISTORY, () => NOW.getTime()),
-                getSnowDepth: new GetSnowDepthUseCase(index, [new FakeSnowDepthSource('fake', [])], snowDepthStore, () => NOW.getTime()),
+                getSnowSeason: new GetSnowSeasonUseCase(index, snowRatings, SNOW_HISTORY, getSnowDepth, () => NOW.getTime()),
+                getSnowDepth,
             },
             getStatus: new GetStatusUseCase({ status: () => OSM_STATUS }),
         },
@@ -488,19 +489,25 @@ describe('snow reliability (FR-SNOW-001, FR-SNOW-004)', () => {
         const { season } = response.json<SnowSeasonResponseDto>();
         expect(season).toMatchObject({
             startsOn: '2026-11-01',
-            firstWinter: '2016/17',
-            lastWinter: '2025/26',
+            usual: { firstWinter: '2016/17', lastWinter: '2025/26' },
             station: 'Uga',
             elevationM: 1800,
             provider: { name: 'Fake', url: 'https://snow.example/' },
         });
-        expect(season!.usual.medianCm).toHaveLength(181);
+        expect(season!.usual!.medianCm).toHaveLength(181);
         expect(season!.currentCm.at(-1)).toBe(33);
     });
 
     it('has no season without a suitable station', async () => {
         const response = await (await createRatedApp(RATINGS)).inject({ url: '/api/v1/ski-areas/osm-relation-1/snow-season' });
         expect(response.json()).toEqual({});
+    });
+
+    it('answers 503 instead of no season until the stations are known, which is not to be cached', async () => {
+        const response = await (await createRatedApp(new SnowRatings())).inject({ url: '/api/v1/ski-areas/osm-relation-2/snow-season' });
+        expect(response.statusCode).toBe(503);
+        expect(response.json()).toMatchObject({ type: expect.stringContaining('snow-ratings-not-ready') as string });
+        expect(response.headers['cache-control']).toBeUndefined();
     });
 });
 
@@ -525,7 +532,7 @@ describe('GET /api/v1/ski-areas/list', () => {
             statistics: { runLengthKm: { easy: 87.5 }, minElevationM: 1304, maxElevationM: 2811 },
             website: 'https://www.lechzuers.com/',
             snowDepth: {
-                valley: {
+                mountain: {
                     station: 'Uga',
                     elevationM: 1800,
                     distanceKm: 0.8,

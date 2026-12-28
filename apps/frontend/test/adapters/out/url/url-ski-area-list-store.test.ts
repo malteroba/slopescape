@@ -15,6 +15,7 @@ const FULL: SkiAreaListQuery = {
         countries: ['AT', 'CH'],
         ranges: { runs: { min: 50 }, lifts: { max: 20 }, elevation: { min: 762, max: 2500 }, vertical: { min: 152.4 } },
         slopes: 'easy',
+        snowflakes: 4,
     },
     sort: { key: 'name', descending: false },
 };
@@ -35,12 +36,13 @@ describe('UrlSkiAreaListStore (FR-SEARCH-016)', () => {
         expect(params.get('runs')).toBe('pistes');
         expect(params.get('tab')).toBe('map');
         expect(params.get('runLength')).toBe('50..');
+        expect(params.get('snow')).toBe('4');
         expect(urlStore.load()).toEqual(FULL);
     });
 
     it('leaves defaults out of the URL', () => {
         const { store: urlStore, window } = store(
-            'https://example.test/?view=ski-areas&tab=map&q=a&lifts=3..&sort=name&slopes=easy&favourites=1'
+            'https://example.test/?view=ski-areas&tab=map&q=a&lifts=3..&sort=name&slopes=easy&snow=3&favourites=1'
         );
 
         urlStore.save({ tab: 'list', filter: NO_FILTER, sort: DEFAULT_SORT });
@@ -49,7 +51,7 @@ describe('UrlSkiAreaListStore (FR-SEARCH-016)', () => {
     });
 
     it('ignores invalid values', () => {
-        const url = 'https://example.test/?country=AT,xx,AT&lifts=9..3&highest=..&runLength=a..b&slopes=flat&sort=-size&tab=globe';
+        const url = 'https://example.test/?country=AT,xx,AT&lifts=9..3&highest=..&runLength=a..b&slopes=flat&snow=6&sort=-size&tab=globe';
 
         expect(store(url).store.load()).toEqual({ tab: 'list', filter: { ...NO_FILTER, countries: ['AT'] }, sort: DEFAULT_SORT });
     });

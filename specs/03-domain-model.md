@@ -95,12 +95,16 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
   without a climb in both directions; `connectedGroups` – also through others (ADR-0035).
 - `withConnectedRegions(region, connected, maxAreaKm2)` – the region grown by the connected ones that fit.
 - Weather (ADR-0043):
-  - `selectSnowMeasurements(area, candidates, now)` – the nearest suitable station and the nearest one at least 150 m
-    higher or lower, preferably in the other half of the elevation range, the highest first. Suitable: at most 10 km from the lifts' centre or inside the region, from 100 m
+  - `selectSnowMeasurements(area, candidates, now)` – first the station that stands for the ski area: the best on the mountain by
+    distance (10 km count as much as 100 m of height) and height above or below that of the runs. Without one on the mountain or if it is more
+    than 500 m above the runs, the best farther away stands for it: at most 30 km from the lifts' centre and 250 m above or below the height of the
+    runs. In both, one with values on at least half of the days of the season comes before others. Then the nearest in the valley, at least 150 m
+    lower. Without any for the mountain only the best of the others.
+    Suitable: at most 10 km from the lifts' centre or inside the region (except those farther away), from 100 m
     below to 100 m above the ski area, at most 54 h old, 0–1000 cm. A 0 is not believed (broken sensor) while a station
-    at most 100 m higher has 20 cm or more.
-  - `mountainAndValley(area, measurements)` – those of the upper and of the lower half of the elevation range, the nearer one if both
-    are in the same half; none if the range is unknown.
+    within 20 km and at most 100 m higher has 20 cm or more.
+  - `mountainAndValley(area, measurements)` – those for the mountain (upper half of the elevation range, at most 100 m below the
+    height of the runs, or farther away as above) and in the valley; none if the range is unknown.
   - `snowCollectionArea(areas)` – where stations are read every day: 30 km around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
   - `startOfWinters(now, count)` – 1 August before the given number of complete winters: how far back archives are imported.
   - `isRecordable(measurement, now)`, `measuringDay(measurement)` – what is stored, and for which day at the station
@@ -109,8 +113,9 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
   - `averageWinters(months, currentWinter)` – share of snow days at a station by month from December to March, the mean of its complete
     winters among the last ten; `estimateSnowReliability(place, elevationM, stations)` – the same for a ski area at the height
     of its runs (`SnowReliability`: `elevationM`, `snowDays`, `snowDaysByMonth`), none without a station nearby ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)).
-  - `describeSeason(depths, now)` – `SnowSeason`: for 181 days from 1 November the usual snow depth (median, 20 % and 80 % quantile
-    of the last ten winters, each day with the three before and after it) and the current one; none if a day has values of fewer than six winters.
+  - `currentSeason(depths, now)` – `SnowSeason`: the snow depths since 1 November. `usualSeason(depths, now)` – `UsualSeason`: for 181 days the
+    median, 20 % and 80 % quantile of the last ten winters, each day with the three before and after it; none if a day has values of fewer than six winters.
+  - `differenceOf(a, b)` – how much two stations differ on common days with snow, as a share of the depth; needs 20 of them.
   - `distanceKm`, `boxAround` (`domain/geo-distance.ts`); `fromUtm` (`domain/projections/utm.ts`).
 - `normalizeSearchText(s)` – lower case, strip diacritics (`Damüls` → `damuls`), collapse
   punctuation/whitespace.
@@ -226,6 +231,10 @@ circle: a folder only imports from folders above it in this table. Types used in
 #### Weather (FR-WEATHER-001/002)
 - `ski-areas/weather.ts`: `WeatherForecast`, `SnowMeasurement`; `skyOf` – the sky of a day (`snow` from 1 cm at either elevation, else
   `sunny` below 30 % clouds, `partly cloudy` below 70 %, `cloudy`); `totalSnowfallCm`; `describeTimes`.
+
+#### Snow reliability (FR-SNOW-001 to 004, [ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md))
+- `ski-areas/snow-reliability.ts`: `SnowReliability` (`snowDaysPercent`); `snowflakesOf` – 1 to 5 (from 25, 50, 75 and 90 %), with their
+  `snowRatingName`; `describeSnowDays` – the share in rounded words ("about 7 of 10 days"); `SnowSeason` with `seasonDate`, `seasonMonths`, `seasonGaps` and `interpolatedDepth`.
 
 #### Favourites (FR-FAV-001 to 006)
 - `ski-areas/favourites.ts`: `FavouriteSkiArea` (ID, name and location, enough to list and open it without a request); `sortFavourites`;

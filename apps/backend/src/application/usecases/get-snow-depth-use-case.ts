@@ -3,6 +3,7 @@ import type { SnowDepthStore } from '@/application/ports/snow-depth-store';
 import type { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { SkiAreaNotFoundError, WeatherUnavailableError } from '@/domain/errors';
 import { type NearbySnowMeasurement, oldestSnowMeasurement, selectSnowMeasurements, snowStationBox } from '@/domain/snow-depth';
+import { startOfSeason } from '@/domain/snow-season';
 
 /** The snow depth measured near a ski area (FR-WEATHER-002, ADR-0043): the newest stored values, no network is asked (ADR-0055). */
 export class GetSnowDepthUseCase {
@@ -27,7 +28,7 @@ export class GetSnowDepthUseCase {
         const oldest = oldestSnowMeasurement(now);
         const box = snowStationBox(area);
         const networks = this.networks.filter(({ coverage }) => coverage.intersects(box)).map((network) => network.id);
-        const candidates = networks.flatMap((network) => this.store.findLatest(network, box, oldest));
+        const candidates = networks.flatMap((network) => this.store.findLatest(network, box, oldest, startOfSeason(now)));
         const measurements = selectSnowMeasurements(area, candidates, now);
         if (measurements.length > 0) return measurements;
         const missing = networks.filter((network) => (this.store.collectedAt(network) ?? 0) < oldest);

@@ -15,6 +15,7 @@ import { elevationBar } from '@/adapters/out/dom/elevation-bar';
 import { favouriteButton, setFavourite } from '@/adapters/out/dom/favourite-button';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { runLengthBar } from '@/adapters/out/dom/run-length-bar';
+import { snowflakes } from '@/adapters/out/dom/snowflakes';
 import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
 import type { FavouriteSkiAreas } from '@/application/services/favourite-ski-areas';
 import { type UnitSystem, formatElevation, formatElevationRange, formatLength } from '@/domain/shared/units';
@@ -40,6 +41,7 @@ import {
     sortEntries,
     toListEntry,
 } from '@/domain/ski-areas/ski-area-list';
+import { snowflakesOf } from '@/domain/ski-areas/snow-reliability';
 import type { RunColors } from '@/domain/style/rendering-style';
 
 /** Class on `<body>` while the list shows: hides the 3D view with its search and controls. */
@@ -55,16 +57,19 @@ const PAGE_SIZE = 50;
 /** Typing and dragging change the filters many times a second; browsers limit how often the URL may change. */
 const SAVE_DELAY_MS = 300;
 
-const COLUMN_TITLES: Readonly<Record<SortKey, string>> = {
+/** The other sort keys are only in the select on phones. */
+const COLUMNS = ['name', 'runs', 'elevation', 'snow'] as const satisfies readonly SortKey[];
+type Column = (typeof COLUMNS)[number];
+const COLUMN_TITLES: Readonly<Record<Column, string>> = {
     name: 'Ski area',
     runs: 'Runs',
-    lifts: 'Lifts',
+    snow: 'Snow reliability',
     elevation: 'Elevation',
-    vertical: 'Vertical drop',
 };
 const SORT_TITLES: Readonly<Record<SortKey, readonly [ascending: string, descending: string]>> = {
     name: ['Name A–Z', 'Name Z–A'],
     runs: ['Shortest runs', 'Longest runs'],
+    snow: ['Least snow', 'Most snow'],
     lifts: ['Fewest lifts', 'Most lifts'],
     elevation: ['Lowest', 'Highest'],
     vertical: ['Smallest drop', 'Biggest drop'],
@@ -156,7 +161,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.results = create('div', 'list-results');
         const table = doc.createElement('table');
         const headRow = doc.createElement('tr');
-        for (const key of SORT_KEYS) headRow.append(this.createHeader(key));
+        for (const key of COLUMNS) headRow.append(this.createHeader(key));
         const favouriteHeader = create('th', 'list-favourite');
         favouriteHeader.scope = 'col';
         favouriteHeader.setAttribute('aria-label', 'Favourite');
@@ -372,7 +377,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.renderResults();
     }
 
-    private createHeader(key: SortKey): HTMLTableCellElement {
+    private createHeader(key: Column): HTMLTableCellElement {
         const header = this.doc.createElement('th');
         header.scope = 'col';
         header.className = `list-${key}`;
@@ -444,7 +449,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         location.className = 'list-location';
         location.textContent = skiAreaLocation(area);
 
-        const cell = (key: SortKey, value: string | undefined, ...content: Node[]): void => {
+        const cell = (key: Column, value: string | undefined, ...content: Node[]): HTMLElement => {
             const element = row.insertCell();
             element.className = `list-${key}`;
             element.dataset['label'] = COLUMN_TITLES[key];
@@ -452,6 +457,7 @@ export class DomSkiAreaList implements SkiAreaListView {
             text.textContent = value ?? 'unknown';
             if (value === undefined) text.className = 'list-unknown';
             element.append(text, ...(value === undefined ? [] : content));
+            return text;
         };
         const name = row.insertCell();
         name.className = 'list-name';
@@ -461,15 +467,21 @@ export class DomSkiAreaList implements SkiAreaListView {
             minElevationM: min,
             maxElevationM: max,
         } = skiAreaFigures(area.statistics, this.options.colors, undefined, area.runConvention);
-        const { runs, lifts, vertical } = figures;
-        cell('runs', runs === undefined ? undefined : formatLength(runs * 1000, units), runLengthBar(doc, runLengths));
+        const { runs, lifts } = figures;
+        const length = cell('runs', runs === undefined ? undefined : formatLength(runs * 1000, units), runLengthBar(doc, runLengths));
+        if (lifts !== undefined) {
+            const count = doc.createElement('span');
+            count.className = 'list-lifts';
+            count.textContent = `${lifts.toLocaleString('en-GB')} ${lifts === 1 ? 'lift' : 'lifts'}`;
+            length.after(count);
+        }
         if (min !== undefined && max !== undefined) {
             cell('elevation', formatElevationRange(min, max, units), elevationBar(doc, min, max));
         } else cell('elevation', max === undefined ? undefined : formatElevation(max, units));
-        cell('vertical', vertical === undefined ? undefined : formatElevation(vertical, units));
-        cell('lifts', lifts?.toLocaleString('en-GB'));
-        // cards show the number without its label
-        if (lifts !== undefined) row.lastElementChild!.setAttribute('data-unit', lifts === 1 ? 'lift' : 'lifts');
+        const { snowReliability } = area;
+        if (snowReliability) cell('snow', `${snowReliability.snowDaysPercent} %`, snowflakes(doc, snowflakesOf(snowReliability)));
+        // most ski areas have none, a word in every row would be too much (FR-SNOW-003)
+        else cell('snow', '–').className = 'list-unknown';
         const star = favouriteButton(doc, () => this.options.favourites.toggle(area));
         setFavourite(star, area.name, isFavourite);
         const favourite = row.insertCell();

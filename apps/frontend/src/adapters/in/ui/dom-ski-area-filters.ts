@@ -25,8 +25,10 @@ import {
     withFavourites,
     withRange,
     withSlopes,
+    withSnowflakes,
     withoutCountry,
 } from '@/domain/ski-areas/ski-area-list';
+import { DomSnowflakePicker } from './dom-snowflake-picker';
 import { ModalDialog } from './modal-dialog';
 
 const FIGURE_LABELS: Readonly<Record<ListFigure, string>> = {
@@ -63,6 +65,7 @@ export class DomSkiAreaFilters {
     private readonly countrySelect: HTMLSelectElement;
     private readonly countries: HTMLElement;
     private readonly sliders = new Map<ListFigure, DomRangeSlider>();
+    private readonly snowflakes: DomSnowflakePicker;
     private readonly slopeButtons: HTMLButtonElement[];
     /** The number of results; only shown while the filters are part of the page. */
     private readonly count: HTMLElement;
@@ -112,6 +115,8 @@ export class DomSkiAreaFilters {
             this.sliders.set(figure, new DomRangeSlider(doc, FIGURE_LABELS[figure], report));
         }
 
+        this.snowflakes = new DomSnowflakePicker(doc, (count) => this.onChange(withSnowflakes(this.filter, count)));
+
         this.slopeButtons = SLOPE_CHOICES.map(({ label, value }) =>
             this.createButton('', label, () => this.onChange(withSlopes(this.filter, value)))
         );
@@ -125,6 +130,7 @@ export class DomSkiAreaFilters {
             favourites,
             this.createFieldset('Suggestions', this.presets),
             this.createFieldset('Country', this.countrySelect, this.countries),
+            this.snowflakes.element,
             ...[...this.sliders.values()].map((slider) => slider.element),
             this.createFieldset('Slopes', slopes)
         );
@@ -180,6 +186,7 @@ export class DomSkiAreaFilters {
         this.filter = filter;
         this.favourites.checked = filter.favourites === true;
         this.updatePresets(filter, units);
+        this.snowflakes.update(filter.snowflakes);
         fillCountrySelect(this.countrySelect, countryOptions(entries, filter), filter.countries);
         const countryNames = new Map(
             entries.flatMap(({ area }) => skiAreaPlaces(area).map(({ countryCode, country }) => [countryCode, country]))

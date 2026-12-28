@@ -14,6 +14,18 @@ Weather models give a snow depth everywhere, but for the same places they differ
 - **Snow depth** only as measured, never from a model. Every network is a `SnowDepthSource` with a coverage box; all
   that cover the surroundings are asked and their stations compete. `domain/snow-depth.ts` chooses by distance,
   elevation, age and plausibility. No table assigns stations or networks to ski areas.
+- **Height before distance** (since 2026-12-28): without a station on the mountain one up to 30 km away at the height of the runs (± 250 m)
+  stands for the ski area, before one nearby in the valley. Compared were the depths of 6,400 pairs of stations in the Alps in the
+  winters since 2019/20; the median difference, relative to their mean:
+
+  | Distance | Up to 150 m of height apart | 300–450 m | 450–600 m | 600–750 m |
+  |---|---|---|---|---|
+  | under 5 km | 22 % | 44 % | 64 % | 84 % |
+  | 5–10 km | 38 % | 66 % | 60 % | 79 % |
+  | 15–20 km | 40 % | 54 % | 74 % | 89 % |
+  | 25–30 km | 38 % | 56 % | 77 % | 92 % |
+
+  A station on the mountain itself still comes first up to 500 m above the runs: it is the one skiers know.
 - Used are SLF, MeteoSwiss, GeoSphere Austria, the Austrian and South Tyrolean avalanche warning services with an open
   licence, Meteotrentino, DWD, Météo-France and SNOTEL. `SNOW_DEPTH_SOURCES` switches them. A further network is a further
   adapter.
@@ -30,7 +42,8 @@ Weather models give a snow depth everywhere, but for the same places they differ
 - + Ski areas get stations automatically, also new ones.
 - − No snow depth where no network with cleared terms is connected (e.g. stations of Vorarlberg and Bavaria, Japan).
 - − DWD and Météo-France publish the values of a day on the next one.
-- − The nearest station can lie on another side of the mountain. Single ski areas cannot be overridden yet.
+- + Another 500 of the listed ski areas have a snow depth for their mountain, 1,299 instead of 788 (2026-12-28).
+- − The chosen station can lie on another side of the mountain or in the next valley. Single ski areas cannot be overridden yet.
 - − Open-Meteo is free for non-commercial use only, below 10,000 calls a day per IP address (each elevation counts). With
   advertising or subscriptions an instance needs their paid plan.
 - − Memory and budget start from zero after a restart; several instances behind one IP address share no budget.

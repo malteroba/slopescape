@@ -1,5 +1,5 @@
-import type { SnowReliabilityDto, SnowSeasonDto } from '@slopescape/contracts';
-import type { StationSeason } from '@/application/usecases/get-snow-season-use-case';
+import type { SnowReliabilityDto, SnowSeasonDto, SnowStationDto } from '@slopescape/contracts';
+import type { NearbySnowStation, StationSeason } from '@/application/usecases/get-snow-season-use-case';
 import type { SnowReliability } from '@/domain/snow-reliability';
 
 const toPercent = (share: number): number => Math.round(share * 100);
@@ -12,24 +12,30 @@ export function toSnowReliabilityDto({ snowDays, snowDaysByMonth, elevationM }: 
     };
 }
 
-export function toSnowSeasonDto({ season, station, distanceKm }: StationSeason): SnowSeasonDto {
-    const { startsOn, usual, currentCm, firstWinter, lastWinter } = season;
+export function toSnowSeasonDto({ season, usual, ...near }: StationSeason): SnowSeasonDto {
     return {
-        startsOn,
-        usual: {
-            medianCm: usual.map(({ medianCm }) => Math.round(medianCm)),
-            lowCm: usual.map(({ lowCm }) => Math.round(lowCm)),
-            highCm: usual.map(({ highCm }) => Math.round(highCm)),
-        },
-        currentCm: currentCm.map((depth) => depth ?? null),
-        firstWinter: winterName(firstWinter),
-        lastWinter: winterName(lastWinter),
-        station: station.station,
-        elevationM: Math.round(station.elevationM),
-        distanceKm: Math.round(distanceKm * 10) / 10,
-        provider: { ...station.provider },
+        ...toSnowStationDto(near),
+        startsOn: season.startsOn,
+        currentCm: season.currentCm.map((depth) => depth ?? null),
+        ...(usual && {
+            usual: {
+                medianCm: usual.depths.map(({ medianCm }) => Math.round(medianCm)),
+                lowCm: usual.depths.map(({ lowCm }) => Math.round(lowCm)),
+                highCm: usual.depths.map(({ highCm }) => Math.round(highCm)),
+                firstWinter: winterName(usual.firstWinter),
+                lastWinter: winterName(usual.lastWinter),
+                ...(usual.substitute && { substitute: toSnowStationDto(usual.substitute) }),
+            },
+        }),
     };
 }
+
+const toSnowStationDto = ({ station, distanceKm }: NearbySnowStation): SnowStationDto => ({
+    station: station.station,
+    elevationM: Math.round(station.elevationM),
+    distanceKm: Math.round(distanceKm * 10) / 10,
+    provider: { ...station.provider },
+});
 
 /** `2016/17` for the winter that began in 2016. */
 const winterName = (year: number): string => `${year}/${String((year + 1) % 100).padStart(2, '0')}`;

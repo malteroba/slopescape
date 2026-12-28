@@ -10,8 +10,8 @@ const RETRY_MS = 5 * 1000;
 
 /**
  * Lets the snow depths that are due be collected, at the start and at every full hour, and then the past winters that are missing
- * be imported (ADR-0055), before and after which the snow reliability is calculated again if necessary (ADR-0054). An import takes
- * longer; the current values do not wait for it.
+ * be imported (ADR-0055). The snow reliability is calculated first, from what is stored, and again after an import (ADR-0054). An import
+ * takes longer; the current values do not wait for it.
  */
 export class SnowDepthScheduler {
     private timer: NodeJS.Timeout | undefined;
@@ -43,6 +43,9 @@ export class SnowDepthScheduler {
 
     /** Never rejects. */
     private async run(timer: NodeJS.Timeout): Promise<void> {
+        // the networks take a while to answer, the calculation a few seconds
+        if (!this.isUpdating) await this.rate();
+        if (this.timer !== timer) return;
         const succeeded = await this.collect();
         // stopped meanwhile
         if (this.timer !== timer) return;
@@ -55,15 +58,28 @@ export class SnowDepthScheduler {
         if (this.isUpdating) return;
         this.isUpdating = true;
         try {
-            await this.rater.execute();
             await this.importer.execute();
             await this.rater.execute();
         } catch (reason) {
-            const error = reason instanceof Error ? reason.message : String(reason);
-            this.log.warn(`Past winters cannot be imported or rated: ${error}`, { error });
+            this.warnOfPastWinters(reason);
         } finally {
             this.isUpdating = false;
         }
+    }
+
+    /** Never rejects. */
+    private async rate(): Promise<void> {
+        try {
+            await this.rater.execute();
+        } catch (reason) {
+            // `collect` tells it
+            if (!(reason instanceof CatalogNotReadyError)) this.warnOfPastWinters(reason);
+        }
+    }
+
+    private warnOfPastWinters(reason: unknown): void {
+        const error = reason instanceof Error ? reason.message : String(reason);
+        this.log.warn(`Past winters cannot be imported or rated: ${error}`, { error });
     }
 
     private async collect(): Promise<boolean> {
