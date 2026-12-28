@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CONFIG_VARIABLES, SNOW_DEPTH_SOURCE_IDS, loadConfig, loadEnvFileIfExists } from '@/config/config';
+import { CONFIG_VARIABLES, SNOW_DEPTH_ARCHIVE_IDS, SNOW_DEPTH_SOURCE_IDS, loadConfig, loadEnvFileIfExists } from '@/config/config';
 
 const KEYS = ['SLOPESCAPE_TEST_FROM_FILE', 'SLOPESCAPE_TEST_FROM_ENV'];
 
@@ -58,6 +58,18 @@ describe('snow depth sources (ADR-0043)', () => {
         expect(loadConfig({ SNOW_DEPTH_SOURCES: 'slf, snotel' }).SNOW_DEPTH_SOURCES).toEqual(['slf', 'snotel']);
         expect(loadConfig({ SNOW_DEPTH_SOURCES: '' }).SNOW_DEPTH_SOURCES).toEqual([]);
         expect(() => loadConfig({ SNOW_DEPTH_SOURCES: 'unknown' })).toThrow();
+    });
+});
+
+describe('snow depth archives (ADR-0055)', () => {
+    it('are all archives by default and can be switched one by one', () => {
+        expect(loadConfig({}).SNOW_DEPTH_ARCHIVES).toEqual([...SNOW_DEPTH_ARCHIVE_IDS]);
+        expect(loadConfig({ SNOW_DEPTH_ARCHIVES: 'slf, dwd' }).SNOW_DEPTH_ARCHIVES).toEqual(['slf', 'dwd']);
+        expect(loadConfig({ SNOW_DEPTH_ARCHIVES: '' }).SNOW_DEPTH_ARCHIVES).toEqual([]);
+    });
+
+    it('reject networks without an archive', () => {
+        expect(() => loadConfig({ SNOW_DEPTH_ARCHIVES: 'snotel' })).toThrow();
     });
 });
 

@@ -16,12 +16,12 @@ import type { Logger } from '@/application/ports/logger';
 import type { SnowDepthArchive } from '@/application/ports/snow-depth-archive';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import type { WeatherForecastSource } from '@/application/ports/weather-forecast-source';
-import type { AppConfig, SnowDepthSourceId } from '@/config/config';
+import type { AppConfig, SnowDepthArchiveId, SnowDepthSourceId } from '@/config/config';
 
 export interface WeatherSources {
     forecast: WeatherForecastSource;
     snowDepths: SnowDepthSource[];
-    /** Of the networks in `snowDepths` that offer one. */
+    /** The archives switched on, of the networks in `snowDepths` only. */
     snowDepthArchives: SnowDepthArchive[];
 }
 
@@ -44,6 +44,11 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'meteo-france': () => new MeteoFranceSnowDepthSource(networkOptions()),
         'snotel': () => new SnotelSnowDepthSource(networkOptions()),
     };
+    const archives: Record<SnowDepthArchiveId, () => SnowDepthArchive> = {
+        geosphere: () => new GeoSphereSnowDepthArchive(geosphere),
+        slf: () => new SlfSnowDepthArchive(slf),
+        dwd: () => new DwdSnowDepthArchive(dwd),
+    };
     return {
         forecast: new OpenMeteoForecastSource({
             ...options,
@@ -51,8 +56,6 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
             maxCallsPerDay: config.OPEN_METEO_MAX_CALLS_PER_DAY,
         }),
         snowDepths: config.SNOW_DEPTH_SOURCES.map((id) => networks[id]()),
-        snowDepthArchives: [new GeoSphereSnowDepthArchive(geosphere), new SlfSnowDepthArchive(slf), new DwdSnowDepthArchive(dwd)].filter(
-            ({ id }) => config.SNOW_DEPTH_SOURCES.some((source) => source === id)
-        ),
+        snowDepthArchives: config.SNOW_DEPTH_ARCHIVES.filter((id) => config.SNOW_DEPTH_SOURCES.includes(id)).map((id) => archives[id]()),
     };
 }
