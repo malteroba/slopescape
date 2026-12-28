@@ -8,7 +8,7 @@ import { METEO_FRANCE_ID, METEO_FRANCE_URL, meteoFranceName, readObservers } fro
 
 const FOLDER = 'data/synchro_ftp/BASE/QUOT/';
 /** Up to two files with all stations of a department: `Q_73_previous-1950-2024_autres-parametres.csv.gz` and `Q_73_latest-2025-2026_…`. */
-const FILE = /<Key>([^<]*\/Q_(\d+)_(?:previous|latest)-\d{4}-(\d{4})_autres-parametres\.csv\.gz)<\/Key>/g;
+const FILE = /<Key>([^<]*\/Q_(\d+)_(?:previous|latest)-(\d{4}-(\d{4}))_autres-parametres\.csv\.gz)<\/Key>/g;
 /** With mountains and ski areas: Alps, Jura, Vosges, Massif Central, Pyrenees and Corsica (20). The files of all 96 are 0.5 GB. */
 const DEPARTMENTS: ReadonlySet<string> = new Set(
     '04 05 06 26 38 73 74 84 01 25 39 67 68 70 88 90 07 12 15 30 42 43 48 63 09 11 31 64 65 66 20'.split(' ')
@@ -39,8 +39,14 @@ export class MeteoFranceSnowDepthArchive implements SnowDepthArchive {
         this.client = new JsonClient(this.id, { ...options, retry: { ...RETRY, ...options.retry } });
     }
 
+    /** The years of the files, `1950-2024,2025-2026`. */
+    async readEdition(): Promise<string> {
+        const files = await this.readListing();
+        return [...new Set(files.map(({ years }) => years))].toSorted().join();
+    }
+
     async *read(area: GeoArea, from: Date): AsyncGenerator<SnowMeasurement[]> {
-        const urls = await this.readListing(from);
+        const files = (await this.readListing()).filter(({ lastYear }) => lastYear >= from.getUTCFullYear());
         const observers = await this.readObservedStations();
         /** `undefined` for one outside the area. */
         const stations = new Map<string, Station | undefined>();
@@ -53,7 +59,7 @@ export class MeteoFranceSnowDepthArchive implements SnowDepthArchive {
             return stations.get(number);
         };
         const fromDay = from.toISOString().slice(0, 10).replaceAll('-', '');
-        for (const url of urls) {
+        for (const { url } of files) {
             try {
                 yield* this.readFile(url, stationOf, fromDay);
             } catch (reason) {
@@ -65,14 +71,14 @@ export class MeteoFranceSnowDepthArchive implements SnowDepthArchive {
     }
 
     /** The names of the files hold their years, which change every January. */
-    private async readListing(from: Date): Promise<string[]> {
+    private async readListing(): Promise<{ url: string; years: string; lastYear: number }[]> {
         const url = `${METEO_FRANCE_URL}/?list-type=2&prefix=${FOLDER}Q_`;
         const xml = await this.client.read(url, z.string(), (response) => response.text());
-        const urls = [...xml.matchAll(FILE)]
-            .filter(([, , department = '', lastYear]) => DEPARTMENTS.has(department) && Number(lastYear) >= from.getUTCFullYear())
-            .map(([, key]) => `${METEO_FRANCE_URL}/${key}`);
-        if (urls.length === 0) throw new Error(`No files listed at ${url}`);
-        return urls;
+        const files = [...xml.matchAll(FILE)]
+            .filter(([, , department = '']) => DEPARTMENTS.has(department))
+            .map(([, key, , years = '', lastYear]) => ({ url: `${METEO_FRANCE_URL}/${key}`, years, lastYear: Number(lastYear) }));
+        if (files.length === 0) throw new Error(`No files listed at ${url}`);
+        return files;
     }
 
     /** The stations of the current values by their number in the archive. Early in January some are only in the file of last year. */

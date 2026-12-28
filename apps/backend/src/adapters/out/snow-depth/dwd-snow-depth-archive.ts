@@ -37,6 +37,12 @@ export class DwdSnowDepthArchive implements SnowDepthArchive {
         this.client = new JsonClient(this.id, { ...options, retry: { ...RETRY, ...options.retry } });
     }
 
+    /** The last day of the checked values, `20251231`: part of the names of their files. */
+    async readEdition(): Promise<string> {
+        const files = await this.readListing('historical');
+        return [...files.values()].reduce((newest, { lastDay = '' }) => (lastDay > newest ? lastDay : newest), '');
+    }
+
     async *read(area: GeoArea, from: Date): AsyncGenerator<SnowMeasurement[]> {
         const fromDay = dwdDay(from);
         const stations = (await readDwdStations(this.client, fromDay)).filter(({ location }) => area.contains(location));

@@ -117,4 +117,26 @@ describe('MeteoSwissSnowDepthArchive (ADR-0055)', () => {
         });
         expect(files).toEqual(['ogd-nime_new_d_recent.csv', 'ogd-nime_shu_d_historical.csv']);
     });
+
+    it('names its edition by the day on which the past years were last renewed', async () => {
+        const catalog = (historical: string): unknown => ({
+            features: [
+                {
+                    assets: {
+                        'ogd_abo_d_recent.csv': { updated: '2026-12-28T11:32:36.369806Z' },
+                        'ogd_abo_d_historical.csv': { updated: historical },
+                    },
+                },
+            ],
+        });
+        const collections = 'https://data.geo.admin.ch/api/stac/v1/collections/ch.meteoschweiz';
+        const { options } = fakeJsonApi({
+            [`${collections}.ogd-smn/items`]: catalog('2026-02-19T19:51:01.708966Z'),
+            [`${collections}.ogd-nime/items`]: catalog('2026-02-18T19:51:01.102504Z'),
+        });
+        expect(await new MeteoSwissSnowDepthArchive(options).readEdition()).toBe('2026-02-19');
+
+        const { options: empty } = fakeJsonApi({ [collections]: { features: [] } });
+        await expect(new MeteoSwissSnowDepthArchive(empty).readEdition()).rejects.toThrow('No files');
+    });
 });

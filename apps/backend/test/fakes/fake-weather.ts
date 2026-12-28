@@ -1,5 +1,5 @@
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
-import type { SnowDepthStore } from '@/application/ports/snow-depth-store';
+import type { ArchiveImport, SnowDepthStore } from '@/application/ports/snow-depth-store';
 import type { WeatherForecastSource } from '@/application/ports/weather-forecast-source';
 import { BoundingBox } from '@/domain/bounding-box';
 import type { PublishingInterval, SnowMeasurement, StoredSnowMeasurement } from '@/domain/snow-depth';
@@ -38,7 +38,7 @@ export class FakeSnowDepthSource implements SnowDepthSource {
 
 /** Keeps what was saved last, regardless of place and age. */
 export class FakeSnowDepthStore implements SnowDepthStore {
-    private readonly imported = new Map<string, Date>();
+    private readonly imported = new Map<string, ArchiveImport & { checkedAt: Date }>();
     private readonly networks = new Map<string, { measurements: readonly SnowMeasurement[]; collectedAt: Date | undefined }>();
 
     save(network: string, measurements: readonly SnowMeasurement[], collectedAt: Date): void {
@@ -50,12 +50,17 @@ export class FakeSnowDepthStore implements SnowDepthStore {
         this.networks.set(network, { measurements: [...(former?.measurements ?? []), ...measurements], collectedAt: former?.collectedAt });
     }
 
-    importedFrom(network: string): Date | undefined {
+    archiveImport(network: string): (ArchiveImport & { checkedAt: Date }) | undefined {
         return this.imported.get(network);
     }
 
-    markImported(network: string, from: Date): void {
-        this.imported.set(network, from);
+    markImported(network: string, archiveImport: ArchiveImport): void {
+        this.imported.set(network, { ...archiveImport, checkedAt: archiveImport.importedAt });
+    }
+
+    markChecked(network: string, checkedAt: Date): void {
+        const former = this.imported.get(network);
+        if (former) this.imported.set(network, { ...former, checkedAt });
     }
 
     collectedAt(network: string): Date | undefined {
