@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
+import { HttpStatusError, JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
 import { readTable } from '@/adapters/out/http/semicolon-table';
 import type { SnowDepthArchive } from '@/application/ports/snow-depth-archive';
 import type { GeoArea } from '@/domain/bounding-box';
@@ -19,6 +19,9 @@ import { readEachStation } from './read-stations';
 /** Links in the listings, e.g. `tageswerte_RR_00275_19510101_20251231_hist.zip` and `tageswerte_RR_00275_akt.zip`. */
 const FILE = /href="(tageswerte_RR_(\d{5})_(?:\d{8}_(\d{8})_hist|akt)\.zip)"/g;
 
+/** Patient, as nobody waits and a station that is left out is not read again. */
+const RETRY = { attempts: 3, baseDelayMs: 5_000, timeoutMs: DWD_TIMEOUT_MS };
+
 interface StationFile {
     url: string;
     /** `YYYYMMDD`; open for the recent days. */
@@ -31,7 +34,7 @@ export class DwdSnowDepthArchive implements SnowDepthArchive {
     private readonly client: JsonClient;
 
     constructor(options: JsonClientOptions) {
-        this.client = new JsonClient(this.id, { ...options, retry: { timeoutMs: DWD_TIMEOUT_MS, ...options.retry } });
+        this.client = new JsonClient(this.id, { ...options, retry: { ...RETRY, ...options.retry } });
     }
 
     async *read(area: GeoArea, from: Date): AsyncGenerator<SnowMeasurement[]> {
@@ -42,7 +45,13 @@ export class DwdSnowDepthArchive implements SnowDepthArchive {
         const recent = await this.readListing('recent');
         yield* readEachStation(stations, async (station) => {
             const files = [historical.get(station.id), recent.get(station.id)].filter((file) => file !== undefined);
-            return this.readStation(station, files, fromDay);
+            try {
+                return await this.readStation(station, files, fromDay);
+            } catch (reason) {
+                if (reason instanceof HttpStatusError) throw reason;
+                // e.g. a transfer that broke off, which the client does not repeat
+                return this.readStation(station, files, fromDay);
+            }
         });
     }
 

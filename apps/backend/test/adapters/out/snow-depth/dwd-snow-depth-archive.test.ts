@@ -58,9 +58,31 @@ describe('DwdSnowDepthArchive (ADR-0055)', () => {
     });
 
     it('leaves out a station that fails', async () => {
-        const { values, files } = await read([station('00275', '20261227'), station('00003', '20261227')], {});
+        const { values, files } = await read([station('00275', '20261227'), station('00003', '20261227')], {
+            [`historical/${HISTORICAL}`]: new Response('', { status: 404 }),
+        });
         expect(values).toEqual([]);
         expect(files).toEqual([`historical/${HISTORICAL}`]);
+    });
+
+    it('reads a station again whose file did not arrive completely', async () => {
+        const { options } = fakeJsonApi({
+            [`${API}/recent/RR_Tageswerte_Beschreibung_Stationen.txt`]: new Response(station('00275', '20251231')),
+            [`${API}/historical/`]: listing(HISTORICAL),
+            [`${API}/recent/`]: listing('tageswerte_RR_00009_akt.zip'),
+            [`${API}/historical/${HISTORICAL}`]: table(['20251231', 40]),
+        });
+        let broken = false;
+        const fetchFn = (url: string): Promise<Response> => {
+            if (broken || !url.endsWith('.zip')) return options.fetchFn(url);
+            broken = true;
+            const body = new ReadableStream({ start: (controller): void => controller.error(new Error('terminated')) });
+            return Promise.resolve(new Response(body));
+        };
+        const values: SnowMeasurement[] = [];
+        for await (const part of new DwdSnowDepthArchive({ ...options, fetchFn }).read(AREA, new Date('2016-08-01'))) values.push(...part);
+        expect(broken).toBe(true);
+        expect(values.map(({ depthCm }) => depthCm)).toEqual([40]);
     });
 
     it('fails if the listing has no files, as its form may have changed', async () => {
