@@ -8,21 +8,21 @@ const REFUSALS: ReadonlySet<number | undefined> = new Set([403, 429]);
 const NOT_FOUND = 404;
 
 /**
- * Reads networks that have an answer for each station. Single stations that fail are left out.
+ * Reads networks that have an answer for each station, one station at a time. Single stations that fail are left out.
  *
  * @throws the last failure if no station could be read, on an outage, or if the network refuses.
  */
-export async function readStations<S>(
+export async function* readEachStation<S>(
     stations: readonly S[],
-    read: (station: S) => Promise<readonly SnowMeasurement[]>
-): Promise<SnowMeasurement[]> {
-    const measurements: SnowMeasurement[] = [];
+    read: (station: S) => Promise<SnowMeasurement[]>
+): AsyncGenerator<SnowMeasurement[]> {
     let failuresInARow = 0;
     let answers = 0;
     let failure: Error | undefined;
     for (const station of stations) {
+        let measurements: SnowMeasurement[] = [];
         try {
-            measurements.push(...(await read(station)));
+            measurements = await read(station);
             answers++;
             failuresInARow = 0;
         } catch (reason) {
@@ -32,7 +32,17 @@ export async function readStations<S>(
             if (status === NOT_FOUND) failuresInARow = 0;
             else if (REFUSALS.has(status) || ++failuresInARow >= MAX_FAILURES_IN_A_ROW) throw failure;
         }
+        yield measurements;
     }
     if (failure && answers === 0) throw failure;
+}
+
+/** All of {@link readEachStation} at once. */
+export async function readStations<S>(
+    stations: readonly S[],
+    read: (station: S) => Promise<SnowMeasurement[]>
+): Promise<SnowMeasurement[]> {
+    const measurements: SnowMeasurement[] = [];
+    for await (const some of readEachStation(stations, read)) measurements.push(...some);
     return measurements;
 }

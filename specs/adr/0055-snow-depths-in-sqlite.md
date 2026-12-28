@@ -48,7 +48,7 @@ nor values that are added one by one.
 - − The file is no cache: deleting it loses values that nobody else keeps. Backups are up to the operator, outside the app.
 - + All snow depths are at hand at once, also to show and filter them in the list of ski areas.
 - − Values are up to three hours older than those of the network. The database has to be filled before anything is shown,
-  which takes up to four minutes after the first start.
+  which takes up to five minutes after the first start.
 - − About 2,000 requests a day, 1,300 of them to DWD at 11:00 UTC, which has a file for each station.
 - − Calls of `node:sqlite` block the server while they run, a few milliseconds for a whole network.
 - − Networks number a station differently in their archives than in their current values in places (GeoSphere Austria,
