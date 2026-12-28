@@ -63,3 +63,9 @@ export class CatalogNotReadyError extends DomainError {
         super('The ski-area catalog has not been imported yet.');
     }
 }
+
+export class SnowRatingsNotReadyError extends DomainError {
+    constructor() {
+        super('The past winters have not been evaluated yet.');
+    }
+}

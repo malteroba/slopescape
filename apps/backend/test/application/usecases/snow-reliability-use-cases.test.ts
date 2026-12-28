@@ -3,7 +3,7 @@ import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { SnowRatings } from '@/application/services/snow-ratings';
 import { GetSnowSeasonUseCase } from '@/application/usecases/get-snow-season-use-case';
 import { RateSnowReliabilityUseCase } from '@/application/usecases/rate-snow-reliability-use-case';
-import { CatalogNotReadyError, SkiAreaNotFoundError, WeatherUnavailableError } from '@/domain/errors';
+import { CatalogNotReadyError, SkiAreaNotFoundError, SnowRatingsNotReadyError, WeatherUnavailableError } from '@/domain/errors';
 import type { SkiArea } from '@/domain/ski-area';
 import type { NearbySnowMeasurement } from '@/domain/snow-depth';
 import { FakeLogger } from '~/fakes/fake-logger';
@@ -97,14 +97,14 @@ describe('GetSnowSeasonUseCase (FR-SNOW-004)', () => {
         expect(() => season.execute('unknown')).toThrow(SkiAreaNotFoundError);
     });
 
-    it('takes a station whose current snow depth is shown before one closer to the height of the runs', async () => {
+    it('takes a station whose current snow depth is shown, whatever its height, before one closer to the height of the runs', async () => {
         const shown: NearbySnowMeasurement[] = [];
         const { rate, season } = setup(undefined, undefined, () => shown);
         await rate.execute();
-        // the station at 1900 m is 400 m above the runs, one at 1950 m would say too little about them
         shown.push({ ...measurement({ station: 'Station 8', elevationM: 1900, provider: RECORDS[7]!.station.provider }), distanceKm: 0 });
         expect(season.execute('a')!.station.id).toBe(8);
-        shown[0] = { ...shown[0]!, elevationM: 1950 };
+        // another one, without past winters
+        shown[0] = { ...shown[0]!, station: 'New' };
         expect(season.execute('a')!.station.id).toBe(4);
     });
 
@@ -123,9 +123,9 @@ describe('GetSnowSeasonUseCase (FR-SNOW-004)', () => {
         expect(season.execute('a')!.station.id).toBe(5);
     });
 
-    it('has none before the first rating and for a ski area without known runs', async () => {
+    it('says that it is not known before the first rating, and has none for a ski area without known runs', async () => {
         const { rate, season } = setup(undefined, [AREA, skiArea({ id: 'b', name: 'Without runs' })]);
-        expect(season.execute('a')).toBeUndefined();
+        expect(() => season.execute('a')).toThrow(SnowRatingsNotReadyError);
         await rate.execute();
         expect(season.execute('b')).toBeUndefined();
     });

@@ -20,6 +20,7 @@ RFC 9457 `application/problem+json`:
 | `SkiAreaNotFoundError` | 404 | `ski-area-not-found` |
 | `MapTileNotFoundError` (outside the scheme or above the highest zoom) | 404 | `map-tile-not-found` |
 | `CatalogNotReadyError` (no import yet) | 503 | `catalog-not-ready` |
+| `SnowRatingsNotReadyError` (the first seconds after the start) | 503 | `snow-ratings-not-ready` |
 | `ElevationDataUnavailableError` | 502 | `elevation-unavailable` |
 | `TextureUnavailableError` (no source covers the region, upstream failure, unknown style) | 502 | `texture-unavailable` |
 | `LayerUnavailableError` (OSM query failed after retries) | 502 | `layer-unavailable` |
@@ -246,8 +247,8 @@ read for 54 hours, or not yet.
 
 ## `GET /api/v1/ski-areas/{id}/snow-season` (M14)
 
-The snow depth through the season at one station (FR-SNOW-004): one that `snow-depth` gives, if it is at most 400 m above or below the
-height of the runs and has enough winters, so that both fit together; else another one at most 30 km and 250 m away. Each time the
+The snow depth through the season at one station (FR-SNOW-004): one that `snow-depth` gives, if it has enough
+winters, whatever its height, so that both fit together; else another one at most 30 km and 250 m away. Each time the
 nearest in distance and height, preferably one with a value of the last seven days. Same `Cache-Control` as `snow-depth`:
 
 ```ts
@@ -265,7 +266,7 @@ interface SnowSeasonDto {
 }
 ```
 
-Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog not ready yet.
+Errors: `400` invalid id, `404 ski-area-not-found`, `503` catalog or `snow-ratings-not-ready` yet.
 
 ## `GET /api/v1/layers/{layer}` (M4)
 

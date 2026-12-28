@@ -8,6 +8,7 @@ export type ProblemTypeSuffix =
     | 'ski-area-not-found'
     | 'map-tile-not-found'
     | 'catalog-not-ready'
+    | 'snow-ratings-not-ready'
     | 'elevation-unavailable'
     | 'texture-unavailable'
     | 'layer-unavailable'

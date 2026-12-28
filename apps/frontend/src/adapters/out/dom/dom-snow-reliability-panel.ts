@@ -15,7 +15,7 @@ import { createIcon } from './icons';
 import { snowSeasonChart } from './snow-season-chart';
 import { snowflakes } from './snowflakes';
 
-export const NO_SEASON = 'No measuring station with daily snow depths nearby.';
+export const NO_SEASON = 'No measuring station nearby has enough past winters for a chart.';
 export const SEASON_FAILED = 'The snow depths could not be loaded.';
 
 export interface DomSnowReliabilityPanelOptions {

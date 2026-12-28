@@ -503,6 +503,13 @@ describe('snow reliability (FR-SNOW-001, FR-SNOW-004)', () => {
         const response = await (await createRatedApp(RATINGS)).inject({ url: '/api/v1/ski-areas/osm-relation-1/snow-season' });
         expect(response.json()).toEqual({});
     });
+
+    it('answers 503 instead of no season until the stations are known, which is not to be cached', async () => {
+        const response = await (await createRatedApp(new SnowRatings())).inject({ url: '/api/v1/ski-areas/osm-relation-2/snow-season' });
+        expect(response.statusCode).toBe(503);
+        expect(response.json()).toMatchObject({ type: expect.stringContaining('snow-ratings-not-ready') as string });
+        expect(response.headers['cache-control']).toBeUndefined();
+    });
 });
 
 describe('GET /api/v1/ski-areas/list', () => {
