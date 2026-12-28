@@ -13,11 +13,13 @@ import type { BoundingBox, GeoPoint } from '@/domain/bounding-box';
 import { ExtentBuilder, type GeoExtent, extentAround, extentCenter } from '@/domain/geo-extent';
 import { deriveRegionBox, withConnectedRegions } from '@/domain/region-box';
 import type { RegionLimits } from '@/domain/region-limits';
+import { RunHeights } from '@/domain/run-heights';
 import { type SkiArea, isRunConvention, isSkiAreaActivity } from '@/domain/ski-area';
 import { deriveSkiAreaId } from '@/domain/ski-area-id';
 import { RegionCountries } from '@/domain/ski-area-places';
 import { SkiConnections, connectedGroups } from '@/domain/ski-connections';
 import { type NeighbourKind, type SkiLift, type SkiRun, toPolyline } from '@/domain/ski-feature';
+import { RUN_SHARE } from '@/domain/snow-reliability';
 
 export interface ImportSkiDataOptions {
     /** ISO 3166-1 alpha-2 codes of the countries to keep; empty keeps all (FR-SEARCH-002). */
@@ -32,7 +34,7 @@ export type ImportSkiDataResult =
     | { status: 'imported'; version: string; skiAreas: number; skippedWithoutId: number; duplicateIds: number };
 
 /** Bump when the derivation changes, so an unchanged upstream build is imported again. */
-const IMPORT_REVISION = 12;
+const IMPORT_REVISION = 13;
 
 /** Catalog version: upstream build plus import revision. */
 export const catalogVersion = (build: SkiDataBuild): string => `${build.version}+r${IMPORT_REVISION}`;
@@ -51,6 +53,7 @@ interface Candidate {
     readonly id: string;
     readonly liftExtent: ExtentBuilder;
     readonly extent: ExtentBuilder;
+    readonly runHeights: RunHeights;
     /** Names of the lifts on rails counted so far. */
     readonly railLifts: Set<string>;
     liftCount: number;
@@ -151,6 +154,7 @@ export class ImportSkiDataUseCase {
                 id,
                 liftExtent: new ExtentBuilder(),
                 extent: new ExtentBuilder(),
+                runHeights: new RunHeights(),
                 railLifts: new Set(),
                 liftCount: 0,
             });
@@ -182,7 +186,7 @@ export class ImportSkiDataUseCase {
                 if (areLifts) {
                     addExtent(owner.liftExtent, upstream.lines);
                     if (isNewLift(owner, upstream)) owner.liftCount++;
-                }
+                } else if (isRatedRun(upstream)) owner.runHeights.add(upstream.lines);
             }
         }
     }
@@ -277,7 +281,7 @@ export class ImportSkiDataUseCase {
     }
 
     private toSkiArea(
-        { upstream, id, liftExtent, extent: featureExtent, liftCount }: Candidate,
+        { upstream, id, liftExtent, extent: featureExtent, runHeights, liftCount }: Candidate,
         regionCountries: RegionCountries
     ): SkiArea | undefined {
         const places = regionCountries.distinct(upstream.places);
@@ -288,6 +292,7 @@ export class ImportSkiDataUseCase {
         if (!extent) return undefined;
         const anchor = liftExtent.centroid() ?? extentCenter(extent);
         const core = liftExtent.extent();
+        const runElevationM = runHeights.elevationExceededBy(RUN_SHARE);
         const { bbox, isExcerpt } = deriveRegionBox({ extent, ...(core && { core }) }, anchor, this.limits, this.regionMarginM);
         return {
             id,
@@ -310,6 +315,7 @@ export class ImportSkiDataUseCase {
             anchor,
             liftCount,
             ...(upstream.statistics && { statistics: upstream.statistics }),
+            ...(runElevationM !== undefined && { runElevationM }),
             ...(upstream.website && { website: upstream.website }),
         };
     }
@@ -320,6 +326,10 @@ const withNeighbourKind = <T extends SkiLift | SkiRun>(feature: T, neighbour: Ne
 
 const containsExtent = (box: BoundingBox, extent: GeoExtent): boolean =>
     extent.minLon >= box.minLon && extent.maxLon <= box.maxLon && extent.minLat >= box.minLat && extent.maxLat <= box.maxLat;
+
+/** Whether a run counts for the height of the runs (ADR-0054). The outline of a run mapped as an area is not its length. */
+const isRatedRun = (upstream: UpstreamLift | UpstreamRun): boolean =>
+    'uses' in upstream && upstream.uses.includes('downhill') && upstream.difficulty !== 'freeride' && !upstream.isArea;
 
 /** False for a further piece of a lift on rails already counted for this ski area. */
 function isNewLift({ railLifts }: Candidate, upstream: UpstreamLift | UpstreamRun): boolean {

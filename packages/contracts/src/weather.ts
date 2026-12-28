@@ -29,6 +29,45 @@ export interface SnowDepthDto {
     measurements: SnowMeasurementDto[];
 }
 
+/** How probable enough natural snow for skiing is (FR-SNOW-001), from the past winters. */
+export interface SnowReliabilityDto {
+    /** Percentage of the days from December to March on which at least 70 % of the runs have at least 30 cm of natural snow. */
+    snowDaysPercent: number;
+    /** The same for December, January, February and March. */
+    monthsPercent: [december: number, january: number, february: number, march: number];
+    /** 70 % of the length of the runs lie above this height, for which it was estimated. */
+    elevationM: number;
+}
+
+/** The snow depth at a station near the runs, by day from `startsOn`. */
+export interface SnowSeasonDto {
+    /** First day of the current season, or of the last one between two seasons: `2026-11-01`. */
+    startsOn: string;
+    /** Of the past winters, one value per day until the end of April. */
+    usual: {
+        medianCm: number[];
+        /** Six of ten winters lie between `lowCm` and `highCm`. */
+        lowCm: number[];
+        highCm: number[];
+    };
+    /** Until now; null for days without a value. */
+    currentCm: (number | null)[];
+    /** `2016/17` */
+    firstWinter: string;
+    lastWinter: string;
+    station: string;
+    elevationM: number;
+    /** From the centre of the ski area's lifts. */
+    distanceKm: number;
+    provider: WeatherProviderDto;
+}
+
+/** Response of `GET /api/v1/ski-areas/{id}/snow-season` (FR-SNOW-004). */
+export interface SnowSeasonResponseDto {
+    /** Missing without a suitable station. */
+    season?: SnowSeasonDto;
+}
+
 export interface ForecastDayDto {
     /** `2026-12-24`, local to the ski area. */
     date: string;

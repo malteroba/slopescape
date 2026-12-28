@@ -77,6 +77,30 @@ describe('ImportSkiDataUseCase', () => {
         expect(catalog.stored?.areas).toHaveLength(1);
     });
 
+    it('knows the height above which 70 % of the runs lie, without freeride and closed ones and areas (ADR-0054)', async () => {
+        const { source, index, useCase } = setup();
+        source.skiAreaList = [upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/1' }] })];
+        const fromTo = (bottomM: number, topM: number): Pick<UpstreamRun, 'lines'> => ({
+            lines: [
+                [
+                    { lon: 9.86, lat: 47.26, elevationM: topM },
+                    { lon: 9.87, lat: 47.27, elevationM: bottomM },
+                ],
+            ],
+        });
+        source.runList = [
+            { ...run('a', []), ...fromTo(1000, 2000) },
+            { ...run('a', []), ...fromTo(2000, 3000), difficulty: 'freeride' },
+            { ...run('a', []), ...fromTo(2000, 3000), uses: ['nordic'] },
+            { ...run('a', []), ...fromTo(2000, 3000), isArea: true },
+            { ...run('a', [], 'abandoned'), ...fromTo(2000, 3000) },
+        ];
+
+        await useCase.execute();
+
+        expect(index.current().byId.get('osm-relation-1')!.runElevationM! / 100).toBeCloseTo(13, 0);
+    });
+
     it('stores the operating lifts and runs per ski area', async () => {
         const { source, features, useCase } = setup();
         source.skiAreaList = [upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/1' }] })];

@@ -51,6 +51,8 @@ export interface SkiArea {
     /** Number of operating lifts (ranking and display); a railway mapped in several pieces counts once. */
     readonly liftCount: number;
     readonly statistics?: SkiAreaStatistics;
+    /** The height above which 70 % of the length of its downhill runs lie (ADR-0054); only when known. */
+    readonly runElevationM?: number;
     /** An http(s) URL. */
     readonly website?: string;
 }

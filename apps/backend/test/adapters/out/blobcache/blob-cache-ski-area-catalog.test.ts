@@ -17,6 +17,7 @@ describe('BlobCacheSkiAreaCatalog', () => {
             name: 'Obertauern',
             runConvention: 'europe',
             statistics: { runLengthKm: { easy: 12.5 }, minElevationM: 1430, maxElevationM: 2050 },
+            runElevationM: 1760,
             website: 'https://www.obertauern.com/',
         });
         await catalog.save({ version: 'v1', importedAt: new Date('2026-01-01T00:00:00Z'), areas: [area, withStatistics] });
