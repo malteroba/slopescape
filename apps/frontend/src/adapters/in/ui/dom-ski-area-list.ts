@@ -111,7 +111,10 @@ export class DomSkiAreaList implements SkiAreaListView {
     private readonly searchField: HTMLInputElement;
     private readonly tabs = new Map<ListTab, HTMLButtonElement>();
     private readonly count: HTMLElement;
+    /** The same number above the cards on phones, where it scrolls away with them. */
+    private readonly caption: HTMLElement;
     private readonly filterButtonLabel: HTMLElement;
+    private readonly filterBadge: HTMLElement;
     private readonly sortSelect: HTMLSelectElement;
     private readonly results: HTMLElement;
     private readonly headers = new Map<SortKey, HTMLTableCellElement>();
@@ -156,7 +159,9 @@ export class DomSkiAreaList implements SkiAreaListView {
         const filterButton = create('button', 'text-button list-filter-button');
         filterButton.type = 'button';
         this.filterButtonLabel = doc.createElement('span');
-        filterButton.append(createIcon(doc, faSliders), this.filterButtonLabel);
+        this.filterBadge = create('span', 'list-filter-badge');
+        this.filterBadge.setAttribute('aria-hidden', 'true');
+        filterButton.append(createIcon(doc, faSliders), this.filterButtonLabel, this.filterBadge);
         this.sortSelect = create('select', 'list-sort');
         this.sortSelect.setAttribute('aria-label', 'Sort by');
         this.sortSelect.addEventListener('change', () => {
@@ -176,7 +181,8 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.rows = doc.createElement('tbody');
         const head = doc.createElement('thead');
         head.append(headRow);
-        table.append(head, this.rows);
+        this.caption = doc.createElement('caption');
+        table.append(this.caption, head, this.rows);
         const footer = doc.createElement('footer');
         this.moreButton = create('button', 'tonal-button');
         Object.assign(this.moreButton, { type: 'button', textContent: 'Show more' });
@@ -337,6 +343,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         const isMap = this.query.tab === 'map';
         this.results.hidden = isMap;
         this.count.textContent = this.entries && this.error === undefined ? countText(this.shown.length) : '';
+        this.caption.textContent = this.count.textContent;
         if (isMap) map.show(this.entries && this.shown, this.query, this.error ?? (this.lacksFavourites ? NO_FAVOURITES : undefined));
         else {
             map.hide();
@@ -423,6 +430,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         this.renderSort(sort);
         const criteria = criteriaCount(filter);
         this.filterButtonLabel.textContent = criteria > 0 ? `Filters (${criteria})` : 'Filters';
+        this.filterBadge.textContent = criteria > 0 ? String(criteria) : '';
         this.filters.update({ entries, filter, units: this.units, resultCount: this.shown.length });
         this.renderResults();
     }
@@ -506,7 +514,8 @@ export class DomSkiAreaList implements SkiAreaListView {
         const cell = (key: Column, value: string | undefined, ...content: Node[]): HTMLElement => {
             const element = row.insertCell();
             element.className = `list-${key}`;
-            element.dataset['label'] = COLUMN_TITLES[key];
+            // only the cards on phones show it, where the rating has little room
+            element.dataset['label'] = key === 'snow' ? 'Snow' : COLUMN_TITLES[key];
             const text = doc.createElement('span');
             text.textContent = value ?? 'unknown';
             if (value === undefined) text.className = 'list-unknown';
@@ -526,7 +535,10 @@ export class DomSkiAreaList implements SkiAreaListView {
         if (lifts !== undefined) {
             const count = doc.createElement('span');
             count.className = 'list-lifts';
-            count.textContent = `${lifts.toLocaleString('en-GB')} ${lifts === 1 ? 'lift' : 'lifts'}`;
+            count.dataset['label'] = 'Lifts';
+            const unit = doc.createElement('span');
+            unit.textContent = lifts === 1 ? ' lift' : ' lifts';
+            count.append(lifts.toLocaleString('en-GB'), unit);
             length.after(count);
         }
         if (min !== undefined && max !== undefined) {
