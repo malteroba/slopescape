@@ -61,7 +61,7 @@ const LABEL_MARGIN = 0.3;
 
 /**
  * The map of ski areas (FR-SEARCH-017, ADR-0039), drawn by Leaflet: a dot for every ski area, and the names of as many
- * as fit, the largest first. This module and Leaflet are loaded when the map is first shown.
+ * as fit, the favourites first, then the largest. This module and Leaflet are loaded when the map is first shown.
  */
 export class DomSkiAreaMap implements SkiAreaMap {
     private readonly map: LeafletMap;

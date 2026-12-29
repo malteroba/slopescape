@@ -67,6 +67,12 @@ describe('map of ski areas (FR-SEARCH-017)', () => {
         expect(areasToName([entry(30), entry(5), entry(0)]).map(({ area }) => area.id)).toEqual(['a30', 'a5']);
     });
 
+    it('names all favourites first, even small ones (FR-FAV-007)', () => {
+        const large = Array.from({ length: 20 }, (_, i) => entry(100 - i));
+        const favourites = [entry(30), entry(5), entry(0)].map((area) => ({ ...area, isFavourite: true }));
+        expect(areasToName([...large, ...favourites])).toEqual([...favourites, ...large]);
+    });
+
     it('draws smaller dots for large parts of the world', () => {
         expect(dotScale(4)).toBeLessThan(dotScale(6.5));
         expect(dotScale(9)).toBe(1);

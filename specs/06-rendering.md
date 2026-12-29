@@ -162,7 +162,8 @@ colours (see "Look" below):
     map has come to rest. Dots (`DotLayer`) and country borders (`BorderLayer`) are layers of the kind `CanvasLayer`: drawn anew
     in every frame of a zoom, so they stay sharp and keep their size, while Leaflet's own renderers enlarge the finished picture
     until the zoom ends. Country borders (`country-borders.json`, [05-data-sources.md](05-data-sources.md)) are thin lines
-    between the images and the dots, in the colour of secondary text (`--map-border`) at 70 %. The map does not wait for them. Favourites have an amber star of the same size at every zoom, above the dots.
+    between the images and the dots, in the colour of secondary text (`--map-border`) at 70 %. The map does not wait for them. Favourites have an amber star of the same size at every zoom, above the dots, and get their names
+    before larger ski areas (`areasToName`, FR-FAV-007).
     The first view shows the Alps, at zoom 6 or more. The closest zoom is 10 (a phone shows about
     40 km): the map is an overview of the region, the 3D view has the details. Zoomed out it shows about a continent
     (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A

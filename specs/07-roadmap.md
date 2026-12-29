@@ -443,7 +443,7 @@ Checked in the browser (Chromium), mainly on Damüls-Mellau, Ski Arlberg and Obe
 Getting to a ski area again quickly, and to a place within it. Implemented 2026-12-26 to 2026-12-27.
 
 - **Search within the ski area**: lifts, runs, peaks and places above the ski areas (FR-SEARCH-021 to 023).
-- **Favourites**: a star on card, list and map, a filter, and entries in search and menu (FR-FAV-001 to 006).
+- **Favourites**: a star on card, list and map, names on the map before others, a filter, and entries in search and menu (FR-FAV-001 to 007).
 - **Compass** along the top edge of the 3D view (FR-CAM-010).
 - **Start without a start screen**: redirects lead straight to a ski area or the list (FR-SEARCH-012).
 - **Ski-area card** with the same sections beside the 3D model and on the map of ski areas (FR-SEARCH-013), as a side sheet on

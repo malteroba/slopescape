@@ -36,9 +36,16 @@ export const shouldFitResults = (query: SkiAreaListQuery, previous: SkiAreaListQ
 /** As many ski areas get a name even if they are small, e.g. after zooming in. */
 const MIN_NAMED = 15;
 
-/** The ski areas worth a name, of those in the shown part (the largest first): all large ones, or at least some. */
-export const areasToName = (entries: readonly SkiAreaListEntry[]): SkiAreaListEntry[] =>
-    entries.filter((entry, index) => entry.figures.runs !== undefined && (index < MIN_NAMED || isLargeArea(entry)));
+/**
+ * The ski areas worth a name, of those in the shown part (the largest first), in the order they get one: all favourites
+ * (FR-FAV-007), then all large ones, or at least some.
+ */
+export const areasToName = (entries: readonly SkiAreaListEntry[]): SkiAreaListEntry[] => [
+    ...entries.filter(({ isFavourite }) => isFavourite),
+    ...entries.filter(
+        (entry, index) => !entry.isFavourite && entry.figures.runs !== undefined && (index < MIN_NAMED || isLargeArea(entry))
+    ),
+];
 
 /** Size of the dots: smaller while a whole mountain range is in view, so they do not run into each other. */
 export const dotScale = (zoom: number): number => (zoom < 6 ? 0.65 : zoom < 7 ? 0.8 : 1);
