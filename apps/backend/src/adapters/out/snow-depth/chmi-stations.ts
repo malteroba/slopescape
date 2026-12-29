@@ -39,18 +39,20 @@ export interface ChmiStation {
     name: string;
     location: GeoPoint;
     elevationM: number;
+    /** Its last day, far in the future if it is open. */
+    until: string;
 }
 
 /** The stations in the area that measure or have measured the snow depth, at their last place. */
 export async function readChmiStations(client: JsonClient, area: GeoArea): Promise<ChmiStation[]> {
     const withSnow = await readChmiSnowFiles(client);
     const { data } = await client.read(`${CHMI_BASE_URL}/historical/metadata/meta1.json`, placesSchema);
-    const newest = new Map<string, { until: string; station: ChmiStation }>();
+    const newest = new Map<string, ChmiStation>();
     for (const [id, , , until, name, lon, lat, elevationM] of data.data.values) {
         if (elevationM === '' || !withSnow.has(id) || until < (newest.get(id)?.until ?? '')) continue;
-        newest.set(id, { until, station: { id, name: name.replace(/\s+/g, ' '), location: { lon, lat }, elevationM } });
+        newest.set(id, { id, name: name.replace(/\s+/g, ' '), location: { lon, lat }, elevationM, until });
     }
-    return [...newest.values()].map(({ station }) => station).filter(({ location }) => area.contains(location));
+    return [...newest.values()].filter(({ location }) => area.contains(location));
 }
 
 /** When the file with the snow depths of each station was written, as `04-Sep-2026`. */

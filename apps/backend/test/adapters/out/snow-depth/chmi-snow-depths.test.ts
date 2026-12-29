@@ -76,9 +76,9 @@ describe('ChmiSnowDepthSource (FR-WEATHER-002)', () => {
 describe('ChmiSnowDepthArchive (ADR-0055)', () => {
     it('reads the natural snow depths since the first winter', async () => {
         const row = (day: string, depth: string, flag = ''): string => `0-20000-0-1,SCE,06:00,${day}T06:00Z,${depth},${flag},0.0,`;
-        const { options } = fakeJsonApi({
-            [SNOW]: snowFiles('0-20000-0-1'),
-            [PLACES]: places(PEC),
+        const { options, urls } = fakeJsonApi({
+            [SNOW]: snowFiles('0-20000-0-1', '0-20000-0-2'),
+            [PLACES]: places(PEC, ['0-20000-0-2', 'X', '1931-01-01T00:00:00Z', '2016-07-31T23:59:00Z', 'Closed', 15, 50, 500]),
             [`${SNOW}dly-0-20000-0-1-SCE.csv`]: new Response(
                 [
                     'STATION,ELEMENT,TIMEFUNC,DT,VALUE,FLAG,QUALITY,',
@@ -99,6 +99,7 @@ describe('ChmiSnowDepthArchive (ADR-0055)', () => {
             ['2025-12-28', 12],
             ['2025-12-31', 13],
         ]);
+        expect(urls).toHaveLength(3);
         expect(values[0]).toEqual({ ...PEC_VALUE, depthCm: 0, measuredAt: new Date('2016-08-01T06:00:00Z') });
     });
 

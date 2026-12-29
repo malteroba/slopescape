@@ -13,7 +13,7 @@ const MAX_BYTES_PER_DAY = 70;
 /** `0-20000-0-11414,SCE,06:00,2025-12-31T06:00Z,3.0,,0.0,` with depth and flag, which may be empty. */
 const ROW = /^[\w-]+,SCE,06:00,(\d{4}-\d{2}-\d{2}T06:00Z),([\d.]*),([^,]*),/gm;
 
-/** The past winters of the stations of the Czech weather service ČHMÚ, also of closed ones: checked values up to the end of a year. */
+/** The past winters of the stations of the Czech weather service ČHMÚ, also of those closed since: checked values up to the end of a year. */
 export class ChmiSnowDepthArchive implements SnowDepthArchive {
     readonly id = CHMI_ID;
     /** The months after the last edition would be a file with all elements for each station and month. */
@@ -31,7 +31,8 @@ export class ChmiSnowDepthArchive implements SnowDepthArchive {
     }
 
     async *read(area: GeoArea, from: Date): AsyncGenerator<SnowMeasurement[]> {
-        yield* readEachStation(await readChmiStations(this.client, area), (station) => this.readStation(station, from));
+        const stations = (await readChmiStations(this.client, area)).filter(({ until }) => until >= from.toISOString());
+        yield* readEachStation(stations, (station) => this.readStation(station, from));
     }
 
     private async readStation(station: ChmiStation, from: Date): Promise<SnowMeasurement[]> {
