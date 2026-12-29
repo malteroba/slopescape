@@ -206,4 +206,22 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         view.showSkiArea(area({ id: 'other', name: 'Other' }));
         expect(card.querySelector('.favourite-button')!.getAttribute('aria-pressed')).toBe('false');
     });
+
+    it('animates the star when it is pressed, not when another ski area is shown', () => {
+        const { view, card } = setup();
+        view.showSkiArea(area());
+        const star = card.querySelector<HTMLButtonElement>('header .favourite-button')!;
+        expect(star.dataset['justPressed']).toBeUndefined();
+
+        star.click();
+        expect(star.dataset['justPressed']).toBe('unmarked');
+        star.click();
+        expect(star.dataset['justPressed']).toBe('marked');
+        star.querySelector('.icon')!.dispatchEvent(new Event('animationend'));
+        expect(star.dataset['justPressed']).toBeUndefined();
+
+        star.click();
+        view.showSkiArea(area({ id: 'other', name: 'Other' }));
+        expect(star.dataset['justPressed']).toBeUndefined();
+    });
 });

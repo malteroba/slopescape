@@ -155,6 +155,8 @@ colours (see "Look" below):
     an outline, filled with `--favourite` (amber, no role of the colour scheme, as it has to stand out from the dots) for a
     favourite. The switch "Only favourites" is the first of the filters; a row unmarked then goes at once. Without any favourites, a message below the
     rows or on the map explains them (FR-FAV-006).
+    The star just pressed, here and on the cards, bounces and throws a few sparks in small arcs to the left and right when marked, and shrinks for a moment when
+    unmarked (`animateFavourite`, CSS only, not with reduced motion); other stars of the same ski area only change.
   - Map (FR-SEARCH-017, `DomSkiAreaMapPanel` with `DomSkiAreaMap`, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)):
     dots on a canvas in the primary colour, smaller at low zoom; names as pills above them, placed again whenever the
     map has come to rest. Dots (`DotLayer`) and country borders (`BorderLayer`) are layers of the kind `CanvasLayer`: drawn anew

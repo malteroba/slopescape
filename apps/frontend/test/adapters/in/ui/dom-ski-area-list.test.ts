@@ -524,6 +524,15 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             expect(document.activeElement).toBe(stars()[1]);
         });
 
+        it('animates only the star pressed, in the row made anew', () => {
+            const animated = (): (string | undefined)[] => stars().map((star) => star.dataset['justPressed']);
+            stars()[1]!.click();
+            expect(animated()).toEqual([undefined, 'marked', undefined, undefined]);
+
+            stars()[1]!.click();
+            expect(animated()).toEqual([undefined, 'unmarked', undefined, undefined]);
+        });
+
         it('shows only the favourites when asked to, up to date', () => {
             favourites.toggle(AREAS[0]!);
             favourites.toggle(AREAS[2]!);
