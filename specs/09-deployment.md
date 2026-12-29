@@ -71,8 +71,7 @@ Target: own server, run with Docker Compose (example service in the root
   minutes), of the avalanche warning services (about two minutes, needs access to `wiski.tirol.gv.at`,
   `geoservices.buergernetz.bz.it`, `smet.hydrographie.info` and `lawinen.at`) and of SNOTEL (about four minutes, about 110 MB to
   download). The database then has roughly 320 MB.
-  The server reads the archives again every August and when one has a new edition. A database that has imported them with a
-  development version from before that does so once more after the update.
+  The server reads the archives again every August and when one has a new edition.
   It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.
   With `SNOW_DEPTH_COLLECTION_ENABLED=false` it does not read any, so none are shown unless another instance fills the file.
   `SNOW_DEPTH_ARCHIVE_ENABLED=false` switches off the import of past winters on its own,
