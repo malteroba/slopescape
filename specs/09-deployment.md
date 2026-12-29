@@ -69,7 +69,7 @@ Target: own server, run with Docker Compose (example service in the root
   each), of the DWD (about eight minutes, a file or two for each station), of Météo-France (a few minutes, about 160 MB to download),
   of MeteoSwiss (about three minutes), of eHYD (about five minutes, needs access to `ehyd.gv.at`), of Meteotrentino (about two
   minutes), of the avalanche warning services (about two minutes, needs access to `wiski.tirol.gv.at`,
-  `geoservices.buergernetz.bz.it`, `smet.hydrographie.info` and `lawinen.at`) and of SNOTEL (about four minutes, about 110 MB to
+  `geoservices.buergernetz.bz.it`, `smet.hydrographie.info` and `lawinen.at`) and of SNOTEL (about five minutes, about 100 MB to
   download). The database then has roughly 320 MB.
   The server reads the archives again every August and when one has a new edition. A database that has imported them with a
   development version from before that does so once more after the update.
