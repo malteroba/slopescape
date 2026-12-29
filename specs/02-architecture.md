@@ -28,7 +28,7 @@ GeoTIFF parsing and multi-megabyte tile downloads (see [ADR-0004](adr/0004-serve
 slopescape/
 ├── AGENTS.md                      # agent instructions (tool-agnostic)
 ├── .github/
-│   ├── ISSUE_TEMPLATE/            # issue forms: problem in the 3D model, problem in the app
+│   ├── ISSUE_TEMPLATE/            # issue forms: problems (3D model, app), new data source, feature request
 │   ├── copilot-instructions.md
 │   └── instructions/              # path-scoped agent instructions
 ├── specs/                         # this documentation

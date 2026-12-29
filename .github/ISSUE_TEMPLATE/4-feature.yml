@@ -1,0 +1,64 @@
+name: Feature request
+description: Suggest something new, or an improvement to what is there.
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      multiple: true
+      options:
+        - 3D model
+        - Camera and controls
+        - Search, list or map of ski areas
+        - Ski area card or details of a lift, run or place
+        - Weather, snow depths and snow reliability
+        - Layer panel
+        - Menu and settings
+        - Running SlopeScape yourself (server, Docker, data import)
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do, and what is in the way today?
+      description: >-
+        Describe the situation rather than the solution, e.g. what you wanted to
+        find out about a ski area.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Your suggestion
+      description: How it could look or work. A rough idea is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: >-
+        How you manage without it today, or other solutions you have thought of.
+  - type: input
+    id: ski-area
+    attributes:
+      label: Example ski area
+      description: Name and country of one where it would be useful.
+      placeholder: Damüls-Mellau, Austria
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where would you use it?
+      multiple: true
+      options:
+        - Phone
+        - Tablet
+        - Computer
+  - type: textarea
+    id: examples
+    attributes:
+      label: Sketches or examples
+      description: >-
+        Drag images in here, or link apps and websites that do it well.
