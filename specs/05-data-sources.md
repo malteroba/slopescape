@@ -402,7 +402,8 @@ Sentinel-2 cloudless 2016 allow caching, processing and commercial use. What the
 2. Fetch covering tiles (≤ 2 parallel per provider, OpenTopoMap 1, `User-Agent` from `TILE_USER_AGENT`,
    cached under `map-tiles/{sourceId}/{z}/{x}/{y}`; 404/204 cached as empty).
 3. Stitch and **reproject** Web Mercator → equirectangular bbox grid (bilinear on
-   premultiplied alpha, pixel centres at `(i + 0.5) / size`).
+   premultiplied alpha, pixel centres at `(i + 0.5) / size`). Decoding the tiles and this step run for one texture at a
+   time over all users, as they take several hundred megabytes; the downloads of step 2 do not wait.
 4. Composite overlays "source over" (supported by `GetTextureUseCase`, none configured since OpenSnowMap was removed);
    missing overlay tiles stay transparent.
 5. Encode as WebP (sharp, quality 85), cache under `textures/…` (`TEXTURE_CACHE_DAYS`, default 30) and serve via

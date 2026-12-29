@@ -12,6 +12,9 @@ export interface MapTileSource {
     readonly coverage: BoundingBox;
     readonly maxZoom: number;
 
+    /** Loads the tile into the cache, so that `readTile` need not wait for the provider. */
+    prefetchTile(tile: MapTileId): Promise<void>;
+
     /**
      * Resolves to `undefined` if the source has no imagery for this tile (outside its real coverage); parts of a tile
      * without imagery (at the coverage border) are transparent.

@@ -1,4 +1,3 @@
-import { ConcurrencyLimiter } from '@/adapters/out/http/concurrency-limiter';
 import type { JsonClientOptions } from '@/adapters/out/http/json-client';
 import { AvalancheReportSnowDepthArchive } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-archive';
 import { AvalancheReportSnowDepthSource } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-source';
@@ -31,6 +30,7 @@ import type { Logger } from '@/application/ports/logger';
 import type { SnowDepthArchive } from '@/application/ports/snow-depth-archive';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import type { WeatherForecastSource } from '@/application/ports/weather-forecast-source';
+import { ConcurrencyLimiter } from '@/application/services/concurrency-limiter';
 import { type AppConfig, SNOW_DEPTH_SOURCE_IDS, type SnowDepthArchiveId, type SnowDepthSourceId } from '@/config/config';
 
 export interface WeatherSources {
