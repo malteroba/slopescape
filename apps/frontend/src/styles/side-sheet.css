@@ -40,6 +40,11 @@
         background: color-mix(in srgb, currentColor 8%, var(--surface-container-low));
     }
 
+    /* it stays at the edge instead of giving way like other buttons (`pressed.css`) */
+    #panel-toggle:active {
+        background: color-mix(in srgb, currentColor 18%, var(--surface-container-low));
+    }
+
     #panel-toggle:focus-visible {
         outline: 3px solid var(--primary);
         outline-offset: -3px;
