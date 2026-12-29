@@ -188,6 +188,8 @@ export class DomAppMenu implements LegalPagesView {
         this.allFavourites = false;
         this.updateSkiAreas();
         this.menuDialog.open();
+        // closed it is only hidden and would still be where it was scrolled to
+        this.menu.scrollTop = 0;
     }
 
     private updateSkiAreas(): void {

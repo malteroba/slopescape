@@ -8,9 +8,14 @@
     transform: translateY(-50%);
 }
 
-/* full height at the left edge, over the page */
+/* full height at the left edge, over the page. Closed it is no longer in the top layer and slides out as a part of the page, over
+   everything else in it. It is hidden by `visibility`, not by `display`, whose change not every browser (Firefox) can delay
+   until then */
 .app-menu {
+    position: fixed;
     inset: 0 auto 0 0;
+    z-index: 8;
+    display: block;
     box-sizing: border-box;
     /* ends with the search field and the cards below it, which it covers */
     width: min(var(--gap) + var(--panel-width), 85vw);
@@ -21,20 +26,46 @@
     overflow-y: auto;
     border-radius: 0 var(--corner-large) var(--corner-large) 0;
     background: var(--surface-container-low);
+    transition:
+        translate 0.2s ease-in,
+        visibility 0.2s;
 }
 
+.app-menu:not([open]) {
+    visibility: hidden;
+    translate: -100% 0;
+    pointer-events: none;
+}
+
+/* visible at once, else it could not take the focus */
 .app-menu[open] {
-    animation: app-menu-in 0.2s ease-out;
+    transition: translate 0.2s ease-out;
 }
 
-@keyframes app-menu-in {
-    from {
-        transform: translateX(-100%);
-    }
+/* dims the page instead of the backdrop, which is gone as soon as the menu closes; the backdrop still takes the clicks */
+.app-menu::backdrop {
+    background: none;
 }
 
-:where([data-motion='reduced']) .app-menu[open] {
-    animation: none;
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 7;
+    background: rgb(0 0 0 / 32%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+body:has(> .app-menu[open])::after {
+    opacity: 1;
+}
+
+:where([data-motion='reduced']) .app-menu,
+:where([data-motion='reduced']) .app-menu[open],
+:where([data-motion='reduced']) body::after {
+    transition: none;
 }
 
 .app-menu header {
