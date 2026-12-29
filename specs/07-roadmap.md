@@ -471,6 +471,8 @@ For the next version (maintainer, 2026-12-27).
      complete winters, 669 with ten).
      GHCN-Daily (NOAA, USA): done (2,124 stations up to 80 km from a ski area, only those with at least six complete winters).
      SMHI (Sweden): done (639 stations up to 80 km from a ski area, 311 of them with at least six complete winters).
+     ČHMÚ (Czechia): done (686 stations, 611 of them with at least six complete winters). 235 of the 236 Czech ski areas have a
+     rating instead of 50, and 40 in Poland and 12 in Slovakia near the border instead of none.
      ARPA Lombardia: done (53 stations, 28 of them with at least six complete winters).
   5. Height of the runs, rating, values by month and season, with an endpoint (ADR-0054, FR-SNOW-004): done. With the
      archives of GeoSphere Austria, the SLF and the DWD about 850 ski areas have a rating.
@@ -480,6 +482,8 @@ For the next version (maintainer, 2026-12-27).
     follow once enough ski areas have reliable values (maintainer, 2026-12-28).
   - Further measuring networks at any time, first the current values of the precipitation stations of MeteoSwiss (their past
     winters are imported already).
+    MeteoHub (Italian regions): current values done (161 stations; 190 instead of 96 of the 240 Italian ski areas have a snow
+    depth, 116 instead of 68 of the 127 with more than 10 km of runs). Its past winters need an account and are not read, so there is no rating from them.
 - **Data sources: open.** Findings so far:
   - The archives of the measuring networks cover the last ten winters well (checked 2026-12-28): SLF, MeteoSwiss, DWD,
     GeoSphere Austria, the Austrian hydrographic service (eHYD, up to summer 2023) and Météo-France. Together they reach
