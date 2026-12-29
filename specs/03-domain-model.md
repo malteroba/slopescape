@@ -41,10 +41,6 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - Derived: `minElevation`, `maxElevation`
 - Invariant: `values.length === width*height`, no NaN after construction.
 
-#### `Region`
-- `id: string` (slug, e.g. `damuels-mellau`), `name: string`, `bbox: BoundingBox`
-- Predefined regions come from `RegionCatalog`.
-
 #### `SkiArea` (M3)
 - `id: SkiAreaId` – stable, derived from upstream sources in priority order:
   OSM relation → OSM way → Skimap.org (`osm-relation-6940815`, `osm-way-123`, `skimap-2700`).

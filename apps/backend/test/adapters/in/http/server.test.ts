@@ -14,14 +14,11 @@ import {
     decodeTerrain,
 } from '@slopescape/contracts';
 import { buildServer } from '@/adapters/in/http/server';
-import { DAMUELS_MELLAU, StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import type { OsmQueryStatus } from '@/application/ports/osm-query-monitor';
 import { SkiAreaIndex } from '@/application/services/ski-area-index';
 import { SnowRatings } from '@/application/services/snow-ratings';
-import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetBaseMapTileUseCase } from '@/application/usecases/get-base-map-tile-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
-import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetSkiAreaFeaturesUseCase } from '@/application/usecases/get-ski-area-features-use-case';
 import { GetSkiAreaUseCase } from '@/application/usecases/get-ski-area-use-case';
 import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
@@ -200,12 +197,10 @@ const createApp = (
     return buildServer(
         {
             getTerrain: new GetTerrainUseCase([elevation], new RegionLimits()),
-            getRegions: new GetRegionsUseCase(new StaticRegionCatalog([DAMUELS_MELLAU])),
-            getAttributions: new GetAttributionsUseCase([elevation]),
             getTexture: new GetTextureUseCase(
                 {
-                    aerial: { base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])], overlays: [] },
-                    topo: { base: [new FakeMapTileSource('topo', [255, 255, 255, 255])], overlays: [] },
+                    aerial: { base: [new FakeMapTileSource('ortho', [0, 128, 0, 255])] },
+                    topo: { base: [new FakeMapTileSource('topo', [255, 255, 255, 255])] },
                 },
                 new FakeImageEncoder(),
                 new FakeBlobCache(),
@@ -249,7 +244,6 @@ const createApp = (
                 delivery,
                 getTile: new GetBaseMapTileUseCase({
                     urlTemplate: 'https://tiles.example/{z}/{y}/{x}.jpg',
-                    attribution: '© base map',
                     maxZoom: 11,
                     readEncodedTile: async ({ z }) =>
                         z === 0 ? undefined : { bytes: Uint8Array.of(0xff, 0xd8), contentType: 'image/jpeg' },
@@ -355,26 +349,6 @@ describe('GET /api/v1/health', () => {
         const response = await (await createApp()).inject({ url: '/api/v1/health' });
 
         expect(response.json()).toEqual({ status: 'ok' });
-    });
-});
-
-describe('GET /api/v1/regions', () => {
-    it('lists the predefined regions', async () => {
-        const response = await (await createApp()).inject({ url: '/api/v1/regions' });
-
-        expect(response.statusCode).toBe(200);
-        expect(response.json()).toEqual([
-            { id: 'damuels-mellau', name: 'Damüls-Mellau', bbox: { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 } },
-        ]);
-    });
-});
-
-describe('GET /api/v1/attributions', () => {
-    it('lists the attributions of all sources', async () => {
-        const response = await (await createApp()).inject({ url: '/api/v1/attributions' });
-
-        expect(response.statusCode).toBe(200);
-        expect(response.json()).toEqual(['fake data']);
     });
 });
 
