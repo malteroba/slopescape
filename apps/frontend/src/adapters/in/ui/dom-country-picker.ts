@@ -14,6 +14,12 @@ import {
 const LIST_ID = 'country-listbox';
 
 /**
+ * Password managers take the field for a part of an address and put their icon into it, whatever `autocomplete` says. Each has an
+ * attribute of its own against that: 1Password, Bitwarden, LastPass, Dashlane.
+ */
+const NO_PASSWORD_MANAGER = { 'data-1p-ignore': '', 'data-bwignore': '', 'data-lpignore': 'true', 'data-form-type': 'other' };
+
+/**
  * The countries to filter by (FR-SEARCH-015): a text field with a list of the countries that match the typed text (ARIA
  * combobox), each with its number of ski areas, and below it a chip for every chosen one, which removes it.
  */
@@ -39,9 +45,11 @@ export class DomCountryPicker {
         legend.textContent = 'Country';
 
         this.input = doc.createElement('input');
-        Object.assign(this.input, { type: 'text', autocomplete: 'off', spellcheck: false, placeholder: 'Add country' });
+        Object.assign(this.input, { type: 'text', autocomplete: 'off', spellcheck: false });
+        // tells the styles whether the field is empty; the label stands in its place
+        this.input.placeholder = ' ';
+        for (const [name, value] of Object.entries(NO_PASSWORD_MANAGER)) this.input.setAttribute(name, value);
         this.input.setAttribute('role', 'combobox');
-        this.input.setAttribute('aria-label', 'Add country');
         this.input.setAttribute('aria-autocomplete', 'list');
         this.input.setAttribute('aria-controls', LIST_ID);
         this.list = doc.createElement('ul');
@@ -50,9 +58,13 @@ export class DomCountryPicker {
         this.list.setAttribute('aria-label', 'Countries');
         this.message = doc.createElement('p');
         this.message.setAttribute('role', 'status');
+        const label = doc.createElement('label');
+        const labelText = doc.createElement('span');
+        labelText.textContent = 'Add country';
+        label.append(this.input, labelText, createIcon(doc, faChevronDown));
         const field = doc.createElement('div');
         field.className = 'country-field';
-        field.append(this.input, createIcon(doc, faChevronDown), this.list, this.message);
+        field.append(label, this.list, this.message);
 
         this.chips = doc.createElement('div');
         this.chips.className = 'filter-countries';

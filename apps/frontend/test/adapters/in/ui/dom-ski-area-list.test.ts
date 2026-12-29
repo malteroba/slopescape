@@ -120,7 +120,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         select.value = value;
         select.dispatchEvent(new Event('change'));
     };
-    const countryField = (): HTMLInputElement => query('[aria-label="Add country"]');
+    const countryField = (): HTMLInputElement => query('.country-field input');
     const countries = (): string[] => Array.from(element.querySelectorAll('#country-listbox li')).map((option) => option.textContent);
     const addCountry = (name: string): void => {
         countryField().click();
@@ -239,6 +239,13 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(query('#country-listbox').hidden).toBe(true);
         countryField().click();
         expect(countries()).toEqual(['Switzerland 2']);
+    });
+
+    it('keeps password managers out of the country field', () => {
+        expect(countryField().labels![0]!.textContent).toBe('Add country');
+        for (const name of ['data-1p-ignore', 'data-bwignore', 'data-lpignore', 'data-form-type']) {
+            expect(countryField().hasAttribute(name)).toBe(true);
+        }
     });
 
     it('completes a typed country with Enter', () => {
