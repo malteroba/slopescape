@@ -50,7 +50,7 @@ export class GhcnDailySnowDepthArchive implements SnowDepthArchive {
 
     /**
      * Reads the files twice: most observers have measured for too few winters to count for the snow reliability, which only shows at
-     * the end. Without them the database gets half as many values and an eighth of the stations.
+     * the end. Without them the database gets little more than half of the values and a seventh of the stations.
      */
     async *read(area: GeoArea, from: Date): AsyncGenerator<SnowMeasurement[]> {
         const stations = await this.readStations(area);
