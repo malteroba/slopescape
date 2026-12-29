@@ -1,6 +1,6 @@
 # ADR-0054: Snow Reliability at the Height of the Runs
 
-- **Status:** accepted (calculation); further data sources follow (M14)
+- **Status:** accepted; the estimate from the stations (point 2) is replaced by [ADR-0056](0056-snow-reliability-by-kriging.md)
 - **Date:** 2026-12-28
 
 ## Context

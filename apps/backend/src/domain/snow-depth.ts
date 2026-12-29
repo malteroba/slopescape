@@ -1,7 +1,7 @@
 import type { BoundingBox, GeoArea, GeoPoint } from './bounding-box';
 import { boxAround, distanceKm } from './geo-distance';
 import type { SkiArea } from './ski-area';
-import { CURVE_DISTANCE_KM } from './snow-reliability';
+import { SURROUNDINGS_KM } from './snow-reliability';
 import { daysOfSeason } from './snow-season';
 
 /** Who measures, to be named and linked next to the values. */
@@ -67,7 +67,7 @@ const MAX_AGE_MS = 54 * HOUR_MS;
 const SAME_DIFFERENCE_M = 100;
 /** A second station is only worth showing at another elevation. */
 const MIN_ELEVATION_DIFFERENCE_M = 150;
-/** How far from a ski area stations say something about its snow reliability (ADR-0054). Usually that are enough for the curve too. */
+/** How far from a ski area stations say something about its snow reliability (ADR-0056). Where stations are dense, that is enough. */
 const COLLECTION_DISTANCE_KM = 30;
 const MIN_MEASURED_SHARE = 0.5;
 const MAX_PLAUSIBLE_DEPTH_CM = 1000;
@@ -92,7 +92,7 @@ export function snowCollectionArea(
     areas: readonly (MeasuredArea & Pick<SkiArea, 'activities'>)[],
     { isSparse = false }: { isSparse?: boolean } = {}
 ): GeoArea {
-    const distance = isSparse ? CURVE_DISTANCE_KM : COLLECTION_DISTANCE_KM;
+    const distance = isSparse ? SURROUNDINGS_KM : COLLECTION_DISTANCE_KM;
     const boxes = areas.map((area) =>
         area.activities.includes('downhill')
             ? boxAround(area.anchor, distance).union(area.region)
