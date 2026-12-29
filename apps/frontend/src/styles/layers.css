@@ -123,8 +123,25 @@
     display: none;
 }
 
+/* fades in and out, coming from its button; closed it is hidden with `visibility`, as `display` would end the way out */
+.layer-panel {
+    --from-button: 0 0.5rem;
+    transition:
+        opacity 0.15s ease,
+        translate 0.2s ease-out,
+        visibility 0.2s;
+}
+
 .layer-panel[hidden] {
-    display: none;
+    display: flex;
+    visibility: hidden;
+    opacity: 0;
+    translate: var(--from-button);
+    pointer-events: none;
+}
+
+:where([data-motion='reduced']) .layer-panel {
+    transition: none;
 }
 
 .layer-modes {
@@ -238,6 +255,7 @@
 /* to the right of the button where there is room */
 @media (min-width: 1200px) {
     .layer-panel {
+        --from-button: -0.5rem 0;
         bottom: 1.75rem;
         left: calc(var(--layers-left) + var(--layer-button) + 0.5rem);
         z-index: 6;
@@ -301,10 +319,9 @@
     }
 
     .layer-panel[hidden] {
-        display: flex;
-        visibility: hidden;
+        opacity: 1;
         transform: translateY(100%);
-        pointer-events: none;
+        translate: none;
     }
 
     .layer-panel.pulling {

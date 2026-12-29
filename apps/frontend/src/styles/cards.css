@@ -211,6 +211,23 @@
     pointer-events: auto;
 }
 
+/* the details of a lift, run, … fade in when they open, not when they change to another feature. In the bottom sheet of phones
+   the sheet moves instead */
+#cards #feature-details {
+    animation: details-in 0.2s ease-out;
+}
+
+@keyframes details-in {
+    from {
+        opacity: 0;
+        translate: 0 0.75rem;
+    }
+}
+
+:where([data-motion='reduced']) #cards #feature-details {
+    animation: none;
+}
+
 /* takes the room left over, with empty space at its end */
 #cards #ski-area-info {
     flex-grow: 1;

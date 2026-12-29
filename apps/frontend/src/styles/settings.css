@@ -2,12 +2,14 @@
 
 /* always the same height, with room for the group with the most options, so it does not change while groups open and close */
 .settings-dialog {
+    display: grid;
     grid-template: auto minmax(0, 1fr) / 1fr auto;
     height: 42rem;
 }
 
-.settings-dialog[open] {
-    display: grid;
+/* the group open before closes at once, unseen */
+.settings-dialog:not([open]) :is(.settings-panel, .settings-header .icon) {
+    transition: none;
 }
 
 .settings-dialog .dialog-close {

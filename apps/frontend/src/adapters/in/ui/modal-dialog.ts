@@ -37,6 +37,8 @@ export class ModalDialog {
 
     open(): void {
         this.element.showModal();
+        // menu and cards are only hidden while closed and would still be where they were scrolled to
+        this.element.scrollTop = 0;
     }
 
     /** Opens it as a part of the page, which stays usable. */
