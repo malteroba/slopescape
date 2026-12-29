@@ -14,6 +14,7 @@ export const SNOW_DEPTH_SOURCE_IDS = [
     'dwd',
     'meteo-france',
     'snotel',
+    'smhi',
 ] as const;
 export type SnowDepthSourceId = (typeof SNOW_DEPTH_SOURCE_IDS)[number];
 
@@ -29,6 +30,7 @@ export const SNOW_DEPTH_ARCHIVE_IDS = [
     'avalanche-report',
     'snotel',
     'ghcn-daily',
+    'smhi',
 ] as const satisfies readonly (SnowDepthSourceId | 'ehyd' | 'ghcn-daily')[];
 export type SnowDepthArchiveId = (typeof SNOW_DEPTH_ARCHIVE_IDS)[number];
 

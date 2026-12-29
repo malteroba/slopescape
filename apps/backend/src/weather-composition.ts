@@ -16,6 +16,8 @@ import { MeteotrentinoSnowDepthArchive } from '@/adapters/out/snow-depth/meteotr
 import { MeteotrentinoSnowDepthSource } from '@/adapters/out/snow-depth/meteotrentino-snow-depth-source';
 import { SlfSnowDepthArchive } from '@/adapters/out/snow-depth/slf-snow-depth-archive';
 import { SlfSnowDepthSource } from '@/adapters/out/snow-depth/slf-snow-depth-source';
+import { SmhiSnowDepthArchive } from '@/adapters/out/snow-depth/smhi-snow-depth-archive';
+import { SmhiSnowDepthSource } from '@/adapters/out/snow-depth/smhi-snow-depth-source';
 import { SnotelSnowDepthArchive } from '@/adapters/out/snow-depth/snotel-snow-depth-archive';
 import { SnotelSnowDepthSource } from '@/adapters/out/snow-depth/snotel-snow-depth-source';
 import { OpenMeteoForecastSource } from '@/adapters/out/weather-forecast/open-meteo-forecast-source';
@@ -46,6 +48,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
     const meteotrentino = networkOptions();
     const avalancheReport = networkOptions();
     const snotel = networkOptions();
+    const smhi = networkOptions();
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
         'slf': () => new SlfSnowDepthSource(slf),
         'meteoswiss': () => new MeteoSwissSnowDepthSource(meteoSwiss),
@@ -55,6 +58,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'dwd': () => new DwdSnowDepthSource(dwd),
         'meteo-france': () => new MeteoFranceSnowDepthSource(meteoFrance),
         'snotel': () => new SnotelSnowDepthSource(snotel),
+        'smhi': () => new SmhiSnowDepthSource(smhi),
     };
     const archives: Record<SnowDepthArchiveId, () => SnowDepthArchive> = {
         'geosphere': () => new GeoSphereSnowDepthArchive(geosphere),
@@ -67,6 +71,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'avalanche-report': () => new AvalancheReportSnowDepthArchive(avalancheReport),
         'snotel': () => new SnotelSnowDepthArchive(snotel),
         'ghcn-daily': () => new GhcnDailySnowDepthArchive(networkOptions()),
+        'smhi': () => new SmhiSnowDepthArchive(smhi),
     };
     return {
         forecast: new OpenMeteoForecastSource({
