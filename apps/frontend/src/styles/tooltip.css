@@ -1,0 +1,26 @@
+/* --- a short explanation of an element, on demand (withTooltip) ----------------------------------------- */
+
+.tooltip-anchor {
+    display: inline-flex;
+}
+
+/* `withTooltip` sets left and top; the transparent border bridges the gap to the element for the pointer */
+.tooltip {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(18rem, calc(100vw - 1rem));
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: solid transparent;
+    border-width: 0.375rem 0;
+    border-radius: 0.875rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    color: var(--surface);
+    background: var(--on-surface) padding-box;
+}

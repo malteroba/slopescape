@@ -247,7 +247,7 @@ body.listing #search {
     vertical-align: middle;
 }
 
-.list-results th.list-snow > .beta {
+.list-results th.list-snow > .tooltip-anchor {
     padding-right: 1rem;
     vertical-align: middle;
 }

@@ -214,9 +214,11 @@ colours (see "Look" below):
     winters only this one. The line above reads the newest value or the day pointed at, by mouse,
     finger or arrow keys (`role="slider"`).
   - Station, elevation and distance stand above the chart; below it the winters, the station they come from if it is another one, and the linked sources. Placeholder, failure with "Try again" as in the weather.
-- Beta tag (FR-SNOW-005, `betaTag`, `betaLabel` with a name before it, `src/styles/beta-tag.css`): one component for all places. Its
-  tooltip is a popover (`popover="auto"`), so neither a scrolling panel nor a modal sheet cuts it off. Mouse, keyboard focus or a tap show it;
-  leaving it, scrolling, Escape or a tap elsewhere hide it.
+- Beta tag (FR-SNOW-005, `betaTag`, `betaLabel` with a name before it, `src/styles/beta-tag.css`): one component for all places,
+  explained by a tooltip.
+- Tooltips (`withTooltip`, `src/styles/tooltip.css`): one component for every element that can have the focus. It is a popover
+  (`popover="auto"`), so neither a scrolling panel nor a modal sheet cuts it off. Hovering with the mouse or the keyboard focus show it, with `onTap` a
+  tap too, meant for elements without an action of their own; leaving it, scrolling, Escape or a tap elsewhere hide it.
 - Weather (FR-WEATHER-001 to 003, `DomWeatherPanel`, `src/styles/weather.css`): the last part of the ski-area card, here and on the map
   of ski areas; the panel does not know where it sits. Two sections, each below a line and with one heading:
   - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked
