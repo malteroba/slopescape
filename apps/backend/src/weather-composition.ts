@@ -2,6 +2,8 @@ import { ConcurrencyLimiter } from '@/adapters/out/http/concurrency-limiter';
 import type { JsonClientOptions } from '@/adapters/out/http/json-client';
 import { AvalancheReportSnowDepthArchive } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-archive';
 import { AvalancheReportSnowDepthSource } from '@/adapters/out/snow-depth/avalanche-report-snow-depth-source';
+import { ChmiSnowDepthArchive } from '@/adapters/out/snow-depth/chmi-snow-depth-archive';
+import { ChmiSnowDepthSource } from '@/adapters/out/snow-depth/chmi-snow-depth-source';
 import { DwdSnowDepthArchive } from '@/adapters/out/snow-depth/dwd-snow-depth-archive';
 import { DwdSnowDepthSource } from '@/adapters/out/snow-depth/dwd-snow-depth-source';
 import { EhydSnowDepthArchive } from '@/adapters/out/snow-depth/ehyd-snow-depth-archive';
@@ -49,6 +51,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
     const avalancheReport = networkOptions();
     const snotel = networkOptions();
     const smhi = networkOptions();
+    const chmi = networkOptions();
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
         'slf': () => new SlfSnowDepthSource(slf),
         'meteoswiss': () => new MeteoSwissSnowDepthSource(meteoSwiss),
@@ -59,6 +62,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'meteo-france': () => new MeteoFranceSnowDepthSource(meteoFrance),
         'snotel': () => new SnotelSnowDepthSource(snotel),
         'smhi': () => new SmhiSnowDepthSource(smhi),
+        'chmi': () => new ChmiSnowDepthSource(chmi),
     };
     const archives: Record<SnowDepthArchiveId, () => SnowDepthArchive> = {
         'geosphere': () => new GeoSphereSnowDepthArchive(geosphere),
@@ -72,6 +76,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'snotel': () => new SnotelSnowDepthArchive(snotel),
         'ghcn-daily': () => new GhcnDailySnowDepthArchive(networkOptions()),
         'smhi': () => new SmhiSnowDepthArchive(smhi),
+        'chmi': () => new ChmiSnowDepthArchive(chmi),
     };
     return {
         forecast: new OpenMeteoForecastSource({
