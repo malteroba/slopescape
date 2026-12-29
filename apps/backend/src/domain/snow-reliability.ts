@@ -44,6 +44,8 @@ const WINTER_MONTHS = [
 ] as const;
 /** A month with fewer measured days is not complete. */
 const MIN_MEASURED_DAYS = 26;
+/** With fewer measured days from December to March a station cannot have enough complete winters. */
+export const MIN_WINTER_DAYS = MIN_WINTERS * WINTER_MONTHS.length * MIN_MEASURED_DAYS;
 
 /** Stations at this distance and height of the runs say something about them directly. */
 export const NEARBY_KM = 30;

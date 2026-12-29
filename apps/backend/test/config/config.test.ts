@@ -70,9 +70,10 @@ describe('snow depth archives (ADR-0055)', () => {
         expect(loadConfig({ SNOW_DEPTH_ARCHIVES: '' }).SNOW_DEPTH_ARCHIVES).toEqual([]);
     });
 
-    it('include eHYD, which has no current values', () => {
-        expect(loadConfig({ SNOW_DEPTH_ARCHIVES: 'ehyd' }).SNOW_DEPTH_ARCHIVES).toEqual(['ehyd']);
+    it('include eHYD and GHCN-Daily, which have no current values', () => {
+        expect(loadConfig({ SNOW_DEPTH_ARCHIVES: 'ehyd,ghcn-daily' }).SNOW_DEPTH_ARCHIVES).toEqual(['ehyd', 'ghcn-daily']);
         expect(() => loadConfig({ SNOW_DEPTH_SOURCES: 'ehyd' })).toThrow();
+        expect(() => loadConfig({ SNOW_DEPTH_SOURCES: 'ghcn-daily' })).toThrow();
     });
 
     it('reject unknown networks', () => {

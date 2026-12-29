@@ -31,9 +31,13 @@ nor values that are added one by one.
 - **Past winters:** the server imports the archives itself in the background, one after the other, after it has read the
   current values (`SnowDepthArchive`, one per network). It takes the ten complete winters that count for the rating (ADR-0054) and
   the current one, for the stations it collects. An archive gives a station the same id, name and place as the `SnowDepthSource`.
-  - Of a **sparse network** (`isSparse`, so far SNOTEL) the archive is read up to 80 km around the ski areas instead of 30 km, as far as stations
+  - Of a **sparse network** (`isSparse`: SNOTEL and GHCN-Daily) the archive is read up to 80 km around the ski areas instead of 30 km, as far as stations
     count for the curve of ADR-0054 (maintainer, 2026-12-29). In the Alps 30 km give the eight stations it needs, in the west
     of the USA often not. Current values are still read up to 30 km only, as none farther away is shown.
+  - **GHCN-Daily** (NOAA, USA) has the values of 15,600 stations around the ski areas, but only one in eight has measured for six
+    winters. The others are not stored: they would double the values in the database and slow down the rating for nothing. The files are
+    in the Parquet format, read with `hyparquet`: only the snow depths are loaded, as CSV all elements
+    would have to be, about 2 GB.
   - `snow_depth_archive` holds how far back, when and in which edition a network has last been imported completely. An import that
     was interrupted starts again at the next start, one that failed a day later. Repeating it does no harm: what the server measured
     later that day stays.

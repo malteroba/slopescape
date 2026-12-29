@@ -285,6 +285,7 @@ Shared services:
 | Language | TypeScript (strict), ESM only |
 | Backend HTTP | Fastify |
 | GeoTIFF reading | `geotiff` (geotiff.js), for the GLO-30 tiles |
+| Parquet reading | `hyparquet`, for the snow depths of GHCN-Daily (ADR-0055) |
 | Image decoding and encoding | `sharp`: map tiles, textures and the Mapterhorn elevation tiles |
 | Validation | zod |
 | Frontend build | Vite |
