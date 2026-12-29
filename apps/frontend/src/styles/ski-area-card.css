@@ -25,6 +25,13 @@
     outline: 3px solid var(--on-secondary-container);
 }
 
+/* one line, so the header is as high for every ski area; the tooltip has the whole name */
+.ski-area-card h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* hardly there, so the text on it stays easy to read */
 .mountain-ridge {
     position: absolute;

@@ -83,6 +83,7 @@ describe('DomSkiAreaView (FR-SEARCH-013)', () => {
         expect(shown).toEqual(['osm-relation-1']);
         expect(card.hidden).toBe(false);
         expect(card.querySelector('h2')!.textContent).toBe('Obertauern');
+        expect(card.querySelector('h2')!.title).toBe('Obertauern');
         expect(card.querySelector('.card-subtitle')!.textContent).toBe('Salzburg, Austria');
         expect(keyFigures(card)).toEqual(['67.0 km Runs', '1,628 – 2,297 m Elevation']);
         expect(runs(card)).toEqual(['Easy 40.4 km', 'Intermediate 26.6 km']);

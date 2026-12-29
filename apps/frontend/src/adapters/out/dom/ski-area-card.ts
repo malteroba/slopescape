@@ -62,6 +62,8 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
 
     const title = doc.createElement('h2');
     title.textContent = area.name;
+    // cut off when too long for one line
+    title.title = area.name;
     const location = doc.createElement('div');
     location.className = 'card-subtitle';
     location.textContent = skiAreaLocation(area);

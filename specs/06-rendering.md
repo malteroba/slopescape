@@ -201,7 +201,7 @@ colours (see "Look" below):
 - While the search field has the focus, the cards (desktop) or the bottom sheet and the layers button (phones and medium sizes) fade
   out, so the suggestions do not overlap them; the attribution stays (on phones back at the bottom edge).
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`). Its header is coloured
-  (`--header`), only this card's: name, location with the website after it (link in a new tab) and the key figures (length of all runs, lifts, elevation range; runs without
+  (`--header`), only this card's: name (in one line, cut off if too long, whole in its tooltip), location with the website after it (link in a new tab) and the key figures (length of all runs, lifts, elevation range; runs without
   difficulty are left out, Q11) in one line, each with an icon (`fa-route`, `fa-cable-car`, `fa-mountain`) that is named for screen readers and by its tooltip. A pale
   mountain ridge lies behind them (`mountainRidge`, decorative). Below it the excerpt hint, then sections with one heading each (`.card-section`): the run lengths by difficulty as a bar of their shares and a list in two columns
   (dot in the run colour), the weather and the snow reliability. It cannot be closed (no ×); the star at the right end of the header makes it a favourite (`DomFavouriteStar`).
