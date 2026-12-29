@@ -15,6 +15,7 @@ export const SNOW_DEPTH_SOURCE_IDS = [
     'meteo-france',
     'snotel',
     'smhi',
+    'meteohub',
 ] as const;
 export type SnowDepthSourceId = (typeof SNOW_DEPTH_SOURCE_IDS)[number];
 

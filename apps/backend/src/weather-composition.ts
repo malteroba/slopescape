@@ -10,6 +10,7 @@ import { GeoSphereSnowDepthSource } from '@/adapters/out/snow-depth/geosphere-sn
 import { GhcnDailySnowDepthArchive } from '@/adapters/out/snow-depth/ghcn-daily-snow-depth-archive';
 import { MeteoFranceSnowDepthArchive } from '@/adapters/out/snow-depth/meteo-france-snow-depth-archive';
 import { MeteoFranceSnowDepthSource } from '@/adapters/out/snow-depth/meteo-france-snow-depth-source';
+import { MeteoHubSnowDepthSource } from '@/adapters/out/snow-depth/meteohub-snow-depth-source';
 import { MeteoSwissSnowDepthArchive } from '@/adapters/out/snow-depth/meteoswiss-snow-depth-archive';
 import { MeteoSwissSnowDepthSource } from '@/adapters/out/snow-depth/meteoswiss-snow-depth-source';
 import { MeteotrentinoSnowDepthArchive } from '@/adapters/out/snow-depth/meteotrentino-snow-depth-archive';
@@ -59,6 +60,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'meteo-france': () => new MeteoFranceSnowDepthSource(meteoFrance),
         'snotel': () => new SnotelSnowDepthSource(snotel),
         'smhi': () => new SmhiSnowDepthSource(smhi),
+        'meteohub': () => new MeteoHubSnowDepthSource(networkOptions()),
     };
     const archives: Record<SnowDepthArchiveId, () => SnowDepthArchive> = {
         'geosphere': () => new GeoSphereSnowDepthArchive(geosphere),
