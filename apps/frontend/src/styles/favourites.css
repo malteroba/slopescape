@@ -39,37 +39,53 @@
     stroke: var(--favourite);
 }
 
-/* the star just pressed (`animateFavourite`): marked it bounces and throws sparks, unmarked it only gives way */
+/* how far the sparks have flown, from 0 to 1; registered, so that it can be animated */
+@property --flight {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+/* the star just pressed (`animateFavourite`): marked it bounces and throws sparks to both sides, unmarked it only gives way */
 .favourite-button[data-just-pressed='marked'] .icon {
-    animation: favourite-marked 0.5s ease-out;
+    animation: favourite-marked 0.65s ease-out;
 }
 
 .favourite-button[data-just-pressed='unmarked'] .icon {
     animation: favourite-unmarked 0.2s ease-out;
 }
 
-.favourite-button[data-just-pressed='marked']::after {
-    --spark: radial-gradient(circle closest-side, var(--favourite) 90%, transparent);
+.favourite-button[data-just-pressed='marked']::before {
+    --spark: radial-gradient(circle closest-side, var(--favourite) 85%, transparent);
+    /* the way of a spark: evenly to the side, thrown up and pulled down again */
+    --fall: calc(3.4rem * var(--flight) * var(--flight));
+    --high: calc(50% - 3.6rem * var(--flight) + var(--fall));
+    --middle: calc(50% - 3.1rem * var(--flight) + var(--fall));
+    --low: calc(50% - 2.3rem * var(--flight) + var(--fall));
     content: '';
     position: absolute;
     /* a little beyond the button */
-    inset: -0.125rem;
-    /* one off each point of the star */
+    inset: -0.25rem;
     background:
-        var(--spark) 50% 0%,
-        var(--spark) 97.6% 34.5%,
-        var(--spark) 79.4% 90.5%,
-        var(--spark) 20.6% 90.5%,
-        var(--spark) 2.4% 34.5%;
+        var(--spark) calc(50% - 0.75rem * var(--flight)) var(--high) / 0.25rem 0.25rem,
+        var(--spark) calc(50% + 0.75rem * var(--flight)) var(--high) / 0.25rem 0.25rem,
+        var(--spark) calc(50% - 1.35rem * var(--flight)) var(--middle) / 0.3125rem 0.3125rem,
+        var(--spark) calc(50% + 1.35rem * var(--flight)) var(--middle) / 0.3125rem 0.3125rem,
+        var(--spark) calc(50% - 1.2rem * var(--flight)) var(--low) / 0.1875rem 0.1875rem,
+        var(--spark) calc(50% + 1.2rem * var(--flight)) var(--low) / 0.1875rem 0.1875rem;
     background-repeat: no-repeat;
-    background-size: 0.3125rem 0.3125rem;
     opacity: 0;
     pointer-events: none;
-    animation: favourite-sparks 0.45s ease-out;
+    animation: favourite-sparks 0.65s linear;
+}
+
+/* the sparks come from behind the star */
+.favourite-button[data-just-pressed='marked'] .icon {
+    position: relative;
 }
 
 :where([data-motion='reduced']) .favourite-button[data-just-pressed] .icon,
-:where([data-motion='reduced']) .favourite-button[data-just-pressed]::after {
+:where([data-motion='reduced']) .favourite-button[data-just-pressed]::before {
     animation: none;
 }
 
@@ -79,12 +95,12 @@
         scale: 0.6;
     }
 
-    40% {
+    30% {
         fill: var(--favourite);
         scale: 1.3;
     }
 
-    70% {
+    55% {
         scale: 0.92;
     }
 }
@@ -97,21 +113,22 @@
 
 @keyframes favourite-sparks {
     from {
+        --flight: 0;
+    }
+
+    /* hidden while the star is not filled yet */
+    20% {
         opacity: 0;
-        scale: 0.35;
     }
 
-    30% {
-        opacity: 1;
-    }
-
-    60% {
+    30%,
+    75% {
         opacity: 1;
     }
 
     to {
+        --flight: 1;
         opacity: 0;
-        scale: 1;
     }
 }
 
