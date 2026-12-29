@@ -11,6 +11,8 @@ import { GeoSphereSnowDepthArchive } from '@/adapters/out/snow-depth/geosphere-s
 import { GeoSphereSnowDepthSource } from '@/adapters/out/snow-depth/geosphere-snow-depth-source';
 import { GhcnDailySnowDepthArchive } from '@/adapters/out/snow-depth/ghcn-daily-snow-depth-archive';
 import { LombardySnowDepthArchive } from '@/adapters/out/snow-depth/lombardy-snow-depth-archive';
+import { MetNorwaySnowDepthArchive } from '@/adapters/out/snow-depth/met-norway-snow-depth-archive';
+import { MetNorwaySnowDepthSource } from '@/adapters/out/snow-depth/met-norway-snow-depth-source';
 import { MeteoFranceSnowDepthArchive } from '@/adapters/out/snow-depth/meteo-france-snow-depth-archive';
 import { MeteoFranceSnowDepthSource } from '@/adapters/out/snow-depth/meteo-france-snow-depth-source';
 import { MeteoHubSnowDepthSource } from '@/adapters/out/snow-depth/meteohub-snow-depth-source';
@@ -54,6 +56,12 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
     const snotel = networkOptions();
     const smhi = networkOptions();
     const chmi = networkOptions();
+    const clientId = config.MET_NORWAY_CLIENT_ID;
+    const metNorway = { ...networkOptions(), clientId: clientId ?? '' };
+    const sourceIds = config.SNOW_DEPTH_SOURCES.filter((id) => id !== 'met-norway' || clientId);
+    if (sourceIds.length < config.SNOW_DEPTH_SOURCES.length) {
+        log.info('No snow depths from MET Norway: MET_NORWAY_CLIENT_ID is not set (specs/10-configuration.md)');
+    }
     const networks: Record<SnowDepthSourceId, () => SnowDepthSource> = {
         'slf': () => new SlfSnowDepthSource(slf),
         'meteoswiss': () => new MeteoSwissSnowDepthSource(meteoSwiss),
@@ -66,6 +74,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'smhi': () => new SmhiSnowDepthSource(smhi),
         'chmi': () => new ChmiSnowDepthSource(chmi),
         'meteohub': () => new MeteoHubSnowDepthSource(networkOptions()),
+        'met-norway': () => new MetNorwaySnowDepthSource(metNorway),
     };
     const archives: Record<SnowDepthArchiveId, () => SnowDepthArchive> = {
         'geosphere': () => new GeoSphereSnowDepthArchive(geosphere),
@@ -81,6 +90,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'smhi': () => new SmhiSnowDepthArchive(smhi),
         'chmi': () => new ChmiSnowDepthArchive(chmi),
         'arpa-lombardia': () => new LombardySnowDepthArchive(networkOptions()),
+        'met-norway': () => new MetNorwaySnowDepthArchive(metNorway),
     };
     return {
         forecast: new OpenMeteoForecastSource({
@@ -88,10 +98,8 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
             baseUrl: config.OPEN_METEO_URL,
             maxCallsPerDay: config.OPEN_METEO_MAX_CALLS_PER_DAY,
         }),
-        snowDepths: config.SNOW_DEPTH_SOURCES.map((id) => networks[id]()),
-        snowDepthArchives: config.SNOW_DEPTH_ARCHIVES.filter((id) => !isSourceId(id) || config.SNOW_DEPTH_SOURCES.includes(id)).map((id) =>
-            archives[id]()
-        ),
+        snowDepths: sourceIds.map((id) => networks[id]()),
+        snowDepthArchives: config.SNOW_DEPTH_ARCHIVES.filter((id) => !isSourceId(id) || sourceIds.includes(id)).map((id) => archives[id]()),
     };
 }
 

@@ -17,6 +17,7 @@ export const SNOW_DEPTH_SOURCE_IDS = [
     'smhi',
     'chmi',
     'meteohub',
+    'met-norway',
 ] as const;
 export type SnowDepthSourceId = (typeof SNOW_DEPTH_SOURCE_IDS)[number];
 
@@ -35,6 +36,7 @@ export const SNOW_DEPTH_ARCHIVE_IDS = [
     'smhi',
     'chmi',
     'arpa-lombardia',
+    'met-norway',
 ] as const satisfies readonly (SnowDepthSourceId | 'ehyd' | 'ghcn-daily' | 'arpa-lombardia')[];
 export type SnowDepthArchiveId = (typeof SNOW_DEPTH_ARCHIVE_IDS)[number];
 
@@ -83,6 +85,12 @@ const configSchema = z.object({
         .default(SNOW_DEPTH_SOURCE_IDS.join(','))
         .transform((s) => [...new Set(s.split(/[\s,]+/).filter(Boolean))])
         .pipe(z.array(z.enum(SNOW_DEPTH_SOURCE_IDS))),
+    /** Client ID for the Frost API of MET Norway, free of charge; without it `met-norway` is left out. Empty counts as missing. */
+    MET_NORWAY_CLIENT_ID: z
+        .string()
+        .trim()
+        .optional()
+        .transform((id) => id || undefined),
     /** Reads the stations around the ski areas regularly into the database, the only source of the snow depths shown (ADR-0055). */
     SNOW_DEPTH_COLLECTION_ENABLED: z.stringbool().default(true),
     /** Imports the past winters from the archives of the networks and keeps them up to date (ADR-0055). */

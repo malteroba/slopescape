@@ -5,6 +5,7 @@ describe('stationName', () => {
     it.each([
         ['VAL THORENS', 'Val Thorens'],
         ['ST.ANTON/ARLBERG', 'St.Anton/Arlberg'],
+        ['HEMSEDAL II', 'Hemsedal II'],
         ["L'ALPE D'HUEZ", "L'Alpe D'Huez"],
         ['Les Menuires', 'Les Menuires'],
     ])('writes %s as %s', (name, expected) => {

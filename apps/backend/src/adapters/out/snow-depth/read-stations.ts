@@ -46,3 +46,10 @@ export async function readStations<S>(
     for await (const some of readEachStation(stations, read)) measurements.push(...some);
     return measurements;
 }
+
+/** For networks that answer for several stations at once. */
+export function inGroups<S>(stations: readonly S[], size: number): S[][] {
+    const groups: S[][] = [];
+    for (let i = 0; i < stations.length; i += size) groups.push(stations.slice(i, i + size));
+    return groups;
+}

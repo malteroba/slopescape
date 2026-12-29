@@ -499,7 +499,7 @@ For the next version (maintainer, 2026-12-27).
 - Switch the lift movement (FR-FEAT-023) on, on desktops only or for the selected lift.
 - Heights finer than Mapterhorn for single countries as `ElevationSource` adapters (ADR-0022), Japan in Mapterhorn
   once the use of its data is clarified (ADR-0046).
-- Further networks for snow depths (MET Norway, Vorarlberg, Bavaria, …) as `SnowDepthSource` adapters (ADR-0043).
+- Further networks for snow depths (Vorarlberg, Bavaria, …) as `SnowDepthSource` adapters (ADR-0043).
 - Export of the model as glTF.
 - Sort the list of ski areas by distance, compare ski areas side by side.
 - A stage of its own for the weather in the bottom sheet on phones.

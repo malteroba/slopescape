@@ -74,6 +74,9 @@ Target: own server, run with Docker Compose (example service in the root
   of SMHI (about three minutes, needs access to `opendata-download-metobs.smhi.se`) and of ČHMÚ (about 12 minutes, about 190 MB to
   download, needs access to `opendata.chmi.cz`). That of ARPA Lombardia (a few seconds)
   needs access to `www.dati.lombardia.it`. The database then has roughly 660 MB.
+  For the snow depths of Norway set `MET_NORWAY_CLIENT_ID`, free of charge
+  ([instructions](10-configuration.md#client-id-of-met-norway), needs access to `frost.met.no`); without it the rest works as before.
+  Its past winters take about six minutes and 40 MB in the database.
   The server reads the archives again every August and when one has a new edition.
   The current values of Italy need access to `meteohub.agenziaitaliameteo.it`.
   It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.

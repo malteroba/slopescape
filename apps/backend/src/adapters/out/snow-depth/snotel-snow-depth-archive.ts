@@ -2,8 +2,8 @@ import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-cli
 import type { SnowDepthArchive } from '@/application/ports/snow-depth-archive';
 import type { GeoArea } from '@/domain/bounding-box';
 import type { SnowMeasurement } from '@/domain/snow-depth';
-import { readEachStation } from './read-stations';
-import { SNOTEL_ID, type SnotelStation, readSnotelDepths, readSnotelStations } from './snotel-stations';
+import { inGroups, readEachStation } from './read-stations';
+import { SNOTEL_ID, readSnotelDepths, readSnotelStations } from './snotel-stations';
 
 /** About 1.2 MB for ten winters. */
 const STATIONS_PER_REQUEST = 10;
@@ -24,9 +24,7 @@ export class SnotelSnowDepthArchive implements SnowDepthArchive {
     async *read(area: GeoArea, from: Date): AsyncGenerator<SnowMeasurement[]> {
         const all = await readSnotelStations(this.client, { activeOnly: false });
         const stations = all.filter(({ location }) => area.contains(location));
-        const groups: SnotelStation[][] = [];
-        for (let i = 0; i < stations.length; i += STATIONS_PER_REQUEST) groups.push(stations.slice(i, i + STATIONS_PER_REQUEST));
-        yield* readEachStation(groups, async (group) => {
+        yield* readEachStation(inGroups(stations, STATIONS_PER_REQUEST), async (group) => {
             const depths = await readSnotelDepths(this.client, group, {
                 duration: 'DAILY',
                 beginDate: dayOf(from.getTime()),

@@ -6,6 +6,8 @@ import { type FetchFn, type RetryOptions, fetchWithRetry } from './retrying-fetc
 
 export interface JsonClientOptions {
     userAgent: string;
+    /** Sent with every request, e.g. to log in. */
+    headers?: Readonly<Record<string, string>>;
     /** Requests and retries. */
     log: Logger;
     fetchFn?: FetchFn;
@@ -43,6 +45,7 @@ export class JsonClient {
         private readonly source: string,
         {
             userAgent,
+            headers,
             log,
             fetchFn = (input, init): Promise<Response> => fetch(input, init),
             retry,
@@ -50,7 +53,7 @@ export class JsonClient {
         }: JsonClientOptions
     ) {
         const logged = loggingFetch(fetchFn, log, source);
-        this.fetchFn = (input, init) => logged(input, { ...init, headers: { ...init?.headers, 'User-Agent': userAgent } });
+        this.fetchFn = (input, init) => logged(input, { ...init, headers: { ...headers, ...init?.headers, 'User-Agent': userAgent } });
         this.limiter = limiter;
         this.retry = { ...RETRY, log, source, ...retry };
     }
