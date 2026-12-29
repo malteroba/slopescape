@@ -1,0 +1,54 @@
+# SlopeScape on your own server, behind a reverse proxy that terminates TLS
+# (see specs/09-deployment.md).
+#
+# 1. Copy this file and the folder `legal/` next to each other onto the server.
+# 2. Fill in the placeholders in `legal/*.md` (see legal/README.md) and set
+#    TILE_USER_AGENT below.
+# 3. Create the data folder for the container's user (uid 1000):
+#      mkdir data && sudo chown 1000:1000 data
+# 4. docker compose up -d
+#
+# Update: docker compose pull && docker compose up -d
+
+services:
+  slopescape:
+    image: ghcr.io/malteroba/slopescape:latest
+    restart: unless-stopped
+    # Only the reverse proxy on this machine reaches the app. Without a proxy,
+    # '3000:3000' opens it to the network.
+    ports: ['127.0.0.1:3000:3000']
+    volumes:
+      # Cache and database. Back up data/slopescape.db: the measured snow
+      # depths in it cannot be loaded again.
+      - ./data:/data
+      # Legal notice and privacy policy; edits apply without a restart. This
+      # hides a folder data/legal, so keep the pages in one place only.
+      - ./legal:/data/legal:ro
+      # Own colours, line widths and other rendering parameters: copy
+      # apps/frontend/public/rendering-style.json and edit it.
+      # - ./rendering-style.json:/app/public/rendering-style.json:ro
+    # The most important settings, all of them: specs/10-configuration.md
+    environment:
+      # Identifies your instance to the tile servers, as their usage policies
+      # ask for: URL or contact.
+      TILE_USER_AGENT: SlopeScape/0.1 (+https://your-instance.example)
+
+      # Legal pages hosted elsewhere; they win over the files in ./legal.
+      # LEGAL_NOTICE_URL: https://example.com/legal-notice
+      # PRIVACY_URL: https://example.com/privacy
+
+      # Only ski areas of these countries (default: all).
+      # SKI_CATALOG_COUNTRIES: AT,CH,DE,IT,FR
+
+      # Snow depths of Norway, needs a free client ID:
+      # https://frost.met.no/auth/requestCredentials.html
+      # MET_NORWAY_CLIENT_ID: your-client-id
+
+      # Skip the import of the past ten winters after the first start (about
+      # 660 MB in the database). Without them no ski area shows its snow
+      # reliability.
+      # SNOW_DEPTH_ARCHIVE_ENABLED: 'false'
+
+      # Forecast calls in 24 h. Open-Meteo allows fewer than 10,000 per IP
+      # address: lower it if other programs share the address.
+      # OPEN_METEO_MAX_CALLS_PER_DAY: 9000

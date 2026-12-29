@@ -4,7 +4,7 @@ All settings are environment variables. None is required: without any, the app r
 
 - **Backend:** read once at the start and validated in `apps/backend/src/config/` (zod), so a change needs a restart and an
   invalid value stops the start with a message. A test keeps the tables complete.
-- **Docker:** set them in `environment` of the `compose.yaml` (example in the [README](../README.md#quick-start)). The image
+- **Docker:** set them in `environment` of the `compose.yaml` ([example](../examples/compose.yaml)). The image
   brings some values of its own, see [Docker image](#docker-image).
 - **Development:** copy `apps/backend/.env.example` to `apps/backend/.env` (gitignored). Variables of the real environment win.
 - **Secrets:** `OVERPASS_URLS` can contain one (an API key in the path), and `MET_NORWAY_CLIENT_ID` is your own. Never commit them.
