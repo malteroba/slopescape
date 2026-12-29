@@ -4,7 +4,7 @@ import { JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-cli
 import type { SnowDepthArchive } from '@/application/ports/snow-depth-archive';
 import type { GeoArea } from '@/domain/bounding-box';
 import type { SnowMeasurement, WeatherProvider } from '@/domain/snow-depth';
-import { MIN_WINTER_DAYS } from '@/domain/snow-reliability';
+import { RATED_WINTERS, averageWinters } from '@/domain/snow-reliability';
 
 /** The copy of the dataset that NOAA publishes for downloads. */
 const BASE_URL = 'https://noaa-ghcn-pds.s3.amazonaws.com';
@@ -54,15 +54,18 @@ export class GhcnDailySnowDepthArchive implements SnowDepthArchive {
      */
     async *read(area: GeoArea, from: Date): AsyncGenerator<SnowMeasurement[]> {
         const stations = await this.readStations(area);
-        const winterDays = new Map<string, number>();
+        /** Measured days by station and month. */
+        const measuredDays = new Map<string, Map<string, number>>();
         for await (const depths of this.readDepths(stations, from)) {
             for (const { stationId, day } of depths) {
-                if (isInWinter(day)) winterDays.set(stationId, (winterDays.get(stationId) ?? 0) + 1);
+                const months = measuredDays.get(stationId) ?? new Map<string, number>();
+                const month = `${day.slice(0, 4)}-${day.slice(4, 6)}`;
+                measuredDays.set(stationId, months.set(month, (months.get(month) ?? 0) + 1));
             }
         }
-        if (winterDays.size === 0) throw new Error('No snow depths found');
+        if (measuredDays.size === 0) throw new Error('No snow depths found');
         for (const id of stations.keys()) {
-            if ((winterDays.get(id) ?? 0) < MIN_WINTER_DAYS) stations.delete(id);
+            if (!hasEnoughWinters(measuredDays.get(id) ?? new Map(), from)) stations.delete(id);
         }
         for await (const depths of this.readDepths(stations, from)) {
             yield depths.map(({ stationId, day, depthMm }) => {
@@ -111,8 +114,11 @@ export class GhcnDailySnowDepthArchive implements SnowDepthArchive {
     }
 }
 
-/** December to March. */
-const isInWinter = (day: string): boolean => ['12', '01', '02', '03'].includes(day.slice(4, 6));
+/** Whether the station will count for the snow reliability. */
+function hasEnoughWinters(measuredDays: ReadonlyMap<string, number>, from: Date): boolean {
+    const months = [...measuredDays].map(([month, days]) => ({ month, measuredDays: days, snowDays: 0 }));
+    return averageWinters(months, from.getUTCFullYear() + RATED_WINTERS) !== undefined;
+}
 
 /** In the morning of the day by the sun. */
 function measuringTime(day: string, lon: number): Date {
