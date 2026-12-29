@@ -185,9 +185,10 @@ covered by the code licence:
   Bozen, Lawinenwarndienst Kärnten, Amt der Kärntner Landesregierung, Land
   Salzburg, Lawinenwarndienst Salzburg, Lawinenwarndienst Steiermark, Amt der
   Steiermärkischen Landesregierung, Hydrographischer Dienst Tirol,
-  Meteotrentino, Deutscher Wetterdienst, SMHI, Agenzia ItaliaMeteo (MeteoHub)
-  with the regions of Italy, Datenquelle: [ehyd.gv.at](https://ehyd.gv.at);
-  Météo-France (Licence Ouverte 2.0); USDA NRCS SNOTEL (US public domain);
+  Meteotrentino, Deutscher Wetterdienst, SMHI, ČHMÚ, Agenzia ItaliaMeteo
+  (MeteoHub) with the regions of Italy, Datenquelle:
+  [ehyd.gv.at](https://ehyd.gv.at); Météo-France (Licence Ouverte 2.0); USDA
+  NRCS SNOTEL (US public domain);
   [NOAA GHCN-Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily),
   rounded to centimetres (CC0).
 
