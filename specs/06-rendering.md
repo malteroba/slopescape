@@ -281,11 +281,11 @@ colours (see "Look" below):
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
   cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
-- Menu (`DomAppMenu`, FR-MENU-001/002): the button in the search field opens a modal `<dialog>`
+- Menu (`DomAppMenu`, FR-MENU-001/002/005): the button in the search field opens a modal `<dialog>`
   sliding in from the left at every size (full height, dimmed backdrop; no slide with reduced motion). It ends at the right edge of the search field and the
   cards (`--gap` and `--panel-width`, at most 85vw), so it covers them exactly and leaves the layer button free. Its header has logo and name at the left and × at the right; below it are the entries
-  `Browse ski areas`, `Settings`, `About & data sources`, `Legal notice`, `Privacy`
-  and `Source code on GitHub`. Escape, ×, a click on the backdrop or choosing an entry close it, and the focus returns to the button.
+  `Browse ski areas`, `Settings`, `About & data sources`, `What's new?` (the releases on GitHub), `Legal notice`, `Privacy`
+  and `Source code on GitHub`, and at the end the version of the app, which the build takes from the root `package.json`. Escape, ×, a click on the backdrop or choosing an entry close it, and the focus returns to the button.
   Opening the menu closes the layer panel.
   Below `Browse ski areas`, between two dividers, up to 5 recently viewed ski areas (FR-MENU-004) with clock, name and
   location under a "Recently viewed" caption; read each time the menu opens, left out without any.
@@ -294,7 +294,7 @@ colours (see "Look" below):
   `favouritesPlaceholder`).
   `About & data sources` opens the About dialog, a centred card with a short introduction, the
   data sources of the model and the weather (the template `#data-sources` in `index.html`), the further sources of the current view (kept up to date by
-  `DomAttributionView`) and the same links. The legal notice and the
+  `DomAttributionView`) and the links of the legal pages and the source code. The legal notice and the
   privacy policy are linked only if the operator provides them (`GET /api/v1/legal`, ADR-0034): at the operator's URL
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop), over the page;

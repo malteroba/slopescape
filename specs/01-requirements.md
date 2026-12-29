@@ -151,9 +151,10 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | ID | Requirement | MS |
 |----|-------------|----|
 | FR-MENU-001 | A menu button in the left end of the search field, on the list of ski areas in the left end of its text field or, on wide screens, before its title, SHOULD open a menu sliding in from the left over the page, with a ski area shown and on the list of ski areas. The menu covers the search field and the cards completely and is there only for a moment: it closes with ×, Escape, a click beside it or choosing an entry. | M9 |
-| FR-MENU-002 | The menu MUST link the legal notice (Impressum, § 5 DDG) and the privacy policy (DSGVO) if the operator provides them (and only then, ADR-0034), and SHOULD offer the list of ski areas (FR-SEARCH-015), `About & data sources` (a dialog with a short introduction, the data sources and the same links) and the source code on GitHub. Pages outside the app open in a new tab. | M9 |
+| FR-MENU-002 | The menu MUST link the legal notice (Impressum, § 5 DDG) and the privacy policy (DSGVO) if the operator provides them (and only then, ADR-0034), and SHOULD offer the list of ski areas (FR-SEARCH-015), `About & data sources` (a dialog with a short introduction, the data sources and the links of the legal pages and the source code) and the source code on GitHub. Pages outside the app open in a new tab. | M9 |
 | FR-MENU-003 | The legal notice and the privacy policy MUST be pages of their own (`/legal/legal-notice`, `/legal/privacy`), reachable without JavaScript and WebGL, rendered from the operator's Markdown files in `LEGAL_DIR`, unless the operator names pages hosted elsewhere (`LEGAL_NOTICE_URL`, `PRIVACY_URL`), which are linked instead (ADR-0034). | M9 |
 | FR-MENU-004 | The menu SHOULD list the recently viewed ski areas too (the same ones as FR-SEARCH-011), so they can be reached where there is no search field, as on the list of ski areas (FR-SEARCH-015). Without any, the group is left out. | M9 |
+| FR-MENU-005 | The menu SHOULD show the version of the app (`version` in the root `package.json`) below its entries, and link the release notes on GitHub as `What's new?`, in a new tab. | M14 |
 
 ### Settings
 

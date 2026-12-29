@@ -1,6 +1,7 @@
 import {
     type IconDefinition,
     faBars,
+    faBullhorn,
     faChevronDown,
     faCircleInfo,
     faClockRotateLeft,
@@ -35,6 +36,10 @@ export interface AppMenuOptions {
     logoUrl: string;
     /** URL of the source code. */
     sourceCodeUrl: string;
+    /** URL of the release notes. */
+    releasesUrl: string;
+    /** Version of the app, shown below the entries. */
+    version: string;
     /** Opens the list of ski areas (FR-SEARCH-015). */
     onExplore: () => void;
     /** The recently viewed ski areas to offer, asked when the menu opens (FR-MENU-004). */
@@ -57,8 +62,9 @@ export interface AppMenuOptions {
 
 /**
  * The app menu (FR-MENU-001/002): a button at the top left opens a modal `<dialog>` sliding in
- * from the left with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), the favourites (FR-FAV-005), `Settings`, `About & data sources`, the legal notice, the privacy policy and the source code.
- * `About & data sources` opens a second dialog with a short introduction, the data sources and the same links.
+ * from the left with `Browse ski areas`, the recently viewed ski areas (FR-MENU-004), the favourites (FR-FAV-005), `Settings`, `About & data sources`, the release notes, the legal notice, the privacy policy and the source code,
+ * and with the version of the app at its end (FR-MENU-005).
+ * `About & data sources` opens a second dialog with a short introduction, the data sources and the links of the legal pages and the source code.
  * The links of the legal pages stay hidden until `showLegalPages` names them as provided by the operator.
  */
 export class DomAppMenu implements LegalPagesView {
@@ -115,12 +121,13 @@ export class DomAppMenu implements LegalPagesView {
         name.textContent = 'SlopeScape';
         header.append(logo, name, menuDialog.createCloseButton('Close menu'));
 
-        const { sourceCodeUrl } = this.options;
+        const { sourceCodeUrl, releasesUrl } = this.options;
         const list = doc.createElement('ul');
         for (const entry of [
             this.dialogEntry('Browse ski areas', faList, this.options.onExplore),
             this.dialogEntry('Settings', faGear, this.options.onSettings),
             this.dialogEntry('About & data sources', faCircleInfo, () => aboutDialog.open()),
+            this.link(releasesUrl, "What's new?", faBullhorn),
             this.legalLink('legal-notice', faScaleBalanced),
             this.legalLink('privacy', faShieldHalved),
             this.link(sourceCodeUrl, 'Source code on GitHub', faCode),
@@ -134,7 +141,10 @@ export class DomAppMenu implements LegalPagesView {
         list.firstElementChild!.after(this.recent.item, this.favourites.item);
         const nav = doc.createElement('nav');
         nav.append(list);
-        this.menu.append(header, nav);
+        const version = doc.createElement('p');
+        version.className = 'app-menu-version';
+        version.textContent = `Version ${this.options.version}`;
+        this.menu.append(header, nav, version);
 
         const intro = doc.createElement('p');
         intro.textContent =

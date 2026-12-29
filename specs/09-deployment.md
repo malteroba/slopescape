@@ -21,7 +21,7 @@ finished (about a minute, downloads ≈ 300 MB from OpenSkiData); later starts l
 | `.github/workflows/docker.yml` | manual (`workflow_dispatch`) | builds the image (`linux/amd64`) and pushes it to `ghcr.io/malteroba/slopescape` |
 
 Image tags come from `version` in the root `package.json`: e.g. `1.3.0`, `1.3` and `latest` (only when
-run on `main`), plus `sha-<short>` on every run. Release: bump the version (`npm version minor
+run on `main`), plus `sha-<short>` on every run. The menu of the app shows the same version (FR-MENU-005). Release: bump the version (`npm version minor
 --no-git-tag-version` or by hand), commit, push, tag the commit `v<version>`, publish a GitHub release with the changes
 and the notes for operators, then run the workflow (Actions → Docker → Run workflow). Update on the server: `docker compose pull && docker compose up -d`.
 

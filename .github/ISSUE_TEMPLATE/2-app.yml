@@ -80,5 +80,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: 'Only if you run SlopeScape yourself: image tag or commit.'
+      description:
+        'Shown at the end of the menu. If you run SlopeScape yourself, also the
+        image tag or commit.'
       placeholder: 1.4.0
