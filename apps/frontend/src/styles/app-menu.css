@@ -23,78 +23,18 @@
     background: var(--surface-container-low);
 }
 
-/* it slides in and out while the app behind it steps back. Out only where the browser can delay `display` until then, else it is
-   gone at once */
-.app-menu {
-    --menu-move: 0.25s cubic-bezier(0.2, 0, 0, 1);
-    translate: -100% 0;
-    /* on its way out it no longer takes clicks */
-    pointer-events: none;
-    transition:
-        translate var(--menu-move),
-        display 0.25s allow-discrete,
-        overlay 0.25s allow-discrete;
-}
-
 .app-menu[open] {
-    translate: 0 0;
-    pointer-events: auto;
+    animation: app-menu-in 0.2s ease-out;
 }
 
-.app-menu::backdrop {
-    opacity: 0;
-    transition:
-        opacity 0.25s ease,
-        display 0.25s allow-discrete,
-        overlay 0.25s allow-discrete;
-}
-
-.app-menu[open]::backdrop {
-    opacity: 1;
-}
-
-@starting-style {
-    .app-menu[open] {
-        translate: -100% 0;
-    }
-
-    .app-menu[open]::backdrop {
-        opacity: 0;
+@keyframes app-menu-in {
+    from {
+        transform: translateX(-100%);
     }
 }
 
-/* the whole app gets a little smaller, with round corners, in front of a darker ground. The menu does not, as a modal dialog is
-   not drawn inside the page. The page has the window's size, so what is `fixed` in it stays in place while it is scaled, and
-   nothing gets a new layout: the 3D view is not even drawn again */
-html {
-    transition: background-color 0.25s ease;
-}
-
-body {
-    transition:
-        scale 0.25s cubic-bezier(0.2, 0, 0, 1),
-        border-radius 0.25s ease;
-}
-
-html:has(.app-menu[open]) {
-    background-color: color-mix(in srgb, var(--page), black 45%);
-}
-
-body:has(> .app-menu[open]) {
-    border-radius: var(--corner-extra-large);
-    scale: 0.94;
-}
-
-:where([data-motion='reduced']) .app-menu,
-:where([data-motion='reduced']) .app-menu::backdrop,
-:where([data-motion='reduced']) body,
-html:where([data-motion='reduced']) {
-    transition: none;
-}
-
-:where([data-motion='reduced']) body:has(> .app-menu[open]) {
-    border-radius: 0;
-    scale: none;
+:where([data-motion='reduced']) .app-menu[open] {
+    animation: none;
 }
 
 .app-menu header {
