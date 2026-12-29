@@ -114,6 +114,11 @@
     gap: 0.375rem;
 }
 
+/* the elevations at the right, or they read as the amount of new snow */
+.snow-legend-entry:first-child {
+    margin-left: auto;
+}
+
 .snow-legend-entry::before {
     width: 0.7rem;
     height: 0.7rem;
