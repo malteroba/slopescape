@@ -2,9 +2,12 @@
 
 /* the tonal header fills the card's top, over its padding; the details panel keeps a plain one */
 .ski-area-card header {
-    row-gap: 1.25rem;
+    position: relative;
+    /* keeps the ridge above the header's background */
+    isolation: isolate;
+    row-gap: 0.75rem;
     margin: -0.75rem -1rem 0;
-    padding: 1.25rem 1rem;
+    padding: 1.25rem 1rem 0.875rem;
     color: var(--on-secondary-container);
     background: var(--secondary-container);
 }
@@ -22,8 +25,55 @@
     outline: 3px solid var(--on-secondary-container);
 }
 
-.ski-area-card .key-figure-label {
-    color: var(--on-secondary-container);
+/* one line, so the header is as high for every ski area; the tooltip has the whole name */
+.ski-area-card h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* hardly there, so the text on it stays easy to read */
+.mountain-ridge {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+    fill-opacity: 0.045;
+    pointer-events: none;
+}
+
+/* one line with icons instead of labels: the header is all that shows in the peek of the bottom sheet */
+.ski-area-card .key-figures {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+}
+
+.ski-area-card .key-figures li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.ski-area-card .key-figure-icon {
+    display: flex;
+    opacity: 0.85;
+}
+
+.ski-area-card .key-figure-value {
+    font-size: 1.0625rem;
+}
+
+/* the narrowest phones: still one line */
+@media (max-width: 359px) {
+    .ski-area-card .key-figures {
+        column-gap: 0.375rem;
+    }
+
+    .ski-area-card .key-figure-value {
+        font-size: 0.9375rem;
+    }
 }
 
 /* run lengths by difficulty: their shares as a bar and the figures in two columns */
@@ -108,31 +158,32 @@
     background: var(--primary);
 }
 
-/* elevation and runs, like the parts of the weather (`.weather-section`) */
+/* over the card's whole width, so all of it is a drag handle in the peek of the bottom sheet */
+.card-action {
+    margin: 0 -1rem;
+    padding: 0.5rem 0;
+}
+
+.card-action + .card-section {
+    margin-top: 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--outline-variant);
+}
+
+/* the runs, like the parts of the weather (`.weather-section`) */
 .card-section {
     margin-top: 1rem;
     font-size: 0.875rem;
 }
 
-/* no line between the two: they belong together, the weather below is set off by one */
-.card-section + .card-section {
-    margin-top: 1.5rem;
-}
-
 .card-section h3 {
-    display: flex;
-    justify-content: space-between;
     margin: 0 0 0.75rem;
     font-size: inherit;
     font-weight: 500;
 }
 
-.card-section-value {
-    font-weight: 400;
-    color: var(--on-surface-variant);
-}
-
-.card-section ~ .weather .weather-section {
+.card-section ~ .weather .weather-section,
+.card-section ~ .snow-reliability {
     margin-top: 1rem;
 }
 

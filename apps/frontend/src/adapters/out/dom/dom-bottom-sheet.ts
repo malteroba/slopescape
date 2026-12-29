@@ -16,6 +16,9 @@ type SheetState = 'peek' | 'open' | 'full';
 /** Attribute of a details card that is first shown in the peek state instead of open. */
 export const START_IN_PEEK = 'data-start-in-peek';
 
+/** Attribute of the first part of a card's body if the peek state shows it too, below the header; it may be a link. */
+export const SHOWN_IN_PEEK = 'data-shown-in-peek';
+
 export interface DomBottomSheetElements {
     /** The sheet: a grabber (`.sheet-grabber`) and a body (`.sheet-body`) taking the cards. */
     sheet: HTMLElement;
@@ -33,6 +36,7 @@ export interface DomBottomSheetElements {
  * The bottom sheet of phones: shows one card at a time (the details of a selected lift, run or restaurant, else the ski area),
  * in three states: peek (only the card header), open (the whole card, at most 70 % of the screen, its body scrolling
  * below the header) and, for a card that is longer, full (up to the search field).
+ * The peek can show the first part of the body too (`SHOWN_IN_PEEK`), which is a drag handle then.
  * The grabber and the card header follow the finger; releasing snaps to the nearest state or, when flicked, to the next in
  * the flick's direction. A tap on them goes one state up, from the highest back to peek; a tap outside folds the ski-area card back to peek. Pulling the details down below the peek state closes them
  * (`onDismiss`), as does their ×. Selecting a restaurant, stop, … opens the sheet, a lift or run shows in peek (`START_IN_PEEK`); closing it
@@ -50,6 +54,8 @@ export class DomBottomSheet {
         | {
               id: number;
               fromPeek: boolean;
+              /** On a part of the body: a tap is for its link, not for the sheet. */
+              onContent: boolean;
               startY: number;
               startVisible: number;
               visible: number;
@@ -60,6 +66,8 @@ export class DomBottomSheet {
               speed: number;
           }
         | undefined;
+    /** From the end of a drag until the browser has sent the click that may follow. */
+    private dragged = false;
     private readonly observer: MutationObserver;
 
     constructor(
@@ -84,6 +92,16 @@ export class DomBottomSheet {
                 if (!this.drag && sheet.offsetHeight !== this.height) this.layout(false);
             }).observe(sheet);
         }
+        // a drag that began on a link does not follow it
+        sheet.addEventListener(
+            'click',
+            (event) => {
+                if (!this.dragged) return;
+                event.preventDefault();
+                event.stopPropagation();
+            },
+            true
+        );
         // a move down from the full state is over
         sheet.addEventListener('transitionend', (event) => {
             if (event.target === sheet && event.propertyName === 'transform' && !this.drag) this.settle();
@@ -167,10 +185,19 @@ export class DomBottomSheet {
         this.layout(animate && this.drag === undefined);
     }
 
-    /** Height of the sheet that stays visible in the peek state: grabber and card header. */
+    private get shownInPeek(): HTMLElement | null {
+        return this.shown?.querySelector<HTMLElement>(`[${SHOWN_IN_PEEK}]`) ?? null;
+    }
+
+    /** Height of the sheet that stays visible in the peek state: grabber, card header and what else is `SHOWN_IN_PEEK`. */
     private peekHeight(): number {
         const header = this.shown?.querySelector('header');
         if (!header) return 0;
+        const content = this.shownInPeek;
+        if (content) {
+            const scrolled = content.closest('.card-body')?.scrollTop ?? 0;
+            return content.getBoundingClientRect().bottom + scrolled - this.elements.sheet.getBoundingClientRect().top;
+        }
         const padding = parseFloat(getComputedStyle(header).paddingBottom) || 0;
         const space = Math.max(0, PEEK_PADDING - padding);
         return header.getBoundingClientRect().bottom - this.elements.sheet.getBoundingClientRect().top + space;
@@ -217,6 +244,9 @@ export class DomBottomSheet {
         const { sheet, root } = this.elements;
         if (!this.active || sheet.hidden) return;
         const start = this.visibleHeight();
+        // the part of the body that the peek shows is its first one
+        const scroller = this.state === 'peek' ? this.shownInPeek?.closest('.card-body') : undefined;
+        if (scroller) scroller.scrollTop = 0;
         const heights = this.stateHeights();
         // the contents or the screen may have changed
         if (!heights.has(this.state)) this.state = 'open';
@@ -273,15 +303,18 @@ export class DomBottomSheet {
         sheet.style.transform = `translateY(${sheet.offsetHeight - visible}px)`;
     }
 
-    /** The grabber and the card header drag the sheet; the body scrolls natively, its buttons stay buttons. */
+    /** The grabber and the card header drag the sheet, in the peek also what it shows of the body, which scrolls natively otherwise; buttons stay buttons. */
     private onPointerDown(event: PointerEvent): void {
         const target = event.target as Element;
-        if (this.drag || target.closest('button, a') || !target.closest('.sheet-grabber, header')) return;
+        if (this.drag) return;
+        const onContent = this.state === 'peek' && target.closest(`[${SHOWN_IN_PEEK}]`) !== null;
+        if (!onContent && (target.closest('button, a') || !target.closest('.sheet-grabber, header'))) return;
         const heights = this.stateHeights();
         const visible = heights.get(this.state) ?? heights.get('open')!;
         this.drag = {
             id: event.pointerId,
             fromPeek: this.state === 'peek',
+            onContent,
             startY: event.clientY,
             startVisible: visible,
             visible,
@@ -290,13 +323,18 @@ export class DomBottomSheet {
             lastT: event.timeStamp,
             speed: 0,
         };
-        this.elements.sheet.setPointerCapture?.(event.pointerId);
+        // it would take the click from a link
+        if (!onContent) this.elements.sheet.setPointerCapture?.(event.pointerId);
         this.moveTo(visible, false);
     }
 
     private onPointerMove(event: PointerEvent): void {
         const drag = this.drag;
         if (!drag || event.pointerId !== drag.id) return;
+        const { sheet } = this.elements;
+        if (drag.onContent && Math.abs(event.clientY - drag.startY) >= TAP_SLOP && sheet.hasPointerCapture?.(drag.id) === false) {
+            sheet.setPointerCapture(drag.id);
+        }
         const dt = event.timeStamp - drag.lastT;
         // smoothed speed of the last moves, positive downwards
         if (dt > 0) drag.speed = 0.6 * ((event.clientY - drag.lastY) / dt) + 0.4 * drag.speed;
@@ -307,7 +345,7 @@ export class DomBottomSheet {
         drag.visible = visible > highest ? highest + (visible - highest) * OVERPULL : visible;
         if (drag.heights.has('full') && drag.visible > drag.heights.get('open')!) {
             this.setTall(true);
-            this.height = this.elements.sheet.offsetHeight;
+            this.height = sheet.offsetHeight;
         }
         this.moveTo(drag.visible, false);
     }
@@ -320,7 +358,11 @@ export class DomBottomSheet {
         const dismissible = this.shown === this.elements.detailsCard;
         const heights = [...this.stateHeights()];
         const [, peek] = heights[0]!;
-        if (cancelled) {
+        if (moved >= TAP_SLOP) {
+            this.dragged = true;
+            setTimeout(() => (this.dragged = false));
+        }
+        if (cancelled || (drag.onContent && moved < TAP_SLOP)) {
             // keep the state
         } else if (moved < TAP_SLOP) {
             const next = heights.findIndex(([state]) => state === this.state) + 1;

@@ -66,6 +66,9 @@ describe('DomSkiAreaDetails (FR-SEARCH-017)', () => {
         expect(snow.shown).toEqual(['a']);
         const open = card().querySelector<HTMLAnchorElement>('.details-open')!;
         expect(open.getAttribute('href')).toBe('?skiArea=a');
+        expect(open.textContent).toBe('View in 3D Explore the terrain, lifts and runs in 3D');
+        // its own section, the first one below the header, which is the same as in the 3D view
+        expect(card().querySelector('.card-body')!.firstElementChild!.contains(open)).toBe(true);
         open.click();
         expect(opened).toEqual(['a']);
 
@@ -100,12 +103,9 @@ describe('DomSkiAreaDetails (FR-SEARCH-017)', () => {
         expect(document.querySelector('dialog')!.open).toBe(false);
     });
 
-    it('shows elevation and runs as sections and the website in the header', () => {
+    it('shows the runs as a section and the website in the header', () => {
         setup().show({ ...AREA, website: 'https://www.area-a.at/' });
-        expect(Array.from(card().querySelectorAll('h3')).map((heading) => heading.textContent)).toEqual([
-            'Elevation1,000 m – 2,000 m',
-            'Runs',
-        ]);
+        expect(Array.from(card().querySelectorAll('h3')).map((heading) => heading.textContent)).toEqual(['Runs']);
         expect(card().querySelector('.card-subtitle')!.textContent).toBe('Austria · area-a.at');
         expect(card().querySelector('dl')).toBeNull();
     });

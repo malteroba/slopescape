@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { DomBottomSheet, START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
+import { DomBottomSheet, SHOWN_IN_PEEK, START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
 
 interface Harness {
     sheet: HTMLElement;
@@ -291,6 +291,59 @@ describe('DomBottomSheet (FR-SEARCH-013, FR-FEAT-008)', () => {
 
             drag(document.body, 20, 20, 100);
             expect(sheet.dataset['state']).toBe('peek');
+        });
+    });
+
+    describe('part of the body shown in the peek', () => {
+        async function setupLink(): Promise<Harness & { link: HTMLElement; clicks: () => number }> {
+            const harness = setup();
+            const { skiArea, sheet } = harness;
+            show(skiArea, 'Obertauern');
+            skiArea.insertAdjacentHTML(
+                'beforeend',
+                `<div class="card-body"><section ${SHOWN_IN_PEEK}><a href="#">View</a></section></div>`
+            );
+            await settle();
+            let clicks = 0;
+            const link = skiArea.querySelector('a')!;
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                clicks++;
+            });
+            expect(sheet.dataset['state']).toBe('peek');
+            return { ...harness, link, clicks: () => clicks };
+        }
+
+        it('counts for the height of the peek, however far the body is scrolled', async () => {
+            const { skiArea, sheet, bottomSheet } = await setupLink();
+            Object.defineProperty(sheet, 'offsetHeight', { value: 500 });
+            sheet.getBoundingClientRect = () => new DOMRect(0, 0, 300, 500);
+            skiArea.querySelector('header')!.getBoundingClientRect = () => new DOMRect(0, 0, 300, 90);
+            skiArea.querySelector('section')!.getBoundingClientRect = () => new DOMRect(0, 60, 300, 70);
+            skiArea.querySelector('.card-body')!.scrollTop = 30;
+            expect(bottomSheet.coveredHeight).toBe(160);
+        });
+
+        it('leaves a tap to the link', async () => {
+            const { sheet, link, clicks } = await setupLink();
+            drag(link, 500, 501, 100);
+            link.click();
+            expect(sheet.dataset['state']).toBe('peek');
+            expect(clicks()).toBe(1);
+        });
+
+        it('drags the sheet in the peek without following the link, but not while open', async () => {
+            const { sheet, link, clicks } = await setupLink();
+            drag(link, 500, 440, 60);
+            link.click();
+            expect(sheet.dataset['state']).toBe('open');
+            expect(clicks()).toBe(0);
+            await settle();
+
+            drag(link, 300, 360, 60);
+            expect(sheet.dataset['state']).toBe('open');
+            link.click();
+            expect(clicks()).toBe(1);
         });
     });
 

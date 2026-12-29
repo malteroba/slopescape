@@ -1,4 +1,4 @@
-import { faCube } from '@fortawesome/free-solid-svg-icons';
+import { faChevronRight, faCube } from '@fortawesome/free-solid-svg-icons';
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { DomBottomSheet, START_IN_PEEK } from '@/adapters/out/dom/dom-bottom-sheet';
 import type { SkiAreaSnow, SkiAreaStar, SkiAreaWeather } from '@/adapters/out/dom/dom-ski-area-view';
@@ -118,9 +118,21 @@ export class DomSkiAreaDetails {
             return;
         }
         const open = doc.createElement('a');
-        open.className = 'filled-button details-open';
+        open.className = 'details-open';
+        // the bottom sheet can be dragged by it
+        open.draggable = false;
         open.href = `?${new URLSearchParams({ [SKI_AREA_PARAM]: area.id }).toString()}`;
-        open.append(createIcon(doc, faCube), 'Open in 3D');
+        const text = (className: string, content: string): HTMLElement =>
+            Object.assign(doc.createElement('span'), { className, textContent: content });
+        const symbol = text('details-open-icon', '');
+        symbol.append(createIcon(doc, faCube));
+        const label = text('details-open-label', '');
+        label.append(
+            text('details-open-title', 'View in 3D'),
+            ' ',
+            text('details-open-subtitle', 'Explore the terrain, lifts and runs in 3D')
+        );
+        open.append(symbol, label, createIcon(doc, faChevronRight));
         open.addEventListener('click', (event) => {
             if (event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();
