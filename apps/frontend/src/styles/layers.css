@@ -126,13 +126,19 @@
 /* fades in and out, coming from its button; closed it is hidden with `visibility`, as `display` would end the way out */
 .layer-panel {
     --from-button: 0 0.5rem;
+    /* only delayed on the way out: visible from the first frame when it opens */
+    --hide-after: 0s;
+    /* opaque quickly, as the labels of the map show through its text until then */
+    --fade: 0.08s;
     transition:
-        opacity 0.15s ease,
+        opacity var(--fade) ease-out,
         translate 0.2s ease-out,
-        visibility 0.2s;
+        visibility var(--hide-after);
 }
 
 .layer-panel[hidden] {
+    --hide-after: 0.2s;
+    --fade: 0.15s;
     display: flex;
     visibility: hidden;
     opacity: 0;
@@ -315,10 +321,11 @@
         box-shadow: 0 -2px 12px rgb(0 0 0 / 18%);
         transition:
             transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1),
-            visibility 0.32s;
+            visibility var(--hide-after);
     }
 
     .layer-panel[hidden] {
+        --hide-after: 0.32s;
         opacity: 1;
         transform: translateY(100%);
         translate: none;
