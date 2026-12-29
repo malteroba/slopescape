@@ -120,6 +120,23 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         select.value = value;
         select.dispatchEvent(new Event('change'));
     };
+    const countryField = (): HTMLInputElement => query('.country-field input');
+    const countries = (): string[] => Array.from(element.querySelectorAll('#country-listbox li')).map((option) => option.textContent);
+    const addCountry = (name: string): void => {
+        countryField().click();
+        Array.from(element.querySelectorAll<HTMLElement>('#country-listbox li'))
+            .find((option) => option.textContent.startsWith(name))!
+            .click();
+    };
+    const type = (text: string): void => {
+        countryField().value = text;
+        countryField().dispatchEvent(new Event('input'));
+    };
+    const press = (key: string): KeyboardEvent => {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        countryField().dispatchEvent(event);
+        return event;
+    };
     const showAll = (): void => {
         list.show(QUERY);
         list.showAreas(AREAS);
@@ -157,7 +174,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(query('.list-map').hidden).toBe(false);
         expect(saved.at(-1)!.tab).toBe('map');
 
-        choose('Add country', 'CH');
+        addCountry('Switzerland');
         expect(mapShows.at(-1)).toEqual(['Swiss', 'Unknown']);
         expect(query('.list-count').textContent).toBe('2 ski areas');
 
@@ -202,7 +219,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
 
     it('filters by country and removes it by its chip', () => {
         showAll();
-        choose('Add country', 'CH');
+        addCountry('Switzerland');
         expect(names()).toEqual(['Swiss', 'Unknown']);
         expect(query('.list-filter-button').getAttribute('aria-label')).toBe('Filters (1)');
         expect(query('.list-filter-badge').textContent).toBe('1');
@@ -211,12 +228,53 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(names()).toHaveLength(4);
     });
 
-    it('filters by the character of the slopes', () => {
+    it('offers the countries not chosen yet with their number of ski areas', () => {
         showAll();
-        button('Challenging').click();
-        expect(names()).toEqual([]);
-        button('All').click();
-        expect(names()).toHaveLength(4);
+        expect(query('#country-listbox').hidden).toBe(true);
+        countryField().click();
+        expect(countryField().getAttribute('aria-expanded')).toBe('true');
+        expect(countries()).toEqual(['Austria 2', 'Switzerland 2']);
+
+        addCountry('Austria');
+        expect(query('#country-listbox').hidden).toBe(true);
+        countryField().click();
+        expect(countries()).toEqual(['Switzerland 2']);
+    });
+
+    it('keeps password managers out of the country field', () => {
+        expect(countryField().labels![0]!.textContent).toBe('Add country');
+        for (const name of ['data-1p-ignore', 'data-bwignore', 'data-lpignore', 'data-form-type']) {
+            expect(countryField().hasAttribute(name)).toBe(true);
+        }
+    });
+
+    it('completes a typed country with Enter', () => {
+        showAll();
+        type('swi');
+        expect(countries()).toEqual(['Switzerland 2']);
+        expect(countryField().getAttribute('aria-activedescendant')).toBe('country-listbox-0');
+        press('Enter');
+        expect(names()).toEqual(['Swiss', 'Unknown']);
+        expect(countryField().value).toBe('');
+
+        type('nowhere');
+        expect(query('.country-field p').textContent).toBe('No country found');
+        press('Enter');
+        expect(names()).toEqual(['Swiss', 'Unknown']);
+    });
+
+    it('chooses a country with the arrow keys; Escape closes its list before the filters', () => {
+        showAll();
+        press('ArrowDown');
+        press('ArrowDown');
+        expect(query('#country-listbox [aria-selected="true"]').textContent).toBe('Switzerland 2');
+        expect(press('Escape').defaultPrevented).toBe(true);
+        expect(query('#country-listbox').hidden).toBe(true);
+        expect(press('Escape').defaultPrevented).toBe(false);
+
+        press('ArrowUp');
+        press('Enter');
+        expect(names()).toEqual(['Swiss', 'Unknown']);
     });
 
     it('sorts and filters by the snow reliability, ski areas without one come last (FR-SNOW-003)', () => {
@@ -233,15 +291,6 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(names()).toHaveLength(4);
     });
 
-    it('applies a preset and takes it back', () => {
-        showAll();
-        button('Large, 100+ km').click();
-        expect(names()).toEqual(['Large']);
-        expect(button('Large, 100+ km').getAttribute('aria-pressed')).toBe('true');
-        button('Large, 100+ km').click();
-        expect(names()).toHaveLength(4);
-    });
-
     it('says so when nothing matches', () => {
         showAll();
         const field = query<HTMLInputElement>('.list-search input');
@@ -251,7 +300,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
     });
 
     it('resets the filters but not the text', () => {
-        list.show({ tab: 'list', filter: { ...NO_FILTER, text: 's', slopes: 'easy', countries: ['AT'] }, sort: DEFAULT_SORT });
+        list.show({ tab: 'list', filter: { ...NO_FILTER, text: 's', snowflakes: 3, countries: ['AT'] }, sort: DEFAULT_SORT });
         list.showAreas(AREAS);
         button('Reset').click();
         vi.runAllTimers();
@@ -270,7 +319,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
 
     it('keeps the filters once they have settled (FR-SEARCH-016)', () => {
         showAll();
-        button('For beginners').click();
+        query('[aria-label="At least 1 snowflakes"], [aria-label="At least 1 snowflake"]').click();
         choose('Sort by', 'lifts descending');
         expect(saved).toEqual([]);
         vi.runAllTimers();
@@ -280,13 +329,13 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
 
     it('keeps pending filters before opening a ski area, and drops them when left otherwise', () => {
         showAll();
-        button('For beginners').click();
+        query('[aria-label="At least 1 snowflakes"], [aria-label="At least 1 snowflake"]').click();
         query('tbody tr').click();
         query('.details-open').click();
         expect(saved).toHaveLength(1);
         expect(selected).toEqual(['id-Large']);
 
-        button('For beginners').click();
+        query('[aria-label="At least 1 snowflakes"], [aria-label="At least 1 snowflake"]').click();
         list.hide();
         vi.runAllTimers();
         expect(saved).toHaveLength(1);
@@ -306,7 +355,6 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         showAll();
         list.setUnits('imperial');
         expect(query('td.list-runs span').textContent).toBe('74.6 mi');
-        expect(button('Large, 50+ mi')).toBeDefined();
     });
 
     it('opens the filters as a modal dialog over list and map (FR-SEARCH-015)', () => {
@@ -396,10 +444,10 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         it('close once a filter removes the ski area', () => {
             showAll();
             row(1).click();
-            choose('Add country', 'CH');
+            addCountry('Switzerland');
             vi.runAllTimers();
             expect(title()).toBe('Swiss');
-            choose('Add country', 'AT');
+            addCountry('Austria');
             query<HTMLButtonElement>('[aria-label="Remove Switzerland"]').click();
             vi.runAllTimers();
             expect(title()).toBeUndefined();
@@ -431,7 +479,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
             await openMap();
             chooseOnMap(undefined);
             expect(title()).toBe('Swiss');
-            choose('Add country', 'AT');
+            addCountry('Austria');
             vi.runAllTimers();
             expect(title()).toBe('Large');
         });
@@ -439,7 +487,7 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         it('wait until the filters have settled before they show another ski area', () => {
             wide.matches = true;
             showAll();
-            choose('Add country', 'CH');
+            addCountry('Switzerland');
             expect(weather.shown).toEqual(['id-Large']);
             vi.runAllTimers();
             expect(weather.shown).toEqual(['id-Large', 'id-Swiss']);

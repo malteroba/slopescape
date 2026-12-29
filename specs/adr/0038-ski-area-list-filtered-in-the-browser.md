@@ -14,7 +14,7 @@ every slider how the remaining ski areas are spread over its values. All of this
 - The list is a view of the single page (`?view=ski-areas`), not a second HTML page: opening a ski area and going back needs
   no reload.
 - Filters are stored in the URL in km and metres, independent of the shown units.
-- Controls are drawn with plain CSS over native elements (`<dialog>`, `<select>`, range inputs), as in
+- Controls are drawn with plain CSS over native elements (`<dialog>`, `<select>`, range inputs, a text field with a list for the countries), as in
   [ADR-0037](0037-material-3-design.md).
 
 ## Consequences

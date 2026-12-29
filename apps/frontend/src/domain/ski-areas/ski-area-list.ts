@@ -45,16 +45,11 @@ export interface FigureRange {
     readonly max?: number;
 }
 
-/** The character of the slopes: most of the runs are easy, or many of them are difficult. */
-export const SLOPE_CHARACTERS = ['easy', 'challenging'] as const;
-export type SlopeCharacter = (typeof SLOPE_CHARACTERS)[number];
-
 export interface SkiAreaFilter {
     readonly text: string;
     /** ISO 3166-1 alpha-2; none: all. */
     readonly countries: readonly string[];
     readonly ranges: Readonly<Partial<Record<ListFigure, FigureRange>>>;
-    readonly slopes?: SlopeCharacter;
     /** The least snow reliability, 1 to 5 snowflakes. */
     readonly snowflakes?: number;
     /** Only the user's favourites (FR-FAV-003). */
@@ -83,21 +78,14 @@ export interface SkiAreaListEntry {
     readonly area: SkiAreaOverview;
     readonly text: string;
     readonly figures: Readonly<Partial<Record<ListFigure | 'snow', number>>>;
-    readonly slopes: readonly SlopeCharacter[];
     readonly isFavourite: boolean;
 }
 
-const EASY = ['novice', 'easy'];
-const DIFFICULT = ['advanced', 'expert', 'freeride', 'extreme'];
-/** Shares of the run length from which the slopes count as easy or challenging. */
-const EASY_SHARE = 0.6;
-const DIFFICULT_SHARE = 0.2;
-
 export function toListEntry(area: SkiAreaOverview, isFavourite = false): SkiAreaListEntry {
-    const lengths = Object.entries(area.statistics?.runLengthKm ?? {}).filter(([difficulty]) => difficulty !== UNRATED_RUNS);
-    const sumOf = (difficulties?: readonly string[]): number =>
-        lengths.reduce((sum, [difficulty, km]) => (!difficulties || difficulties.includes(difficulty) ? sum + km : sum), 0);
-    const runs = sumOf();
+    const runs = Object.entries(area.statistics?.runLengthKm ?? {}).reduce(
+        (sum, [difficulty, km]) => (difficulty === UNRATED_RUNS ? sum : sum + km),
+        0
+    );
     const { minElevationM: min, maxElevationM: max } = area.statistics ?? {};
     return {
         area,
@@ -110,13 +98,6 @@ export function toListEntry(area: SkiAreaOverview, isFavourite = false): SkiArea
             ...(max !== undefined && { elevation: max }),
             ...(min !== undefined && max !== undefined && { vertical: max - min }),
         },
-        slopes:
-            runs > 0
-                ? [
-                      ...(sumOf(EASY) >= EASY_SHARE * runs ? (['easy'] as const) : []),
-                      ...(sumOf(DIFFICULT) >= DIFFICULT_SHARE * runs ? (['challenging'] as const) : []),
-                  ]
-                : [],
         isFavourite,
     };
 }
@@ -149,7 +130,6 @@ export function filterEntries(
             words.every((word) => entry.text.includes(word)) &&
             inCountries(entry.area) &&
             (!filter.favourites || entry.isFavourite) &&
-            (filter.slopes === undefined || entry.slopes.includes(filter.slopes)) &&
             (filter.snowflakes === undefined ||
                 (entry.area.snowReliability !== undefined && snowflakesOf(entry.area.snowReliability) >= filter.snowflakes)) &&
             ranges.every(({ figure, min, max }) => {
@@ -200,9 +180,16 @@ export function countryOptions(entries: readonly SkiAreaListEntry[], filter: Ski
     return [...options.values()].sort((a, b) => byName.compare(a.name, b.name));
 }
 
-/** The filter with another character of the slopes, `undefined` for all. */
-export function withSlopes({ slopes: _former, ...filter }: SkiAreaFilter, slopes: SlopeCharacter | undefined): SkiAreaFilter {
-    return { ...filter, ...(slopes && { slopes }) };
+/** The countries a typed text may mean: those starting with it (or having it as code) first, then those with a later word that does. */
+export function searchCountries(options: readonly CountryOption[], text: string): CountryOption[] {
+    const query = searchText(text);
+    const rankOf = ({ value, name }: CountryOption): number => {
+        const words = searchText(name);
+        if (words.startsWith(query) || value.toLowerCase() === query) return 0;
+        return words.includes(` ${query}`) ? 1 : 2;
+    };
+    const ranked = options.map((option) => ({ option, rank: rankOf(option) }));
+    return [0, 1].flatMap((wanted) => ranked.filter(({ rank }) => rank === wanted).map(({ option }) => option));
 }
 
 /** The filter with another least snow reliability, `undefined` for any. */
@@ -284,39 +271,6 @@ export function histogram(entries: readonly SkiAreaListEntry[], figure: ListFigu
     return counts;
 }
 
-/** A ready-made filter; it sets the ranges and the slopes and keeps the other criteria. */
-export interface ListPreset {
-    readonly label: string;
-    readonly filter: Pick<SkiAreaFilter, 'ranges' | 'slopes'>;
-}
-
-export function listPresets(units: UnitSystem): ListPreset[] {
-    const metric = units === 'metric';
-    const inUnits = (figure: ListFigure, value: number): number => Math.round(value * unitSize(figure, units) * 10) / 10;
-    const large = { min: inUnits('runs', metric ? 100 : 50) };
-    const high = { min: inUnits('elevation', metric ? 2500 : 8000) };
-    const several = { min: inUnits('runs', metric ? 5 : 2) };
-    return [
-        { label: `Large, ${formatRange('runs', large, units)}`, filter: { ranges: { runs: large } } },
-        { label: `High, ${formatRange('elevation', high, units)}`, filter: { ranges: { elevation: high } } },
-        { label: 'For beginners', filter: { slopes: 'easy', ranges: { runs: several } } },
-        { label: 'For experts', filter: { slopes: 'challenging', ranges: { runs: several } } },
-        {
-            label: 'Small and local',
-            filter: { ranges: { runs: { max: inUnits('runs', metric ? 10 : 5) }, lifts: { max: 5 } } },
-        },
-    ];
-}
-
-/** The filter with the preset applied, or without its ranges and slopes if it is applied already. */
-export function togglePreset(filter: SkiAreaFilter, preset: ListPreset): SkiAreaFilter {
-    const others: SkiAreaFilter = { ...withSlopes(filter, undefined), ranges: {} };
-    return isPresetActive(filter, preset) ? others : { ...others, ...preset.filter };
-}
-
-export const isPresetActive = (filter: SkiAreaFilter, { filter: preset }: ListPreset): boolean =>
-    filter.slopes === preset.slopes && LIST_FIGURES.every((figure) => sameRange(filter.ranges[figure], preset.ranges[figure]));
-
 const sameRange = (a: FigureRange | undefined, b: FigureRange | undefined): boolean => a?.min === b?.min && a?.max === b?.max;
 
 /** The filter with another range; one without ends removes it. */
@@ -328,18 +282,13 @@ export function withRange(filter: SkiAreaFilter, figure: ListFigure, range: Figu
 
 /** Number of criteria set in the filter panel (the text has its own field). */
 export const criteriaCount = (filter: SkiAreaFilter): number =>
-    filter.countries.length +
-    Object.keys(filter.ranges).length +
-    (filter.slopes ? 1 : 0) +
-    (filter.snowflakes ? 1 : 0) +
-    (filter.favourites ? 1 : 0);
+    filter.countries.length + Object.keys(filter.ranges).length + (filter.snowflakes ? 1 : 0) + (filter.favourites ? 1 : 0);
 
 export const sameQuery = (a: SkiAreaListQuery, b: SkiAreaListQuery): boolean =>
     a.tab === b.tab &&
     a.sort.key === b.sort.key &&
     a.sort.descending === b.sort.descending &&
     a.filter.text === b.filter.text &&
-    a.filter.slopes === b.filter.slopes &&
     a.filter.snowflakes === b.filter.snowflakes &&
     a.filter.favourites === b.filter.favourites &&
     a.filter.countries.join() === b.filter.countries.join() &&

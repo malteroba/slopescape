@@ -8,7 +8,6 @@ import {
     LIST_TABS,
     type ListFigure,
     type ListSort,
-    SLOPE_CHARACTERS,
     SORT_KEYS,
     type SkiAreaListQuery,
 } from '@/domain/ski-areas/ski-area-list';
@@ -26,9 +25,8 @@ const RANGE_PARAMS: Readonly<Record<ListFigure, string>> = {
 };
 const TEXT_PARAM = 'q';
 const COUNTRY_PARAM = 'country';
-/** A former filter: ignored, but still removed from the URL of older links. */
-const FORMER_REGION_PARAM = 'region';
-const SLOPES_PARAM = 'slopes';
+/** Former filters: ignored, but still removed from the URL of older links. */
+const FORMER_PARAMS = ['region', 'slopes'];
 const SNOW_PARAM = 'snow';
 const FAVOURITES_PARAM = 'favourites';
 const SORT_PARAM = 'sort';
@@ -38,9 +36,8 @@ const TAB_PARAM = 'tab';
 export const LIST_PARAMS: readonly string[] = [
     TEXT_PARAM,
     COUNTRY_PARAM,
-    FORMER_REGION_PARAM,
+    ...FORMER_PARAMS,
     ...Object.values(RANGE_PARAMS),
-    SLOPES_PARAM,
     SNOW_PARAM,
     FAVOURITES_PARAM,
     SORT_PARAM,
@@ -49,7 +46,7 @@ export const LIST_PARAMS: readonly string[] = [
 
 /**
  * Keeps tab, filters and sorting of the list in the URL (FR-SEARCH-016), in km and metres whatever the units:
- * `?tab=map&country=AT,CH&runLength=50..&lifts=..20&slopes=easy&snow=4&favourites=1&sort=-runs`. Defaults are left out, invalid values
+ * `?tab=map&country=AT,CH&runLength=50..&lifts=..20&snow=4&favourites=1&sort=-runs`. Defaults are left out, invalid values
  * ignored. Changes replace the history entry.
  */
 export class UrlSkiAreaListStore implements SkiAreaListStore {
@@ -69,7 +66,6 @@ export class UrlSkiAreaListStore implements SkiAreaListStore {
 /** Missing and invalid parameters give the defaults. */
 export function readListQuery(params: URLSearchParams): SkiAreaListQuery {
     const countries = [...new Set((params.get(COUNTRY_PARAM) ?? '').split(',').filter((code) => /^[A-Z]{2}$/.test(code)))];
-    const slopes = SLOPE_CHARACTERS.find((character) => character === params.get(SLOPES_PARAM));
     const snowflakes = /^[1-5]$/.test(params.get(SNOW_PARAM) ?? '') ? Number(params.get(SNOW_PARAM)) : undefined;
     const ranges: Partial<Record<ListFigure, FigureRange>> = {};
     for (const figure of LIST_FIGURES) {
@@ -81,7 +77,6 @@ export function readListQuery(params: URLSearchParams): SkiAreaListQuery {
             text: params.get(TEXT_PARAM) ?? '',
             countries,
             ranges,
-            ...(slopes && { slopes }),
             ...(snowflakes !== undefined && { snowflakes }),
             ...(params.get(FAVOURITES_PARAM) === '1' && { favourites: true }),
         },
@@ -100,7 +95,6 @@ export function writeListQuery(params: URLSearchParams, { tab, filter, sort }: S
         const range = filter.ranges[figure];
         if (range) params.set(RANGE_PARAMS[figure], `${range.min ?? ''}..${range.max ?? ''}`);
     }
-    if (filter.slopes) params.set(SLOPES_PARAM, filter.slopes);
     if (filter.snowflakes !== undefined) params.set(SNOW_PARAM, String(filter.snowflakes));
     if (filter.favourites) params.set(FAVOURITES_PARAM, '1');
     if (sort.key !== DEFAULT_SORT.key || sort.descending !== DEFAULT_SORT.descending) params.set(SORT_PARAM, formatSort(sort));

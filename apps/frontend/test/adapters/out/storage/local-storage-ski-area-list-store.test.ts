@@ -27,7 +27,6 @@ describe('LocalStorageSkiAreaListStore (FR-SEARCH-018)', () => {
                 text: 'ski & fun',
                 countries: ['AT', 'CH'],
                 ranges: { runs: { min: 50 }, lifts: { max: 20 } },
-                slopes: 'easy',
             },
             sort: { key: 'name', descending: false },
         };
