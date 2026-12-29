@@ -1,35 +1,34 @@
-# Impressum
+# Legal Notice (Impressum)
 
-## Angaben gemäß § 5 DDG und § 18 Abs. 1 MStV
+## Information according to § 5 DDG and § 18 (1) MStV
 
-[Vor- und Nachname]  
-[Straße und Hausnummer, oder c/o-Adresse eines Impressum-Service]  
-[PLZ Ort]  
-[Land]
+[First and last name]  
+[Street and number, or c/o address of an address service]  
+[Postal code and city]  
+[Country]
 
-## Kontakt
+## Contact
 
-E-Mail: [E-Mail-Adresse]
+Email: [email address]
 
-## Hinweis zu den Inhalten
+## About the content
 
-SlopeScape ist ein privates, nicht kommerzielles Projekt. Die 3D-Modelle werden
-automatisch aus offenen Daten erzeugt (Mapterhorn, Copernicus, OpenStreetMap,
-OpenSkiData und weitere, siehe „About & data sources“ in der App). Sie können
-unvollständig oder fehlerhaft sein und eignen sich nicht zur Orientierung im
-Gelände oder zur Einschätzung von Gefahren wie Lawinen.
+SlopeScape is a private, non-commercial project. The 3D models are generated
+automatically from open data (Mapterhorn, Copernicus, OpenStreetMap, OpenSkiData
+and others, see "About & data sources" in the app). They can be incomplete or
+wrong and are not suitable for finding your way in the terrain or for judging
+dangers such as avalanches.
 
-## Haftung für Links
+## Liability for links
 
-Die App verlinkt externe Websites, z. B. von Restaurants und Datenquellen. Auf
-deren Inhalte haben wir keinen Einfluss; für sie ist der jeweilige Anbieter
-verantwortlich. Werden uns Rechtsverletzungen bekannt, entfernen wir solche
-Links umgehend.
+The app links to external websites, e.g. of restaurants and data sources. We
+have no influence on their content; the respective provider is responsible for
+it. If we learn of any infringement, we will remove such links immediately.
 
-## Quellcode
+## Source code
 
-SlopeScape ist freie Software (MIT-Lizenz):
-[github.com/malteroba/slopescape](https://github.com/malteroba/slopescape).
-Diese Instanz betreibt [Name], nicht die Autoren der Software.
+SlopeScape is free software (MIT licence):
+[github.com/malteroba/slopescape](https://github.com/malteroba/slopescape). This
+instance is operated by [name], not by the authors of the software.
 
-[Datenschutzerklärung](/legal/privacy)
+[Privacy policy](/legal/privacy)
