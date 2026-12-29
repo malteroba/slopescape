@@ -44,6 +44,7 @@ apps/backend/      Fastify API (domain, application, adapters, config, main.ts)
 apps/frontend/     Vite + Three.js app (domain, application, adapters, main.ts)
 packages/contracts DTO types + binary terrain codec shared by both apps
 specs/             specifications, ADRs
+.claude/skills/    procedures for recurring tasks, see its README.md
 ```
 
 ## Commands

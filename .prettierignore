@@ -4,5 +4,7 @@ coverage/
 .cache/
 temp/
 specs/
+# third party, copied unchanged
+.claude/skills/ponytail*/
 apps/frontend/src/assets/country-borders.json
 package-lock.json
