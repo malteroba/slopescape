@@ -48,7 +48,9 @@ body:has(> :is(.app-menu, .dialog-card)[open])::after {
         opacity 0.15s ease,
         translate 0.2s ease-out,
         visibility 0.2s;
-    width: min(28rem, calc(100vw - 2 * var(--gap)));
+    /* the browser limits the width only while it is modal: it would change on the way out */
+    width: min(28rem, calc(100vw - 2.125rem));
+    max-width: none;
     max-height: calc(100% - 2 * var(--gap));
     padding: 1.5rem;
     border-radius: var(--corner-extra-large);
