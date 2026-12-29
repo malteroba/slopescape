@@ -189,7 +189,7 @@ covered by the code licence:
   [ehyd.gv.at](https://ehyd.gv.at); Météo-France (Licence Ouverte 2.0); USDA
   NRCS SNOTEL (US public domain);
   [NOAA GHCN-Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily),
-  rounded to centimetres (CC0).
+  rounded to centimetres (CC0); ARPA Lombardia (CC0).
 
 Details and usage policies:
 [specs/05-data-sources.md](specs/05-data-sources.md).

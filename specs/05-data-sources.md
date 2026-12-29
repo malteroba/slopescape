@@ -574,8 +574,8 @@ Terms read at the operators on 2026-12-24.
 The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
 avalanche.report the `id` of the feature (`shortName` for Salzburg and Styria, whose ids change within the hour), for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
 
-The server imports past winters from the archives and reads them again after each winter, `ehyd` only with a new edition. Every 30
-days it asks four of them for their edition (ADR-0055, checked 2026-12-28):
+The server imports past winters from the archives and reads them again after each winter, `ehyd` and `arpa-lombardia` only with a new edition. Every 30
+days it asks five of them for their edition (ADR-0055, checked 2026-12-28):
 
 | Archive | Edition |
 |----|-----|
@@ -583,6 +583,7 @@ days it asks four of them for their edition (ADR-0055, checked 2026-12-28):
 | `dwd` | last day in the names of the files in `historical/` (2025-12-31) |
 | `meteo-france` | years in the names of the files in the listing (1950–2024 and 2025–2026) |
 | `meteoswiss` | newest `updated` of the files `…_d_historical.csv` of the first 100 stations of each dataset, from `https://data.geo.admin.ch/api/stac/v1/collections/<dataset>/items?limit=100` (2026-02-19) |
+| `arpa-lombardia` | last day with values in the newest dataset (2026-02-28) |
 
 The files of `geosphere`, `slf`, `snotel`, `ghcn-daily`, `smhi` and `avalanche-report` grow every day, `meteotrentino` does not tell. How the archives are read:
 
@@ -599,6 +600,7 @@ The files of `geosphere`, `slf`, `snotel`, `ghcn-daily`, `smhi` and `avalanche-r
 | `snotel` | The interface of the current values, also for closed stations (`activeOnly=false`): `data?elements=SNWD&duration=DAILY&periodRef=START`, ten stations and all winters a request, about 1.2 MB each, up to 80 km around the ski areas (ADR-0055); inches at midnight in the local standard time, values marked as suspect are left out by the interface | US public domain ([catalog of the US government](https://catalog.data.gov/dataset/snowpack-telemetry-network-snotel)) |
 | `ghcn-daily` | Global Historical Climatology Network daily of NOAA, only its stations in the USA (`US…`): weather stations and observers, among them the volunteers of CoCoRaHS. SNOTEL (`USS…`) is left out, `snotel` has it. Not in `SNOW_DEPTH_SOURCES`, as the values come a few days late. The copy that NOAA publishes for downloads, `https://noaa-ghcn-pds.s3.amazonaws.com`: stations from `ghcnd-stations.txt` (11 MB, fixed columns, elevation `-999.9` = unknown), values from `parquet/by_year/YEAR=<year>/ELEMENT=SNWD/`, about seven files a year, 10 MB together, in mm, renamed every day and so listed first; values with a `Q_FLAG` (failed a check) are left out. Up to 80 km around the ski areas (ADR-0055), read twice to leave out stations with too few winters, about 200 MB in all | CC0 1.0 ([NOAA Open Data Dissemination](https://registry.opendata.aws/noaa-ghcn/), read 2026-12-29): no restrictions on the use; NOAA asks to be named, changed values may not be called original (they are rounded to centimetres here), no endorsement may be implied. The [page of the dataset](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily) and its [readme](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt) name no terms, only how to cite it |
 | `smhi` | The interface of the current values, also for closed stations, up to two files for each: `period/corrected-archive` (checked, all years, without about the last three months, up to 0.2 MB, 20 KB compressed) and for open ones `period/latest-months` (the last four) for the days after it. Quality `G` (checked and approved) and `Y` (roughly checked) are both used, bad values are left out by the interface. Up to 80 km around the ski areas (ADR-0055) | CC BY 4.0 as above |
+| `arpa-lombardia` | Automatic stations of ARPA Lombardia with snow depths (57, some closed), not in `SNOW_DEPTH_SOURCES` as the current values come about a day late. Open data of the region, `https://www.dati.lombardia.it/resource/<dataset>.json` with SoQL: stations `nf78-nj6b` (`tipologia='Altezza Neve'`), values every 10 to 30 minutes from 2011 to 2020 `id9e-7wf3` and since 2021 `uqbu-tt6m` (up to 2026-02-28). Only the value at 7:00 CET (`ora solare`) that is marked as valid (`stato='VA'`) is asked for, cm, one request for each dataset (about 5 s) | [CC0](https://www.dati.lombardia.it/d/uqbu-tt6m) (read 2026-12-29) |
 
 GHCN-Daily also has stations of other countries. They are not used: NOAA gets them from the weather services there, whose own
 terms may be stricter (Sweden and Norway partly through ECA&D, for non-commercial use only).

@@ -31,7 +31,8 @@ export const SNOW_DEPTH_ARCHIVE_IDS = [
     'snotel',
     'ghcn-daily',
     'smhi',
-] as const satisfies readonly (SnowDepthSourceId | 'ehyd' | 'ghcn-daily')[];
+    'arpa-lombardia',
+] as const satisfies readonly (SnowDepthSourceId | 'ehyd' | 'ghcn-daily' | 'arpa-lombardia')[];
 export type SnowDepthArchiveId = (typeof SNOW_DEPTH_ARCHIVE_IDS)[number];
 
 const configSchema = z.object({
