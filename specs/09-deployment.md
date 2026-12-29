@@ -73,6 +73,7 @@ Target: own server, run with Docker Compose (example service in the root
   download), of GHCN-Daily (about eight minutes, about 200 MB to download, needs access to `noaa-ghcn-pds.s3.amazonaws.com`) and
   of SMHI (about three minutes, needs access to `opendata-download-metobs.smhi.se`). The database then has roughly 600 MB.
   The server reads the archives again every August and when one has a new edition.
+  The current values of Italy need access to `meteohub.agenziaitaliameteo.it`.
   It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.
   With `SNOW_DEPTH_COLLECTION_ENABLED=false` it does not read any, so none are shown unless another instance fills the file.
   `SNOW_DEPTH_ARCHIVE_ENABLED=false` switches off the import of past winters on its own,
