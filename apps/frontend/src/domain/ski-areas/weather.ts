@@ -19,6 +19,8 @@ export interface ForecastDay {
     date: string;
     /** New snow at each of the forecast's elevations. */
     snowfallCm: readonly number[];
+    /** Rain at each of the forecast's elevations, without the snow. */
+    rainMm: readonly number[];
     /** By day, while the lifts run; missing if unknown. */
     cloudCoverPercent?: number;
     freezingLevelM?: number;
@@ -34,15 +36,19 @@ export interface WeatherForecast {
     provider: WeatherProvider;
 }
 
-export type Sky = 'sunny' | 'partly cloudy' | 'cloudy' | 'snow';
+export type Sky = 'sunny' | 'partly cloudy' | 'cloudy' | 'rain' | 'snow' | 'rain and snow';
 
 const MIN_SNOW_DAY_CM = 1;
+const MIN_RAIN_DAY_MM = 1;
 const MAX_SUNNY_PERCENT = 30;
 const MAX_PARTLY_CLOUDY_PERCENT = 70;
 
-/** What the icon of a day shows; `undefined` if the clouds are unknown. */
-export function skyOf({ snowfallCm, cloudCoverPercent }: ForecastDay): Sky | undefined {
-    if (Math.max(0, ...snowfallCm) >= MIN_SNOW_DAY_CM) return 'snow';
+/** What the icon of a day shows, rain and snow at any of the elevations; `undefined` if it is dry and the clouds are unknown. */
+export function skyOf({ snowfallCm, rainMm, cloudCoverPercent }: ForecastDay): Sky | undefined {
+    const snows = Math.max(0, ...snowfallCm) >= MIN_SNOW_DAY_CM;
+    const rains = Math.max(0, ...rainMm) >= MIN_RAIN_DAY_MM;
+    if (snows) return rains ? 'rain and snow' : 'snow';
+    if (rains) return 'rain';
     if (cloudCoverPercent === undefined) return undefined;
     if (cloudCoverPercent < MAX_SUNNY_PERCENT) return 'sunny';
     return cloudCoverPercent < MAX_PARTLY_CLOUDY_PERCENT ? 'partly cloudy' : 'cloudy';

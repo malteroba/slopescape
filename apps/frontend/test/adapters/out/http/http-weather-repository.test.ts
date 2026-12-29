@@ -11,7 +11,7 @@ describe('HttpWeatherRepository (FR-WEATHER-001/002)', () => {
             urls.push(url);
             const at = '2026-12-24T12:00:00.000Z';
             return url.endsWith('/forecast')
-                ? Response.json({ elevationsM: [2000], days: [{ date: '2026-12-24', snowfallCm: [3] }], updatedAt: at, provider })
+                ? Response.json({ elevationsM: [2000], days: [{ date: '2026-12-24', snowfallCm: [3], rainMm: [0] }], updatedAt: at, provider })
                 : Response.json({
                       measurements: [{ station: 'A', elevationM: 1800, distanceKm: 2, depthCm: 85, measuredAt: at, provider }],
                   });
@@ -20,7 +20,7 @@ describe('HttpWeatherRepository (FR-WEATHER-001/002)', () => {
 
         expect(await repository.forecast('a/b')).toEqual({
             elevationsM: [2000],
-            days: [{ date: '2026-12-24', snowfallCm: [3] }],
+            days: [{ date: '2026-12-24', snowfallCm: [3], rainMm: [0] }],
             updatedAt: new Date('2026-12-24T12:00:00Z'),
             provider,
         });

@@ -218,7 +218,7 @@ colours (see "Look" below):
   - "Snow depth": up to two stations side by side (depth, elevation, name and distance), below them the time and the linked
     sources; without a station "No measuring station nearby."
   - "Forecast": the sum of new snow next to the heading, then seven columns with day, sky icon (`weather-icons.ts`: sun yellow,
-    clouds grey-blue, flakes light blue, own shades in dark mode), bars of new snow and freezing level. The highest and
+    clouds grey-blue, flakes light blue, raindrops blue, own shades in dark mode), bars of new snow and freezing level. The highest and
     the lowest point are two bars side by side in one chart (`--primary` and a lighter shade), which is full at the
     snowiest day, at 10 cm or more. Their elevations stand at the right of the legend, so they do not read as the amount of snow.
   - Nothing is requested before a part of the panel is on the screen (`whenVisible`, `IntersectionObserver`), so on phones

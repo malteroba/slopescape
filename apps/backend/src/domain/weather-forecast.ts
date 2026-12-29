@@ -4,7 +4,7 @@ import type { WeatherProvider } from './snow-depth';
 /** Forecast for a place at one elevation; times are local to the place. */
 export interface PointForecast {
     readonly elevationM: number;
-    readonly days: readonly { readonly date: string; readonly snowfallCm: number }[];
+    readonly days: readonly { readonly date: string; readonly snowfallCm: number; readonly rainMm: number }[];
     readonly hours: readonly HourlyForecast[];
 }
 
@@ -21,6 +21,8 @@ export interface ForecastDay {
     readonly date: string;
     /** New snow of the day at each of the forecast's elevations. */
     readonly snowfallCm: readonly number[];
+    /** Rain of the day, without the snow, at each of the forecast's elevations. */
+    readonly rainMm: readonly number[];
     /** Means of the hours in which the lifts usually run; missing if unknown. */
     readonly cloudCoverPercent?: number;
     readonly freezingLevelM?: number;
@@ -60,6 +62,7 @@ export function toForecastDays(points: readonly PointForecast[]): ForecastDay[] 
         return {
             date,
             snowfallCm: points.map((point) => point.days[i]?.snowfallCm ?? 0),
+            rainMm: points.map((point) => point.days[i]?.rainMm ?? 0),
             ...(cloudCoverPercent !== undefined && { cloudCoverPercent }),
             ...(freezingLevelM !== undefined && { freezingLevelM }),
         };

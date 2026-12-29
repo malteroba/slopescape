@@ -7,7 +7,7 @@ const answer = (elevation: number, snow: number): object => ({
     longitude: 9.88,
     elevation,
     timezone: 'Europe/Vienna',
-    daily: { time: ['2026-12-24', '2026-12-25'], snowfall_sum: [snow, null] },
+    daily: { time: ['2026-12-24', '2026-12-25'], snowfall_sum: [snow, null], rain_sum: [0.5, null], showers_sum: [1.25, null] },
     hourly: { time: ['2026-12-24T00:00', '2026-12-24T01:00'], cloud_cover: [100, null], freezing_level_height: [1790, null] },
 });
 
@@ -22,15 +22,15 @@ describe('OpenMeteoForecastSource (FR-WEATHER-001)', () => {
             latitude: '47.3000,47.3000',
             longitude: '9.8800,9.8800',
             elevation: '2021,689',
-            daily: 'snowfall_sum',
+            daily: 'snowfall_sum,rain_sum,showers_sum',
             hourly: 'cloud_cover,freezing_level_height',
             timezone: 'auto',
             forecast_days: '7',
         });
         expect(points.map(({ elevationM }) => elevationM)).toEqual([2021.1, 689.3]);
         expect(points[0]!.days).toEqual([
-            { date: '2026-12-24', snowfallCm: 2.31 },
-            { date: '2026-12-25', snowfallCm: 0 },
+            { date: '2026-12-24', snowfallCm: 2.31, rainMm: 1.75 },
+            { date: '2026-12-25', snowfallCm: 0, rainMm: 0 },
         ]);
         expect(points[0]!.hours).toEqual([
             { time: '2026-12-24T00:00', cloudCoverPercent: 100, freezingLevelM: 1790 },

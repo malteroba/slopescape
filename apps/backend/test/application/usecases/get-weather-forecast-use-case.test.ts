@@ -24,7 +24,7 @@ describe('GetWeatherForecastUseCase (FR-WEATHER-001)', () => {
         expect(source.asked).toEqual([[2000, 700]]);
         expect(forecast).toEqual({
             elevationsM: [2000, 700],
-            days: [{ date: '2026-12-24', snowfallCm: [12.34, 6.17], cloudCoverPercent: 80, freezingLevelM: 1500.4 }],
+            days: [{ date: '2026-12-24', snowfallCm: [12.34, 6.17], rainMm: [0, 1.26], cloudCoverPercent: 80, freezingLevelM: 1500.4 }],
             updatedAt: NOW,
             provider: source.provider,
         });

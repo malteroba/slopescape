@@ -213,6 +213,7 @@ interface WeatherForecastDto {
   days: {
     date: string;                  // "2026-12-24", local to the ski area, today first
     snowfallCm: number[];          // at each of elevationsM
+    rainMm: number[];              // the same, without the snow
     cloudCoverPercent?: number;    // both: means from 8:00 to 16:00
     freezingLevelM?: number;
   }[];
