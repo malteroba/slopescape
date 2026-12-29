@@ -71,7 +71,8 @@ Target: own server, run with Docker Compose (example service in the root
   minutes), of the avalanche warning services (about two minutes, needs access to `wiski.tirol.gv.at`,
   `geoservices.buergernetz.bz.it`, `smet.hydrographie.info` and `lawinen.at`), of SNOTEL (about five minutes, about 100 MB to
   download), of GHCN-Daily (about eight minutes, about 200 MB to download, needs access to `noaa-ghcn-pds.s3.amazonaws.com`) and
-  of SMHI (about three minutes, needs access to `opendata-download-metobs.smhi.se`). The database then has roughly 600 MB.
+  of SMHI (about three minutes, needs access to `opendata-download-metobs.smhi.se`). That of ARPA Lombardia (a few seconds) needs
+  access to `www.dati.lombardia.it`. The database then has roughly 600 MB.
   The server reads the archives again every August and when one has a new edition.
   It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.
   With `SNOW_DEPTH_COLLECTION_ENABLED=false` it does not read any, so none are shown unless another instance fills the file.
