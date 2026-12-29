@@ -17,7 +17,7 @@ export const SNOW_DEPTH_SOURCE_IDS = [
 ] as const;
 export type SnowDepthSourceId = (typeof SNOW_DEPTH_SOURCE_IDS)[number];
 
-/** The networks whose past winters can be imported, in the order of the import. eHYD has no current values, so it is no source. */
+/** The networks whose past winters can be imported, in the order of the import. Some have no current values, so they are no sources. */
 export const SNOW_DEPTH_ARCHIVE_IDS = [
     'geosphere',
     'slf',
@@ -28,7 +28,8 @@ export const SNOW_DEPTH_ARCHIVE_IDS = [
     'meteotrentino',
     'avalanche-report',
     'snotel',
-] as const satisfies readonly (SnowDepthSourceId | 'ehyd')[];
+    'ghcn-daily',
+] as const satisfies readonly (SnowDepthSourceId | 'ehyd' | 'ghcn-daily')[];
 export type SnowDepthArchiveId = (typeof SNOW_DEPTH_ARCHIVE_IDS)[number];
 
 const configSchema = z.object({

@@ -187,7 +187,9 @@ covered by the code licence:
   Steiermärkischen Landesregierung, Hydrographischer Dienst Tirol,
   Meteotrentino, Deutscher Wetterdienst, Datenquelle:
   [ehyd.gv.at](https://ehyd.gv.at); Météo-France (Licence Ouverte 2.0); USDA
-  NRCS SNOTEL (US public domain).
+  NRCS SNOTEL (US public domain);
+  [NOAA GHCN-Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily),
+  rounded to centimetres (CC0).
 
 Details and usage policies:
 [specs/05-data-sources.md](specs/05-data-sources.md).

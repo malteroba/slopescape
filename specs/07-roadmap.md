@@ -469,6 +469,7 @@ For the next version (maintainer, 2026-12-27).
      winters. The other networks, among them Salzburg with Obertauern, publish the last twelve months only).
      SNOTEL (western USA and Alaska): done (812 of its 924 stations are up to 80 km from a ski area, 773 of them with at least six
      complete winters, 669 with ten).
+     GHCN-Daily (NOAA, USA): done (2,124 stations up to 80 km from a ski area, only those with at least six complete winters).
   5. Height of the runs, rating, values by month and season, with an endpoint (ADR-0054, FR-SNOW-004): done. With the
      archives of GeoSphere Austria, the SLF and the DWD about 850 ski areas have a rating.
   6. Frontend: the prototype with real values: rating and season on the ski-area card, column, sorting and filter in the list: done.
