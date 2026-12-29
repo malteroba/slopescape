@@ -519,7 +519,7 @@ the archives of past winters, which run in the background, get more time and mos
 
 | Property | Value |
 |----------|-------|
-| Endpoint | `OPEN_METEO_URL` + `/v1/forecast`, no key; `daily=snowfall_sum`, `hourly=cloud_cover,freezing_level_height`, one location per elevation |
+| Endpoint | `OPEN_METEO_URL` + `/v1/forecast`, no key; `daily=snowfall_sum,rain_sum,showers_sum` (rain does not include showers there), `hourly=cloud_cover,freezing_level_height`, one location per elevation |
 | Licence | CC BY 4.0, link next to the data ([licence](https://open-meteo.com/en/licence), read 2026-12-24) |
 | Terms | Free for non-commercial use, less than 10,000 calls a day, 5,000 an hour, 600 a minute; donations are fine, advertising and subscriptions are commercial ([terms](https://open-meteo.com/en/terms), read 2026-12-24). Every location counts as a call. HTTP 429 beyond, also for others behind the same IP address |
 

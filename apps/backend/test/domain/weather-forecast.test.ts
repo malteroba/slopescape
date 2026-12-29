@@ -14,19 +14,19 @@ describe('forecastElevations (FR-WEATHER-001)', () => {
 });
 
 describe('toForecastDays', () => {
-    const point = (snowfallCm: number, hours: PointForecast['hours'] = []): PointForecast => ({
+    const point = (snowfallCm: number, hours: PointForecast['hours'] = [], rainMm = 0): PointForecast => ({
         elevationM: 0,
         days: [
-            { date: '2026-12-24', snowfallCm },
-            { date: '2026-12-25', snowfallCm: 0 },
+            { date: '2026-12-24', snowfallCm, rainMm },
+            { date: '2026-12-25', snowfallCm: 0, rainMm: 0 },
         ],
         hours,
     });
 
-    it('joins the snowfall of the elevations', () => {
-        expect(toForecastDays([point(6), point(1)])).toEqual([
-            { date: '2026-12-24', snowfallCm: [6, 1] },
-            { date: '2026-12-25', snowfallCm: [0, 0] },
+    it('joins the snow and the rain of the elevations', () => {
+        expect(toForecastDays([point(6), point(1, [], 4)])).toEqual([
+            { date: '2026-12-24', snowfallCm: [6, 1], rainMm: [0, 4] },
+            { date: '2026-12-25', snowfallCm: [0, 0], rainMm: [0, 0] },
         ]);
     });
 
@@ -41,7 +41,7 @@ describe('toForecastDays', () => {
             ]),
         ]);
         expect(first).toMatchObject({ cloudCoverPercent: 75, freezingLevelM: 1000 });
-        expect(second).toEqual({ date: '2026-12-25', snowfallCm: [0], cloudCoverPercent: 10 });
+        expect(second).toEqual({ date: '2026-12-25', snowfallCm: [0], rainMm: [0], cloudCoverPercent: 10 });
     });
 
     it('is empty without a forecast', () => {

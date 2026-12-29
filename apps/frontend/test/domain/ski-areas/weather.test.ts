@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { type ForecastDay, describeTimes, skyOf, totalSnowfallCm } from '@/domain/ski-areas/weather';
 
-const day = (snowfallCm: number[], cloudCoverPercent?: number): ForecastDay => ({
+const day = (snowfallCm: number[], cloudCoverPercent?: number, rainMm = [0, 0]): ForecastDay => ({
     date: '2026-12-24',
     snowfallCm,
+    rainMm,
     ...(cloudCoverPercent !== undefined && { cloudCoverPercent }),
 });
 
@@ -14,6 +15,10 @@ describe('skyOf (FR-WEATHER-001)', () => {
         [day([0, 0], 90), 'cloudy'],
         [day([0.4, 0], 90), 'cloudy'],
         [day([3, 0], 50), 'snow'],
+        [day([0, 0], 100, [34, 29]), 'rain'],
+        [day([0.6, 0], 90, [0, 1]), 'rain'],
+        [day([0, 0], 90, [0.9, 0.9]), 'cloudy'],
+        [day([5, 0], 100, [0, 12]), 'rain and snow'],
         [day([0, 0]), undefined],
     ])('%o is %s', (forecast, sky) => {
         expect(skyOf(forecast)).toBe(sky);

@@ -17,7 +17,12 @@ const RETRYABLE_STATUS: ReadonlySet<number> = new Set([502, 503, 504]);
 
 const forecastSchema = z.object({
     elevation: z.number(),
-    daily: z.object({ time: z.array(z.string()), snowfall_sum: z.array(z.number().nullable()) }),
+    daily: z.object({
+        time: z.array(z.string()),
+        snowfall_sum: z.array(z.number().nullable()),
+        rain_sum: z.array(z.number().nullable()),
+        showers_sum: z.array(z.number().nullable()),
+    }),
     hourly: z.object({
         time: z.array(z.string()),
         cloud_cover: z.array(z.number().nullable()),
@@ -51,7 +56,7 @@ export class OpenMeteoForecastSource implements WeatherForecastSource {
             latitude: repeated(lat.toFixed(4)),
             longitude: repeated(lon.toFixed(4)),
             ...(elevationsM.length > 0 && { elevation: elevationsM.map((elevation) => Math.round(elevation)).join(',') }),
-            daily: 'snowfall_sum',
+            daily: 'snowfall_sum,rain_sum,showers_sum',
             hourly: 'cloud_cover,freezing_level_height',
             timezone: 'auto',
             forecast_days: String(DAYS),
@@ -59,7 +64,12 @@ export class OpenMeteoForecastSource implements WeatherForecastSource {
         const forecasts = await this.ask(`${this.options.baseUrl.replace(/\/$/, '')}/v1/forecast?${params.toString()}`, places);
         return forecasts.map(({ elevation, daily, hourly }, i) => ({
             elevationM: elevationsM[i] ?? elevation,
-            days: daily.time.map((date, day) => ({ date, snowfallCm: daily.snowfall_sum[day] ?? 0 })),
+            days: daily.time.map((date, day) => ({
+                date,
+                snowfallCm: daily.snowfall_sum[day] ?? 0,
+                // Open-Meteo does not count showers as rain
+                rainMm: (daily.rain_sum[day] ?? 0) + (daily.showers_sum[day] ?? 0),
+            })),
             hours: hourly.time.map((time, hour) => {
                 const cloudCoverPercent = hourly.cloud_cover[hour] ?? undefined;
                 const freezingLevelM = hourly.freezing_level_height[hour] ?? undefined;

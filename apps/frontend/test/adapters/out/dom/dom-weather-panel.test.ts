@@ -7,9 +7,9 @@ const NOW = new Date(2026, 11, 24, 15, 0);
 const FORECAST: WeatherForecast = {
     elevationsM: [2021, 689],
     days: [
-        { date: '2026-12-24', snowfallCm: [0, 0], cloudCoverPercent: 10, freezingLevelM: 2712 },
-        { date: '2026-12-25', snowfallCm: [18, 6], cloudCoverPercent: 100, freezingLevelM: 1080 },
-        { date: '2026-12-26', snowfallCm: [0.3, 0], cloudCoverPercent: 90 },
+        { date: '2026-12-24', snowfallCm: [0, 0], rainMm: [0, 0], cloudCoverPercent: 10, freezingLevelM: 2712 },
+        { date: '2026-12-25', snowfallCm: [18, 6], rainMm: [0, 0], cloudCoverPercent: 100, freezingLevelM: 1080 },
+        { date: '2026-12-26', snowfallCm: [0.3, 0], rainMm: [2, 12], cloudCoverPercent: 90 },
     ],
     updatedAt: NOW,
     provider: { name: 'Open-Meteo', url: 'https://open-meteo.com/' },
@@ -94,7 +94,7 @@ describe('DomWeatherPanel (FR-WEATHER-003)', () => {
         expect([...panel.element.querySelectorAll('svg.weather-icon')].map((icon) => icon.getAttribute('aria-label'))).toEqual([
             'sunny',
             'snow',
-            'cloudy',
+            'rain',
         ]);
         expect(panel.element.querySelectorAll('.snow-bars')[1]!.getAttribute('aria-label')).toBe('18 cm at 2,021 m, 6 cm at 689 m');
         expect(sections(panel)[1]!.querySelector('a')!.href).toBe('https://open-meteo.com/');

@@ -20,16 +20,15 @@ export function weatherIcon(doc: Document, sky: Sky): SVGSVGElement {
         return [create('circle', { class: 'sun', cx: x, cy: y, r: radius }), create('path', { class: 'sun-rays', d: rays.join('') })];
     };
     const cloud = (x: number, y: number): SVGElement => create('path', { class: 'cloud', d: CLOUD, transform: `translate(${x} ${y})` });
-    const flakes = [
-        [8.5, 19.5],
-        [14, 21.8],
-        [19.5, 19.5],
-    ].map(([cx, cy]) => create('circle', { class: 'flake', cx: cx!, cy: cy!, r: 1.6 }));
+    const flake = (cx: number, cy: number): SVGElement => create('circle', { class: 'flake', cx, cy, r: 1.6 });
+    const drop = (x: number, y: number): SVGElement => create('path', { class: 'drop', d: `M${x + 0.8} ${y - 1.8}L${x - 0.8} ${y + 1.8}` });
     const parts: Record<Sky, () => SVGElement[]> = {
         'sunny': () => sun(14, 12, 5),
         'partly cloudy': () => [...sun(18, 8, 4), cloud(1, 3)],
         'cloudy': () => [cloud(1.5, 0)],
-        'snow': () => [cloud(1.5, -3), ...flakes],
+        'rain': () => [cloud(1.5, -3), drop(8.5, 19.8), drop(14, 21.2), drop(19.5, 19.8)],
+        'snow': () => [cloud(1.5, -3), flake(8.5, 19.5), flake(14, 21.8), flake(19.5, 19.5)],
+        'rain and snow': () => [cloud(1.5, -3), drop(8.5, 19.8), flake(14, 21.8), drop(19.5, 19.8)],
     };
     const svg = create('svg', { 'class': 'weather-icon', 'viewBox': '0 0 28 24', 'role': 'img', 'aria-label': sky });
     svg.append(...parts[sky]());

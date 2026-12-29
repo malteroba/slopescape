@@ -274,7 +274,7 @@ describe('weather of a ski area (FR-WEATHER-001/002)', () => {
         expect(response.headers['cache-control']).toBe('public, max-age=300');
         expect(response.json()).toEqual({
             elevationsM: [2811, 1304],
-            days: [{ date: '2026-12-24', snowfallCm: [12.3, 6.2], cloudCoverPercent: 80, freezingLevelM: 1500 }],
+            days: [{ date: '2026-12-24', snowfallCm: [12.3, 6.2], rainMm: [0, 1.3], cloudCoverPercent: 80, freezingLevelM: 1500 }],
             updatedAt: '2026-12-24T12:00:00.000Z',
             provider: { name: 'Fake', url: 'https://weather.example/' },
         });
