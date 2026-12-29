@@ -11,11 +11,13 @@ import {
     snowRatingName,
     snowflakesOf,
 } from '@/domain/ski-areas/snow-reliability';
+import { betaLabel } from './beta-tag';
 import type { SkiAreaSnow } from './dom-ski-area-view';
 import { createIcon } from './icons';
 import { snowSeasonChart } from './snow-season-chart';
 import { snowflakes } from './snowflakes';
 
+export const NO_RATING = 'No data yet. There are too few snow measurements near this ski area for a rating.';
 export const NO_SEASON = 'No measuring station nearby has enough past winters for a chart.';
 export const NO_USUAL = 'Too few past winters to compare with';
 export const SEASON_FAILED = 'The snow depths could not be loaded.';
@@ -28,11 +30,12 @@ export interface DomSnowReliabilityPanelOptions {
 type Season = { state: 'none' } | { state: 'loading' } | { state: 'failed' } | { state: 'ready'; value: SnowSeason | undefined };
 
 /**
- * The snow reliability of a ski area as a section of its card (FR-SNOW-001 to 004), hidden without one: the rating in snowflakes with its reason and, on demand, the snow
- * depth through the season. That is loaded when it is opened; it stays open for the next ski area.
+ * The snow reliability of a ski area as a section of its card (FR-SNOW-001 to 005): the rating in snowflakes with its reason and, on demand, the snow depth
+ * through the season, or that there is no rating. The season is loaded when it is opened; it stays open for the next ski area.
  */
 export class DomSnowReliabilityPanel implements SkiAreaSnow {
     readonly element: HTMLElement;
+    private readonly heading: HTMLElement;
     private readonly rating: HTMLElement;
     private readonly toggle: HTMLButtonElement;
     private readonly details: HTMLElement;
@@ -46,6 +49,7 @@ export class DomSnowReliabilityPanel implements SkiAreaSnow {
         private readonly options: DomSnowReliabilityPanelOptions
     ) {
         this.units = options.units ?? DEFAULT_UNITS;
+        this.heading = this.create('h3', '', betaLabel(doc, 'Snow reliability'), this.create('span', 'snow-kind', 'natural snow'));
         this.rating = this.create('div', '');
         this.toggle = this.create('button', 'text-button snow-season-toggle', 'Snow through the season') as HTMLButtonElement;
         this.toggle.type = 'button';
@@ -56,7 +60,7 @@ export class DomSnowReliabilityPanel implements SkiAreaSnow {
             this.loadIfOpen();
         });
         this.details = this.create('div', 'snow-season-details');
-        this.element = this.create('section', 'snow-reliability', this.rating, this.toggle, this.details);
+        this.element = this.create('section', 'snow-reliability', this.heading, this.rating, this.toggle, this.details);
         this.render();
     }
 
@@ -95,10 +99,11 @@ export class DomSnowReliabilityPanel implements SkiAreaSnow {
 
     private render(): void {
         const reliability = this.area?.snowReliability;
-        this.element.hidden = reliability === undefined;
-        if (reliability) this.rating.replaceChildren(...this.ratingOf(reliability));
+        this.element.hidden = this.area === undefined;
+        this.rating.replaceChildren(...(reliability ? this.ratingOf(reliability) : [this.create('p', 'snow-unknown', NO_RATING)]));
+        this.toggle.hidden = reliability === undefined;
         this.toggle.setAttribute('aria-expanded', String(this.isOpen));
-        this.details.hidden = !this.isOpen;
+        this.details.hidden = !this.isOpen || reliability === undefined;
         this.details.setAttribute('aria-busy', String(this.season.state === 'loading'));
         this.details.replaceChildren(...this.seasonContent());
     }
@@ -107,7 +112,6 @@ export class DomSnowReliabilityPanel implements SkiAreaSnow {
         const count = snowflakesOf(reliability);
         const depth = `${snowAmount(SNOW_DAY_CM, this.units)} ${snowUnit(this.units)}`;
         return [
-            this.create('h3', '', 'Snow reliability', this.create('span', '', 'natural snow')),
             this.create('div', 'snow-rating', snowflakes(this.doc, count), this.create('span', '', snowRatingName(count))),
             this.create(
                 'p',

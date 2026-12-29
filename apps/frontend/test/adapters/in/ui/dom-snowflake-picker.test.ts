@@ -10,7 +10,8 @@ describe('DomSnowflakePicker', () => {
             picker.update(count);
         });
         picker.update(undefined);
-        const buttons = [...picker.element.querySelectorAll('button')];
+        const buttons = [...picker.element.querySelectorAll<HTMLButtonElement>('.snowflake-picker button')];
+        const note = picker.element.querySelector<HTMLElement>('.snowflake-note')!;
         const output = picker.element.querySelector('output')!;
         expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
             'At least 1 snowflake',
@@ -20,9 +21,11 @@ describe('DomSnowflakePicker', () => {
             'At least 5 snowflakes',
         ]);
         expect(output.textContent).toBe('Any');
+        expect(note.hidden).toBe(true);
 
         buttons[2]!.click();
         expect(output.textContent).toBe('3+ snowflakes');
+        expect(note.hidden).toBe(false);
         expect(buttons.map((button) => button.classList.contains('chosen'))).toEqual([true, true, true, false, false]);
         expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false', 'false']);
 

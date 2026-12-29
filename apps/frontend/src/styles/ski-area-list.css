@@ -221,7 +221,7 @@ body.listing #search {
     background: var(--page-card);
 }
 
-.list-results th button {
+.list-results th > button {
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -236,12 +236,28 @@ body.listing #search {
     cursor: pointer;
 }
 
-.list-results th button:hover,
-.list-results th[aria-sort] button {
+/* the tag beside it is not part of what sorts */
+.list-results th.list-snow {
+    white-space: nowrap;
+}
+
+.list-results th.list-snow > button {
+    display: inline-flex;
+    padding-right: 0.5rem;
+    vertical-align: middle;
+}
+
+.list-results th.list-snow > .tooltip-anchor {
+    padding-right: 1rem;
+    vertical-align: middle;
+}
+
+.list-results th > button:hover,
+.list-results th[aria-sort] > button {
     color: var(--on-surface);
 }
 
-.list-results th button:focus-visible {
+.list-results th > button:focus-visible {
     outline: 3px solid var(--primary);
     outline-offset: -4px;
 }
@@ -261,7 +277,7 @@ body.listing #search {
     white-space: nowrap;
 }
 
-.list-results :is(th:first-child button, td:first-child) {
+.list-results :is(th:first-child > button, td:first-child) {
     padding-left: 1.5rem;
 }
 
@@ -310,6 +326,11 @@ body.listing #search {
 .list-snow .snowflakes {
     display: flex;
     margin-top: 0.25rem;
+}
+
+.list-results .list-unknown {
+    font-weight: 400;
+    color: var(--on-surface-variant);
 }
 
 .list-location,
@@ -672,7 +693,8 @@ body.listing #search {
     /* said by the label, the bar of the runs and the snowflakes */
     .list-lifts span,
     .list-elevation .elevation-bar,
-    .list-snow span:has(+ .snowflakes) {
+    .list-snow span:has(+ .snowflakes:not(.unknown)),
+    .list-snow .snowflakes.unknown {
         display: none;
     }
 

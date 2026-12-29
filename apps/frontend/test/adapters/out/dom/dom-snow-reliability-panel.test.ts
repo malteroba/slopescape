@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DomSnowReliabilityPanel, NO_SEASON, NO_USUAL, SEASON_FAILED } from '@/adapters/out/dom/dom-snow-reliability-panel';
+import { BETA_NOTE } from '@/adapters/out/dom/beta-tag';
+import { DomSnowReliabilityPanel, NO_RATING, NO_SEASON, NO_USUAL, SEASON_FAILED } from '@/adapters/out/dom/dom-snow-reliability-panel';
 import type { SkiArea } from '@/domain/ski-areas/ski-area';
 import type { SnowSeason } from '@/domain/ski-areas/snow-reliability';
 
@@ -19,7 +20,7 @@ const SEASON: SnowSeason = {
 };
 const rated = (id: string, snowDaysPercent = 73): Pick<SkiArea, 'id' | 'snowReliability'> => ({ id, snowReliability: { snowDaysPercent } });
 
-describe('DomSnowReliabilityPanel (FR-SNOW-001 to 004)', () => {
+describe('DomSnowReliabilityPanel (FR-SNOW-001 to 005)', () => {
     let loadSeason: (id: string) => Promise<SnowSeason | undefined>;
     let panel: DomSnowReliabilityPanel;
 
@@ -36,7 +37,7 @@ describe('DomSnowReliabilityPanel (FR-SNOW-001 to 004)', () => {
     it('shows the rating with its reason', () => {
         panel.showSkiArea(rated('a'));
         expect(panel.element.hidden).toBe(false);
-        expect(query('h3').textContent).toBe('Snow reliabilitynatural snow');
+        expect(query('h3').textContent).toBe(`Snow reliabilityBeta${BETA_NOTE}natural snow`);
         expect(query('.snowflakes').getAttribute('aria-label')).toBe('3 of 5 snowflakes');
         expect(query('.snow-rating').textContent).toBe('Medium');
         expect(query('p').textContent).toBe(
@@ -46,12 +47,20 @@ describe('DomSnowReliabilityPanel (FR-SNOW-001 to 004)', () => {
         expect(query('p').textContent).toContain('12 in of snow');
     });
 
-    it('is hidden without a rating (FR-SNOW-003)', () => {
+    it('says so without a rating and offers no season then (FR-SNOW-003)', () => {
         expect(panel.element.hidden).toBe(true);
         toggle().click();
         panel.showSkiArea({ id: 'a' });
-        expect(panel.element.hidden).toBe(true);
+        expect(panel.element.hidden).toBe(false);
+        expect(query('p').textContent).toBe(NO_RATING);
+        expect(query('.snowflakes')).toBeNull();
+        expect([toggle().hidden, details().hidden]).toEqual([true, true]);
         expect(loadSeason).not.toHaveBeenCalled();
+
+        panel.showSkiArea(rated('b'));
+        expect([toggle().hidden, details().hidden]).toEqual([false, false]);
+        panel.showSkiArea(undefined);
+        expect(panel.element.hidden).toBe(true);
     });
 
     it('loads the season once it is opened, and names the station and the source', async () => {
