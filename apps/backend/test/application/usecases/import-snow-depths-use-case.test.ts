@@ -14,6 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 class FakeArchive implements SnowDepthArchive {
     readonly asked: Date[] = [];
     hasOnlyEditions = false;
+    isSparse = false;
     error: Error | undefined;
     checks = 0;
     readEdition?: () => Promise<string>;
@@ -59,6 +60,18 @@ describe('ImportSnowDepthsUseCase (ADR-0055)', () => {
         expect(store.findLatest('one').map(({ depthCm }) => depthCm)).toEqual([85, 90]);
         // the server still reads the current values
         expect(store.collectedAt('one')).toBeUndefined();
+    });
+
+    it('takes stations farther away from a sparse network', async () => {
+        const { lon, lat } = measurement().location;
+        const farther = measurement({ stationId: 'farther', location: { lon, lat: lat + 0.5 } });
+        const usual = new FakeArchive('usual', [[farther]]);
+        const sparse = new FakeArchive('sparse', [[farther]]);
+        sparse.isSparse = true;
+        const { store, useCase } = setup(usual, sparse);
+        await useCase.execute();
+        expect(store.findLatest('usual')).toHaveLength(0);
+        expect(store.findLatest('sparse')).toHaveLength(1);
     });
 
     it('stores more values than are written at once', async () => {

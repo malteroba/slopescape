@@ -179,6 +179,13 @@ describe('snowCollectionArea (ADR-0055)', () => {
         expect(area.contains({ lon: -106.2, lat: 39 })).toBe(true);
     });
 
+    it('reaches 80 km for a sparse network, as far as stations count for the snow reliability', () => {
+        const { lon, lat } = AREA.anchor;
+        const area = snowCollectionArea([AREA], { isSparse: true });
+        expect(area.contains({ lon, lat: lat + 0.7 })).toBe(true);
+        expect(area.contains({ lon, lat: lat + 0.8 })).toBe(false);
+    });
+
     it('reaches only the stations shown where there are no downhill runs', () => {
         const { lon, lat } = AREA.anchor;
         const area = snowCollectionArea([{ ...AREA, activities: ['nordic'] }]);

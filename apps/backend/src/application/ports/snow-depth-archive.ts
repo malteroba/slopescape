@@ -7,6 +7,8 @@ export interface SnowDepthArchive {
     readonly id: string;
     /** Nothing is added between two editions, so that the end of a winter is no reason to read it again. */
     readonly hasOnlyEditions?: boolean;
+    /** Its stations are far apart, so those farther from the ski areas are needed too for enough of them (`snowCollectionArea`). */
+    readonly isSparse?: boolean;
     /**
      * Names the edition of the checked values with a few small requests: another name means that there are new ones. Missing where the
      * network does not tell, e.g. because its files grow every day.
