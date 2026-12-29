@@ -40,7 +40,7 @@ plus CSS), without a library:
 - We own the touch details (flick threshold 0.4 px/ms, tap slop 6 px, 0.32 s snap, overpull ×0.25) and their
   tuning on real devices; happy-dom cannot test the geometry, so the tests cover states and gestures, the feel
   needs checks on phones.
-- Only two states. More (half/full) would need a small extension of the snap logic.
+- Only two states. More (half/full) would need a small extension of the snap logic (done, see the addendum of 2026-12-29).
 
 ## Addendum (2026-12-19): Layer Panel
 
@@ -54,6 +54,14 @@ lies over the cards' sheet. The panel is a child of `body`, as the stacking cont
 Tablets had the bottom sheet too, as every touch screen did, and it covered most of a large one. Now the size decides: the
 sheet is for windows less than 700 px wide and touch screens less than 500 px high (phones in landscape). Larger ones show
 the ski-area card as a side sheet (FR-SEARCH-020) or, from 1200 px on, always.
+
+## Addendum (2026-12-29): Full State
+
+The ski-area card has grown (snow reliability, weather), and 70 % of the screen showed too little of it. A third state, full,
+reaches up to the search field; a card with hardly more to show than when open does not have it. A tap goes through the
+states upwards and from the highest back to peek. The movement stays a `transform` only: the sheet gets the height of the
+full state (`sheet-tall`) when it is pulled above open and gives it back once it has come down, as its body could not be
+scrolled to the end otherwise.
 
 ## Alternatives Considered
 
