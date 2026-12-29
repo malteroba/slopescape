@@ -1,6 +1,6 @@
-import type { KeyFigure } from '@/domain/feature-info/feature-info';
+import { type IconDefinition, faCableCar, faMountain, faRoute } from '@fortawesome/free-solid-svg-icons';
 import { websiteName } from '@/domain/map-features/restaurants';
-import { type UnitSystem, formatGroupedElevation, formatLength } from '@/domain/shared/units';
+import { type UnitSystem, formatGroupedElevationRange, formatLength } from '@/domain/shared/units';
 import { type SkiArea, skiAreaLocation } from '@/domain/ski-areas/ski-area';
 import {
     type ComputedSkiAreaStatistics,
@@ -12,8 +12,8 @@ import {
 import type { RunColors } from '@/domain/style/rendering-style';
 import { cardBody } from './card-body';
 import { cardCloseButton } from './card-close';
-import { elevationBar } from './elevation-bar';
-import { keyFigureList } from './key-figures';
+import { createIcon } from './icons';
+import { mountainRidge } from './mountain-ridge';
 import { cssColor, runLengthBar } from './run-length-bar';
 
 export const EXCERPT_HINT = 'Large ski area – only an excerpt around the lifts is shown.';
@@ -36,17 +36,24 @@ export interface SkiAreaCardOptions {
     onClose?: () => void;
     /** A button below the key figures. */
     action?: HTMLElement;
-    /** Snow reliability (`DomSnowReliabilityPanel`), above the weather. */
-    snow?: HTMLElement;
-    /** Snow depth and forecast, below everything else (`DomWeatherPanel`). */
+    /** Snow depth and forecast (`DomWeatherPanel`), below the runs. */
     weather?: HTMLElement;
+    /** Snow reliability (`DomSnowReliabilityPanel`), below everything else: today comes before the average of many winters. */
+    snow?: HTMLElement;
+}
+
+/** A figure of the header; its icon stands for the label. */
+interface HeaderFigure {
+    icon: IconDefinition;
+    label: string;
+    value: string;
 }
 
 /**
- * Fills a card with a ski area (FR-SEARCH-013), next to the 3D model and on the map of ski areas: its coloured header has
- * the name, the location with the website and the key figures (length of all runs, lifts, vertical), its body the excerpt
- * hint (FR-SEARCH-005) and sections with a heading each: the elevation range, also on a scale, the run lengths by
- * difficulty and the weather (FR-WEATHER-003).
+ * Fills a card with a ski area (FR-SEARCH-013), the same next to the 3D model and on the map of ski areas: its coloured
+ * header with a pale mountain ridge has the name, the location with the website and the key figures (length of all runs,
+ * lifts, elevation range), its body the excerpt hint (FR-SEARCH-005) and sections with a heading each: the run lengths by
+ * difficulty, the weather (FR-WEATHER-003) and the snow reliability (FR-SNOW-001).
  */
 export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, options: SkiAreaCardOptions): void {
     const { colors, units, computed, favourite, onClose, action, snow, weather } = options;
@@ -63,11 +70,11 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
     heading.className = 'card-heading';
     heading.append(title, location);
     const header = doc.createElement('header');
-    header.append(heading);
+    header.append(mountainRidge(doc), heading);
     if (favourite) header.append(favourite);
     if (onClose) header.append(cardCloseButton(doc, onClose));
     const keyFigures = keyFiguresOf(area, figures, units);
-    if (keyFigures.length > 0) header.append(keyFigureList(doc, keyFigures));
+    if (keyFigures.length > 0) header.append(headerFigures(doc, keyFigures));
     if (action) header.append(action);
     const parts: HTMLElement[] = [];
 
@@ -78,9 +85,8 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
         hint.textContent = EXCERPT_HINT;
         parts.push(hint);
     }
-    const sections = figureSections(doc, figures, units);
-    parts.push(...sections);
-    const isEmpty = keyFigures.length === 0 && sections.length === 0;
+    if (figures.runLengths.length > 0) parts.push(runSection(doc, figures.runLengths, units));
+    const isEmpty = keyFigures.length === 0 && figures.runLengths.length === 0;
     if (isEmpty && (isCompleteStatistics(area.statistics) || computed !== undefined)) {
         // until computed figures arrive, an empty card is still waiting for them
         const empty = doc.createElement('p');
@@ -88,35 +94,18 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
         empty.textContent = 'No figures available.';
         parts.push(empty);
     }
-    if (snow) parts.push(snow);
     if (weather) parts.push(weather);
+    if (snow) parts.push(snow);
     card.replaceChildren(header, cardBody(doc, ...parts));
 }
 
-/** The elevation range and the run lengths, as far as known. */
-function figureSections(doc: Document, figures: SkiAreaFigures, units: UnitSystem): HTMLElement[] {
-    const { minElevationM: min, maxElevationM: max, runLengths } = figures;
-    const section = (title: string, value: string, ...content: HTMLElement[]): HTMLElement => {
-        const element = doc.createElement('section');
-        element.className = 'card-section';
-        const heading = doc.createElement('h3');
-        heading.append(title);
-        if (value) heading.append(textSpan(doc, 'card-section-value', value));
-        element.append(heading, ...content);
-        return element;
-    };
-    return [
-        ...(min !== undefined && max !== undefined
-            ? [
-                  section(
-                      'Elevation',
-                      `${formatGroupedElevation(min, units)} – ${formatGroupedElevation(max, units)}`,
-                      elevationBar(doc, min, max)
-                  ),
-              ]
-            : []),
-        ...(runLengths.length > 0 ? [section('Runs', '', runLengthBar(doc, runLengths), runLengthList(doc, runLengths, units))] : []),
-    ];
+function runSection(doc: Document, runLengths: readonly RunLengthFigure[], units: UnitSystem): HTMLElement {
+    const section = doc.createElement('section');
+    section.className = 'card-section';
+    const heading = doc.createElement('h3');
+    heading.textContent = 'Runs';
+    section.append(heading, runLengthBar(doc, runLengths), runLengthList(doc, runLengths, units));
+    return section;
 }
 
 /** A link in a new tab, so the map stays as it is. */
@@ -130,14 +119,33 @@ function externalLink(doc: Document, text: string, href: string): HTMLAnchorElem
     return link;
 }
 
-/** The length of all runs, the lifts and the vertical, as far as known. */
-function keyFiguresOf(area: SkiAreaCardContent, figures: SkiAreaFigures, units: UnitSystem): KeyFigure[] {
+/** The length of all runs, the lifts and the elevation range, as far as known. */
+function keyFiguresOf(area: SkiAreaCardContent, figures: SkiAreaFigures, units: UnitSystem): HeaderFigure[] {
     const { totalRunKm, minElevationM: min, maxElevationM: max } = figures;
     return [
-        ...(totalRunKm !== undefined ? [{ label: 'Runs', value: formatLength(totalRunKm * 1000, units) }] : []),
-        ...(area.liftCount ? [{ label: 'Lifts', value: area.liftCount.toLocaleString('en-GB') }] : []),
-        ...(min !== undefined && max !== undefined ? [{ label: 'Vertical', value: formatGroupedElevation(max - min, units) }] : []),
+        ...(totalRunKm !== undefined ? [{ icon: faRoute, label: 'Runs', value: formatLength(totalRunKm * 1000, units) }] : []),
+        ...(area.liftCount ? [{ icon: faCableCar, label: 'Lifts', value: area.liftCount.toLocaleString('en-GB') }] : []),
+        ...(min !== undefined && max !== undefined
+            ? [{ icon: faMountain, label: 'Elevation', value: formatGroupedElevationRange(min, max, units) }]
+            : []),
     ];
+}
+
+/** The figures in one line, each with an icon that is named for screen readers and by its tooltip. */
+function headerFigures(doc: Document, figures: readonly HeaderFigure[]): HTMLElement {
+    const list = doc.createElement('ul');
+    list.className = 'key-figures';
+    for (const { icon, label, value } of figures) {
+        const item = doc.createElement('li');
+        item.title = label;
+        const symbol = textSpan(doc, 'key-figure-icon', '');
+        symbol.setAttribute('role', 'img');
+        symbol.setAttribute('aria-label', label);
+        symbol.append(createIcon(doc, icon));
+        item.append(symbol, textSpan(doc, 'key-figure-value', value));
+        list.append(item);
+    }
+    return list;
 }
 
 function runLengthList(doc: Document, runs: readonly RunLengthFigure[], units: UnitSystem): HTMLElement {

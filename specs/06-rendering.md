@@ -132,7 +132,7 @@ colours (see "Look" below):
     (`--phone`, as in the 3D view) the map has a bottom sheet that starts in the peek with the button; × or pulling it down closes
     it. The list has no details there, a tap opens the ski area in 3D. The row of the chosen ski area is highlighted (`aria-current`).
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
-    (`runLengthBar`, `elevationBar`, as on the ski-area card), equally thick and next to each other, with
+    (`runLengthBar`, as on the ski-area card, and `elevationBar`, on a scale from 0 to 4000 m), equally thick and next to each other, with
     the number of lifts at the end of the line of the run length. The snow reliability comes last: the share of the days and the snowflakes, or
     "No data" with five snowflakes paler than the missing ones of a rating. The beta tag (`betaTag`) stands beside the button that sorts by it. A table narrower than 46 rem has no column for the elevation (container query). Below 600 px the rows are cards: name and
     place, the run lengths as a bar over the whole width, and below it runs, lifts, elevation and snow reliability side by side, each under its
@@ -201,11 +201,11 @@ colours (see "Look" below):
 - While the search field has the focus, the cards (desktop) or the bottom sheet and the layers button (phones and medium sizes) fade
   out, so the suggestions do not overlap them; the attribution stays (on phones back at the bottom edge).
 - Below the search field: the ski-area card (FR-SEARCH-013, `DomSkiAreaView`, `#ski-area-info`). Its header is coloured
-  (`--header`), only this card's: name, location with the website after it (link in a new tab) and the key figures (length of all runs, lifts, vertical; runs without
-  difficulty are left out, Q11). Below it the excerpt hint, then sections with one heading each (`.card-section`): the elevation range with a bar on a
-  scale from 0 to 4000 m (`elevationBar`), the run lengths by difficulty as a bar of their shares and a list in two columns
-  (dot in the run colour), without a line between these two, the snow reliability and the weather. It cannot be closed (no ×); the star at the right end of the header makes it a favourite (`DomFavouriteStar`).
-- Snow reliability (FR-SNOW-001 to 005, `DomSnowReliabilityPanel`, `src/styles/snow-reliability.css`): a section of the ski-area card above
+  (`--header`), only this card's: name, location with the website after it (link in a new tab) and the key figures (length of all runs, lifts, elevation range; runs without
+  difficulty are left out, Q11) in one line, each with an icon (`fa-route`, `fa-cable-car`, `fa-mountain`) that is named for screen readers and by its tooltip. A pale
+  mountain ridge lies behind them (`mountainRidge`, decorative). Below it the excerpt hint, then sections with one heading each (`.card-section`): the run lengths by difficulty as a bar of their shares and a list in two columns
+  (dot in the run colour), the weather and the snow reliability. It cannot be closed (no ×); the star at the right end of the header makes it a favourite (`DomFavouriteStar`).
+- Snow reliability (FR-SNOW-001 to 005, `DomSnowReliabilityPanel`, `src/styles/snow-reliability.css`): a section of the ski-area card below
   the weather, here and on the map of ski areas, with the beta tag after its name. Without a rating one sentence says so. Otherwise snowflakes (`snowflakes`, the missing ones pale) with the name of the
   rating, and the reason in one sentence. "Snow through the season" opens the chart, which is loaded only then and stays open for the
   next ski area:
@@ -247,7 +247,7 @@ colours (see "Look" below):
   `trackElementHeight`). The size decides, not the kind of pointer. The map of ski areas keeps its own limits.
 - Phones (less than 700 px wide, or touch and less than 500 px high; FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
-  card header (for the ski area with its key figures, each in one line with its label to keep the peek low; the grabber has the header's colour); open: the whole
+  card header (for the ski area with its key figures, in one line with icons to keep the peek low; the grabber has the header's colour); open: the whole
   card, at most 70 % of the screen, its body scrolling below the fixed header (`.card-body`); full: up to the search field
   (`--sheet-top`), on the map of ski areas up to its tabs, only for a card that has at least 24 px more to show than when open. Grabber and header are
   the drag handles (`touch-action: none`, pointer capture): the sheet follows the finger without transition

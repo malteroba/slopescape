@@ -32,6 +32,10 @@ export const formatElevationRange = (minM: number, maxM: number, units: UnitSyst
 export const formatGroupedElevation = (metres: number, units: UnitSystem = DEFAULT_UNITS): string =>
     units === 'metric' ? `${grouped(metres)} m` : formatElevation(metres, units);
 
+/** The lowest and the highest elevation with the thousands grouped: `1,234 – 2,345 m`. */
+export const formatGroupedElevationRange = (minM: number, maxM: number, units: UnitSystem = DEFAULT_UNITS): string =>
+    `${formatGroupedElevation(minM, units).replace(/ \S+$/, '')} – ${formatGroupedElevation(maxM, units)}`;
+
 /** How far away a place is, in whole kilometres: `8 km`. */
 export const formatDistance = (km: number, units: UnitSystem = DEFAULT_UNITS): string =>
     units === 'metric' ? `${Math.max(1, Math.round(km))} km` : formatLength(km * 1000, units);

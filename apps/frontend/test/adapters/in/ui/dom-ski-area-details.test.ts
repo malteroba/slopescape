@@ -100,12 +100,9 @@ describe('DomSkiAreaDetails (FR-SEARCH-017)', () => {
         expect(document.querySelector('dialog')!.open).toBe(false);
     });
 
-    it('shows elevation and runs as sections and the website in the header', () => {
+    it('shows the runs as a section and the website in the header', () => {
         setup().show({ ...AREA, website: 'https://www.area-a.at/' });
-        expect(Array.from(card().querySelectorAll('h3')).map((heading) => heading.textContent)).toEqual([
-            'Elevation1,000 m – 2,000 m',
-            'Runs',
-        ]);
+        expect(Array.from(card().querySelectorAll('h3')).map((heading) => heading.textContent)).toEqual(['Runs']);
         expect(card().querySelector('.card-subtitle')!.textContent).toBe('Austria · area-a.at');
         expect(card().querySelector('dl')).toBeNull();
     });

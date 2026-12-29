@@ -14,11 +14,6 @@
     display: flex;
 }
 
-.list-details .card header {
-    row-gap: 0.625rem;
-    padding-bottom: 0.875rem;
-}
-
 .list-details .card-body {
     flex: 1;
 }
