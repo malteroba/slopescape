@@ -31,8 +31,8 @@ CI checks them like any pull request; the maintainer reviews and merges.
 
 ## Own Server
 
-Target: own server, run with Docker Compose (example service in the root
-[README](../README.md#quick-start)), TLS via an **existing reverse proxy** (Q3 / R16).
+Target: own server, run with Docker Compose (example:
+[examples/compose.yaml](../examples/compose.yaml)), TLS via an **existing reverse proxy** (Q3 / R16).
 
 - Bind the port to `127.0.0.1` so only the proxy reaches the app.
 - Mount `./data` next to the `compose.yaml` as `/data` (bind mount, owned by uid 1000, the image's
@@ -123,7 +123,8 @@ All environment variables, and the values the image sets: [10 – Configuration]
 ## Before Going Public
 
 - **Legal notice and privacy policy:** copy the templates from [examples/legal/](../examples/legal/) to
-  `./data/legal/` (`legal-notice.md`, `privacy.md`), fill in the placeholders and adapt them; the menu links a page
+  `./legal/` next to the `compose.yaml` (`legal-notice.md`, `privacy.md`), which the example mounts read-only as `/data/legal`
+  (without that mount: `./data/legal/`; with it, files there are hidden), fill in the placeholders and adapt them; the menu links a page
   only while its file exists ([ADR-0034](adr/0034-operator-legal-pages.md)). Pages already hosted elsewhere: set
   `LEGAL_NOTICE_URL` / `PRIVACY_URL` instead.
   Privacy policies copied from the template of 1.2.0 or older lack the weather among the data loaded through the server
