@@ -571,6 +571,7 @@ Terms read at the operators on 2026-12-24.
 | `snotel` | USDA NRCS SNOTEL, western USA and Alaska (hourly) | `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1`, inches and feet, local standard time, 100 stations a request, every 3 h | US public domain |
 | `smhi` | Swedish weather service (daily, 6:00 UTC) | `https://opendata-download-metobs.smhi.se/api/version/1.0/parameter/8`: stations from `….json`, then `/station/<id>/period/latest-day/data.csv` for each open one, in metres, once a day; no answer for all stations at once | CC BY 4.0, SMHI to be named, changes to be stated, only through the documented interfaces, no more downloads than needed ([terms](https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning), read 2026-12-29) |
 | `chmi` | Czech weather service ČHMÚ (daily, 6:00 UTC) | `https://opendata.chmi.cz/meteorology/climate`: open stations and their newest file from the listing of `recent/data/daily/`, those with snow depths from the listing of `historical_csv/data/daily/snow/`, places from `historical/metadata/meta1.json`; then for each station `dly-<id>-<month>.json` with all elements of the month up to the day before (`SCE`, cm, about 35 KB), once a day | CC BY 4.0 ([ČHMÚ](https://www.chmi.cz/o-chmu/produkty-a-sluzby/data-a-vyhodnoceni), read 2026-12-29) |
+| `meteohub` | MeteoHub of Agenzia ItaliaMeteo: the automatic stations of the Italian regions (every 10 to 60 min) | `https://meteohub.agenziaitaliameteo.it/api/observations?q=reftime:>=…,<=…;product:B13013;license:CCBY_COMPLIANT`, all stations at once with their values of the last 6 h in metres, every 3 h; once for each station a request with `stationDetails=true` for its elevation (`B07030`). Without an account only about the last week is given. Stations have no id, so theirs is network, latitude and longitude. Elevations that are missing (20 stations, mostly in Lombardy) or wrong (Veneto) are from the Copernicus DEM. The stations of South Tyrol are left out, `avalanche-report` has them | CC BY 4.0 for each network, by `/api/datasets?licenceSpecs=true` (read 2026-12-29), which also names whom to credit |
 
 The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
 avalanche.report the `id` of the feature (`shortName` for Salzburg and Styria, whose ids change within the hour), for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
@@ -619,7 +620,7 @@ The file of avalanche.report holds stations of many operators; only those with a
 | `HD Tirol` | open data of the hydrographic service (data.gv.at, “Schneehöhendaten Stationen Hydrographischer Dienst Tirol”) |
 
 Not used: Bavaria (needs [consent](https://lawinenwarndienst.bayern.de/impressum/)), Vorarlberg and cable car companies (no terms found, to be asked), Upper and Lower
-Austria, Slovenia, Friuli (not checked). Further candidate: MET Norway Frost (needs a client ID).
+Austria, Slovenia, Friuli (not checked), Arpa Piemonte directly (past values on request and against payment). Further candidate: MET Norway Frost (needs a client ID).
 
 ## Default Region
 

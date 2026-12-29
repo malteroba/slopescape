@@ -481,6 +481,8 @@ For the next version (maintainer, 2026-12-27).
     follow once enough ski areas have reliable values (maintainer, 2026-12-28).
   - Further measuring networks at any time, first the current values of the precipitation stations of MeteoSwiss (their past
     winters are imported already).
+    MeteoHub (Italian regions): current values done (161 stations; 190 instead of 96 of the 240 Italian ski areas have a snow
+    depth, 116 instead of 68 of the 127 with more than 10 km of runs). Its past winters need an account and are not read, so there is no rating from them.
 - **Data sources: open.** Findings so far:
   - The archives of the measuring networks cover the last ten winters well (checked 2026-12-28): SLF, MeteoSwiss, DWD,
     GeoSphere Austria, the Austrian hydrographic service (eHYD, up to summer 2023) and Météo-France. Together they reach
