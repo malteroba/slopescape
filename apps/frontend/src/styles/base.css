@@ -43,6 +43,8 @@
 
     /* state layer below the pointer, on a surface of any colour */
     --state-hover: color-mix(in srgb, currentColor 8%, transparent);
+    /* the same while pressed, on top of the one above (`pressed.css`) */
+    --state-pressed: color-mix(in srgb, currentColor 12%, transparent);
     /* elevation of what floats over the map */
     --elevation-2: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 6px 2px rgb(0 0 0 / 15%);
     --elevation-3: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%);

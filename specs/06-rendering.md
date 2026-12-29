@@ -331,7 +331,10 @@ colours (see "Look" below):
   - Colour roles (`--primary`, `--surface-container-low`, `--on-surface`, …) from the seed colour petrol `#0b5566`, for
     light and dark. `--page` and `--page-card` are for pages without the 3D view (list of ski areas, legal pages).
   - Roboto from `src/assets/fonts` (`styles/fonts.css`), loaded per script as needed.
-  - Corner radii (`--corner-*`), elevation (`--elevation-*`) and the state layer below the pointer (`--state-hover`).
+  - Corner radii (`--corner-*`), elevation (`--elevation-*`) and the state layers below the pointer (`--state-hover`) and while pressed (`--state-pressed`).
+  - Pressed buttons (`styles/pressed.css`): a state layer; buttons with room around them, chips and the layer tiles also shrink a little and
+    spring back (not with reduced motion). Rows and buttons that touch others or an edge keep their size. The area that
+    takes the click keeps its size in any case. A new kind of button is added to the lists there.
   - Badges in run colours all get the same outline (`--run-outline`), which sets black runs off from dark
     surfaces and is invisible on light ones. The bar and the dots of run lengths have no
     outline but softer colours, mixed with white (`--run-strength`, less of the run colour on dark surfaces), so black runs

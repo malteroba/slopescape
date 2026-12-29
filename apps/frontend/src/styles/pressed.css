@@ -1,0 +1,72 @@
+/* --- feedback while a button is pressed ------------------------------------------------------------- */
+
+/* a state layer over any background, on top of the one below the pointer; the only feedback of rows and of buttons that touch
+   others or an edge, and with reduced motion */
+:is(
+    .filled-button,
+    .tonal-button,
+    .text-button,
+    .filter-chip,
+    .input-chip,
+    .icon-button,
+    .card-close,
+    .card-back,
+    .favourite-button,
+    .layer-tile,
+    .line-directions button,
+    .snowflake-picker button,
+    .connected-buttons button,
+    .list-tabs button,
+    .list-results th > button,
+    .app-menu li > a,
+    .app-menu li > button,
+    .settings-header,
+    .details-open,
+    .leaflet-control-zoom a
+):active {
+    box-shadow: inset 0 0 0 100vmax var(--state-pressed);
+}
+
+/* buttons with room around them give way a little and spring back */
+:is(
+    .filled-button,
+    .tonal-button,
+    .text-button,
+    .filter-chip,
+    .input-chip,
+    .icon-button,
+    .card-close,
+    .card-back,
+    .favourite-button,
+    .layer-toggle,
+    .layer-tile,
+    .line-directions button,
+    .snowflake-picker button
+) {
+    --pressed-scale: 0.95;
+    transition: scale 0.25s cubic-bezier(0.3, 1.8, 0.6, 1);
+
+    &:active {
+        position: relative;
+        scale: var(--pressed-scale);
+        transition: scale 0.08s ease-out;
+    }
+
+    /* as large as the button was: a click on its edge must not end beside it */
+    &:active::after {
+        content: '';
+        position: absolute;
+        inset: calc((1 - 1 / var(--pressed-scale)) * 50%);
+    }
+
+    :where([data-motion='reduced']) &,
+    :where([data-motion='reduced']) &:active {
+        scale: none;
+        transition: none;
+    }
+}
+
+/* the small round ones would hardly show it */
+:is(.icon-button, .card-close, .card-back, .favourite-button, .snowflake-picker button) {
+    --pressed-scale: 0.88;
+}

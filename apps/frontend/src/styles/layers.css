@@ -59,7 +59,8 @@
     width: var(--layer-button);
     height: var(--layer-button);
     padding: 0;
-    overflow: hidden;
+    /* preview and name are rounded themselves: clipping them would also clip what `pressed.css` adds */
+    --corner-inside: calc(var(--corner-large) - 2px);
     border: 2px solid var(--surface-container-high);
     border-radius: var(--corner-large);
     font: inherit;
@@ -74,6 +75,7 @@
 .layer-toggle .layer-preview {
     position: absolute;
     inset: 0;
+    border-radius: var(--corner-inside);
 }
 
 .layer-toggle span:last-child {
@@ -85,6 +87,7 @@
     font-size: 0.75rem;
     font-weight: 500;
     color: #fff;
+    border-radius: 0 0 var(--corner-inside) var(--corner-inside);
     background: linear-gradient(transparent, rgb(0 0 0 / 55%));
 }
 
