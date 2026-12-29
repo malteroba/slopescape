@@ -106,11 +106,12 @@
     background: var(--on-secondary-container);
 }
 
-/* the sheet's card has no padding at its top */
+/* the sheet's card has no padding at its top. The round background of the star reaches above the header's content: as with
+   the details below, the card starts a bit higher, right under the grabber's bar, and its header fills that room */
 .bottom-sheet .ski-area-card header {
     row-gap: 0.5rem;
     margin-top: 0;
-    padding-top: 0.125rem;
+    padding-top: 0.5rem;
     padding-bottom: 0.75rem;
 }
 
@@ -140,6 +141,10 @@
    (over the grabber's empty bottom) and its header, a drag handle too, fills that room */
 .bottom-sheet #feature-details {
     margin-top: -0.25rem;
+}
+
+.bottom-sheet .ski-area-card {
+    margin-top: -0.375rem;
 }
 
 /* smaller figures, as they show in the peek too */

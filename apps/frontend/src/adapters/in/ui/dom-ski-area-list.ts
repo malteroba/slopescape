@@ -14,7 +14,7 @@ import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
 import { betaTag } from '@/adapters/out/dom/beta-tag';
 import { APP_TITLE } from '@/adapters/out/dom/dom-ski-area-view';
 import { elevationBar } from '@/adapters/out/dom/elevation-bar';
-import { favouriteButton, setFavourite } from '@/adapters/out/dom/favourite-button';
+import { animateFavourite, favouriteButton, setFavourite } from '@/adapters/out/dom/favourite-button';
 import { createIcon } from '@/adapters/out/dom/icons';
 import { runLengthBar } from '@/adapters/out/dom/run-length-bar';
 import { snowflakes } from '@/adapters/out/dom/snowflakes';
@@ -497,6 +497,14 @@ export class DomSkiAreaList implements SkiAreaListView {
         return total > this.limit ? `${this.limit} of ${countText(total)}` : countText(total);
     }
 
+    private toggleFavourite(area: SkiAreaOverview): void {
+        this.options.favourites.toggle(area);
+        // the rows are new ones now (`updateFavourites`); with "Only favourites" the unmarked one is gone
+        const row = [...this.rows.querySelectorAll('tr')].find(({ dataset }) => dataset['id'] === area.id);
+        const star = row?.querySelector<HTMLButtonElement>('.favourite-button');
+        if (star) animateFavourite(star);
+    }
+
     private createRow({ area, figures, isFavourite }: SkiAreaListEntry): HTMLTableRowElement {
         const { doc, units } = this;
         const row = doc.createElement('tr');
@@ -552,7 +560,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         const { snowReliability } = area;
         if (snowReliability) cell('snow', `${snowReliability.snowDaysPercent} %`, snowflakes(doc, snowflakesOf(snowReliability)));
         else cell('snow', 'No data', snowflakes(doc, undefined)).className = 'list-unknown';
-        const star = favouriteButton(doc, () => this.options.favourites.toggle(area));
+        const star = favouriteButton(doc, () => this.toggleFavourite(area));
         setFavourite(star, area.name, isFavourite);
         const favourite = row.insertCell();
         favourite.className = 'list-favourite';
