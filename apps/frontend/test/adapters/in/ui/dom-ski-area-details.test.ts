@@ -66,6 +66,9 @@ describe('DomSkiAreaDetails (FR-SEARCH-017)', () => {
         expect(snow.shown).toEqual(['a']);
         const open = card().querySelector<HTMLAnchorElement>('.details-open')!;
         expect(open.getAttribute('href')).toBe('?skiArea=a');
+        expect(open.textContent).toBe('View in 3D Explore the terrain, lifts and runs in 3D');
+        // its own section, the first one below the header, which is the same as in the 3D view
+        expect(card().querySelector('.card-body')!.firstElementChild!.contains(open)).toBe(true);
         open.click();
         expect(opened).toEqual(['a']);
 

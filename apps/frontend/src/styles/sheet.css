@@ -65,7 +65,8 @@
 
 /* drag handles: the browser must not scroll or zoom while the finger moves the sheet */
 .sheet-grabber,
-.bottom-sheet header {
+.bottom-sheet header,
+.bottom-sheet[data-state='peek'] [data-shown-in-peek] {
     touch-action: none;
     user-select: none;
 }

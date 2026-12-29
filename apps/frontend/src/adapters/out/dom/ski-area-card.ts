@@ -12,6 +12,7 @@ import {
 import type { RunColors } from '@/domain/style/rendering-style';
 import { cardBody } from './card-body';
 import { cardCloseButton } from './card-close';
+import { SHOWN_IN_PEEK } from './dom-bottom-sheet';
 import { createIcon } from './icons';
 import { mountainRidge } from './mountain-ridge';
 import { cssColor, runLengthBar } from './run-length-bar';
@@ -34,7 +35,7 @@ export interface SkiAreaCardOptions {
     favourite?: HTMLElement;
     /** Adds a × to the header; without it the card cannot be closed. */
     onClose?: () => void;
-    /** A button below the key figures. */
+    /** A link to more, the first part of the body; the peek of the bottom sheet shows it too. */
     action?: HTMLElement;
     /** Snow depth and forecast (`DomWeatherPanel`), below the runs. */
     weather?: HTMLElement;
@@ -77,8 +78,14 @@ export function renderSkiAreaCard(card: HTMLElement, area: SkiAreaCardContent, o
     if (onClose) header.append(cardCloseButton(doc, onClose));
     const keyFigures = keyFiguresOf(area, figures, units);
     if (keyFigures.length > 0) header.append(headerFigures(doc, keyFigures));
-    if (action) header.append(action);
     const parts: HTMLElement[] = [];
+    if (action) {
+        const section = doc.createElement('section');
+        section.className = 'card-action';
+        section.setAttribute(SHOWN_IN_PEEK, '');
+        section.append(action);
+        parts.push(section);
+    }
 
     if (area.isExcerpt) {
         const hint = doc.createElement('p');

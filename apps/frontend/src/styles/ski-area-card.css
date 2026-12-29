@@ -158,6 +158,18 @@
     background: var(--primary);
 }
 
+/* over the card's whole width, so all of it is a drag handle in the peek of the bottom sheet */
+.card-action {
+    margin: 0 -1rem;
+    padding: 0.5rem 0;
+}
+
+.card-action + .card-section {
+    margin-top: 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--outline-variant);
+}
+
 /* the runs, like the parts of the weather (`.weather-section`) */
 .card-section {
     margin-top: 1rem;

@@ -125,11 +125,11 @@ colours (see "Look" below):
     details of a ski area. Beside this column, right above table or map, whose contents they decide about, are the tabs, next to them the
     text field (at most 35 rem wide), so both stay above table or map when the filters are open as a column, and at the right end the
     filter button. This also sets the text field apart from the search of the 3D view.
-  - Details (`DomSkiAreaDetails`): the card of the 3D view (`renderSkiAreaCard`) with the button “Open in 3D”, one for list and map.
+  - Details (`DomSkiAreaDetails`): the card of the 3D view (`renderSkiAreaCard`) with a link to the 3D view as an additional first section, one for list and map: a row over the whole width with icon, “View in 3D”, “Explore the terrain, lifts and runs in 3D” and an arrow. The header stays the same as in the 3D view.
     From 1200 px on in the column at the left, as high as list or map: without ×, and with the first result until the user chooses a ski
     area. When filters or sorting change, this follows after 0.3 s, as the details load the weather. Below 1200 px, with touch or
     not, a modal side sheet that slides in from the left like the menu, detached like the one of the filters; ×, Escape or a click beside it close it. On phones
-    (`--phone`, as in the 3D view) the map has a bottom sheet that starts in the peek with the button; × or pulling it down closes
+    (`--phone`, as in the 3D view) the map has a bottom sheet that starts in the peek, which shows this row too (`SHOWN_IN_PEEK`): a tap on it opens the 3D view, a drag moves the sheet; × or pulling it down closes
     it. The list has no details there, a tap opens the ski area in 3D. The row of the chosen ski area is highlighted (`aria-current`).
   - Table of 50 rows; “Show more” adds 50 as long as there are more. The run lengths and the elevation range have a bar each
     (`runLengthBar`, as on the ski-area card, and `elevationBar`, on a scale from 0 to 4000 m), equally thick and next to each other, with

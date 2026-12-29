@@ -63,6 +63,9 @@ states upwards and from the highest back to peek. The movement stays a `transfor
 full state (`sheet-tall`) when it is pulled above open and gives it back once it has come down, as its body could not be
 scrolled to the end otherwise.
 
+The peek can show the first part of a card's body too (`SHOWN_IN_PEEK`), on the map of ski areas the row that opens the 3D
+view. There a tap goes to the row's link and a drag moves the sheet.
+
 ## Alternatives Considered
 
 - **React-based sheet libraries** (e.g. vaul, react-modal-sheet): well tuned, but they need React, which the app
