@@ -2,6 +2,32 @@
 
 Only free and openly licensed data is used (NFR-DATA-001).
 
+## Contents
+
+- [1. Copernicus DEM GLO-30 (elevation) — M1](#1-copernicus-dem-glo-30-elevation--m1)
+- [1a. Mapterhorn (elevation, merged national models) — M7](#1a-mapterhorn-elevation-merged-national-models--m7)
+  - [Finished terrain grids (all elevation sources)](#finished-terrain-grids-all-elevation-sources)
+- [2. OpenStreetMap via Overpass API (map layers) — M4](#2-openstreetmap-via-overpass-api-map-layers--m4)
+  - [Buildings (implemented)](#buildings-implemented)
+  - [Land cover (implemented, M5)](#land-cover-implemented-m5)
+  - [Single trees (implemented, M5)](#single-trees-implemented-m5)
+  - [Avalanche barriers (implemented, M5)](#avalanche-barriers-implemented-m5)
+  - [Roads (implemented, M8)](#roads-implemented-m8)
+  - [Peaks, places, points of interest, paths (M6)](#peaks-places-points-of-interest-paths-m6)
+  - [Cliffs (implemented, M5)](#cliffs-implemented-m5)
+  - [Dams (implemented, M8)](#dams-implemented-m8)
+  - [OSM extracts (Geofabrik) for the tile cache](#osm-extracts-geofabrik-for-the-tile-cache)
+- [3. Map Texture — M2](#3-map-texture--m2)
+  - [A. Raster tile providers (XYZ / WMTS, Web Mercator)](#a-raster-tile-providers-xyz--wmts-web-mercator)
+  - [B. Generated textures (no external tile provider)](#b-generated-textures-no-external-tile-provider)
+  - [Texture pipeline (raster providers)](#texture-pipeline-raster-providers)
+  - [M2 Selection (decided)](#m2-selection-decided)
+- [4. OpenSkiData (ski areas, lifts, runs) — M3/M4](#4-openskidata-ski-areas-lifts-runs--m3m4)
+- [5. Weather — M11](#5-weather--m11)
+  - [Forecast: Open-Meteo](#forecast-open-meteo)
+  - [Measured snow depth](#measured-snow-depth)
+- [Default Region](#default-region)
+
 ## 1. Copernicus DEM GLO-30 (elevation) — M1
 
 | Property | Value |
