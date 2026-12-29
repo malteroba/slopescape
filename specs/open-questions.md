@@ -13,9 +13,7 @@ Hosting is decided (R16). Rate limiting for a public instance is postponed (2026
 become the bottleneck first.
 Note: distributing the derived OpenSkiData catalog publicly triggers ODbL share-alike.
 
-## Q4 Missing GLO-30 tiles [later]
-Fall back to GLO-90 automatically, or fail with an error? Since ADR-0046 only relevant
-while Mapterhorn cannot be read, and in Japan.
+## Q4 ~~Missing GLO-30 tiles~~ → resolved (R27)
 
 ## Q5 Non-blocking map layers [next step]
 Map-layer requests wait until all Overpass tile queries of the region are done (minutes for a cold, large
@@ -32,16 +30,7 @@ Which layers get LOD, tile size of the local frame, detail levels per builder, a
 renderer uses `THREE.LOD` or swaps tile geometry at rest (see ADR-0021, "Level of Detail"). Measure
 first: frame time and GPU memory (`renderer.info`) on a phone for Damüls-Mellau-Faschina and Ski Arlberg.
 
-## Q9 Sharp peaks [later]
-GLO-30 averages over ~30 m cells, so summits lie lower than in reality and look rounded (e.g. Obertauern).
-Options: (a) raise the terrain locally with a pointed cone where an OSM `natural=peak` `ele` lies above the DEM
-(data-based; pistes, lifts and forest follow automatically), (b) a separate rock spike mesh like the cliff faces
-(terrain unchanged, may collide with pistes/lifts), (c) sharpen local maxima detected from the DEM shape alone
-(no extra data, but invented geometry). Open: approach (peaks are loaded since M6).
-Largely answered by data where a finer source covers the region (ADR-0022, M7); with Mapterhorn (ADR-0046) in most
-countries; revisit for GLO-30 regions.
-Since 2026-12-13 also cell diagonals along crests, crease shading, rock on sharp crests and the low-poly mesh
-(ADR-0023) make ridges look sharper (Obertauern, checked by the maintainer).
+## Q9 ~~Sharp peaks~~ → resolved (R28)
 
 ## Q10 ~~Feature info, step 2~~ → resolved (R26)
 
@@ -83,3 +72,5 @@ asked. With a permission: add the operator to `AvalancheReportSnowDepthSource` a
 | R24 | Prefetching ski areas (Q6)? | Only the OSM tile cache is filled ahead, from Geofabrik extracts (ADR-0020, `imports.sh`). Layer features are built on demand, which is fast enough: the bottleneck was Overpass (2026-12-20). |
 | R25 | Runs without difficulty (Q11)? | The difficulty is estimated and marked as such in the details panel; map and ski-area card treat these runs like mapped ones (ADR-0032). |
 | R26 | Feature info, step 2 (Q10)? | All points of interest are done, medical places included. Ski service panels keep all OSM details; peaks stay flags without a panel; runs mapped only as an area stay unselectable (hovering would jump between area and centre line); phones centre the selection, no more needed (2026-12-20). The remaining ideas are in the [roadmap](07-roadmap.md), "Later Ideas" → Feature info. |
+| R27 | Missing GLO-30 tiles (Q4)? | No fallback to GLO-90: Mapterhorn (ADR-0046) has heights there. Only 25 tiles that GLO-90 has are missing, all in and around Armenia and Azerbaijan (tile lists compared 2026-12-29; Mapterhorn checked at Tsaghkadzor and Shahdag). While Mapterhorn cannot be read, they count as sea level ([05-data-sources.md §1](05-data-sources.md)). |
+| R28 | Sharp peaks (Q9)? | By better data instead of invented geometry: Mapterhorn has models of 0.5–10 m for most countries (ADR-0046, 2026-12-24), e.g. Roggspitze (Ski Arlberg) 2741 instead of 2580 m. Cell diagonals along crests, crease shading and the low-poly mesh (ADR-0023) sharpen the look. Sharpening the regions with 30 m data is postponed, see the [roadmap](07-roadmap.md), "Later Ideas". |
