@@ -36,25 +36,21 @@ docker run -d -p 3000:3000 -v slopescape-data:/data ghcr.io/malteroba/slopescape
 # → http://localhost:3000   (or build locally: docker build -t slopescape .)
 ```
 
-Or as a Docker Compose service behind a reverse proxy that terminates TLS. The
-cache lives in `./data` next to the `compose.yaml`, so it survives updates and
-can be filled from outside (see [Pre-caching OSM data](#pre-caching-osm-data)).
-Beside it, `./data/slopescape.db` collects the measured snow depths; it cannot
-be loaded again, so back it up:
+Or as a Docker Compose service behind a reverse proxy that terminates TLS: copy
+[`examples/compose.yaml`](examples/compose.yaml) and the folder
+[`examples/legal/`](examples/legal/) next to each other onto the server, adapt
+them and start it. The file explains the most important settings.
 
-```yaml
-services:
-    slopescape:
-        image: ghcr.io/malteroba/slopescape:latest
-        restart: unless-stopped
-        ports: ['127.0.0.1:3000:3000']
-        volumes: ['./data:/data']
-        environment:
-            TILE_USER_AGENT: SlopeScape/0.1 (+https://your-instance.example)
+```sh
+mkdir data && sudo chown 1000:1000 data   # the container runs as user node (uid 1000)
+docker compose up -d
 ```
 
-The container runs as user `node` (uid 1000), so create the folder for it first:
-`mkdir data && sudo chown 1000:1000 data`.
+The cache lives in `./data` next to the `compose.yaml`, so it survives updates
+and can be filled from outside (see
+[Pre-caching OSM data](#pre-caching-osm-data)). Beside it,
+`./data/slopescape.db` collects the measured snow depths; it cannot be loaded
+again, so back it up.
 
 All settings are environment variables with defaults, listed in
 [specs/10-configuration.md](specs/10-configuration.md).
@@ -83,9 +79,11 @@ Deep link a region: `?skiArea=<OpenSkiData id>` or
 ## Legal notice and privacy policy
 
 A public instance needs a legal notice (Impressum) and a privacy policy. Put
-them as Markdown into the data volume, `./data/legal/legal-notice.md` and
-`./data/legal/privacy.md`; the app links each page only while its file exists
-and serves it at `/legal/legal-notice` and `/legal/privacy`. German templates:
+them as Markdown into the folder `legal/` that the
+[Compose example](examples/compose.yaml) mounts, `./legal/legal-notice.md` and
+`./legal/privacy.md` (without that mount: `./data/legal/`); the app links each
+page only while its file exists and serves it at `/legal/legal-notice` and
+`/legal/privacy`. German templates, with placeholders to fill in:
 [examples/legal/](examples/legal/). If you already host these pages elsewhere,
 set `LEGAL_NOTICE_URL` and `PRIVACY_URL` instead; a URL wins over a file.
 
