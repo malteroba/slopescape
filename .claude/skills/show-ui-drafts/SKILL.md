@@ -51,7 +51,7 @@ result instead.
 
 ## 4. Present
 
-In German, short:
+Keep it short:
 
 - First the **recommendation** and why, then one or two sentences for each
   variant: what it gains, what it costs (height, covered map, what is dropped).
