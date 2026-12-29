@@ -32,7 +32,7 @@ nor values that are added one by one.
   current values (`SnowDepthArchive`, one per network). It takes the ten complete winters that count for the rating (ADR-0054) and
   the current one, for the stations it collects. An archive gives a station the same id, name and place as the `SnowDepthSource`.
   - Of a **sparse network** (`isSparse`: SNOTEL, GHCN-Daily, SMHI and MET Norway) the archive is read up to 80 km around the ski areas instead of 30 km, as far as stations
-    count for the curve of ADR-0054 (maintainer, 2026-12-29). In the Alps 30 km give the eight stations it needs, in the west
+    count for the estimate ([ADR-0056](0056-snow-reliability-by-kriging.md); maintainer, 2026-12-29). In the Alps 30 km give enough stations, in the west
     of the USA often not. Current values are still read up to 30 km only, as none farther away is shown.
   - **MET Norway** needs a client ID of the operator (maintainer, 2026-12-29). It is optional: without it the network is left out, and
     setting it later brings the past winters too, as its archive counts as not imported yet.

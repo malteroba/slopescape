@@ -1,6 +1,6 @@
 import type { GeoPoint } from './bounding-box';
 
-/** How probable enough natural snow for skiing is in a ski area, from the past winters (ADR-0054). */
+/** How probable enough natural snow for skiing is in a ski area, from the past winters (ADR-0054, ADR-0056). */
 export interface SnowReliability {
     /** The height above which 70 % of the length of its runs lie; at least so many have enough snow when there is enough here. */
     readonly elevationM: number;
@@ -45,22 +45,36 @@ const WINTER_MONTHS = [
 /** A month with fewer measured days is not complete. */
 const MIN_MEASURED_DAYS = 26;
 
-/** Stations at this distance and height of the runs say something about them directly. */
-export const NEARBY_KM = 30;
-export const SIMILAR_HEIGHT_M = 250;
-/** Stations up to here show how the snow increases with the elevation; near ones count more. */
-export const CURVE_DISTANCE_KM = 80;
-const MIN_CURVE_STATIONS = 8;
-const CURVE_REACH_KM = 40;
-/** Weight of the farthest stations, so that a few near ones do not bend the curve on their own. */
-const CURVE_MIN_WEIGHT = 0.01;
-/** Above the highest station the curve is only followed so far. */
-const MAX_EXTRAPOLATION_M = 300;
-/** How far the difference of a station from the curve reaches. */
-const DIFFERENCE_REACH_KM = 20;
-const DIFFERENCE_REACH_M = 400;
-/** Damps the correction by a single station. */
-const DIFFERENCE_DAMPING = 0.5;
+/** Stations up to here are used. */
+export const SURROUNDINGS_KM = 80;
+/** With fewer the increase with the elevation would be a guess. */
+const MIN_STATIONS = 5;
+/** More say hardly anything new, those that are farthest away in distance and height are left out. */
+const MAX_STATIONS = 60;
+/** This difference in height counts as much as a kilometre when they are chosen. */
+const HEIGHT_PER_KM_M = 20;
+
+/**
+ * How the snow is expected to vary, on the logit scale (`toLogit`), ADR-0056. Chosen with stations estimated from the others; the results
+ * hardly depend on the exact values.
+ */
+const MODEL = {
+    /** Increase over 1000 m, and how much it varies from region to region (variance). */
+    increasePerKm: 4,
+    increaseVariance: 0.5,
+    /** Of the snow in a region as a whole: hardly anything is known beforehand. */
+    levelVariance: 9,
+    /** Of places that differ from their region, and how fast they become unlike with distance and height. */
+    localVariance: 1,
+    reachKm: 100,
+    reachM: 600,
+    /** Of a station from its surroundings: wind, forest, slope, errors. */
+    stationVariance: 0.3,
+} as const;
+/** Keeps shares of 0 and 1 finite on the logit scale. */
+const LOGIT_MARGIN = 0.03;
+/** No rating with a larger standard error on the logit scale: too few stations, or too far away or too different in height. */
+const MAX_STANDARD_ERROR = 0.9;
 
 const KM_PER_DEGREE = 111.2;
 
@@ -86,43 +100,78 @@ export function averageWinters(months: readonly MonthlySnowDays[], currentWinter
     return WINTER_MONTHS.map(({ month }) => complete.reduce((sum, shares) => sum + shares.get(month)!, 0) / complete.length);
 }
 
+/** A station as seen from the ski area. */
+interface StationAround {
+    readonly eastKm: number;
+    readonly northKm: number;
+    /** Above the runs. */
+    readonly heightM: number;
+    readonly snowDaysByMonth: readonly number[];
+}
+
 /**
- * Estimates the snow reliability at the height of the runs from the stations of the surroundings (ADR-0054): a curve over the
- * elevation, corrected by what stations nearby and at a similar height differ from it.
+ * Estimates the snow reliability at the height of the runs from the stations of the surroundings by kriging (ADR-0056): the more a
+ * station is like the place of the runs, the more it counts, and stations close to each other share their weight.
  *
- * @returns `undefined` without a station near the ski area at a similar height, or with too few for the curve (FR-SNOW-003).
+ * @returns `undefined` if the stations say too little about the place (FR-SNOW-003).
  */
 export function estimateSnowReliability(
     place: GeoPoint,
     elevationM: number,
     stations: readonly StationWinters[]
 ): SnowReliability | undefined {
-    const around = stations
-        .map((station) => ({ ...station, km: roughDistanceKm(place, station.location) }))
-        .filter(({ km }) => km < CURVE_DISTANCE_KM);
-    const hasNearby = around.some((station) => station.km <= NEARBY_KM && Math.abs(station.elevationM - elevationM) <= SIMILAR_HEIGHT_M);
-    if (!hasNearby || around.length < MIN_CURVE_STATIONS) return undefined;
+    const around = stationsAround(place, elevationM, stations);
+    if (around.length < MIN_STATIONS) return undefined;
+    const runs = { eastKm: 0, northKm: 0, heightM: 0 };
+    const similarities = around.map((station) => similarity(station, runs));
+    const matrix = around.map((a, i) => around.map((b, j) => similarity(a, b) + (i === j ? MODEL.stationVariance : 0)));
+    const weights = solvePositiveDefinite(matrix, similarities);
+    const explained = weights.reduce((sum, weight, i) => sum + weight * similarities[i]!, 0);
+    if (Math.sqrt(similarity(runs, runs) - explained) > MAX_STANDARD_ERROR) return undefined;
 
-    const highestM = Math.max(...around.map((station) => station.elevationM));
-    const curveElevationM = Math.min(elevationM, highestM + MAX_EXTRAPOLATION_M);
-    const curveWeights = around.map(({ km }) => Math.exp(-((km / CURVE_REACH_KM) ** 2)) + CURVE_MIN_WEIGHT);
-    const differenceWeights = around.map(
-        (station) =>
-            Math.exp(-((station.km / DIFFERENCE_REACH_KM) ** 2)) *
-            Math.exp(-(((station.elevationM - elevationM) / DIFFERENCE_REACH_M) ** 2))
+    const snowDaysByMonth = WINTER_MONTHS.map((_, month) =>
+        fromLogit(
+            around.reduce(
+                (sum, station, i) => sum + weights[i]! * (toLogit(station.snowDaysByMonth[month]!) - expectedIncrease(station.heightM)),
+                0
+            )
+        )
     );
-    const damped = differenceWeights.reduce((sum, weight) => sum + weight, DIFFERENCE_DAMPING);
-    const snowDaysByMonth = WINTER_MONTHS.map((_, month) => {
-        const shares = around.map((station) => station.snowDaysByMonth[month]!);
-        const curve = fitCurve(
-            around.map((station) => station.elevationM),
-            shares,
-            curveWeights
-        );
-        const difference = around.reduce((sum, station, i) => sum + differenceWeights[i]! * (shares[i]! - curve(station.elevationM)), 0);
-        return Math.min(1, Math.max(0, curve(curveElevationM) + difference / damped));
-    });
     return { elevationM, snowDays: averageByDays(snowDaysByMonth), snowDaysByMonth };
+}
+
+function stationsAround(place: GeoPoint, elevationM: number, stations: readonly StationWinters[]): StationAround[] {
+    const kmPerDegreeEast = KM_PER_DEGREE * Math.cos((place.lat * Math.PI) / 180);
+    return stations
+        .map(({ location, elevationM: stationM, snowDaysByMonth }) => ({
+            eastKm: (location.lon - place.lon) * kmPerDegreeEast,
+            northKm: (location.lat - place.lat) * KM_PER_DEGREE,
+            heightM: stationM - elevationM,
+            snowDaysByMonth,
+        }))
+        .map((station) => ({ station, km: Math.hypot(station.eastKm, station.northKm) }))
+        .filter(({ km }) => km < SURROUNDINGS_KM)
+        .map(({ station, km }) => ({ station, difference: Math.hypot(km, station.heightM / HEIGHT_PER_KM_M) }))
+        .sort((a, b) => a.difference - b.difference)
+        .slice(0, MAX_STATIONS)
+        .map(({ station }) => station);
+}
+
+/** The covariance of the snow at two places. */
+function similarity(a: Omit<StationAround, 'snowDaysByMonth'>, b: Omit<StationAround, 'snowDaysByMonth'>): number {
+    const km = Math.hypot(a.eastKm - b.eastKm, a.northKm - b.northKm);
+    const local = Math.exp(-km / MODEL.reachKm - ((a.heightM - b.heightM) / MODEL.reachM) ** 2);
+    return MODEL.levelVariance + (MODEL.increaseVariance * a.heightM * b.heightM) / 1e6 + MODEL.localVariance * local;
+}
+
+const expectedIncrease = (heightM: number): number => (MODEL.increasePerKm * heightM) / 1000;
+
+/** On this scale the share increases about evenly with the elevation, though it levels off towards none and all of the days. */
+const toLogit = (share: number): number => Math.log((share + LOGIT_MARGIN) / (1 - share + LOGIT_MARGIN));
+
+function fromLogit(value: number): number {
+    const odds = Math.exp(value);
+    return Math.min(1, Math.max(0, (odds * (1 + LOGIT_MARGIN) - LOGIT_MARGIN) / (1 + odds)));
 }
 
 function averageByDays(shares: readonly number[]): number {
@@ -130,47 +179,23 @@ function averageByDays(shares: readonly number[]): number {
     return WINTER_MONTHS.reduce((sum, month, i) => sum + month.days * shares[i]!, 0) / days;
 }
 
-/** Exact enough for weights, and thousands of ski areas are compared with thousands of stations. */
-function roughDistanceKm(a: GeoPoint, b: GeoPoint): number {
-    const lon = (a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180);
-    return Math.hypot(lon, a.lat - b.lat) * KM_PER_DEGREE;
-}
-
-/** Weighted least squares with a parabola, as a function of x. */
-function fitCurve(xs: readonly number[], ys: readonly number[], weights: readonly number[]): (x: number) => number {
-    // centred kilometres keep the equations well-conditioned
-    const centre = xs.reduce((sum, x) => sum + x, 0) / xs.length;
-    const termsOf = (x: number): [number, number, number] => {
-        const scaled = (x - centre) / 1000;
-        return [1, scaled, scaled ** 2];
-    };
-    const rows = [0, 1, 2].map(() => [0, 0, 0, 0]);
-    for (const [i, x] of xs.entries()) {
-        const terms = termsOf(x);
-        for (const [r, row] of rows.entries()) {
-            for (const [c, term] of terms.entries()) row[c]! += weights[i]! * terms[r]! * term;
-            row[3]! += weights[i]! * terms[r]! * ys[i]!;
+/** Solves `matrix · x = right` by a Cholesky decomposition; a covariance matrix is always positive definite. */
+function solvePositiveDefinite(matrix: readonly (readonly number[])[], right: readonly number[]): number[] {
+    const lower: number[][] = [];
+    const x: number[] = [];
+    for (const [i, row] of matrix.entries()) {
+        const current: number[] = [];
+        lower.push(current);
+        for (let j = 0; j <= i; j++) {
+            let rest = row[j]!;
+            for (let k = 0; k < j; k++) rest -= current[k]! * lower[j]![k]!;
+            current.push(i === j ? Math.sqrt(rest) : rest / lower[j]![j]!);
         }
+        x.push((right[i]! - x.reduce((sum, value, k) => sum + value * current[k]!, 0)) / current[i]!);
     }
-    // solvable too if all stations are at the same height
-    for (const [r, row] of rows.entries()) row[r]! += 1e-9;
-    const [a, b, c] = solve(rows);
-    return (x) => {
-        const terms = termsOf(x);
-        return a * terms[0] + b * terms[1] + c * terms[2];
-    };
-}
-
-/** Gauss-Jordan elimination of three equations, each with its right side as the last number. */
-function solve(rows: number[][]): [number, number, number] {
-    for (let c = 0; c < 3; c++) {
-        const pivot = rows.reduce((best, row, r) => (r >= c && Math.abs(row[c]!) > Math.abs(rows[best]![c]!) ? r : best), c);
-        [rows[c], rows[pivot]] = [rows[pivot]!, rows[c]!];
-        for (let r = 0; r < 3; r++) {
-            if (r === c) continue;
-            const factor = rows[r]![c]! / rows[c]![c]!;
-            for (let k = c; k < 4; k++) rows[r]![k]! -= factor * rows[c]![k]!;
-        }
+    for (let i = x.length - 1; i >= 0; i--) {
+        for (let k = i + 1; k < x.length; k++) x[i]! -= lower[k]![i]! * x[k]!;
+        x[i]! /= lower[i]![i]!;
     }
-    return [0, 1, 2].map((r) => rows[r]![3]! / rows[r]![r]!) as [number, number, number];
+    return x;
 }

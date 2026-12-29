@@ -112,7 +112,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
   - `forecastElevations(statistics)`, `toForecastDays(points)` – where to ask, and the days joined over the elevations.
   - `averageWinters(months, currentWinter)` – share of snow days at a station by month from December to March, the mean of its complete
     winters among the last ten; `estimateSnowReliability(place, elevationM, stations)` – the same for a ski area at the height
-    of its runs (`SnowReliability`: `elevationM`, `snowDays`, `snowDaysByMonth`), none without a station nearby ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)).
+    of its runs (`SnowReliability`: `elevationM`, `snowDays`, `snowDaysByMonth`), by kriging, none if the expected error is too large ([ADR-0056](adr/0056-snow-reliability-by-kriging.md)).
   - `currentSeason(depths, now)` – `SnowSeason`: the snow depths since 1 November. `usualSeason(depths, now)` – `UsualSeason`: for 181 days the
     median, 20 % and 80 % quantile of the last ten winters, each day with the three before and after it; none if a day has values of fewer than six winters.
   - `differenceOf(a, b)` – how much two stations differ on common days with snow, as a share of the depth; needs 20 of them.

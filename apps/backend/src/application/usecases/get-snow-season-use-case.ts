@@ -6,7 +6,6 @@ import type { GeoPoint } from '@/domain/bounding-box';
 import { SkiAreaNotFoundError, SnowRatingsNotReadyError, WeatherUnavailableError } from '@/domain/errors';
 import { distanceKm } from '@/domain/geo-distance';
 import type { NearbySnowMeasurement } from '@/domain/snow-depth';
-import { NEARBY_KM, SIMILAR_HEIGHT_M } from '@/domain/snow-reliability';
 import {
     type SnowSeason,
     type UsualSeason,
@@ -17,6 +16,9 @@ import {
     usualSeason,
 } from '@/domain/snow-season';
 
+/** Stations at this distance and height can stand in for each other. */
+const NEARBY_KM = 30;
+const SIMILAR_HEIGHT_M = 250;
 /**
  * The past winters of another station stand for those of the shown one only if both differ by no more: then the usual depths of most
  * stations differ by less than a quarter (ADR-0054).

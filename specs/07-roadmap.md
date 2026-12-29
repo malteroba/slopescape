@@ -476,6 +476,7 @@ For the next version (maintainer, 2026-12-27).
      ARPA Lombardia: done (53 stations, 28 of them with at least six complete winters).
   5. Height of the runs, rating, values by month and season, with an endpoint (ADR-0054, FR-SNOW-004): done. With the
      archives of GeoSphere Austria, the SLF and the DWD about 850 ski areas have a rating.
+     Estimate by kriging (ADR-0056): done, 2,346 of 4,133 ski areas have a rating with all networks so far.
   6. Frontend: the prototype with real values: rating and season on the ski-area card, column, sorting and filter in the list: done.
      Marked as beta until more ski areas have measurements (FR-SNOW-005, maintainer, 2026-12-29).
   - The list of ski areas (`GET /api/v1/ski-areas/list`) comes with the current snow depth: done. A column, sorting and a filter
