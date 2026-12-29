@@ -58,6 +58,17 @@
     font-size: 1.0625rem;
 }
 
+/* the narrowest phones: still one line */
+@media (max-width: 359px) {
+    .ski-area-card .key-figures {
+        column-gap: 0.375rem;
+    }
+
+    .ski-area-card .key-figure-value {
+        font-size: 0.9375rem;
+    }
+}
+
 /* run lengths by difficulty: their shares as a bar and the figures in two columns */
 .run-length-bar {
     display: flex;
