@@ -8,9 +8,8 @@ const MIN_DISTANCE_PER_SIZE = 1.2;
 const MAX_DISTANCE_PER_SIZE = 2;
 /** From lower angles mountains would hide the place. */
 const MIN_ELEVATION_ANGLE = (35 * Math.PI) / 180;
-/** Where the camera comes from when a region is opened: this much farther away than the view it arrives at, and turned by this angle. */
-const ARRIVAL_DISTANCE_FACTOR = 1.35;
-const ARRIVAL_TURN = (20 * Math.PI) / 180;
+/** When a region is opened, the camera comes from this much farther away than the view it arrives at. */
+const ARRIVAL_DISTANCE_FACTOR = 1.2;
 
 /**
  * The view that shows a place found by the search (FR-SEARCH-023): from the same side as before, but not from below 35°, and only
@@ -32,16 +31,15 @@ export function placeView({ cameraPosition, target }: ViewState, place: Vec3, si
     };
 }
 
-/** The view the camera sets out from to arrive at `view` when a region is opened (FR-CAM-011): the same place from farther away and aside. */
+/** The view the camera sets out from to arrive at `view` when a region is opened (FR-CAM-011): the same direction from farther away. */
 export function arrivalStart({ cameraPosition, target }: ViewState): ViewState {
     const [dx, dy, dz] = [cameraPosition.x - target.x, cameraPosition.y - target.y, cameraPosition.z - target.z];
-    const [cos, sin] = [Math.cos(ARRIVAL_TURN), Math.sin(ARRIVAL_TURN)];
     return {
         target: { ...target },
         cameraPosition: {
-            x: target.x + (dx * cos + dz * sin) * ARRIVAL_DISTANCE_FACTOR,
+            x: target.x + dx * ARRIVAL_DISTANCE_FACTOR,
             y: target.y + dy * ARRIVAL_DISTANCE_FACTOR,
-            z: target.z + (dz * cos - dx * sin) * ARRIVAL_DISTANCE_FACTOR,
+            z: target.z + dz * ARRIVAL_DISTANCE_FACTOR,
         },
     };
 }

@@ -473,9 +473,10 @@ colours (see "Look" below):
   - flight (FR-SEARCH-023): a result of the search is approached in 1 s, slow at both ends (`viewBetween`), from the side the camera is
     on, at least 35° from above so that mountains do not hide it, and from at most 2 km, or 1.2 to 2 times the extent of a
     long run or lift (`placeView`). Then the flag is centred as above. Any drag, rotation, zoom or key ends the flight.
-  - arrival (FR-CAM-011): a region that is opened starts 1.35 × as far away and turned by 20° (`arrivalStart`, domain), and the camera
-    glides to the start view, initial or saved, in 1.5 s, slow at both ends (`viewBetween`). A stalled frame counts as at most 0.1 s, so the
-    glide pauses instead of jumping while layers arrive. Any drag, rotation, zoom or key ends it; with reduced motion the start view
+  - arrival (FR-CAM-011): a region that is opened starts 1.2 × as far away in the same direction (`arrivalStart`, domain), and the camera
+    zooms in to the start view, initial or saved, in 2.5 s, slow at both ends (`viewBetween`). A faster glide that also turned was too
+    restless (maintainer, 2026-12-29). A stalled frame counts as at most 0.1 s, so the
+    zoom pauses instead of jumping while layers arrive. Any drag, rotation, zoom or key ends it; with reduced motion the start view
     shows at once. A region that is built again (settings, water or cliffs that came late) keeps its view; an arrival still running goes on.
   - rotate: right drag (or Ctrl/Shift + left drag) / two-finger drag / double tap and drag with one finger.
     The one-finger variant (as in map apps): a tap (lifted within 300 ms, moved < 10 px) followed within

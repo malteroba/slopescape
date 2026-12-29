@@ -32,14 +32,15 @@ describe('placeView (FR-SEARCH-023)', () => {
 });
 
 describe('arrivalStart (FR-CAM-011)', () => {
-    it('looks at the same place at the same angle, from farther away and aside', () => {
+    it('looks at the same place in the same direction, from farther away', () => {
         const view: ViewState = { cameraPosition: { ...PLACE, y: 2800, z: 300 }, target: PLACE };
         const start = arrivalStart(view);
 
         expect(start.target).toEqual(PLACE);
-        expect(distance(start)).toBeCloseTo(1.35 * distance(view));
-        expect(start.cameraPosition.y - PLACE.y).toBeCloseTo(1.35 * 1000);
-        expect(start.cameraPosition.x).toBeGreaterThan(PLACE.x + 100);
+        expect(distance(start)).toBeCloseTo(1.2 * distance(view));
+        expect(start.cameraPosition.y - PLACE.y).toBeCloseTo(1.2 * 1000);
+        expect(start.cameraPosition.x).toBeCloseTo(PLACE.x);
+        expect(start.cameraPosition.z - PLACE.z).toBeCloseTo(1.2 * 1000);
     });
 });
 

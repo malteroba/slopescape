@@ -29,7 +29,7 @@ const CENTRED_PER_DISTANCE = 0.0005;
 /** Duration of the flight to a place found by the search. */
 const FLIGHT_SECONDS = 1;
 /** Duration of the arrival at a region that was opened. */
-const ARRIVAL_SECONDS = 1.5;
+const ARRIVAL_SECONDS = 2.5;
 
 export interface CameraRigOptions {
     /** Asked before the view moves by itself (FR-SET-003). */
@@ -118,7 +118,7 @@ export class CameraRig {
         this.controls.update();
     }
 
-    /** Glides to the start view of a region that was just opened (FR-CAM-011); with reduced motion it is there at once. */
+    /** Zooms in slowly to the start view of a region that was just opened (FR-CAM-011); with reduced motion it is there at once. */
     arriveAt(view: ViewState): void {
         if (this.options.reducedMotion()) {
             this.setView(view);

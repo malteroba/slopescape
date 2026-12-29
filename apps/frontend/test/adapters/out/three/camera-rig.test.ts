@@ -156,16 +156,17 @@ describe('CameraRig', () => {
     });
 
     describe('arrival at an opened region (FR-CAM-011)', () => {
-        it('glides nearer to the start view and stays there', () => {
+        it('zooms in to the start view and stays there', () => {
             const { rig } = setup();
             const distance = rig.distanceToTarget;
 
             rig.arriveAt(VIEW);
-            expect(rig.distanceToTarget).toBeCloseTo(1.35 * distance);
-            rig.advance(0.75, undefined);
-            expect(rig.distanceToTarget).toBeLessThan(1.2 * distance);
-            expect(rig.distanceToTarget).toBeGreaterThan(1.1 * distance);
-            rig.advance(0.8, undefined);
+            expect(rig.distanceToTarget).toBeCloseTo(1.2 * distance);
+            rig.advance(1.25, undefined);
+            expect(rig.view.cameraPosition.x).toBeCloseTo(0);
+            expect(rig.distanceToTarget).toBeLessThan(1.15 * distance);
+            expect(rig.distanceToTarget).toBeGreaterThan(1.05 * distance);
+            rig.advance(1.3, undefined);
 
             expect(rig.view.cameraPosition.x).toBeCloseTo(0);
             expect(rig.view.cameraPosition.y).toBeCloseTo(3000);
@@ -204,7 +205,7 @@ describe('CameraRig', () => {
 
             rig.keepView(higher);
             expect(rig.distanceToTarget).toBeCloseTo(before);
-            rig.advance(1.1, undefined);
+            rig.advance(2.1, undefined);
             expect(rig.view.cameraPosition.y).toBeCloseTo(3500);
 
             rig.keepView(VIEW);
