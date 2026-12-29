@@ -1,74 +1,72 @@
-# Datenschutzerklärung
+# Privacy Policy
 
-## 1. Verantwortlicher
+## 1. Controller
 
-[Vor- und Nachname]  
-[Anschrift]  
-E-Mail: [E-Mail-Adresse]
+[First and last name]  
+[Address]  
+Email: [email address]
 
-## 2. Das Wichtigste in Kürze
+## 2. The essentials in brief
 
-SlopeScape braucht kein Konto, setzt keine Cookies und verwendet weder Analyse-
-noch Werbedienste. Alle Daten für die 3D-Modelle (Gelände, Karten, Luftbilder,
-Lifte und Pisten) und das Wetter lädt Ihr Browser von unserem eigenen Server.
-Unser Server holt sie seinerseits bei den Datenquellen ab und speichert sie
-zwischen; dabei übermittelt er keine Daten über Sie.
+SlopeScape needs no account, sets no cookies and uses neither analytics nor
+advertising services. Your browser loads all data for the 3D models (terrain,
+maps, aerial images, lifts and runs) and the weather from our own server. Our
+server in turn fetches them from the data sources and caches them; it does not
+transmit any data about you in doing so.
 
-## 3. Aufruf der Website und Server-Logs
+## 3. Visiting the website and server logs
 
-Beim Aufruf der App überträgt Ihr Browser technisch bedingt Daten an unseren
-Server: IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse (z. B. das
-gewählte Skigebiet), den Statuscode, die übertragene Datenmenge, die zuvor
-besuchte Seite (Referrer) sowie Browser und Betriebssystem (User-Agent). Wir
-brauchen diese Daten, um die App auszuliefern und um Fehler und Angriffe zu
-erkennen.
+When you open the app, your browser transmits data to our server for technical
+reasons: IP address, date and time, the requested address (e.g. the selected ski
+area), the status code, the amount of data transferred, the page visited before
+(referrer), and browser and operating system (user agent). We need this data to
+deliver the app and to detect errors and attacks.
 
-Die App selbst protokolliert nur die aufgerufene Adresse, den Statuscode und die
-Antwortzeit, ohne IP-Adresse. Der vorgeschaltete Webserver (Reverse Proxy)
-speichert Zugriffsprotokolle mit IP-Adresse für [Anzahl] Tage; danach werden sie
-gelöscht. [Hosting-Anbieter und Standort des Servers, falls zutreffend; bei
-Auftragsverarbeitung besteht ein Vertrag nach Art. 28 DSGVO.]
+The app itself logs only the requested address, the status code and the response
+time, without the IP address. The web server in front of it (reverse proxy)
+keeps access logs with the IP address for [number] days; after that they are
+deleted. [Hosting provider and location of the server, if applicable; if data is
+processed on your behalf, there is a contract according to Art. 28 GDPR.]
 
-Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist
-der sichere und fehlerfreie Betrieb der App.
+The legal basis is Art. 6 (1) (f) GDPR. Our legitimate interest is the secure
+and error-free operation of the app.
 
-## 4. Speicherung im Browser
+## 4. Storage in the browser
 
-Die App speichert im lokalen Speicher Ihres Browsers (`localStorage`) die
-zuletzt angesehenen Skigebiete (`slopescape.recentSkiAreas`) und die letzte
-Kameraansicht (`slopescape.view`), damit die Suche diese Gebiete vorschlagen und
-die App beim nächsten Besuch das zuletzt angesehene Gebiet mit dieser Ansicht
-öffnen kann. Wenn Sie in der App Einstellungen ändern (Farbschema, Einheiten,
-Geländeüberhöhung, Grafikqualität, Animationen, Leistungsanzeige), speichert sie
-diese ebenfalls dort (`slopescape.settings`). Wenn Sie die Liste der Skigebiete
-filtern oder sortieren, speichert sie Suchtext, Filter, Sortierung und die
-gewählte Ansicht (Liste oder Karte) (`slopescape.skiAreaList`), damit die Liste
-beim nächsten Öffnen wieder so erscheint. Wenn Sie Skigebiete als Favoriten
-markieren, speichert sie deren Namen und Lage (`slopescape.favouriteSkiAreas`),
-bis Sie die Markierung entfernen. Diese Daten verlassen Ihr Gerät nicht. Sie
-können sie jederzeit in den Einstellungen Ihres Browsers löschen.
+The app stores in the local storage of your browser (`localStorage`) the ski
+areas viewed last (`slopescape.recentSkiAreas`) and the last camera view
+(`slopescape.view`), so that the search can suggest these areas and the app can
+open the area viewed last with this view on your next visit. If you change
+settings in the app (colour scheme, units, terrain exaggeration, graphics
+quality, animations, performance stats), it stores them there too
+(`slopescape.settings`). If you filter or sort the list of ski areas, it stores
+the search text, filters, sorting and the chosen view (list or map)
+(`slopescape.skiAreaList`), so that the list looks the same the next time you
+open it. If you mark ski areas as favourites, it stores their name and location
+(`slopescape.favouriteSkiAreas`) until you remove the mark. This data does not
+leave your device. You can delete it at any time in the settings of your
+browser.
 
-Die Speicherung ist für diese von Ihnen genutzten Funktionen erforderlich (§ 25
-Abs. 2 Nr. 2 TDDDG).
+The storage is necessary for these functions that you use (§ 25 (2) no. 2
+TDDDG).
 
-## 5. Externe Links
+## 5. External links
 
-Die App enthält Links zu anderen Websites, etwa zu Restaurants, zu den
-Datenquellen und zum Quellcode auf GitHub. Erst wenn Sie einen solchen Link
-anklicken, verbindet sich Ihr Browser mit dem jeweiligen Anbieter. Für die
-Verarbeitung dort gilt dessen Datenschutzerklärung.
+The app contains links to other websites, for example to restaurants, to the
+data sources and to the source code on GitHub. Your browser connects to the
+respective provider only when you click such a link. The privacy policy of that
+provider applies to the processing there.
 
-## 6. Ihre Rechte
+## 6. Your rights
 
-Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16),
-Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und
-Datenübertragbarkeit (Art. 20). Gegen eine Verarbeitung auf Grundlage von Art. 6
-Abs. 1 lit. f DSGVO können Sie aus Gründen, die sich aus Ihrer besonderen
-Situation ergeben, Widerspruch einlegen (Art. 21). Wenden Sie sich dazu an die
-oben genannte Adresse.
+You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure
+(Art. 17), restriction of processing (Art. 18) and data portability (Art. 20).
+You can object, on grounds relating to your particular situation, to processing
+based on Art. 6 (1) (f) GDPR (Art. 21). To do so, please contact the address
+given above.
 
-Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art.
-77 DSGVO), etwa bei der Behörde Ihres Wohnorts oder der für uns zuständigen:
-[zuständige Aufsichtsbehörde].
+You can also lodge a complaint with a data protection supervisory authority
+(Art. 77 GDPR), for example the one at your place of residence or the one
+responsible for us: [responsible supervisory authority].
 
-Stand: [Datum] · [Impressum](/legal/legal-notice)
+Last updated: [date] · [Legal notice](/legal/legal-notice)
