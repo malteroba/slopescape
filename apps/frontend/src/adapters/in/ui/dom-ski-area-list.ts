@@ -500,7 +500,7 @@ export class DomSkiAreaList implements SkiAreaListView {
     private toggleFavourite(area: SkiAreaOverview): void {
         this.options.favourites.toggle(area);
         // the rows are new ones now (`updateFavourites`); with "Only favourites" the unmarked one is gone
-        const row = [...this.rows.rows].find(({ dataset }) => dataset['id'] === area.id);
+        const row = [...this.rows.querySelectorAll('tr')].find(({ dataset }) => dataset['id'] === area.id);
         const star = row?.querySelector<HTMLButtonElement>('.favourite-button');
         if (star) animateFavourite(star);
     }
