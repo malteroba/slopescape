@@ -7,7 +7,7 @@ import { flyView, isFlyInputIdle } from '@/domain/view/camera-fly';
 import { type VisibleArea, approach, centreShift } from '@/domain/view/centre-view';
 import { depthRange } from '@/domain/view/depth-range';
 import { type GroundShift, type PanSample, glide, grabPanShift, isGlideOver, releaseVelocity } from '@/domain/view/grab-pan';
-import { placeView, viewBetween } from '@/domain/view/place-view';
+import { arrivalStart, placeView, viewBetween } from '@/domain/view/place-view';
 import { type ViewState, constrainView, terrainDiagonal } from '@/domain/view/view-state';
 import { GrabPanInput } from './grab-pan-input';
 import { KeyboardFlyInput } from './keyboard-fly-input';
@@ -28,6 +28,8 @@ const CENTRE_REACH_FACTOR = 2;
 const CENTRED_PER_DISTANCE = 0.0005;
 /** Duration of the flight to a place found by the search. */
 const FLIGHT_SECONDS = 1;
+/** Duration of the arrival at a region that was opened. */
+const ARRIVAL_SECONDS = 1.5;
 
 export interface CameraRigOptions {
     /** Asked before the view moves by itself (FR-SET-003). */
@@ -52,8 +54,8 @@ export class CameraRig {
     private glideVelocity: GroundShift | undefined;
     /** The view is moving the flag of the selection to the centre of the visible area (FR-CAM-009). */
     private centring = false;
-    /** The flight to a place found by the search (FR-SEARCH-023). */
-    private flight: { from: ViewState; to: ViewState; seconds: number } | undefined;
+    /** The flight to a place found by the search (FR-SEARCH-023), or the arrival at an opened region (FR-CAM-011). */
+    private flight: { kind: 'search' | 'arrival'; from: ViewState; to: ViewState; seconds: number; duration: number } | undefined;
     /** The view was panned since the last frame. */
     private panned = false;
 
@@ -116,6 +118,23 @@ export class CameraRig {
         this.controls.update();
     }
 
+    /** Glides to the start view of a region that was just opened (FR-CAM-011); with reduced motion it is there at once. */
+    arriveAt(view: ViewState): void {
+        if (this.options.reducedMotion()) {
+            this.setView(view);
+            return;
+        }
+        const from = arrivalStart(view);
+        this.setView(from);
+        this.flight = { kind: 'arrival', from, to: view, seconds: 0, duration: ARRIVAL_SECONDS };
+    }
+
+    /** The view of a region that was built again: a running arrival goes on and ends there. */
+    keepView(view: ViewState): void {
+        if (this.flight?.kind === 'arrival') this.flight.to = view;
+        else this.setView(view);
+    }
+
     resize(width: number, height: number): void {
         this.camera.aspect = width / Math.max(height, 1);
         this.camera.updateProjectionMatrix();
@@ -159,15 +178,21 @@ export class CameraRig {
     flyTo(place: Vec3, sizeM: number): void {
         this.stopMoving();
         const from = this.view;
-        this.flight = { from, to: placeView(from, place, sizeM), seconds: this.options.reducedMotion() ? FLIGHT_SECONDS : 0 };
+        this.flight = {
+            kind: 'search',
+            from,
+            to: placeView(from, place, sizeM),
+            seconds: this.options.reducedMotion() ? FLIGHT_SECONDS : 0,
+            duration: FLIGHT_SECONDS,
+        };
     }
 
     /** One step of the flight; any input of the user ends it. */
     private flyOn(seconds: number): void {
         if (!this.flight) return;
-        const { from, to } = this.flight;
+        const { from, to, duration } = this.flight;
         this.flight.seconds += seconds;
-        const share = Math.min(this.flight.seconds / FLIGHT_SECONDS, 1);
+        const share = Math.min(this.flight.seconds / duration, 1);
         this.moveTo(viewBetween(from, to, share));
         this.keepTargetOnTerrain();
         this.clampAboveTerrain();

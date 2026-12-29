@@ -256,6 +256,7 @@ Completed 2026-12-20; what was left open is under "Later Ideas" → Feature info
 - Done (2026-12-19), phones: the layer panel is a bottom sheet of its own (ADR-0030, addendum).
 - Done (2026-12-29), phones: the bottom sheet of the cards has a third state, full, up to the search field (FR-SEARCH-014,
   ADR-0030, addendum).
+- Done (2026-12-29): the camera glides to the start view when a ski area is opened (FR-CAM-011).
 - Done (2026-12-29), ski-area card: header with icons, elevation range and a pale mountain ridge, the same in the 3D view and
   on the map of ski areas, where a row of its own opens the 3D view (FR-SEARCH-013, FR-SEARCH-017).
 - Done (2026-12-16), estimated difficulty for downhill runs without one (Q11, ADR-0032): from areas and centre lines,

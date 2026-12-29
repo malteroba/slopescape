@@ -373,10 +373,10 @@ describe('RegionLoader', () => {
     it('builds the 3D model as a step of its own, ended only once a renderer that is still loading shows the terrain (NFR-PERF-007)', async () => {
         const deps = setup();
         let show: () => void = () => undefined;
-        deps.renderer.showTerrain = (model, view): Promise<void> =>
+        deps.renderer.showTerrain = (model, view, opened): Promise<void> =>
             new Promise((resolve) => {
                 show = (): void => {
-                    deps.renderer.shown.push({ model, view });
+                    deps.renderer.shown.push({ model, view, opened });
                     resolve();
                 };
             });
@@ -601,6 +601,17 @@ describe('RegionLoader', () => {
                 cameraPosition: { ...cameraPosition, x: 100, y: cameraPosition.y + target.y },
                 target: { ...target, y: 2 * target.y },
             });
+        });
+
+        it('arrives at a region that is opened, not at one that is built again (FR-CAM-011)', async () => {
+            const deps = setup();
+            const loader = new RegionLoader(deps);
+
+            await loader.load({ bbox });
+            await loader.reload();
+            await loader.load({ bbox });
+
+            expect(deps.renderer.shown.map(({ opened }) => opened)).toEqual([true, false, true]);
         });
 
         it('does nothing without a region', async () => {

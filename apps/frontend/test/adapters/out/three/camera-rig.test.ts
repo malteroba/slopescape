@@ -154,4 +154,61 @@ describe('CameraRig', () => {
         rig.advance(0.5, place);
         expect(rig.view.target.x).toBeCloseTo(x);
     });
+
+    describe('arrival at an opened region (FR-CAM-011)', () => {
+        it('glides nearer to the start view and stays there', () => {
+            const { rig } = setup();
+            const distance = rig.distanceToTarget;
+
+            rig.arriveAt(VIEW);
+            expect(rig.distanceToTarget).toBeCloseTo(1.35 * distance);
+            rig.advance(0.75, undefined);
+            expect(rig.distanceToTarget).toBeLessThan(1.2 * distance);
+            expect(rig.distanceToTarget).toBeGreaterThan(1.1 * distance);
+            rig.advance(0.8, undefined);
+
+            expect(rig.view.cameraPosition.x).toBeCloseTo(0);
+            expect(rig.view.cameraPosition.y).toBeCloseTo(3000);
+            expect(rig.view.cameraPosition.z).toBeCloseTo(2000);
+            expect(rig.advance(0.1, undefined)).toBe(false);
+        });
+
+        it('is there at once with reduced motion', () => {
+            const { rig } = setup({ reducedMotion: () => true });
+
+            rig.arriveAt(VIEW);
+
+            expect(rig.view.cameraPosition.z).toBeCloseTo(2000);
+            expect(rig.advance(0.1, undefined)).toBe(false);
+        });
+
+        it('ends where the user takes over', () => {
+            const { rig, element } = setup();
+            rig.arriveAt(VIEW);
+            rig.advance(0.5, undefined);
+
+            mouse(element, 'pointerdown', 400, 300);
+            mouse(element, 'pointerup', 400, 300);
+            const { z } = rig.view.cameraPosition;
+            rig.advance(0.5, undefined);
+
+            expect(rig.view.cameraPosition.z).toBeCloseTo(z);
+        });
+
+        it('goes on when the region is built again meanwhile', () => {
+            const { rig } = setup();
+            const higher: ViewState = { cameraPosition: { x: 0, y: 3500, z: 2000 }, target: VIEW.target };
+            rig.arriveAt(VIEW);
+            rig.advance(0.5, undefined);
+            const before = rig.distanceToTarget;
+
+            rig.keepView(higher);
+            expect(rig.distanceToTarget).toBeCloseTo(before);
+            rig.advance(1.1, undefined);
+            expect(rig.view.cameraPosition.y).toBeCloseTo(3500);
+
+            rig.keepView(VIEW);
+            expect(rig.view.cameraPosition.y).toBeCloseTo(3000);
+        });
+    });
 });

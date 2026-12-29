@@ -85,6 +85,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-CAM-008 | Camera movement MUST be limited so that part of the rendered terrain always stays in view: the orbit target stays inside the terrain's bounding box (pan, zoom to cursor, keyboard). | M5 |
 | FR-CAM-009 | On phones and touch screens, selecting a feature (on release of the tap) and reading a run's elevation profile SHOULD move the view smoothly so that the flag is in the centre of the map left visible between search field and bottom sheet, or beside the cards; angle and zoom stay. Larger screens with a mouse keep the view. | M6 |
 | FR-CAM-010 | The 3D view SHOULD show a compass: a strip of the directions along the top edge that turns with the camera, the viewing direction in its centre. | M13 |
+| FR-CAM-011 | When a ski area or region is opened, the camera SHOULD glide to its start view (initial or saved) in about 1.5 s; any input ends that, and reduced motion (FR-SET-003) shows the start view at once. | M14 |
 
 ### Map Texture
 

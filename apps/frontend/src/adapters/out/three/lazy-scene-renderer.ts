@@ -30,8 +30,8 @@ export class LazySceneRenderer<R extends SceneRenderer = SceneRenderer> implemen
     }
 
     /** Resolves once the terrain is shown; rejects if the renderer could not be loaded. */
-    async showTerrain(model: TerrainModel, view: ViewState): Promise<void> {
-        await (this.loaded ?? (await this.ready)).showTerrain(model, view);
+    async showTerrain(model: TerrainModel, view: ViewState, opened: boolean): Promise<void> {
+        await (this.loaded ?? (await this.ready)).showTerrain(model, view, opened);
     }
 
     clear(): void {

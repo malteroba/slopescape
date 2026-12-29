@@ -209,7 +209,8 @@ Shared services:
   switched on, built by the `LayerGeometryBuilder` but not shown. It grows layer by layer, leaves out a layer that fails, and is
   built anew for another terrain or other units.
 - `RegionLoader` loads the terrain of a bbox, shows it (with the saved camera view of the same bbox if it is
-  plausible, FR-CAM-007, else the initial view), paints the surface and builds the map layers, then bakes the
+  plausible, FR-CAM-007, else the initial view; the renderer glides there when the region was opened, not when it was built
+  again, FR-CAM-011), paints the surface and builds the map layers, then bakes the
   terrain light (ADR-0040); its status has two steps until the terrain is visible, `terrain` (the elevation data)
   and `model` (building the 3D model, until the awaited `showTerrain` has shown it, ADR-0044);
   every selection takes a ticket (`begin()`, with an `AbortSignal` aborted by the next one),

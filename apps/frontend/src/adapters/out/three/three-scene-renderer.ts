@@ -157,11 +157,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.renderer.setAnimationLoop((time) => this.frame(time));
     }
 
-    showTerrain(model: TerrainModel, view: ViewState): void {
+    showTerrain(model: TerrainModel, view: ViewState, opened: boolean): void {
         this.disposeTerrain();
         this.terrain.show(model);
         this.rig.setTerrain(model);
-        this.setView(view);
+        if (opened) this.rig.arriveAt(view);
+        else this.rig.keepView(view);
+        this.render();
+        this.viewMoved = true;
     }
 
     setSurface(appearance: SurfaceAppearance): Promise<void> {

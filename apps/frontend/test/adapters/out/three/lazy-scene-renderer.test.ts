@@ -60,7 +60,7 @@ describe('LazySceneRenderer (NFR-PERF-007)', () => {
         const renderer = new LazySceneRenderer(load);
         renderer.onViewChange(() => undefined);
         let shown = false;
-        const showing = Promise.resolve(renderer.showTerrain(model, view)).then(() => (shown = true));
+        const showing = Promise.resolve(renderer.showTerrain(model, view, true)).then(() => (shown = true));
         renderer.showLayer('lifts', {} as never, 0);
         await Promise.resolve();
 
@@ -75,7 +75,7 @@ describe('LazySceneRenderer (NFR-PERF-007)', () => {
     it('calls the loaded renderer directly', async () => {
         const calls: string[] = [];
         const renderer = new LazySceneRenderer(async () => recordingRenderer(calls));
-        await renderer.showTerrain(model, view);
+        await renderer.showTerrain(model, view, true);
 
         renderer.setView(view);
         renderer.selectBusStop('stop', 'line');
@@ -97,7 +97,7 @@ describe('LazySceneRenderer (NFR-PERF-007)', () => {
         renderer.clear();
         fail(new Error('No WebGL'));
 
-        await expect(renderer.showTerrain(model, view)).rejects.toThrow('No WebGL');
+        await expect(renderer.showTerrain(model, view, true)).rejects.toThrow('No WebGL');
         await expect(renderer.setSurface({ kind: 'vertex-colors', colors: new Float32Array() })).rejects.toThrow('No WebGL');
         expect(calls).toEqual([]);
     });

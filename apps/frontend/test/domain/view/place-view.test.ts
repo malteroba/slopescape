@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeView, viewBetween } from '@/domain/view/place-view';
+import { arrivalStart, placeView, viewBetween } from '@/domain/view/place-view';
 import type { ViewState } from '@/domain/view/view-state';
 
 const from = (y: number, z: number): ViewState => ({ cameraPosition: { x: 0, y, z }, target: { x: 0, y: 0, z: 0 } });
@@ -28,6 +28,18 @@ describe('placeView (FR-SEARCH-023)', () => {
 
         const above = placeView(from(1500, 0), PLACE, 0);
         expect(above.cameraPosition.y - PLACE.y).toBeCloseTo(1500);
+    });
+});
+
+describe('arrivalStart (FR-CAM-011)', () => {
+    it('looks at the same place at the same angle, from farther away and aside', () => {
+        const view: ViewState = { cameraPosition: { ...PLACE, y: 2800, z: 300 }, target: PLACE };
+        const start = arrivalStart(view);
+
+        expect(start.target).toEqual(PLACE);
+        expect(distance(start)).toBeCloseTo(1.35 * distance(view));
+        expect(start.cameraPosition.y - PLACE.y).toBeCloseTo(1.35 * 1000);
+        expect(start.cameraPosition.x).toBeGreaterThan(PLACE.x + 100);
     });
 });
 

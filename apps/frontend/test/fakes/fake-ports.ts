@@ -69,11 +69,11 @@ export class FakeTerrainRepository implements TerrainRepository {
 }
 
 export class FakeSceneRenderer implements SceneRenderer {
-    readonly shown: { model: TerrainModel; view: ViewState }[] = [];
+    readonly shown: { model: TerrainModel; view: ViewState; opened: boolean }[] = [];
     readonly views: ViewState[] = [];
 
-    showTerrain(model: TerrainModel, view: ViewState): void | Promise<void> {
-        this.shown.push({ model, view });
+    showTerrain(model: TerrainModel, view: ViewState, opened: boolean): void | Promise<void> {
+        this.shown.push({ model, view, opened });
     }
 
     setView(view: ViewState): void {

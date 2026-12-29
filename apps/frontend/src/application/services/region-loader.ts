@@ -245,8 +245,10 @@ export class RegionLoader {
             }
             data.setTerrain(model);
             const view = this.savedView(bbox, model) ?? initialViewFor(model);
+            // a region that is built again replaces its own terrain
+            const opened = !state.terrain;
             state.setTerrain({ bbox, data, model, attribution });
-            await renderer.showTerrain(model, view);
+            await renderer.showTerrain(model, view, opened);
             if (!isCurrent()) return;
             attributions.showAttributions(state.attributions);
         } catch (error) {

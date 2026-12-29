@@ -30,10 +30,11 @@ export type FeatureSelectListener = (info: FeatureInfo | undefined, distanceM?: 
 
 export interface SceneRenderer {
     /**
-     * Replaces the displayed terrain (coloured with `model.colors`), removes all layers and moves the camera to `view`;
-     * a renderer that is still loading resolves once the terrain is shown.
+     * Replaces the displayed terrain (coloured with `model.colors`), removes all layers and moves the camera to `view`:
+     * gliding there if the region was `opened` (FR-CAM-011), at once if it was built again. A renderer that is still loading
+     * resolves once the terrain is shown.
      */
-    showTerrain(model: TerrainModel, view: ViewState): void | Promise<void>;
+    showTerrain(model: TerrainModel, view: ViewState, opened: boolean): void | Promise<void>;
     /** Removes the terrain and all layers (list of ski areas). */
     clear(): void;
     /** Moves the camera without changing the scene content. */
