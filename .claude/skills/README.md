@@ -19,10 +19,10 @@ folder), copied from
 [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) at commit
 `c01848810e995f356b91dfcf5d1d24fa8c5dda67` (2026-12-14).
 
-- Changed: only the `description` of `ponytail`, which made it apply to every
-  coding task; here it applies when asked for.
+- Copied unchanged. `ponytail` applies to every coding task; `AGENTS.md` ("Code
+  Style") says what takes precedence over it.
 - Left out: the plugin with its hooks and scripts, and the skills
   `ponytail-task-to-pr` (pushes and posts on GitHub by itself), `ponytail-debt`,
   `ponytail-gain` and `ponytail-help`.
-- To update: read the new version completely, copy the files, restore the
-  description above and change the commit here.
+- To update: read the new version completely, copy the files and change the
+  commit here.
