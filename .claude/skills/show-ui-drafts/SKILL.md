@@ -2,9 +2,9 @@
 name: show-ui-drafts
 description: >
     Shows variants of a SlopeScape design side by side before one is built:
-    light and dark, phone and desktop, with a recommendation. Use for
-    "Entwürfe", "Mockups", "Vorschläge", "Varianten", "wie könnte das aussehen",
-    or when a UI request leaves the look open.
+    light and dark, phone and desktop, with a recommendation. Use for "drafts",
+    "mockups", "suggestions", "variants", "what could this look like", or when a
+    UI request leaves the look open.
 ---
 
 # Show UI Drafts

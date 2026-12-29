@@ -4,8 +4,8 @@ description: >
     Connects a new source of snow depths to SlopeScape: a measuring network with
     current values, an archive of past winters, or both. Covers terms of use,
     data quality, adapter, tests, coverage before and after, docs and pull
-    request. Use for "neue Schneedaten-Quelle", "Wetterdienst X anbinden",
-    "Archiv importieren", and to judge whether such a source is worth it.
+    request. Use for "new snow source", "connect weather service X", "import an
+    archive", and to judge whether such a source is worth it.
 ---
 
 # Add a Source of Snow Depths

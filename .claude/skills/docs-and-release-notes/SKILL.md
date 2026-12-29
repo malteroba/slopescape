@@ -3,8 +3,8 @@ name: docs-and-release-notes
 description: >
     Compares all SlopeScape docs with the code since the last check and brings
     them up to date, or writes the description of a release since the last tag.
-    Use for "Docs prüfen", "alle Docs aktualisieren", "Open Questions prüfen",
-    "Release-Beschreibung", "Release Notes", "Changelog". Not for the docs of a
+    Use for "check the docs", "update all docs", "check the open questions",
+    "release description", "release notes", "changelog". Not for the docs of a
     single pull request: that is the docs check in AGENTS.md.
 ---
 

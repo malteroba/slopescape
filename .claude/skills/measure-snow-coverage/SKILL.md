@@ -3,8 +3,8 @@ name: measure-snow-coverage
 description: >
     Measures for how many ski areas SlopeScape has a snow reliability (rating)
     and a current snow depth, by country and length of the runs, also before and
-    after a change. Use for "Abdeckung messen", "wie viele Skigebiete haben ein
-    Rating", gaps in the snow data, and for the effect of a new snow source or a
+    after a change. Use for "measure the coverage", "how many ski areas have a
+    rating", gaps in the snow data, and for the effect of a new snow source or a
     changed calculation.
 ---
 
