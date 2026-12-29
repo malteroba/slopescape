@@ -200,6 +200,100 @@ describe('DomBottomSheet (FR-SEARCH-013, FR-FEAT-008)', () => {
         expect(sheet.hidden).toBe(false);
     });
 
+    describe('full state', () => {
+        const PEEK = 100;
+        const offsetOf = (sheet: HTMLElement): number => Number(/translateY\((-?[\d.]+)px\)/.exec(sheet.style.transform)?.[1] ?? 0);
+
+        /** The ski area in peek, its card `contentPx` high on a screen that is 560 px high when open and 740 px when full. */
+        async function setupHeights(contentPx: number): Promise<Harness & { grabber: Element; visible: () => number }> {
+            const harness = setup();
+            const { sheet, skiArea } = harness;
+            const height = (): number => Math.min(contentPx, sheet.classList.contains('sheet-tall') ? 740 : 560);
+            Object.defineProperty(sheet, 'offsetHeight', { get: height });
+            sheet.getBoundingClientRect = () => new DOMRect(0, offsetOf(sheet), 300, height());
+            show(skiArea, 'Obertauern');
+            skiArea.querySelector('header')!.getBoundingClientRect = () => new DOMRect(0, offsetOf(sheet), 300, PEEK - 12);
+            await settle();
+            return { ...harness, grabber: sheet.querySelector('.sheet-grabber')!, visible: () => height() - offsetOf(sheet) };
+        }
+
+        const endTransition = (sheet: HTMLElement): void => {
+            const event = new Event('transitionend');
+            Object.defineProperty(event, 'propertyName', { value: 'transform' });
+            sheet.dispatchEvent(event);
+        };
+
+        it('goes one state up with each tap and from full back to peek', async () => {
+            const { sheet, grabber, visible } = await setupHeights(2000);
+            const states: [string | undefined, number][] = [];
+            for (let i = 0; i < 3; i++) {
+                drag(grabber, 500, 500, 100);
+                states.push([sheet.dataset['state'], visible()]);
+            }
+            expect(states).toEqual([
+                ['open', 560],
+                ['full', 740],
+                ['peek', PEEK],
+            ]);
+        });
+
+        it('snaps to the nearest state after a slow drag', async () => {
+            const { sheet, grabber, visible } = await setupHeights(2000);
+
+            drag(grabber, 700, 100, 5000);
+            expect([sheet.dataset['state'], visible()]).toEqual(['full', 740]);
+
+            drag(grabber, 100, 220, 5000);
+            expect([sheet.dataset['state'], visible()]).toEqual(['open', 560]);
+
+            drag(grabber, 200, 260, 5000);
+            expect([sheet.dataset['state'], visible()]).toEqual(['open', 560]);
+        });
+
+        it('follows a flick to the next state in its direction', async () => {
+            const { sheet, grabber } = await setupHeights(2000);
+            const states: (string | undefined)[] = [];
+            for (const by of [-60, -60, 60, 60]) {
+                drag(grabber, 400, 400 + by, 60);
+                states.push(sheet.dataset['state']);
+            }
+            expect(states).toEqual(['open', 'full', 'open', 'peek']);
+        });
+
+        it('keeps its height until it has come down, then the body gets the height of the open state', async () => {
+            const { sheet, grabber, visible } = await setupHeights(2000);
+            drag(grabber, 700, 100, 5000);
+
+            drag(grabber, 100, 220, 5000);
+            expect(sheet.classList.contains('sheet-tall')).toBe(true);
+
+            endTransition(sheet);
+            expect(sheet.classList.contains('sheet-tall')).toBe(false);
+            expect(visible()).toBe(560);
+        });
+
+        it('does not exist for a card with hardly more to show', async () => {
+            const { sheet, grabber } = await setupHeights(570);
+            drag(grabber, 500, 500, 100);
+            expect(sheet.dataset['state']).toBe('open');
+
+            drag(grabber, 300, 200, 60);
+            expect(sheet.dataset['state']).toBe('open');
+
+            drag(grabber, 500, 500, 100);
+            expect(sheet.dataset['state']).toBe('peek');
+        });
+
+        it('folds back to peek on a tap outside and centres the map as if open', async () => {
+            const { sheet, grabber, bottomSheet } = await setupHeights(2000);
+            drag(grabber, 700, 100, 5000);
+            expect(bottomSheet.coveredHeight).toBe(560);
+
+            drag(document.body, 20, 20, 100);
+            expect(sheet.dataset['state']).toBe('peek');
+        });
+    });
+
     it('hides without a card', async () => {
         const { sheet, skiArea } = setup();
         show(skiArea, 'Obertauern');

@@ -248,12 +248,14 @@ colours (see "Look" below):
 - Phones (less than 700 px wide, or touch and less than 500 px high; FR-SEARCH-014, [ADR-0030](adr/0030-own-bottom-sheet.md), `DomBottomSheet`, `#sheet`, same media query as the layout): the cards move into one
   bottom sheet that shows one card at a time, the details panel before the ski-area card. Peek: grabber and the
   card header (for the ski area with its key figures, each in one line with its label to keep the peek low; the grabber has the header's colour); open: the whole
-  card, at most 70 % of the screen, its body scrolling below the fixed header (`.card-body`). Grabber and header are
+  card, at most 70 % of the screen, its body scrolling below the fixed header (`.card-body`); full: up to the search field
+  (`--sheet-top`), on the map of ski areas up to its tabs, only for a card that has at least 24 px more to show than when open. Grabber and header are
   the drag handles (`touch-action: none`, pointer capture): the sheet follows the finger without transition
-  (`transform` only), resists pulling above open (×0.25), and on release snaps to the nearer state, or follows a
-  flick (> 0.4 px/ms) in its direction (0.32 s ease-out, shortened with reduced motion); when other contents change its height, the move starts at the top edge
+  (`transform` only), resists pulling above the highest state (×0.25), and on release snaps to the nearest state, or follows a
+  flick (> 0.4 px/ms) to the next one in its direction (0.32 s ease-out, shortened with reduced motion); when other contents change its height, the move starts at the top edge
   as it was (`keepTopEdge`), so switching between features does not jump; a tap (< 6 px)
-  toggles; a tap outside the sheet (not a drag of the map) folds the open ski-area card back to peek. A selected
+  goes one state up, from the highest back to peek; a tap outside the sheet (not a drag of the map) folds the ski-area card back to peek.
+  The sheet has the height of the full state (class `sheet-tall`) only in it and on the way to and from it, so that the body scrolls to its end when open. A selected
   feature opens the sheet, except a lift or run, which shows in peek first (the main figures are in the header); its ×, Escape, a flick down from peek or pulling it below the peek closes it and
   returns to the ski area in peek. The sheet publishes its peek height as
   `--sheet-peek`; `#bottom` (layers, attribution) sits above it, so the attribution is only covered while the sheet
@@ -462,7 +464,7 @@ colours (see "Look" below):
     (`isGlideOver`). Any new drag, rotation or zoom stops it.
   - centring (FR-CAM-009, phones and touch screens): a selection and every move of its flag start shifting the view on the ground plane until
     the flag is in the centre of the visible area (`centreShift`, domain; `visibleMapArea` in `phone-layout-composition.ts`: between the search field and the
-    height the bottom sheet comes to rest at, or on larger touch screens beside the column of the cards). It covers the way in an exponential approach (time constant 0.15 s, with reduced
+    height the bottom sheet comes to rest at, where full counts as open, or on larger touch screens beside the column of the cards). It covers the way in an exponential approach (time constant 0.15 s, with reduced
     motion at once). In a flat view, where the centre looks at the sky or farther than 2 × the camera-target distance, the flag
     goes to the next lower place. The limit of FR-CAM-008 holds, so near the edge of the region the flag may stay off the
     centre. Any drag, rotation, zoom or key stops it. Opening or folding the sheet by hand does not move the view.
