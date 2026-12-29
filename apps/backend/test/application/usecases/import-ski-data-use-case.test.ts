@@ -77,6 +77,31 @@ describe('ImportSkiDataUseCase', () => {
         expect(catalog.stored?.areas).toHaveLength(1);
     });
 
+    it.each([
+        { uses: ['nordic'], isExcerpt: false },
+        { uses: ['downhill'], isExcerpt: true },
+    ])('is an excerpt only if lifts or downhill runs are cut off: $uses (FR-SEARCH-005)', async ({ uses, isExcerpt }) => {
+        const { source, index, useCase } = setup();
+        source.skiAreaList = [upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'way/1' }] })];
+        source.liftList = [
+            lift('a', [
+                [9.87, 47.27],
+                [9.89, 47.29],
+            ]),
+        ];
+        const farRun = run('a', [
+            [9.5, 47],
+            [10.2, 47.5],
+        ]);
+        source.runList = [{ ...farRun, uses }];
+
+        await useCase.execute();
+
+        const area = index.current().byId.get('osm-way-1')!;
+        expect(area.isExcerpt).toBe(isExcerpt);
+        expect(area.region.areaKm2()).toBeLessThan(20);
+    });
+
     it('knows the height above which 70 % of the runs lie, without freeride and closed ones and areas (ADR-0054)', async () => {
         const { source, index, useCase } = setup();
         source.skiAreaList = [upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/1' }] })];
