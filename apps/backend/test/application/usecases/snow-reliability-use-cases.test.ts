@@ -31,18 +31,21 @@ const setup = (
     index: SkiAreaIndex;
     ratings: SnowRatings;
     history: FakeSnowHistory;
+    log: FakeLogger;
     rate: RateSnowReliabilityUseCase;
     season: GetSnowSeasonUseCase;
 } => {
     const index = new SkiAreaIndex();
     index.replace({ version: 'v1', importedAt: NOW, areas });
     const ratings = new SnowRatings();
+    const log = new FakeLogger();
     const now = (): number => NOW.getTime();
     return {
         index,
         ratings,
         history,
-        rate: new RateSnowReliabilityUseCase(index, history, ratings, new FakeLogger(), now),
+        log,
+        rate: new RateSnowReliabilityUseCase(index, history, ratings, log, now),
         season: new GetSnowSeasonUseCase(index, ratings, history, { execute: shownDepths }, now),
     };
 };
@@ -56,6 +59,12 @@ describe('RateSnowReliabilityUseCase (FR-SNOW-001)', () => {
         expect(ratings.reliabilityOf('a')!.snowDays).toBeCloseTo(0.5, 3);
         expect(ratings.reliabilityOf('far')).toBeUndefined();
         expect(ratings.stations).toHaveLength(8);
+    });
+
+    it('logs the share of the ski areas with runs that have a rating', async () => {
+        const { log, rate } = setup(undefined, [AREA, FAR, skiArea({ id: 'nordic', name: 'Without downhill runs' })]);
+        await rate.execute();
+        expect(log.messages('info')).toEqual(['Rated the snow reliability of 1 of 2 ski areas (50 %) from 8 stations in 0 ms']);
     });
 
     it('calculates again only after a change of the ski areas or the archives', async () => {

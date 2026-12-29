@@ -36,17 +36,21 @@ export class RateSnowReliabilityUseCase {
 
         const stations = await this.rateStations(from);
         const reliabilities = new Map<string, SnowReliability>();
+        // without a height of the runs there are no downhill runs to rate
+        let rateable = 0;
         for (const [i, { area }] of entries.entries()) {
             if (i % BATCH_SIZE === 0) await letOthersRun();
             if (area.runElevationM === undefined) continue;
+            rateable++;
             const reliability = estimateSnowReliability(area.anchor, area.runElevationM, stations);
             if (reliability) reliabilities.set(area.id, reliability);
         }
         this.ratings.replace({ reliabilities, stations });
         this.ratedVersion = version;
-        const data = { skiAreas: reliabilities.size, stations: stations.length, durationMs: this.now() - startedAt };
+        const data = { skiAreas: reliabilities.size, rateable, stations: stations.length, durationMs: this.now() - startedAt };
+        const percent = Math.round((100 * data.skiAreas) / rateable);
         this.log.info(
-            `Rated the snow reliability of ${data.skiAreas} ski areas from ${data.stations} stations in ${data.durationMs} ms`,
+            `Rated the snow reliability of ${data.skiAreas} of ${rateable} ski areas (${percent} %) from ${data.stations} stations in ${data.durationMs} ms`,
             data
         );
     }
