@@ -24,14 +24,14 @@ nor values that are added one by one.
   for 54 hours, the answer is an error, not "no station".
 - **Collecting:** the server reads every station within 30 km of a downhill ski area, and those that can be shown for the
   other ski areas. Networks with new values every hour are read every three hours, those that publish once a day (DWD,
-  Météo-France) at 11:00 UTC. By then the observers in Europe have reported, and both have published the day before.
+  Météo-France, SMHI) at 11:00 UTC. By then the observers in Europe have reported, and both have published the day before.
   - `snow_depth_collection` holds when each network was last read completely. At the start and at every full hour those are
     read that have not been since their last time. So a start makes up for what was missed, and restarts cost the networks nothing.
   - A network that fails is asked again up to three times, an hour apart, then at its next time.
 - **Past winters:** the server imports the archives itself in the background, one after the other, after it has read the
   current values (`SnowDepthArchive`, one per network). It takes the ten complete winters that count for the rating (ADR-0054) and
   the current one, for the stations it collects. An archive gives a station the same id, name and place as the `SnowDepthSource`.
-  - Of a **sparse network** (`isSparse`: SNOTEL and GHCN-Daily) the archive is read up to 80 km around the ski areas instead of 30 km, as far as stations
+  - Of a **sparse network** (`isSparse`: SNOTEL, GHCN-Daily and SMHI) the archive is read up to 80 km around the ski areas instead of 30 km, as far as stations
     count for the curve of ADR-0054 (maintainer, 2026-12-29). In the Alps 30 km give the eight stations it needs, in the west
     of the USA often not. Current values are still read up to 30 km only, as none farther away is shown.
   - **GHCN-Daily** (NOAA, USA) has the values of 15,600 stations around the ski areas, but only one in seven has measured for six
@@ -64,7 +64,7 @@ nor values that are added one by one.
 - + All snow depths are at hand at once, also to show and filter them in the list of ski areas.
 - − Values are up to three hours older than those of the network. The database has to be filled before anything is shown,
   which takes up to five minutes after the first start.
-- − About 2,000 requests a day, 1,300 of them to DWD at 11:00 UTC, which has a file for each station.
+- − About 2,200 requests a day, 1,300 of them to DWD at 11:00 UTC, which has a file for each station.
 - − Calls of `node:sqlite` block the server while they run, a few milliseconds for a whole network.
 - − Networks number a station differently in their archives than in their current values in places (GeoSphere Austria,
   Météo-France); the import has to translate. GeoSphere Austria: by place, at most 300 m and 20 m of height apart. Stations
