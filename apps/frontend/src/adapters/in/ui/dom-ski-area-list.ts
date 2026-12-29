@@ -11,6 +11,7 @@ import type { DomSkiAreaDetails } from '@/adapters/in/ui/dom-ski-area-details';
 import { DomSkiAreaFilters, countText } from '@/adapters/in/ui/dom-ski-area-filters';
 import type { DomSkiAreaMapPanel } from '@/adapters/in/ui/dom-ski-area-map-panel';
 import { SKI_AREA_PARAM } from '@/adapters/in/url/url-region-selector';
+import { betaTag } from '@/adapters/out/dom/beta-tag';
 import { APP_TITLE } from '@/adapters/out/dom/dom-ski-area-view';
 import { elevationBar } from '@/adapters/out/dom/elevation-bar';
 import { favouriteButton, setFavourite } from '@/adapters/out/dom/favourite-button';
@@ -450,6 +451,7 @@ export class DomSkiAreaList implements SkiAreaListView {
             this.change({ ...this.query, sort: sort.key === key ? { key, descending: !sort.descending } : defaultDirection(key) });
         });
         header.append(button);
+        if (key === 'snow') header.append(betaTag(this.doc));
         this.headers.set(key, header);
         return header;
     }
@@ -549,8 +551,7 @@ export class DomSkiAreaList implements SkiAreaListView {
         } else cell('elevation', max === undefined ? undefined : formatElevation(max, units));
         const { snowReliability } = area;
         if (snowReliability) cell('snow', `${snowReliability.snowDaysPercent} %`, snowflakes(doc, snowflakesOf(snowReliability)));
-        // most ski areas have none, a word in every row would be too much (FR-SNOW-003)
-        else cell('snow', '–').className = 'list-unknown';
+        else cell('snow', 'No data', snowflakes(doc, undefined)).className = 'list-unknown';
         const star = favouriteButton(doc, () => this.options.favourites.toggle(area));
         setFavourite(star, area.name, isFavourite);
         const favourite = row.insertCell();

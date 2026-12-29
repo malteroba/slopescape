@@ -140,7 +140,10 @@ describe('DomSkiAreaList (FR-SEARCH-015)', () => {
         expect(cells).toEqual(['LargeTyrol, Austria', '120.0 km40 lifts', '1000 – 2000 m', '73 %', '']);
         expect(element.querySelector('tbody tr:last-child .list-runs')!.textContent).toBe('unknown');
         expect(query('.list-snow .snowflakes').getAttribute('aria-label')).toBe('3 of 5 snowflakes');
-        expect(element.querySelector('tbody tr:last-child .list-snow')!.textContent).toBe('–');
+        const unrated = element.querySelector('tbody tr:last-child .list-snow')!;
+        expect(unrated.textContent).toBe('No data');
+        expect(unrated.querySelector('.snowflakes.unknown')!.getAttribute('aria-hidden')).toBe('true');
+        expect(query('th.list-snow .beta-tag').textContent).toBe('Beta');
     });
 
     it('shows the filtered ski areas on the map in the second tab (FR-SEARCH-017)', async () => {

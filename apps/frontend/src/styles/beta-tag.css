@@ -1,0 +1,61 @@
+/* --- the tag of a feature in beta with its tooltip (betaTag) ------------------------------------------ */
+
+.beta-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.beta {
+    display: inline-flex;
+}
+
+.beta-tag {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 1.125rem;
+    padding: 0 0.375rem;
+    border: none;
+    border-radius: 0.375rem;
+    font: inherit;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--on-tertiary-container);
+    background: var(--tertiary-container);
+    cursor: help;
+}
+
+/* easier to hit with a finger */
+.beta-tag::after {
+    position: absolute;
+    inset: -0.75rem -0.25rem;
+    content: '';
+}
+
+.beta-tag:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* `betaTag` sets left and top; the transparent border bridges the gap to the tag for the pointer */
+.beta-note {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(18rem, calc(100vw - 1rem));
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: solid transparent;
+    border-width: 0.375rem 0;
+    border-radius: 0.875rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    color: var(--surface);
+    background: var(--on-surface) padding-box;
+}
