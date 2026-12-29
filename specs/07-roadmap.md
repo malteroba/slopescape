@@ -504,6 +504,8 @@ For the next version (maintainer, 2026-12-27).
 - Switch the lift movement (FR-FEAT-023) on, on desktops only or for the selected lift.
 - Heights finer than Mapterhorn for single countries as `ElevationSource` adapters (ADR-0022), Japan in Mapterhorn
   once the use of its data is clarified (ADR-0046).
+- Sharper peaks and ridges where Mapterhorn has 30 m data only (e.g. Chile, Turkey, Bulgaria): sharpen crests and raise summits
+  to their OSM `ele` ([open-questions.md](open-questions.md) R28).
 - Further networks for snow depths (Vorarlberg, Bavaria, …) as `SnowDepthSource` adapters (ADR-0043).
 - Export of the model as glTF.
 - Sort the list of ski areas by distance, compare ski areas side by side.
