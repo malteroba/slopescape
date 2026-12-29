@@ -473,6 +473,7 @@ For the next version (maintainer, 2026-12-27).
      SMHI (Sweden): done (639 stations up to 80 km from a ski area, 311 of them with at least six complete winters).
      ČHMÚ (Czechia): done (686 stations, 611 of them with at least six complete winters). 235 of the 236 Czech ski areas have a
      rating instead of 50, and 40 in Poland and 12 in Slovakia near the border instead of none.
+     ARPA Lombardia: done (53 stations, 28 of them with at least six complete winters).
   5. Height of the runs, rating, values by month and season, with an endpoint (ADR-0054, FR-SNOW-004): done. With the
      archives of GeoSphere Austria, the SLF and the DWD about 850 ski areas have a rating.
   6. Frontend: the prototype with real values: rating and season on the ski-area card, column, sorting and filter in the list: done.
