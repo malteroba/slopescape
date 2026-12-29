@@ -44,6 +44,8 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         menu = new DomAppMenu(root, {
             logoUrl: '/logo.svg',
             sourceCodeUrl: 'https://github.com/x/y',
+            releasesUrl: 'https://github.com/x/y/releases',
+            version: '1.2.3',
             onExplore: () => void explored++,
             onSettings: () => void settingsOpened++,
             recentSkiAreas: () => recent,
@@ -97,6 +99,7 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
             'Browse ski areas',
             'Settings',
             'About & data sources',
+            "What's new?",
             'Source code on GitHub',
         ]);
 
@@ -105,9 +108,14 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
             'Browse ski areas',
             'Settings',
             'About & data sources',
+            "What's new?",
             'Privacy',
             'Source code on GitHub',
         ]);
+    });
+
+    it('shows the version of the app below the entries (FR-MENU-005)', () => {
+        expect(menu.menu.lastElementChild!.textContent).toBe('Version 1.2.3');
     });
 
     it('closes and opens the settings (FR-SET-001)', () => {
@@ -132,12 +140,14 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
             'Browse ski areas',
             'Settings',
             'About & data sources',
+            "What's new?",
             'Legal notice',
             'Privacy',
             'Source code on GitHub',
         ]);
         const links = entries().slice(3) as HTMLAnchorElement[];
         expect(links.map((link) => link.getAttribute('href'))).toEqual([
+            'https://github.com/x/y/releases',
             'https://example.org/impressum',
             '/legal/privacy',
             'https://github.com/x/y',
@@ -264,6 +274,8 @@ describe('DomAppMenu (FR-MENU-001/002)', () => {
         const withView = new DomAppMenu(document.createElement('div'), {
             logoUrl: '/logo.svg',
             sourceCodeUrl: 'https://github.com/x/y',
+            releasesUrl: 'https://github.com/x/y/releases',
+            version: '1.2.3',
             onExplore: () => undefined,
             onSettings: () => undefined,
             viewSources,

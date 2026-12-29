@@ -546,4 +546,3 @@ For the next version (maintainer, 2026-12-27).
 - **Help & info** (beyond the M9 entries, to be refined)
   - Controls: keyboard shortcuts and touch gestures.
   - Report a data error: link to edit OpenStreetMap at the current position.
-  - What's new.

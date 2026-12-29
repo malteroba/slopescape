@@ -138,6 +138,14 @@
     color: var(--on-surface-variant);
 }
 
+/* below the entries, in line with their icons (FR-MENU-005) */
+.app-menu-version {
+    margin: 0;
+    padding: 0.5rem 1.75rem 1.25rem;
+    font-size: 0.75rem;
+    color: var(--on-surface-variant);
+}
+
 /* the data sources */
 .about-dialog ul {
     margin: 0;

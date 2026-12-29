@@ -12,6 +12,7 @@ import { ShowFoundPlaceUseCase } from '@/application/usecases/show-found-place-u
 import { ShowLegalPagesUseCase } from '@/application/usecases/show-legal-pages-use-case';
 import { type QualityProfile, qualityProfile } from '@/domain/settings/settings';
 import { DEFAULT_RENDERING_STYLE, type RenderingStyle } from '@/domain/style/rendering-style';
+import { version } from '../../../package.json';
 import { startLayerPanel } from './layer-panel-composition';
 import { byId } from './page-element';
 import { createPhoneLayout } from './phone-layout-composition';
@@ -93,10 +94,13 @@ const changeSettings = new ChangeSettingsUseCase({
     quality,
 });
 const settingsDialog = new DomSettingsDialog(document, changeSettings, state.settings, style.terrain.verticalExaggeration);
-// the menu (FR-MENU-001/002); the legal pages come from the operator's Markdown on the server (ADR-0034)
+const sourceCodeUrl = 'https://github.com/malteroba/slopescape';
+// the menu (FR-MENU-001/002/005); the legal pages come from the operator's Markdown on the server (ADR-0034)
 const appMenu = new DomAppMenu(byId('menu'), {
     logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
-    sourceCodeUrl: 'https://github.com/malteroba/slopescape',
+    sourceCodeUrl,
+    releasesUrl: `${sourceCodeUrl}/releases`,
+    version,
     onExplore: () => void urlSelector.selectList(),
     recentSkiAreas: () => searchBox.recentSkiAreas(),
     favouriteSkiAreas: () => searchBox.favouriteSkiAreas(),
