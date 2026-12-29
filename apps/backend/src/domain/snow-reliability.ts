@@ -49,7 +49,7 @@ const MIN_MEASURED_DAYS = 26;
 export const NEARBY_KM = 30;
 export const SIMILAR_HEIGHT_M = 250;
 /** Stations up to here show how the snow increases with the elevation; near ones count more. */
-const CURVE_DISTANCE_KM = 80;
+export const CURVE_DISTANCE_KM = 80;
 const MIN_CURVE_STATIONS = 8;
 const CURVE_REACH_KM = 40;
 /** Weight of the farthest stations, so that a few near ones do not bend the curve on their own. */

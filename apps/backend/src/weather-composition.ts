@@ -7,6 +7,7 @@ import { DwdSnowDepthSource } from '@/adapters/out/snow-depth/dwd-snow-depth-sou
 import { EhydSnowDepthArchive } from '@/adapters/out/snow-depth/ehyd-snow-depth-archive';
 import { GeoSphereSnowDepthArchive } from '@/adapters/out/snow-depth/geosphere-snow-depth-archive';
 import { GeoSphereSnowDepthSource } from '@/adapters/out/snow-depth/geosphere-snow-depth-source';
+import { GhcnDailySnowDepthArchive } from '@/adapters/out/snow-depth/ghcn-daily-snow-depth-archive';
 import { MeteoFranceSnowDepthArchive } from '@/adapters/out/snow-depth/meteo-france-snow-depth-archive';
 import { MeteoFranceSnowDepthSource } from '@/adapters/out/snow-depth/meteo-france-snow-depth-source';
 import { MeteoSwissSnowDepthArchive } from '@/adapters/out/snow-depth/meteoswiss-snow-depth-archive';
@@ -22,7 +23,7 @@ import type { Logger } from '@/application/ports/logger';
 import type { SnowDepthArchive } from '@/application/ports/snow-depth-archive';
 import type { SnowDepthSource } from '@/application/ports/snow-depth-source';
 import type { WeatherForecastSource } from '@/application/ports/weather-forecast-source';
-import type { AppConfig, SnowDepthArchiveId, SnowDepthSourceId } from '@/config/config';
+import { type AppConfig, SNOW_DEPTH_SOURCE_IDS, type SnowDepthArchiveId, type SnowDepthSourceId } from '@/config/config';
 
 export interface WeatherSources {
     forecast: WeatherForecastSource;
@@ -65,6 +66,7 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
         'meteotrentino': () => new MeteotrentinoSnowDepthArchive(meteotrentino),
         'avalanche-report': () => new AvalancheReportSnowDepthArchive(avalancheReport),
         'snotel': () => new SnotelSnowDepthArchive(snotel),
+        'ghcn-daily': () => new GhcnDailySnowDepthArchive(networkOptions()),
     };
     return {
         forecast: new OpenMeteoForecastSource({
@@ -73,8 +75,11 @@ export function createWeatherSources(config: AppConfig, log: Logger): WeatherSou
             maxCallsPerDay: config.OPEN_METEO_MAX_CALLS_PER_DAY,
         }),
         snowDepths: config.SNOW_DEPTH_SOURCES.map((id) => networks[id]()),
-        snowDepthArchives: config.SNOW_DEPTH_ARCHIVES.filter((id) => id === 'ehyd' || config.SNOW_DEPTH_SOURCES.includes(id)).map((id) =>
+        snowDepthArchives: config.SNOW_DEPTH_ARCHIVES.filter((id) => !isSourceId(id) || config.SNOW_DEPTH_SOURCES.includes(id)).map((id) =>
             archives[id]()
         ),
     };
 }
+
+const isSourceId = (id: SnowDepthArchiveId): id is Extract<SnowDepthArchiveId, SnowDepthSourceId> =>
+    (SNOW_DEPTH_SOURCE_IDS as readonly string[]).includes(id);

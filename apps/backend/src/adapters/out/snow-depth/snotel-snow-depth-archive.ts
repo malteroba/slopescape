@@ -12,6 +12,7 @@ const RETRY = { attempts: 3, baseDelayMs: 5_000, timeoutMs: 60_000 };
 /** The past winters of the SNOTEL stations, also of closed ones: the snow depth at midnight of each day. */
 export class SnotelSnowDepthArchive implements SnowDepthArchive {
     readonly id = SNOTEL_ID;
+    readonly isSparse = true;
     private readonly client: JsonClient;
     private readonly now: () => number;
 

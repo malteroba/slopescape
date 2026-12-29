@@ -35,10 +35,13 @@ export class ImportSnowDepthsUseCase {
      * @throws CatalogNotReadyError before the first import of the ski areas.
      */
     async execute(): Promise<void> {
-        const area = snowCollectionArea(this.index.current().entries.map((entry) => entry.area));
+        const areas = this.index.current().entries.map((entry) => entry.area);
+        const usual = snowCollectionArea(areas);
+        const wide = snowCollectionArea(areas, { isSparse: true });
         const from = startOfWinters(new Date(this.now()), WINTERS);
         for (const archive of this.archives) {
-            if (this.now() - (this.failedAt.get(archive.id) ?? -Infinity) >= RETRY_MS) await this.update(archive, area, from);
+            if (this.now() - (this.failedAt.get(archive.id) ?? -Infinity) >= RETRY_MS)
+                await this.update(archive, archive.isSparse ? wide : usual, from);
         }
     }
 

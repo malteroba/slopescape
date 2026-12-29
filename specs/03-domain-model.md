@@ -105,7 +105,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
     within 20 km and at most 100 m higher has 20 cm or more.
   - `mountainAndValley(area, measurements)` – those for the mountain (upper half of the elevation range, at most 100 m below the
     height of the runs, or farther away as above) and in the valley; none if the range is unknown.
-  - `snowCollectionArea(areas)` – where stations are read every day: 30 km around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
+  - `snowCollectionArea(areas)` – where stations are read every day: 30 km around the ski areas, 80 km for the archive of a sparse network ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
   - `startOfWinters(now, count)` – 1 August before the given number of complete winters: how far back archives are imported.
   - `isRecordable(measurement, now)`, `measuringDay(measurement)` – what is stored, and for which day at the station
     ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
