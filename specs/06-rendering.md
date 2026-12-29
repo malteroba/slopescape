@@ -141,7 +141,11 @@ colours (see "Look" below):
     comes from the left. It is detached, as Material 3 allows: 16 px from the edges of the window, with corners of 16 px; on phones,
     which lack the room, it stands at the edge. From 1600 px on it is a column of the page instead (`--list-extra-wide`), closed at first:
     the filter button opens and closes it, list or map get narrower and stay usable, and it stays open when the tab changes and after a
-    ski area was open in 3D, but not after a reload. Otherwise ×, the button with the number of results, Escape or a click beside it close it. The ready-made filters are chips at the top.
+    ski area was open in 3D, but not after a reload. Otherwise ×, the button with the number of results, Escape or a click beside it close it.
+  - Country (`DomCountryPicker`): a text field with a list below it (ARIA combobox). A click or an arrow key opens the list with all
+    countries that are not chosen yet, each with the number of ski areas passing the other filters; typing narrows it to the
+    countries with a word that starts with the text, or with that ISO code, and Enter takes the first one. Every chosen country is a chip below
+    the field, which removes it. Escape closes the list first, then the filters.
   - Sliders (`DomRangeSlider`): two handles on steps of round values in the chosen units, below a histogram of the ski
     areas passing the other filters. Pressing or dragging anywhere on histogram and track moves the nearer handle; a
     vertical swipe scrolls the filters.

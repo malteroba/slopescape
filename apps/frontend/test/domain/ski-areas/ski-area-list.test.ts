@@ -10,15 +10,12 @@ import {
     filterEntries,
     formatRange,
     histogram,
-    isPresetActive,
-    listPresets,
+    searchCountries,
     sortEntries,
     toListEntry,
-    togglePreset,
     withCountry,
     withFavourites,
     withRange,
-    withSlopes,
     withSnowflakes,
     withoutCountry,
 } from '@/domain/ski-areas/ski-area-list';
@@ -51,12 +48,6 @@ describe('toListEntry', () => {
         expect(entry('a', { liftCount: 0, ...runs({ other: 3 }) }).figures).toEqual({});
         expect(entry('b').figures).toEqual({});
     });
-
-    it('tells mostly easy and challenging slopes by their share of the length', () => {
-        expect(LECH.slopes).toEqual(['easy']);
-        expect(KITZ.slopes).toEqual(['challenging']);
-        expect(DAVOS.slopes).toEqual([]);
-    });
 });
 
 describe('filterEntries', () => {
@@ -78,10 +69,6 @@ describe('filterEntries', () => {
         expect(names(filterEntries(ALL, filter({ ranges: { runs: { min: 100, max: 170 } } })))).toEqual(['Lech Zürs', 'KitzSki']);
         expect(names(filterEntries(ALL, filter({ ranges: { runs: { max: 150 } } })))).toEqual(['Lech Zürs']);
         expect(names(filterEntries(ALL, filter({ ranges: { lifts: { min: 30 }, elevation: { min: 2100 } } })))).toEqual(['Lech Zürs']);
-    });
-
-    it('filters by the character of the slopes', () => {
-        expect(names(filterEntries(ALL, filter({ slopes: 'challenging' })))).toEqual(['KitzSki']);
     });
 
     it('finds the ski areas with at least so many snowflakes, never those without a rating (FR-SNOW-003)', () => {
@@ -144,6 +131,22 @@ describe('countries', () => {
         ]);
     });
 
+    it('are found by the start of a word or the code, those starting with the text first', () => {
+        const options = [
+            { value: 'BA', name: 'Bosnia and Herzegovina', count: 1 },
+            { value: 'KR', name: 'South Korea', count: 1 },
+            { value: 'CH', name: 'Switzerland', count: 1 },
+            { value: 'TR', name: 'Türkiye', count: 1 },
+            { value: 'XK', name: 'Kosovo', count: 1 },
+        ];
+        const found = (text: string): string[] => searchCountries(options, text).map(({ value }) => value);
+        expect(found(' ')).toEqual(['BA', 'KR', 'CH', 'TR', 'XK']);
+        expect(found('ko')).toEqual(['XK', 'KR']);
+        expect(found('turk')).toEqual(['TR']);
+        expect(found('ch')).toEqual(['CH']);
+        expect(found('land')).toEqual([]);
+    });
+
     it('are removed one by one', () => {
         const chosen = withCountry(withCountry(NO_FILTER, 'AT'), 'CH');
         expect(withoutCountry(chosen, 'AT')).toEqual(filter({ countries: ['CH'] }));
@@ -178,28 +181,7 @@ describe('ranges', () => {
     });
 });
 
-describe('presets', () => {
-    it.each(['metric', 'imperial'] as const)('are applied and taken back, keeping text and countries (%s)', (units) => {
-        const start = filter({ text: 'a', countries: ['AT'], ranges: { vertical: { min: 5 } } });
-        for (const preset of listPresets(units)) {
-            const applied = togglePreset(start, preset);
-            expect(applied).toEqual({ text: 'a', countries: ['AT'], ...preset.filter });
-            expect(isPresetActive(applied, preset)).toBe(true);
-            expect(togglePreset(applied, preset)).toEqual(filter({ text: 'a', countries: ['AT'] }));
-        }
-    });
-
-    it('lie on the steps of the sliders, so the handles show them exactly', () => {
-        for (const units of ['metric', 'imperial'] as const) {
-            for (const { filter: preset } of listPresets(units)) {
-                for (const [figure, range] of Object.entries(preset.ranges)) {
-                    const steps = figureSteps(figure as 'runs', units);
-                    for (const end of Object.values(range)) expect(steps).toContain(end);
-                }
-            }
-        }
-    });
-
+describe('favourites', () => {
     it('filters by the favourites, whatever else is chosen (FR-FAV-003)', () => {
         const area = { id: 'a', name: 'A', countryCode: 'AT', country: 'Austria', location: { lon: 0, lat: 0 } };
         const entries = [toListEntry(area), toListEntry({ ...area, id: 'b' }, true)];
@@ -208,7 +190,5 @@ describe('presets', () => {
         expect(filterEntries(entries, only).map((entry) => entry.area.id)).toEqual(['b']);
         expect(criteriaCount(only)).toBe(1);
         expect(withFavourites(only, false)).toEqual(NO_FILTER);
-        expect(withSlopes(only, 'easy').favourites).toBe(true);
-        expect(togglePreset(only, listPresets('metric')[0]!).favourites).toBe(true);
     });
 });
