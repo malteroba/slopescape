@@ -7,7 +7,7 @@ export const CHMI_ID = 'chmi';
 export const CHMI_BASE_URL = 'https://opendata.chmi.cz/meteorology/climate';
 export const CHMI_SNOW_URL = `${CHMI_BASE_URL}/historical_csv/data/daily/snow/`;
 const PROVIDER: WeatherProvider = { name: 'ČHMÚ', url: 'https://www.chmi.cz/' };
-/** Station id, abbreviation, first and last day, name, longitude, latitude, elevation. */
+/** Station id, abbreviation, first and last day, name, longitude, latitude, elevation (empty at two places of the 1950s). */
 const HEADER = 'WSI,GH_ID,BEGIN_DATE,END_DATE,FULL_NAME,GEOGR1,GEOGR2,ELEVATION';
 /** The snow cover is “influenced by artificial snow”. */
 const ARTIFICIAL_SNOW = 'A';
@@ -18,7 +18,18 @@ const placesSchema = z.object({
     data: z.object({
         data: z.object({
             header: z.literal(HEADER),
-            values: z.array(z.tuple([z.string(), z.string(), z.string(), z.string(), z.string(), z.number(), z.number(), z.number()])),
+            values: z.array(
+                z.tuple([
+                    z.string(),
+                    z.string(),
+                    z.string(),
+                    z.string(),
+                    z.string(),
+                    z.number(),
+                    z.number(),
+                    z.union([z.number(), z.literal('')]),
+                ])
+            ),
         }),
     }),
 });
@@ -36,7 +47,7 @@ export async function readChmiStations(client: JsonClient, area: GeoArea): Promi
     const { data } = await client.read(`${CHMI_BASE_URL}/historical/metadata/meta1.json`, placesSchema);
     const newest = new Map<string, { until: string; station: ChmiStation }>();
     for (const [id, , , until, name, lon, lat, elevationM] of data.data.values) {
-        if (!withSnow.has(id) || until < (newest.get(id)?.until ?? '')) continue;
+        if (elevationM === '' || !withSnow.has(id) || until < (newest.get(id)?.until ?? '')) continue;
         newest.set(id, { until, station: { id, name: name.replace(/\s+/g, ' '), location: { lon, lat }, elevationM } });
     }
     return [...newest.values()].map(({ station }) => station).filter(({ location }) => area.contains(location));
