@@ -37,7 +37,7 @@ export interface SkiAreaSummaryDto {
     runConvention?: RunConventionDto;
     /** Render region (extent of lifts and runs plus margin, clipped to the region limits). */
     bbox: BBoxDto;
-    /** True if `bbox` was clipped to the region limits. */
+    /** True if the region limits cut lifts or downhill runs off `bbox`, or anything of an area without any. */
     isExcerpt: boolean;
     /** Number of operating lifts. */
     liftCount: number;

@@ -69,7 +69,7 @@ asked. With a permission: add the operator to `AvalancheReportSnowDepthSource` a
 | R10 | Textures in M2? | Default `basemap-ortho` (inside Austria) else `s2cloudless-2016`, optional `opensnowmap` overlay (removed 2026-12-14, FR-TEX-005); generated `slope` and `hypsometric`. |
 | R11 | How does the user pick a region? | Ski-area search by name instead of drawing a rectangle on a 2D map (ADR-0007). Since 2026-12-23 also a list and a Leaflet map of all ski areas to pick from (ADR-0038, ADR-0039). |
 | R12 | Search scope? | Worldwide since 2026-12-20 (before: Europe only), optionally limited by a country list; optimised for European ski areas. |
-| R13 | Ski areas larger than the region limit? | Use the lift extent + margin; if still too large, clip to max area centred on the lift centroid; UI shows "excerpt" hint. |
+| R13 | Ski areas larger than the region limit? | Use the lift extent + margin; if still too large, clip to max area centred on the lift centroid; UI shows "excerpt" hint if lifts or downhill runs are cut off (FR-SEARCH-005). |
 | R14 | Source of catalog, lifts and pistes? | OpenSkiData daily import (ADR-0008); Overpass for all other map layers (buildings, land cover, roads, peaks, points of interest, …), its cache filled from extracts (ADR-0020). |
 | R15 | Packaging for deployment? | One Docker image; the backend serves the frontend (ADR-0009, [09-deployment.md](09-deployment.md)). |
 | R16 | Hosting? | Own server, Docker Compose (example in README), TLS via existing reverse proxy (Traefik/nginx). |

@@ -57,7 +57,7 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - `anchor: GeoPoint` – centroid of lift coordinates (fallback: extent centre).
 - `region: BoundingBox` – result of `deriveRegionBox`, grown by connected ski areas (`withConnectedRegions`,
   [ADR-0035](adr/0035-connected-ski-areas.md)); precomputed at import.
-- `isExcerpt: boolean` – true if `region` was clipped by `RegionLimits`.
+- `isExcerpt: boolean` – true if `RegionLimits` cut lifts or downhill runs off `region`, or anything of an area without any.
 - `liftCount: number` – number of lifts assigned to the area (ranking tie-break, FR-SEARCH-013); the pieces of a
   funicular or railway of the same name count once.
 - `website?: string` – the first valid http(s) URL from OpenSkiData.
@@ -84,13 +84,15 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
   feature type (ADR-0011).
 
 ### Domain Services (pure functions)
-- `deriveRegionBox({ extent, core? }, anchor, limits, marginM = 1000): { bbox, isExcerpt }` –
+- `deriveRegionBox({ extent, core?, downhill? }, anchor, limits, marginM = 1000): { bbox, isExcerpt }` –
   1. `extent` + `marginM` on all sides if it fits `limits` → not an excerpt;
-  2. otherwise `core` (lift extent) + `marginM` if it fits → excerpt;
+  2. otherwise `core` (lift extent) + `marginM` if it fits;
   3. otherwise the largest box of the same aspect ratio (capped to 2:1) within the limit,
-     centred on `anchor` → excerpt.
+     centred on `anchor`.
+
+  In steps 2 and 3 the region is an excerpt unless it contains `downhill` (the extent of lifts and downhill runs).
   Long cross-country trails or wrongly assigned runs often inflate the full extent; step 2
-  keeps the excerpt on the lifts.
+  keeps the region on the lifts.
 - `SkiConnections` (`domain/ski-connections.ts`) – ski areas a skier can combine: shared lift or run, or a way of ≤ 100 m
   without a climb in both directions; `connectedGroups` – also through others (ADR-0035).
 - `withConnectedRegions(region, connected, maxAreaKm2)` – the region grown by the connected ones that fit.

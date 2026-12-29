@@ -21,7 +21,7 @@
 | **NoData** | Grid cells without valid elevation. |
 | **Overpass API** | Read-only query API for OpenStreetMap data. |
 | **OpenSkiData** | Daily open dataset (ODbL) of ski areas, lifts and runs derived from OSM and Skimap.org; source of the search catalog. |
-| **Excerpt** | Region clipped to `RegionLimits` because the ski area is larger than allowed. |
+| **Excerpt** | Region without all lifts and downhill runs because the ski area is larger than `RegionLimits` allows; for an area without any, a region without all its trails. |
 | **Overview** | Down-sampled resolution level inside a COG. |
 | **Piste** | Ski run; OSM `piste:type`, difficulty in `piste:difficulty`. |
 | **Region** | Named bbox (e.g. Damüls-Mellau). |

@@ -44,7 +44,7 @@ export interface SkiArea {
     readonly runConvention?: RunConvention;
     /** Render region, see `deriveRegionBox`. */
     readonly region: BoundingBox;
-    /** True if `region` was clipped to the region limits. */
+    /** True if the region limits cut lifts or downhill runs off `region`, or anything of an area without any. */
     readonly isExcerpt: boolean;
     /** Centroid of the lift coordinates (fallback: centre of the extent). */
     readonly anchor: GeoPoint;
