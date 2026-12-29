@@ -14,7 +14,7 @@ export interface MapTileSource {
 
     /**
      * Resolves to `undefined` if the source has no imagery for this tile (outside its real coverage); parts of a tile
-     * without imagery (at the coverage border) are transparent.
+     * without imagery (at the coverage border) are transparent. Rejects without a download once `signal` aborts.
      */
-    readTile(tile: MapTileId): Promise<RasterImage | undefined>;
+    readTile(tile: MapTileId, signal?: AbortSignal): Promise<RasterImage | undefined>;
 }

@@ -145,14 +145,21 @@ export class GetTextureUseCase {
             );
             return source.coverage.intersects(bounds) && !(below && isOpaqueWithin(below, bbox, reach));
         });
-        await Promise.all(
-            wanted.map(async (tile) => {
-                const image = await source.readTile(tile);
-                if (image) {
-                    tiles.set(mapTileKey(tile), image);
-                }
-            })
-        );
+        const loading = new AbortController();
+        try {
+            await Promise.all(
+                wanted.map(async (tile) => {
+                    const image = await source.readTile(tile, loading.signal);
+                    if (image) {
+                        tiles.set(mapTileKey(tile), image);
+                    }
+                })
+            );
+        } catch (error) {
+            // hundreds of tiles may still wait for a provider that is down, and hold up the next region
+            loading.abort();
+            throw error;
+        }
         return tiles.size === 0 ? undefined : reprojectToBox(stitchTiles(range, tiles), range, bbox, size);
     }
 

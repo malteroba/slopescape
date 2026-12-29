@@ -144,6 +144,20 @@ describe('GetTextureUseCase', () => {
         expect(overlay.requests.every((tile) => tile.z === 8)).toBe(true);
     });
 
+    it('gives up the other tiles of a source once one of them fails', async () => {
+        const { useCase, ortho } = setup();
+        const signals: (AbortSignal | undefined)[] = [];
+        const readTile = async (_: unknown, signal?: AbortSignal): Promise<never> => {
+            signals.push(signal);
+            throw new TextureUnavailableError('down');
+        };
+        Object.assign(ortho, { readTile });
+
+        await expect(useCase.execute(DAMUELS, 'aerial')).rejects.toThrow('down');
+        expect(signals.length).toBeGreaterThan(1);
+        expect(signals.every((signal) => signal?.aborted)).toBe(true);
+    });
+
     it('serves repeated requests from the cache', async () => {
         const { useCase, ortho, cache } = setup();
 
