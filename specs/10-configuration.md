@@ -55,10 +55,25 @@ What most instances set: `TILE_USER_AGENT`, and for a public one the legal pages
 | `BASE_MAP_DELIVERY` | `backend` | Images of the map of ski areas: `backend` loads and caches them on this server. `direct` lets the browsers load them from EOX, which saves upload and disk space, but EOX then sees the visitors' IP addresses: mention it in the privacy policy ([ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) |
 | `OPEN_METEO_URL` | `https://api.open-meteo.com` | Weather forecast; free for non-commercial instances only, see [Data Sources](05-data-sources.md#5-weather--m11) |
 | `OPEN_METEO_MAX_CALLS_PER_DAY` | `9000` | Forecast calls allowed in 24 h, two per ski area; the free terms allow fewer than 10,000 per IP address. Beyond it the forecast is not available |
+| `MET_NORWAY_CLIENT_ID` | – | Client ID for the snow depths of Norway; without it `met-norway` is left out, everything else works. Free of charge, see [below](#client-id-of-met-norway) |
 | `SNOW_DEPTH_ARCHIVE_ENABLED` | `true` | Import the past ten winters into the database from the archives in `SNOW_DEPTH_ARCHIVES`, in the background after the first start, then again after each winter and when an archive has a new edition; `false` switches all of them off. Independent of `SNOW_DEPTH_COLLECTION_ENABLED` ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) |
-| `SNOW_DEPTH_ARCHIVES` | `all` | Archives to import, one after the other: `all`, also those that later versions add, or a list of `geosphere`, `slf`, `dwd`, `meteo-france`, `meteoswiss`, `ehyd`, `meteotrentino`, `avalanche-report`, `snotel`, `ghcn-daily` and `smhi`; except for `ehyd` and `ghcn-daily`, which have no current values, only those of networks that are also in `SNOW_DEPTH_SOURCES`; empty: none. Winters already imported stay in the database when an archive is removed ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) |
+| `SNOW_DEPTH_ARCHIVES` | `all` | Archives to import, one after the other: `all`, also those that later versions add, or a list of `geosphere`, `slf`, `dwd`, `meteo-france`, `meteoswiss`, `ehyd`, `meteotrentino`, `avalanche-report`, `snotel`, `ghcn-daily`, `smhi` and `met-norway`; except for `ehyd` and `ghcn-daily`, which have no current values, only those of networks that are also in `SNOW_DEPTH_SOURCES`; empty: none. Winters already imported stay in the database when an archive is removed ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) |
 | `SNOW_DEPTH_COLLECTION_ENABLED` | `true` | Read the stations around the ski areas into the database, at the start and every three hours, DWD and Météo-France once a day at 11:00 UTC. The app shows only what is stored there ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) |
-| `SNOW_DEPTH_SOURCES` | `slf,meteoswiss,geosphere,avalanche-report,meteotrentino,dwd,meteo-france,snotel,smhi` | Networks for measured snow depths, all that cover a ski area are used together; empty: none ([ADR-0043](adr/0043-weather-from-several-sources.md)) |
+| `SNOW_DEPTH_SOURCES` | `slf,meteoswiss,geosphere,avalanche-report,meteotrentino,dwd,meteo-france,snotel,smhi,met-norway` | Networks for measured snow depths, all that cover a ski area are used together; empty: none ([ADR-0043](adr/0043-weather-from-several-sources.md)) |
+
+#### Client ID of MET Norway
+
+The snow depths of Norway come from the Frost API of the Norwegian weather service, which asks every client to identify itself. The
+ID is free of charge and belongs to the operator of the instance, so each needs one of their own:
+
+1. Open <https://frost.met.no/auth/requestCredentials.html> and enter an email address. MET Norway keeps it and writes to it about
+   maintenance and problems with the API.
+2. The next page shows a client ID and a client secret. Keep both. The app only needs the **client ID**, never the secret.
+3. Set it as `MET_NORWAY_CLIENT_ID`: with Docker as an environment variable of the container
+   (`-e MET_NORWAY_CLIENT_ID=<client ID>`), for development in `apps/backend/.env` (not in Git).
+4. Restart the server. It reads the current values and then imports the past ten winters in the background. The log names both as
+   `met-norway`. Without the ID it says at the start that there are no snow depths from MET Norway; if the ID is wrong, the
+   requests end with `401`.
 
 ### Ski-area catalog
 

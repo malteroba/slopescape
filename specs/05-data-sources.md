@@ -544,6 +544,7 @@ Terms read at the operators on 2026-12-24.
 | `meteo-france` | Observers in the mountains, mostly of ski areas (daily) | `https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE/nivo_<year>.csv.gz`, `ht_neige` (m), one file up to the day before, once a day | Licence Ouverte 2.0 ([dataset](https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique)) |
 | `snotel` | USDA NRCS SNOTEL, western USA and Alaska (hourly) | `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1`, inches and feet, local standard time, 100 stations a request, every 3 h | US public domain |
 | `smhi` | Swedish weather service (daily, 6:00 UTC) | `https://opendata-download-metobs.smhi.se/api/version/1.0/parameter/8`: stations from `….json`, then `/station/<id>/period/latest-day/data.csv` for each open one, in metres, once a day; no answer for all stations at once | CC BY 4.0, SMHI to be named, changes to be stated, only through the documented interfaces, no more downloads than needed ([terms](https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning), read 2026-12-29) |
+| `met-norway` | Norwegian weather service (daily, 6:00 UTC), only with `MET_NORWAY_CLIENT_ID` ([how to get one](10-configuration.md#client-id-of-met-norway)) | Frost API, `https://frost.met.no`: stations from `/sources/v0.jsonld`, `surface_snow_thickness` in cm from `/observations/v0.jsonld?referencetime=latest`, 100 stations a request, once a day; the client ID is the user of HTTP Basic, without a password. `-1` = no snow, `-3` = could not be measured, quality codes 0 to 4 | NLOD and CC BY 4.0, to be named as “MET Norway” ([licence](https://www.met.no/en/free-meteorological-data/Licensing-and-crediting)); at most one request a second on average, large ones split, a client ID with a valid email address ([terms](https://frost.met.no/termsofuse2.html), both read 2026-12-29). An ID from the website opens the free data only |
 
 The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
 avalanche.report the `id` of the feature (`shortName` for Salzburg and Styria, whose ids change within the hour), for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
@@ -558,7 +559,7 @@ days it asks four of them for their edition (ADR-0055, checked 2026-12-28):
 | `meteo-france` | years in the names of the files in the listing (1950–2024 and 2025–2026) |
 | `meteoswiss` | newest `updated` of the files `…_d_historical.csv` of the first 100 stations of each dataset, from `https://data.geo.admin.ch/api/stac/v1/collections/<dataset>/items?limit=100` (2026-02-19) |
 
-The files of `geosphere`, `slf`, `snotel`, `ghcn-daily`, `smhi` and `avalanche-report` grow every day, `meteotrentino` does not tell. How the archives are read:
+The files of `geosphere`, `slf`, `snotel`, `ghcn-daily`, `smhi`, `met-norway` and `avalanche-report` grow every day, `meteotrentino` does not tell. How the archives are read:
 
 | `SNOW_DEPTH_ARCHIVES` | Archive, how it is read | Licence |
 |----|-----|---------|
@@ -573,6 +574,7 @@ The files of `geosphere`, `slf`, `snotel`, `ghcn-daily`, `smhi` and `avalanche-r
 | `snotel` | The interface of the current values, also for closed stations (`activeOnly=false`): `data?elements=SNWD&duration=DAILY&periodRef=START`, ten stations and all winters a request, about 1.2 MB each, up to 80 km around the ski areas (ADR-0055); inches at midnight in the local standard time, values marked as suspect are left out by the interface | US public domain ([catalog of the US government](https://catalog.data.gov/dataset/snowpack-telemetry-network-snotel)) |
 | `ghcn-daily` | Global Historical Climatology Network daily of NOAA, only its stations in the USA (`US…`): weather stations and observers, among them the volunteers of CoCoRaHS. SNOTEL (`USS…`) is left out, `snotel` has it. Not in `SNOW_DEPTH_SOURCES`, as the values come a few days late. The copy that NOAA publishes for downloads, `https://noaa-ghcn-pds.s3.amazonaws.com`: stations from `ghcnd-stations.txt` (11 MB, fixed columns, elevation `-999.9` = unknown), values from `parquet/by_year/YEAR=<year>/ELEMENT=SNWD/`, about seven files a year, 10 MB together, in mm, renamed every day and so listed first; values with a `Q_FLAG` (failed a check) are left out. Up to 80 km around the ski areas (ADR-0055), read twice to leave out stations with too few winters, about 200 MB in all | CC0 1.0 ([NOAA Open Data Dissemination](https://registry.opendata.aws/noaa-ghcn/), read 2026-12-29): no restrictions on the use; NOAA asks to be named, changed values may not be called original (they are rounded to centimetres here), no endorsement may be implied. The [page of the dataset](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily) and its [readme](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt) name no terms, only how to cite it |
 | `smhi` | The interface of the current values, also for closed stations, up to two files for each: `period/corrected-archive` (checked, all years, without about the last three months, up to 0.2 MB, 20 KB compressed) and for open ones `period/latest-months` (the last four) for the days after it. Quality `G` (checked and approved) and `Y` (roughly checked) are both used, bad values are left out by the interface. Up to 80 km around the ski areas (ADR-0055) | CC BY 4.0 as above |
+| `met-norway` | The interface of the current values, also for closed stations: ten stations and all winters a request, up to 80 km around the ski areas (ADR-0055) | NLOD and CC BY 4.0 as above |
 
 GHCN-Daily also has stations of other countries. They are not used: NOAA gets them from the weather services there, whose own
 terms may be stricter (Sweden and Norway partly through ECA&D, for non-commercial use only).
@@ -590,7 +592,7 @@ The file of avalanche.report holds stations of many operators; only those with a
 | `HD Tirol` | open data of the hydrographic service (data.gv.at, “Schneehöhendaten Stationen Hydrographischer Dienst Tirol”) |
 
 Not used: Bavaria (needs [consent](https://lawinenwarndienst.bayern.de/impressum/)), Vorarlberg and cable car companies (no terms found, to be asked), Upper and Lower
-Austria, Slovenia, Friuli (not checked). Further candidate: MET Norway Frost (needs a client ID).
+Austria, Slovenia, Friuli (not checked).
 
 ## Default Region
 

@@ -76,6 +76,11 @@ describe('snow depth archives (ADR-0055)', () => {
         expect(() => loadConfig({ SNOW_DEPTH_SOURCES: 'ghcn-daily' })).toThrow();
     });
 
+    it('take an empty client ID of MET Norway as missing', () => {
+        expect(loadConfig({ MET_NORWAY_CLIENT_ID: ' ' }).MET_NORWAY_CLIENT_ID).toBeUndefined();
+        expect(loadConfig({ MET_NORWAY_CLIENT_ID: 'id' }).MET_NORWAY_CLIENT_ID).toBe('id');
+    });
+
     it('reject unknown networks', () => {
         expect(() => loadConfig({ SNOW_DEPTH_ARCHIVES: 'unknown' })).toThrow();
     });

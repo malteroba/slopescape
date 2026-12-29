@@ -72,6 +72,8 @@ Target: own server, run with Docker Compose (example service in the root
   `geoservices.buergernetz.bz.it`, `smet.hydrographie.info` and `lawinen.at`) of SNOTEL (about five minutes, about 100 MB to
   download), of GHCN-Daily (about eight minutes, about 200 MB to download, needs access to `noaa-ghcn-pds.s3.amazonaws.com`) and
   of SMHI (about three minutes, needs access to `opendata-download-metobs.smhi.se`). The database then has roughly 600 MB.
+  For the snow depths of Norway set `MET_NORWAY_CLIENT_ID`, free of charge
+  ([instructions](10-configuration.md#client-id-of-met-norway), needs access to `frost.met.no`); without it the rest works as before.
   The server reads the archives again every August and when one has a new edition. A database that has imported them with a
   development version from before that does so once more after the update.
   It reads the stations around the ski areas at the start and then every three hours, and shows snow depths only from this file.
