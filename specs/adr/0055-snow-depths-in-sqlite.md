@@ -24,7 +24,7 @@ nor values that are added one by one.
   for 54 hours, the answer is an error, not "no station".
 - **Collecting:** the server reads every station within 30 km of a downhill ski area, and those that can be shown for the
   other ski areas. Networks with new values every hour are read every three hours, those that publish once a day (DWD,
-  Météo-France, SMHI) at 11:00 UTC. By then the observers in Europe have reported, and both have published the day before.
+  Météo-France, SMHI, ČHMÚ) at 11:00 UTC. By then the observers in Europe have reported, and the others have published the day before.
   - `snow_depth_collection` holds when each network was last read completely. At the start and at every full hour those are
     read that have not been since their last time. So a start makes up for what was missed, and restarts cost the networks nothing.
   - A network that fails is asked again up to three times, an hour apart, then at its next time.
