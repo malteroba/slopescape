@@ -7,6 +7,8 @@
 
 /* phones: one card at a time in a bottom sheet (DomBottomSheet), peek = grabber and card header */
 .bottom-sheet {
+    /* what the full state leaves free at the top: the search field */
+    --sheet-top: calc(var(--gap) + var(--search-height) + var(--column-gap));
     position: fixed;
     right: 0;
     bottom: 0;
@@ -22,6 +24,17 @@
     box-shadow: 0 -2px 12px rgb(0 0 0 / 18%);
     transform: translateY(100%);
     will-change: transform;
+}
+
+/* the full state, and on the way to and from it; never lower than the open one */
+.bottom-sheet.sheet-tall {
+    max-height: max(70vh, 100vh - var(--sheet-top));
+    max-height: max(70dvh, 100dvh - var(--sheet-top));
+}
+
+/* on the map of ski areas the tabs stay free too */
+[data-tab='map'] > .bottom-sheet {
+    --sheet-top: var(--map-covered-top);
 }
 
 .bottom-sheet[hidden] {
