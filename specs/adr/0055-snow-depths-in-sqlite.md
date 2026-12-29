@@ -34,8 +34,8 @@ nor values that are added one by one.
   - Of a **sparse network** (`isSparse`: SNOTEL and GHCN-Daily) the archive is read up to 80 km around the ski areas instead of 30 km, as far as stations
     count for the curve of ADR-0054 (maintainer, 2026-12-29). In the Alps 30 km give the eight stations it needs, in the west
     of the USA often not. Current values are still read up to 30 km only, as none farther away is shown.
-  - **GHCN-Daily** (NOAA, USA) has the values of 15,600 stations around the ski areas, but only one in eight has measured for six
-    winters. The others are not stored: they would double the values in the database and slow down the rating for nothing. The files are
+  - **GHCN-Daily** (NOAA, USA) has the values of 15,600 stations around the ski areas, but only one in seven has measured for six
+    winters. The others are not stored: they would almost double the values of this network and slow down the rating for nothing. The files are
     in the Parquet format, read with `hyparquet`: only the snow depths are loaded, as CSV all elements
     would have to be, about 2 GB.
   - `snow_depth_archive` holds how far back, when and in which edition a network has last been imported completely. An import that
