@@ -61,7 +61,7 @@ asked. With a permission: add the operator to `AvalancheReportSnowDepthSource` a
 | R13 | Ski areas larger than the region limit? | Use the lift extent + margin; if still too large, clip to max area centred on the lift centroid; UI shows "excerpt" hint if lifts or downhill runs are cut off (FR-SEARCH-005). |
 | R14 | Source of catalog, lifts and pistes? | OpenSkiData daily import (ADR-0008); Overpass for all other map layers (buildings, land cover, roads, peaks, points of interest, …), its cache filled from extracts (ADR-0020). |
 | R15 | Packaging for deployment? | One Docker image; the backend serves the frontend (ADR-0009, [09-deployment.md](09-deployment.md)). |
-| R16 | Hosting? | Own server, Docker Compose (example in README), TLS via existing reverse proxy (Traefik/nginx). |
+| R16 | Hosting? | Own server, Docker Compose (example: `examples/compose.yaml`), TLS via existing reverse proxy (Traefik/nginx). |
 | R17 | Code licence? | MIT (`LICENSE`). Data keeps its own licences (ODbL, Copernicus, those of the national elevation models). |
 | R18 | Project name? | **SlopeScape** (working title “SkiMap” collides with the data source Skimap.org). GitHub, npm, `.com`/`.de` were free on 2026-12-11. |
 | R19 | Tree rendering fidelity (Q5)? | Forests are one closed low-poly canopy mesh (ADR-0013, ADR-0041); edge trees were tried and dropped. Only trees mapped one by one in OSM are drawn as single trees (FR-FEAT-010). |

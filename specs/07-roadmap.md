@@ -117,7 +117,7 @@ Verified 2026-12-11: 1, 5, 6 by automated tests; 2, 3, 4 and back/forward in the
   graceful shutdown on `SIGTERM`.
 
 - GitHub Actions: CI (format, lint, typecheck, tests, build) and image build → GHCR.
-- Docker Compose example in the root README for an own server behind an existing reverse proxy.
+- Docker Compose example (`examples/compose.yaml`) for an own server behind an existing reverse proxy.
 
 Verified 2026-12-11: image builds (≈ 300 MB, no dev dependencies), terrain, texture (sharp on
 Linux), catalog import into the volume, `?skiArea=` deep link in the browser, healthcheck
