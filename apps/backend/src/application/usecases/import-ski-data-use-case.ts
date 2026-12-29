@@ -10,7 +10,7 @@ import type {
 import type { SkiFeatureStore } from '@/application/ports/ski-feature-store';
 import type { SkiAreaIndex } from '@/application/services/ski-area-index';
 import type { BoundingBox, GeoPoint } from '@/domain/bounding-box';
-import { ExtentBuilder, type GeoExtent, extentAround, extentCenter } from '@/domain/geo-extent';
+import { ExtentBuilder, type GeoExtent, containsExtent, extentAround, extentCenter } from '@/domain/geo-extent';
 import { deriveRegionBox, withConnectedRegions } from '@/domain/region-box';
 import type { RegionLimits } from '@/domain/region-limits';
 import { RunHeights } from '@/domain/run-heights';
@@ -34,7 +34,7 @@ export type ImportSkiDataResult =
     | { status: 'imported'; version: string; skiAreas: number; skippedWithoutId: number; duplicateIds: number };
 
 /** Bump when the derivation changes, so an unchanged upstream build is imported again. */
-const IMPORT_REVISION = 13;
+const IMPORT_REVISION = 14;
 
 /** Catalog version: upstream build plus import revision. */
 export const catalogVersion = (build: SkiDataBuild): string => `${build.version}+r${IMPORT_REVISION}`;
@@ -52,6 +52,8 @@ interface Candidate {
     readonly upstream: UpstreamSkiArea;
     readonly id: string;
     readonly liftExtent: ExtentBuilder;
+    /** Lifts and downhill runs. */
+    readonly downhillExtent: ExtentBuilder;
     readonly extent: ExtentBuilder;
     readonly runHeights: RunHeights;
     /** Names of the lifts on rails counted so far. */
@@ -153,6 +155,7 @@ export class ImportSkiDataUseCase {
                 upstream,
                 id,
                 liftExtent: new ExtentBuilder(),
+                downhillExtent: new ExtentBuilder(),
                 extent: new ExtentBuilder(),
                 runHeights: new RunHeights(),
                 railLifts: new Set(),
@@ -174,7 +177,8 @@ export class ImportSkiDataUseCase {
         for await (const upstream of features) {
             if (upstream.status !== 'operating' || upstream.lines.length === 0) continue;
             const owners = upstream.skiAreaIds.flatMap((id) => candidates.get(id) ?? []);
-            if (areLifts || ('uses' in upstream && upstream.uses.includes('downhill'))) {
+            const isDownhill = areLifts || ('uses' in upstream && upstream.uses.includes('downhill'));
+            if (isDownhill) {
                 connections.add(
                     owners.map((owner) => owner.upstream.upstreamId),
                     areLifts,
@@ -183,6 +187,7 @@ export class ImportSkiDataUseCase {
             }
             for (const owner of owners) {
                 addExtent(owner.extent, upstream.lines);
+                if (isDownhill) addExtent(owner.downhillExtent, upstream.lines);
                 if (areLifts) {
                     addExtent(owner.liftExtent, upstream.lines);
                     if (isNewLift(owner, upstream)) owner.liftCount++;
@@ -281,7 +286,7 @@ export class ImportSkiDataUseCase {
     }
 
     private toSkiArea(
-        { upstream, id, liftExtent, extent: featureExtent, runHeights, liftCount }: Candidate,
+        { upstream, id, liftExtent, downhillExtent, extent: featureExtent, runHeights, liftCount }: Candidate,
         regionCountries: RegionCountries
     ): SkiArea | undefined {
         const places = regionCountries.distinct(upstream.places);
@@ -293,7 +298,9 @@ export class ImportSkiDataUseCase {
         const anchor = liftExtent.centroid() ?? extentCenter(extent);
         const core = liftExtent.extent();
         const runElevationM = runHeights.elevationExceededBy(RUN_SHARE);
-        const { bbox, isExcerpt } = deriveRegionBox({ extent, ...(core && { core }) }, anchor, this.limits, this.regionMarginM);
+        const downhill = downhillExtent.extent();
+        const extents = { extent, ...(core && { core }), ...(downhill && { downhill }) };
+        const { bbox, isExcerpt } = deriveRegionBox(extents, anchor, this.limits, this.regionMarginM);
         return {
             id,
             name: upstream.name!.trim(),
@@ -323,9 +330,6 @@ export class ImportSkiDataUseCase {
 
 const withNeighbourKind = <T extends SkiLift | SkiRun>(feature: T, neighbour: NeighbourKind | undefined): T =>
     neighbour ? { ...feature, neighbour } : feature;
-
-const containsExtent = (box: BoundingBox, extent: GeoExtent): boolean =>
-    extent.minLon >= box.minLon && extent.maxLon <= box.maxLon && extent.minLat >= box.minLat && extent.maxLat <= box.maxLat;
 
 /** Whether a run counts for the height of the runs (ADR-0054). The outline of a run mapped as an area is not its length. */
 const isRatedRun = (upstream: UpstreamLift | UpstreamRun): boolean =>

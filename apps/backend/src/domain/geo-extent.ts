@@ -30,6 +30,10 @@ export function expandExtent(e: GeoExtent, marginXM: number, marginYM = marginXM
     return { minLon: e.minLon - dLon, minLat: e.minLat - dLat, maxLon: e.maxLon + dLon, maxLat: e.maxLat + dLat };
 }
 
+/** Whether `inner` lies completely inside `outer`. */
+export const containsExtent = (outer: GeoExtent, inner: GeoExtent): boolean =>
+    inner.minLon >= outer.minLon && inner.maxLon <= outer.maxLon && inner.minLat >= outer.minLat && inner.maxLat <= outer.maxLat;
+
 /** Accumulates points into an extent and their centroid. */
 export class ExtentBuilder {
     private minLon = Infinity;

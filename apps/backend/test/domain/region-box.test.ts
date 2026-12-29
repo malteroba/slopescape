@@ -36,6 +36,24 @@ describe('deriveRegionBox', () => {
         expect(bbox.areaKm2()).toBeLessThan(20);
     });
 
+    describe('if only the core fits', () => {
+        const extent = { minLon: 10, minLat: 47, maxLon: 10.5, maxLat: 47.5 };
+        const core = { minLon: 10.1, minLat: 47.1, maxLon: 10.12, maxLat: 47.12 };
+        const anchor = { lon: 10.11, lat: 47.11 };
+
+        it('is no excerpt if all lifts and downhill runs are inside (FR-SEARCH-005)', () => {
+            const downhill = { ...core, maxLon: 10.125 };
+            const { bbox, isExcerpt } = deriveRegionBox({ extent, core, downhill }, anchor, limits, 1000);
+            expect(isExcerpt).toBe(false);
+            expect(bbox).toEqual(deriveRegionBox({ extent, core }, anchor, limits, 1000).bbox);
+        });
+
+        it('is an excerpt if a downhill run is cut off', () => {
+            const downhill = { ...core, maxLon: 10.2 };
+            expect(deriveRegionBox({ extent, core, downhill }, anchor, limits, 1000).isExcerpt).toBe(true);
+        });
+    });
+
     it('cuts around the anchor if the core is too large as well', () => {
         const extent = { minLon: 11.3, minLat: 46.2, maxLon: 12.35, maxLat: 46.83 };
         const { bbox, isExcerpt } = deriveRegionBox({ extent, core: extent }, { lon: 11.8, lat: 46.5 }, limits);

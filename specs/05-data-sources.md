@@ -526,8 +526,10 @@ which is how the import computes each area's extent.
 
 Measured on the build of 2026-12-10: 3 108 catalog entries (named, operating, European);
 import ≈ 1 min incl. download; search 2–10 ms. 45 entries exceed 400 km² (e.g. Dolomiti
-Superski, Ski amadé, Les 3 Vallées, Portes du Soleil) and are shown as an excerpt, usually
-around the lifts.
+Superski, Ski amadé, Les 3 Vallées, Portes du Soleil) and are reduced, usually
+to the lifts. Only those with lifts or downhill runs cut off, or without any, count as an excerpt (FR-SEARCH-005, import
+revision 14): 28 of the 51 above the limit worldwide (build of 2026-12-29); the others miss at most runs of
+other kinds, mostly cross-country trails, e.g. Silbersattel Steinach with trails across the Thuringian Forest.
 
 Worldwide (build of 2026-12-19, cached raw files, same machine): 5 730 entries instead of 3 112; import
 30 s instead of 28 s, peak memory 412 MB instead of 352 MB, `skidata/` 172 MB instead of 111 MB.

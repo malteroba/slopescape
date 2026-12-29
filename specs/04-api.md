@@ -59,7 +59,7 @@ interface SkiAreaSummaryDto {
   activities: ('downhill' | 'nordic')[];
   runConvention?: 'europe' | 'north_america' | 'japan'; // colours of the run difficulties, Europe if missing
   bbox: { minLon: number; minLat: number; maxLon: number; maxLat: number }; // render region
-  isExcerpt: boolean;         // region clipped to RegionLimits
+  isExcerpt: boolean;         // lifts or downhill runs cut off by RegionLimits, or anything of an area without any
   liftCount: number;          // operating lifts
   website?: string;           // http(s) URL
   statistics?: {              // OpenSkiData statistics (FR-SEARCH-013)

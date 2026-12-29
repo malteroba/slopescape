@@ -1,9 +1,10 @@
 import { BoundingBox, type GeoPoint } from './bounding-box';
-import { type GeoExtent, expandExtent, metresPerDegreeLat, metresPerDegreeLon } from './geo-extent';
+import { type GeoExtent, containsExtent, expandExtent, metresPerDegreeLat, metresPerDegreeLon } from './geo-extent';
 import type { RegionLimits } from './region-limits';
 
 export interface DerivedRegion {
     readonly bbox: BoundingBox;
+    /** True if lifts or downhill runs are cut off, or anything of an area without any. */
     readonly isExcerpt: boolean;
 }
 
@@ -16,6 +17,8 @@ export interface RegionExtents {
     readonly extent: GeoExtent;
     /** Core of the area (lifts); used as excerpt if the full extent is too large. */
     readonly core?: GeoExtent;
+    /** Lifts and downhill runs; what else is cut off (long cross-country trails) does not make the region an excerpt. */
+    readonly downhill?: GeoExtent;
 }
 
 /**
@@ -23,14 +26,20 @@ export interface RegionExtents {
  * the core extent plus margin; if that is too large as well, the largest box of the same aspect ratio
  * (capped to 2:1) within the limit, centred on `anchor` (FR-SEARCH-005).
  */
-export function deriveRegionBox({ extent, core }: RegionExtents, anchor: GeoPoint, limits: RegionLimits, marginM = 1000): DerivedRegion {
+export function deriveRegionBox(
+    { extent, core, downhill }: RegionExtents,
+    anchor: GeoPoint,
+    limits: RegionLimits,
+    marginM = 1000
+): DerivedRegion {
     const full = toBox(expandExtent(extent, marginM));
     if (full.areaKm2() <= limits.maxAreaKm2) {
         return { bbox: full, isExcerpt: false };
     }
+    const isExcerpt = (box: BoundingBox): boolean => !downhill || !containsExtent(box, downhill);
     const coreBox = core && toBox(expandExtent(core, marginM));
     if (coreBox && coreBox.areaKm2() <= limits.maxAreaKm2) {
-        return { bbox: coreBox, isExcerpt: true };
+        return { bbox: coreBox, isExcerpt: isExcerpt(coreBox) };
     }
     const widthM = full.widthDeg * metresPerDegreeLon(full.center().lat);
     const heightM = full.heightDeg * metresPerDegreeLat();
@@ -44,7 +53,7 @@ export function deriveRegionBox({ extent, core }: RegionExtents, anchor: GeoPoin
         maxLon: anchor.lon + halfWidthDeg,
         maxLat: anchor.lat + halfHeightDeg,
     });
-    return { bbox: excerpt, isExcerpt: true };
+    return { bbox: excerpt, isExcerpt: isExcerpt(excerpt) };
 }
 
 /**
