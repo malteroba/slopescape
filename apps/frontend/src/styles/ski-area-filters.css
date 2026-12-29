@@ -76,38 +76,151 @@
     margin-left: auto;
 }
 
-.filter-presets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding-top: 0.75rem;
-}
-
 .filter-sheet output {
     color: var(--primary);
 }
 
-.filter-sheet select {
+/* filled text field of Material 3 with a list below it (DomCountryPicker) */
+.country-field {
+    position: relative;
+    /* a margin would not count below the floated legend */
+    padding-top: 0.5rem;
+}
+
+.country-field label {
+    position: relative;
+    display: block;
+    height: 3.5rem;
+    border-radius: 0.25rem 0.25rem 0 0;
+    background: var(--surface-container-highest);
+    cursor: text;
+}
+
+.country-field label:hover {
+    background: color-mix(in srgb, var(--on-surface) 8%, var(--surface-container-highest));
+}
+
+/* the line at the bottom edge */
+.country-field label::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: var(--on-surface-variant);
+    content: '';
+}
+
+.country-field label:hover::after {
+    background: var(--on-surface);
+}
+
+.country-field label:focus-within::after {
+    height: 2px;
+    background: var(--primary);
+}
+
+.country-field input {
     box-sizing: border-box;
     width: 100%;
-    height: 3.5rem;
-    margin-top: 0.75rem;
-    padding: 0 0.75rem;
-    border: 1px solid var(--outline);
-    border-radius: 0.25rem;
+    height: 100%;
+    padding: 1.25rem 3rem 0 1rem;
+    border: none;
+    outline: none;
     font: inherit;
     font-size: 1rem;
     color: var(--on-surface);
-    background: transparent;
+    background: none;
 }
 
-.filter-sheet select:focus-visible {
-    outline: 3px solid var(--primary);
-    outline-offset: -2px;
+/* in the place of the text, above it once there is one or the field has the focus */
+.country-field label span {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    color: var(--on-surface-variant);
+    transform-origin: left top;
+    transition: transform 0.15s ease-out;
+    pointer-events: none;
 }
 
-.filter-sheet option {
-    background: var(--surface-container);
+.country-field input:is(:focus, :not(:placeholder-shown)) + span {
+    transform: translateY(-0.5rem) scale(0.75);
+}
+
+.country-field input:focus + span {
+    color: var(--primary);
+}
+
+:where([data-motion='reduced']) .country-field label span {
+    transition: none;
+}
+
+.country-field .icon {
+    position: absolute;
+    top: 1.25rem;
+    right: 1rem;
+    color: var(--on-surface-variant);
+    pointer-events: none;
+}
+
+.country-field input[aria-expanded='true'] ~ .icon {
+    rotate: 180deg;
+}
+
+.country-field ul,
+.country-field p {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    margin: 0.25rem 0 0;
+    border-radius: var(--corner-small);
+    background: var(--surface-container-high);
+    box-shadow: var(--elevation-2);
+}
+
+/* short enough for the room above the on-screen keyboard of phones, scrolls in itself */
+.country-field ul {
+    box-sizing: border-box;
+    max-height: clamp(7rem, var(--visual-height, 100dvh) - 20rem, 20rem);
+    padding: 0.5rem 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+}
+
+.country-field :is(ul, p)[hidden] {
+    display: none;
+}
+
+.country-field p {
+    padding: 1rem;
+    color: var(--on-surface-variant);
+}
+
+.country-field li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3rem;
+    padding: 0 1rem;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.country-field li:hover,
+.country-field li[aria-selected='true'] {
+    background: var(--state-hover);
+}
+
+.country-field li span:last-child {
+    font-size: 0.875rem;
+    color: var(--on-surface-variant);
 }
 
 .filter-countries {
@@ -118,50 +231,6 @@
 
 .filter-countries:not(:empty) {
     margin-top: 0.75rem;
-}
-
-.connected-buttons {
-    display: flex;
-    gap: 0.125rem;
-    padding-top: 0.75rem;
-}
-
-.connected-buttons button {
-    flex: 1 1 auto;
-    min-height: 2.5rem;
-    padding: 0 0.625rem;
-    border: none;
-    border-radius: var(--corner-small);
-    font: inherit;
-    font-weight: 500;
-    color: var(--on-secondary-container);
-    background: var(--secondary-container);
-    cursor: pointer;
-}
-
-.connected-buttons button:first-child {
-    border-start-start-radius: 1.25rem;
-    border-end-start-radius: 1.25rem;
-}
-
-.connected-buttons button:last-child {
-    border-start-end-radius: 1.25rem;
-    border-end-end-radius: 1.25rem;
-}
-
-.connected-buttons button:hover {
-    background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container));
-}
-
-.connected-buttons button[aria-pressed='true'] {
-    border-radius: 1.25rem;
-    color: var(--on-primary);
-    background: var(--primary);
-}
-
-.connected-buttons button:focus-visible {
-    outline: 3px solid var(--primary);
-    outline-offset: 2px;
 }
 
 /* a column at the right of list or map, below the button that opens and closes it */
