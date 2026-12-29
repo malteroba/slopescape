@@ -1,0 +1,92 @@
+name: New data source
+description:
+  Suggest elevation data, aerial images, snow depths or other open data for
+  SlopeScape.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        SlopeScape only uses free and open data whose terms are clear. The
+        sources already in use are listed in [Data
+        Sources](https://github.com/malteroba/slopescape/blob/main/specs/05-data-sources.md).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of data is it?
+      multiple: true
+      options:
+        - Elevation
+        - Aerial images or map textures
+        - Map features (buildings, forests, roads, …)
+        - Ski areas, lifts and runs
+        - Weather
+        - Snow depths
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Data source
+      description: >-
+        Name of the provider and the data set, with a link to its page.
+      placeholder: |
+        Provider:
+        Data set:
+        Link: https://…
+    validations:
+      required: true
+  - type: textarea
+    id: benefit
+    attributes:
+      label: What would get better?
+      description: >-
+        What is missing or worse today, and what this source adds. Name a ski
+        area where the difference would show.
+    validations:
+      required: true
+  - type: input
+    id: coverage
+    attributes:
+      label: Area covered
+      description: Country, region or ski areas.
+      placeholder: South Tyrol, Italy
+    validations:
+      required: true
+  - type: textarea
+    id: licence
+    attributes:
+      label: Licence and terms of use
+      description: >-
+        Link to the terms on the provider's own page, and the name of the
+        licence. Mention required credits and restrictions, e.g. only
+        non-commercial use. If you cannot find any terms, say so.
+      placeholder: 'CC BY 4.0, https://…, credit: “© …”'
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: Access
+      options:
+        - Free, without registration
+        - Free, but needs an account or API key
+        - Paid
+        - I don't know
+    validations:
+      required: true
+  - type: textarea
+    id: technical
+    attributes:
+      label: Technical details
+      description: >-
+        As far as you know them: documentation, format or service (e.g. WMTS,
+        GeoTIFF, JSON), an example URL without your own key, resolution, how
+        often it is updated and request limits.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description:
+        Screenshots, comparisons or other projects that use the source.
