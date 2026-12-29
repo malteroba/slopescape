@@ -81,7 +81,8 @@ interface SkiAreaSearchResultDto { items: SkiAreaSummaryDto[]; catalogVersion: s
 - `catalogVersion`: upstream build version plus import revision, e.g.
   `2026-12-10T00:50:39.588Z+r1` (the revision is bumped when the derivation changes and
   triggers a re-import).
-- `snowReliability` ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)) is calculated in the background. Until that
+- `snowReliability` ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md),
+  [ADR-0056](adr/0056-snow-reliability-by-kriging.md)) is calculated in the background. Until that
   is done after a start, it is missing everywhere and `Cache-Control` is `no-cache`, here, in the list and for a single ski area.
 - Errors: `400 invalid-bbox` for invalid `q`/`limit` (shared validation problem type),
   `503 catalog-not-ready` while no catalog has been imported yet.

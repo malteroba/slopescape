@@ -454,7 +454,8 @@ Checked in the browser (Chromium) in desktop and phone sizes.
 For the next version (maintainer, 2026-12-27).
 
 - **Snow reliability** of a ski area as one to five snowflakes, with its reason and the values by month (FR-SNOW-001 to 005).
-  The calculation is decided ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)).
+  The calculation is decided ([ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md),
+  [ADR-0056](adr/0056-snow-reliability-by-kriging.md)).
 - **Snow through the season**: this winter compared with the usual snow depth, opened from the rating. Needs values by day.
 - **Steps**, about a pull request each (2026-12-28):
   1. SQLite database that keeps the snow depths read anyway ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): done.
@@ -478,6 +479,8 @@ For the next version (maintainer, 2026-12-27).
      ČHMÚ (Czechia): done (686 stations, 611 of them with at least six complete winters). 235 of the 236 Czech ski areas have a
      rating instead of 50, and 40 in Poland and 12 in Slovakia near the border instead of none.
      ARPA Lombardia: done (53 stations, 28 of them with at least six complete winters).
+     MET Norway: done (603 stations up to 80 km from a ski area, 330 of them with at least six complete winters), needs a client ID of
+     the operator. 110 of the 138 Norwegian ski areas have a rating instead of none, and 15 more in Sweden near the border.
   5. Height of the runs, rating, values by month and season, with an endpoint (ADR-0054, FR-SNOW-004): done. With the
      archives of GeoSphere Austria, the SLF and the DWD about 850 ski areas have a rating.
      Estimate by kriging (ADR-0056): done, 2,346 of 4,133 ski areas have a rating with all networks so far.
@@ -493,7 +496,7 @@ For the next version (maintainer, 2026-12-27).
   - The archives of the measuring networks cover the last ten winters well (checked 2026-12-28): SLF, MeteoSwiss, DWD,
     GeoSphere Austria, the Austrian hydrographic service (eHYD, up to summer 2023) and Météo-France. Together they reach
     1,202 of 1,395 ski areas in the Alps with a station within 30 km and 250 m of the height of the runs.
-  - Gaps: Italy (112 of 220 ski areas), Slovenia (6 of 26), high stations in Germany.
+  - Gaps then (before ARPA Lombardia): Italy (112 of 220 ski areas), Slovenia (6 of 26), high stations in Germany.
   - The collection "Snow cover in the European Alps" ([doi:10.5281/zenodo.5109574](https://doi.org/10.5281/zenodo.5109574))
     ends between 2016 and 2019 and is only of use for older winters.
   - No free service was found that gathers current snow depths of many networks.

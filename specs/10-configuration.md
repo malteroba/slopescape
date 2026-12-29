@@ -7,7 +7,7 @@ All settings are environment variables. None is required: without any, the app r
 - **Docker:** set them in `environment` of the `compose.yaml` ([example](../examples/compose.yaml)). The image
   brings some values of its own, see [Docker image](#docker-image).
 - **Development:** copy `apps/backend/.env.example` to `apps/backend/.env` (gitignored). Variables of the real environment win.
-- **Secrets:** only `OVERPASS_URLS` can contain one (an API key in the path). Never commit it.
+- **Secrets:** `OVERPASS_URLS` can contain one (an API key in the path), and `MET_NORWAY_CLIENT_ID` is your own. Never commit them.
 - Lists are separated by commas or spaces. Booleans take `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`.
 
 What most instances set: `TILE_USER_AGENT`, and for a public one the legal pages (files in `LEGAL_DIR`, or
@@ -58,7 +58,7 @@ What most instances set: `TILE_USER_AGENT`, and for a public one the legal pages
 | `MET_NORWAY_CLIENT_ID` | – | Client ID for the snow depths of Norway; without it `met-norway` is left out, everything else works. Free of charge, see [below](#client-id-of-met-norway) |
 | `SNOW_DEPTH_ARCHIVE_ENABLED` | `true` | Import the past ten winters into the database from the archives in `SNOW_DEPTH_ARCHIVES`, in the background after the first start, then again after each winter and when an archive has a new edition; `false` switches all of them off. Independent of `SNOW_DEPTH_COLLECTION_ENABLED` ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) |
 | `SNOW_DEPTH_ARCHIVES` | `all` | Archives to import, one after the other: `all`, also those that later versions add, or a list of `geosphere`, `slf`, `dwd`, `meteo-france`, `meteoswiss`, `ehyd`, `meteotrentino`, `avalanche-report`, `snotel`, `ghcn-daily`, `smhi`, `chmi`, `arpa-lombardia` and `met-norway`; except for `ehyd`, `ghcn-daily` and `arpa-lombardia`, which have no current values, only those of networks that are also in `SNOW_DEPTH_SOURCES`; empty: none. Winters already imported stay in the database when an archive is removed ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) |
-| `SNOW_DEPTH_COLLECTION_ENABLED` | `true` | Read the stations around the ski areas into the database, at the start and every three hours, DWD and Météo-France once a day at 11:00 UTC. The app shows only what is stored there ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) |
+| `SNOW_DEPTH_COLLECTION_ENABLED` | `true` | Read the stations around the ski areas into the database, at the start and every three hours, the networks that publish once a day (`dwd`, `meteo-france`, `smhi`, `chmi`, `met-norway`) at 11:00 UTC. The app shows only what is stored there ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) |
 | `SNOW_DEPTH_SOURCES` | `slf,meteoswiss,geosphere,avalanche-report,meteotrentino,dwd,meteo-france,snotel,smhi,chmi,meteohub,met-norway` | Networks for measured snow depths, all that cover a ski area are used together; empty: none ([ADR-0043](adr/0043-weather-from-several-sources.md)) |
 
 #### Client ID of MET Norway
