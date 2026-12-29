@@ -2,6 +2,32 @@
 
 Only free and openly licensed data is used (NFR-DATA-001).
 
+## Contents
+
+- [1. Copernicus DEM GLO-30 (elevation) — M1](#1-copernicus-dem-glo-30-elevation--m1)
+- [1a. Mapterhorn (elevation, merged national models) — M7](#1a-mapterhorn-elevation-merged-national-models--m7)
+  - [Finished terrain grids (all elevation sources)](#finished-terrain-grids-all-elevation-sources)
+- [2. OpenStreetMap via Overpass API (map layers) — M4](#2-openstreetmap-via-overpass-api-map-layers--m4)
+  - [Buildings (implemented)](#buildings-implemented)
+  - [Land cover (implemented, M5)](#land-cover-implemented-m5)
+  - [Single trees (implemented, M5)](#single-trees-implemented-m5)
+  - [Avalanche barriers (implemented, M5)](#avalanche-barriers-implemented-m5)
+  - [Roads (implemented, M8)](#roads-implemented-m8)
+  - [Peaks, places, points of interest, paths (M6)](#peaks-places-points-of-interest-paths-m6)
+  - [Cliffs (implemented, M5)](#cliffs-implemented-m5)
+  - [Dams (implemented, M8)](#dams-implemented-m8)
+  - [OSM extracts (Geofabrik) for the tile cache](#osm-extracts-geofabrik-for-the-tile-cache)
+- [3. Map Texture — M2](#3-map-texture--m2)
+  - [A. Raster tile providers (XYZ / WMTS, Web Mercator)](#a-raster-tile-providers-xyz--wmts-web-mercator)
+  - [B. Generated textures (no external tile provider)](#b-generated-textures-no-external-tile-provider)
+  - [Texture pipeline (raster providers)](#texture-pipeline-raster-providers)
+  - [M2 Selection (decided)](#m2-selection-decided)
+- [4. OpenSkiData (ski areas, lifts, runs) — M3/M4](#4-openskidata-ski-areas-lifts-runs--m3m4)
+- [5. Weather — M11](#5-weather--m11)
+  - [Forecast: Open-Meteo](#forecast-open-meteo)
+  - [Measured snow depth](#measured-snow-depth)
+- [Default Region](#default-region)
+
 ## 1. Copernicus DEM GLO-30 (elevation) — M1
 
 | Property | Value |
@@ -544,13 +570,15 @@ Terms read at the operators on 2026-12-24.
 | `meteo-france` | Observers in the mountains, mostly of ski areas (daily) | `https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE/nivo_<year>.csv.gz`, `ht_neige` (m), one file up to the day before, once a day | Licence Ouverte 2.0 ([dataset](https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique)) |
 | `snotel` | USDA NRCS SNOTEL, western USA and Alaska (hourly) | `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1`, inches and feet, local standard time, 100 stations a request, every 3 h | US public domain |
 | `smhi` | Swedish weather service (daily, 6:00 UTC) | `https://opendata-download-metobs.smhi.se/api/version/1.0/parameter/8`: stations from `….json`, then `/station/<id>/period/latest-day/data.csv` for each open one, in metres, once a day; no answer for all stations at once | CC BY 4.0, SMHI to be named, changes to be stated, only through the documented interfaces, no more downloads than needed ([terms](https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning), read 2026-12-29) |
+| `chmi` | Czech weather service ČHMÚ (daily, 6:00 UTC) | `https://opendata.chmi.cz/meteorology/climate`: open stations and their newest file from the listing of `recent/data/daily/`, those with snow depths from the listing of `historical_csv/data/daily/snow/`, places from `historical/metadata/meta1.json`; then for each station `dly-<id>-<month>.json` with all elements of the month up to the day before (`SCE`, cm, about 35 KB), once a day | CC BY 4.0 ([ČHMÚ](https://www.chmi.cz/o-chmu/produkty-a-sluzby/data-a-vyhodnoceni), read 2026-12-29) |
+| `meteohub` | MeteoHub of Agenzia ItaliaMeteo: the automatic stations of the Italian regions (every 10 to 60 min) | `https://meteohub.agenziaitaliameteo.it/api/observations?q=reftime:>=…,<=…;product:B13013;license:CCBY_COMPLIANT`, all stations at once with their values of the last 6 h in metres, every 3 h; once for each station a request with `stationDetails=true` for its elevation (`B07030`). Without an account only about the last week is given. Stations have no id, so theirs is network, latitude and longitude. Elevations that are missing (20 stations, mostly in Lombardy) or wrong (Veneto) are from the Copernicus DEM. The stations of South Tyrol are left out, `avalanche-report` has them | CC BY 4.0 for each network, by `/api/datasets?licenceSpecs=true` (read 2026-12-29), which also names whom to credit |
 | `met-norway` | Norwegian weather service (daily, 6:00 UTC), only with `MET_NORWAY_CLIENT_ID` ([how to get one](10-configuration.md#client-id-of-met-norway)) | Frost API, `https://frost.met.no`: stations from `/sources/v0.jsonld`, `surface_snow_thickness` in cm from `/observations/v0.jsonld?referencetime=latest`, 100 stations a request, once a day; the client ID is the user of HTTP Basic, without a password. `-1` = no snow, `-3` = could not be measured, quality codes 0 to 4 | NLOD and CC BY 4.0, to be named as “MET Norway” ([licence](https://www.met.no/en/free-meteorological-data/Licensing-and-crediting)); at most one request a second on average, large ones split, a client ID with a valid email address ([terms](https://frost.met.no/termsofuse2.html), both read 2026-12-29). An ID from the website opens the free data only |
 
 The values are stored under the operator's id of the station ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)): its code or number, for
 avalanche.report the `id` of the feature (`shortName` for Salzburg and Styria, whose ids change within the hour), for Météo-France `geo_id_wmo` (`geo_id_wigos` is empty in some rows).
 
-The server imports past winters from the archives and reads them again after each winter, `ehyd` only with a new edition. Every 30
-days it asks four of them for their edition (ADR-0055, checked 2026-12-28):
+The server imports past winters from the archives and reads them again after each winter, `ehyd`, `chmi` and `arpa-lombardia` only with a new edition. Every 30
+days it asks six of them for their edition (ADR-0055, checked 2026-12-28):
 
 | Archive | Edition |
 |----|-----|
@@ -558,6 +586,8 @@ days it asks four of them for their edition (ADR-0055, checked 2026-12-28):
 | `dwd` | last day in the names of the files in `historical/` (2025-12-31) |
 | `meteo-france` | years in the names of the files in the listing (1950–2024 and 2025–2026) |
 | `meteoswiss` | newest `updated` of the files `…_d_historical.csv` of the first 100 stations of each dataset, from `https://data.geo.admin.ch/api/stac/v1/collections/<dataset>/items?limit=100` (2026-02-19) |
+| `chmi` | newest date of the files `…-SCE.csv` in the listing (2026-09-05, with values up to 2025-12-31) |
+| `arpa-lombardia` | last day with values in the newest dataset (2026-02-28) |
 
 The files of `geosphere`, `slf`, `snotel`, `ghcn-daily`, `smhi`, `met-norway` and `avalanche-report` grow every day, `meteotrentino` does not tell. How the archives are read:
 
@@ -574,6 +604,8 @@ The files of `geosphere`, `slf`, `snotel`, `ghcn-daily`, `smhi`, `met-norway` an
 | `snotel` | The interface of the current values, also for closed stations (`activeOnly=false`): `data?elements=SNWD&duration=DAILY&periodRef=START`, ten stations and all winters a request, about 1.2 MB each, up to 80 km around the ski areas (ADR-0055); inches at midnight in the local standard time, values marked as suspect are left out by the interface | US public domain ([catalog of the US government](https://catalog.data.gov/dataset/snowpack-telemetry-network-snotel)) |
 | `ghcn-daily` | Global Historical Climatology Network daily of NOAA, only its stations in the USA (`US…`): weather stations and observers, among them the volunteers of CoCoRaHS. SNOTEL (`USS…`) is left out, `snotel` has it. Not in `SNOW_DEPTH_SOURCES`, as the values come a few days late. The copy that NOAA publishes for downloads, `https://noaa-ghcn-pds.s3.amazonaws.com`: stations from `ghcnd-stations.txt` (11 MB, fixed columns, elevation `-999.9` = unknown), values from `parquet/by_year/YEAR=<year>/ELEMENT=SNWD/`, about seven files a year, 10 MB together, in mm, renamed every day and so listed first; values with a `Q_FLAG` (failed a check) are left out. Up to 80 km around the ski areas (ADR-0055), read twice to leave out stations with too few winters, about 200 MB in all | CC0 1.0 ([NOAA Open Data Dissemination](https://registry.opendata.aws/noaa-ghcn/), read 2026-12-29): no restrictions on the use; NOAA asks to be named, changed values may not be called original (they are rounded to centimetres here), no endorsement may be implied. The [page of the dataset](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily) and its [readme](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt) name no terms, only how to cite it |
 | `smhi` | The interface of the current values, also for closed stations, up to two files for each: `period/corrected-archive` (checked, all years, without about the last three months, up to 0.2 MB, 20 KB compressed) and for open ones `period/latest-months` (the last four) for the days after it. Quality `G` (checked and approved) and `Y` (roughly checked) are both used, bad values are left out by the interface. Up to 80 km around the ski areas (ADR-0055) | CC BY 4.0 as above |
+| `chmi` | Checked values up to the end of a year, also of stations closed since the first of the ten winters: `historical_csv/data/daily/snow/dly-<id>-SCE.csv`, about 1.3 MB from the first day of the station on, of which only the end with the last ten winters is loaded (about 0.25 MB). Flag `A` (influenced by artificial snow) is left out; an empty value is a missing one. The months since the last edition are not read, as they would be a file with all elements for each station and month | CC BY 4.0 as above |
+| `arpa-lombardia` | Automatic stations of ARPA Lombardia with snow depths (57, some closed), not in `SNOW_DEPTH_SOURCES` as the current values come about a day late. Open data of the region, `https://www.dati.lombardia.it/resource/<dataset>.json` with SoQL: stations `nf78-nj6b` (`tipologia='Altezza Neve'`), values every 10 to 30 minutes from 2011 to 2020 `id9e-7wf3` and since 2021 `uqbu-tt6m` (up to 2026-02-28). Only the value at 7:00 CET (`ora solare`) that is marked as valid (`stato='VA'`) is asked for, cm, one request for each dataset (about 5 s) | [CC0](https://www.dati.lombardia.it/d/uqbu-tt6m) (read 2026-12-29) |
 | `met-norway` | The interface of the current values, also for closed stations: ten stations and all winters a request, up to 80 km around the ski areas (ADR-0055) | NLOD and CC BY 4.0 as above |
 
 GHCN-Daily also has stations of other countries. They are not used: NOAA gets them from the weather services there, whose own
@@ -592,7 +624,7 @@ The file of avalanche.report holds stations of many operators; only those with a
 | `HD Tirol` | open data of the hydrographic service (data.gv.at, “Schneehöhendaten Stationen Hydrographischer Dienst Tirol”) |
 
 Not used: Bavaria (needs [consent](https://lawinenwarndienst.bayern.de/impressum/)), Vorarlberg and cable car companies (no terms found, to be asked), Upper and Lower
-Austria, Slovenia, Friuli (not checked).
+Austria, Slovenia, Friuli (not checked), Arpa Piemonte directly (past values on request and against payment).
 
 ## Default Region
 
