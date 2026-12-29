@@ -49,8 +49,9 @@ Only free and openly licensed data is used (NFR-DATA-001).
 - The dataset is a **Digital Surface Model** (includes vegetation and buildings).
   Forests appear as slight bumps; acceptable for this project.
 - Ocean areas have **no tile** → treat missing tiles (HTTP 404/403) as elevation 0 m.
-- Some tiles are not public in GLO-30 (a few countries); the adapter MUST surface
-  `ElevationDataUnavailableError` (optionally fall back to GLO-90 later, see open questions).
+- 25 land tiles in and around Armenia and Azerbaijan are not public in GLO-30 (compared with the tile list of GLO-90,
+  2026-12-29). They answer like open sea, so the adapter yields 0 m there as well. This only shows while Mapterhorn, which
+  has heights there, cannot be read; there is no fallback to GLO-90 ([open-questions.md](open-questions.md) R27).
 - The east and south shared rows/columns were removed in the COG version. The adapter
   MUST derive pixel geometry from the GeoTIFF's geo-transform (`ModelTiepoint` /
   `ModelPixelScale`, raster type) instead of hard-coding it. The tiles are `RasterPixelIsPoint`: the tie point is
