@@ -277,7 +277,6 @@ describe('weather of a ski area (FR-WEATHER-001/002)', () => {
                     freezingLevelM: 1500,
                     temperatures: [
                         { elevationM: 800, celsius: 4.6 },
-                        { elevationM: 1500, celsius: 0 },
                         { elevationM: 3000, celsius: -10 },
                     ],
                 },

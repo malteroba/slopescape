@@ -383,7 +383,8 @@ colours (see "Look" below):
   height above sea level, linearly between the heights of the forecast, so another day changes a few uniforms and no geometry. Steps of
   2 °C from pale to dark blue below 0 °C (to −16 °C) and from pale yellow to orange above (to 8 °C), at 88 % over the land cover and the
   solids on it (forests, rocks, buildings); runs, lifts, water and roads keep their colours. The line at 0 °C has the same width at
-  every distance; with an inversion there can be two, while the legend names the freezing level of the forecast.
+  every distance; with an inversion there can be two, while the legend names the upper one
+  (`zeroDegreeLevel`).
 - Texture error → elevation colours + error message; attribution = terrain + texture sources.
 - No in-memory texture cache in the frontend: the browser HTTP cache (`max-age=86400`) and
   the backend blob cache make a re-request cheap.

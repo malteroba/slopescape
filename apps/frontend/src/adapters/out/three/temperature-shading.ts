@@ -12,7 +12,7 @@ import { MAX_CELSIUS, MIN_CELSIUS, TEMPERATURE_STEP, temperatureColor } from '@/
 const VERTEX_CHUNK = '#include <project_vertex>';
 const COLOR_CHUNK = '#include <lights_lambert_fragment>';
 const OUTPUT_CHUNK = '#include <opaque_fragment>';
-/** Heights with a temperature in the shader; the forecast has six at most. */
+/** Heights with a temperature in the shader; the forecast has five. */
 const MAX_POINTS = 8;
 /** The rest of the land cover shows through. */
 const OPACITY = 0.88;

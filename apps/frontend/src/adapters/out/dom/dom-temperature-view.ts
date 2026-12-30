@@ -1,6 +1,6 @@
 import type { TemperatureLegend, TemperatureView } from '@/application/ports/temperature-view';
 import { type UnitSystem, roundedElevation, temperatureUnit, temperatureValue } from '@/domain/shared/units';
-import { weekday } from '@/domain/ski-areas/weather';
+import { weekday, zeroDegreeLevel } from '@/domain/ski-areas/weather';
 import { MAX_CELSIUS, MIN_CELSIUS, TEMPERATURE_STEP, temperatureColor } from '@/domain/style/temperature';
 import { FORECAST_FAILED } from './dom-weather-panel';
 
@@ -50,8 +50,9 @@ export class DomTemperatureView implements TemperatureView {
         source.target = '_blank';
         source.rel = 'noopener noreferrer';
         const title = this.create('div', 'temperature-title', heading);
-        if (day.freezingLevelM !== undefined) {
-            const level = `${roundedElevation(day.freezingLevelM, units)} ${units === 'imperial' ? 'ft' : 'm'}`;
+        const zeroLevelM = zeroDegreeLevel(day.temperatures ?? []);
+        if (zeroLevelM !== undefined) {
+            const level = `${roundedElevation(zeroLevelM, units)} ${units === 'imperial' ? 'ft' : 'm'}`;
             title.append(this.create('strong', '', `${temperatureValue(0, units)} ${temperatureUnit(units)} at ${level}`));
         }
         const choice = this.create('div', 'temperature-days');

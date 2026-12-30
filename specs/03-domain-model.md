@@ -229,7 +229,7 @@ circle: a folder only imports from folders above it in this table. Types used in
 #### Weather (FR-WEATHER-001/002, FR-TEX-008)
 - `ski-areas/weather.ts`: `WeatherForecast`, `SnowMeasurement`; `skyOf` – the sky of a day (`snow` from 1 cm and `rain` from 1 mm at either elevation,
   `rain and snow` if both, else `sunny` below 30 % clouds, `partly cloudy` below 70 %, `cloudy`); `totalSnowfallCm`; `describeTimes`;
-  `AirTemperature` – the temperature of the free air at a height, several for each day.
+  `AirTemperature` – the temperature of the free air at a height, several for each day; `zeroDegreeLevel` – where these have 0 °C.
 - `style/temperature.ts`: `temperatureColor` – the colour of a temperature in steps of 2 °C, one range below 0 °C and one above.
 
 #### Snow reliability (FR-SNOW-001 to 004, [ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md))

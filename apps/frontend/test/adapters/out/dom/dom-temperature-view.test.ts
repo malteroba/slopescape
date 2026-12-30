@@ -3,7 +3,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DomTemperatureView } from '@/adapters/out/dom/dom-temperature-view';
 import type { TemperatureLegend } from '@/application/ports/temperature-view';
 
-const days = ['2027-01-04', '2027-01-05'].map((date, i) => ({ date, snowfallCm: [], rainMm: [], freezingLevelM: 1680 + i * 500 }));
+const days = ['2027-01-04', '2027-01-05'].map((date, i) => ({
+    date,
+    snowfallCm: [],
+    rainMm: [],
+    temperatures: [
+        { elevationM: 680 + i * 500, celsius: 6 },
+        { elevationM: 2680 + i * 500, celsius: -6 },
+    ],
+}));
 const ready = (chosen: number, units: 'metric' | 'imperial' = 'metric'): TemperatureLegend => ({
     state: 'ready',
     days,

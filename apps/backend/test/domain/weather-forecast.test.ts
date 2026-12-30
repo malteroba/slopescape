@@ -45,10 +45,9 @@ describe('toForecastDays', () => {
     });
 
     describe('air temperatures (FR-TEX-008)', () => {
-        const hour = (time: string, readings: [number, number, number][], freezingLevelM?: number): PointForecast['hours'][number] => ({
+        const hour = (time: string, readings: [number, number, number][]): PointForecast['hours'][number] => ({
             time: `2026-12-24T${time}`,
             temperatures: new Map(readings.map(([level, elevationM, celsius]) => [level, { elevationM, celsius }])),
-            ...(freezingLevelM !== undefined && { freezingLevelM }),
         });
         const temperatures = (...hours: PointForecast['hours']): unknown => toForecastDays([point(0, hours)])[0]!.temperatures;
 
@@ -68,30 +67,6 @@ describe('toForecastDays', () => {
             ).toEqual([
                 { elevationM: 1450, celsius: 3 },
                 { elevationM: 3050, celsius: -9 },
-            ]);
-        });
-
-        it('are 0 °C at the freezing level, which replaces a level close to it', () => {
-            const levels: [number, number, number][] = [
-                [925, 800, 6],
-                [850, 1500, 1],
-                [700, 3000, -9],
-            ];
-            expect(temperatures(hour('12:00', levels, 1700))).toEqual([
-                { elevationM: 800, celsius: 6 },
-                { elevationM: 1700, celsius: 0 },
-                { elevationM: 3000, celsius: -9 },
-            ]);
-        });
-
-        it('ignore a freezing level that contradicts them, as in frost at all heights', () => {
-            const levels: [number, number, number][] = [
-                [925, 800, -8],
-                [850, 1500, -12],
-            ];
-            expect(temperatures(hour('12:00', levels, 700))).toEqual([
-                { elevationM: 800, celsius: -8 },
-                { elevationM: 1500, celsius: -12 },
             ]);
         });
 

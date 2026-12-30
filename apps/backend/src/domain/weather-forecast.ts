@@ -50,11 +50,6 @@ export interface WeatherForecast {
 const MIN_ELEVATION_DIFFERENCE_M = 150;
 const FIRST_HOUR = 8;
 const LAST_HOUR = 16;
-/** The freezing level only refines temperatures it agrees with: without frost or thaw at any height it is no real one. */
-const MAX_FREEZING_LEVEL_ERROR_C = 2;
-/** Levels this close to the freezing level give way to it, or 0 °C could be crossed twice. */
-const FREEZING_LEVEL_REACH_M = 300;
-
 /** The elevations to ask a forecast for, the highest first; empty if unknown. */
 export function forecastElevations(statistics: SkiAreaStatistics | undefined): number[] {
     const { minElevationM: min, maxElevationM: max } = statistics ?? {};
@@ -73,7 +68,7 @@ export function toForecastDays(points: readonly PointForecast[]): ForecastDay[] 
         });
         const cloudCoverPercent = mean(hours.map((hour) => hour.cloudCoverPercent));
         const freezingLevelM = mean(hours.map((hour) => hour.freezingLevelM));
-        const temperatures = airTemperatures(hours, freezingLevelM);
+        const temperatures = airTemperatures(hours);
         return {
             date,
             snowfallCm: points.map((point) => point.days[i]?.snowfallCm ?? 0),
@@ -85,29 +80,14 @@ export function toForecastDays(points: readonly PointForecast[]): ForecastDay[] 
     });
 }
 
-/** The mean temperatures by height with the freezing level among them, so that 0 °C lies where the forecast says. */
-function airTemperatures(hours: readonly HourlyForecast[], freezingLevelM: number | undefined): AirTemperature[] {
+function airTemperatures(hours: readonly HourlyForecast[]): AirTemperature[] {
     const levels = new Set(hours.flatMap(({ temperatures }) => [...(temperatures?.keys() ?? [])]));
-    const means = [...levels]
+    return [...levels]
         .map((level) => {
             const readings = hours.flatMap(({ temperatures }) => temperatures?.get(level) ?? []);
             return { elevationM: mean(readings.map((r) => r.elevationM))!, celsius: mean(readings.map((r) => r.celsius))! };
         })
         .sort((a, b) => a.elevationM - b.elevationM);
-    if (freezingLevelM === undefined || means.length < 2) return means;
-    if (Math.abs(celsiusAt(means, freezingLevelM)) > MAX_FREEZING_LEVEL_ERROR_C) return means;
-    return [
-        ...means.filter(({ elevationM }) => Math.abs(elevationM - freezingLevelM) > FREEZING_LEVEL_REACH_M),
-        { elevationM: freezingLevelM, celsius: 0 },
-    ].sort((a, b) => a.elevationM - b.elevationM);
-}
-
-/** Linear between the heights, and beyond them as between the two nearest. */
-function celsiusAt(temperatures: readonly AirTemperature[], elevationM: number): number {
-    const above = temperatures.findIndex((each) => each.elevationM >= elevationM);
-    const upper = Math.max(1, above === -1 ? temperatures.length - 1 : above);
-    const [a, b] = [temperatures[upper - 1]!, temperatures[upper]!];
-    return a.celsius + ((elevationM - a.elevationM) / (b.elevationM - a.elevationM)) * (b.celsius - a.celsius);
 }
 
 function mean(values: readonly (number | undefined)[]): number | undefined {

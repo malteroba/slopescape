@@ -65,6 +65,20 @@ export function skyOf({ snowfallCm, rainMm, cloudCoverPercent }: ForecastDay): S
 /** New snow of all days at the highest elevation of the forecast. */
 export const totalSnowfallCm = ({ days }: WeatherForecast): number => days.reduce((sum, { snowfallCm }) => sum + (snowfallCm[0] ?? 0), 0);
 
+/**
+ * Where the air has 0 °C, the highest height if there are several; undefined if that is below sea level. Not the
+ * `freezingLevelM` of the forecast: that of ICON lies hundreds of metres above it on cold days (seen 2026-12-30).
+ */
+export function zeroDegreeLevel(temperatures: readonly AirTemperature[]): number | undefined {
+    for (let i = temperatures.length - 1; i > 0; i--) {
+        const [a, b] = [temperatures[i - 1]!, temperatures[i]!];
+        const level = a.elevationM + (a.celsius / (a.celsius - b.celsius)) * (b.elevationM - a.elevationM);
+        const isWithin = (level >= a.elevationM || i === 1) && (level <= b.elevationM || i === temperatures.length - 1);
+        if (isWithin && level >= 0 && Number.isFinite(level)) return level;
+    }
+    return undefined;
+}
+
 /** `Fri`; the date is already local to the ski area. */
 export const weekday = (date: string): string =>
     new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });

@@ -33,7 +33,6 @@ describe('GetWeatherForecastUseCase (FR-WEATHER-001)', () => {
                     freezingLevelM: 1500.4,
                     temperatures: [
                         { elevationM: 800.4, celsius: 4.56 },
-                        { elevationM: 1500.4, celsius: 0 },
                         { elevationM: 3000, celsius: -10 },
                     ],
                 },
