@@ -23,7 +23,7 @@ function createApp(): { app: FastifyInstance; refreshed: string[] } {
         execute: (layerId: string): Promise<never> => {
             refreshed.push(layerId);
             // still loading when the route answers
-            return new Promise(() => {});
+            return new Promise(() => undefined);
         },
     };
     const app = Fastify();
