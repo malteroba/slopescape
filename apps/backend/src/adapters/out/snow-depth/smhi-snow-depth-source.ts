@@ -8,7 +8,6 @@ import { SMHI_ID, readSmhiDepths, readSmhiStations } from './smhi-stations';
 /** Snow depths that the stations of the Swedish weather service SMHI measure in the morning. */
 export class SmhiSnowDepthSource implements SnowDepthSource {
     readonly id = SMHI_ID;
-    readonly attribution = 'Snow depths: SMHI (CC BY 4.0)';
     readonly publishes = 'daily';
     readonly coverage = BoundingBox.create(10.9, 55.3, 24.2, 69.1);
     private readonly client: JsonClient;

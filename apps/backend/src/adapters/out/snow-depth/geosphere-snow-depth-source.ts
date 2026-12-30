@@ -24,7 +24,6 @@ const currentSchema = z.object({
 /** Snow depths of the weather stations of GeoSphere Austria, every 10 minutes. */
 export class GeoSphereSnowDepthSource implements SnowDepthSource {
     readonly id = GEOSPHERE_ID;
-    readonly attribution = 'Snow depths: © GeoSphere Austria (CC BY 4.0)';
     readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(9.5, 46.3, 17.2, 49.1);
     private readonly client: JsonClient;

@@ -27,15 +27,6 @@ RFC 9457 `application/problem+json`:
 | `WeatherUnavailableError` (source of the forecast or of the snow depths failed) | 502 | `weather-unavailable` |
 | unexpected | 500 | `internal` |
 
-## `GET /api/v1/regions`
-
-Predefined regions.
-
-```json
-[{ "id": "damuels-mellau", "name": "Damüls-Mellau",
-   "bbox": { "minLon": 9.835, "minLat": 47.255, "maxLon": 9.935, "maxLat": 47.36 } }]
-```
-
 ## `GET /api/v1/ski-areas` (M3)
 
 Search the ski-area catalog (worldwide unless limited by `SKI_CATALOG_COUNTRIES`).
@@ -422,12 +413,6 @@ State of background work, for monitoring (no UI yet). JSON (contract: `StatusDto
 
 Map-layer requests still wait for their queries (blocking); a non-blocking flow with progress in the
 frontend is planned as a next step.
-
-## `GET /api/v1/attributions`
-
-Returns the attribution strings of all configured sources as a JSON `string[]`
-(contract: `AttributionsDto`). The terrain attribution shown in the UI comes from the
-SKTR header of `/terrain`.
 
 ## `GET /api/v1/legal` (M9)
 

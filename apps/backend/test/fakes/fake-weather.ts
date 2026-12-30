@@ -19,7 +19,6 @@ export const measurement = (overrides: Partial<SnowMeasurement> = {}): SnowMeasu
 });
 
 export class FakeSnowDepthSource implements SnowDepthSource {
-    readonly attribution = 'fake snow';
     publishes: PublishingInterval = 'hourly';
     calls = 0;
 
@@ -73,7 +72,6 @@ export class FakeSnowDepthStore implements SnowDepthStore {
 }
 
 export class FakeForecastSource implements WeatherForecastSource {
-    readonly attribution = 'fake forecast';
     readonly provider = { name: 'Fake', url: 'https://weather.example/' };
     readonly asked: (readonly number[])[] = [];
     error: Error | undefined;

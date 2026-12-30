@@ -19,7 +19,7 @@
   `resampleGrid`, `mosaic`, `fillNoData`, `computeTargetGridSpec`.
 - Backend application: `GetTerrainUseCase`, `GetRegionsUseCase`, `GetAttributionsUseCase` + ports.
 - Backend adapters: `CopernicusCogTileSource`, `FileSystemBlobCache`, `StaticRegionCatalog`,
-  Fastify routes `/regions`, `/terrain`, `/attributions`, problem+json error handler.
+  Fastify routes `/regions`, `/terrain`, `/attributions` (`/regions` and `/attributions` removed on 2026-12-29, nothing used them), problem+json error handler.
 - Frontend domain: `LocalProjection`, `TerrainModel` (+ `terrainHeightAt`, closed `TerrainBase`),
   `HypsometricPalette`, `initialViewFor`.
 - Frontend adapters: `HardcodedRegionSelector`, `HttpTerrainRepository`, `ThreeSceneRenderer`
