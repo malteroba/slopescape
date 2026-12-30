@@ -37,7 +37,7 @@ export interface PisteStyle {
     estimatedWidth: number;
     /** Height of fills and lines above the terrain in metres. */
     offset: number;
-    /** A line run counts as part of an area when at least this fraction of it lies inside one; it gets no band. */
+    /** A line run with at least this fraction inside areas gets no band at all; the others get one outside the areas only. */
     coveredFraction: number;
     colors: RunColors;
 }

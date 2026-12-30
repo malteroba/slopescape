@@ -194,6 +194,35 @@ describe('buildPistes', () => {
         expect(surfaces[0]!.positions).toHaveLength(0);
     });
 
+    it('draws the band of a line run only where it lies outside areas', () => {
+        // through the west border of the area and ending inside it
+        const from = { lon: 9.85, lat: 47.31 };
+        const intoArea = lineRun([from, { lon: 9.885, lat: 47.31 }]);
+        const [band] = buildPistes([area([outer]), intoArea], model, { ...DEFAULT_RENDERING_STYLE.runs, estimatedWidth: 20 }).surfaces;
+        const xs = band!.positions.filter((_, i) => i % 3 === 0);
+
+        expect(Math.min(...xs)).toBeCloseTo(projection.toLocal(from, 0).x, 2);
+        // half the width into the area, so its end is hidden below it
+        const border = projection.toLocal({ lon: 9.86, lat: 47.31 }, 0).x;
+        expect(Math.max(...xs)).toBeCloseTo(border + 10, 2);
+        // the outline stops at the area, whatever its colour
+        const outlineXs = band!.outline!.positions.filter((_, i) => i % 3 === 0);
+        expect(Math.max(...outlineXs)).toBeCloseTo(border, 2);
+    });
+
+    it('draws a band on both sides of an area the line run passes through', () => {
+        const through = lineRun([
+            { lon: 9.85, lat: 47.31 },
+            { lon: 9.91, lat: 47.31 },
+        ]);
+        const [band] = buildPistes([area([outer]), through], model, { ...DEFAULT_RENDERING_STYLE.runs, estimatedWidth: 20 }).surfaces;
+        const outside = localArea(square(9.85, 47.31, 9.86, 47.3101)) / localArea(square(9.85, 47.31, 9.91, 47.3101));
+        const [all] = buildPistes([through], model, { ...DEFAULT_RENDERING_STYLE.runs, estimatedWidth: 20 }).surfaces;
+
+        // both pieces, each reaching 10 m into the area
+        expect(projectedArea(band!)).toBeCloseTo(projectedArea(all!) * 2 * outside + 2 * 10 * 20, -2);
+    });
+
     it('styles the outlines', () => {
         const outlines = buildPistes([area([outer])], model, {
             ...DEFAULT_RENDERING_STYLE.runs,

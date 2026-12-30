@@ -662,15 +662,18 @@ maintainer 2026-12-13, ADR-0010 had them always on). Any part with opacity 0 is 
 - **Areas** (`isArea`): rings are regrouped into outers and holes by containment depth,
   triangulated with `earcut` and cut along the terrain triangles (in grid coordinates), so the
   fill lies exactly on the surface (+1 m); `areaOpacity`, draped outline.
-- **Line runs** with at least `coveredFraction` of their samples inside a shown area (any colour): centre
-  line only, no band.
-- **Other line runs**: band of an estimated 20 m width (the same `areaOpacity` as the areas; its outline marks it) plus centre
-  line. The band is built as a polygon (`bandShape`: both sides offset by half the width, round on the outer
-side of bends, the loops on the inner side of tight bends cut off) and filled like an area (triangulated and
-cut along the terrain triangles), so it lies on the terrain everywhere and has no overlapping corners in
-bends. Where a line gives no simple polygon (it crosses itself or turns back within the width), it is halved
-at a vertex until every piece gives one, and a disc closes each joint; the outline is the border of the
-union (the parts of every polygon not inside another one). Bands are outlined like the areas (both edges and both
+- **Line runs**: a centre line, and a band of an estimated 20 m width (the same `areaOpacity` as the areas; its outline
+  marks it) where they lie outside the shown areas (of any colour); inside, the area shows the run. Where a line enters an
+  area, its band reaches half its width further, so its straight end is hidden below the area. Lines with at least
+  `coveredFraction` of their samples inside areas (default 1) get no band at all. If OpenStreetMap gives a line and the
+  area around it different difficulties, the area's colour shows, with the centre line in that of the line (Sölden:
+  the blue 1b inside the red area of run 1).
+  The band is built as a polygon (`bandShape`: both sides offset by half the width, round on the outer
+  side of bends, the loops on the inner side of tight bends cut off) and filled like an area (triangulated and
+  cut along the terrain triangles), so it lies on the terrain everywhere and has no overlapping corners in
+  bends. Where a line gives no simple polygon (it crosses itself or turns back within the width), it is halved
+  at a vertex until every piece gives one, and a disc closes each joint; the outline is the border of the
+  union (the parts of every polygon not inside another one). Bands are outlined like the areas (both edges and both
   ends, outline style), so a band stands out from the ground and from lifts or runs crossing it.
 - The run convention of the ski area (OpenSkiData) gives every difficulty a colour (`difficultyColor`), on the map, in the
   details panel and on the ski-area card; the estimate of missing difficulties is the same everywhere (Q11):
@@ -685,8 +688,8 @@ union (the parts of every polygon not inside another one). Bands are outlined li
   area or band of that colour or on its border (within 0.5 m, e.g. the shared edge of neighbouring areas).
   Runs of different colours keep their borders.
 - Drawing order: bands first, areas on top (areas are mapped, bands only estimated). Each surface carries
-  its outline (`DrapedSurface.outline`), drawn right after it, so an area also covers the outlines of the
-  bands below it.
+  its outline (`DrapedSurface.outline`), drawn right after it. Outlines of bands are left out inside areas of any
+  colour, since they would shine through.
 - Overlapping runs of one surface: the easier run shows (in Europe blue > red > black; `difficultyRank` by OSM
   `piste:difficulty`, unknown last), since runs are added easiest first and the stencil keeps the first
   one drawn per pixel. Outlines are not ranked.
