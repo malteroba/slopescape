@@ -69,6 +69,13 @@ describe('deriveRegionBox', () => {
         expect(widthM / heightM).toBeCloseTo(2, 1);
     });
 
+    it('cuts a strip that is too long although its area fits', () => {
+        const extent = { minLon: 10, minLat: 47, maxLon: 11, maxLat: 47.001 };
+        const { bbox, isExcerpt } = deriveRegionBox({ extent }, { lon: 10.5, lat: 47 }, limits);
+        expect(isExcerpt).toBe(true);
+        expect(() => limits.assertWithinLimits(bbox)).not.toThrow();
+    });
+
     it('accepts a point extent', () => {
         const { bbox, isExcerpt } = deriveRegionBox(
             { extent: { minLon: 10, minLat: 47, maxLon: 10, maxLat: 47 } },
@@ -87,11 +94,11 @@ describe('withConnectedRegions (ADR-0035)', () => {
     const far = BoundingBox.create(10.2, 47, 10.5, 47.2);
 
     it('grows by the connected regions that fit, the nearest first', () => {
-        expect(withConnectedRegions(own, [far, near], 100)).toEqual(BoundingBox.create(10, 47, 10.08, 47.05));
+        expect(withConnectedRegions(own, [far, near], new RegionLimits(100))).toEqual(BoundingBox.create(10, 47, 10.08, 47.05));
     });
 
     it('stays as it is if none fits', () => {
-        expect(withConnectedRegions(own, [far], 100)).toBe(own);
+        expect(withConnectedRegions(own, [far], new RegionLimits(100))).toBe(own);
     });
 });
 

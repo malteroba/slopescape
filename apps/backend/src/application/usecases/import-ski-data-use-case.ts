@@ -13,7 +13,7 @@ import type { BoundingBox, GeoPoint } from '@/domain/bounding-box';
 import { ExtentBuilder, type GeoExtent, containsExtent, extentAround, extentCenter } from '@/domain/geo-extent';
 import { isIndoorSkiHall } from '@/domain/indoor-ski-halls';
 import { deriveRegionBox, withConnectedRegions } from '@/domain/region-box';
-import type { RegionLimits } from '@/domain/region-limits';
+import { RegionLimits } from '@/domain/region-limits';
 import { RunHeights } from '@/domain/run-heights';
 import { type SkiArea, isRunConvention, isSkiAreaActivity } from '@/domain/ski-area';
 import { deriveSkiAreaId } from '@/domain/ski-area-id';
@@ -205,14 +205,14 @@ export class ImportSkiDataUseCase {
     ): { areas: SkiArea[]; targets: FeatureTarget[] } {
         const byUpstreamId = new Map(own.map((entry) => [entry.candidate.upstream.upstreamId, entry]));
         const groups = connectedGroups(connections);
-        const maxAreaKm2 = Math.min(MAX_CONNECTED_AREA_KM2, this.limits.maxAreaKm2);
+        const limits = new RegionLimits(Math.min(MAX_CONNECTED_AREA_KM2, this.limits.maxAreaKm2));
         const areas = own.map(({ area, candidate }): SkiArea => {
             const connected = [...(connections.get(candidate.upstream.upstreamId) ?? [])]
                 .flatMap((id) => byUpstreamId.get(id)?.area ?? [])
                 .filter((other) => !other.isExcerpt);
             if (area.isExcerpt || connected.length === 0) return area;
             const regions = connected.map((other) => other.region);
-            return { ...area, region: withConnectedRegions(area.region, regions, maxAreaKm2) };
+            return { ...area, region: withConnectedRegions(area.region, regions, limits) };
         });
         const targets = own.map(({ candidate }, i): FeatureTarget => {
             const { region } = areas[i]!;
