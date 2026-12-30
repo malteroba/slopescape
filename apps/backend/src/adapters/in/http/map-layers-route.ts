@@ -139,46 +139,8 @@ function toPlaceDto(place: Place): PlaceDto {
     return { id: place.id, kind: place.kind, name: place.name, position: rounded(place.position) };
 }
 
-export function toPoiDto(poi: Poi): PoiDto {
-    return {
-        id: poi.id,
-        category: poi.category,
-        kind: poi.kind,
-        position: rounded(poi.position),
-        ...(poi.name !== undefined && { name: poi.name }),
-        ...(poi.cuisines !== undefined && { cuisines: poi.cuisines }),
-        ...(poi.website !== undefined && { website: poi.website }),
-        ...(poi.phone !== undefined && { phone: poi.phone }),
-        ...(poi.outdoorSeating !== undefined && { outdoorSeating: poi.outdoorSeating }),
-        ...(poi.vegetarian !== undefined && { vegetarian: poi.vegetarian }),
-        ...(poi.vegan !== undefined && { vegan: poi.vegan }),
-        ...(poi.parkingType !== undefined && { parkingType: poi.parkingType }),
-        ...(poi.capacity !== undefined && { capacity: poi.capacity }),
-        ...(poi.fee !== undefined && { fee: poi.fee }),
-        ...(poi.disabledSpaces !== undefined && { disabledSpaces: poi.disabledSpaces }),
-        ...(poi.charge !== undefined && { charge: poi.charge }),
-        ...(poi.openingHours !== undefined && { openingHours: poi.openingHours }),
-        ...(poi.access !== undefined && { access: poi.access }),
-        ...(poi.parkRide !== undefined && { parkRide: poi.parkRide }),
-        ...(poi.operator !== undefined && { operator: poi.operator }),
-        ...(poi.network !== undefined && { network: poi.network }),
-        ...(poi.routeRefs !== undefined && { routeRefs: poi.routeRefs }),
-        ...(poi.shelter !== undefined && { shelter: poi.shelter }),
-        ...(poi.bench !== undefined && { bench: poi.bench }),
-        ...(poi.lit !== undefined && { lit: poi.lit }),
-        ...(poi.departuresBoard !== undefined && { departuresBoard: poi.departuresBoard }),
-        ...(poi.wheelchair !== undefined && { wheelchair: poi.wheelchair }),
-        ...(poi.email !== undefined && { email: poi.email }),
-        ...(poi.address !== undefined && { address: poi.address }),
-        ...(poi.facebook !== undefined && { facebook: poi.facebook }),
-        ...(poi.brand !== undefined && { brand: poi.brand }),
-        ...(poi.rentals !== undefined && { rentals: poi.rentals }),
-        ...(poi.repair !== undefined && { repair: poi.repair }),
-        ...(poi.sports !== undefined && { sports: poi.sports }),
-        ...(poi.locationNote !== undefined && { locationNote: poi.locationNote }),
-        ...(poi.indoor !== undefined && { indoor: poi.indoor }),
-        ...(poi.specialities !== undefined && { specialities: poi.specialities }),
-    };
+export function toPoiDto({ position, ...rest }: Poi): PoiDto {
+    return { ...rest, position: rounded(position) };
 }
 
 function toPathDto(path: Path): PathDto {
