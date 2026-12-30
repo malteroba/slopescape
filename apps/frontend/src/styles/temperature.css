@@ -2,7 +2,7 @@
 
 #temperature {
     position: fixed;
-    top: calc(var(--gap) + 4rem);
+    top: var(--gap);
     right: var(--gap);
     box-sizing: border-box;
     width: 21rem;
@@ -109,7 +109,7 @@
 
 /* the stats go below it */
 #top-right:has(~ #temperature:not([hidden])) {
-    margin-top: 11rem;
+    margin-top: 6rem;
 }
 
 /* beside the layer button, above the bottom sheet */
@@ -139,7 +139,18 @@
     }
 }
 
-/* below the compass, which is below the search field there */
+/* below the compass, which reaches into the corner there */
+@media (--medium) {
+    #temperature {
+        top: calc(var(--gap) + 4rem);
+    }
+
+    #top-right:has(~ #temperature:not([hidden])) {
+        margin-top: 10rem;
+    }
+}
+
+/* the compass is below the search field there */
 @media (--medium-narrow) {
     #temperature {
         top: calc(var(--gap) + 6.5rem);
