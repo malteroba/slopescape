@@ -6,7 +6,7 @@
     "maxErrorM": 8,
     "steepErrorM": 2.5,
     "calmShare": 0.75,
-    "sunAzimuthDegrees": 180,
+    "sunAzimuthDegrees": 145,
     "shadowStrength": 0.9,
     "occlusionStrength": 0.8,
     "slopeColors": {
