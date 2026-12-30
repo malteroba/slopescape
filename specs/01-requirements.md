@@ -185,7 +185,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | NFR-LANG-001 | All code MUST be TypeScript with `strict: true`. |
 | NFR-PERF-001 | For the default region, the terrain request (warm cache) SHOULD respond in < 500 ms; cold cache < 10 s. |
 | NFR-PERF-002 | The scene SHOULD render at ≥ 50 FPS on a mid-range laptop (integrated GPU) for the default region. |
-| NFR-PERF-003 | The maximum region area MUST be configurable; default 400 km². Max grid size default 1024 × 1024 samples. |
+| NFR-PERF-003 | The maximum region area MUST be configurable; default 400 km². The longest side of a region MUST be limited as well, to 2.5 × the side of a square of that area (50 km by default), as a narrow strip of a small area would span thousands of map tiles. Max grid size default 1024 × 1024 samples. |
 | NFR-CACHE-001 | The backend MUST cache downloaded DEM tiles and OSM responses on disk (configurable directory, default `.cache/`). |
 | NFR-CACHE-002 | Cache entries for OSM data SHOULD expire: raw Overpass responses after 365 days, derived map-layer features after 14 days, or at once when the layer's `version` changes (part of the cache folder, `layers/<id>-v<version>/`; rebuilt from the cached responses), both configurable (`OSM_ELEMENTS_CACHE_DAYS`, `MAP_LAYER_CACHE_DAYS`); the age is checked on read, so changed lifetimes apply to existing entries ([ADR-0018](adr/0018-cache-age-checked-on-read.md)). GLO-30 tiles do not expire, Mapterhorn tiles after `TERRAIN_CACHE_DAYS`. |
 | NFR-CACHE-003 | Cache entries in formats that are not compressed themselves (JSON, terrain grids) SHOULD be stored compressed ([ADR-0036](adr/0036-compressed-cache-entries.md)). |

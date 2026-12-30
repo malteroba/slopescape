@@ -22,7 +22,7 @@ export interface RegionExtents {
 }
 
 /**
- * Render region of a ski area: `extent` plus `marginM` on all sides. If that exceeds the area limit,
+ * Render region of a ski area: `extent` plus `marginM` on all sides. If that exceeds the limits,
  * the core extent plus margin; if that is too large as well, the largest box of the same aspect ratio
  * (capped to 2:1) within the limit, centred on `anchor` (FR-SEARCH-005).
  */
@@ -33,12 +33,12 @@ export function deriveRegionBox(
     marginM = 1000
 ): DerivedRegion {
     const full = toBox(expandExtent(extent, marginM));
-    if (full.areaKm2() <= limits.maxAreaKm2) {
+    if (limits.accepts(full)) {
         return { bbox: full, isExcerpt: false };
     }
     const isExcerpt = (box: BoundingBox): boolean => !downhill || !containsExtent(box, downhill);
     const coreBox = core && toBox(expandExtent(core, marginM));
-    if (coreBox && coreBox.areaKm2() <= limits.maxAreaKm2) {
+    if (coreBox && limits.accepts(coreBox)) {
         return { bbox: coreBox, isExcerpt: isExcerpt(coreBox) };
     }
     const widthM = full.widthDeg * metresPerDegreeLon(full.center().lat);
@@ -57,17 +57,17 @@ export function deriveRegionBox(
 }
 
 /**
- * The region grown to contain the regions of connected ski areas, as many as fit into `maxAreaKm2` together
+ * The region grown to contain the regions of connected ski areas, as many as fit into `limits` together
  * (ADR-0035); the one adding the least comes first.
  */
-export function withConnectedRegions(region: BoundingBox, connected: readonly BoundingBox[], maxAreaKm2: number): BoundingBox {
+export function withConnectedRegions(region: BoundingBox, connected: readonly BoundingBox[], limits: RegionLimits): BoundingBox {
     let result = region;
     const remaining = [...connected];
     while (remaining.length > 0) {
         const unions = remaining.map((box) => result.union(box));
         const areas = unions.map((box) => box.areaKm2());
         const smallest = areas.indexOf(Math.min(...areas));
-        if (areas[smallest]! > maxAreaKm2) break;
+        if (!limits.accepts(unions[smallest]!)) break;
         result = unions[smallest]!;
         remaining.splice(smallest, 1);
     }

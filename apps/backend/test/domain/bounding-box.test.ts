@@ -43,6 +43,19 @@ describe('RegionLimits', () => {
         expect(() => new RegionLimits(50).assertWithinLimits(damuels())).toThrow(RegionTooLargeError);
         expect(() => new RegionLimits(400).assertWithinLimits(damuels())).not.toThrow();
     });
+
+    it.each([
+        ['wide', BoundingBox.create(9, 47, 10, 47.00001)],
+        ['high', BoundingBox.create(9, 47, 9.00001, 48)],
+        ['around the pole', BoundingBox.create(-180, 89.99, 180, 90)],
+    ])('rejects a strip with a small area that is too long: %s', (_name, strip) => {
+        expect(strip.areaKm2()).toBeLessThan(400);
+        expect(() => new RegionLimits().assertWithinLimits(strip)).toThrow(/Region side \d+ km exceeds limit of 50 km/);
+    });
+
+    it('accepts an elongated region like the longest ski areas (29 km × 12 km)', () => {
+        expect(() => new RegionLimits().assertWithinLimits(BoundingBox.create(11.2, 47.5, 11.588, 47.61))).not.toThrow();
+    });
 });
 
 describe('DemTileId.coveringBox', () => {

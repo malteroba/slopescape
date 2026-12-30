@@ -14,11 +14,8 @@ export class InvalidBoundingBoxError extends DomainError {
 }
 
 export class RegionTooLargeError extends DomainError {
-    constructor(
-        readonly areaKm2: number,
-        readonly maxAreaKm2: number
-    ) {
-        super(`Region area ${Math.round(areaKm2)} km² exceeds limit of ${maxAreaKm2} km².`);
+    constructor(message: string) {
+        super(message);
     }
 }
 
