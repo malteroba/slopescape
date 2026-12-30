@@ -3,11 +3,11 @@ import type { BaseMapSource, EncodedTile } from '@/application/ports/base-map-so
 import type { BlobCache } from '@/application/ports/blob-cache';
 import type { Logger } from '@/application/ports/logger';
 import type { MapTileSource } from '@/application/ports/map-tile-source';
+import { ConcurrencyLimiter } from '@/application/services/concurrency-limiter';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { TextureUnavailableError } from '@/domain/errors';
 import { type MapTileId, mapTileKey } from '@/domain/map-tile-id';
 import { RasterImage } from '@/domain/raster-image';
-import { ConcurrencyLimiter } from '../http/concurrency-limiter';
 import { loggingFetch } from '../http/logging-fetch';
 import { fetchWithRetry } from '../http/retrying-fetch';
 
@@ -122,9 +122,17 @@ export class XyzMapTileSource implements MapTileSource, BaseMapSource {
         return this.config.urlTemplate;
     }
 
-    async readTile(tile: MapTileId, signal?: AbortSignal): Promise<RasterImage | undefined> {
+    async prefetchTile(tile: MapTileId, signal?: AbortSignal): Promise<void> {
         try {
-            const bytes = await this.loadBytes(tile, signal);
+            await this.loadBytes(tile, signal);
+        } catch (error) {
+            throw this.unavailable(tile, error);
+        }
+    }
+
+    async readTile(tile: MapTileId): Promise<RasterImage | undefined> {
+        try {
+            const bytes = await this.loadBytes(tile);
             if (bytes.byteLength === 0) {
                 return undefined;
             }

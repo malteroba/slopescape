@@ -13,8 +13,14 @@ export interface MapTileSource {
     readonly maxZoom: number;
 
     /**
-     * Resolves to `undefined` if the source has no imagery for this tile (outside its real coverage); parts of a tile
-     * without imagery (at the coverage border) are transparent. Rejects without a download once `signal` aborts.
+     * Loads the tile into the cache, so that `readTile` need not wait for the provider. Rejects without a download once
+     * `signal` aborts.
      */
-    readTile(tile: MapTileId, signal?: AbortSignal): Promise<RasterImage | undefined>;
+    prefetchTile(tile: MapTileId, signal?: AbortSignal): Promise<void>;
+
+    /**
+     * Resolves to `undefined` if the source has no imagery for this tile (outside its real coverage); parts of a tile
+     * without imagery (at the coverage border) are transparent.
+     */
+    readTile(tile: MapTileId): Promise<RasterImage | undefined>;
 }

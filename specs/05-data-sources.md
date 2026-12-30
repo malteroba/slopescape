@@ -404,7 +404,8 @@ Sentinel-2 cloudless 2016 allow caching, processing and commercial use. What the
    Each attempt ends after 10 s, transient failures are repeated twice (NFR-RESIL-001). If a tile still fails, there is
    no texture, and the tiles that still wait are not requested; those already loaded stay cached for the next attempt.
 3. Stitch and **reproject** Web Mercator → equirectangular bbox grid (bilinear on
-   premultiplied alpha, pixel centres at `(i + 0.5) / size`).
+   premultiplied alpha, pixel centres at `(i + 0.5) / size`). Decoding the tiles and this step run for one texture at a
+   time over all users, as they take several hundred megabytes; the downloads of step 2 do not wait.
 4. Encode as WebP (sharp, quality 85), cache under `textures/…` (`TEXTURE_CACHE_DAYS`, default 30) and serve via
    `GET /api/v1/texture`.
 

@@ -15,6 +15,8 @@ export const solidTile = (color: Rgba): RasterImage => {
 /** Delivers solid-colour tiles; `hasTile` decides which tiles exist. */
 export class FakeMapTileSource implements MapTileSource {
     readonly requests: MapTileId[] = [];
+    /** Downloads end when it resolves. */
+    prefetching: Promise<void> = Promise.resolve();
     hasTile: (tile: MapTileId) => boolean = () => true;
 
     constructor(
@@ -25,6 +27,10 @@ export class FakeMapTileSource implements MapTileSource {
         readonly attribution = `© ${sourceId}`,
         readonly attributionOnMap = true
     ) {}
+
+    async prefetchTile(): Promise<void> {
+        await this.prefetching;
+    }
 
     async readTile(tile: MapTileId): Promise<RasterImage | undefined> {
         this.requests.push(tile);
