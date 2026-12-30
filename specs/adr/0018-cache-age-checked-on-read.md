@@ -2,6 +2,7 @@
 
 - **Status:** accepted; Mapterhorn elevation tiles expire too ([ADR-0046](0046-mapterhorn-elevation.md))
 - **Date:** 2026-12-12
+- **Amended:** 2026-12-30 – old files are deleted, also imagery tiles ([ADR-0057](0057-delete-old-cache-files.md)).
 - **Amended:** 2026-12-20 – entries may be compressed (`<key>.zst`), the sidecar keeps its name
   ([ADR-0036](0036-compressed-cache-entries.md)).
 
@@ -25,7 +26,8 @@ were already cached, so the longer lifetime only paid off after all old entries 
 ## Consequences
 - A changed lifetime applies to existing entries at once, in both directions.
 - Every entry gets a sidecar file, also those that never expire (more small files in the cache).
-- Expired entries are still not deleted; they are overwritten on the next load.
+- Expired entries are still not deleted; they are overwritten on the next load. (Since [ADR-0057](0057-delete-old-cache-files.md),
+  old files are deleted once a day.)
 
 ## Alternatives Considered
 - **Keep `expiresAt`**: a new lifetime only applies to new entries.

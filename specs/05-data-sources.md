@@ -369,7 +369,7 @@ Notes:
   is not readily available as tiles.
 - Maps with baked-in hillshade (OpenTopoMap) look doubly shaded under 3D lighting; reduce
   light intensity or prefer maps without hillshade.
-- OpenTopoMap and EOX Terrain Light tiles are cached for 30 days (`MAP_TILE_CACHE_DAYS`), the other providers forever.
+- OpenTopoMap and EOX Terrain Light tiles are cached for 30 days (`MAP_TILE_CACHE_DAYS`), those of the other providers until the cache is cleaned up (`CACHE_CLEANUP_DAYS`, 90 days).
 
 **Licence check (2026-12-20).** The terms of every provider in use were read at the source. All orthophoto providers and
 Sentinel-2 cloudless 2016 allow caching, processing and commercial use. What the terms ask for:

@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { FastifyLogger } from '@/adapters/in/http/fastify-logger';
 import { buildServer } from '@/adapters/in/http/server';
+import { CacheCleanupScheduler } from '@/adapters/in/scheduler/cache-cleanup-scheduler';
 import { PeriodicImportScheduler } from '@/adapters/in/scheduler/periodic-import-scheduler';
 import { SnowDepthScheduler } from '@/adapters/in/scheduler/snow-depth-scheduler';
 import { CopernicusElevationSource } from '@/adapters/out/elevation/copernicus-elevation-source';
@@ -34,6 +35,7 @@ import {
 import { XyzMapTileSource, type XyzProviderConfig } from '@/adapters/out/xyz/xyz-map-tile-source';
 import type { ElevationSource } from '@/application/ports/elevation-source';
 import { SnowRatings } from '@/application/services/snow-ratings';
+import { CleanUpCacheUseCase } from '@/application/usecases/clean-up-cache-use-case';
 import { CollectSnowDepthsUseCase } from '@/application/usecases/collect-snow-depths-use-case';
 import { GetBaseMapTileUseCase } from '@/application/usecases/get-base-map-tile-use-case';
 import { GetLegalPageUseCase } from '@/application/usecases/get-legal-page-use-case';
@@ -150,6 +152,22 @@ const app = await buildServer(
 );
 await app.listen({ port: config.PORT, host: config.HOST });
 
+const keepMs = (lifetimeDays: number): number => daysToMs(Math.max(config.CACHE_CLEANUP_DAYS, lifetimeDays));
+// not `osm/`, which may be filled from extracts, nor what the number of ski areas limits (ADR-0057)
+const cacheCleanup = new CacheCleanupScheduler(
+    new CleanUpCacheUseCase(
+        cache,
+        {
+            'textures': keepMs(config.TEXTURE_CACHE_DAYS),
+            'terrain': keepMs(config.TERRAIN_CACHE_DAYS),
+            'mapterhorn': keepMs(config.TERRAIN_CACHE_DAYS),
+            'layers': keepMs(config.MAP_LAYER_CACHE_DAYS),
+            'map-tiles': keepMs(config.MAP_TILE_CACHE_DAYS),
+        },
+        log
+    )
+);
+cacheCleanup.start();
 const scheduler = config.SKI_IMPORT_ENABLED
     ? new PeriodicImportScheduler(skiData.importSkiData, log, config.SKI_IMPORT_INTERVAL_HOURS * 3_600_000)
     : undefined;
@@ -167,6 +185,7 @@ snowDepthScheduler.start();
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.once(signal, () => {
         log.info(`Shutting down (${signal})`, { signal });
+        cacheCleanup.stop();
         scheduler?.stop();
         snowDepthScheduler.stop();
         void app.close().then(() => {
