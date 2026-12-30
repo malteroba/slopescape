@@ -1,6 +1,7 @@
 # API Contract
 
-Base path: `/api/v1`. All endpoints are `GET`, read-only and cacheable.
+Base path: `/api/v1`. All endpoints are `GET`, read-only and cacheable, except for those of the operator, which need an API key
+([below](#post-apiv1ski-areasidlayerslayerrefresh)).
 DTO types and the binary codec live in `packages/contracts` and are the single
 source for both apps.
 
@@ -16,6 +17,7 @@ RFC 9457 `application/problem+json`:
 | Domain error | HTTP | type suffix |
 |--------------|------|-------------|
 | `InvalidBoundingBoxError` / schema validation | 400 | `invalid-bbox` |
+| `UnauthorizedError` (API key missing or wrong) | 401 | `unauthorized` |
 | `RegionTooLargeError` | 422 | `region-too-large` |
 | `SkiAreaNotFoundError` | 404 | `ski-area-not-found` |
 | `MapTileNotFoundError` (outside the scheme or above the highest zoom) | 404 | `map-tile-not-found` |
@@ -393,6 +395,23 @@ resolution of the chosen zoom level, scaled down to `maxSize`. Headers:
 | `X-SlopeScape-Texture-Sources` | Comma-separated source IDs actually used, base sources in order of preference, e.g. `basemap-ortho,bavaria-ortho` |
 | `X-SlopeScape-Attributions` | URI-encoded JSON `{ "onMap": string[], "about": string[] }` (`TextureAttributionsDto`, codec `encodeAttributionsHeader` / `decodeAttributionsHeader`): attributions of the sources used, split by where they have to be shown (FR-ATTR-001); `about` ends with the note of the composition (aerial: that the imagery was changed) |
 | `Cache-Control` | `public, max-age=86400` |
+
+## `POST /api/v1/ski-areas/{id}/layers/{layer}/refresh`
+
+For the operator: loads one map layer (`layer` as in `GET /api/v1/layers/{layer}`) in the region of a ski area from Overpass again,
+whatever is cached ([ADR-0058](adr/0058-api-key-for-operator-endpoints.md)). Needs `ADMIN_API_KEY` in the header `X-API-Key`; if the
+variable is not set, the endpoint does not exist (`404`).
+
+```sh
+curl -X POST -H "X-API-Key: $ADMIN_API_KEY" https://<server>/api/v1/ski-areas/osm-relation-15961562/layers/buildings/refresh
+```
+
+Answers `202` without a body and loads in the background; the log says when it is done or has failed, `GET /api/v1/status` shows the
+queue. Until then, and if Overpass fails, the old features are served. Browsers keep a layer for up to 24 h, so reload without
+the browser cache to see the result. Neighbouring ski areas that share a tile follow when their cached features expire
+(`MAP_LAYER_CACHE_DAYS`).
+
+Errors: `400` unknown layer, `401 unauthorized`, `404 ski-area-not-found`, `503` catalog not ready yet.
 
 ## `GET /api/v1/status`
 

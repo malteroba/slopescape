@@ -40,6 +40,10 @@ services:
       # Only ski areas of these countries (default: all).
       # SKI_CATALOG_COUNTRIES: AT,CH,DE,IT,FR
 
+      # Key for the operator's endpoints, e.g. to load an outdated map layer of
+      # a ski area again (default: switched off). Create one: openssl rand -hex 32
+      # ADMIN_API_KEY: your-key
+
       # Snow depths of Norway, needs a free client ID:
       # https://frost.met.no/auth/requestCredentials.html
       # MET_NORWAY_CLIENT_ID: your-client-id

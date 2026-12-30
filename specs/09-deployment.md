@@ -62,6 +62,8 @@ Target: own server, run with Docker Compose (example:
 - Terrain from Mapterhorn ([ADR-0046](adr/0046-mapterhorn-elevation.md)), when updating from 1.2.0 or older: the server needs
   access to `tiles.mapterhorn.com`. `BEV_ALS_DTM_URL` is gone, and an `ELEVATION_SOURCES` that still names `bev-als-dtm`
   keeps the backend from starting: remove it. The cache folder `bev-als-dtm/` is no longer read and can be deleted.
+- Outdated OSM objects, e.g. a station in its old place after a lift was rebuilt: set `ADMIN_API_KEY` (optional) and load the layer of
+  that ski area again ([04 – API](04-api.md#post-apiv1ski-areasidlayerslayerrefresh), [ADR-0058](adr/0058-api-key-for-operator-endpoints.md)).
 - Cache cleanup ([ADR-0057](adr/0057-delete-old-cache-files.md)), when updating from 1.4.0 or older: the first start deletes files older
   than 90 days from `textures/`, `terrain/`, `mapterhorn/`, `layers/` and `map-tiles/`. To keep them longer, set `CACHE_CLEANUP_DAYS` before.
 - Snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), when updating from 1.4.0 or older: the server creates

@@ -721,6 +721,16 @@ describe('static frontend', () => {
     });
 });
 
+describe('POST /api/v1/ski-areas/:id/layers/:layer/refresh (ADR-0058)', () => {
+    it('does not exist without an ADMIN_API_KEY', async () => {
+        const url = '/api/v1/ski-areas/osm-relation-1/layers/buildings/refresh';
+
+        for (const headers of [{}, { 'x-api-key': '' }, { 'x-api-key': 'undefined' }]) {
+            expect((await (await createApp()).inject({ method: 'POST', url, headers })).statusCode).toBe(404);
+        }
+    });
+});
+
 describe('GET /api/v1/layers/:layer', () => {
     it('returns the buildings in the box', async () => {
         const response = await (await createApp()).inject({ url: '/api/v1/layers/buildings?bbox=9.87,47.27,9.89,47.29' });

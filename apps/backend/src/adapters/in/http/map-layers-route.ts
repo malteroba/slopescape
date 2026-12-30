@@ -177,11 +177,16 @@ const TO_DTO: { [L in MapLayerId]: (feature: never) => MapLayerFeatureDtos[L] } 
     'bus-routes': toBusRouteDto,
 };
 
+/** The name comes from our own list, not from the URL, so it is safe to look up a function by it. */
+export function parseMapLayerId(name: string): MapLayerId {
+    const layer = MAP_LAYER_IDS.find((id) => id === name);
+    if (!layer) throw new RequestValidationError(`Unknown map layer; expected one of ${MAP_LAYER_IDS.join(', ')}.`);
+    return layer;
+}
+
 export function registerMapLayersRoute(app: FastifyInstance, getMapLayer: GetMapLayerUseCase<MapLayers>): void {
     app.get<{ Params: { layer: string } }>('/api/v1/layers/:layer', async (request, reply): Promise<MapLayerDto> => {
-        // the name comes from our own list, not from the URL, so it is safe to look up a function by it
-        const layer = MAP_LAYER_IDS.find((id) => id === request.params.layer);
-        if (!layer) throw new RequestValidationError(`Unknown map layer; expected one of ${MAP_LAYER_IDS.join(', ')}.`);
+        const layer = parseMapLayerId(request.params.layer);
         const query = querySchema.safeParse(request.query);
         if (!query.success) throw new RequestValidationError(z.prettifyError(query.error));
         const result = await getMapLayer.execute(layer, toBoundingBox(query.data.bbox));

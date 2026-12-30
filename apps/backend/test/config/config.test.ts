@@ -166,3 +166,11 @@ describe('specs/10-configuration.md', () => {
         }
     });
 });
+
+describe('ADMIN_API_KEY (ADR-0058)', () => {
+    it('is missing by default and when empty', () => {
+        expect(loadConfig({}).ADMIN_API_KEY).toBeUndefined();
+        expect(loadConfig({ ADMIN_API_KEY: ' ' }).ADMIN_API_KEY).toBeUndefined();
+        expect(loadConfig({ ADMIN_API_KEY: 'key' }).ADMIN_API_KEY).toBe('key');
+    });
+});

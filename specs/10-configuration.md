@@ -7,7 +7,7 @@ All settings are environment variables. None is required: without any, the app r
 - **Docker:** set them in `environment` of the `compose.yaml` ([example](../examples/compose.yaml)). The image
   brings some values of its own, see [Docker image](#docker-image).
 - **Development:** copy `apps/backend/.env.example` to `apps/backend/.env` (gitignored). Variables of the real environment win.
-- **Secrets:** `OVERPASS_URLS` can contain one (an API key in the path), and `MET_NORWAY_CLIENT_ID` is your own. Never commit them.
+- **Secrets:** `ADMIN_API_KEY` is one, `OVERPASS_URLS` can contain one (an API key in the path), and `MET_NORWAY_CLIENT_ID` is your own. Never commit them.
 - Lists are separated by commas or spaces. Booleans take `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`.
 
 What most instances set: `TILE_USER_AGENT`, and for a public one the legal pages (files in `LEGAL_DIR`, or
@@ -21,6 +21,7 @@ What most instances set: `TILE_USER_AGENT`, and for a public one the legal pages
 |----------|---------|-------------|
 | `HOST` | `127.0.0.1` | Bind address; `0.0.0.0` makes the server reachable from outside |
 | `PORT` | `3000` | HTTP port |
+| `ADMIN_API_KEY` | – (off) | Key for the operator's endpoints, sent as `X-API-Key`, so far to [load a map layer again](04-api.md#post-apiv1ski-areasidlayerslayerrefresh); without it they do not exist ([ADR-0058](adr/0058-api-key-for-operator-endpoints.md)). Use a long random one, e.g. from `openssl rand -hex 32` |
 | `STATIC_DIR` | – | Folder of the built frontend, served under `/`; without it only the API is served |
 
 ### Legal pages
@@ -99,7 +100,7 @@ already cached; expired files are replaced when they are needed again
 | `TEXTURE_CACHE_DAYS` | `30` | Finished textures (`textures/`) |
 | `MAP_TILE_CACHE_DAYS` | `30` | Tiles of OpenTopoMap and the map of ski areas (`map-tiles/`); aerial images only end with `CACHE_CLEANUP_DAYS` |
 | `MAP_LAYER_CACHE_DAYS` | `14` | Features of the map layers (`layers/`); expired ones are built again from the cached Overpass answers |
-| `OSM_ELEMENTS_CACHE_DAYS` | `365` | Raw Overpass answers (`osm/`) |
+| `OSM_ELEMENTS_CACHE_DAYS` | `365` | Raw Overpass answers (`osm/`); a layer of one ski area can be loaded again earlier, see `ADMIN_API_KEY` |
 | `CACHE_CLEANUP_DAYS` | `90` | Once a day, files older than this are deleted from the folders `textures/`, `terrain/`, `mapterhorn/`, `layers/` and `map-tiles/`; a folder with a longer lifetime above keeps them that long |
 | `OSM_EXTRACT_DIR` | `.osm-extracts` | Downloads and intermediate files of `npm run import:osm`; not used by the server |
 

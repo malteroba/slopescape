@@ -50,28 +50,34 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
     }
 
     /**
+     * With `refresh`, the OSM source is asked again whatever is cached. A tile is replaced once its answer is there, the
+     * features once all tiles are, so a failing source leaves the old features.
+     *
      * @throws RegionTooLargeError if the box exceeds the region limits.
      * @throws LayerUnavailableError for unknown layers or if the source fails.
      */
     async execute<L extends keyof Layers & string>(
         layerId: L,
-        bbox: BoundingBox
+        bbox: BoundingBox,
+        { refresh = false }: { refresh?: boolean } = {}
     ): Promise<MapLayerResult<Layers[L] extends MapLayerDefinition<infer F> ? F : never>> {
         this.limits.assertWithinLimits(bbox);
         const layer = this.layers[layerId];
         if (!layer) throw new LayerUnavailableError(`Unknown map layer "${layerId}".`);
         // the version is part of the key, so features of another version are built again
         const key = `layers/${layerId}-v${layer.version}/${boxKey(bbox)}.json`;
-        const features = await shared(this.inFlightFeatures, key, () => this.loadFeatures(key, layer, bbox));
+        const features = await shared(this.inFlightFeatures, inFlightKey(key, refresh), () => this.loadFeatures(key, layer, bbox, refresh));
         return { features: features as never[], attribution: this.source.attribution };
     }
 
-    private async loadFeatures(key: string, layer: MapLayerDefinition, bbox: BoundingBox): Promise<unknown[]> {
-        const cached = await this.readJson<unknown[]>(key, this.options.featuresCacheTtlMs ?? DEFAULT_FEATURES_CACHE_TTL_MS);
+    private async loadFeatures(key: string, layer: MapLayerDefinition, bbox: BoundingBox, refresh: boolean): Promise<unknown[]> {
+        const cached = refresh
+            ? undefined
+            : await this.readJson<unknown[]>(key, this.options.featuresCacheTtlMs ?? DEFAULT_FEATURES_CACHE_TTL_MS);
         if (cached) return cached;
         const query = { layerId: layer.id, selectors: OsmTileCache.normalize(layer.selectors) };
         const tiles = tilesIn(tileRangeCovering(bbox, OSM_QUERY_ZOOM));
-        const batches = await Promise.all(tiles.map((tile) => this.loadElements(tile, query)));
+        const batches = await Promise.all(tiles.map((tile) => this.loadElements(tile, query, refresh)));
         const elements = mergeElements(batches).filter((element) => overlapsBox(element, bbox));
         const features = layer.toFeatures(elements, bbox);
         await this.writeJson(key, features);
@@ -82,9 +88,11 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
      * Elements of one layer query for one tile. The selectors hash is part of the key, so changed
      * selectors query again (ADR-0027).
      */
-    private loadElements(tile: MapTileId, query: OsmTileQuery): Promise<OsmElement[]> {
-        return shared(this.inFlightElements, OsmTileCache.key(query, tile), async () => {
-            const cached = await this.tiles.read(query, tile, this.options.elementsCacheTtlMs ?? DEFAULT_ELEMENTS_CACHE_TTL_MS);
+    private loadElements(tile: MapTileId, query: OsmTileQuery, refresh: boolean): Promise<OsmElement[]> {
+        return shared(this.inFlightElements, inFlightKey(OsmTileCache.key(query, tile), refresh), async () => {
+            const cached = refresh
+                ? undefined
+                : await this.tiles.read(query, tile, this.options.elementsCacheTtlMs ?? DEFAULT_ELEMENTS_CACHE_TTL_MS);
             if (cached) return cached;
             const bounds = tileBounds(tile);
             // routes are kept only as far as they run through the tile, like the extract import writes them
@@ -103,5 +111,8 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
         return this.cache.put(key, new TextEncoder().encode(JSON.stringify(value)));
     }
 }
+
+/** A refresh does not join a normal load, which may be answered from the cache. */
+const inFlightKey = (key: string, refresh: boolean): string => (refresh ? `refresh:${key}` : key);
 
 const boxKey = (bbox: BoundingBox): string => [bbox.minLon, bbox.minLat, bbox.maxLon, bbox.maxLat].map((v) => v.toFixed(6)).join('_');
