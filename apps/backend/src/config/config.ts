@@ -43,6 +43,12 @@ export type SnowDepthArchiveId = (typeof SNOW_DEPTH_ARCHIVE_IDS)[number];
 const configSchema = z.object({
     PORT: z.coerce.number().int().positive().default(3000),
     HOST: z.string().default('127.0.0.1'),
+    /** Key for the operator's endpoints (ADR-0058); without it they are switched off. Empty counts as missing. */
+    ADMIN_API_KEY: z
+        .string()
+        .trim()
+        .optional()
+        .transform((key) => key || undefined),
     COPERNICUS_BASE_URL: z.url().default('https://copernicus-dem-30m.s3.amazonaws.com'),
     /** Elevation sources in priority order, finest first; GLO-30 last as the global fallback (ADR-0022). */
     ELEVATION_SOURCES: z

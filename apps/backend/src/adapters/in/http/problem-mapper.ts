@@ -21,9 +21,15 @@ const problem = (suffix: ProblemTypeSuffix, title: string, status: number, detai
 
 export class RequestValidationError extends Error {}
 
+/** The API key of an operator's endpoint is missing or wrong. */
+export class UnauthorizedError extends Error {}
+
 export function toProblem(error: unknown): ProblemDto {
     if (error instanceof InvalidBoundingBoxError || error instanceof RequestValidationError) {
         return problem('invalid-bbox', 'Invalid request', 400, error.message);
+    }
+    if (error instanceof UnauthorizedError) {
+        return problem('unauthorized', 'Unauthorized', 401, error.message);
     }
     if (error instanceof RegionTooLargeError) {
         return problem('region-too-large', 'Region too large', 422, error.message);

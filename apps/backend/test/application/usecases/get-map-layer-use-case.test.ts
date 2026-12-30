@@ -288,4 +288,34 @@ describe('GetMapLayerUseCase', () => {
         expect(retry.features).toEqual(['way/1']);
         expect(source.calls).toHaveLength(2);
     });
+
+    it('asks the source again on a refresh and replaces what is cached (ADR-0058)', async () => {
+        const { source, useCase } = setup();
+        await useCase.execute('ids', BBOX);
+        source.elements = [squareWay(5, { building: 'yes' }, [9.855, 47.255])];
+
+        await useCase.execute('ids', BBOX, { refresh: true });
+
+        expect((await useCase.execute('ids', BBOX)).features).toEqual(['way/5']);
+        expect(source.calls).toHaveLength(2);
+    });
+
+    it('keeps the cached features when a refresh fails', async () => {
+        const { source, useCase } = setup();
+        await useCase.execute('ids', BBOX);
+        source.failing = true;
+
+        await expect(useCase.execute('ids', BBOX, { refresh: true })).rejects.toThrow(LayerUnavailableError);
+
+        expect((await useCase.execute('ids', BBOX)).features).toEqual(['way/1']);
+    });
+
+    it('does not answer a refresh with a normal load that is running', async () => {
+        const { source, useCase } = setup();
+        await useCase.execute('ids', BBOX);
+
+        await Promise.all([useCase.execute('ids', BBOX), useCase.execute('ids', BBOX, { refresh: true })]);
+
+        expect(source.calls).toHaveLength(2);
+    });
 });

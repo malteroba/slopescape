@@ -11,6 +11,7 @@ import type { GetTextureUseCase } from '@/application/usecases/get-texture-use-c
 import type { ListSkiAreasUseCase } from '@/application/usecases/list-ski-areas-use-case';
 import type { ListSnowDepthsUseCase } from '@/application/usecases/list-snow-depths-use-case';
 import type { SearchSkiAreasUseCase } from '@/application/usecases/search-ski-areas-use-case';
+import { type AdminDependencies, registerAdminRoutes } from './admin-route';
 import { type BaseMapDependencies, registerBaseMapRoute } from './base-map-route';
 import { type LegalPages, registerLegalRoutes } from './legal-route';
 import { type MapLayers, registerMapLayersRoute } from './map-layers-route';
@@ -43,6 +44,8 @@ export interface ServerDependencies {
     weather: WeatherUseCases;
     /** The operator's legal notice and privacy policy (ADR-0034); without them, no page is offered. */
     legalPages?: LegalPages;
+    /** Endpoints for the operator (ADR-0058); without them (no `ADMIN_API_KEY`) they do not exist. */
+    admin?: AdminDependencies;
 }
 
 export interface ServerOptions {
@@ -72,6 +75,7 @@ export async function buildServer(deps: ServerDependencies, options: ServerOptio
     registerWeatherRoutes(app, deps.weather);
     registerStatusRoute(app, deps.getStatus);
     if (deps.legalPages) registerLegalRoutes(app, deps.legalPages);
+    if (deps.admin) registerAdminRoutes(app, deps.admin);
     if (options.staticDir) await registerStaticFiles(app, options.staticDir);
 
     return app;

@@ -3,6 +3,7 @@ export const PROBLEM_TYPE_BASE = 'https://slopescape.local/problems/';
 
 export type ProblemTypeSuffix =
     | 'invalid-bbox'
+    | 'unauthorized'
     | 'region-too-large'
     | 'region-not-found'
     | 'ski-area-not-found'

@@ -50,6 +50,7 @@ import { ImportSnowDepthsUseCase } from '@/application/usecases/import-snow-dept
 import { ListLegalPagesUseCase } from '@/application/usecases/list-legal-pages-use-case';
 import { ListSnowDepthsUseCase } from '@/application/usecases/list-snow-depths-use-case';
 import { RateSnowReliabilityUseCase } from '@/application/usecases/rate-snow-reliability-use-case';
+import { RefreshMapLayerUseCase } from '@/application/usecases/refresh-map-layer-use-case';
 import { daysToMs, loadConfig, loadEnvFileIfExists } from '@/config/config';
 import { RegionLimits } from '@/domain/region-limits';
 import { MAP_LAYERS } from '@/map-layers';
@@ -107,6 +108,10 @@ const snowRatings = new SnowRatings();
 const weather = createWeatherSources(config, log);
 const getSnowDepth = new GetSnowDepthUseCase(skiData.index, weather.snowDepths, snowDepthStore);
 const overpass = new OverpassElementSource({ urls: config.OVERPASS_URLS, userAgent: config.TILE_USER_AGENT, log });
+const getMapLayer = new GetMapLayerUseCase(MAP_LAYERS, overpass, cache, limits, {
+    elementsCacheTtlMs: daysToMs(config.OSM_ELEMENTS_CACHE_DAYS),
+    featuresCacheTtlMs: daysToMs(config.MAP_LAYER_CACHE_DAYS),
+});
 
 const getLegalPage = new GetLegalPageUseCase(new FileSystemLegalPageStore(config.LEGAL_DIR), {
     ...(config.LEGAL_NOTICE_URL !== undefined && { 'legal-notice': config.LEGAL_NOTICE_URL }),
@@ -131,10 +136,7 @@ const app = await buildServer(
         snowRatings,
         getSkiArea: skiData.getSkiArea,
         getSkiAreaFeatures: skiData.getSkiAreaFeatures,
-        getMapLayer: new GetMapLayerUseCase(MAP_LAYERS, overpass, cache, limits, {
-            elementsCacheTtlMs: daysToMs(config.OSM_ELEMENTS_CACHE_DAYS),
-            featuresCacheTtlMs: daysToMs(config.MAP_LAYER_CACHE_DAYS),
-        }),
+        getMapLayer,
         baseMap: {
             getTile: new GetBaseMapTileUseCase(baseMap),
             providerUrl: baseMap.urlTemplate,
@@ -147,6 +149,12 @@ const app = await buildServer(
         },
         getStatus: new GetStatusUseCase(overpass),
         legalPages: { list: new ListLegalPagesUseCase(getLegalPage), get: getLegalPage },
+        ...(config.ADMIN_API_KEY !== undefined && {
+            admin: {
+                apiKey: config.ADMIN_API_KEY,
+                refreshMapLayer: new RefreshMapLayerUseCase(skiData.getSkiArea, getMapLayer, log),
+            },
+        }),
     },
     { fastify: { loggerInstance: new FastifyLogger(log) }, staticDir: config.STATIC_DIR }
 );

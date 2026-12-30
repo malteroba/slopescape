@@ -50,14 +50,14 @@ rendered textures under `$CACHE_DIR/textures/` (`TEXTURE_CACHE_DAYS`), finished
 terrain grids (per source, box and grid size) under `$CACHE_DIR/terrain/`
 (`TERRAIN_CACHE_DAYS`; under `provisional/` for 10 minutes while Mapterhorn
 cannot be read). Overpass responses are cached under `$CACHE_DIR/osm/`
-(`OSM_ELEMENTS_CACHE_DAYS`), map-layer features under
-`$CACHE_DIR/layers/<layer>-v<version>/` (`MAP_LAYER_CACHE_DAYS`); raising a
-layer's `version` in the code builds them again. Once a day the server deletes
-files older than `CACHE_CLEANUP_DAYS` (90) from `mapterhorn/`, `map-tiles/`,
-`textures/`, `terrain/` and `layers/` (ADR-0057). Every entry has a `.meta.json`
-with its creation time; lifetimes are checked on read, so changing a variable
-also applies to entries already cached (ADR-0018). The weather is kept in memory
-(ADR-0043).
+(`OSM_ELEMENTS_CACHE_DAYS`, or until a layer is refreshed with `ADMIN_API_KEY`,
+ADR-0058), map-layer features under `$CACHE_DIR/layers/<layer>-v<version>/`
+(`MAP_LAYER_CACHE_DAYS`); raising a layer's `version` in the code builds them
+again. Once a day the server deletes files older than `CACHE_CLEANUP_DAYS` (90)
+from `mapterhorn/`, `map-tiles/`, `textures/`, `terrain/` and `layers/`
+(ADR-0057). Every entry has a `.meta.json` with its creation time; lifetimes are
+checked on read, so changing a variable also applies to entries already cached
+(ADR-0018). The weather is kept in memory (ADR-0043).
 
 JSON entries and terrain grids are stored compressed as `<key>.zst` (read them
 with `zstdcat`); all other formats are compressed already (ADR-0036).
