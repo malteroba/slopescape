@@ -4,7 +4,7 @@ import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info/feature-i
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { FoundPlace } from '@/domain/map-search/map-search';
 import { DEFAULT_RENDERING_STYLE, type LabelStyle } from '@/domain/style/rendering-style';
-import { SUN_DIRECTION, type TerrainLight } from '@/domain/terrain/terrain-light';
+import { type TerrainLight, sunDirection } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import type { VisibleArea } from '@/domain/view/centre-view';
 import { hazeFor } from '@/domain/view/haze';
@@ -84,6 +84,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
             calmShare?: number;
             /** Strength of the baked cast shadows and sky occlusion (ADR-0040). */
             lightStrength?: TerrainLightStrength;
+            /** Compass direction of the sun, the same as in the baked light. */
+            sunAzimuthDegrees?: number;
             labels?: LabelStyle;
             maxPixelRatio?: number;
             reducedMotion?: () => boolean;
@@ -129,9 +131,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.haze = createHaze(this.hazeColor(), hazeFor(0));
         this.scene.fog = this.haze;
         this.scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMISPHERE_INTENSITY));
-        // from the south (+z) at 30° elevation; the baked shadows are cast in the same direction
+        // the baked shadows are cast in the same direction
         const sun = new DirectionalLight(SUN_COLOR, SUN_INTENSITY);
-        sun.position.set(...SUN_DIRECTION);
+        sun.position.set(...sunDirection(options.sunAzimuthDegrees ?? DEFAULT_RENDERING_STYLE.terrain.sunAzimuthDegrees));
         this.scene.add(sun);
 
         const canvas = this.renderer.domElement;

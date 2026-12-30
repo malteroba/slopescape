@@ -1,5 +1,5 @@
 import type { Cliff } from '@/domain/map-data/cliff';
-import type { LandCover, LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { LandCover, LandCoverSurfaceStyle } from '@/domain/map-data/land-cover';
 import type { BBox } from '@/domain/shared/geo';
 import type { Point2 } from '@/domain/shared/point';
 import type { GroundRelief } from '@/domain/terrain/ground-relief';
@@ -18,7 +18,7 @@ export interface LandCoverSurfaceInput {
     clearings: ForestClearings;
     /** The ground along them is rock. */
     cliffs: readonly Cliff[];
-    style: LandCoverStyle;
+    style: LandCoverSurfaceStyle;
     aisleStyle: ForestAisleStyle;
     /** Longest side of the drawing in pixels. */
     maxSize: number;
@@ -31,7 +31,7 @@ export interface LandCoverSurface {
 }
 
 /** The ground of a low-poly terrain without land cover, sRGB 0–1 per triangle (ADR-0024). */
-export function bareGround(model: TerrainModel, style: LandCoverStyle, relief?: GroundRelief): Float32Array {
+export function bareGround(model: TerrainModel, style: LandCoverSurfaceStyle, relief?: GroundRelief): Float32Array {
     return facetChannels(groundFacets(model, style, undefined, relief));
 }
 

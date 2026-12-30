@@ -1,4 +1,4 @@
-import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { LandCoverSurfaceStyle } from '@/domain/map-data/land-cover';
 import type { LandCoverSurfaceInput } from '@/domain/map-features/land-cover-surface';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
@@ -17,7 +17,7 @@ export interface LandCoverImage {
 /** Colours the surface of a terrain in the land-cover mode, possibly in another thread (ADR-0045). */
 export interface SurfaceBuilder {
     /** The ground of a low-poly terrain before its land cover is known (`bareGround`). */
-    buildGround(model: TerrainModel, style: LandCoverStyle, options?: SurfaceBuildOptions): Promise<Float32Array>;
+    buildGround(model: TerrainModel, style: LandCoverSurfaceStyle, options?: SurfaceBuildOptions): Promise<Float32Array>;
     /** The land cover with the ground below it (`landCoverSurface`). */
     buildLandCover(input: LandCoverSurfaceInput, model: TerrainModel, options?: SurfaceBuildOptions): Promise<LandCoverImage>;
 }

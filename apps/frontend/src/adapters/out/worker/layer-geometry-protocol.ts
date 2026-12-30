@@ -4,11 +4,11 @@ import type { LandCoverImage } from '@/application/ports/surface-builder';
 import { logDuration } from '@/application/services/log-duration';
 import type { LayerBuild } from '@/domain/layers/layer-build';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
-import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { LandCoverSurfaceStyle } from '@/domain/map-data/land-cover';
 import type { SkiFeature } from '@/domain/map-data/ski-feature';
 import type { LandCoverSurfaceInput } from '@/domain/map-features/land-cover-surface';
 import { type GroundRelief, groundRelief } from '@/domain/terrain/ground-relief';
-import type { TerrainLight, TerrainLightStrip } from '@/domain/terrain/terrain-light';
+import type { TerrainLight, TerrainLightOptions, TerrainLightStrip } from '@/domain/terrain/terrain-light';
 import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import { bakeLight, buildLayer, buildMesh, computeGround, drawLandCover, estimateDifficulties } from './layer-geometry-jobs';
@@ -20,8 +20,8 @@ export type LayerWorkerRequest =
     | { type: 'build'; jobId: number; terrainId: number; build: LayerBuild }
     | { type: 'mesh'; jobId: number; input: TerrainMeshInput }
     | { type: 'estimate'; jobId: number; terrainId: number; features: readonly SkiFeature[] }
-    | { type: 'light'; jobId: number; terrainId: number; strip: TerrainLightStrip; maxSize?: number }
-    | { type: 'ground'; jobId: number; terrainId: number; style: LandCoverStyle }
+    | { type: 'light'; jobId: number; terrainId: number; strip: TerrainLightStrip; options: TerrainLightOptions }
+    | { type: 'ground'; jobId: number; terrainId: number; style: LandCoverSurfaceStyle }
     | { type: 'land-cover'; jobId: number; terrainId: number; input: LandCoverSurfaceInput };
 
 export type LayerWorkerResponse =
@@ -69,7 +69,7 @@ export class LayerWorkerHandler {
             case 'land-cover':
                 return this.surface(request, this.terrain);
             case 'light':
-                return { type: 'lit', jobId, light: bakeLight(model, request.maxSize, request.strip) };
+                return { type: 'lit', jobId, light: bakeLight(model, request.options, request.strip) };
             case 'estimate':
                 return { type: 'estimated', jobId, features: estimateDifficulties(request.features, model) };
             case 'build':

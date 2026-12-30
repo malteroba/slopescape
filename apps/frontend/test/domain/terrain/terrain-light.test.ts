@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { ElevationGrid } from '@/domain/shared/geo';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import {
-    SUN_DIRECTION,
     buildTerrainLight,
     buildTerrainLightStrip,
     facetLight,
     joinTerrainLight,
+    sunDirection,
     terrainLightAt,
     vertexLight,
 } from '@/domain/terrain/terrain-light';
@@ -34,6 +34,22 @@ function at(terrain: TerrainModel, col: number, row: number): [number, number] {
     return [min.x + ((max.x - min.x) * col) / (SIZE - 1), min.z + ((max.z - min.z) * row) / (SIZE - 1)];
 }
 
+describe('sunDirection', () => {
+    it.each([
+        ['north', 0, 0, -1],
+        ['east', 90, 1, 0],
+        ['south', 180, 0, 1],
+        ['west', 270, -1, 0],
+    ])('points to the %s at %i°, as a unit vector', (_, azimuthDegrees, east, south) => {
+        const [x, y, z] = sunDirection(azimuthDegrees);
+        const level = Math.hypot(x, z);
+
+        expect(x / level).toBeCloseTo(east);
+        expect(z / level).toBeCloseTo(south);
+        expect(Math.hypot(x, y, z)).toBeCloseTo(1);
+    });
+});
+
 describe('buildTerrainLight', () => {
     // a high wall running west–east through the middle of a plain; the sun shines from the south
     const wall = model((_, row) => (row === 20 ? 3000 : 1000));
@@ -53,8 +69,15 @@ describe('buildTerrainLight', () => {
         expect(sunSouth).toBe(1);
     });
 
+    it('casts the shadow to the other side with the sun in the north', () => {
+        const north = buildTerrainLight(wall, { maxSize: SIZE, sunAzimuthDegrees: 0 });
+
+        expect(terrainLightAt(north, wall, ...at(wall, 20, 18))[0]).toBe(1);
+        expect(terrainLightAt(north, wall, ...at(wall, 20, 22))[0]).toBe(0);
+    });
+
     it('shades slopes that face away from the sun and are steeper than its 30° elevation', () => {
-        const elevationDegrees = (Math.asin(SUN_DIRECTION[1] / Math.hypot(...SUN_DIRECTION)) * 180) / Math.PI;
+        const elevationDegrees = (Math.asin(sunDirection(180)[1]) * 180) / Math.PI;
         expect(elevationDegrees).toBeCloseTo(30);
 
         const spacing = at(wall, 0, 1)[1] - at(wall, 0, 0)[1];

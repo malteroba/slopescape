@@ -297,10 +297,12 @@ describe('RegionLoader', () => {
             const lights = new FakeTerrainLightBaker();
             const layer = new FakeMapLayer('lifts');
 
-            await new RegionLoader({ ...deps, lights, layers: [layer] }, { terrainLight: true, maxLightSize: 256 }).load({ bbox });
+            const options = { terrainLight: true, maxLightSize: 256, sunAzimuthDegrees: 135 };
+            await new RegionLoader({ ...deps, lights, layers: [layer] }, options).load({ bbox });
 
             expect(lights.models).toEqual([deps.renderer.shown[0]!.model]);
             expect(lights.maxSizes).toEqual([256]);
+            expect(lights.sunAzimuths).toEqual([135]);
             expect(deps.renderer.lights).toHaveLength(1);
             expect(deps.renderer.layers.map(({ id }) => id)).toEqual(['lifts']);
         });

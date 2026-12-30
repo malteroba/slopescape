@@ -47,6 +47,8 @@ export interface RegionLoaderOptions {
     terrainLight?: boolean;
     /** At most this many light cells per side; smaller on phones, where the bake is slower. */
     maxLightSize?: number;
+    /** Compass direction of the sun in that light (`TerrainLightOptions.sunAzimuthDegrees`). */
+    sunAzimuthDegrees?: number;
 }
 
 export interface RegionLoaderDependencies {
@@ -306,10 +308,11 @@ export class RegionLoader {
         const { lights, renderer } = this.deps;
         if (!lights || !this.options.terrainLight || !isCurrent()) return;
         try {
-            const { maxLightSize } = this.options;
+            const { maxLightSize, sunAzimuthDegrees } = this.options;
             const light = await lights.bake(model, {
                 ...(isCurrent.signal && { signal: isCurrent.signal }),
                 ...(maxLightSize !== undefined && { maxSize: maxLightSize }),
+                ...(sunAzimuthDegrees !== undefined && { sunAzimuthDegrees }),
             });
             if (isCurrent()) renderer.setTerrainLight(light);
         } catch {

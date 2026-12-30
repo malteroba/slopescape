@@ -33,7 +33,7 @@ import type { Buildings } from '@/domain/map-data/building';
 import type { BusRoutes } from '@/domain/map-data/bus-route';
 import type { Cliffs } from '@/domain/map-data/cliff';
 import type { Dams } from '@/domain/map-data/dam';
-import type { LandCover, LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { LandCover, LandCoverSurfaceStyle } from '@/domain/map-data/land-cover';
 import type { Landmarks } from '@/domain/map-data/landmark';
 import type { Pois } from '@/domain/map-data/poi';
 import type { Roads } from '@/domain/map-data/road';
@@ -340,7 +340,7 @@ export class FakeSurfaceBuilder implements SurfaceBuilder {
 
     constructor(private readonly rasterizer = new FakeLandCoverRasterizer()) {}
 
-    async buildGround(model: TerrainModel, style: LandCoverStyle): Promise<Float32Array> {
+    async buildGround(model: TerrainModel, style: LandCoverSurfaceStyle): Promise<Float32Array> {
         return bareGround(model, style);
     }
 
@@ -527,12 +527,14 @@ export class FakeTerrainMeshBuilder implements TerrainMeshBuilder {
 export class FakeTerrainLightBaker implements TerrainLightBaker {
     readonly models: TerrainModel[] = [];
     readonly maxSizes: (number | undefined)[] = [];
+    readonly sunAzimuths: (number | undefined)[] = [];
     failWith: Error | undefined;
 
     async bake(model: TerrainModel, options: TerrainLightBakeOptions = {}): Promise<TerrainLight> {
         this.models.push(model);
         this.maxSizes.push(options.maxSize);
+        this.sunAzimuths.push(options.sunAzimuthDegrees);
         if (this.failWith) throw this.failWith;
-        return buildTerrainLight(model, options.maxSize === undefined ? {} : { maxSize: options.maxSize });
+        return buildTerrainLight(model, options);
     }
 }

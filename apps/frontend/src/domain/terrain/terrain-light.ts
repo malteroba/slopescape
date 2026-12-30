@@ -2,8 +2,18 @@ import type { TerrainModel } from './terrain-model';
 
 /** Low enough for ridges and slopes to cast visible shadows; at 45° less than 1 % of the ground lies in shadow. */
 const SUN_ELEVATION_RAD = (30 * Math.PI) / 180;
-/** Direction towards the sun in the local frame (x east, y up, z south): from the south, a unit vector. */
-export const SUN_DIRECTION: readonly [number, number, number] = [0, Math.sin(SUN_ELEVATION_RAD), Math.cos(SUN_ELEVATION_RAD)];
+/** Compass direction of the sun unless the rendering style says otherwise: south. */
+const DEFAULT_SUN_AZIMUTH_DEGREES = 180;
+
+/**
+ * Direction towards the sun in the local frame (x east, y up, z south), a unit vector. The azimuth is its compass
+ * direction: 0 = north, 90 = east, 180 = south, 270 = west.
+ */
+export function sunDirection(azimuthDegrees: number): [number, number, number] {
+    const azimuth = (azimuthDegrees * Math.PI) / 180;
+    const level = Math.cos(SUN_ELEVATION_RAD);
+    return [Math.sin(azimuth) * level, Math.sin(SUN_ELEVATION_RAD), -Math.cos(azimuth) * level];
+}
 
 /**
  * Baked light of the terrain on a grid over its bounds (ADR-0040): per cell how much of the sun reaches the ground
@@ -21,7 +31,8 @@ export interface TerrainLight {
 export interface TerrainLightOptions {
     /** At most this many cells per side (default 512); the elevation grid is sampled more coarsely above. */
     maxSize?: number;
-    sunDirection?: readonly [number, number, number];
+    /** Compass direction of the sun (`sunDirection`), default south. */
+    sunAzimuthDegrees?: number;
 }
 
 /** Directions and distances (in cells, doubling) of the horizon search for the sky visibility. */
@@ -53,7 +64,7 @@ export function buildTerrainLightStrip(model: TerrainModel, strip: TerrainLightS
     const maxSize = options.maxSize ?? DEFAULT_MAX_SIZE;
     const width = Math.max(2, Math.min(model.width, maxSize));
     const height = Math.max(2, Math.min(model.height, maxSize));
-    const sun = normalized(options.sunDirection ?? SUN_DIRECTION);
+    const sun = sunDirection(options.sunAzimuthDegrees ?? DEFAULT_SUN_AZIMUTH_DEGREES);
     const { min, max } = model.bounds;
     const cellM = Math.max((max.x - min.x) / (width - 1), (max.z - min.z) / (height - 1));
     const firstRow = Math.floor((height * strip.index) / strip.count);
@@ -216,9 +227,4 @@ class HeightField {
 
 function fraction(value: number, min: number, max: number): number {
     return max > min ? Math.min(Math.max((value - min) / (max - min), 0), 1) : 0;
-}
-
-function normalized([x, y, z]: readonly [number, number, number]): [number, number, number] {
-    const length = Math.hypot(x, y, z);
-    return [x / length, y / length, z / length];
 }

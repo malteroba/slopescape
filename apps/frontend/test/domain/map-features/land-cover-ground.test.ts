@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLIFF_COVER, GROUND_COVER_KINDS, type GroundCoverKind } from '@/domain/map-features/ground-cover';
-import { type GroundStyle, facetChannels, groundFacets, groundVertices, rockAngleAt } from '@/domain/map-features/land-cover-ground';
+import { type SunlitGroundStyle, facetChannels, groundFacets, groundVertices, rockAngleAt } from '@/domain/map-features/land-cover-ground';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain/terrain-model';
 
@@ -8,7 +8,7 @@ const SIZE = 61;
 /** ≈ 10 m per sample. */
 const bbox = { minLon: 10, minLat: 47, maxLon: 10.0081, maxLat: 47.0055 };
 /** Snow is pure red, rock pure blue, mapped scree and grassland green: every channel is the share of one of them. */
-const style: GroundStyle = {
+const style: SunlitGroundStyle = {
     background: 0xff0000,
     valley: 0xff0000,
     snowShade: 0xff0000,
@@ -17,6 +17,7 @@ const style: GroundStyle = {
     groundRockWarm: 0x0000ff,
     // no turf: it looks like snow unless a test colours it
     groundTurf: 0xff0000,
+    sunAzimuthDegrees: 180,
     ridgeBonusDegrees: 0,
     rockThresholds: [{ fromM: 0, rockAboveDegrees: 40 }],
     colors: { scree: 0x00ff00, grassland: 0x00ff00 },
@@ -41,7 +42,12 @@ const shares = (color: number): { snow: number; mapped: number; rock: number } =
     rock: (color & 0xff) / 255,
 });
 /** Facets of the inner cells within `reachM` of the centre column (two per cell); at the edges the smoothing is cut off. */
-function inner(model: TerrainModel, options: Partial<GroundStyle> = {}, cover?: Uint8Array, reachM = 150): ReturnType<typeof shares>[] {
+function inner(
+    model: TerrainModel,
+    options: Partial<SunlitGroundStyle> = {},
+    cover?: Uint8Array,
+    reachM = 150
+): ReturnType<typeof shares>[] {
     const colors = groundFacets(model, { ...style, ...options }, cover);
     return Array.from(colors, shares).filter((_, t) => {
         const col = Math.floor(t / 2) % (SIZE - 1);
@@ -133,14 +139,21 @@ describe('groundFacets (low-poly ground, ADR-0042)', () => {
     });
 
     it('shades snow turned away from the sun (south) and in hollows, and brightens edges', () => {
-        const options = { background: 0xff0000, valley: 0x800000, snowShade: 0x00ff00 };
-        const mean = (heightAt: (x: number, z: number) => number, channel: 'snow' | 'mapped', reachM: number): number => {
-            const facets = inner(terrain(heightAt), options, undefined, reachM);
+        const colours = { background: 0xff0000, valley: 0x800000, snowShade: 0x00ff00 };
+        const mean = (
+            heightAt: (x: number, z: number) => number,
+            channel: 'snow' | 'mapped',
+            reachM: number,
+            sunAzimuthDegrees = 180
+        ): number => {
+            const facets = inner(terrain(heightAt), { ...colours, sunAzimuthDegrees }, undefined, reachM);
             return facets.reduce((sum, facet) => sum + facet[channel], 0) / facets.length;
         };
         const away = mean((_, z) => 2000 + z * 0.5, 'mapped', 150);
         expect(away).toBeGreaterThan(0.3);
         expect(mean((_, z) => 2000 - z * 0.5, 'mapped', 150)).toBe(0);
+        // the other way round with the sun in the north
+        expect(mean((_, z) => 2000 - z * 0.5, 'mapped', 150, 0)).toBeGreaterThan(0.3);
 
         const hollow = (x: number): number => 2000 + Math.abs(x) * 0.3;
         const edge = (x: number): number => 2000 - Math.abs(x) * 0.3;
