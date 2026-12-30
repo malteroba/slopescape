@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { gzipSync } from 'node:zlib';
 import { z } from 'zod';
-import { ConcurrencyLimiter } from '@/adapters/out/http/concurrency-limiter';
 import { JsonClient } from '@/adapters/out/http/json-client';
+import { ConcurrencyLimiter } from '@/application/services/concurrency-limiter';
 import { FakeLogger } from '~/fakes/fake-logger';
 
 describe('JsonClient', () => {

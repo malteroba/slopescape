@@ -21,7 +21,6 @@ type Station = z.infer<typeof stationsSchema>[number] & { network: (typeof NETWO
 /** Snow depths of the WSL Institute for Snow and Avalanche Research SLF, Switzerland. */
 export class SlfSnowDepthSource implements SnowDepthSource {
     readonly id = SLF_ID;
-    readonly attribution = 'Snow depths: © WSL Institute for Snow and Avalanche Research SLF (CC BY 4.0)';
     readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(5.9, 45.7, 10.6, 47.9);
     private readonly client: JsonClient;

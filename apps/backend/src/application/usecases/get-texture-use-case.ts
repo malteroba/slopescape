@@ -1,6 +1,8 @@
 import type { BlobCache } from '@/application/ports/blob-cache';
 import type { ImageEncoder } from '@/application/ports/image-encoder';
 import type { MapTileSource } from '@/application/ports/map-tile-source';
+import { ConcurrencyLimiter } from '@/application/services/concurrency-limiter';
+import { shared } from '@/application/services/shared-load';
 import { BoundingBox } from '@/domain/bounding-box';
 import { TextureUnavailableError } from '@/domain/errors';
 import { mapTileKey } from '@/domain/map-tile-id';
@@ -18,12 +20,11 @@ import {
 import { TILE_SIZE, chooseZoom, tileBounds, tileRangeCovering, tilesIn } from '@/domain/web-mercator';
 
 /**
- * Base sources in order of preference plus overlays drawn on top. Every pixel comes from the first base source with
+ * Base sources in order of preference. Every pixel comes from the first base source with
  * imagery there, so a region on a border combines national orthophotos (and a global fallback for the rest).
  */
 export interface TextureComposition {
     base: readonly MapTileSource[];
-    overlays: readonly MapTileSource[];
     /** Shown after the attributions, e.g. that the images were changed (required by CC BY, dl-de/by and PDL). */
     note?: string;
 }
@@ -50,6 +51,10 @@ export interface GetTextureOptions {
 const DEFAULT_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export class GetTextureUseCase {
+    private readonly inFlight = new Map<string, Promise<RenderedTexture | undefined>>();
+    /** One source at a time over all users: a large texture takes several hundred megabytes and blocks the server while it is drawn. */
+    private readonly rendering = new ConcurrencyLimiter(1);
+
     constructor(
         private readonly compositions: Readonly<Record<string, TextureComposition>>,
         private readonly encoder: ImageEncoder,
@@ -66,8 +71,12 @@ export class GetTextureUseCase {
         }
         const size = Math.min(maxSize, this.options.maxTextureSize);
         const bases = composition.base.filter((source) => source.coverage.intersects(bbox));
-        const key = this.cacheKey([...bases, ...composition.overlays], bbox, size);
-        const rendered = (await this.fromCache(key)) ?? (await this.render(bases, composition.overlays, bbox, size, key));
+        const key = this.cacheKey(bases, bbox, size);
+        const rendered = await shared(
+            this.inFlight,
+            key,
+            async () => (await this.fromCache(key)) ?? (await this.render(bases, bbox, size, key))
+        );
         if (!rendered) {
             throw new TextureUnavailableError(`No texture source covers the region for style "${style}".`);
         }
@@ -81,7 +90,6 @@ export class GetTextureUseCase {
 
     private async render(
         bases: readonly MapTileSource[],
-        overlays: readonly MapTileSource[],
         bbox: BoundingBox,
         maxSize: number,
         key: string
@@ -107,13 +115,7 @@ export class GetTextureUseCase {
         if (!image) {
             return undefined;
         }
-        for (const overlay of overlays) {
-            const overlayImage = await this.renderLayer(overlay, bbox, Math.min(zoom, overlay.maxZoom), size);
-            if (overlayImage) {
-                image = compositeOver(image, overlayImage);
-            }
-        }
-        const sources = [...used, ...overlays].map((s) => ({ sourceId: s.sourceId, attribution: s.attribution }));
+        const sources = used.map((s) => ({ sourceId: s.sourceId, attribution: s.attribution }));
         const encoded = await this.encoder.encode(image);
         await this.cache.put(key, encoded);
         await this.cache.put(`${key}.json`, new TextEncoder().encode(JSON.stringify(sources)));
@@ -132,7 +134,6 @@ export class GetTextureUseCase {
         below?: RasterImage
     ): Promise<RasterImage | undefined> {
         const range = tileRangeCovering(bbox, zoom);
-        const tiles = new Map<string, RasterImage>();
         const wanted = tilesIn(range).filter((tile) => {
             const bounds = tileBounds(tile);
             // one tile pixel more on each side: bilinear sampling of the pixels to fill reaches that far
@@ -145,15 +146,20 @@ export class GetTextureUseCase {
             );
             return source.coverage.intersects(bounds) && !(below && isOpaqueWithin(below, bbox, reach));
         });
-        await Promise.all(
-            wanted.map(async (tile) => {
-                const image = await source.readTile(tile);
-                if (image) {
-                    tiles.set(mapTileKey(tile), image);
-                }
-            })
-        );
-        return tiles.size === 0 ? undefined : reprojectToBox(stitchTiles(range, tiles), range, bbox, size);
+        // downloads take long and little memory: they do not hold up the other textures
+        await Promise.all(wanted.map((tile) => source.prefetchTile(tile)));
+        return this.rendering.run(async () => {
+            const tiles = new Map<string, RasterImage>();
+            await Promise.all(
+                wanted.map(async (tile) => {
+                    const image = await source.readTile(tile);
+                    if (image) {
+                        tiles.set(mapTileKey(tile), image);
+                    }
+                })
+            );
+            return tiles.size === 0 ? undefined : reprojectToBox(stitchTiles(range, tiles), range, bbox, size);
+        });
     }
 
     private async fromCache(key: string): Promise<RenderedTexture | undefined> {
@@ -177,7 +183,7 @@ export class GetTextureUseCase {
  * gone since then are attributed on the map.
  */
 function attributionsOf(composition: TextureComposition, used: readonly CachedSource[]): TextureAttributions {
-    const configured = new Map([...composition.base, ...composition.overlays].map((s) => [s.sourceId, s]));
+    const configured = new Map(composition.base.map((s) => [s.sourceId, s]));
     const onMap = new Set<string>();
     const about = new Set<string>();
     for (const { sourceId, attribution } of used) {

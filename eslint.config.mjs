@@ -170,7 +170,7 @@ const typeCheckedTests = {
 };
 
 export default defineConfig(
-    globalIgnores(['**/dist/**', '**/coverage/**', '**/node_modules/**', 'temp/**', '.cache/**']),
+    globalIgnores(['**/dist/**', '**/coverage/**', '**/node_modules/**', 'temp/**', '.cache/**', '.claude/**']),
     js.configs.recommended,
     tseslint.configs.recommended,
     typeChecked,

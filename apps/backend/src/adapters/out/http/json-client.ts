@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { Logger } from '@/application/ports/logger';
-import { ConcurrencyLimiter } from './concurrency-limiter';
+import { ConcurrencyLimiter } from '@/application/services/concurrency-limiter';
 import { loggingFetch } from './logging-fetch';
 import { type FetchFn, type RetryOptions, fetchWithRetry } from './retrying-fetch';
 

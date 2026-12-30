@@ -72,6 +72,15 @@ describe('XyzMapTileSource', () => {
         expect(cache.puts).toEqual(['map-tiles/test/15/17280/11500']);
     });
 
+    it('prefetches a tile into the cache, from which it is read', async () => {
+        const body = await png(10, 20, 30);
+        const { source, requests } = setup(async () => new Response(new Uint8Array(body)));
+
+        await source.prefetchTile(TILE);
+        expect(await source.readTile(TILE)).toBeDefined();
+        expect(requests).toHaveLength(1);
+    });
+
     it('remembers tiles that do not exist upstream', async () => {
         const { source, requests } = setup(async () => new Response(null, { status: 404 }));
 
