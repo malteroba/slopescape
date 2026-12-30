@@ -46,7 +46,7 @@ describe('buildLifts', () => {
     });
 
     it('spans aerial lifts as two parallel straight cables between the stations', () => {
-        const { lines, pylons } = buildLifts([{ kind: 'lift', liftType: 'chair_lift', lines: [inside] }], model, style);
+        const { lines, pylons } = buildLifts([{ kind: 'lift', liftType: 'gondola', lines: [inside] }], model, style);
         const cable = points(lines.positions);
         const centerZ = (cable[0]!.z + cable[2]!.z) / 2;
 
@@ -60,7 +60,7 @@ describe('buildLifts', () => {
 
     it('puts a mast with a crossbar carrying both cables at every inner node', () => {
         const line = [inside[0]!, { lon: 9.88, lat: 47.3 }, inside[1]!];
-        const { lines, pylons } = buildLifts([{ kind: 'lift', liftType: 'chair_lift', lines: [line] }], model, style);
+        const { lines, pylons } = buildLifts([{ kind: 'lift', liftType: 'gondola', lines: [line] }], model, style);
         const cableAtPylon = points(lines.positions)[1]!;
         const solid = points(pylons.positions);
         const top = Math.max(...solid.map((p) => p.y));
@@ -76,6 +76,14 @@ describe('buildLifts', () => {
         // the lift runs west to east, so the crossbar runs north to south, 10 % wider than the cables
         expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(4.4, 3);
         expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1, 3);
+    });
+
+    it('fills long spans of chair lifts with pylons, not those of gondolas', () => {
+        const build = (liftType: string): number =>
+            buildLifts([{ kind: 'lift', liftType, lines: [inside] }], model, style).pylons.positions.length;
+
+        expect(build('chair_lift')).toBeGreaterThan(0);
+        expect(build('gondola')).toBe(0);
     });
 
     it('drapes surface lifts on the surface with an offset', () => {
