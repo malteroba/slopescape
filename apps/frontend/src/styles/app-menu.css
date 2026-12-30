@@ -42,6 +42,32 @@
     transition: translate 0.2s ease-out;
 }
 
+/* behind the open menu the app steps back a little: smaller, with round corners, before a darker ground. `#app` is as large as the
+   window, so what is `fixed` in it stays in place while it is scaled. Nothing gets a new layout, and the 3D view is not
+   even drawn again. The menu is not in it, so it keeps its size on its way out */
+#app {
+    height: 100%;
+    overflow: hidden;
+    transition:
+        scale 0.2s ease,
+        border-radius 0.2s ease;
+}
+
+body {
+    transition: background-color 0.2s ease;
+}
+
+body:has(> .app-menu[open]) {
+    background-color: color-mix(in srgb, var(--page), black 30%);
+}
+
+:where([data-motion='full']) body:has(> .app-menu[open]) > #app {
+    border-radius: var(--corner-large);
+    scale: 0.975;
+}
+
+:where([data-motion='reduced']) #app,
+:where([data-motion='reduced']) body,
 :where([data-motion='reduced']) .app-menu,
 :where([data-motion='reduced']) .app-menu[open] {
     transition: none;

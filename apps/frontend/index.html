@@ -11,8 +11,6 @@
         </script>
     </head>
     <body>
-        <div id="viewport"></div>
-        <div id="compass" hidden></div>
         <!-- copied into the About dialog (FR-ATTR-001) -->
         <template id="data-sources">
             <ul>
@@ -41,25 +39,30 @@
                 </li>
             </ul>
         </template>
-        <main id="ski-area-list" hidden></main>
-        <div id="top-left">
-            <div id="search"></div>
-            <div id="cards">
-                <section id="ski-area-info" class="card ski-area-card" aria-label="Ski area" hidden></section>
-                <section id="feature-details" class="card" aria-live="polite" hidden></section>
+        <!-- all but the dialogs and the panel of the layers: steps back while the menu is open (styles/app-menu.css) -->
+        <div id="app">
+            <div id="viewport"></div>
+            <div id="compass" hidden></div>
+            <main id="ski-area-list" hidden></main>
+            <div id="top-left">
+                <div id="search"></div>
+                <div id="cards">
+                    <section id="ski-area-info" class="card ski-area-card" aria-label="Ski area" hidden></section>
+                    <section id="feature-details" class="card" aria-live="polite" hidden></section>
+                </div>
+                <button type="button" id="panel-toggle"></button>
             </div>
-            <button type="button" id="panel-toggle"></button>
-        </div>
-        <div id="menu"></div>
-        <div id="sheet" class="bottom-sheet" hidden>
-            <div class="sheet-grabber" aria-hidden="true"></div>
-            <div class="sheet-body"></div>
-        </div>
-        <div id="top-right"></div>
-        <div id="status" hidden></div>
-        <div id="bottom">
-            <div id="layers"></div>
-            <div id="attribution"></div>
+            <div id="menu"></div>
+            <div id="sheet" class="bottom-sheet" hidden>
+                <div class="sheet-grabber" aria-hidden="true"></div>
+                <div class="sheet-body"></div>
+            </div>
+            <div id="top-right"></div>
+            <div id="status" hidden></div>
+            <div id="bottom">
+                <div id="layers"></div>
+                <div id="attribution"></div>
+            </div>
         </div>
         <script type="module" src="/src/main.ts"></script>
     </body>
