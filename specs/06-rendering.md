@@ -306,6 +306,12 @@ colours (see "Look" below):
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop), over the page;
   `createCardDialog` makes the centred card with a title, as for About.
+- Panels fade in within 0.2 s and move a few pixels: the cards of the dialogs and the layer panel (from its button) also fade out,
+  the details panel only comes in, and not when it changes to another feature. Below the ski-area card, which gives way at once,
+  it is opaque from the start and only its content fades in, else the map would flash between the two. On phones the
+  layer panel and the details are sheets, which slide instead. Closed, menu, cards and layer panel are hidden by `visibility`, as
+  Firefox cannot delay `display`; a layer of the page (`body::after`) dims it in place of the backdrop. With reduced motion
+  everything is there at once.
 - Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a list of groups: Appearance, Units,
   Animations, Terrain height, Graphics quality, Performance stats. A group shows its name and the chosen option; a click
   opens its radio buttons, each with a short note, and closes the group open before (0.25 s, at once with reduced

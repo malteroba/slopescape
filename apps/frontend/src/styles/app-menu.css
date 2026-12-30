@@ -42,29 +42,8 @@
     transition: translate 0.2s ease-out;
 }
 
-/* dims the page instead of the backdrop, which is gone as soon as the menu closes; the backdrop still takes the clicks */
-.app-menu::backdrop {
-    background: none;
-}
-
-body::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 7;
-    background: rgb(0 0 0 / 32%);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-}
-
-body:has(> .app-menu[open])::after {
-    opacity: 1;
-}
-
 :where([data-motion='reduced']) .app-menu,
-:where([data-motion='reduced']) .app-menu[open],
-:where([data-motion='reduced']) body::after {
+:where([data-motion='reduced']) .app-menu[open] {
     transition: none;
 }
 
