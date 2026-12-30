@@ -567,6 +567,14 @@ colours (see "Look" below):
 - Pylon heights (`cableProfile`): pylons start at `pylonMinHeight` and are raised until the
   straight cable keeps `cableClearance` above the ground along every span, capped at
   `pylonMaxHeight`. The profile is computed on the whole line before clipping to the terrain.
+- Added pylons: some lifts have no pylons in OSM, only their stations (e.g. Gratl in Sölden). For chair and combined lifts
+  a span over 300 m is divided evenly into spans of at most 150 m: of the chair lifts mapped with pylons only 0.5 % have
+  such a span, of the combined lifts 2 % (OpenSkiData, 2026-12-30). Gondolas and cable cars are not filled, as 35 % and
+  78 % of them really have one. Then, for all aerial lifts: where the cable still lacks
+  the clearance with the pylons at their maximum height, `cableProfile` adds one at the worst place of the line, at least
+  40 m from the nodes next to it, and starts again, until every span is clear or too short for another. Other lifts whose
+  cable is clear stay as they are mapped, and so do lifts with a tunnel (`tunnel`, e.g. the Tunnelbahn Fleißalm in
+  Heiligenblut), whose cable is rightly below the ground.
 - Pylons are solid boxes in the layer's `smallObjects`, hidden from afar (see "Small Objects"): a square mast (`pylonWidth`) from just below
   the ground up to the cable, and a crossbar across the lift (bisector of the adjacent spans)
   10 % longer than `cableSpacing`. Surface lifts stay single lines draped at `surfaceOffset`.
