@@ -435,17 +435,17 @@ colours (see "Look" below):
   bounds (at most `maxGridSize / 2` cells per side: 512 on desktops, 256 on phones; at most 512 without a size)
   and stores two bytes per cell:
   - sun visibility: a ray towards the sun (`sunDirection`, the direction of the `DirectionalLight`) marched over
-    the heights with growing steps (× 1.12 from one cell), 1.5 m above the ground; 0 or 1, no penumbra: hard shadows suit
-    the low-poly look;
+    the heights of the rendered triangles in steps of the elevation grid, from one cell on. Stored is its smallest clearance, negative below the
+    relief, up to ± 2 cells (127.5 = 0): it changes steadily across the edge of a shadow, so the edge is found between the cells;
   - sky visibility: 1 − the mean sine of the highest horizon in 8 directions, searched at 1, 2, 4 … 64 cells.
 
-  `TerrainSurface.setLight` gives the terrain surface one light per facet (taken at the facet centre, the
-  sun rounded to 0 or 1, so shadows end at facet edges, `facetLight`; per vertex on the full grid, `vertexLight`) as a normalised two-byte attribute, and the objects on
-  the terrain (solids, small objects, draped surfaces) look it up in an RG8 texture of the light grid at their world
-  x/z (`terrain-light-shading.ts`, uniforms shared by all materials). The Lambert shader multiplies the direct
+  `TerrainSurface.setLight` gives the terrain surface one sky light per facet (taken at the facet centre, `facetSky`; per vertex on the
+  full grid, `vertexSky`) as a normalised one-byte attribute. The shadow on the terrain, and both
+  on the objects standing on it (solids, small objects, draped surfaces), come from an RG8 texture of the light grid, read per pixel
+  at its world x/z (`terrain-light-shading.ts`, uniforms shared by all materials). The Lambert shader multiplies the direct
   (sun) light by 1 − `shadowStrength` × (1 − sun) and the indirect (sky) light by 1 − `occlusionStrength` ×
-  (1 − sky). Until the light arrives everything is lit evenly; the base walls and lines are not affected. Damüls-Mellau
-  bakes in ≈ 0.3 s in the worker on a desktop.
+  (1 − sky); the edge of the shadow is smoothed over one pixel (`fwidth`). Until the light arrives everything is lit evenly; the base walls and lines are not affected. Damüls-Mellau
+  bakes in ≈ 0.4 s in the worker on a desktop.
 - Background: sky gradient behind the transparent canvas (CSS variable `--sky` on `#viewport`, from `#6fa3dc` at the top to
   `#e6eef4` and `#f2f4f5` at the bottom, in dark mode from `#1d3550` to `#6c8299` and `#7a8fa3`, lighter than the base walls;
   no extra render pass).
