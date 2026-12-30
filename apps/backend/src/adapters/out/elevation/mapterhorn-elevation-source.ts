@@ -2,6 +2,7 @@ import sharp from 'sharp';
 import type { BlobCache } from '@/application/ports/blob-cache';
 import type { ElevationSource } from '@/application/ports/elevation-source';
 import type { Logger } from '@/application/ports/logger';
+import { ConcurrencyLimiter } from '@/application/services/concurrency-limiter';
 import { BoundingBox } from '@/domain/bounding-box';
 import type { ElevationGrid } from '@/domain/elevation-grid';
 import { ElevationDataUnavailableError } from '@/domain/errors';
@@ -10,7 +11,6 @@ import { type MapTileId, mapTileKey } from '@/domain/map-tile-id';
 import { type ProjectedRaster, resampleProjected } from '@/domain/projected-raster';
 import { MERCATOR_WORLD_M, WEB_MERCATOR } from '@/domain/projections/web-mercator';
 import { type TileRange, tilesIn } from '@/domain/web-mercator';
-import { ConcurrencyLimiter } from '../http/concurrency-limiter';
 import { loggingFetch } from '../http/logging-fetch';
 import { type FetchFn, fetchWithRetry } from '../http/retrying-fetch';
 

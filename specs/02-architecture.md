@@ -121,7 +121,7 @@ slopescape/
 | `ListSnowDepthsUseCase` | The current snow depth of all listed ski areas from the stored values, kept for 5 min ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | HTTP route `GET /api/v1/ski-areas/list` |
 | `GetSkiAreaUseCase` | Get a ski area by stable ID | HTTP route `GET /api/v1/ski-areas/{id}` |
 | `ImportSkiDataUseCase` | M3: Rebuild the catalog (M4: per-area lifts/runs) from OpenSkiData | `PeriodicImportScheduler`, CLI script |
-| `GetTextureUseCase` | M2: Combine the base sources per pixel, the first one with imagery there ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)), stitch + reproject tiles, encode and cache the texture | HTTP route `GET /api/v1/texture` |
+| `GetTextureUseCase` | M2: Combine the base sources per pixel, the first one with imagery there ([ADR-0033](adr/0033-aerial-mosaic-per-pixel.md)), stitch + reproject tiles, encode and cache the texture; concurrent requests share one rendering, and only one is drawn at a time, as a large one takes several hundred megabytes | HTTP route `GET /api/v1/texture` |
 | `GetBaseMapTileUseCase` | Get an image of the map behind the ski areas (FR-SEARCH-017, [ADR-0039](adr/0039-ski-area-map-with-leaflet.md)) | HTTP route `GET /api/v1/base-map/{z}/{x}/{y}.jpg` |
 | `GetSkiAreaFeaturesUseCase` | M4: Return the lifts and runs of a ski area from the import | HTTP route `GET /api/v1/ski-areas/{id}/features` |
 | `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox; one OSM query per layer and Web Mercator z12 tile, tile elements and region features cached; concurrent requests share one load ([ADR-0011](adr/0011-map-layers.md), [ADR-0016](adr/0016-one-overpass-query-per-layer.md), [ADR-0019](adr/0019-overpass-queries-on-a-tile-grid.md)) | HTTP route `GET /api/v1/layers/{layer}` |
@@ -144,7 +144,7 @@ slopescape/
 | `SkiAreaCatalog` | Load/store the derived ski-area catalog and per-area lifts/runs | M3: `BlobCacheSkiAreaCatalog` (in-memory index loaded from `BlobCache`) |
 | `SkiFeatureStore` | Load the per-ski-area lifts and runs written by the import | M4: `BlobCacheSkiFeatureStore` |
 | `OsmElementSource` | Run an OSM query (selectors of one map layer) in a bbox | M4: `OverpassElementSource` (`OVERPASS_URLS`, one request at a time, slot check via `/api/status`, 429 pause ≥ 30 s, backoff, mirror fallback) |
-| `MapTileSource` | `readTile(z/x/y)`: one decoded Web Mercator raster tile, `undefined` if the provider has no imagery there; exposes coverage, max zoom, attribution | `XyzMapTileSource` (one instance per provider config, tiles cached via `BlobCache`, ≤ 2 parallel requests) |
+| `MapTileSource` | `prefetchTile(z/x/y)`: load a tile into the cache; `readTile(z/x/y)`: one decoded Web Mercator raster tile, `undefined` if the provider has no imagery there; exposes coverage, max zoom, attribution | `XyzMapTileSource` (one instance per provider config, tiles cached via `BlobCache`, ≤ 2 parallel requests) |
 | `BaseMapSource` | `readEncodedTile(z/x/y)`: a map image as the provider delivers it, for the map of ski areas (FR-SEARCH-017) | `XyzMapTileSource` (`TERRAIN_LIGHT`) |
 | `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
 | `BlobCache` | Get/put binary blobs by key; `put` records the creation time, `get` takes an optional max age ([ADR-0018](adr/0018-cache-age-checked-on-read.md)) | `FileSystemBlobCache` (`<key>.meta.json` with `createdAt`; JSON and terrain grids compressed as `<key>.zst`, [ADR-0036](adr/0036-compressed-cache-entries.md)) |

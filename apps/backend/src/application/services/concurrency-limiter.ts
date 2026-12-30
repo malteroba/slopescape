@@ -1,4 +1,4 @@
-/** Runs at most `limit` tasks at the same time (tile servers ask for few parallel requests). */
+/** Runs at most `limit` tasks at the same time (tile servers ask for few parallel requests, large images need memory). */
 export class ConcurrencyLimiter {
     private active = 0;
     private readonly queue: (() => void)[] = [];

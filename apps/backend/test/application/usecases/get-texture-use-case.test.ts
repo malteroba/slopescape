@@ -116,6 +116,52 @@ describe('GetTextureUseCase', () => {
         expectOpaqueMixOfGreenAndBlue(colours(encoder));
     });
 
+    it('renders once for identical requests at the same time', async () => {
+        const { useCase, encoder } = setup();
+
+        const [first, second] = await Promise.all([useCase.execute(DAMUELS, 'aerial'), useCase.execute(DAMUELS, 'aerial')]);
+
+        expect(encoder.images).toHaveLength(1);
+        expect(second).toEqual(first);
+    });
+
+    it('tries again after a failure', async () => {
+        const { useCase, ortho } = setup();
+        ortho.prefetching = Promise.reject(new TextureUnavailableError('down'));
+        await expect(useCase.execute(DAMUELS, 'aerial')).rejects.toThrow('down');
+        ortho.prefetching = Promise.resolve();
+
+        await expect(useCase.execute(DAMUELS, 'aerial')).resolves.toMatchObject({ sources: ['ortho'] });
+    });
+
+    it('draws one texture at a time, but does not wait for the downloads of another', async () => {
+        const { useCase, ortho, sentinel } = setup(({ ortho, sentinel }) => ({
+            slow: { base: [ortho] },
+            quick: { base: [sentinel] },
+        }));
+        let finishDownload = (): void => undefined;
+        ortho.prefetching = new Promise((resolve) => (finishDownload = resolve));
+        const reading = new Set<string>();
+        let most = 0;
+        for (const source of [ortho, sentinel]) {
+            const readTile = source.readTile.bind(source);
+            source.readTile = async (tile): ReturnType<typeof readTile> => {
+                reading.add(source.sourceId);
+                most = Math.max(most, reading.size);
+                await new Promise((resolve) => setTimeout(resolve, 5));
+                reading.delete(source.sourceId);
+                return readTile(tile);
+            };
+        }
+
+        const slow = useCase.execute(DAMUELS, 'slow');
+        await useCase.execute(DAMUELS, 'quick');
+        finishDownload();
+        await Promise.all([slow, useCase.execute(DAMUELS, 'quick', 256), useCase.execute(DAMUELS, 'slow', 256)]);
+
+        expect(most).toBe(1);
+    });
+
     it('serves repeated requests from the cache', async () => {
         const { useCase, ortho, cache } = setup();
 

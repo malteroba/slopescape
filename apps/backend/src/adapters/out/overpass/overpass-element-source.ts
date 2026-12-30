@@ -2,10 +2,10 @@ import { z } from 'zod';
 import type { Logger } from '@/application/ports/logger';
 import type { OsmElementSource } from '@/application/ports/osm-element-source';
 import type { OsmQueryMonitor, OsmQueryStatus } from '@/application/ports/osm-query-monitor';
+import { ConcurrencyLimiter } from '@/application/services/concurrency-limiter';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { LayerUnavailableError } from '@/domain/errors';
 import type { LonLat, OsmElement, OsmSelector } from '@/domain/osm-element';
-import { ConcurrencyLimiter } from '../http/concurrency-limiter';
 import { loggingFetch } from '../http/logging-fetch';
 import type { FetchFn } from '../http/retrying-fetch';
 

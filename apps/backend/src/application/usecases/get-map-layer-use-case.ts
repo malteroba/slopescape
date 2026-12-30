@@ -1,6 +1,7 @@
 import type { BlobCache } from '@/application/ports/blob-cache';
 import type { OsmElementSource } from '@/application/ports/osm-element-source';
 import { OSM_QUERY_ZOOM, OsmTileCache, type OsmTileQuery } from '@/application/services/osm-tile-cache';
+import { shared } from '@/application/services/shared-load';
 import type { BoundingBox } from '@/domain/bounding-box';
 import { LayerUnavailableError } from '@/domain/errors';
 import type { MapLayerDefinition } from '@/domain/map-layer';
@@ -101,16 +102,6 @@ export class GetMapLayerUseCase<Layers extends Record<string, MapLayerDefinition
     private writeJson(key: string, value: unknown): Promise<void> {
         return this.cache.put(key, new TextEncoder().encode(JSON.stringify(value)));
     }
-}
-
-/** Runs `load` once per key while it is pending; concurrent callers get the same promise. */
-function shared<T>(inFlight: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
-    let pending = inFlight.get(key);
-    if (!pending) {
-        pending = load().finally(() => inFlight.delete(key));
-        inFlight.set(key, pending);
-    }
-    return pending;
 }
 
 const boxKey = (bbox: BoundingBox): string => [bbox.minLon, bbox.minLat, bbox.maxLon, bbox.maxLat].map((v) => v.toFixed(6)).join('_');
