@@ -24,7 +24,12 @@ export interface TerrainLight {
     /** Cells per side; cell (0, 0) lies at the north-west corner of the terrain bounds, the last one at the south-east. */
     width: number;
     height: number;
-    /** Two bytes per cell, row by row from the north: sun visibility, 0 or 255, and sky visibility, 0 (none) – 255 (all). */
+    /**
+     * Two bytes per cell, row by row from the north. Sun: how far the ray towards it clears the relief, or runs below it,
+     * from 0 (in the shadow by `SUN_MARGIN_CELLS` or more) to 255 (clear by as much); `SUN_EDGE` is the edge of the shadow.
+     * As the margin changes steadily across that edge, it is found between the cells as well, and drawn sharp at any
+     * zoom. Sky: visibility from 0 (none) to 255 (all).
+     */
     values: Uint8Array;
 }
 
@@ -40,10 +45,10 @@ const DEFAULT_MAX_SIZE = 512;
 const SKY_DIRECTIONS = 8;
 const SKY_FIRST_STEP_CELLS = 1;
 const SKY_STEPS = 7;
-/** The sun ray grows its step by this factor, so far ridges are found with few samples. */
-const SUN_STEP_GROWTH = 1.12;
-/** The ray starts this many metres above the ground, so the ground does not shadow itself between samples. */
-const SUN_RAY_LIFT_M = 1.5;
+/** Largest clearance of the sun ray that is told apart, in cells: what it can change by from one cell to the next. */
+const SUN_MARGIN_CELLS = 2;
+/** The byte of a ray that just touches the relief. */
+const SUN_EDGE = 127.5;
 
 /** Bakes the sun and sky visibility of the terrain (see `TerrainLight`). Deterministic; pure. */
 export function buildTerrainLight(model: TerrainModel, options: TerrainLightOptions = {}): TerrainLight {
@@ -76,7 +81,7 @@ export function buildTerrainLightStrip(model: TerrainModel, strip: TerrainLightS
             const x = min.x + ((max.x - min.x) * col) / (width - 1);
             const y = heights.at(x, z);
             const i = 2 * ((row - firstRow) * width + col);
-            values[i] = Math.round(255 * sunVisibility(heights, x, y, z, sun, cellM));
+            values[i] = Math.round(SUN_EDGE * (1 + sunMargin(heights, x, y, z, sun, cellM) / (SUN_MARGIN_CELLS * cellM)));
             values[i + 1] = Math.round(255 * skyVisibility(heights, x, y, z, cellM));
         }
     }
@@ -96,7 +101,7 @@ export function joinTerrainLight(strips: readonly TerrainLight[]): TerrainLight 
     return { width, height, values };
 }
 
-/** Sun and sky visibility (0–1) at a point, interpolated between the cells. */
+/** Sun and sky (0–1) at a point, interpolated between the cells; it lies in the sun from 0.5 on. */
 export function terrainLightAt(light: TerrainLight, model: TerrainModel, x: number, z: number): [number, number] {
     const { min, max } = model.bounds;
     const colF = fraction(x, min.x, max.x) * (light.width - 1);
@@ -115,46 +120,39 @@ export function terrainLightAt(light: TerrainLight, model: TerrainModel, x: numb
     return result;
 }
 
-/**
- * Sun and sky visibility (0–1) per triangle of the terrain surface, two values each, taken at the triangle's centre:
- * one light per facet keeps the low-poly look (ADR-0024). A facet lies either in the sun or in the shadow, so the
- * shadows are hard and end at the edges of the facets.
- */
-export function facetLight(light: TerrainLight, model: TerrainModel): Float32Array {
+/** Sky visibility (0–1) per triangle of the terrain surface, taken at its centre: one per facet keeps the low-poly look (ADR-0024). */
+export function facetSky(light: TerrainLight, model: TerrainModel): Float32Array {
     const { positions, indices } = model;
-    const out = new Float32Array((indices.length / 3) * 2);
-    for (let t = 0; t < indices.length / 3; t++) {
-        let x = 0;
-        let z = 0;
-        for (let k = 0; k < 3; k++) {
-            const v = indices[3 * t + k]!;
-            x += positions[3 * v]!;
-            z += positions[3 * v + 2]!;
-        }
-        const [sun, sky] = terrainLightAt(light, model, x / 3, z / 3);
-        out[2 * t] = sun >= 0.5 ? 1 : 0;
-        out[2 * t + 1] = sky;
-    }
-    return out;
+    return Float32Array.from({ length: indices.length / 3 }, (_, t) => {
+        const [a, b, c] = [3 * indices[3 * t]!, 3 * indices[3 * t + 1]!, 3 * indices[3 * t + 2]!];
+        const x = (positions[a]! + positions[b]! + positions[c]!) / 3;
+        const z = (positions[a + 2]! + positions[b + 2]! + positions[c + 2]!) / 3;
+        return terrainLightAt(light, model, x, z)[1];
+    });
 }
 
-/** Sun and sky visibility (0–1) per vertex of the terrain grid, two values each. */
-export function vertexLight(light: TerrainLight, model: TerrainModel): Float32Array {
+/** Sky visibility (0–1) per vertex of the terrain grid. */
+export function vertexSky(light: TerrainLight, model: TerrainModel): Float32Array {
     const { positions } = model;
-    const out = new Float32Array((positions.length / 3) * 2);
-    for (let v = 0; v < positions.length / 3; v++) out.set(terrainLightAt(light, model, positions[3 * v]!, positions[3 * v + 2]!), 2 * v);
-    return out;
+    return Float32Array.from(
+        { length: positions.length / 3 },
+        (_, v) => terrainLightAt(light, model, positions[3 * v]!, positions[3 * v + 2]!)[1]
+    );
 }
 
-/** Visibility of the sun: 1 lit, 0 in the shadow of the relief; hard shadows, without a penumbra. */
-function sunVisibility(heights: HeightField, x: number, y: number, z: number, sun: readonly number[], cellM: number): number {
+/** Smallest height of the ray towards the sun above the relief, negative where it runs below it; at most ± `SUN_MARGIN_CELLS`. */
+function sunMargin(heights: HeightField, x: number, y: number, z: number, sun: readonly number[], cellM: number): number {
     const [dx, dy, dz] = sun as [number, number, number];
-    for (let t = cellM; ; t *= SUN_STEP_GROWTH) {
+    const maxM = SUN_MARGIN_CELLS * cellM;
+    let margin = maxM;
+    // from the next cell on: closer by, the ray of any lit ground is about to touch it, which would hide the edge
+    for (let t = cellM; ; t += heights.spacingM) {
         const px = x + dx * t;
         const pz = z + dz * t;
-        const py = y + SUN_RAY_LIFT_M + dy * t;
-        if (!heights.contains(px, pz) || py > heights.maxY) return 1;
-        if (py < heights.at(px, pz)) return 0;
+        const py = y + dy * t;
+        if (!heights.contains(px, pz) || py - heights.maxY >= margin) return margin;
+        margin = Math.min(margin, py - heights.at(px, pz));
+        if (margin <= -maxM) return -maxM;
     }
 }
 
@@ -178,9 +176,14 @@ function skyVisibility(heights: HeightField, x: number, y: number, z: number, ce
     return 1 - blocked / SKY_DIRECTIONS;
 }
 
-/** Bilinear heights of the elevation grid (the low-poly mesh deviates from it by at most `maxErrorM`). */
+/**
+ * Bilinear heights of the terrain surface on the elevation grid: those of the rendered triangles, not of the samples
+ * between them, so that the shadows start at the ridges one sees.
+ */
 class HeightField {
     readonly maxY: number;
+    /** Of the samples, the smaller one of both directions. */
+    readonly spacingM: number;
     /** Only the heights, closer together in memory than in the positions of the model. */
     private readonly heights: Float32Array;
     private readonly width: number;
@@ -190,15 +193,21 @@ class HeightField {
     private readonly spanX: number;
     private readonly spanZ: number;
 
-    constructor({ width, height, positions, bounds: { min, max } }: TerrainModel) {
+    constructor(model: TerrainModel) {
+        const {
+            width,
+            height,
+            bounds: { min, max },
+        } = model;
         this.width = width;
         this.height = height;
-        this.heights = Float32Array.from({ length: width * height }, (_, i) => positions[3 * i + 1]!);
+        this.heights = surfaceHeights(model);
         this.minX = min.x;
         this.minZ = min.z;
         this.spanX = max.x - min.x;
         this.spanZ = max.z - min.z;
         this.maxY = max.y;
+        this.spacingM = Math.min(this.spanX / (width - 1), this.spanZ / (height - 1));
     }
 
     contains(x: number, z: number): boolean {
@@ -223,6 +232,29 @@ class HeightField {
         const north = nw + tx * (ne - nw);
         return north + tz * (sw + tx * (se - sw) - north);
     }
+}
+
+/** Height of the rendered surface at every sample of the elevation grid; the corners of its triangles are samples. */
+function surfaceHeights({ width, height, positions, indices, surface }: TerrainModel): Float32Array {
+    const heights = Float32Array.from({ length: width * height }, (_, i) => positions[3 * i + 1]!);
+    if (surface === 'grid') return heights;
+    for (let t = 0; t < indices.length; t += 3) {
+        const [a, b, c] = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
+        const [colA, colB, colC] = [a % width, b % width, c % width];
+        const [rowA, rowB, rowC] = [Math.floor(a / width), Math.floor(b / width), Math.floor(c / width)];
+        const area = (colB - colA) * (rowC - rowA) - (colC - colA) * (rowB - rowA);
+        if (area === 0) continue;
+        const [yA, yB, yC] = [positions[3 * a + 1]!, positions[3 * b + 1]!, positions[3 * c + 1]!];
+        for (let row = Math.min(rowA, rowB, rowC); row <= Math.max(rowA, rowB, rowC); row++) {
+            for (let col = Math.min(colA, colB, colC); col <= Math.max(colA, colB, colC); col++) {
+                const shareB = ((col - colA) * (rowC - rowA) - (colC - colA) * (row - rowA)) / area;
+                const shareC = ((colB - colA) * (row - rowA) - (col - colA) * (rowB - rowA)) / area;
+                if (shareB < 0 || shareC < 0 || shareB + shareC > 1) continue;
+                heights[row * width + col] = yA + shareB * (yB - yA) + shareC * (yC - yA);
+            }
+        }
+    }
+    return heights;
 }
 
 function fraction(value: number, min: number, max: number): number {

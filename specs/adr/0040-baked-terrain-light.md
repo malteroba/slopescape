@@ -13,31 +13,31 @@ moves, so the light of the relief does not depend on the camera.
 ## Decision
 - Bake the light once per terrain in the geometry worker (`buildTerrainLight`, domain; port `TerrainLightBaker`,
   same queue as the layers, requested after them so it does not delay them): on a grid over the terrain bounds (at
-  most half the elevation grid size of the quality profile per side) the sun visibility (hard cast shadows, ray
-  marched towards `sunDirection`) and the sky visibility (horizon search in 8 directions), one byte each.
-- The terrain surface takes one light per facet (low-poly look, ADR-0024) as a vertex attribute; everything on the
-  terrain takes the light of the ground below it from a two-channel texture of the grid. The Lambert shader dims
+  most half the elevation grid size of the quality profile per side) how far a ray towards the sun (`sunDirection`)
+  clears the relief or runs below it (cast shadows), and the sky visibility (horizon search in 8 directions), one byte each.
+- Both are a two-channel texture of the grid, from which everything on the terrain takes the light of the ground below
+  it. The terrain surface takes the shadow from it as well, but one sky light per facet (low-poly look, ADR-0024) as a
+  vertex attribute. The Lambert shader dims
   the direct light by the shadow and the indirect light by the occlusion, each by a strength from the rendering
   style (`terrain.shadowStrength`, `terrain.occlusionStrength`; both 0 bake nothing).
 - The rendering style sets the compass direction of the sun (`terrain.sunAzimuthDegrees`), one for all regions; by
-<<<<<<< Updated upstream
   default the south-east (145), so north-west faces lie in the shade, as on a morning in the Alps. Until 2026-12-30 it stood
-=======
-  default the south (145), so north faces lie in the shade as skiers know them from the Alps. Until 2026-12-30 it stood
->>>>>>> Stashed changes
   fixed in the north-west (315), the direction of classic hillshading, which lit north faces.
 - The sun stands at 30°, not at the 45° of classic hillshading: at 45° only slopes steeper than that shade
   themselves, less than 1 % of the ground at Ski Arlberg and Damüls-Mellau, so the shadows were hardly visible. To keep
   the terrain from looking grey, the sun is stronger (3.8 instead of 3) and the strengths are below 1 (0.9 and 0.8).
-- Shadows are hard: a facet lies either in the sun or in the shadow, so shadow edges follow the facets. Soft edges
-  (half-dark facets) blurred the low-poly look; a pixel-exact outline cut across the facets and needs a texture lookup
-  per pixel.
+- Shadows are hard, with their true outline (since 2026-12-30): the texture holds the clearance of the ray, not just sun
+  or shadow, so the fragment shader finds the edge between the cells, where the clearance passes 0, and draws it one
+  pixel wide at any zoom. Before, a facet lay either in the sun or in the shadow; the edges of large facets then made
+  jagged shadows, above all with the sun in the south-east. Soft edges (half-dark facets) blurred the low-poly look.
+- The rays run over the rendered triangles, not over the elevation grid, which deviates from them by up to `maxErrorM`:
+  otherwise shadows would start beside the ridges one sees.
 
 ## Consequences
-- + Depth in valleys, gullies and behind ridges at no cost per frame: one texture lookup per vertex of the objects,
-  2 bytes per terrain corner, a texture of at most 512² × 2 bytes.
+- + Depth in valleys, gullies and behind ridges at hardly any cost per frame: one texture lookup per pixel,
+  1 byte per terrain corner, a texture of at most 512² × 2 bytes.
 - + The terrain is shown and its layers built as before; the light appears when it is baked.
-- − A bake of ≈ 0.3 s (Damüls-Mellau, desktop) in the worker per terrain, shared between the workers since ADR-0045; slower on phones, hence the coarser grid
+- − A bake of ≈ 0.4 s (Damüls-Mellau, desktop) in the worker per terrain, shared between the workers since ADR-0045; slower on phones, hence the coarser grid
   there.
 - − Objects take the light of the ground below them: a tall building does not cast its own shadow, and a forest
   canopy's top is as dark as the ground under it.
