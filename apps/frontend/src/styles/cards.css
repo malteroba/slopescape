@@ -211,20 +211,50 @@
     pointer-events: auto;
 }
 
-/* the details of a lift, run, … fade in when they open, not when they change to another feature. In the bottom sheet of phones
-   the sheet moves instead */
+/* the details of a lift, run, … fade in when they open, not when they change to another feature. Over the map the whole card
+   does. Below the ski-area card, which gives way at once, the map would flash between the two: there the card is opaque from the
+   start and only its content appears, from below a cover in the colour of the card. Both are always animated, only from different
+   values, so nothing starts again when the ski-area card opens or closes beside open details. In the bottom sheet of phones the
+   sheet moves instead */
 #cards #feature-details {
+    --card-from: 0;
+    --card-way: 0.75rem;
+    --cover-from: 0;
+    position: relative;
     animation: details-in 0.2s ease-out;
+}
+
+#cards:where(:has(#ski-area-info:not([hidden]))) #feature-details {
+    --card-from: 1;
+    --card-way: 0;
+    --cover-from: 1;
+}
+
+#cards #feature-details::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--card-surface);
+    opacity: 0;
+    pointer-events: none;
+    animation: details-uncover 0.2s ease-out;
 }
 
 @keyframes details-in {
     from {
-        opacity: 0;
-        translate: 0 0.75rem;
+        opacity: var(--card-from);
+        translate: 0 var(--card-way);
     }
 }
 
-:where([data-motion='reduced']) #cards #feature-details {
+@keyframes details-uncover {
+    from {
+        opacity: var(--cover-from);
+    }
+}
+
+:where([data-motion='reduced']) #cards #feature-details,
+:where([data-motion='reduced']) #cards #feature-details::after {
     animation: none;
 }
 
