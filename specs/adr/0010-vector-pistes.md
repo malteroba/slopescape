@@ -15,9 +15,8 @@ Runs are built in the domain (`buildPistes`) as triangles and lines in the local
 - **Areas** are filled with their real shape. The flattened rings are regrouped by containment
   depth (even = outer, odd = hole), triangulated with `earcut` and cut along the terrain mesh, so
   each piece lies exactly in the plane of one terrain triangle; plus a draped outline.
-- **Line runs inside an area** (≥ 50 % of their samples) only get their centre line.
-- **Other line runs** get a band of an *estimated* width (20 m) with lower opacity, plus their
-  centre line.
+- **Line runs** get their centre line and, where they lie outside areas, a band of an *estimated* width (20 m)
+  with lower opacity (since 2026-12-30; before, a line got its band over the whole length or not at all).
 - The renderer draws each surface as a transparent mesh with a per-surface stencil value, so
   overlapping triangles are blended only once.
 

@@ -47,8 +47,8 @@ interface PendingOutline {
 /**
  * Turns runs into vector geometry on the terrain (FR-FEAT-003), sharp at any zoom:
  * - runs mapped as areas are filled with their real shape and outlined;
- * - runs mapped as lines get their centre line (if its opacity is above 0); inside such an area nothing else;
- * - all other line runs get an outlined band of estimated width around their line;
+ * - runs mapped as lines get their centre line (if its opacity is above 0) and, where they lie outside such areas, an
+ *   outlined band of estimated width around it;
  * - runs through tunnels get neither a fill nor a band, only a dashed line on the surface above them.
  * Everything outside the terrain is cut off.
  */
@@ -117,16 +117,18 @@ export function buildPistes(
                 if (points.length < 2) continue;
                 if (style.centerLineOpacity > 0) centerLines.addPolyline(points.map(drape), centerLineColor);
                 if (style.areaOpacity > 0 && insideFraction(points, areaPolygons) < coveredFraction) {
-                    const { fills, outlines } = bandShape(piece, estimatedWidth);
-                    owner++;
-                    for (const outer of fills) {
-                        const r = region(outer);
-                        addDrapedPolygon(bands, r, model, offset, bandColor);
-                        addRegion(color, owner, r);
-                    }
-                    // outlined like the areas, so a band stands out from the ground and from other runs
-                    for (const polyline of style.outlineOpacity > 0 ? outlines : []) {
-                        pending.push({ polyline, color, outlineColor, owner, builder: bandOutlines });
+                    for (const part of partsOutsideAreas(piece, areaPolygons, estimatedWidth / 2)) {
+                        const { fills, outlines } = bandShape(part, estimatedWidth);
+                        owner++;
+                        for (const outer of fills) {
+                            const r = region(outer);
+                            addDrapedPolygon(bands, r, model, offset, bandColor);
+                            addRegion(color, owner, r);
+                        }
+                        // outlined like the areas, so a band stands out from the ground and from other runs
+                        for (const polyline of style.outlineOpacity > 0 ? outlines : []) {
+                            pending.push({ polyline, color, outlineColor, owner, builder: bandOutlines });
+                        }
                     }
                 }
             }
@@ -143,7 +145,9 @@ export function buildPistes(
     }
 
     for (const { polyline, color, outlineColor, owner: own, builder } of pending) {
-        const others = (regions.get(color) ?? []).filter((r) => r.owner !== own);
+        const sameColor = (regions.get(color) ?? []).filter((r) => r.owner !== own);
+        // lines are drawn a bit nearer than surfaces, so the outline of a band would shine through the areas on top of it
+        const others = builder === bandOutlines ? [...sameColor, ...areaPolygons] : sameColor;
         for (const part of outsideRegions(polyline, others, SHARED_BORDER_M)) {
             for (const piece of clipToBounds(part, model.bounds)) builder.addPolyline(densify(piece, spacing).map(drape), outlineColor);
         }
@@ -168,6 +172,29 @@ export function onWhite(color: HexColor, opacity: number): HexColor {
         result = (result << 8) | Math.round(255 + (channel - 255) * opacity);
     }
     return result;
+}
+
+/**
+ * The parts of a line run that need a band: those outside the mapped areas. Where a part meets an area it reaches
+ * `overlapM` into it, so the straight end of the band is hidden below the area, however slanted its border is.
+ */
+function partsOutsideAreas(line: readonly Point2[], areas: readonly Region[], overlapM: number): Point2[][] {
+    const isSame = (a: Point2, b: Point2): boolean => Math.hypot(a.x - b.x, a.z - b.z) < 1e-6;
+    return outsideRegions(line, areas).map((part) => {
+        const start = part[0]!;
+        const end = part.at(-1)!;
+        return [
+            ...(isSame(start, line[0]!) ? [] : [beyond(part[1]!, start, overlapM)]),
+            ...part,
+            ...(isSame(end, line.at(-1)!) ? [] : [beyond(part.at(-2)!, end, overlapM)]),
+        ];
+    });
+}
+
+/** The point `distanceM` behind `to`, seen from `from`. */
+function beyond(from: Point2, to: Point2, distanceM: number): Point2 {
+    const length = Math.hypot(to.x - from.x, to.z - from.z);
+    return length === 0 ? to : { x: to.x + ((to.x - from.x) * distanceM) / length, z: to.z + ((to.z - from.z) * distanceM) / length };
 }
 
 function insideFraction(points: readonly Point2[], polygons: readonly Region[]): number {
