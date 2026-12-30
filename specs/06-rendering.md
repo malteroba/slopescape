@@ -567,6 +567,10 @@ colours (see "Look" below):
 - Pylon heights (`cableProfile`): pylons start at `pylonMinHeight` and are raised until the
   straight cable keeps `cableClearance` above the ground along every span, capped at
   `pylonMaxHeight`. The profile is computed on the whole line before clipping to the terrain.
+- Added pylons: some lifts have no pylons in OSM, only their stations (e.g. Gratl in Sölden). Where the cable still lacks
+  the clearance with the pylons at their maximum height, `cableProfile` adds one at the worst place of the line, at least
+  40 m from the nodes next to it, and starts again, until every span is clear or too short for another. Lifts whose
+  cable is clear stay as they are mapped.
 - Pylons are solid boxes in the layer's `smallObjects`, hidden from afar (see "Small Objects"): a square mast (`pylonWidth`) from just below
   the ground up to the cable, and a crossbar across the lift (bisector of the adjacent spans)
   10 % longer than `cableSpacing`. Surface lifts stay single lines draped at `surfaceOffset`.

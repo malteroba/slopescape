@@ -27,8 +27,8 @@ export interface LiftGeometry {
  * Turns lifts into geometry on the terrain (FR-FEAT-002): surface lifts follow the surface, dashed where they run through
  * a tunnel (map convention, like runs), aerial lifts span
  * two parallel straight cables, one per direction of travel, between their nodes. Every inner node of an aerial lift
- * is taken as a pylon, a mast with a crossbar carrying both cables, whose height follows from `cableProfile`. Parts
- * outside the terrain are cut off. Runs are built separately (see `buildPistes`).
+ * is taken as a pylon, a mast with a crossbar carrying both cables; its height, and further pylons where OSM lacks them,
+ * follow from `cableProfile`. Parts outside the terrain are cut off. Runs are built separately (see `buildPistes`).
  */
 export function buildLifts(
     features: readonly SkiFeature[],
@@ -72,14 +72,14 @@ export function buildLifts(
 function addCable(
     lines: SegmentBuilder,
     pylons: SolidBuilder,
-    points: Point2[],
+    line: Point2[],
     model: TerrainModel,
     style: LiftStyle,
     spacing: number
 ): [Vec3[], Vec3[]] | undefined {
-    if (points.length < 2) return undefined;
+    if (line.length < 2) return undefined;
     const groundY = (p: Point2): number => terrainHeightAt(model, p.x, p.z);
-    const tops = cableProfile(points, groundY, {
+    const { points, tops } = cableProfile(line, groundY, {
         stationHeight: style.cableHeight,
         minPylonHeight: style.pylonMinHeight,
         maxPylonHeight: style.pylonMaxHeight,

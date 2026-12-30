@@ -51,11 +51,11 @@ export function buildLiftTargets(
         const pickLines: Vec3[][] = [];
         const ground: Vec3[][] = [];
         for (const line of lift.lines) {
-            const points = project(line, projection);
-            if (points.length < 2) continue;
-            ground.push(points.map((p) => ({ x: p.x, y: groundY(p), z: p.z })));
+            const nodes = project(line, projection);
+            if (nodes.length < 2) continue;
+            ground.push(nodes.map((p) => ({ x: p.x, y: groundY(p), z: p.z })));
             if (aerial) {
-                const tops = cableProfile(points, groundY, {
+                const { points, tops } = cableProfile(nodes, groundY, {
                     stationHeight: style.cableHeight,
                     minPylonHeight: style.pylonMinHeight,
                     maxPylonHeight: style.pylonMaxHeight,
@@ -69,7 +69,7 @@ export function buildLiftTargets(
                 const middle = cableLines(points, tops, 0, model);
                 pickLines.push(...middle.slice(0, middle.length / 2));
             } else {
-                for (const piece of clipToBounds(points, model.bounds)) {
+                for (const piece of clipToBounds(nodes, model.bounds)) {
                     const line = densify(piece, spacing * 2).map((p) => ({
                         x: p.x,
                         y: groundY(p) + style.surfaceOffset + HIGHLIGHT_LIFT_M,
