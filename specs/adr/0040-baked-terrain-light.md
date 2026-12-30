@@ -19,6 +19,8 @@ moves, so the light of the relief does not depend on the camera.
   terrain takes the light of the ground below it from a two-channel texture of the grid. The Lambert shader dims
   the direct light by the shadow and the indirect light by the occlusion, each by a strength from the rendering
   style (`terrain.shadowStrength`, `terrain.occlusionStrength`; both 0 bake nothing).
+- The sun stands in the south everywhere, so north faces lie in the shade as skiers know them from the Alps. Until
+  2026-12-30 it stood in the north-west, the direction of classic hillshading, which lit north faces.
 - The sun stands at 30°, not at the 45° of classic hillshading: at 45° only slopes steeper than that shade
   themselves, less than 1 % of the ground at Ski Arlberg and Damüls-Mellau, so the shadows were hardly visible. To keep
   the terrain from looking grey, the sun is stronger (3.8 instead of 3) and the strengths are below 1 (0.9 and 0.8).

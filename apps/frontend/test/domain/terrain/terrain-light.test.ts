@@ -35,8 +35,8 @@ function at(terrain: TerrainModel, col: number, row: number): [number, number] {
 }
 
 describe('buildTerrainLight', () => {
-    // a high wall running north–south through the middle of a plain; the sun shines from the north-west
-    const wall = model((col) => (col === 20 ? 3000 : 1000));
+    // a high wall running west–east through the middle of a plain; the sun shines from the south
+    const wall = model((_, row) => (row === 20 ? 3000 : 1000));
     const light = buildTerrainLight(wall, { maxSize: SIZE });
 
     it('covers the terrain with the grid size, two bytes per cell', () => {
@@ -46,22 +46,22 @@ describe('buildTerrainLight', () => {
     });
 
     it('lies in the shadow behind a wall and in the sun before it (FR-TERRAIN-011)', () => {
-        const [sunEast] = terrainLightAt(light, wall, ...at(wall, 22, 20));
-        const [sunWest] = terrainLightAt(light, wall, ...at(wall, 15, 20));
+        const [sunNorth] = terrainLightAt(light, wall, ...at(wall, 20, 18));
+        const [sunSouth] = terrainLightAt(light, wall, ...at(wall, 20, 25));
 
-        expect(sunEast).toBe(0);
-        expect(sunWest).toBe(1);
+        expect(sunNorth).toBe(0);
+        expect(sunSouth).toBe(1);
     });
 
     it('shades slopes that face away from the sun and are steeper than its 30° elevation', () => {
         const elevationDegrees = (Math.asin(SUN_DIRECTION[1] / Math.hypot(...SUN_DIRECTION)) * 180) / Math.PI;
         expect(elevationDegrees).toBeCloseTo(30);
 
-        const spacing = at(wall, 1, 0)[0] - at(wall, 0, 0)[0];
-        // falls to the south-east, away from the sun, by the given angle
+        const spacing = at(wall, 0, 1)[1] - at(wall, 0, 0)[1];
+        // falls to the north, away from the sun, by the given angle
         const sunAtCentre = (degrees: number): number => {
-            const drop = (spacing * Math.tan((degrees * Math.PI) / 180)) / Math.SQRT2;
-            const slope = model((col, row) => 30000 - drop * (col + row));
+            const drop = spacing * Math.tan((degrees * Math.PI) / 180);
+            const slope = model((_, row) => 1000 + drop * row);
             return terrainLightAt(buildTerrainLight(slope, { maxSize: SIZE }), slope, ...at(slope, 20, 20))[0];
         };
         expect(sunAtCentre(40)).toBe(0);
@@ -69,8 +69,8 @@ describe('buildTerrainLight', () => {
     });
 
     it('sees less sky next to the wall than far from it', () => {
-        const [, skyNear] = terrainLightAt(light, wall, ...at(wall, 21, 20));
-        const [, skyFar] = terrainLightAt(light, wall, ...at(wall, 2, 20));
+        const [, skyNear] = terrainLightAt(light, wall, ...at(wall, 20, 21));
+        const [, skyFar] = terrainLightAt(light, wall, ...at(wall, 20, 2));
 
         expect(skyNear).toBeLessThan(0.9);
         expect(skyFar).toBeGreaterThan(skyNear);
@@ -90,7 +90,7 @@ describe('buildTerrainLight', () => {
     it('still finds the shadow on a coarser grid', () => {
         const half = buildTerrainLight(wall, { maxSize: 21 });
 
-        expect(terrainLightAt(half, wall, ...at(wall, 23, 20))[0]).toBe(0);
+        expect(terrainLightAt(half, wall, ...at(wall, 20, 17))[0]).toBe(0);
     });
 
     it('samples the elevation grid more coarsely above maxSize', () => {
@@ -112,7 +112,7 @@ describe('buildTerrainLight', () => {
 });
 
 describe('facetLight and vertexLight', () => {
-    const wall = model((col) => (col === 20 ? 3000 : 1000));
+    const wall = model((_, row) => (row === 20 ? 3000 : 1000));
     const light = buildTerrainLight(wall, { maxSize: SIZE });
 
     it('gives two values per triangle, taken at its centre', () => {
@@ -135,6 +135,6 @@ describe('facetLight and vertexLight', () => {
         const vertices = vertexLight(light, wall);
 
         expect(vertices).toHaveLength((wall.positions.length / 3) * 2);
-        expect(vertices[2 * (20 * SIZE + 22)]).toBe(0);
+        expect(vertices[2 * (18 * SIZE + 20)]).toBe(0);
     });
 });

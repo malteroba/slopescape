@@ -129,7 +129,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.haze = createHaze(this.hazeColor(), hazeFor(0));
         this.scene.fog = this.haze;
         this.scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMISPHERE_INTENSITY));
-        // from the north-west (-x, -z) at 30° elevation; the baked shadows are cast in the same direction
+        // from the south (+z) at 30° elevation; the baked shadows are cast in the same direction
         const sun = new DirectionalLight(SUN_COLOR, SUN_INTENSITY);
         sun.position.set(...SUN_DIRECTION);
         this.scene.add(sun);

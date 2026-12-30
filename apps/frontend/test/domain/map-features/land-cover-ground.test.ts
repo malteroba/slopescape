@@ -132,15 +132,15 @@ describe('groundFacets (low-poly ground, ADR-0042)', () => {
         expect(inner(rough).every(({ rock }) => rock === 0)).toBe(true);
     });
 
-    it('shades snow turned away from the sun (north-west) and in hollows, and brightens edges', () => {
+    it('shades snow turned away from the sun (south) and in hollows, and brightens edges', () => {
         const options = { background: 0xff0000, valley: 0x800000, snowShade: 0x00ff00 };
         const mean = (heightAt: (x: number, z: number) => number, channel: 'snow' | 'mapped', reachM: number): number => {
             const facets = inner(terrain(heightAt), options, undefined, reachM);
             return facets.reduce((sum, facet) => sum + facet[channel], 0) / facets.length;
         };
-        const away = mean((x, z) => 2000 - (x + z) * 0.35, 'mapped', 150);
+        const away = mean((_, z) => 2000 + z * 0.5, 'mapped', 150);
         expect(away).toBeGreaterThan(0.3);
-        expect(mean((x, z) => 2000 + (x + z) * 0.35, 'mapped', 150)).toBe(0);
+        expect(mean((_, z) => 2000 - z * 0.5, 'mapped', 150)).toBe(0);
 
         const hollow = (x: number): number => 2000 + Math.abs(x) * 0.3;
         const edge = (x: number): number => 2000 - Math.abs(x) * 0.3;

@@ -418,8 +418,8 @@ colours (see "Look" below):
 
 ## Lighting & Environment
 
-- `HemisphereLight` (sky/ground) + `DirectionalLight` as sun (default from north-west,
-  30° elevation; the classic hillshade direction, but lower than its 45°, at which ridges hardly cast shadows). Coloured light gives the facets contrast:
+- `HemisphereLight` (sky/ground) + `DirectionalLight` as sun (always from the south,
+  30° elevation, about the Alps at noon in mid-February; at the 45° of classic hillshading ridges hardly cast shadows). Coloured light gives the facets contrast:
   cool sky light (`#d6e4ff`) and warm light bounced from the ground (`#7a6b58`), intensity 1; warm sun
   (`#fff0dc`), intensity 3.8, so that level ground does not look grey under the low sun. Before: white light (hemisphere 1.2, sun 2.5), which lit the snow evenly
   and flattened the facets.
