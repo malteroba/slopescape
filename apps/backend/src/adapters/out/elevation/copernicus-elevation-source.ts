@@ -9,10 +9,14 @@ import { ElevationDataUnavailableError } from '@/domain/errors';
 import { fillNoData, mosaic } from '@/domain/grid-operations';
 import type { GridSpec } from '@/domain/grid-spec';
 import { loggingFetch } from '../http/logging-fetch';
+import { fetchWithRetry } from '../http/retrying-fetch';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
 const pad = (value: number, length: number): string => Math.abs(value).toString().padStart(length, '0');
+/** Without data for this long, a download is given up; a tile has up to 50 MB. */
+const TIMEOUT_MS = 30_000;
+const ATTEMPTS = 3;
 const MIN_VALID_ELEVATION = -1000;
 /** At least half a pixel in degrees: GLO-30 pixels are up to 10″ wide (near the poles; 1″ up to 50° latitude). */
 const MAX_HALF_PIXEL_DEG = 5 / 3600;
@@ -46,8 +50,10 @@ export class CopernicusElevationSource implements ElevationSource {
     constructor(
         private readonly baseUrl: string,
         private readonly cache: BlobCache,
-        log: Logger,
-        fetchFn: FetchFn = (input, init) => fetch(input, init)
+        private readonly log: Logger,
+        fetchFn: FetchFn = (input, init) => fetch(input, init),
+        /** Wait before a retry; tests skip it. */
+        private readonly sleep?: (ms: number) => Promise<void>
     ) {
         this.fetchFn = loggingFetch(fetchFn, log, this.id);
     }
@@ -140,7 +146,14 @@ export class CopernicusElevationSource implements ElevationSource {
     }
 
     private async download(tile: DemTileId, key: string): Promise<void> {
-        const response = await this.fetchFn(copernicusTileUrl(this.baseUrl, tile));
+        const response = await fetchWithRetry(this.fetchFn, copernicusTileUrl(this.baseUrl, tile), {
+            attempts: ATTEMPTS,
+            timeoutMs: TIMEOUT_MS,
+            streaming: true,
+            log: this.log,
+            source: this.id,
+            ...(this.sleep && { sleep: this.sleep }),
+        });
         if (response.status === 404 || response.status === 403) {
             await this.cache.put(key, new Uint8Array(0));
             return;

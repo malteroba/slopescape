@@ -60,7 +60,8 @@ Only free and openly licensed data is used (NFR-DATA-001).
 - Cache: whole-tile download is ~20–50 MB. M1 decision: cache **full tiles** on disk via
   `BlobCache` (simple, region-independent, small number of tiles per resort; enables
   offline restarts). Missing tiles (404/403) are cached as an **empty marker** so they
-  are not requested again and yield elevation 0 m.
+  are not requested again and yield elevation 0 m. A download that gets no data for 30 s is
+  given up; transient failures are repeated twice (NFR-RESIL-001).
 - Reading: the cached file is opened with `GeoTIFF.fromSource` and a small blob-backed
   source (`blob.slice().arrayBuffer()`), because `fromBlob` needs the browser-only
   `FileReader`; `readRasters({ window })` reads only the required window. HTTP range
@@ -400,6 +401,8 @@ Sentinel-2 cloudless 2016 allow caching, processing and commercial use. What the
    GPU accepts it, 2048 px on phones; WebGL2 guarantees ≥ 4096).
 2. Fetch covering tiles (≤ 2 parallel per provider, OpenTopoMap 1, `User-Agent` from `TILE_USER_AGENT`,
    cached under `map-tiles/{sourceId}/{z}/{x}/{y}`; 404/204 cached as empty).
+   Each attempt ends after 10 s, transient failures are repeated twice (NFR-RESIL-001). If a tile still fails, there is
+   no texture, and the tiles that still wait are not requested; those already loaded stay cached for the next attempt.
 3. Stitch and **reproject** Web Mercator → equirectangular bbox grid (bilinear on
    premultiplied alpha, pixel centres at `(i + 0.5) / size`). Decoding the tiles and this step run for one texture at a
    time over all users, as they take several hundred megabytes; the downloads of step 2 do not wait.

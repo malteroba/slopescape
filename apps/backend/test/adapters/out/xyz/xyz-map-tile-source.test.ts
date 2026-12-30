@@ -36,7 +36,7 @@ const setup = (respond: () => Promise<Response>, ...emptyTileColors: (readonly [
             emptyTileColors,
         },
         cache,
-        { userAgent: 'SlopeScape-Test/1.0', fetchFn, log: new FakeLogger() }
+        { userAgent: 'SlopeScape-Test/1.0', fetchFn, log: new FakeLogger(), sleep: async () => undefined }
     );
     return { source, requests, cache };
 };
@@ -172,6 +172,26 @@ describe('XyzMapTileSource', () => {
         await Promise.all([0, 1, 2, 3, 4].map((x) => source.readTile({ z: 15, x, y: 0 })));
 
         expect(most).toBe(expected);
+    });
+
+    it('repeats a request after a transient failure, with a timeout and the User-Agent (NFR-RESIL-001)', async () => {
+        const body = await png(10, 20, 30);
+        const responses = [new Response(null, { status: 503 }), new Response(new Uint8Array(body))];
+        const { source, requests } = setup(async () => responses.shift()!);
+
+        expect(await source.readTile(TILE)).toBeDefined();
+        expect(requests).toHaveLength(2);
+        for (const { init } of requests) {
+            expect(init?.signal).toBeInstanceOf(AbortSignal);
+            expect(new Headers(init?.headers).get('User-Agent')).toBe('SlopeScape-Test/1.0');
+        }
+    });
+
+    it('does not request tiles that nobody waits for any more', async () => {
+        const { source, requests } = setup(async () => new Response(null, { status: 404 }));
+
+        await expect(source.prefetchTile(TILE, AbortSignal.abort())).rejects.toThrow(TextureUnavailableError);
+        expect(requests).toHaveLength(0);
     });
 
     it('reports upstream failures as TextureUnavailableError without caching them', async () => {

@@ -116,6 +116,20 @@ describe('GetTextureUseCase', () => {
         expectOpaqueMixOfGreenAndBlue(colours(encoder));
     });
 
+    it('gives up the other tiles of a source once one of them fails', async () => {
+        const { useCase, ortho } = setup();
+        const signals: (AbortSignal | undefined)[] = [];
+        const prefetchTile = async (_: unknown, signal?: AbortSignal): Promise<never> => {
+            signals.push(signal);
+            throw new TextureUnavailableError('down');
+        };
+        Object.assign(ortho, { prefetchTile });
+
+        await expect(useCase.execute(DAMUELS, 'aerial')).rejects.toThrow('down');
+        expect(signals.length).toBeGreaterThan(1);
+        expect(signals.every((signal) => signal?.aborted)).toBe(true);
+    });
+
     it('renders once for identical requests at the same time', async () => {
         const { useCase, encoder } = setup();
 
