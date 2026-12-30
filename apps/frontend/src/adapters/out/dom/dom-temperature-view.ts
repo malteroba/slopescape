@@ -1,10 +1,13 @@
-import type { TemperatureLegend, TemperatureView } from '@/application/ports/temperature-view';
-import { type UnitSystem, roundedElevation, temperatureUnit, temperatureValue } from '@/domain/shared/units';
-import { weekday, zeroDegreeLevel } from '@/domain/ski-areas/weather';
+import type { ReadyTemperatureLegend, TemperatureLegend, TemperatureView } from '@/application/ports/temperature-view';
+import { type UnitSystem, formatGroupedElevation, roundedElevation, temperatureUnit, temperatureValue } from '@/domain/shared/units';
+import { celsiusAt, weekday, zeroDegreeLevel } from '@/domain/ski-areas/weather';
 import { MAX_CELSIUS, MIN_CELSIUS, TEMPERATURE_STEP, temperatureColor } from '@/domain/style/temperature';
 import { FORECAST_FAILED } from './dom-weather-panel';
 
 const NO_TEMPERATURES = 'No temperatures for this region.';
+/** Of the slider; the forecast is no more exact. */
+const HEIGHT_STEP_M = 10;
+const HEIGHT_COLORS = 60;
 const LABELLED_CELSIUS = [-16, -8, 0, 8];
 
 export interface TemperatureViewOptions {
@@ -12,8 +15,14 @@ export interface TemperatureViewOptions {
     onRetry: () => void;
 }
 
-/** Legend of the temperatures on the terrain: the freezing level, the days to choose from and the colours (`temperature.css`). */
+/**
+ * Legend of the temperatures on the terrain (`temperature.css`): the days to choose from, on larger screens the freezing
+ * level and the colours, on phones a slider along the heights of the terrain that tells the temperature there.
+ */
 export class DomTemperatureView implements TemperatureView {
+    /** Last chosen on the slider in this region. */
+    private chosenM: number | undefined;
+
     constructor(
         private readonly element: HTMLElement,
         private readonly options: TemperatureViewOptions
@@ -31,6 +40,8 @@ export class DomTemperatureView implements TemperatureView {
         // choosing a day renders the legend again: the focus stays on it
         const hadFocus = element.contains(element.ownerDocument.activeElement);
         element.hidden = false;
+        element.dataset.state = legend.state;
+        if (legend.state === 'loading') this.chosenM = undefined;
         element.setAttribute('aria-busy', String(legend.state === 'loading'));
         element.replaceChildren(...this.content(legend));
         if (hadFocus) element.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
@@ -44,13 +55,9 @@ export class DomTemperatureView implements TemperatureView {
             const retry = this.button('text-button', 'Try again', this.options.onRetry);
             return [heading, this.create('p', '', FORECAST_FAILED), retry];
         }
-        const { days, today, day, provider, units } = legend;
-        const source = this.create('a', '', provider.name) as HTMLAnchorElement;
-        source.href = provider.url;
-        source.target = '_blank';
-        source.rel = 'noopener noreferrer';
+        const { days, today, day, units } = legend;
         const title = this.create('div', 'temperature-title', heading);
-        const zeroLevelM = zeroDegreeLevel(day.temperatures ?? []);
+        const zeroLevelM = zeroDegreeLevel(day.temperatures);
         if (zeroLevelM !== undefined) {
             const level = `${roundedElevation(zeroLevelM, units)} ${units === 'imperial' ? 'ft' : 'm'}`;
             title.append(this.create('strong', '', `${temperatureValue(0, units)} ${temperatureUnit(units)} at ${level}`));
@@ -61,15 +68,66 @@ export class DomTemperatureView implements TemperatureView {
             button.setAttribute('aria-pressed', String(date === day.date));
             choice.append(button);
         }
-        return [title, choice, this.scale(units), this.create('p', '', 'Mean from 8:00 to 16:00, ', source)];
+        return [title, choice, this.scale(units), this.create('p', '', 'Mean from 8:00 to 16:00'), this.heights(legend, zeroLevelM)];
+    }
+
+    /** The colours from the lowest to the highest point of the terrain as a slider, with the temperature at its height beside it. */
+    private heights({ day, minElevationM, maxElevationM, units }: ReadyTemperatureLegend, zeroLevelM = minElevationM): HTMLElement {
+        const [min, max] = [minElevationM, maxElevationM].map((height) => Math.round(height / HEIGHT_STEP_M) * HEIGHT_STEP_M) as [
+            number,
+            number,
+        ];
+        const at = (height: number): number => celsiusAt(day.temperatures, height);
+        const slider = this.create('input', '') as HTMLInputElement;
+        slider.type = 'range';
+        slider.min = String(min);
+        slider.max = String(max);
+        slider.step = String(HEIGHT_STEP_M);
+        slider.value = String(this.chosenM ?? zeroLevelM);
+        slider.setAttribute('aria-label', 'Height');
+        const bar = this.create('div', 'temperature-bar', slider);
+        const colors = Array.from({ length: HEIGHT_COLORS }, (_, i) => cssColor(at(min + ((i + 0.5) / HEIGHT_COLORS) * (max - min))));
+        bar.style.setProperty('--colors', `linear-gradient(to top, ${colors.join(', ')})`);
+        const reading = this.create('div', 'temperature-reading');
+        reading.ariaHidden = 'true';
+        bar.append(reading);
+        const read = (): void => {
+            const height = Number(slider.value);
+            const [elevation, temperature] = [
+                formatGroupedElevation(height, units),
+                `${temperatureValue(at(height), units)} ${temperatureUnit(units)}`,
+            ];
+            reading.replaceChildren(elevation, this.create('strong', '', temperature));
+            slider.setAttribute('aria-valuetext', `${elevation}, ${temperature}`);
+            bar.style.setProperty('--at', String((height - min) / (max - min || 1)));
+        };
+        const choose = (): void => {
+            this.chosenM = Number(slider.value);
+            read();
+        };
+        slider.addEventListener('input', choose);
+        // Chrome does not follow a finger along a vertical slider
+        const follow = ({ pointerId, clientY }: PointerEvent): void => {
+            if (!slider.hasPointerCapture(pointerId)) return;
+            const { top, height } = slider.getBoundingClientRect();
+            slider.value = String(max - ((clientY - top) / height) * (max - min));
+            choose();
+        };
+        slider.addEventListener('pointerdown', (event) => {
+            slider.setPointerCapture(event.pointerId);
+            follow(event);
+        });
+        slider.addEventListener('pointermove', follow);
+        read();
+        const end = (height: number): HTMLElement => this.create('span', '', `${temperatureValue(at(height), units)}°`);
+        return this.create('div', 'temperature-heights', end(max), bar, end(min));
     }
 
     private scale(units: UnitSystem): HTMLElement {
         const colors = this.create('div', 'temperature-colors');
         for (let celsius = MIN_CELSIUS; celsius < MAX_CELSIUS; celsius += TEMPERATURE_STEP) {
-            const [r, g, b] = temperatureColor(celsius + TEMPERATURE_STEP / 2).map((channel) => Math.round(channel * 255));
             const color = this.create('span', '');
-            color.style.background = `rgb(${r}, ${g}, ${b})`;
+            color.style.background = cssColor(celsius + TEMPERATURE_STEP / 2);
             colors.append(color);
         }
         const labels = this.create('div', 'temperature-labels');
@@ -96,3 +154,8 @@ export class DomTemperatureView implements TemperatureView {
         return element;
     }
 }
+
+const cssColor = (celsius: number): string =>
+    `rgb(${temperatureColor(celsius)
+        .map((channel) => Math.round(channel * 255))
+        .join(', ')})`;

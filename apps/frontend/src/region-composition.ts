@@ -71,6 +71,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
         state,
         forecasts: new HttpWeatherRepository(apiBaseUrl),
         renderer,
+        attributions,
         view: new DomTemperatureView(byId('temperature'), {
             onDay: (date) => void temperature.showDay(date),
             onRetry: () => void temperature.update(),

@@ -1,3 +1,4 @@
+import type { AttributionView } from '@/application/ports/attribution-view';
 import type { SceneRenderer } from '@/application/ports/scene-renderer';
 import type { TemperatureView } from '@/application/ports/temperature-view';
 import type { WeatherRepository } from '@/application/ports/weather-repository';
@@ -9,6 +10,7 @@ export interface TemperatureLayerDependencies {
     forecasts: Pick<WeatherRepository, 'forecast'>;
     renderer: Pick<SceneRenderer, 'setTemperatures'>;
     view: TemperatureView;
+    attributions: AttributionView;
 }
 
 /**
@@ -29,6 +31,7 @@ export class TemperatureLayer {
         if (!terrain || state.textureMode !== 'temperature') {
             renderer.setTemperatures(undefined);
             view.hide();
+            this.credit([]);
             return;
         }
         const { skiAreaId } = terrain.data.request;
@@ -46,12 +49,24 @@ export class TemperatureLayer {
         try {
             const { days: allDays, provider } = await loading.forecast;
             if (!isCurrent()) return;
-            const days = allDays.filter(({ temperatures }) => temperatures !== undefined);
+            const days = allDays.flatMap(({ temperatures, ...day }) => (temperatures ? [{ ...day, temperatures }] : []));
             const day = days.find(({ date }) => date === this.date) ?? days[0];
             renderer.setTemperatures(day?.temperatures);
-            view.show(
-                day ? { state: 'ready', days, day, today: allDays[0]!.date, provider, units: state.settings.units } : { state: 'empty' }
-            );
+            if (!day) {
+                view.show({ state: 'empty' });
+                return;
+            }
+            const { bounds, verticalExaggeration } = terrain.model;
+            view.show({
+                state: 'ready',
+                days,
+                day,
+                today: allDays[0]!.date,
+                minElevationM: bounds.min.y / verticalExaggeration,
+                maxElevationM: bounds.max.y / verticalExaggeration,
+                units: state.settings.units,
+            });
+            this.credit([provider.name]);
         } catch (error) {
             const wasCurrent = isCurrent();
             // the next update asks again
@@ -65,5 +80,11 @@ export class TemperatureLayer {
     async showDay(date: string): Promise<void> {
         this.date = date;
         await this.update();
+    }
+
+    private credit(sources: string[]): void {
+        const { state, attributions } = this.deps;
+        state.setLayerAttributions('temperature', sources);
+        attributions.showAttributions(state.attributions);
     }
 }

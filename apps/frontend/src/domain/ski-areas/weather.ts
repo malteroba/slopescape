@@ -65,6 +65,14 @@ export function skyOf({ snowfallCm, rainMm, cloudCoverPercent }: ForecastDay): S
 /** New snow of all days at the highest elevation of the forecast. */
 export const totalSnowfallCm = ({ days }: WeatherForecast): number => days.reduce((sum, { snowfallCm }) => sum + (snowfallCm[0] ?? 0), 0);
 
+/** Linear between the heights, and beyond them as between the two nearest, like the colours on the terrain. */
+export function celsiusAt(temperatures: readonly AirTemperature[], elevationM: number): number {
+    const above = temperatures.findIndex((each) => each.elevationM >= elevationM);
+    const upper = Math.max(1, above === -1 ? temperatures.length - 1 : above);
+    const [a, b] = [temperatures[upper - 1]!, temperatures[upper]!];
+    return a.celsius + ((elevationM - a.elevationM) / (b.elevationM - a.elevationM)) * (b.celsius - a.celsius);
+}
+
 /**
  * Where the air has 0 °C, the highest height if there are several; undefined if that is below sea level. Not the
  * `freezingLevelM` of the forecast: that of ICON lies hundreds of metres above it on cold days (seen 2026-12-30).

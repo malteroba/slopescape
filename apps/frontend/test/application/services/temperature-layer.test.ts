@@ -5,7 +5,7 @@ import { ViewerState } from '@/application/services/viewer-state';
 import type { ForecastDay, WeatherForecast } from '@/domain/ski-areas/weather';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { buildTerrainModel } from '@/domain/terrain/terrain-model';
-import { FakeSceneRenderer, fakeRegionData, rampGrid } from '~/fakes/fake-ports';
+import { FakeAttributionView, FakeSceneRenderer, fakeRegionData, rampGrid } from '~/fakes/fake-ports';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const model = buildTerrainModel(rampGrid(bbox), new HypsometricPalette());
@@ -35,6 +35,7 @@ describe('TemperatureLayer (FR-TEX-008)', () => {
     let asked: string[];
     let answer: () => Promise<WeatherForecast>;
     let layer: TemperatureLayer;
+    let attributions: FakeAttributionView;
 
     const open = (skiAreaId?: string): void =>
         state.setTerrain({ bbox, data: fakeRegionData({ bbox, ...(skiAreaId !== undefined && { skiAreaId }) }), model, attribution: '' });
@@ -45,6 +46,7 @@ describe('TemperatureLayer (FR-TEX-008)', () => {
         legends = [];
         asked = [];
         answer = async () => forecast(monday, tuesday);
+        attributions = new FakeAttributionView();
         layer = new TemperatureLayer({
             state,
             renderer,
@@ -54,6 +56,7 @@ describe('TemperatureLayer (FR-TEX-008)', () => {
                     return answer();
                 },
             },
+            attributions,
             view: { show: (legend) => void legends.push(legend), hide: () => void legends.push(undefined) },
         });
     });
@@ -68,8 +71,13 @@ describe('TemperatureLayer (FR-TEX-008)', () => {
         expect(legends).toMatchObject([
             { state: 'loading' },
             { state: 'ready', day: monday, today: monday.date },
-            { state: 'ready', day: tuesday, today: monday.date },
+            { state: 'ready', day: tuesday, today: monday.date, minElevationM: model.bounds.min.y, maxElevationM: model.bounds.max.y },
         ]);
+        expect(attributions.shown.at(-1)!.onMap).toEqual(['Fake']);
+
+        state.textureMode = 'slope';
+        await layer.update();
+        expect(attributions.shown.at(-1)!.onMap).toEqual([]);
     });
 
     it('asks for nothing in another mode and removes what was shown', async () => {

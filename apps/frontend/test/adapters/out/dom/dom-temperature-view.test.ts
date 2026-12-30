@@ -17,7 +17,8 @@ const ready = (chosen: number, units: 'metric' | 'imperial' = 'metric'): Tempera
     days,
     day: days[chosen]!,
     today: days[0]!.date,
-    provider: { name: 'Open-Meteo', url: 'https://open-meteo.com/' },
+    minElevationM: 684,
+    maxElevationM: 2676,
     units,
 });
 
@@ -35,14 +36,13 @@ describe('DomTemperatureView (FR-TEX-008)', () => {
         view = new DomTemperatureView(element, { onDay: (date) => events.push(date), onRetry: () => events.push('retry') });
     });
 
-    it('shows the freezing level, the days and the source', () => {
+    it('shows the freezing level and the days', () => {
         view.show(ready(0));
 
         expect(element.hidden).toBe(false);
         expect(element.querySelector('strong')!.textContent).toBe('0 °C at 1,700 m');
         expect(buttons().map(({ textContent }) => textContent)).toEqual(['Today', 'Tue']);
         expect(buttons().map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
-        expect(element.querySelector('a')!.href).toBe('https://open-meteo.com/');
 
         view.hide();
         expect(element.hidden).toBe(true);
@@ -63,6 +63,41 @@ describe('DomTemperatureView (FR-TEX-008)', () => {
 
         expect(events).toEqual(['2027-01-05']);
         expect(document.activeElement).toBe(buttons()[1]);
+    });
+
+    it('tells the temperature at the height of the slider, first at 0 °C, and keeps the height for other days', () => {
+        view.show(ready(0));
+        const slider = (): HTMLInputElement => element.querySelector('input')!;
+        const reading = (): string => element.querySelector('.temperature-reading')!.textContent;
+        const ends = [...element.querySelectorAll('.temperature-heights > span')].map(({ textContent }) => textContent);
+        expect(ends).toEqual(['−6°', '6°']);
+        expect(reading()).toBe('1,680 m0 °C');
+
+        slider().value = '2180';
+        slider().dispatchEvent(new Event('input'));
+        expect(reading()).toBe('2,180 m−3 °C');
+        expect(slider().getAttribute('aria-valuetext')).toBe('2,180 m, −3 °C');
+
+        view.show(ready(1));
+        expect(reading()).toBe('2,180 m0 °C');
+
+        // another ski area
+        view.show({ state: 'loading' });
+        view.show(ready(0));
+        expect(reading()).toBe('1,680 m0 °C');
+    });
+
+    it('follows a finger along the slider', () => {
+        view.show(ready(0));
+        const slider = element.querySelector('input')!;
+        slider.getBoundingClientRect = () => new DOMRect(0, 100, 50, 200);
+        slider.setPointerCapture = () => undefined;
+        slider.hasPointerCapture = () => true;
+        slider.dispatchEvent(new PointerEvent('pointerdown', { clientY: 200 }));
+        expect(slider.value).toBe('1680');
+        slider.dispatchEvent(new PointerEvent('pointermove', { clientY: 50 }));
+
+        expect(element.querySelector('.temperature-reading')!.textContent).toBe('2,680 m−6 °C');
     });
 
     it('offers to try again after a failure', () => {

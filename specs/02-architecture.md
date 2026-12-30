@@ -197,7 +197,7 @@ Shared services:
   textures, drops superseded results, falls back to elevation colours on errors); used by
   `RegionLoader` and `SetTextureModeUseCase`.
 - `TemperatureLayer` loads the forecast of the shown ski area once the texture mode `temperature` is chosen and gives the
-  temperatures of the chosen day to the renderer and the legend (FR-TEX-008); called by `SurfacePainter`, `RegionLoader` and when the units change.
+  temperatures of the chosen day to the renderer and the legend and names the source (FR-TEX-008); called by `SurfacePainter`, `RegionLoader` and when the units change.
 - `FavouriteSkiAreas` holds the favourite ski areas (FR-FAV-001) and tells the card, the list and the menu when they change.
 - `RegionData` holds the data of one region selection: each resource (land cover, ski
   features, buildings, cliffs, dams, trees, avalanche barriers, roads, landmarks, points of interest, bus routes) is loaded at most once, on first use;
