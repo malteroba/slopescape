@@ -13,7 +13,6 @@ import { SharpWebpEncoder } from '@/adapters/out/sharp/sharp-webp-encoder';
 import { SqliteDatabase } from '@/adapters/out/sqlite/sqlite-database';
 import { SqliteSnowDepthStore } from '@/adapters/out/sqlite/sqlite-snow-depth-store';
 import { SqliteSnowHistory } from '@/adapters/out/sqlite/sqlite-snow-history';
-import { StaticRegionCatalog } from '@/adapters/out/static/static-region-catalog';
 import {
     BADEN_WUERTTEMBERG_ORTHO,
     BASEMAP_ORTHO,
@@ -36,11 +35,9 @@ import { XyzMapTileSource, type XyzProviderConfig } from '@/adapters/out/xyz/xyz
 import type { ElevationSource } from '@/application/ports/elevation-source';
 import { SnowRatings } from '@/application/services/snow-ratings';
 import { CollectSnowDepthsUseCase } from '@/application/usecases/collect-snow-depths-use-case';
-import { GetAttributionsUseCase } from '@/application/usecases/get-attributions-use-case';
 import { GetBaseMapTileUseCase } from '@/application/usecases/get-base-map-tile-use-case';
 import { GetLegalPageUseCase } from '@/application/usecases/get-legal-page-use-case';
 import { GetMapLayerUseCase } from '@/application/usecases/get-map-layer-use-case';
-import { GetRegionsUseCase } from '@/application/usecases/get-regions-use-case';
 import { GetSnowDepthUseCase } from '@/application/usecases/get-snow-depth-use-case';
 import { GetSnowSeasonUseCase } from '@/application/usecases/get-snow-season-use-case';
 import { GetStatusUseCase } from '@/application/usecases/get-status-use-case';
@@ -116,21 +113,10 @@ const getLegalPage = new GetLegalPageUseCase(new FileSystemLegalPageStore(config
 const app = await buildServer(
     {
         getTerrain: new GetTerrainUseCase(elevation, limits, { cache, cacheTtlMs: daysToMs(config.TERRAIN_CACHE_DAYS) }),
-        getRegions: new GetRegionsUseCase(new StaticRegionCatalog()),
-        getAttributions: new GetAttributionsUseCase([
-            ...elevation,
-            ...aerial,
-            topo,
-            baseMap,
-            skiData.source,
-            overpass,
-            weather.forecast,
-            ...weather.snowDepths,
-        ]),
         getTexture: new GetTextureUseCase(
             {
-                aerial: { base: aerial, overlays: [], note: 'Aerial imagery reprojected and combined by SlopeScape' },
-                topo: { base: [topo], overlays: [] },
+                aerial: { base: aerial, note: 'Aerial imagery reprojected and combined by SlopeScape' },
+                topo: { base: [topo] },
             },
             new SharpWebpEncoder(),
             cache,

@@ -14,7 +14,6 @@ const AUSTRIA = BoundingBox.create(9.53, 46.37, 17.17, 49.02);
 interface Sources {
     ortho: FakeMapTileSource;
     sentinel: FakeMapTileSource;
-    pistes: FakeMapTileSource;
 }
 
 interface Setup extends Sources {
@@ -26,15 +25,13 @@ interface Setup extends Sources {
 const setup = (compose?: (s: Sources) => Record<string, TextureComposition>): Setup => {
     const ortho = new FakeMapTileSource('ortho', [0, 255, 0, 255], AUSTRIA, 19);
     const sentinel = new FakeMapTileSource('sentinel', [0, 0, 255, 255], undefined, 15);
-    const pistes = new FakeMapTileSource('pistes', [255, 0, 0, 255], undefined, 18, '© pistes');
     const encoder = new FakeImageEncoder();
     const cache = new FakeBlobCache();
-    const compositions = compose?.({ ortho, sentinel, pistes }) ?? {
-        'aerial': { base: [ortho, sentinel], overlays: [] },
-        'aerial-overlay': { base: [ortho, sentinel], overlays: [pistes] },
+    const compositions = compose?.({ ortho, sentinel }) ?? {
+        aerial: { base: [ortho, sentinel] },
     };
     const useCase = new GetTextureUseCase(compositions, encoder, cache, new RegionLimits(), { maxTextureSize: 512 });
-    return { useCase, ortho, sentinel, pistes, encoder, cache };
+    return { useCase, ortho, sentinel, encoder, cache };
 };
 
 const colours = (encoder: FakeImageEncoder): Set<string> => {
@@ -119,29 +116,50 @@ describe('GetTextureUseCase', () => {
         expectOpaqueMixOfGreenAndBlue(colours(encoder));
     });
 
-    it('draws overlays on top and tolerates missing overlay tiles', async () => {
-        const { useCase, encoder, pistes } = setup();
-        pistes.hasTile = (tile): boolean => tile.x % 2 === 0;
+    it('renders once for identical requests at the same time', async () => {
+        const { useCase, encoder } = setup();
 
-        const result = await useCase.execute(DAMUELS, 'aerial-overlay');
+        const [first, second] = await Promise.all([useCase.execute(DAMUELS, 'aerial'), useCase.execute(DAMUELS, 'aerial')]);
 
-        expect(result.sources).toEqual(['ortho', 'pistes']);
-        expect(result.attributions).toEqual({ onMap: ['© ortho', '© pistes'], about: [] });
-        const found = colours(encoder);
-        expect(found).toContain('255,0,0,255');
-        expect(found).toContain('0,255,0,255');
-        expect([...found].every((c) => c.endsWith(',0,255'))).toBe(true);
+        expect(encoder.images).toHaveLength(1);
+        expect(second).toEqual(first);
     });
 
-    it('requests overlay tiles at most at the overlay max zoom', async () => {
-        const overlay = new FakeMapTileSource('coarse', [0, 0, 0, 255], undefined, 8);
-        const { useCase, ortho } = setup(({ ortho }) => ({ coarse: { base: [ortho], overlays: [overlay] } }));
+    it('tries again after a failure', async () => {
+        const { useCase, ortho } = setup();
+        ortho.prefetching = Promise.reject(new TextureUnavailableError('down'));
+        await expect(useCase.execute(DAMUELS, 'aerial')).rejects.toThrow('down');
+        ortho.prefetching = Promise.resolve();
 
-        await useCase.execute(DAMUELS, 'coarse');
+        await expect(useCase.execute(DAMUELS, 'aerial')).resolves.toMatchObject({ sources: ['ortho'] });
+    });
 
-        expect(ortho.requests[0]!.z).toBeGreaterThan(8);
-        expect(overlay.requests.length).toBeGreaterThan(0);
-        expect(overlay.requests.every((tile) => tile.z === 8)).toBe(true);
+    it('draws one texture at a time, but does not wait for the downloads of another', async () => {
+        const { useCase, ortho, sentinel } = setup(({ ortho, sentinel }) => ({
+            slow: { base: [ortho] },
+            quick: { base: [sentinel] },
+        }));
+        let finishDownload = (): void => undefined;
+        ortho.prefetching = new Promise((resolve) => (finishDownload = resolve));
+        const reading = new Set<string>();
+        let most = 0;
+        for (const source of [ortho, sentinel]) {
+            const readTile = source.readTile.bind(source);
+            source.readTile = async (tile): ReturnType<typeof readTile> => {
+                reading.add(source.sourceId);
+                most = Math.max(most, reading.size);
+                await new Promise((resolve) => setTimeout(resolve, 5));
+                reading.delete(source.sourceId);
+                return readTile(tile);
+            };
+        }
+
+        const slow = useCase.execute(DAMUELS, 'slow');
+        await useCase.execute(DAMUELS, 'quick');
+        finishDownload();
+        await Promise.all([slow, useCase.execute(DAMUELS, 'quick', 256), useCase.execute(DAMUELS, 'slow', 256)]);
+
+        expect(most).toBe(1);
     });
 
     it('serves repeated requests from the cache', async () => {
@@ -164,7 +182,7 @@ describe('GetTextureUseCase', () => {
         await useCase.execute(DAMUELS, 'aerial');
         const renamed = new FakeMapTileSource('ortho', [0, 255, 0, 255], AUSTRIA, 19, '© corrected', false);
         const later = new GetTextureUseCase(
-            { aerial: { base: [renamed, sentinel], overlays: [], note: 'changed' } },
+            { aerial: { base: [renamed, sentinel], note: 'changed' } },
             encoder,
             cache,
             new RegionLimits(),

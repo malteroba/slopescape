@@ -90,6 +90,18 @@ describe('DomSkiAreaMap (FR-SEARCH-017)', () => {
         expect(labels()[0]!.textContent).toBe('Large');
     });
 
+    it('names a favourite rather than a larger ski area, as long as it is one (FR-FAV-007)', () => {
+        const names = (): (string | null)[] => labels().map((label) => label.getAttribute('aria-label'));
+        const [small, large] = [entry('Small', 5, 10.01, 46.5), entry('Large', 200, 10, 46.5)];
+        map.showEntries([{ ...small, isFavourite: true }, large]);
+        expect(names()).toEqual(['Small']);
+        map.select('Large');
+        expect(names()).toEqual(['Large']);
+        map.select(undefined);
+        map.showEntries([small, large]);
+        expect(names()).toEqual(['Large']);
+    });
+
     it('always names the selected ski area', () => {
         map.select('Small');
         const small = labels().find((label) => label.textContent.startsWith('Small'))!;

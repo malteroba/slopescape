@@ -162,7 +162,8 @@ colours (see "Look" below):
     map has come to rest. Dots (`DotLayer`) and country borders (`BorderLayer`) are layers of the kind `CanvasLayer`: drawn anew
     in every frame of a zoom, so they stay sharp and keep their size, while Leaflet's own renderers enlarge the finished picture
     until the zoom ends. Country borders (`country-borders.json`, [05-data-sources.md](05-data-sources.md)) are thin lines
-    between the images and the dots, in the colour of secondary text (`--map-border`) at 70 %. The map does not wait for them. Favourites have an amber star of the same size at every zoom, above the dots.
+    between the images and the dots, in the colour of secondary text (`--map-border`) at 70 %. The map does not wait for them. Favourites have an amber star of the same size at every zoom, above the dots, and get their names
+    before larger ski areas (`areasToName`, FR-FAV-007).
     The first view shows the Alps, at zoom 6 or more. The closest zoom is 10 (a phone shows about
     40 km): the map is an overview of the region, the 3D view has the details. Zoomed out it shows about a continent
     (zoom 3.75, on wide screens a third of the world); it moves to the part with the most results if they do not fit. A
@@ -305,6 +306,12 @@ colours (see "Look" below):
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop), over the page;
   `createCardDialog` makes the centred card with a title, as for About.
+- Panels fade in within 0.2 s and move a few pixels: the cards of the dialogs and the layer panel (from its button) also fade out,
+  the details panel only comes in, and not when it changes to another feature. Below the ski-area card, which gives way at once,
+  it is opaque from the start and only its content fades in, else the map would flash between the two. On phones the
+  layer panel and the details are sheets, which slide instead. Closed, menu, cards and layer panel are hidden by `visibility`, as
+  Firefox cannot delay `display`; a layer of the page (`body::after`) dims it in place of the backdrop. With reduced motion
+  everything is there at once.
 - Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a list of groups: Appearance, Units,
   Animations, Terrain height, Graphics quality, Performance stats. A group shows its name and the chosen option; a click
   opens its radio buttons, each with a short note, and closes the group open before (0.25 s, at once with reduced

@@ -44,6 +44,7 @@ apps/backend/      Fastify API (domain, application, adapters, config, main.ts)
 apps/frontend/     Vite + Three.js app (domain, application, adapters, main.ts)
 packages/contracts DTO types + binary terrain codec shared by both apps
 specs/             specifications, ADRs
+.claude/skills/    procedures for recurring tasks, see its README.md
 ```
 
 ## Commands
@@ -152,6 +153,10 @@ If a change seems to require breaking these rules, stop and ask.
 
 ## Code Style
 
+- Use the skill `ponytail` (`.claude/skills/ponytail/SKILL.md`) for every coding
+  task: the smallest change that fully solves it. The rules here on
+  architecture, tests, specs and docs take precedence over it; none of them is
+  skipped to keep a change small.
 - TypeScript `strict`, ESM, no `any` (use `unknown` + narrowing). No default
   exports.
 - Naming: `PascalCase` types/classes, `camelCase` functions/variables, files in

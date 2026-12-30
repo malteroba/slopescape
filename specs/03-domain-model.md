@@ -41,10 +41,6 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 - Derived: `minElevation`, `maxElevation`
 - Invariant: `values.length === width*height`, no NaN after construction.
 
-#### `Region`
-- `id: string` (slug, e.g. `damuels-mellau`), `name: string`, `bbox: BoundingBox`
-- Predefined regions come from `RegionCatalog`.
-
 #### `SkiArea` (M3)
 - `id: SkiAreaId` – stable, derived from upstream sources in priority order:
   OSM relation → OSM way → Skimap.org (`osm-relation-6940815`, `osm-way-123`, `skimap-2700`).
@@ -238,7 +234,7 @@ circle: a folder only imports from folders above it in this table. Types used in
 - `ski-areas/snow-reliability.ts`: `SnowReliability` (`snowDaysPercent`); `snowflakesOf` – 1 to 5 (from 25, 50, 75 and 90 %), with their
   `snowRatingName`; `describeSnowDays` – the share in rounded words ("about 7 of 10 days"); `SnowSeason` with `seasonDate`, `seasonMonths`, `seasonGaps` and `interpolatedDepth`.
 
-#### Favourites (FR-FAV-001 to 006)
+#### Favourites (FR-FAV-001 to 007)
 - `ski-areas/favourites.ts`: `FavouriteSkiArea` (ID, name and location, enough to list and open it without a request); `sortFavourites`;
   `searchFavourites` – by the beginnings of the words of the name. The filter for them is part of `SkiAreaFilter`.
 

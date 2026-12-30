@@ -22,7 +22,7 @@ pages at all.
 - The frontend asks `GET /api/v1/legal` at start and shows the links of the provided pages only, with the URLs from
   the response (`ShowLegalPagesUseCase`,
   `LegalPagesView`); if the request fails, none.
-- German templates live in `examples/legal/`.
+- Templates live in `examples/legal/`.
 
 ## Alternatives
 Other self-hosted projects use URLs only (Nextcloud theming, Element's `config.json`), texts edited in an admin UI

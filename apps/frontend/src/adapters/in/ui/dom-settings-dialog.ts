@@ -115,6 +115,8 @@ export class DomSettingsDialog {
     /** Opens the dialog at its top, with the first group open. */
     open(): void {
         this.expand(this.groups[0]?.header);
+        // applied while the dialog is closed, so the groups do not move as it opens
+        void this.dialog.element.offsetHeight;
         this.dialog.open();
         this.list.scrollTop = 0;
     }

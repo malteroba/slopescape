@@ -38,7 +38,6 @@ const responseSchema = z.union([z.array(forecastSchema), forecastSchema.transfor
  * A budget keeps the calls below that, and after an HTTP 429 it is not asked for a while (NFR-RESIL-002).
  */
 export class OpenMeteoForecastSource implements WeatherForecastSource {
-    readonly attribution = 'Weather data by Open-Meteo.com (CC BY 4.0)';
     readonly provider = { name: 'Open-Meteo', url: 'https://open-meteo.com/' };
     private readonly client: JsonClient;
     private readonly budget: CallBudget;

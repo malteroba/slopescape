@@ -107,6 +107,9 @@
     /* the details stay at the bottom, where they are below the open ski-area card too, and end below the handle, which
        belongs to that card (space of the column's top, round corner, handle, gap) */
     body:not(.side-panel-open) #cards #feature-details {
+        --card-from: 0;
+        --card-way: 0.75rem;
+        --cover-from: 0;
         box-sizing: border-box;
         max-height: calc(100% - 0.5rem - var(--corner-extra-large) - 3rem - 0.5rem);
         margin-top: auto;

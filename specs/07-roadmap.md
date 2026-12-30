@@ -19,7 +19,7 @@
   `resampleGrid`, `mosaic`, `fillNoData`, `computeTargetGridSpec`.
 - Backend application: `GetTerrainUseCase`, `GetRegionsUseCase`, `GetAttributionsUseCase` + ports.
 - Backend adapters: `CopernicusCogTileSource`, `FileSystemBlobCache`, `StaticRegionCatalog`,
-  Fastify routes `/regions`, `/terrain`, `/attributions`, problem+json error handler.
+  Fastify routes `/regions`, `/terrain`, `/attributions` (`/regions` and `/attributions` removed on 2026-12-29, nothing used them), problem+json error handler.
 - Frontend domain: `LocalProjection`, `TerrainModel` (+ `terrainHeightAt`, closed `TerrainBase`),
   `HypsometricPalette`, `initialViewFor`.
 - Frontend adapters: `HardcodedRegionSelector`, `HttpTerrainRepository`, `ThreeSceneRenderer`
@@ -377,7 +377,7 @@ Everything around the map, starting with the pages a public instance needs. Impl
   with the recently viewed ski areas, the About dialog (introduction and data sources), the legal pages and the source code.
 - **Legal notice and privacy policy** from the operator's Markdown files in `LEGAL_DIR`, served by the backend at
   `/legal/<id>`, or hosted elsewhere (`LEGAL_NOTICE_URL`, `PRIVACY_URL`); linked only if present
-  ([ADR-0034](adr/0034-operator-legal-pages.md)). German templates in `examples/legal/`.
+  ([ADR-0034](adr/0034-operator-legal-pages.md)). Templates in `examples/legal/`.
 - **Settings** (FR-SET-001 to 007): appearance, units, terrain height, graphics quality, animations and performance stats.
 - **Light and dark mode** (FR-SET-006) and the **Material 3** look for the whole app
   ([ADR-0037](adr/0037-material-3-design.md)).
@@ -443,7 +443,7 @@ Checked in the browser (Chromium), mainly on Damüls-Mellau, Ski Arlberg and Obe
 Getting to a ski area again quickly, and to a place within it. Implemented 2026-12-26 to 2026-12-27.
 
 - **Search within the ski area**: lifts, runs, peaks and places above the ski areas (FR-SEARCH-021 to 023).
-- **Favourites**: a star on card, list and map, a filter, and entries in search and menu (FR-FAV-001 to 006).
+- **Favourites**: a star on card, list and map, names on the map before others, a filter, and entries in search and menu (FR-FAV-001 to 007).
 - **Compass** along the top edge of the 3D view (FR-CAM-010).
 - **Start without a start screen**: redirects lead straight to a ski area or the list (FR-SEARCH-012).
 - **Ski-area card** with the same sections beside the 3D model and on the map of ski areas (FR-SEARCH-013), as a side sheet on
