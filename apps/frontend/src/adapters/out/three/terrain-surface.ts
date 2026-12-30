@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial, NoColorSpace, SRGBColorSpace, type Scene, Texture } from 'three';
 import type { SurfaceAppearance } from '@/application/ports/scene-renderer';
-import { type TerrainLight, facetLight, vertexLight } from '@/domain/terrain/terrain-light';
+import { type TerrainLight, facetSky, vertexSky } from '@/domain/terrain/terrain-light';
 import { type TerrainModel, terrainElementAt } from '@/domain/terrain/terrain-model';
 import { applyCalmShading } from './calm-shading';
 import { applyCreaseShading } from './crease-shading';
@@ -52,9 +52,9 @@ export class TerrainSurface {
         surface.setAttribute('uv', new BufferAttribute(this.byCorner(model.uvs, 2), 2));
         if (!this.corners) surface.setIndex(new BufferAttribute(model.indices, 1));
         surface.computeVertexNormals();
-        // lit evenly until the baked light arrives (`setTerrainLight`); one byte per channel
+        // lit evenly until the baked light arrives (`setTerrainLight`); one byte per corner
         const corners = surface.getAttribute('position').count;
-        surface.setAttribute('terrainLight', new BufferAttribute(new Uint8Array(corners * 2).fill(255), 2, true));
+        surface.setAttribute('terrainSky', new BufferAttribute(new Uint8Array(corners).fill(255), 1, true));
 
         const { calmNormals } = model;
         if (calmNormals)
@@ -125,17 +125,12 @@ export class TerrainSurface {
         const surface = this.meshes[0]?.geometry;
         if (!model || !surface) return;
         this.light.set(light, model);
-        // one light per facet on the low-poly surface (ADR-0024), per vertex on the full grid
-        const values = this.corners ? facetLight(light, model) : vertexLight(light, model);
+        // one sky light per facet on the low-poly surface (ADR-0024), per vertex on the full grid
+        const values = this.corners ? facetSky(light, model) : vertexSky(light, model);
         const perVertex = this.corners ? 3 : 1;
         const bytes = new Uint8Array(values.length * perVertex);
-        for (let i = 0; i < values.length / 2; i++) {
-            for (let k = 0; k < perVertex; k++) {
-                bytes[2 * (i * perVertex + k)] = Math.round(values[2 * i]! * 255);
-                bytes[2 * (i * perVertex + k) + 1] = Math.round(values[2 * i + 1]! * 255);
-            }
-        }
-        surface.setAttribute('terrainLight', new BufferAttribute(bytes, 2, true));
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.round(values[Math.floor(i / perVertex)]! * 255);
+        surface.setAttribute('terrainSky', new BufferAttribute(bytes, 1, true));
         for (const added of this.addedGround.values()) this.colorAddedGround(added);
         this.render();
     }
@@ -187,14 +182,14 @@ export class TerrainSurface {
         this.light.reset();
     }
 
-    /** Takes colour and light of every flat face (one triangle, or two in a row) from the terrain below its first triangle. */
+    /** Takes colour and sky light of every flat face (one triangle, or two in a row) from the terrain below its first triangle. */
     private colorAddedGround(mesh: Mesh<BufferGeometry, MeshLambertMaterial>): void {
         const [model, terrain] = [this.shown, this.meshes[0]?.geometry];
         if (!model || !terrain) return;
         const { array: positions, count } = mesh.geometry.getAttribute('position');
         const colors = new Float32Array(count * 3);
-        const light = new Uint8Array(count * 2);
-        const from = { color: terrain.getAttribute('color').array, light: terrain.getAttribute('terrainLight').array };
+        const sky = new Uint8Array(count);
+        const from = { color: terrain.getAttribute('color').array, sky: terrain.getAttribute('terrainSky').array };
         const { array: normals } = mesh.geometry.getAttribute('normal');
         let element = 0;
         for (let i = 0; i < count; i += 3) {
@@ -204,11 +199,11 @@ export class TerrainSurface {
             if (!goesOn) element = terrainElementAt(model, centre(0), centre(2)) * (this.corners ? 3 : 1);
             for (let k = i; k < i + 3; k++) {
                 for (let c = 0; c < 3; c++) colors[3 * k + c] = from.color[3 * element + c]!;
-                for (let c = 0; c < 2; c++) light[2 * k + c] = from.light[2 * element + c]!;
+                sky[k] = from.sky[element]!;
             }
         }
         mesh.geometry.setAttribute('color', new BufferAttribute(colors, 3));
-        mesh.geometry.setAttribute('terrainLight', new BufferAttribute(light, 2, true));
+        mesh.geometry.setAttribute('terrainSky', new BufferAttribute(sky, 1, true));
     }
 
     /** `values` (`size` per vertex) per triangle corner when the surface does not share vertices, else unchanged. */

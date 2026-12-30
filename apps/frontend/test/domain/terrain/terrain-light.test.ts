@@ -4,13 +4,13 @@ import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import {
     buildTerrainLight,
     buildTerrainLightStrip,
-    facetLight,
+    facetSky,
     joinTerrainLight,
     sunDirection,
     terrainLightAt,
-    vertexLight,
+    vertexSky,
 } from '@/domain/terrain/terrain-light';
-import { type TerrainModel, buildTerrainModel } from '@/domain/terrain/terrain-model';
+import { type TerrainModel, buildTerrainModel, simplifyTerrainModel } from '@/domain/terrain/terrain-model';
 
 const bbox = { minLon: 9.835, minLat: 47.255, maxLon: 9.935, maxLat: 47.36 };
 const SIZE = 41;
@@ -66,13 +66,13 @@ describe('buildTerrainLight', () => {
         const [sunSouth] = terrainLightAt(light, wall, ...at(wall, 20, 25));
 
         expect(sunNorth).toBe(0);
-        expect(sunSouth).toBe(1);
+        expect(sunSouth).toBeGreaterThan(0.5);
     });
 
     it('casts the shadow to the other side with the sun in the north', () => {
         const north = buildTerrainLight(wall, { maxSize: SIZE, sunAzimuthDegrees: 0 });
 
-        expect(terrainLightAt(north, wall, ...at(wall, 20, 18))[0]).toBe(1);
+        expect(terrainLightAt(north, wall, ...at(wall, 20, 18))[0]).toBeGreaterThan(0.5);
         expect(terrainLightAt(north, wall, ...at(wall, 20, 22))[0]).toBe(0);
     });
 
@@ -87,8 +87,8 @@ describe('buildTerrainLight', () => {
             const slope = model((_, row) => 1000 + drop * row);
             return terrainLightAt(buildTerrainLight(slope, { maxSize: SIZE }), slope, ...at(slope, 20, 20))[0];
         };
-        expect(sunAtCentre(40)).toBe(0);
-        expect(sunAtCentre(20)).toBe(1);
+        expect(sunAtCentre(40)).toBeLessThan(0.5);
+        expect(sunAtCentre(20)).toBeGreaterThan(0.5);
     });
 
     it('sees less sky next to the wall than far from it', () => {
@@ -103,7 +103,7 @@ describe('buildTerrainLight', () => {
         const plain = model(() => 1000);
         const values = buildTerrainLight(plain).values;
 
-        expect(values.every((v) => v === 255)).toBe(true);
+        expect(values.every((v, i) => (i % 2 === 0 ? v > 128 : v === 255))).toBe(true);
     });
 
     it('takes the elevation grid up to 512 cells by default', () => {
@@ -113,7 +113,7 @@ describe('buildTerrainLight', () => {
     it('still finds the shadow on a coarser grid', () => {
         const half = buildTerrainLight(wall, { maxSize: 21 });
 
-        expect(terrainLightAt(half, wall, ...at(wall, 20, 17))[0]).toBe(0);
+        expect(terrainLightAt(half, wall, ...at(wall, 20, 17))[0]).toBeLessThan(0.5);
     });
 
     it('samples the elevation grid more coarsely above maxSize', () => {
@@ -134,30 +134,47 @@ describe('buildTerrainLight', () => {
     });
 });
 
-describe('facetLight and vertexLight', () => {
+describe('the edge of the shadow', () => {
+    it('lies between the cells where the sun passes the top of the ridge', () => {
+        // a wall of 200 m across a plain: its shadow is 200 m / tan 30° ≈ 346 m long, not a whole number of cells
+        const wall = model((_, row) => (row === 30 ? 1200 : 1000));
+        const light = buildTerrainLight(wall, { maxSize: SIZE });
+        const [x, foot] = at(wall, 20, 30);
+        const length = 200 / Math.tan(Math.PI / 6);
+
+        expect(terrainLightAt(light, wall, x, foot - length + 30)[0]).toBeLessThan(0.5);
+        expect(terrainLightAt(light, wall, x, foot - length - 30)[0]).toBeGreaterThan(0.5);
+    });
+
+    it('starts at the ridges of the rendered triangles, not at samples between them', () => {
+        // the mesh leaves out a wall that the elevation grid has
+        const wall = model((_, row) => (row === 20 ? 3000 : 1000));
+        const flat = simplifyTerrainModel(wall, {
+            samples: Uint32Array.of(0, SIZE - 1, SIZE * (SIZE - 1), SIZE * SIZE - 1),
+            indices: Uint32Array.of(0, 2, 1, 1, 2, 3),
+        });
+
+        expect(buildTerrainLight(flat).values.every((v, i) => (i % 2 === 0 ? v > 128 : v === 255))).toBe(true);
+    });
+});
+
+describe('facetSky and vertexSky', () => {
     const wall = model((_, row) => (row === 20 ? 3000 : 1000));
     const light = buildTerrainLight(wall, { maxSize: SIZE });
 
-    it('gives two values per triangle, taken at its centre', () => {
-        const facets = facetLight(light, wall);
+    it('gives one value per triangle, taken at its centre', () => {
+        const facets = facetSky(light, wall);
 
-        expect(facets).toHaveLength((wall.indices.length / 3) * 2);
+        expect(facets).toHaveLength(wall.indices.length / 3);
         const [a, b, c] = [...wall.indices.subarray(0, 3)].map((v) => [wall.positions[3 * v]!, wall.positions[3 * v + 2]!]);
         const centre = terrainLightAt(light, wall, (a![0]! + b![0]! + c![0]!) / 3, (a![1]! + b![1]! + c![1]!) / 3);
-        expect(facets[0]).toBe(Math.round(centre[0]));
-        expect(facets[1]).toBeCloseTo(centre[1], 5);
+        expect(facets[0]).toBeCloseTo(centre[1], 5);
     });
 
-    it('puts each facet either in the sun or in the shadow (hard shadows)', () => {
-        const sun = facetLight(light, wall).filter((_, i) => i % 2 === 0);
+    it('gives one value per grid vertex, less next to the wall', () => {
+        const vertices = vertexSky(light, wall);
 
-        expect(new Set(sun)).toEqual(new Set([0, 1]));
-    });
-
-    it('gives two values per grid vertex', () => {
-        const vertices = vertexLight(light, wall);
-
-        expect(vertices).toHaveLength((wall.positions.length / 3) * 2);
-        expect(vertices[2 * (18 * SIZE + 20)]).toBe(0);
+        expect(vertices).toHaveLength(wall.positions.length / 3);
+        expect(vertices[19 * SIZE + 20]).toBeLessThan(vertices[2 * SIZE + 20]!);
     });
 });
