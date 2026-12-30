@@ -19,7 +19,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | ID | Requirement | MS |
 |----|-------------|----|
 | FR-SEARCH-001 | The user MUST be able to search ski areas by name (case-, accent- and typo-tolerant, prefix matches first) and get suggestions while typing. | M3 |
-| FR-SEARCH-002 | The catalog MUST contain only ski areas that are named and `operating`, worldwide by default; it can be limited to a configurable ISO 3166-1 country list. Downhill areas are ranked before nordic-only ones. | M3 |
+| FR-SEARCH-002 | The catalog MUST contain only ski areas that are named and `operating`, except indoor ski halls (FR-SEARCH-024), worldwide by default; it can be limited to a configurable ISO 3166-1 country list. Downhill areas are ranked before nordic-only ones. | M3 |
 | FR-SEARCH-003 | Each result MUST show name, country and region/locality, all of them for a ski area across a border. | M3 |
 | FR-SEARCH-004 | Selecting a result MUST load and render its region; the region bbox is the extent of the ski area's lifts and runs plus a margin (default 1 km), grown by ski areas connected on skis in both directions up to 100 km² together. Neighbouring ski areas that are not connected and would be cut at the edge SHOULD be hidden (configurable, [ADR-0035](adr/0035-connected-ski-areas.md)). | M3 |
 | FR-SEARCH-005 | If the derived bbox exceeds `RegionLimits`, it MUST be reduced to the lift extent plus margin or, if still too large, clipped to the maximum area centred on the lift centroid, and the UI MUST show that only an excerpt is displayed if lifts or downhill runs are cut off or the ski area has none; cut-off cross-country trails alone do not count. | M3 |
@@ -41,6 +41,7 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-SEARCH-021 | While a region is shown, the search field MUST also find what is in it: lifts and runs of all categories with a name or number, named peaks, main places and everything with a pin that has a name of its own (restaurants, ski services, medical places, public transport, parking, lift stations), whether the layer panel shows it or not. It searches by name, number and category (`restaurant` lists the named ones), case-, accent- and typo-tolerant; a single digit is enough for numbers (`5` finds runs 5 and 5a). | M13 |
 | FR-SEARCH-022 | Results in the shown region MUST be listed above the ski areas (except for matching favourites, FR-FAV-004), under a caption of their own, each with the icon and colour of its pin on the map. They do not wait for the search of ski areas, and what is not loaded yet is added when it is there. | M13 |
 | FR-SEARCH-023 | Selecting such a result MUST fly to it and select it as a click on the map does (highlight, flag, details panel), also while its category is hidden: then it alone shows, the category stays hidden. A peak or place shows its flag. A click beside it ends that. With reduced motion (FR-SET-003) the view changes at once. | M13 |
+| FR-SEARCH-024 | The catalog MUST NOT contain indoor ski halls: most stand on level ground and build their slope themselves, so the terrain model cannot show it, the building hides runs and lifts, and snow figures from outdoor stations say nothing about them. Artificial slopes in the open and halls with a slope outside stay. | M3 |
 
 ### Favourites
 

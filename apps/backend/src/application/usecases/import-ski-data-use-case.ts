@@ -11,6 +11,7 @@ import type { SkiFeatureStore } from '@/application/ports/ski-feature-store';
 import type { SkiAreaIndex } from '@/application/services/ski-area-index';
 import type { BoundingBox, GeoPoint } from '@/domain/bounding-box';
 import { ExtentBuilder, type GeoExtent, containsExtent, extentAround, extentCenter } from '@/domain/geo-extent';
+import { isIndoorSkiHall } from '@/domain/indoor-ski-halls';
 import { deriveRegionBox, withConnectedRegions } from '@/domain/region-box';
 import type { RegionLimits } from '@/domain/region-limits';
 import { RunHeights } from '@/domain/run-heights';
@@ -34,7 +35,7 @@ export type ImportSkiDataResult =
     | { status: 'imported'; version: string; skiAreas: number; skippedWithoutId: number; duplicateIds: number };
 
 /** Bump when the derivation changes, so an unchanged upstream build is imported again. */
-const IMPORT_REVISION = 14;
+const IMPORT_REVISION = 15;
 
 /** Catalog version: upstream build plus import revision. */
 export const catalogVersion = (build: SkiDataBuild): string => `${build.version}+r${IMPORT_REVISION}`;
@@ -146,6 +147,7 @@ export class ImportSkiDataUseCase {
         for await (const upstream of this.deps.source.skiAreas(build)) {
             regionCountries.add(upstream.places);
             if (!upstream.name?.trim() || upstream.status !== 'operating' || !upstream.places.some(this.isIncluded)) continue;
+            if (isIndoorSkiHall(upstream.sources)) continue;
             const id = deriveSkiAreaId(upstream.sources);
             if (!id) {
                 skippedWithoutId++;
