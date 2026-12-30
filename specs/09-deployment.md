@@ -67,7 +67,7 @@ Target: own server, run with Docker Compose (example:
 - Snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), when updating from 1.4.0 or older: the server creates
   `/data/slopescape.db`. It does not start if it cannot write there. Stop the server before replacing the file.
   After the first start it also imports the past ten winters in the background, of GeoSphere Austria and the SLF (about a minute
-  each), of the DWD (about eight minutes, a file or two for each station), of Météo-France (a few minutes, about 160 MB to download),
+  each, the SLF needs access to `measurement-data.slf.ch`), of the DWD (about eight minutes, a file or two for each station), of Météo-France (a few minutes, about 160 MB to download),
   of MeteoSwiss (about three minutes), of eHYD (about five minutes, needs access to `ehyd.gv.at`), of Meteotrentino (about two
   minutes), of the avalanche warning services (about two minutes, needs access to `wiski.tirol.gv.at`,
   `geoservices.buergernetz.bz.it`, `smet.hydrographie.info` and `lawinen.at`), of SNOTEL (about five minutes, about 100 MB to
