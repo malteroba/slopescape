@@ -41,6 +41,7 @@ export function createScene({ style, state, views, quality, reducedMotion, darkS
             creaseAngleDegrees: style.terrain.creaseAngleDegrees,
             calmShare: style.terrain.calmShare,
             lightStrength: { shadow: style.terrain.shadowStrength, occlusion: style.terrain.occlusionStrength },
+            sunAzimuthDegrees: style.terrain.sunAzimuthDegrees,
             labels: style.labels,
             maxPixelRatio: quality().maxPixelRatio,
             reducedMotion,

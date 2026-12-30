@@ -13,7 +13,7 @@ import { layerGeometry } from '@/domain/layers/layer-geometry';
 import type { SkiFeature } from '@/domain/map-data/ski-feature';
 import { bareGround, landCoverSurface } from '@/domain/map-features/land-cover-surface';
 import { withEstimatedDifficulties } from '@/domain/ski/difficulty-estimate';
-import { DEFAULT_RENDERING_STYLE as style } from '@/domain/style/rendering-style';
+import { landCoverSurfaceStyle, DEFAULT_RENDERING_STYLE as style } from '@/domain/style/rendering-style';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { buildTerrainLight } from '@/domain/terrain/terrain-light';
 import { buildTerrainMesh, buildTerrainMeshFrom } from '@/domain/terrain/terrain-mesh';
@@ -112,13 +112,14 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
         const builder = new WorkerLayerGeometryBuilder(worker);
 
         const layer = builder.build(build, model);
-        const light = builder.bake(model, { maxSize: 2 });
+        const light = builder.bake(model, { maxSize: 2, sunAzimuthDegrees: 90 });
         worker.reply();
         await layer;
         expect(worker.posted.map(({ type }) => type)).toEqual(['terrain', 'build', 'light']);
         worker.reply();
 
-        await expect(light).resolves.toEqual(buildTerrainLight(model, { maxSize: 2 }));
+        await expect(light).resolves.toEqual(buildTerrainLight(model, { maxSize: 2, sunAzimuthDegrees: 90 }));
+        expect(worker.posted.at(-1)).toMatchObject({ options: { maxSize: 2, sunAzimuthDegrees: 90 } });
         await expect(new SameThreadLayerGeometryBuilder().bake(model)).resolves.toEqual(buildTerrainLight(model));
     });
 
@@ -150,7 +151,7 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
             landCover: { features: [], attribution: 'land cover data' },
             clearings: { skiFeatures: [], buildings: [], roads: [], water: [] },
             cliffs: [],
-            style: style.landCover,
+            style: landCoverSurfaceStyle(style),
             aisleStyle: style,
             maxSize: 64,
         };
@@ -158,9 +159,9 @@ describe('WorkerLayerGeometryBuilder (ADR-0021)', () => {
         const worker = new FakeWorker();
         const builder = new WorkerLayerGeometryBuilder(worker);
 
-        const ground = builder.buildGround(lowPoly, style.landCover);
+        const ground = builder.buildGround(lowPoly, landCoverSurfaceStyle(style));
         worker.reply();
-        await expect(ground).resolves.toEqual(bareGround(lowPoly, style.landCover));
+        await expect(ground).resolves.toEqual(bareGround(lowPoly, landCoverSurfaceStyle(style)));
         const cover = builder.buildLandCover(input, lowPoly);
         worker.reply();
 

@@ -6,11 +6,11 @@ import type { TextureRepository } from '@/application/ports/texture-repository';
 import { logDuration } from '@/application/services/log-duration';
 import type { CurrentTerrain, ViewerState } from '@/application/services/viewer-state';
 import { type Attributions, NO_ATTRIBUTIONS } from '@/domain/legal/attributions';
-import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { LandCoverSurfaceStyle } from '@/domain/map-data/land-cover';
 import type { ForestAisleStyle } from '@/domain/map-features/forest-aisles';
 import { snowCover } from '@/domain/map-features/snow';
 import { type RemoteTextureStyle, isRemoteTexture } from '@/domain/settings/texture-mode';
-import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
+import { DEFAULT_RENDERING_STYLE, landCoverSurfaceStyle } from '@/domain/style/rendering-style';
 import { type SlopePalette, slopeColors } from '@/domain/style/slope';
 
 export interface SurfacePainterDependencies {
@@ -31,7 +31,7 @@ export interface SurfacePainterOptions {
     /** Defaults to the slope colours of the default rendering style. */
     slopePalette?: SlopePalette;
     /** Defaults to the land-cover colours of the default rendering style. */
-    landCoverStyle?: LandCoverStyle;
+    landCoverStyle?: LandCoverSurfaceStyle;
     /** Widths of the forest aisles and the snow on the forests; defaults to the default rendering style, like the forest canopy. */
     forestAisleStyle?: ForestAisleStyle;
 }
@@ -138,7 +138,7 @@ export class SurfacePainter {
         showGround: (facetColors: Float32Array) => Promise<void>
     ): Promise<PaintedSurface> {
         const { surfaces } = this.deps;
-        const style = this.options.landCoverStyle ?? DEFAULT_RENDERING_STYLE.landCover;
+        const style = this.options.landCoverStyle ?? landCoverSurfaceStyle(DEFAULT_RENDERING_STYLE);
         const drawLandCover = async (): Promise<PaintedSurface> => {
             const [landCover, clearings, cliffs] = await Promise.all([data.landCover(), data.forestClearings(), data.cliffsIfLoaded()]);
             const aisleStyle = this.options.forestAisleStyle ?? DEFAULT_RENDERING_STYLE;

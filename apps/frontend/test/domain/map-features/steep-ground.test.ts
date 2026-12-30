@@ -5,7 +5,7 @@ import { buildForest } from '@/domain/map-features/forest-canopy';
 import { landCoverSurface } from '@/domain/map-features/land-cover-surface';
 import { steepGround } from '@/domain/map-features/steep-ground';
 import type { ElevationGrid } from '@/domain/shared/geo';
-import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
+import { DEFAULT_RENDERING_STYLE, landCoverSurfaceStyle } from '@/domain/style/rendering-style';
 import { HypsometricPalette } from '@/domain/terrain/hypsometric-palette';
 import { type TerrainModel, buildTerrainModel } from '@/domain/terrain/terrain-model';
 
@@ -121,7 +121,7 @@ describe('forest on steep ground (FR-FEAT-005)', () => {
                 landCover: { features: [everywhere], attribution: '' },
                 clearings: noClearings,
                 cliffs: [],
-                style: DEFAULT_RENDERING_STYLE.landCover,
+                style: landCoverSurfaceStyle(DEFAULT_RENDERING_STYLE),
                 aisleStyle: styleWith(45),
                 maxSize: 1010,
             },

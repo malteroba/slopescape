@@ -6,6 +6,8 @@ export interface TerrainLightBakeOptions {
     signal?: AbortSignal;
     /** At most this many light cells per side (`TerrainLightOptions.maxSize`). */
     maxSize?: number;
+    /** Compass direction of the sun (`TerrainLightOptions.sunAzimuthDegrees`). */
+    sunAzimuthDegrees?: number;
 }
 
 /** Bakes the cast shadows and sky visibility of a terrain (`buildTerrainLight`, ADR-0040), possibly in another thread. */

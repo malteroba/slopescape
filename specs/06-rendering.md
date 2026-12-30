@@ -306,6 +306,12 @@ colours (see "Look" below):
   or at `/legal/<id>`, served by the backend (FR-MENU-003). They and GitHub open in a new tab.
 - Dialogs use `ModalDialog` (`adapters/in/ui/modal-dialog.ts`: native `<dialog>`, ×, click on the backdrop), over the page;
   `createCardDialog` makes the centred card with a title, as for About.
+- Panels fade in within 0.2 s and move a few pixels: the cards of the dialogs and the layer panel (from its button) also fade out,
+  the details panel only comes in, and not when it changes to another feature. Below the ski-area card, which gives way at once,
+  it is opaque from the start and only its content fades in, else the map would flash between the two. On phones the
+  layer panel and the details are sheets, which slide instead. Closed, menu, cards and layer panel are hidden by `visibility`, as
+  Firefox cannot delay `display`; a layer of the page (`body::after`) dims it in place of the backdrop. With reduced motion
+  everything is there at once.
 - Settings (`DomSettingsDialog`, FR-SET-001 to 007): a card dialog with a list of groups: Appearance, Units,
   Animations, Terrain height, Graphics quality, Performance stats. A group shows its name and the chosen option; a click
   opens its radio buttons, each with a short note, and closes the group open before (0.25 s, at once with reduced
@@ -418,8 +424,8 @@ colours (see "Look" below):
 
 ## Lighting & Environment
 
-- `HemisphereLight` (sky/ground) + `DirectionalLight` as sun (default from north-west,
-  30° elevation; the classic hillshade direction, but lower than its 45°, at which ridges hardly cast shadows). Coloured light gives the facets contrast:
+- `HemisphereLight` (sky/ground) + `DirectionalLight` as sun (from `terrain.sunAzimuthDegrees`, by default 145°, the south-east,
+  30° elevation, like a morning in early March in the Alps; at the 45° of classic hillshading ridges hardly cast shadows). Coloured light gives the facets contrast:
   cool sky light (`#d6e4ff`) and warm light bounced from the ground (`#7a6b58`), intensity 1; warm sun
   (`#fff0dc`), intensity 3.8, so that level ground does not look grey under the low sun. Before: white light (hemisphere 1.2, sun 2.5), which lit the snow evenly
   and flattened the facets.
@@ -428,7 +434,7 @@ colours (see "Look" below):
   layers, `TerrainLightBaker`; in strips of rows shared by the geometry workers, ADR-0045) samples the elevation grid on a light grid over the terrain
   bounds (at most `maxGridSize / 2` cells per side: 512 on desktops, 256 on phones; at most 512 without a size)
   and stores two bytes per cell:
-  - sun visibility: a ray towards the sun (`SUN_DIRECTION`, the direction of the `DirectionalLight`) marched over
+  - sun visibility: a ray towards the sun (`sunDirection`, the direction of the `DirectionalLight`) marched over
     the heights with growing steps (× 1.12 from one cell), 1.5 m above the ground; 0 or 1, no penumbra: hard shadows suit
     the low-poly look;
   - sky visibility: 1 − the mean sine of the highest horizon in 8 directions, searched at 1, 2, 4 … 64 cells.
@@ -1308,7 +1314,7 @@ Tunable parameters live in `RenderingStyle` (domain `rendering-style.ts`, defaul
 `DEFAULT_RENDERING_STYLE`, shipped as `public/rendering-style.json`). There is one section per map layer, in layer
 order, besides `terrain`, `landCover` (the texture) and `smallObjects`; sections `terrain` (`verticalExaggeration`, `slopeColors` as
 `{ "<min degrees>": "#rrggbb" }` with a class at `"0"`; an override replaces all classes; `slopeGradient`
-true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `steepErrorM` m > 0, the same on steep ground; `calmShare` 0–1, 0 = every facet lit on its own; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
+true/false; `creaseAngleDegrees` 0–180; `maxErrorM` m ≥ 0, 0 = full grid; `steepErrorM` m > 0, the same on steep ground; `calmShare` 0–1, 0 = every facet lit on its own; `sunAzimuthDegrees` 0–360, compass direction the sun shines from, 0 = north, 90 = east, 180 = south, 270 = west; `shadowStrength` and `occlusionStrength` 0–1, both 0 = no baked light), `runs` (`areaOpacity` for areas and bands,
 `outlineOpacity`, `outlineWidth` px, `centerLineOpacity` (0 = off), `centerLineWidth` px, `tunnelDashM` m, `tunnelWidth` m,
 `estimatedWidth` m, `offset` m, `coveredFraction`,
 `colors.difficulty.<colour>` for `green`, `blue`, `red`, `black`, `orange` (which difficulty has which is set by the

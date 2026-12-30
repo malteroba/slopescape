@@ -7,7 +7,7 @@ import type { TerrainLightBakeOptions, TerrainLightBaker } from '@/application/p
 import type { TerrainMeshBuildOptions, TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { LayerBuild } from '@/domain/layers/layer-build';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
-import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { LandCoverSurfaceStyle } from '@/domain/map-data/land-cover';
 import type { SkiFeature } from '@/domain/map-data/ski-feature';
 import type { LandCoverSurfaceInput } from '@/domain/map-features/land-cover-surface';
 import type { TerrainLight } from '@/domain/terrain/terrain-light';
@@ -21,7 +21,7 @@ export class SameThreadLayerGeometryBuilder
 {
     constructor(private readonly rasterizer: LandCoverRasterizer = new CanvasLandCoverRasterizer()) {}
 
-    async buildGround(model: TerrainModel, style: LandCoverStyle, options: SurfaceBuildOptions = {}): Promise<Float32Array> {
+    async buildGround(model: TerrainModel, style: LandCoverSurfaceStyle, options: SurfaceBuildOptions = {}): Promise<Float32Array> {
         options.signal?.throwIfAborted();
         return computeGround(model, style);
     }
@@ -33,7 +33,7 @@ export class SameThreadLayerGeometryBuilder
 
     async bake(model: TerrainModel, options: TerrainLightBakeOptions = {}): Promise<TerrainLight> {
         options.signal?.throwIfAborted();
-        return bakeLight(model, options.maxSize);
+        return bakeLight(model, options);
     }
 
     async estimate(

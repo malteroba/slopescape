@@ -65,3 +65,9 @@ export interface LandCoverStyle {
     /** Target resolution of the land-cover texture; coarser if the region exceeds the maximum texture size. */
     metresPerPixel: number;
 }
+
+/** What the surface of the terrain is coloured by: the land cover, and the sun its snow is turned to or away from. */
+export interface LandCoverSurfaceStyle extends LandCoverStyle {
+    /** See `TerrainStyle.sunAzimuthDegrees`. */
+    sunAzimuthDegrees: number;
+}

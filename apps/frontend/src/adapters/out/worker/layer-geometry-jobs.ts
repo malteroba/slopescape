@@ -3,12 +3,17 @@ import type { LandCoverImage } from '@/application/ports/surface-builder';
 import { layerName, logDuration } from '@/application/services/log-duration';
 import { type LayerBuild, buildLayerGeometry } from '@/domain/layers/layer-build';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
-import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { LandCoverSurfaceStyle } from '@/domain/map-data/land-cover';
 import type { SkiFeature } from '@/domain/map-data/ski-feature';
 import { type LandCoverSurfaceInput, bareGround, landCoverSurface } from '@/domain/map-features/land-cover-surface';
 import { withEstimatedDifficulties } from '@/domain/ski/difficulty-estimate';
 import type { GroundRelief } from '@/domain/terrain/ground-relief';
-import { type TerrainLight, type TerrainLightStrip, buildTerrainLightStrip } from '@/domain/terrain/terrain-light';
+import {
+    type TerrainLight,
+    type TerrainLightOptions,
+    type TerrainLightStrip,
+    buildTerrainLightStrip,
+} from '@/domain/terrain/terrain-light';
 import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 
@@ -25,14 +30,14 @@ export const estimateDifficulties = (features: readonly SkiFeature[], model: Ter
 
 export const bakeLight = (
     model: TerrainModel,
-    maxSize: number | undefined,
+    options: TerrainLightOptions,
     strip: TerrainLightStrip = { index: 0, count: 1 }
 ): TerrainLight =>
     logDuration(`Terrain light baked${strip.count > 1 ? ` (part ${strip.index + 1} of ${strip.count})` : ''}`, () =>
-        buildTerrainLightStrip(model, strip, maxSize === undefined ? {} : { maxSize })
+        buildTerrainLightStrip(model, strip, options)
     );
 
-export const computeGround = (model: TerrainModel, style: LandCoverStyle, relief?: GroundRelief): Float32Array =>
+export const computeGround = (model: TerrainModel, style: LandCoverSurfaceStyle, relief?: GroundRelief): Float32Array =>
     logDuration('Ground computed', () => bareGround(model, style, relief));
 
 /** Computes the land cover with the ground below it and draws it. */
