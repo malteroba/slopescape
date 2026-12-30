@@ -20,7 +20,7 @@ moves, so the light of the relief does not depend on the camera.
   the direct light by the shadow and the indirect light by the occlusion, each by a strength from the rendering
   style (`terrain.shadowStrength`, `terrain.occlusionStrength`; both 0 bake nothing).
 - The rendering style sets the compass direction of the sun (`terrain.sunAzimuthDegrees`), one for all regions; by
-  default the south (180), so north faces lie in the shade as skiers know them from the Alps. Until 2026-12-30 it stood
+  default the south-east (145), so north-west faces lie in the shade, as on a morning in the Alps. Until 2026-12-30 it stood
   fixed in the north-west (315), the direction of classic hillshading, which lit north faces.
 - The sun stands at 30°, not at the 45° of classic hillshading: at 45° only slopes steeper than that shade
   themselves, less than 1 % of the ground at Ski Arlberg and Damüls-Mellau, so the shadows were hardly visible. To keep
