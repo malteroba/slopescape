@@ -48,7 +48,7 @@ describe('POST /api/v1/ski-areas/:id/layers/:layer/refresh (ADR-0058)', () => {
         expect(refreshed).toEqual(['buildings']);
     });
 
-    it.each([{}, { 'x-api-key': '' }, { 'x-api-key': 'wrong' }, { authorization: 'Bearer secret' }])(
+    it.each([{}, { 'x-api-key': '' }, { 'x-api-key': 'wrong' }, { 'x-api-key': 'Secret' }, { authorization: 'Bearer secret' }])(
         'answers 401 without the right key: %j',
         async (wrong) => {
             const { app, refreshed } = createApp();

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import type { RefreshMapLayerUseCase } from '@/application/usecases/refresh-map-layer-use-case';
 import { type MapLayers, parseMapLayerId } from './map-layers-route';
 import { UnauthorizedError } from './problem-mapper';
@@ -30,8 +30,9 @@ export function registerAdminRoutes(app: FastifyInstance, { apiKey, refreshMapLa
     );
 }
 
-/** Compares hashes, which have the same length, in constant time. */
+/** Compares in constant time; only the length of the key could be found out. */
 function isSameKey(given: string | string[] | undefined, expected: string): boolean {
-    const hash = (value: string): Buffer => createHash('sha256').update(value).digest();
-    return typeof given === 'string' && timingSafeEqual(hash(given), hash(expected));
+    if (typeof given !== 'string') return false;
+    const [a, b] = [Buffer.from(given), Buffer.from(expected)];
+    return a.length === b.length && timingSafeEqual(a, b);
 }
