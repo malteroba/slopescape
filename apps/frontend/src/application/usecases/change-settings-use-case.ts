@@ -5,6 +5,7 @@ import type { SettingsStore } from '@/application/ports/settings-store';
 import type { SkiAreaListView } from '@/application/ports/ski-area-list-view';
 import type { SkiAreaView } from '@/application/ports/ski-area-view';
 import type { RegionLoader } from '@/application/services/region-loader';
+import type { TemperatureLayer } from '@/application/services/temperature-layer';
 import type { ViewerState } from '@/application/services/viewer-state';
 import type { QualityProfile, Settings } from '@/domain/settings/settings';
 
@@ -17,6 +18,7 @@ export interface ChangeSettingsDependencies {
     renderer: Pick<SceneRenderer, 'setMaxPixelRatio'>;
     skiAreaView: Pick<SkiAreaView, 'setUnits'>;
     skiAreaList?: Pick<SkiAreaListView, 'setUnits'>;
+    temperature?: Pick<TemperatureLayer, 'update'>;
     /** The profile of the current settings on this device. */
     quality: () => QualityProfile;
 }
@@ -41,6 +43,7 @@ export class ChangeSettingsUseCase {
         if (changed('units')) {
             skiAreaView.setUnits(next.units);
             this.deps.skiAreaList?.setUnits(next.units);
+            void this.deps.temperature?.update();
         }
         if (changed('quality')) renderer.setMaxPixelRatio(this.deps.quality().maxPixelRatio);
         if (changed('quality') || changed('verticalExaggeration')) await loader.reload();

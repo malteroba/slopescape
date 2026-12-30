@@ -3,7 +3,7 @@ import { CallBudget, type CallLimit } from '@/adapters/out/http/call-budget';
 import { HttpStatusError, JsonClient, type JsonClientOptions } from '@/adapters/out/http/json-client';
 import type { WeatherForecastSource } from '@/application/ports/weather-forecast-source';
 import type { GeoPoint } from '@/domain/bounding-box';
-import type { PointForecast } from '@/domain/weather-forecast';
+import type { AirTemperature, PointForecast } from '@/domain/weather-forecast';
 
 const DAYS = 7;
 const MINUTE_MS = 60 * 1000;
@@ -15,26 +15,37 @@ const SHORT_LIMITS: readonly CallLimit[] = [
 /** Not 429: asking again at once only makes it worse. */
 const RETRYABLE_STATUS: ReadonlySet<number> = new Set([502, 503, 504]);
 
+/** About 100, 800, 1,500, 1,900 and 3,000 m above sea level. */
+const PRESSURE_LEVELS_HPA = [1000, 925, 850, 800, 700] as const;
+const DAILY = ['snowfall_sum', 'rain_sum', 'showers_sum'];
+const HOURLY = [
+    'cloud_cover',
+    'freezing_level_height',
+    ...PRESSURE_LEVELS_HPA.flatMap((level) => [`temperature_${level}hPa`, `geopotential_height_${level}hPa`]),
+];
+/** By the terms, every ten variables beyond the first ten count as another call, in fractions. */
+const CALLS_PER_PLACE = Math.max(1, (DAILY.length + HOURLY.length) / 10);
+
+const valuesSchema = z.array(z.number().nullable());
 const forecastSchema = z.object({
     elevation: z.number(),
     daily: z.object({
         time: z.array(z.string()),
-        snowfall_sum: z.array(z.number().nullable()),
-        rain_sum: z.array(z.number().nullable()),
-        showers_sum: z.array(z.number().nullable()),
+        snowfall_sum: valuesSchema,
+        rain_sum: valuesSchema,
+        showers_sum: valuesSchema,
     }),
-    hourly: z.object({
-        time: z.array(z.string()),
-        cloud_cover: z.array(z.number().nullable()),
-        freezing_level_height: z.array(z.number().nullable()),
-    }),
+    hourly: z
+        .object({ time: z.array(z.string()), cloud_cover: valuesSchema, freezing_level_height: valuesSchema })
+        // the pressure levels
+        .catchall(valuesSchema),
 });
 /** One place is answered as an object, several as an array. */
 const responseSchema = z.union([z.array(forecastSchema), forecastSchema.transform((forecast) => [forecast])]);
 
 /**
  * Forecasts of Open-Meteo, which combines the models of the national weather services and adapts them to the elevation
- * asked for. Free without a key for non-commercial use, fewer than 10,000 calls a day; every elevation counts as a call.
+ * asked for. Free without a key for non-commercial use, fewer than 10,000 calls a day; every elevation counts as `CALLS_PER_PLACE`.
  * A budget keeps the calls below that, and after an HTTP 429 it is not asked for a while (NFR-RESIL-002).
  */
 export class OpenMeteoForecastSource implements WeatherForecastSource {
@@ -55,12 +66,15 @@ export class OpenMeteoForecastSource implements WeatherForecastSource {
             latitude: repeated(lat.toFixed(4)),
             longitude: repeated(lon.toFixed(4)),
             ...(elevationsM.length > 0 && { elevation: elevationsM.map((elevation) => Math.round(elevation)).join(',') }),
-            daily: 'snowfall_sum,rain_sum,showers_sum',
-            hourly: 'cloud_cover,freezing_level_height',
+            daily: DAILY.join(','),
+            hourly: HOURLY.join(','),
             timezone: 'auto',
             forecast_days: String(DAYS),
         });
-        const forecasts = await this.ask(`${this.options.baseUrl.replace(/\/$/, '')}/v1/forecast?${params.toString()}`, places);
+        const forecasts = await this.ask(
+            `${this.options.baseUrl.replace(/\/$/, '')}/v1/forecast?${params.toString()}`,
+            places * CALLS_PER_PLACE
+        );
         return forecasts.map(({ elevation, daily, hourly }, i) => ({
             elevationM: elevationsM[i] ?? elevation,
             days: daily.time.map((date, day) => ({
@@ -72,10 +86,12 @@ export class OpenMeteoForecastSource implements WeatherForecastSource {
             hours: hourly.time.map((time, hour) => {
                 const cloudCoverPercent = hourly.cloud_cover[hour] ?? undefined;
                 const freezingLevelM = hourly.freezing_level_height[hour] ?? undefined;
+                const temperatures = temperaturesAt(hourly, hour);
                 return {
                     time,
                     ...(cloudCoverPercent !== undefined && { cloudCoverPercent }),
                     ...(freezingLevelM !== undefined && { freezingLevelM }),
+                    ...(temperatures.size > 0 && { temperatures }),
                 };
             }),
         }));
@@ -92,4 +108,13 @@ export class OpenMeteoForecastSource implements WeatherForecastSource {
             throw error;
         }
     }
+}
+
+function temperaturesAt(hourly: Readonly<Record<string, readonly unknown[]>>, hour: number): Map<number, AirTemperature> {
+    const readings = PRESSURE_LEVELS_HPA.flatMap((level): [number, AirTemperature][] => {
+        const celsius = hourly[`temperature_${level}hPa`]?.[hour];
+        const elevationM = hourly[`geopotential_height_${level}hPa`]?.[hour];
+        return typeof celsius === 'number' && typeof elevationM === 'number' ? [[level, { elevationM, celsius }]] : [];
+    });
+    return new Map(readings);
 }

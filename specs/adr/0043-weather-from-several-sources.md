@@ -44,7 +44,7 @@ Weather models give a snow depth everywhere, but for the same places they differ
 - − DWD and Météo-France publish the values of a day on the next one.
 - + Another 500 of the listed ski areas have a snow depth for their mountain, 1,299 instead of 788 (2026-12-28).
 - − The chosen station can lie on another side of the mountain or in the next valley. Single ski areas cannot be overridden yet.
-- − Open-Meteo is free for non-commercial use only, below 10,000 calls a day per IP address (each elevation counts). With
+- − Open-Meteo is free for non-commercial use only, below 10,000 calls a day per IP address (each elevation counts, since FR-TEX-008 as 1.5 calls). With
   advertising or subscriptions an instance needs their paid plan.
 - − Memory and budget start from zero after a restart; several instances behind one IP address share no budget.
 

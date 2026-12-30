@@ -9,6 +9,7 @@ const TEXTURE_MODE_LABELS: Record<TextureMode, string> = {
     aerial: 'Aerial',
     topo: 'OpenTopoMap',
     slope: 'Slope angle',
+    temperature: 'Temperature',
     elevation: 'Elevation',
 };
 
@@ -17,7 +18,7 @@ const TEXTURE_MODE_LABELS: Record<TextureMode, string> = {
  * comparing the model with reality while it is developed, and the elevation colours (the placeholder while the land cover
  * loads). The button then shows that mode and no tile is checked.
  */
-const SELECTABLE_TEXTURE_MODES: readonly TextureMode[] = ['landcover', 'slope'];
+const SELECTABLE_TEXTURE_MODES: readonly TextureMode[] = ['landcover', 'slope', 'temperature'];
 
 /**
  * Layer button with a panel of tiles, one per texture mode (map-app style). The button shows a preview of the

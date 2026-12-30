@@ -98,7 +98,8 @@ Milestone in brackets indicates when a requirement is first expected to be met.
 | FR-TEX-004 | The aerial texture MUST use, at every point, the highest-resolution open provider with imagery there (national and regional orthophotos: Austria, Bavaria, Baden-Württemberg, South Tyrol, France, Czechia, Slovakia, Poland, Spain, Switzerland, USA, Japan; Sentinel-2 cloudless 2016 elsewhere), also for regions crossing a border (ADR-0033). Since M5 the default texture mode is the land cover (FR-FEAT-009). | M2 |
 | ~~FR-TEX-005~~ | ~~The user SHOULD be able to add the OpenSnowMap piste overlay on top of the aerial texture.~~ Withdrawn (2026-12-14): runs and lifts are drawn as 3D vector geometry (FR-FEAT-003), the overlay was removed. | – |
 | FR-TEX-006 | The system SHOULD offer a slope-angle texture computed from the DEM (configurable slope classes). | M2 |
-| FR-TEX-007 | The chosen texture mode SHOULD be kept in the URL (`?texture=<mode>`, left out for the default) so that a link or a reload shows the same surface; switching does not add a history entry. The layer panel offers land cover and slope angle; aerial, OpenTopoMap and elevation are only reachable through the URL. | M5 |
+| FR-TEX-007 | The chosen texture mode SHOULD be kept in the URL (`?texture=<mode>`, left out for the default) so that a link or a reload shows the same surface; switching does not add a history entry. The layer panel offers land cover, slope angle and temperature (FR-TEX-008); aerial, OpenTopoMap and elevation are only reachable through the URL. | M5 |
+| FR-TEX-008 | For a ski area the app SHOULD offer a texture that shows the forecast air temperature by height for each of the seven days (means of 8:00 to 16:00): one range of colours above 0 °C, another one below, and a line at 0 °C. Warm air above cold air (inversion) SHOULD be visible. A legend names the freezing level, the colours and the source and lets the user choose the day. | M11 |
 
 ### Map Features
 

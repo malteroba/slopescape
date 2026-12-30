@@ -1,5 +1,13 @@
 import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
-import { DEFAULT_UNITS, type UnitSystem, formatDistance, formatGroupedElevation, snowAmount, snowUnit } from '@/domain/shared/units';
+import {
+    DEFAULT_UNITS,
+    type UnitSystem,
+    formatDistance,
+    formatGroupedElevation,
+    roundedElevation,
+    snowAmount,
+    snowUnit,
+} from '@/domain/shared/units';
 import {
     type ForecastDay,
     type SnowMeasurement,
@@ -9,6 +17,7 @@ import {
     describeTimes,
     skyOf,
     totalSnowfallCm,
+    weekday,
 } from '@/domain/ski-areas/weather';
 import type { SkiAreaWeather } from './dom-ski-area-view';
 import { createIcon } from './icons';
@@ -188,7 +197,7 @@ export class DomWeatherPanel implements SkiAreaWeather {
             this.create('span', 'forecast-day', isToday ? 'Today' : weekday(date)),
             sky ? weatherIcon(this.doc, sky) : this.create('span', 'weather-icon'),
             bars,
-            this.create('span', 'freezing-level', freezingLevelM === undefined ? '' : this.freezingLevel(freezingLevelM))
+            this.create('span', 'freezing-level', freezingLevelM === undefined ? '' : roundedElevation(freezingLevelM, this.units))
         );
     }
 
@@ -263,11 +272,6 @@ export class DomWeatherPanel implements SkiAreaWeather {
         return formatGroupedElevation(metres, this.units);
     }
 
-    private freezingLevel(metres: number): string {
-        const value = this.units === 'imperial' ? metres / 0.3048 : metres;
-        return (Math.round(value / 100) * 100).toLocaleString('en-GB');
-    }
-
     private link({ name, url }: WeatherProvider): HTMLAnchorElement {
         const link = this.create('a', '', name) as HTMLAnchorElement;
         link.href = url;
@@ -292,6 +296,3 @@ async function load<T>(value: Promise<T>): Promise<Loaded<T>> {
         return { state: 'failed' };
     }
 }
-
-/** `Fri`; the date is already local to the ski area. */
-const weekday = (date: string): string => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });

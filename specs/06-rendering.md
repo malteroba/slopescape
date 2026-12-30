@@ -270,10 +270,11 @@ colours (see "Look" below):
   so the rounded corners of the sheet show no gaps.
 - Menu button (`#menu`, FR-MENU-001): in the left end of the search field, in the place of a magnifier. On the list of ski areas it stands at the same
   place before the title, below 1200 px in the left end of the text field there.
-- Top right: the render stats if switched on (FR-SET-007).
+- Top right: the render stats if switched on (FR-SET-007), below the legend of the temperatures while that texture mode is shown
+  (FR-TEX-008, `DomTemperatureView`, `src/styles/temperature.css`; on phones beside the layer button): the freezing level, the days as buttons, the colours and the linked source.
 - Bottom, to the right of the column with search field and cards (`--panel-width`; at the left edge on phones and beside a closed side sheet): layer button
   (square, preview of the current texture mode, label "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
-  `role="radiogroup"`): Terrain (`landcover`) and Slope angle. Aerial and OpenTopoMap (for comparing the model with
+  `role="radiogroup"`): Terrain (`landcover`), Slope angle and Temperature. Aerial and OpenTopoMap (for comparing the model with
   reality while it is developed) and Elevation (the placeholder while the land cover loads) are only reachable with
   `?texture=aerial`, `topo` and `elevation`; the button then shows that mode and no tile is checked. The panel stays open while switching
   and closes with the button, Escape or a click elsewhere. On desktop it opens to the right of the
@@ -287,7 +288,7 @@ colours (see "Look" below):
   in three columns, on phones in two (more in landscape); a panel too high for the window scrolls.
 - Layer previews (`src/assets/layers/*.svg`, 48 × 48): one scene (a massif with glacier, forest,
   valley and lake) drawn in the style of each mode, in the colours of `rendering-style.json` (land
-  cover, slope classes) and the hypsometric palette; no map tiles, so no extra licences.
+  cover, slope classes), the colours of the temperatures and the hypsometric palette; no map tiles, so no extra licences.
 - Menu (`DomAppMenu`, FR-MENU-001/002/005): the button in the search field opens a modal `<dialog>`
   sliding in from the left at every size and out again (full height, dimmed page; no slide with reduced motion). It ends at the right edge of the search field and the
   cards (`--gap` and `--panel-width`, at most 85vw), so it covers them exactly and leaves the layer button free. Its header has logo and name at the left and × at the right; below it are the entries
@@ -369,6 +370,7 @@ colours (see "Look" below):
 | OpenTopoMap | `GET /texture?style=topo` | image texture |
 | Slope angle | computed in the domain (`slopeColors`) | vertex colours by slope class from `terrain.slopeColors` (default: 5° steps from 10° to 45°, light green → yellow → orange → red → purple); with `terrain.slopeGradient` blended linearly between the class bounds |
 | Elevation | `TerrainModel.colors` (hypsometric) | vertex colours |
+| Temperature | `GET /ski-areas/{id}/forecast` (`temperatures`) | the land cover, tinted in the shader by height (see below) |
 
 - The terrain is shown immediately with elevation colours; the texture follows (cold ~6 s).
 - Slope: central differences on the projected grid, divided by the vertical exaggeration
@@ -377,6 +379,11 @@ colours (see "Look" below):
   (ImageBitmaps ignore `UNPACK_FLIP_Y`), `flipY = false`, `SRGBColorSpace`, max anisotropy.
   Old textures and bitmaps are disposed on every change.
 - Fast switching: results of superseded requests are dropped (last request wins).
+- Temperature (FR-TEX-008, `temperature-shading.ts`, `domain/style/temperature.ts`): the shader takes the temperature of every pixel from its
+  height above sea level, linearly between the heights of the forecast, so another day changes a few uniforms and no geometry. Steps of
+  2 °C from pale to dark blue below 0 °C (to −16 °C) and from pale yellow to orange above (to 8 °C), at 88 % over the land cover and the
+  solids on it (forests, rocks, buildings); runs, lifts, water and roads keep their colours. The line at 0 °C has the same width at
+  every distance; with an inversion there can be two, while the legend names the freezing level of the forecast.
 - Texture error → elevation colours + error message; attribution = terrain + texture sources.
 - No in-memory texture cache in the frontend: the browser HTTP cache (`max-age=86400`) and
   the backend blob cache make a re-request cheap.

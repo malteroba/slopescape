@@ -1,3 +1,4 @@
+import { DomTemperatureView } from '@/adapters/out/dom/dom-temperature-view';
 import { HttpAvalancheBarrierRepository } from '@/adapters/out/http/http-avalanche-barrier-repository';
 import { HttpBuildingRepository } from '@/adapters/out/http/http-building-repository';
 import { HttpBusRouteRepository } from '@/adapters/out/http/http-bus-route-repository';
@@ -11,6 +12,7 @@ import { HttpSkiFeatureRepository } from '@/adapters/out/http/http-ski-feature-r
 import { HttpTerrainRepository } from '@/adapters/out/http/http-terrain-repository';
 import { HttpTextureRepository } from '@/adapters/out/http/http-texture-repository';
 import { HttpTreeRepository } from '@/adapters/out/http/http-tree-repository';
+import { HttpWeatherRepository } from '@/adapters/out/http/http-weather-repository';
 import type { LazySceneRenderer } from '@/adapters/out/three/lazy-scene-renderer';
 import type { ThreeSceneRenderer } from '@/adapters/out/three/three-scene-renderer';
 import { SameThreadLayerGeometryBuilder } from '@/adapters/out/worker/same-thread-layer-geometry-builder';
@@ -28,9 +30,11 @@ import type { ViewStore } from '@/application/ports/view-store';
 import { MapSearchIndex } from '@/application/services/map-search-index';
 import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
+import { TemperatureLayer } from '@/application/services/temperature-layer';
 import type { ViewerState } from '@/application/services/viewer-state';
 import type { QualityProfile } from '@/domain/settings/settings';
 import { type RenderingStyle, landCoverSurfaceStyle } from '@/domain/style/rendering-style';
+import { byId } from './page-element';
 
 /** More would mostly wait for the runs, the longest build, and each holds a copy of the terrain (ADR-0045). */
 const MAX_GEOMETRY_WORKERS = 3;
@@ -61,7 +65,17 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
     loader: RegionLoader;
     painter: SurfacePainter;
     searchIndex: MapSearchIndex;
+    temperature: TemperatureLayer;
 } {
+    const temperature: TemperatureLayer = new TemperatureLayer({
+        state,
+        forecasts: new HttpWeatherRepository(apiBaseUrl),
+        renderer,
+        view: new DomTemperatureView(byId('temperature'), {
+            onDay: (date) => void temperature.showDay(date),
+            onRetry: () => void temperature.update(),
+        }),
+    });
     const geometry = geometryBuilder();
     const painter = new SurfacePainter(
         {
@@ -71,6 +85,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
             status,
             attributions,
             state,
+            temperature,
         },
         {
             get maxTextureSize() {
@@ -93,6 +108,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
             attributions,
             state,
             painter,
+            temperature,
             views,
             // loaded once per selection and shared by the layers and the surface painter (RegionData, ADR-0021)
             sources: {
@@ -135,5 +151,5 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
         }
     );
     const searchIndex = new MapSearchIndex({ state, geometry, layers: searchLayers(style, state) });
-    return { loader, painter, searchIndex };
+    return { loader, painter, searchIndex, temperature };
 }

@@ -1,0 +1,67 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DomTemperatureView } from '@/adapters/out/dom/dom-temperature-view';
+import type { TemperatureLegend } from '@/application/ports/temperature-view';
+
+const days = ['2027-01-04', '2027-01-05'].map((date, i) => ({ date, snowfallCm: [], rainMm: [], freezingLevelM: 1680 + i * 500 }));
+const ready = (chosen: number, units: 'metric' | 'imperial' = 'metric'): TemperatureLegend => ({
+    state: 'ready',
+    days,
+    day: days[chosen]!,
+    today: days[0]!.date,
+    provider: { name: 'Open-Meteo', url: 'https://open-meteo.com/' },
+    units,
+});
+
+describe('DomTemperatureView (FR-TEX-008)', () => {
+    let element: HTMLElement;
+    let view: DomTemperatureView;
+    let events: string[];
+    const buttons = (): HTMLButtonElement[] => [...element.querySelectorAll('button')];
+
+    beforeEach(() => {
+        element = document.createElement('div');
+        element.hidden = true;
+        document.body.replaceChildren(element);
+        events = [];
+        view = new DomTemperatureView(element, { onDay: (date) => events.push(date), onRetry: () => events.push('retry') });
+    });
+
+    it('shows the freezing level, the days and the source', () => {
+        view.show(ready(0));
+
+        expect(element.hidden).toBe(false);
+        expect(element.querySelector('strong')!.textContent).toBe('0 °C at 1,700 m');
+        expect(buttons().map(({ textContent }) => textContent)).toEqual(['Today', 'Tue']);
+        expect(buttons().map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+        expect(element.querySelector('a')!.href).toBe('https://open-meteo.com/');
+
+        view.hide();
+        expect(element.hidden).toBe(true);
+    });
+
+    it('follows the units', () => {
+        view.show(ready(0, 'imperial'));
+
+        expect(element.querySelector('strong')!.textContent).toBe('32 °F at 5,500 ft');
+        expect(element.querySelector('.temperature-labels')!.textContent).toBe('31832 °F46');
+    });
+
+    it('forwards a chosen day and keeps the focus on it', () => {
+        view.show(ready(0));
+        buttons()[1]!.focus();
+        buttons()[1]!.click();
+        view.show(ready(1));
+
+        expect(events).toEqual(['2027-01-05']);
+        expect(document.activeElement).toBe(buttons()[1]);
+    });
+
+    it('offers to try again after a failure', () => {
+        view.show({ state: 'failed' });
+        buttons()[0]!.click();
+
+        expect(element.textContent).toContain('could not be loaded');
+        expect(events).toEqual(['retry']);
+    });
+});

@@ -11,6 +11,7 @@ import type { ViewStore } from '@/application/ports/view-store';
 import { logDuration } from '@/application/services/log-duration';
 import { RegionData, type RegionDataSources } from '@/application/services/region-data';
 import type { SurfacePainter } from '@/application/services/surface-painter';
+import type { TemperatureLayer } from '@/application/services/temperature-layer';
 import type { ViewerState } from '@/application/services/viewer-state';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { Cliff } from '@/domain/map-data/cliff';
@@ -58,6 +59,8 @@ export interface RegionLoaderDependencies {
     attributions: AttributionView;
     state: ViewerState;
     painter: Pick<SurfacePainter, 'paint'>;
+    /** Goes with the terrain; the painter brings it back. */
+    temperature?: Pick<TemperatureLayer, 'update'>;
     /** Where the region's data (`RegionData`) comes from. */
     sources: RegionDataSources;
     /** Places the layers on the terrain, e.g. in a worker. */
@@ -141,6 +144,7 @@ export class RegionLoader {
     private removeTerrain(): void {
         this.deps.state.clearTerrain();
         this.deps.renderer.clear();
+        void this.deps.temperature?.update();
         this.deps.attributions.showAttributions(this.deps.state.attributions);
     }
 

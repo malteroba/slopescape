@@ -73,6 +73,12 @@ export interface SnowSeasonResponseDto {
     season?: SnowSeasonDto;
 }
 
+/** The temperature of the free air at a height above sea level. */
+export interface AirTemperatureDto {
+    elevationM: number;
+    celsius: number;
+}
+
 export interface ForecastDayDto {
     /** `2026-12-24`, local to the ski area. */
     date: string;
@@ -83,6 +89,8 @@ export interface ForecastDayDto {
     /** Means of the hours from 8:00 to 16:00; missing if unknown. */
     cloudCoverPercent?: number;
     freezingLevelM?: number;
+    /** Of the same hours, the lowest first, linear in between; missing if unknown. */
+    temperatures?: AirTemperatureDto[];
 }
 
 /** Response of `GET /api/v1/ski-areas/{id}/forecast` (FR-WEATHER-001). */

@@ -14,6 +14,12 @@ export interface SnowMeasurement {
     provider: WeatherProvider;
 }
 
+/** The temperature of the free air at a height above sea level. */
+export interface AirTemperature {
+    elevationM: number;
+    celsius: number;
+}
+
 export interface ForecastDay {
     /** `2026-12-24`, local to the ski area. */
     date: string;
@@ -24,6 +30,8 @@ export interface ForecastDay {
     /** By day, while the lifts run; missing if unknown. */
     cloudCoverPercent?: number;
     freezingLevelM?: number;
+    /** By day too, the lowest first, linear in between and beyond; two at least, missing if unknown. */
+    temperatures?: readonly AirTemperature[];
 }
 
 /** The weather of the next days (FR-WEATHER-001). */
@@ -56,6 +64,10 @@ export function skyOf({ snowfallCm, rainMm, cloudCoverPercent }: ForecastDay): S
 
 /** New snow of all days at the highest elevation of the forecast. */
 export const totalSnowfallCm = ({ days }: WeatherForecast): number => days.reduce((sum, { snowfallCm }) => sum + (snowfallCm[0] ?? 0), 0);
+
+/** `Fri`; the date is already local to the ski area. */
+export const weekday = (date: string): string =>
+    new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
 
 /** When the values were measured, seen from `now`: `today, 12:00`, `yesterday, 18:00 and today, 06:00`. */
 export function describeTimes(times: readonly Date[], now: Date): string {

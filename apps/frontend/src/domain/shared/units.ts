@@ -58,3 +58,13 @@ export function snowAmount(cm: number, units: UnitSystem = DEFAULT_UNITS): strin
 export const snowUnit = (units: UnitSystem = DEFAULT_UNITS): string => (units === 'imperial' ? 'in' : 'cm');
 
 const grouped = (value: number): string => Math.round(value).toLocaleString('en-GB');
+
+/** To the nearest hundred without the unit, for forecasts, which are no more exact: `1,700`. */
+export const roundedElevation = (metres: number, units: UnitSystem = DEFAULT_UNITS): string =>
+    (Math.round((units === 'imperial' ? metres / 0.3048 : metres) / 100) * 100).toLocaleString('en-GB');
+
+/** A temperature without the unit, with a real minus sign: `−4`. */
+export const temperatureValue = (celsius: number, units: UnitSystem = DEFAULT_UNITS): string =>
+    String(Math.round(units === 'imperial' ? celsius * 1.8 + 32 : celsius)).replace('-', '−');
+
+export const temperatureUnit = (units: UnitSystem = DEFAULT_UNITS): string => (units === 'imperial' ? '°F' : '°C');

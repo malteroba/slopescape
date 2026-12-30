@@ -5,6 +5,7 @@ import { type TerrainModel, terrainElementAt } from '@/domain/terrain/terrain-mo
 import { applyCalmShading } from './calm-shading';
 import { applyCreaseShading } from './crease-shading';
 import { LandCoverUniforms } from './land-cover-shading';
+import type { TemperatureUniforms } from './temperature-shading';
 import type { TerrainLightUniforms } from './terrain-light-shading';
 import { toLinear } from './vertex-colors';
 
@@ -32,6 +33,7 @@ export class TerrainSurface {
     constructor(
         private readonly scene: Scene,
         private readonly light: TerrainLightUniforms,
+        private readonly temperature: TemperatureUniforms,
         private readonly shading: TerrainShading,
         private readonly maxAnisotropy: () => number,
         private readonly render: () => void
@@ -79,6 +81,7 @@ export class TerrainSurface {
             if (calmNormals) applyCalmShading(shader, this.shading.calmShare);
             this.landCover.apply(shader);
             this.light.apply(shader, 'attribute');
+            this.temperature.apply(shader);
         };
         this.meshes = [new Mesh(surface, material), new Mesh(base, new MeshLambertMaterial({ color: BASE_COLOR, flatShading: true }))];
         this.scene.add(...this.meshes);

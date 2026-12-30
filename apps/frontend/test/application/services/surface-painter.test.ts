@@ -120,6 +120,24 @@ describe('SurfacePainter', () => {
         ]);
     });
 
+    it('keeps the land cover when the temperatures are laid over it, and follows every change (FR-TEX-008)', async () => {
+        const deps = setup('landcover');
+        let updates = 0;
+        const painter = new SurfacePainter({ ...deps, temperature: { update: async () => void updates++ } });
+        const paint = async (mode: TextureMode): Promise<number> => {
+            deps.state.textureMode = mode;
+            await painter.paint();
+            return deps.rasterizer.drawings.length;
+        };
+
+        expect(await paint('landcover')).toBe(1);
+        expect(await paint('temperature')).toBe(1);
+        expect(await paint('landcover')).toBe(1);
+        await paint('slope');
+        expect(await paint('temperature')).toBe(2);
+        expect(updates).toBe(5);
+    });
+
     it('draws the land cover in the browser and shows its attribution', async () => {
         const deps = setup('landcover');
         deps.landCover.result = {

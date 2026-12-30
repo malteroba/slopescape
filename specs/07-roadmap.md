@@ -415,6 +415,8 @@ Forecast of seven days and measured snow depth from national networks on the ski
 [ADR-0043](adr/0043-weather-from-several-sources.md)). Implemented 2026-12-24; checked in the browser (Chromium) on desktop
 and phone sizes.
 
+Air temperature by height as a texture (FR-TEX-008), added 2026-12-30.
+
 ## M12 – Richer 3D Landscape `done`
 
 More depth and detail in the 3D model, and faster loading. Implemented 2026-12-24 to 2026-12-27.
