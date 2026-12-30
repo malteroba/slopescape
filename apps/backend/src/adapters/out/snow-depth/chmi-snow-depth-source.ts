@@ -24,7 +24,6 @@ const monthSchema = z.object({
 /** Snow depths that the stations of the Czech weather service ČHMÚ measure in the morning, published the day after. */
 export class ChmiSnowDepthSource implements SnowDepthSource {
     readonly id = CHMI_ID;
-    readonly attribution = 'Snow depths: ČHMÚ (CC BY 4.0)';
     readonly publishes = 'daily';
     readonly coverage = BoundingBox.create(12, 48.5, 18.9, 51.1);
     private readonly client: JsonClient;

@@ -89,7 +89,6 @@ const answerSchema = z.object({ data: z.array(stationSchema) });
 /** Current snow depths of the Italian regions, which MeteoHub of the national weather agency ItaliaMeteo collects. */
 export class MeteoHubSnowDepthSource implements SnowDepthSource {
     readonly id = 'meteohub';
-    readonly attribution = 'Snow depths: MeteoHub, Agenzia ItaliaMeteo (CC BY 4.0)';
     readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(6.6, 37.9, 16.9, 46.7);
     private readonly client: JsonClient;

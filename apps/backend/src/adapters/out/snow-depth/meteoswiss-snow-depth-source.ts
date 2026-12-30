@@ -22,7 +22,6 @@ const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;
 /** Snow depths of SwissMetNet, the automatic weather stations of MeteoSwiss, every hour. */
 export class MeteoSwissSnowDepthSource implements SnowDepthSource {
     readonly id = METEOSWISS_ID;
-    readonly attribution = 'Snow depths: MeteoSwiss (CC BY 4.0)';
     readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(5.9, 45.7, 10.6, 47.9);
     private readonly client: JsonClient;
