@@ -8,7 +8,6 @@ export interface EncodedTile {
 
 /** Map images in the Web Mercator XYZ scheme (256 px) that are shown as they are, e.g. the map of ski areas (FR-SEARCH-017). */
 export interface BaseMapSource {
-    readonly attribution: string;
     readonly maxZoom: number;
     /** The provider's address of an image, with `{z}`, `{x}` and `{y}`. */
     readonly urlTemplate: string;

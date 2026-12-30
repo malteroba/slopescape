@@ -9,7 +9,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Snow depths that observers in the French mountains, mostly of the ski areas, report to Météo-France, up to the day before. */
 export class MeteoFranceSnowDepthSource implements SnowDepthSource {
     readonly id = METEO_FRANCE_ID;
-    readonly attribution = 'Snow depths: Météo-France (Licence Ouverte 2.0)';
     readonly publishes = 'daily';
     readonly coverage = BoundingBox.create(-2, 41.3, 9.7, 48.6);
     private readonly client: JsonClient;

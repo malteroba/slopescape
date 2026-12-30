@@ -5,7 +5,6 @@ import type { PublishingInterval, SnowMeasurement } from '@/domain/snow-depth';
 export interface SnowDepthSource {
     /** Stable id, also the value of `SNOW_DEPTH_SOURCES`. */
     readonly id: string;
-    readonly attribution: string;
     /** How often there are new values, which decides how often it is asked. */
     readonly publishes: PublishingInterval;
     /** Where the network has stations; it is not asked for places elsewhere. */

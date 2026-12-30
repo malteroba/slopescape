@@ -27,6 +27,7 @@ GeoTIFF parsing and multi-megabyte tile downloads (see [ADR-0004](adr/0004-serve
 ```
 slopescape/
 ├── AGENTS.md                      # agent instructions (tool-agnostic)
+├── .claude/skills/                # procedures for recurring tasks of agents, some by third parties (see its README.md)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/            # issue forms: problems (3D model, app), new data source, feature request
 │   ├── copilot-instructions.md
@@ -115,8 +116,6 @@ slopescape/
 | Use case | Responsibility | Called by |
 |----------|----------------|-----------|
 | `GetTerrainUseCase` | Return an `ElevationGrid` for a `BoundingBox` and options from the first `ElevationSource` (priority order) that covers the whole bbox; never mixes sources; a source that cannot be read is replaced for a short time ([ADR-0022](adr/0022-finer-regional-elevation-sources.md), [ADR-0046](adr/0046-mapterhorn-elevation.md)) | HTTP route `GET /api/v1/terrain` |
-| `GetRegionsUseCase` | List predefined regions | HTTP route `GET /api/v1/regions` |
-| `GetAttributionsUseCase` | List the attributions of all configured sources | HTTP route `GET /api/v1/attributions` |
 | `SearchSkiAreasUseCase` | M3: Search the ski-area catalog by name | HTTP route `GET /api/v1/ski-areas?q=` |
 | `ListSkiAreasUseCase` | List all downhill ski areas with runs of the catalog (FR-SEARCH-015) | HTTP route `GET /api/v1/ski-areas/list` |
 | `ListSnowDepthsUseCase` | The current snow depth of all listed ski areas from the stored values, kept for 5 min ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | HTTP route `GET /api/v1/ski-areas/list` |
@@ -149,13 +148,12 @@ slopescape/
 | `BaseMapSource` | `readEncodedTile(z/x/y)`: a map image as the provider delivers it, for the map of ski areas (FR-SEARCH-017) | `XyzMapTileSource` (`TERRAIN_LIGHT`) |
 | `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
 | `BlobCache` | Get/put binary blobs by key; `put` records the creation time, `get` takes an optional max age ([ADR-0018](adr/0018-cache-age-checked-on-read.md)) | `FileSystemBlobCache` (`<key>.meta.json` with `createdAt`; JSON and terrain grids compressed as `<key>.zst`, [ADR-0036](adr/0036-compressed-cache-entries.md)) |
-| `RegionCatalog` | Provide predefined regions | `StaticRegionCatalog` |
 | `OsmQueryMonitor` | `status()`: queued and running OSM queries, paused endpoints, completed/failed counts | `OverpassElementSource` |
 | `OsmExtractSource` | Open a regional OSM extract: boundary polygon + elements matching selectors (with geometry) | `OsmiumExtractSource` (osmium-tool `tags-filter` + `export`, Geofabrik downloads) |
 | `ElementSpool` | Group many OSM elements by bucket on disk | `FileSystemElementSpool` (NDJSON files) |
 | `LegalPageStore` | `read(id)`: the operator's Markdown of a legal page, `undefined` if missing (ADR-0034) | `FileSystemLegalPageStore` (`LEGAL_DIR/<id>.md`) |
 | `WeatherForecastSource` | `read(point, elevations)`: forecast of a place at each elevation | `OpenMeteoForecastSource` (with a `CallBudget`) |
-| `SnowDepthSource` | `id`, `attribution`, `coverage`, `publishes` (hourly or daily); `readLatest(area)`: the latest value of each station of one network around the ski areas ([ADR-0043](adr/0043-weather-from-several-sources.md)) | `SlfSnowDepthSource`, `MeteoSwissSnowDepthSource`, `GeoSphereSnowDepthSource`, `AvalancheReportSnowDepthSource`, `MeteotrentinoSnowDepthSource`, `DwdSnowDepthSource`, `MeteoFranceSnowDepthSource`, `SnotelSnowDepthSource`, `SmhiSnowDepthSource`, `ChmiSnowDepthSource`, `MeteoHubSnowDepthSource`, `MetNorwaySnowDepthSource` (all through `JsonClient`, each keeps what it has loaded in an `ExpiringCache`) |
+| `SnowDepthSource` | `id`, `coverage`, `publishes` (hourly or daily); `readLatest(area)`: the latest value of each station of one network around the ski areas ([ADR-0043](adr/0043-weather-from-several-sources.md)) | `SlfSnowDepthSource`, `MeteoSwissSnowDepthSource`, `GeoSphereSnowDepthSource`, `AvalancheReportSnowDepthSource`, `MeteotrentinoSnowDepthSource`, `DwdSnowDepthSource`, `MeteoFranceSnowDepthSource`, `SnotelSnowDepthSource`, `SmhiSnowDepthSource`, `ChmiSnowDepthSource`, `MeteoHubSnowDepthSource`, `MetNorwaySnowDepthSource` (all through `JsonClient`, each keeps what it has loaded in an `ExpiringCache`) |
 | `SnowDepthArchive` | `id` of the `SnowDepthSource`, or one of its own where there are no current values (eHYD, GHCN-Daily, ARPA Lombardia); `read(area, from)`: the values by day in parts; `readEdition()`: names the edition of the checked values, where the network tells; `hasOnlyEditions`: nothing is added in between; `isSparse`: read up to 80 km around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `GeoSphereSnowDepthArchive`, `SlfSnowDepthArchive`, `DwdSnowDepthArchive`, `MeteoFranceSnowDepthArchive`, `MeteoSwissSnowDepthArchive`, `EhydSnowDepthArchive`, `MeteotrentinoSnowDepthArchive`, `AvalancheReportSnowDepthArchive`, `SnotelSnowDepthArchive`, `GhcnDailySnowDepthArchive`, `SmhiSnowDepthArchive`, `ChmiSnowDepthArchive`, `LombardySnowDepthArchive`, `MetNorwaySnowDepthArchive` |
 | `SnowDepthStore` | `save(network, measurements, collectedAt)`: keep one value per station and day; `add(network, measurements)`: the same for an archive; `archiveImport(network)`, `markImported(network, archiveImport)`, `markChecked(network, checkedAt)`: the last import of an archive and when its edition was compared; `findLatest(network, box, since)`; `collectedAt(network)` ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `SqliteSnowDepthStore` (`node:sqlite`, on `SqliteDatabase`) |
 | `SnowHistory` | `stations()`; `snowDaysByMonth(station, from, minDepthCm)`, `depthsByDay(station, from)`: the stored values over the years; `archiveVersion()`: changes with every import of an archive | `SqliteSnowHistory` (on `SqliteDatabase`) |

@@ -397,16 +397,13 @@ Sentinel-2 cloudless 2016 allow caching, processing and commercial use. What the
 
 1. Pick the highest zoom `z ≤ maxZoom` at which the bbox fits into `maxSize` px (default
    `MAX_TEXTURE_SIZE` 8192 on the longer side; the frontend asks for at most 8192 px on desktops whose
-   GPU accepts it, 2048 px on phones; WebGL2 guarantees ≥ 4096). Overlays use
-   `min(z, overlay maxZoom)`.
+   GPU accepts it, 2048 px on phones; WebGL2 guarantees ≥ 4096).
 2. Fetch covering tiles (≤ 2 parallel per provider, OpenTopoMap 1, `User-Agent` from `TILE_USER_AGENT`,
    cached under `map-tiles/{sourceId}/{z}/{x}/{y}`; 404/204 cached as empty).
 3. Stitch and **reproject** Web Mercator → equirectangular bbox grid (bilinear on
    premultiplied alpha, pixel centres at `(i + 0.5) / size`). Decoding the tiles and this step run for one texture at a
    time over all users, as they take several hundred megabytes; the downloads of step 2 do not wait.
-4. Composite overlays "source over" (supported by `GetTextureUseCase`, none configured since OpenSnowMap was removed);
-   missing overlay tiles stay transparent.
-5. Encode as WebP (sharp, quality 85), cache under `textures/…` (`TEXTURE_CACHE_DAYS`, default 30) and serve via
+4. Encode as WebP (sharp, quality 85), cache under `textures/…` (`TEXTURE_CACHE_DAYS`, default 30) and serve via
    `GET /api/v1/texture`.
 
 Default region at z15 ≈ 9 × 14 tiles (~3.3 m/px at 47° N) → 2330 × 3608 px texture

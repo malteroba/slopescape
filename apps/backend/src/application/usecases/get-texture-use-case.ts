@@ -20,12 +20,11 @@ import {
 import { TILE_SIZE, chooseZoom, tileBounds, tileRangeCovering, tilesIn } from '@/domain/web-mercator';
 
 /**
- * Base sources in order of preference plus overlays drawn on top. Every pixel comes from the first base source with
+ * Base sources in order of preference. Every pixel comes from the first base source with
  * imagery there, so a region on a border combines national orthophotos (and a global fallback for the rest).
  */
 export interface TextureComposition {
     base: readonly MapTileSource[];
-    overlays: readonly MapTileSource[];
     /** Shown after the attributions, e.g. that the images were changed (required by CC BY, dl-de/by and PDL). */
     note?: string;
 }
@@ -72,11 +71,11 @@ export class GetTextureUseCase {
         }
         const size = Math.min(maxSize, this.options.maxTextureSize);
         const bases = composition.base.filter((source) => source.coverage.intersects(bbox));
-        const key = this.cacheKey([...bases, ...composition.overlays], bbox, size);
+        const key = this.cacheKey(bases, bbox, size);
         const rendered = await shared(
             this.inFlight,
             key,
-            async () => (await this.fromCache(key)) ?? (await this.render(bases, composition.overlays, bbox, size, key))
+            async () => (await this.fromCache(key)) ?? (await this.render(bases, bbox, size, key))
         );
         if (!rendered) {
             throw new TextureUnavailableError(`No texture source covers the region for style "${style}".`);
@@ -91,7 +90,6 @@ export class GetTextureUseCase {
 
     private async render(
         bases: readonly MapTileSource[],
-        overlays: readonly MapTileSource[],
         bbox: BoundingBox,
         maxSize: number,
         key: string
@@ -117,13 +115,7 @@ export class GetTextureUseCase {
         if (!image) {
             return undefined;
         }
-        for (const overlay of overlays) {
-            const overlayImage = await this.renderLayer(overlay, bbox, Math.min(zoom, overlay.maxZoom), size);
-            if (overlayImage) {
-                image = compositeOver(image, overlayImage);
-            }
-        }
-        const sources = [...used, ...overlays].map((s) => ({ sourceId: s.sourceId, attribution: s.attribution }));
+        const sources = used.map((s) => ({ sourceId: s.sourceId, attribution: s.attribution }));
         const encoded = await this.encoder.encode(image);
         await this.cache.put(key, encoded);
         await this.cache.put(`${key}.json`, new TextEncoder().encode(JSON.stringify(sources)));
@@ -191,7 +183,7 @@ export class GetTextureUseCase {
  * gone since then are attributed on the map.
  */
 function attributionsOf(composition: TextureComposition, used: readonly CachedSource[]): TextureAttributions {
-    const configured = new Map([...composition.base, ...composition.overlays].map((s) => [s.sourceId, s]));
+    const configured = new Map(composition.base.map((s) => [s.sourceId, s]));
     const onMap = new Set<string>();
     const about = new Set<string>();
     for (const { sourceId, attribution } of used) {

@@ -17,7 +17,6 @@ const TIMEOUT_MS = 30_000;
 /** Snow depths that the stations of the Norwegian weather service measure in the morning. */
 export class MetNorwaySnowDepthSource implements SnowDepthSource {
     readonly id = MET_NORWAY_ID;
-    readonly attribution = 'Snow depths: MET Norway (CC BY 4.0)';
     readonly publishes = 'daily';
     readonly coverage = BoundingBox.create(4.5, 57.9, 31.2, 71.3);
     private readonly client: JsonClient;

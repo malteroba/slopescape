@@ -23,7 +23,6 @@ const MAX_DAYS_SINCE_LAST_VALUE = 5;
 /** Snow depths that the precipitation stations of the Deutscher Wetterdienst measure in the morning, published a day later. */
 export class DwdSnowDepthSource implements SnowDepthSource {
     readonly id = DWD_ID;
-    readonly attribution = 'Snow depths: Deutscher Wetterdienst (CC BY 4.0)';
     readonly publishes = 'daily';
     readonly coverage = BoundingBox.create(5.8, 47.2, 15.1, 55.1);
     private readonly client: JsonClient;
