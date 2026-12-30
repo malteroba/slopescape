@@ -1,9 +1,9 @@
-import type { LandCoverStyle, RockThreshold } from '@/domain/map-data/land-cover';
+import type { LandCoverStyle, LandCoverSurfaceStyle, RockThreshold } from '@/domain/map-data/land-cover';
 import type { Rgb } from '@/domain/shared/color';
 import { valueNoise } from '@/domain/shared/value-noise';
 import { type GroundRelief, groundRelief } from '@/domain/terrain/ground-relief';
 import { type Talus, talus } from '@/domain/terrain/talus';
-import { SUN_DIRECTION } from '@/domain/terrain/terrain-light';
+import { sunDirection } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import { CLIFF_COVER, GROUND_COVER_KINDS, type GroundCover } from './ground-cover';
 
@@ -19,6 +19,8 @@ export type GroundStyle = Pick<
     | 'ridgeBonusDegrees'
     | 'rockThresholds'
 > & { colors: Pick<LandCoverStyle['colors'], 'grassland' | 'scree'> };
+/** `groundFacets` also shades the snow by the direction of the sun. */
+export type SunlitGroundStyle = GroundStyle & Pick<LandCoverSurfaceStyle, 'sunAzimuthDegrees'>;
 
 /** Degrees over which ground turns from snow through snow-dusted rock into bare rock, centred on the rock angle. */
 const ROCK_BLEND_DEGREES = 9;
@@ -243,7 +245,7 @@ const OWN_SLOPE_WEIGHT = 0.4;
  */
 export function groundFacets(
     model: TerrainModel,
-    style: GroundStyle,
+    style: SunlitGroundStyle,
     cover?: GroundCover,
     relief: GroundRelief = groundRelief(model)
 ): Uint32Array {
@@ -255,6 +257,7 @@ export function groundFacets(
     const reliefY = bounds.max.y - bounds.min.y;
     const colors = new Uint32Array(indices.length / 3);
     const normal: [number, number, number] = [0, 0, 0];
+    const [sunX, sunY, sunZ] = sunDirection(style.sunAzimuthDegrees);
     for (let t = 0; t < colors.length; t++) {
         const a = indices[3 * t]!;
         const b = indices[3 * t + 1]!;
@@ -274,9 +277,9 @@ export function groundFacets(
         site.exposure = (exposures[centre]! + meanOf(exposures, a, b, c)) / 2;
         site.massifSlope = massifSlopes[centre]!;
         site.southness = normal[2];
-        const sun = normal[0] * SUN_DIRECTION[0] + normal[1] * SUN_DIRECTION[1] + normal[2] * SUN_DIRECTION[2];
+        const sun = normal[0] * sunX + normal[1] * sunY + normal[2] * sunZ;
         // level ground (sun = 0.5) has none, slopes the sun does not reach all of it
-        site.shade = smoothstep((SUN_DIRECTION[1] - 0.05 - sun) / (SUN_DIRECTION[1] - 0.05));
+        site.shade = smoothstep((sunY - 0.05 - sun) / (sunY - 0.05));
         site.talus = debris.at(col, row);
         site.cover = cover?.[centre] ?? 0;
         painter.paint(site);

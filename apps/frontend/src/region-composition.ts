@@ -30,7 +30,7 @@ import { RegionLoader } from '@/application/services/region-loader';
 import { SurfacePainter } from '@/application/services/surface-painter';
 import type { ViewerState } from '@/application/services/viewer-state';
 import type { QualityProfile } from '@/domain/settings/settings';
-import type { RenderingStyle } from '@/domain/style/rendering-style';
+import { type RenderingStyle, landCoverSurfaceStyle } from '@/domain/style/rendering-style';
 
 /** More would mostly wait for the runs, the longest build, and each holds a copy of the terrain (ADR-0045). */
 const MAX_GEOMETRY_WORKERS = 3;
@@ -81,7 +81,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
                 return Math.min(quality().maxRemoteTextureSize, renderer.current?.maxTextureSize ?? Infinity);
             },
             slopePalette: { classes: style.terrain.slopeColors, gradient: style.terrain.slopeGradient },
-            landCoverStyle: style.landCover,
+            landCoverStyle: landCoverSurfaceStyle(style),
             forestAisleStyle: style,
         }
     );
@@ -127,6 +127,7 @@ export function createRegionLoader({ apiBaseUrl, style, state, views, renderer, 
             waterChannels: style,
             cliffErrorM: style.cliffs.groundErrorM,
             dams: style.dams,
+            sunAzimuthDegrees: style.terrain.sunAzimuthDegrees,
             terrainLight: style.terrain.shadowStrength > 0 || style.terrain.occlusionStrength > 0,
             get maxLightSize() {
                 return quality().maxGridSize / 2;

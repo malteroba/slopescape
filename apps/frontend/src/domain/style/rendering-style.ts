@@ -1,6 +1,6 @@
 import { BUILDING_CATEGORIES, type BuildingCategory } from '@/domain/map-data/building';
 import { LABEL_CATEGORIES, type LabelCategory } from '@/domain/map-data/label-category';
-import { LAND_COVER_COLOR_KINDS, type LandCoverStyle, type RockThreshold } from '@/domain/map-data/land-cover';
+import { LAND_COVER_COLOR_KINDS, type LandCoverStyle, type LandCoverSurfaceStyle, type RockThreshold } from '@/domain/map-data/land-cover';
 import { ROAD_CLASSES, type RoadClass } from '@/domain/map-data/road';
 import type { HexColor } from '@/domain/shared/color';
 import shippedStyle from '../../../public/rendering-style.json';
@@ -88,6 +88,8 @@ export interface TerrainStyle {
     steepErrorM: number;
     /** How much the facets of gentle ground are shaded like the slope they lie in; 0 = each on its own (ADR-0052). */
     calmShare: number;
+    /** Compass direction the sun shines from: 0 = north, 90 = east, 180 = south, 270 = west (ADR-0040). */
+    sunAzimuthDegrees: number;
     /** How dark the cast shadows of the relief are: share of the sunlight they take away; 0 = none (ADR-0040). */
     shadowStrength: number;
     /** How much the sky light fades in valleys and gullies (ambient occlusion); 0 = none (ADR-0040). */
@@ -342,6 +344,12 @@ export interface RenderingStyle {
     smallObjects: SmallObjectStyle;
 }
 
+/** What colours the surface: the land cover of the style with its sun. */
+export const landCoverSurfaceStyle = ({ landCover, terrain }: Pick<RenderingStyle, 'landCover' | 'terrain'>): LandCoverSurfaceStyle => ({
+    ...landCover,
+    sunAzimuthDegrees: terrain.sunAzimuthDegrees,
+});
+
 /** Changes to the default style; colour tables are merged per key. */
 export interface RenderingStyleOverrides {
     terrain?: Partial<TerrainStyle>;
@@ -377,7 +385,9 @@ const positive: Check = (v) => v > 0;
 const nonNegative: Check = (v) => v >= 0;
 const angle: Check = (v) => v >= 0 && v <= 90;
 const halfTurn: Check = (v) => v >= 0 && v <= 180;
+const fullTurn: Check = (v) => v >= 0 && v <= 360;
 const RANGE: ReadonlyMap<Check, string> = new Map([
+    [fullTurn, 'an angle between 0 and 360'],
     [halfTurn, 'an angle between 0 and 180'],
     [angle, 'an angle between 0 and 90'],
     [fraction, 'a number between 0 and 1'],
@@ -391,6 +401,7 @@ const TERRAIN_NUMBERS = {
     maxErrorM: nonNegative,
     steepErrorM: positive,
     calmShare: fraction,
+    sunAzimuthDegrees: fullTurn,
     shadowStrength: fraction,
     occlusionStrength: fraction,
 } satisfies Record<Exclude<keyof TerrainStyle, 'slopeColors' | 'slopeGradient'>, Check>;

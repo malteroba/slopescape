@@ -5,10 +5,10 @@ import type { TerrainLightBakeOptions, TerrainLightBaker } from '@/application/p
 import type { TerrainMeshBuildOptions, TerrainMeshBuilder } from '@/application/ports/terrain-mesh-builder';
 import type { LayerBuild } from '@/domain/layers/layer-build';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
-import type { LandCoverStyle } from '@/domain/map-data/land-cover';
+import type { LandCoverSurfaceStyle } from '@/domain/map-data/land-cover';
 import type { SkiFeature } from '@/domain/map-data/ski-feature';
 import type { LandCoverSurfaceInput } from '@/domain/map-features/land-cover-surface';
-import { type TerrainLight, type TerrainLightStrip, joinTerrainLight } from '@/domain/terrain/terrain-light';
+import { type TerrainLight, type TerrainLightOptions, type TerrainLightStrip, joinTerrainLight } from '@/domain/terrain/terrain-light';
 import type { TerrainMesh, TerrainMeshInput } from '@/domain/terrain/terrain-mesh';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import type { LayerWorkerRequest, LayerWorkerResponse } from './layer-geometry-protocol';
@@ -29,8 +29,8 @@ type Job = {
     | { kind: 'layer'; build: LayerBuild; model: TerrainModel; resolve(geometry: LayerGeometry): void }
     | { kind: 'mesh'; input: TerrainMeshInput; resolve(mesh: TerrainMesh): void }
     | { kind: 'estimate'; features: readonly SkiFeature[]; model: TerrainModel; resolve(features: SkiFeature[]): void }
-    | { kind: 'light'; model: TerrainModel; strip: TerrainLightStrip; maxSize: number | undefined; resolve(light: TerrainLight): void }
-    | { kind: 'ground'; style: LandCoverStyle; model: TerrainModel; resolve(facetColors: Float32Array): void }
+    | { kind: 'light'; model: TerrainModel; strip: TerrainLightStrip; options: TerrainLightOptions; resolve(light: TerrainLight): void }
+    | { kind: 'ground'; style: LandCoverSurfaceStyle; model: TerrainModel; resolve(facetColors: Float32Array): void }
     | { kind: 'land-cover'; input: LandCoverSurfaceInput; model: TerrainModel; resolve(surface: LandCoverImage): void }
 );
 
@@ -107,16 +107,19 @@ export class WorkerLayerGeometryBuilder
         return joinTerrainLight(await Promise.all(this.slots.map((_, index) => this.bakeStrip(model, { index, count }, options))));
     }
 
-    private bakeStrip(model: TerrainModel, strip: TerrainLightStrip, options: TerrainLightBakeOptions): Promise<TerrainLight> {
-        const { maxSize, signal } = options;
+    private bakeStrip(
+        model: TerrainModel,
+        strip: TerrainLightStrip,
+        { signal, ...options }: TerrainLightBakeOptions
+    ): Promise<TerrainLight> {
         return new Promise((resolve, reject) => {
-            this.queue.push({ kind: 'light', model, strip, maxSize, signal, urgent: false, resolve, reject });
+            this.queue.push({ kind: 'light', model, strip, options, signal, urgent: false, resolve, reject });
             this.next();
         });
     }
 
     /** Urgent: the terrain shows its elevation colours until then. */
-    buildGround(model: TerrainModel, style: LandCoverStyle, options: SurfaceBuildOptions = {}): Promise<Float32Array> {
+    buildGround(model: TerrainModel, style: LandCoverSurfaceStyle, options: SurfaceBuildOptions = {}): Promise<Float32Array> {
         return new Promise((resolve, reject) => {
             this.queue.push({ kind: 'ground', style, model, signal: options.signal, urgent: true, resolve, reject });
             this.next();
@@ -172,7 +175,7 @@ export class WorkerLayerGeometryBuilder
                 jobId,
                 terrainId,
                 strip: job.strip,
-                ...(job.maxSize !== undefined && { maxSize: job.maxSize }),
+                options: job.options,
             });
         else if (job.kind === 'ground') worker.postMessage({ type: 'ground', jobId, terrainId, style: job.style });
         else if (job.kind === 'land-cover') worker.postMessage({ type: 'land-cover', jobId, terrainId, input: job.input });
