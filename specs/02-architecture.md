@@ -53,7 +53,7 @@ slopescape/
 │   │       │   └── services/      # logic/state shared by several use cases
 │   │       ├── adapters/
 │   │       │   ├── in/http/       # Fastify routes, DTO mapping, validation, static frontend (STATIC_DIR)
-│   │       │   ├── in/scheduler/  # periodic OpenSkiData import, regular snow depths
+│   │       │   ├── in/scheduler/  # periodic OpenSkiData import, regular snow depths, daily cache cleanup
 │   │       │   └── out/           # sources of the same kind by capability: elevation/, snow-depth/, weather-forecast/; others by technology: openskidata/, overpass/, osmium/, xyz/, sharp/, sqlite/, filesystem/, blobcache/, http/, logging/, static/
 │   │       ├── config/            # env parsing
 │   │       ├── main.ts            # composition root (wires adapters to ports)
@@ -127,6 +127,7 @@ slopescape/
 | `GetMapLayerUseCase` | M4: Query one map layer (e.g. buildings) from OSM for a bbox; one OSM query per layer and Web Mercator z12 tile, tile elements and region features cached; concurrent requests share one load ([ADR-0011](adr/0011-map-layers.md), [ADR-0016](adr/0016-one-overpass-query-per-layer.md), [ADR-0019](adr/0019-overpass-queries-on-a-tile-grid.md)) | HTTP route `GET /api/v1/layers/{layer}` |
 | `GetWeatherForecastUseCase` | Forecast at the highest and the lowest point of a ski area, kept in memory for 2 h (FR-WEATHER-001) | HTTP route `GET /api/v1/ski-areas/{id}/forecast` |
 | `GetSnowDepthUseCase` | Choose the stations of a ski area from the newest stored values (FR-WEATHER-002, [ADR-0043](adr/0043-weather-from-several-sources.md), [ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | HTTP route `GET /api/v1/ski-areas/{id}/snow-depth` |
+| `CleanUpCacheUseCase` | Delete old files from the cache folders that would grow without a limit ([ADR-0057](adr/0057-delete-old-cache-files.md)) | `CacheCleanupScheduler` |
 | `CollectSnowDepthsUseCase` | Read the networks that are due and store the values of all stations around the ski areas ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `SnowDepthScheduler` |
 | `ImportSnowDepthsUseCase` | Import the past winters of the networks from their archives, for the stations around the ski areas; again after each winter and with a new edition of an archive ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)) | `SnowDepthScheduler`, after the current values |
 | `RateSnowReliabilityUseCase` | Calculate the snow reliability of all ski areas from the stored winters and keep it in `SnowRatings`, if the ski areas or the past winters have changed (FR-SNOW-001, [ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md), [ADR-0056](adr/0056-snow-reliability-by-kriging.md)) | `SnowDepthScheduler`, before and after the import of past winters |
@@ -148,6 +149,7 @@ slopescape/
 | `BaseMapSource` | `readEncodedTile(z/x/y)`: a map image as the provider delivers it, for the map of ski areas (FR-SEARCH-017) | `XyzMapTileSource` (`TERRAIN_LIGHT`) |
 | `ImageEncoder` | Encode a `RasterImage` (content type + file extension) | `SharpWebpEncoder` |
 | `BlobCache` | Get/put binary blobs by key; `put` records the creation time, `get` takes an optional max age ([ADR-0018](adr/0018-cache-age-checked-on-read.md)) | `FileSystemBlobCache` (`<key>.meta.json` with `createdAt`; JSON and terrain grids compressed as `<key>.zst`, [ADR-0036](adr/0036-compressed-cache-entries.md)) |
+| `CacheCleaner` | `deleteOlderThan(folder, age)`: delete the files of a cache folder written longer ago ([ADR-0057](adr/0057-delete-old-cache-files.md)) | `FileSystemBlobCache` |
 | `OsmQueryMonitor` | `status()`: queued and running OSM queries, paused endpoints, completed/failed counts | `OverpassElementSource` |
 | `OsmExtractSource` | Open a regional OSM extract: boundary polygon + elements matching selectors (with geometry) | `OsmiumExtractSource` (osmium-tool `tags-filter` + `export`, Geofabrik downloads) |
 | `ElementSpool` | Group many OSM elements by bucket on disk | `FileSystemElementSpool` (NDJSON files) |

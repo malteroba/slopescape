@@ -56,13 +56,14 @@ Target: own server, run with Docker Compose (example:
   A copied `terrain.maxErrorM` of 4 stays valid, but keeps the smaller facets in the snow; the default is 8 now, with the new
   `terrain.steepErrorM` and `terrain.calmShare` ([ADR-0052](adr/0052-calm-gentle-ground.md)).
 - Map-layer features are cached per layer version (`layers/<id>-v<version>/`). Folders of older versions, and those
-  without a version from 1.1.0 or older, are no longer read and can be deleted.
+  without a version from 1.1.0 or older, are no longer read; the daily cleanup deletes their files.
 - Dams ([ADR-0053](adr/0053-dam-walls-as-bodies.md)), when updating from 1.3.0 or older: the new OSM query `dams` is not in existing
   caches. The server asks Overpass for it on first use; where the cache was filled from an extract, run `npm run import:osm` again.
 - Terrain from Mapterhorn ([ADR-0046](adr/0046-mapterhorn-elevation.md)), when updating from 1.2.0 or older: the server needs
   access to `tiles.mapterhorn.com`. `BEV_ALS_DTM_URL` is gone, and an `ELEVATION_SOURCES` that still names `bev-als-dtm`
-  keeps the backend from starting: remove it. The cache folders `bev-als-dtm/` and those in `terrain/` other than the highest
-  version are no longer read and can be deleted.
+  keeps the backend from starting: remove it. The cache folder `bev-als-dtm/` is no longer read and can be deleted.
+- Cache cleanup ([ADR-0057](adr/0057-delete-old-cache-files.md)), when updating from 1.4.0 or older: the first start deletes files older
+  than 90 days from `textures/`, `terrain/`, `mapterhorn/`, `layers/` and `map-tiles/`. To keep them longer, set `CACHE_CLEANUP_DAYS` before.
 - Snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)), when updating from 1.4.0 or older: the server creates
   `/data/slopescape.db`. It does not start if it cannot write there. Stop the server before replacing the file.
   After the first start it also imports the past ten winters in the background, of GeoSphere Austria and the SLF (about a minute
@@ -101,7 +102,8 @@ Target: own server, run with Docker Compose (example:
 | final (`node:26-slim`) | `dist/main.mjs`, `migrations/`, `node_modules/`, frontend in `public/`; runs as user `node`; ≈ 300 MB |
 
 - `VOLUME /data` holds the cache (`CACHE_DIR`): DEM tiles, map tiles, textures, ski-area catalog, OSM tiles.
-  Keep it across deployments, otherwise every region is a cold start again.
+  Keep it across deployments, otherwise every region is a cold start again. Old files are deleted once a day
+  (`CACHE_CLEANUP_DAYS`, [ADR-0057](adr/0057-delete-old-cache-files.md)); there is no fixed limit, so watch the free space.
 - `/data/slopescape.db` (`DATABASE_FILE`) is the database of measured snow depths ([ADR-0055](adr/0055-snow-depths-in-sqlite.md)).
   It is no cache: do not delete it with the rest, and include it in your backups.
 - `HEALTHCHECK` calls `GET /api/v1/health`.

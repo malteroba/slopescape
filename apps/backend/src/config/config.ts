@@ -122,6 +122,8 @@ const configSchema = z.object({
     TERRAIN_CACHE_DAYS: z.coerce.number().positive().default(30),
     TEXTURE_CACHE_DAYS: z.coerce.number().positive().default(30),
     MAP_TILE_CACHE_DAYS: z.coerce.number().positive().default(30),
+    /** Files in the folders of these entries are deleted after this time, or after their lifetime if that is longer (ADR-0057). */
+    CACHE_CLEANUP_DAYS: z.coerce.number().positive().default(90),
     /** Images of the map of ski areas: through this server, or `direct` from EOX to the browsers (ADR-0039). */
     BASE_MAP_DELIVERY: z.enum(BASE_MAP_DELIVERIES).default('backend'),
 });

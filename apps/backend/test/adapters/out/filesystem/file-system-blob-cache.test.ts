@@ -36,6 +36,26 @@ describe('FileSystemBlobCache', () => {
         expect(await text(await cache.get('a/c.bin'))).toBe('stream');
     });
 
+    it('deletes the old files of one folder only (NFR-CACHE-004)', async () => {
+        const old = new Date(time - 1001);
+        const recent = new Date(time - 999);
+        const files = { 'map-tiles/a/1/2': old, 'map-tiles/a/1/3': recent, 'osm/x.json': old };
+        for (const [key, writtenAt] of Object.entries(files)) {
+            await cache.put(key, new Uint8Array(10));
+            const path = join(dir, key.endsWith('.json') ? `${key}.zst` : key);
+            await utimes(path, writtenAt, writtenAt);
+            await utimes(join(dir, `${key}.meta.json`), writtenAt, writtenAt);
+        }
+
+        const deleted = await cache.deleteOlderThan('map-tiles', 1000);
+
+        expect(deleted.files).toBe(2);
+        expect(await readdir(join(dir, 'map-tiles/a/1'))).toEqual(['3', '3.meta.json']);
+        expect(await cache.get('osm/x.json')).toBeDefined();
+        await expect(cache.deleteOlderThan('missing', 0)).resolves.toEqual({ files: 0, bytes: 0 });
+        await expect(cache.deleteOlderThan('..', 0)).rejects.toThrow('Invalid cache key');
+    });
+
     it('persists entries across instances', async () => {
         await cache.put('tile.tif', new Uint8Array([1, 2, 3]));
 

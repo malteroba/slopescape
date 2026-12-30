@@ -88,17 +88,19 @@ ID is free of charge and belongs to the operator of the instance, so each needs 
 ### Cache
 
 The lifetimes are in days, fractions are allowed. They are checked when an entry is read, so a change also applies to what is
-already cached; expired files are replaced when they are needed again, not deleted by themselves
-([ADR-0018](adr/0018-cache-age-checked-on-read.md)). Layout of the folder: [backend README](../apps/backend/README.md#cache).
+already cached; expired files are replaced when they are needed again
+([ADR-0018](adr/0018-cache-age-checked-on-read.md)) and deleted after `CACHE_CLEANUP_DAYS`
+([ADR-0057](adr/0057-delete-old-cache-files.md)). Layout of the folder: [backend README](../apps/backend/README.md#cache).
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CACHE_DIR` | `.cache` | Folder of everything downloaded or computed; keep it across updates |
 | `TERRAIN_CACHE_DAYS` | `30` | Finished terrain grids (`terrain/`) and Mapterhorn tiles (`mapterhorn/`) |
 | `TEXTURE_CACHE_DAYS` | `30` | Finished textures (`textures/`) |
-| `MAP_TILE_CACHE_DAYS` | `30` | Tiles of OpenTopoMap and the map of ski areas (`map-tiles/`); aerial images never expire |
+| `MAP_TILE_CACHE_DAYS` | `30` | Tiles of OpenTopoMap and the map of ski areas (`map-tiles/`); aerial images only end with `CACHE_CLEANUP_DAYS` |
 | `MAP_LAYER_CACHE_DAYS` | `14` | Features of the map layers (`layers/`); expired ones are built again from the cached Overpass answers |
 | `OSM_ELEMENTS_CACHE_DAYS` | `365` | Raw Overpass answers (`osm/`) |
+| `CACHE_CLEANUP_DAYS` | `90` | Once a day, files older than this are deleted from the folders `textures/`, `terrain/`, `mapterhorn/`, `layers/` and `map-tiles/`; a folder with a longer lifetime above keeps them that long |
 | `OSM_EXTRACT_DIR` | `.osm-extracts` | Downloads and intermediate files of `npm run import:osm`; not used by the server |
 
 ### Database
