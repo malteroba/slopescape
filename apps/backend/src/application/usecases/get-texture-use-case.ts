@@ -147,7 +147,14 @@ export class GetTextureUseCase {
             return source.coverage.intersects(bounds) && !(below && isOpaqueWithin(below, bbox, reach));
         });
         // downloads take long and little memory: they do not hold up the other textures
-        await Promise.all(wanted.map((tile) => source.prefetchTile(tile)));
+        const loading = new AbortController();
+        try {
+            await Promise.all(wanted.map((tile) => source.prefetchTile(tile, loading.signal)));
+        } catch (error) {
+            // hundreds of tiles may still wait for a provider that is down, and hold up the next region
+            loading.abort();
+            throw error;
+        }
         return this.rendering.run(async () => {
             const tiles = new Map<string, RasterImage>();
             await Promise.all(

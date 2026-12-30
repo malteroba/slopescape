@@ -9,6 +9,7 @@ import { TextureUnavailableError } from '@/domain/errors';
 import { type MapTileId, mapTileKey } from '@/domain/map-tile-id';
 import { RasterImage } from '@/domain/raster-image';
 import { loggingFetch } from '../http/logging-fetch';
+import { fetchWithRetry } from '../http/retrying-fetch';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -44,9 +45,14 @@ export interface XyzMapTileSourceOptions {
     fetchFn?: FetchFn;
     /** Tile requests. */
     log: Logger;
+    /** Wait before a retry; tests skip it. */
+    sleep?: (ms: number) => Promise<void>;
 }
 
 const DEFAULT_CONCURRENT_REQUESTS = 2;
+/** Short, as visitors wait and a tile holds one of the few slots of its provider. */
+const ATTEMPTS = 3;
+const TIMEOUT_MS = 10_000;
 const DEFAULT_CONTENT_TYPE = 'image/jpeg';
 /** JPEG noise of the empty colour. */
 const EMPTY_TILE_TOLERANCE = 2;
@@ -116,9 +122,9 @@ export class XyzMapTileSource implements MapTileSource, BaseMapSource {
         return this.config.urlTemplate;
     }
 
-    async prefetchTile(tile: MapTileId): Promise<void> {
+    async prefetchTile(tile: MapTileId, signal?: AbortSignal): Promise<void> {
         try {
-            await this.loadBytes(tile);
+            await this.loadBytes(tile, signal);
         } catch (error) {
             throw this.unavailable(tile, error);
         }
@@ -166,13 +172,16 @@ export class XyzMapTileSource implements MapTileSource, BaseMapSource {
     }
 
     /** From the cache or the provider; empty if the provider has no such tile. */
-    private async loadBytes(tile: MapTileId): Promise<Uint8Array> {
+    private async loadBytes(tile: MapTileId, signal?: AbortSignal): Promise<Uint8Array> {
         const key = `map-tiles/${this.config.sourceId}/${mapTileKey(tile)}`;
         const cached = await this.cachedBytes(key);
         if (cached) {
             return cached;
         }
-        const bytes = await this.limiter.run(() => this.download(tile));
+        const bytes = await this.limiter.run(() => {
+            signal?.throwIfAborted();
+            return this.download(tile);
+        });
         await this.cache.put(key, bytes);
         return bytes;
     }
@@ -183,9 +192,18 @@ export class XyzMapTileSource implements MapTileSource, BaseMapSource {
     }
 
     private async download(tile: MapTileId): Promise<Uint8Array> {
-        const response = await this.fetchFn(tileUrl(this.config.urlTemplate, tile), {
-            headers: { 'User-Agent': this.options.userAgent },
-        });
+        const headers = { 'User-Agent': this.options.userAgent };
+        const response = await fetchWithRetry(
+            (url, init) => this.fetchFn(url, { ...init, headers }),
+            tileUrl(this.config.urlTemplate, tile),
+            {
+                attempts: ATTEMPTS,
+                timeoutMs: TIMEOUT_MS,
+                log: this.options.log,
+                source: this.sourceId,
+                ...(this.options.sleep && { sleep: this.options.sleep }),
+            }
+        );
         if (response.status === 404 || response.status === 204) {
             return new Uint8Array(0);
         }

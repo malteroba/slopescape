@@ -134,12 +134,31 @@ describe('CopernicusElevationSource', () => {
     });
 
     it('reports other failures as unavailable elevation data and retries later', async () => {
-        const fetch = new FakeFetch(() => new Response(null, { status: 503 }));
+        const fetch = new FakeFetch(() => new Response(null, { status: 500 }));
         const source = new CopernicusElevationSource('https://dem.test', new FakeBlobCache(), new FakeLogger(), fetch.fn);
 
         await expect(source.readTileWindow(TILE, window)).rejects.toThrow(ElevationDataUnavailableError);
         await expect(source.readTileWindow(TILE, window)).rejects.toThrow(ElevationDataUnavailableError);
         expect(fetch.urls).toHaveLength(2);
+    });
+
+    it('repeats a download after a transient failure, with a timeout (NFR-RESIL-001)', async () => {
+        const responses = [new Response(null, { status: 503 }), new Response(tileBytes)];
+        const signals: unknown[] = [];
+        const fetchFn: FetchFn = async (_, init) => {
+            signals.push(init?.signal);
+            return responses.shift()!;
+        };
+        const source = new CopernicusElevationSource(
+            'https://dem.test',
+            new FakeBlobCache(),
+            new FakeLogger(),
+            fetchFn,
+            async () => undefined
+        );
+
+        expect((await source.readTileWindow(TILE, window))?.values[0]).toBe(1183);
+        expect(signals).toEqual([expect.any(AbortSignal), expect.any(AbortSignal)]);
     });
 
     it('mosaics a region over several tiles into the target grid, tiles without data as 0 m', async () => {
