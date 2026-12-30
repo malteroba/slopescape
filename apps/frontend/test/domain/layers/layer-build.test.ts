@@ -123,7 +123,7 @@ describe('buildLayerGeometry', () => {
         // three pylons on 3 km: the first two are 40 m apart, the third is in another tile
         const nodes = [9.86, 9.87, 9.8705, 9.89, 9.9].map((lon) => ({ lon, lat: 47.3 }));
         const own = { ...style, smallObjects: { ...style.smallObjects, pylonDistance: 1234 } };
-        const lift = { kind: 'lift' as const, liftType: 'chair_lift', lines: [nodes] };
+        const lift = { kind: 'lift' as const, liftType: 'gondola', lines: [nodes] };
         const { lines, solids, smallObjects } = buildLayerGeometry({ kind: 'lifts', features: [lift], style: own }, model);
 
         const pylonVertices = 2 * 10 * 3;

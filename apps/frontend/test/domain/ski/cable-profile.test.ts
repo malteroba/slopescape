@@ -59,9 +59,23 @@ describe('cableProfile', () => {
         points.slice(1, -1).forEach((p, i) => expect(tops[i + 1]! - ground(p)).toBeLessThanOrEqual(30 + 0.01));
     });
 
+    it('adds no pylons to a lift with a tunnel, as at the Tunnelbahn Fleißalm in Heiligenblut', () => {
+        const mountain = ({ x }: Point2): number => 100 + 100 * Math.sin((Math.PI * x) / 1000);
+        const stations = line(0, 1000);
+
+        expect(cableProfile(stations, mountain, { ...options, fillLongSpans: true, tunnel: true }).points).toEqual(stations);
+    });
+
     it('adds no pylons to a cable that clears the ground, however long its span', () => {
         const valley = ({ x }: Point2): number => 100 - 50 * Math.sin((Math.PI * x) / 1000);
 
         expect(cableProfile(line(0, 1000), valley, options).points).toEqual(line(0, 1000));
+    });
+
+    it('fills spans over 300 m evenly with pylons, for lifts that never have such spans', () => {
+        const fill = { ...options, fillLongSpans: true };
+
+        expect(cableProfile(line(0, 300, 800), flat, fill).points.map((p) => p.x)).toEqual([0, 300, 425, 550, 675, 800]);
+        expect(cableProfile(line(0, 300, 800), flat, options).points.map((p) => p.x)).toEqual([0, 300, 800]);
     });
 });

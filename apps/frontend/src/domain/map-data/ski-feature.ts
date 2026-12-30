@@ -65,6 +65,12 @@ const AERIAL_LIFT_TYPES = new Set(['cable_car', 'gondola', 'mixed_lift', 'chair_
 export const isAerialLift = (lift: SkiLift): boolean => lift.liftType !== undefined && AERIAL_LIFT_TYPES.has(lift.liftType);
 
 /**
+ * Lifts whose pylons never stand far apart. Gondolas and cable cars have long spans in reality (35 % and 78 % of those
+ * mapped with pylons have one over 300 m).
+ */
+export const hasShortSpans = (lift: SkiLift): boolean => lift.liftType === 'chair_lift' || lift.liftType === 'mixed_lift';
+
+/**
  * Lifts on the ground that run below the surface (e.g. the funicular Gletscherexpress in the Pitztal). Aerial lifts
  * keep their cables: their tunnels are taken as short sections, e.g. at a station.
  */

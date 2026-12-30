@@ -21,8 +21,7 @@ import type { Point2 } from '@/domain/shared/point';
 import { DEFAULT_UNITS, type UnitSystem, formatElevation, formatLength, formatSpeed } from '@/domain/shared/units';
 import type { LiftStyle, PisteStyle } from '@/domain/style/rendering-style';
 import { type TerrainModel, sampleSpacing, terrainHeightAt } from '@/domain/terrain/terrain-model';
-import { cableProfile } from './cable-profile';
-import { cableLines, pylonLines } from './lifts';
+import { cableLines, liftCableProfile, pylonLines } from './lifts';
 import { type Descent, type RunPart, longestDescents } from './run-descent';
 import { NAMED_CONNECT_DISTANCE_M, runPieces } from './run-pieces';
 import { difficultyName, difficultyRank, runColor } from './ski-feature-style';
@@ -55,13 +54,7 @@ export function buildLiftTargets(
             if (nodes.length < 2) continue;
             ground.push(nodes.map((p) => ({ x: p.x, y: groundY(p), z: p.z })));
             if (aerial) {
-                const { points, tops } = cableProfile(nodes, groundY, {
-                    stationHeight: style.cableHeight,
-                    minPylonHeight: style.pylonMinHeight,
-                    maxPylonHeight: style.pylonMaxHeight,
-                    clearance: style.cableClearance,
-                    spacing,
-                });
+                const { points, tops } = liftCableProfile(lift, nodes, model, style);
                 // both cables, as drawn; picked by the line between them (spacing 0 gives it twice)
                 lines.push(...cableLines(points, tops, style.cableSpacing, model));
                 // the pylons too: highlighted, not picked

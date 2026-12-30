@@ -253,7 +253,7 @@ describe('buildLiftTargets (FR-FEAT-008)', () => {
     });
 
     it('highlights both cables and the pylons and picks the line between the cables', () => {
-        const [target] = buildLiftTargets([chair], model, liftStyle);
+        const [target] = buildLiftTargets([{ ...chair, liftType: 'gondola' }], model, liftStyle);
 
         // two cables, then mast and crossbar of the one pylon
         expect(target!.lines).toHaveLength(4);

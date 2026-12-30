@@ -3,12 +3,12 @@ import { LocalProjection } from '@/domain/geometry/local-projection';
 import { clipPolyline, clipToBounds, dashes, densify, lerp3, project } from '@/domain/geometry/polyline';
 import { SolidBuilder } from '@/domain/geometry/solid-builder';
 import type { SolidMesh } from '@/domain/geometry/solid-mesh';
-import { type SkiFeature, type SkiLift, isAerialLift, isUndergroundLift } from '@/domain/map-data/ski-feature';
+import { type SkiFeature, type SkiLift, hasShortSpans, isAerialLift, isUndergroundLift } from '@/domain/map-data/ski-feature';
 import type { Vec3 } from '@/domain/shared/geo';
 import type { Point2 } from '@/domain/shared/point';
 import { DEFAULT_RENDERING_STYLE, type LiftStyle } from '@/domain/style/rendering-style';
 import { type TerrainModel, sampleSpacing, terrainHeightAt } from '@/domain/terrain/terrain-model';
-import { cableProfile } from './cable-profile';
+import { type CableProfile, cableProfile } from './cable-profile';
 import { type LiftVehicles, buildLiftVehicles } from './lift-vehicles';
 
 /** Pylons reach this far below the ground so that they do not float on slopes. */
@@ -48,7 +48,7 @@ export function buildLifts(
         for (const line of lift.lines) {
             const points = project(line, projection);
             if (aerial) {
-                const cables = addCable(lifts, pylons, points, model, style, spacing);
+                const cables = addCable(lifts, pylons, lift, points, model, style);
                 if (cables) vehicles.push(...buildLiftVehicles(lift, cables, model, style));
                 continue;
             }
@@ -72,20 +72,14 @@ export function buildLifts(
 function addCable(
     lines: SegmentBuilder,
     pylons: SolidBuilder,
+    lift: SkiLift,
     line: Point2[],
     model: TerrainModel,
-    style: LiftStyle,
-    spacing: number
+    style: LiftStyle
 ): [Vec3[], Vec3[]] | undefined {
     if (line.length < 2) return undefined;
     const groundY = (p: Point2): number => terrainHeightAt(model, p.x, p.z);
-    const { points, tops } = cableProfile(line, groundY, {
-        stationHeight: style.cableHeight,
-        minPylonHeight: style.pylonMinHeight,
-        maxPylonHeight: style.pylonMaxHeight,
-        clearance: style.cableClearance,
-        spacing,
-    });
+    const { points, tops } = liftCableProfile(lift, line, model, style);
     const last = points.length - 1;
     const directions = cableDirections(points);
     for (const piece of cableLines(points, tops, style.cableSpacing, model)) lines.addPolyline(piece, style.color);
@@ -102,6 +96,19 @@ function addCable(
         pylons.addBox(p, along, width, style.cableSpacing * CROSSBAR_OVERHANG, top - width, top, style.color);
     }
     return wholeCables(points, tops, style.cableSpacing);
+}
+
+/** Nodes and heights of the cable of an aerial lift along one of its lines, as drawn and highlighted. */
+export function liftCableProfile(lift: SkiLift, line: readonly Point2[], model: TerrainModel, style: LiftStyle): CableProfile {
+    return cableProfile(line, (p) => terrainHeightAt(model, p.x, p.z), {
+        stationHeight: style.cableHeight,
+        minPylonHeight: style.pylonMinHeight,
+        maxPylonHeight: style.pylonMaxHeight,
+        clearance: style.cableClearance,
+        spacing: sampleSpacing(model),
+        fillLongSpans: hasShortSpans(lift),
+        ...(lift.tunnel && { tunnel: true }),
+    });
 }
 
 /**
