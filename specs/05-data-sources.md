@@ -477,7 +477,7 @@ which is how the import computes each area's extent.
    version was already imported.
 2. Stream `ski_areas.geojson`; keep named, `operating` areas with a known country, worldwide by
    default (import revision 9) or only those in `SKI_CATALOG_COUNTRIES`. Changing the list alone does
-   not trigger a re-import; it applies from the next build.
+   not trigger a re-import; it applies from the next build. Indoor ski halls are left out (see below).
 3. Stream `lifts.geojson` and `runs.geojson`; for every feature referencing a kept area, extend
    that area's extent (lifts additionally: core extent, anchor, lift count). Per-area feature
    lists follow in M4.
@@ -510,6 +510,9 @@ which is how the import computes each area's extent.
   `null` values are left out.
 - Number of lifts and website of the ski areas (FR-SEARCH-013, import revision 8): operating lifts assigned to the area,
   the pieces of a funicular or railway of the same name counted once; the first valid http(s) URL of `websites`.
+- Indoor ski halls are left out (FR-SEARCH-024, import revision 15): neither OpenSkiData nor, for most of them, OpenStreetMap marks them as
+  indoor, so `domain/indoor-ski-halls.ts` lists them by hand (34 in the build of 2026-12-30). To add one, take the ID from the
+  URL (`?skiArea=`) and those of its other sources.
 - Places (FR-SEARCH-015, import revision 12): OpenSkiData repeats places; the one named most often (in an imported
   country) is the main one, the others are kept as `otherPlaces`. At borders OpenSkiData also combines a country with the
   region of the other one (`Bavaria, Austria`); of two countries with the same region in one ski area, the one that has

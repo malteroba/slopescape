@@ -320,6 +320,25 @@ describe('ImportSkiDataUseCase', () => {
         expect([...index.current().byId.values()].map((area) => area.countryCode)).toEqual(['AT', 'NZ']);
     });
 
+    it('leaves out indoor ski halls, also under a new ID (FR-SEARCH-024)', async () => {
+        const { source, index, useCase } = setup();
+        source.skiAreaList = [
+            upstreamArea({ upstreamId: 'a', sources: [{ type: 'openstreetmap', id: 'relation/1' }] }),
+            upstreamArea({ upstreamId: 'landgraaf', sources: [{ type: 'openstreetmap', id: 'way/283482300' }] }),
+            upstreamArea({
+                upstreamId: 'terneuzen',
+                sources: [
+                    { type: 'openstreetmap', id: 'way/2' },
+                    { type: 'skimap.org', id: '18177' },
+                ],
+            }),
+        ];
+
+        await useCase.execute();
+
+        expect([...index.current().byId.keys()]).toEqual(['osm-relation-1']);
+    });
+
     it('keeps the further places of a ski area across a border (FR-SEARCH-015)', async () => {
         const { source, index, useCase } = setup(['AT']);
         source.skiAreaList = [
