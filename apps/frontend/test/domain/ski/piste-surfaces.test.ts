@@ -203,7 +203,11 @@ describe('buildPistes', () => {
 
         expect(Math.min(...xs)).toBeCloseTo(projection.toLocal(from, 0).x, 2);
         // half the width into the area, so its end is hidden below it
-        expect(Math.max(...xs)).toBeCloseTo(projection.toLocal({ lon: 9.86, lat: 47.31 }, 0).x + 10, 2);
+        const border = projection.toLocal({ lon: 9.86, lat: 47.31 }, 0).x;
+        expect(Math.max(...xs)).toBeCloseTo(border + 10, 2);
+        // the outline stops at the area, whatever its colour
+        const outlineXs = band!.outline!.positions.filter((_, i) => i % 3 === 0);
+        expect(Math.max(...outlineXs)).toBeCloseTo(border, 2);
     });
 
     it('draws a band on both sides of an area the line run passes through', () => {

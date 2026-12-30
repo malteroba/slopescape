@@ -680,8 +680,8 @@ maintainer 2026-12-13, ADR-0010 had them always on). Any part with opacity 0 is 
   area or band of that colour or on its border (within 0.5 m, e.g. the shared edge of neighbouring areas).
   Runs of different colours keep their borders.
 - Drawing order: bands first, areas on top (areas are mapped, bands only estimated). Each surface carries
-  its outline (`DrapedSurface.outline`), drawn right after it, so an area also covers the outlines of the
-  bands below it.
+  its outline (`DrapedSurface.outline`), drawn right after it. Outlines of bands are left out inside areas of any
+  colour, since they would shine through.
 - Overlapping runs of one surface: the easier run shows (in Europe blue > red > black; `difficultyRank` by OSM
   `piste:difficulty`, unknown last), since runs are added easiest first and the stencil keeps the first
   one drawn per pixel. Outlines are not ranked.

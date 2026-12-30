@@ -145,7 +145,9 @@ export function buildPistes(
     }
 
     for (const { polyline, color, outlineColor, owner: own, builder } of pending) {
-        const others = (regions.get(color) ?? []).filter((r) => r.owner !== own);
+        const sameColor = (regions.get(color) ?? []).filter((r) => r.owner !== own);
+        // lines are drawn a bit nearer than surfaces, so the outline of a band would shine through the areas on top of it
+        const others = builder === bandOutlines ? [...sameColor, ...areaPolygons] : sameColor;
         for (const part of outsideRegions(polyline, others, SHARED_BORDER_M)) {
             for (const piece of clipToBounds(part, model.bounds)) builder.addPolyline(densify(piece, spacing).map(drape), outlineColor);
         }
