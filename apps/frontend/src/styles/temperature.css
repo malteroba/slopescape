@@ -226,6 +226,21 @@
         }
     }
 
+    /* no value before the first touch */
+    .temperature-bar:not(.chosen) {
+        input:not(:focus-visible)::-webkit-slider-thumb {
+            opacity: 0;
+        }
+
+        input:not(:focus-visible)::-moz-range-thumb {
+            opacity: 0;
+        }
+
+        .temperature-reading {
+            display: none;
+        }
+    }
+
     .temperature-reading {
         position: absolute;
         right: calc(100% + 0.25rem);

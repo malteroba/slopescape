@@ -20,7 +20,7 @@ export interface TemperatureViewOptions {
  * level and the colours, on phones a slider along the heights of the terrain that tells the temperature there.
  */
 export class DomTemperatureView implements TemperatureView {
-    /** Last chosen on the slider in this region. */
+    /** Last chosen on the slider in this region; until then it shows no value. */
     private chosenM: number | undefined;
 
     constructor(
@@ -93,6 +93,7 @@ export class DomTemperatureView implements TemperatureView {
         bar.append(reading);
         const read = (): void => {
             const height = Number(slider.value);
+            bar.classList.toggle('chosen', this.chosenM !== undefined);
             const [elevation, temperature] = [
                 formatGroupedElevation(height, units),
                 `${temperatureValue(at(height), units)} ${temperatureUnit(units)}`,

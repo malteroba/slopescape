@@ -65,16 +65,18 @@ describe('DomTemperatureView (FR-TEX-008)', () => {
         expect(document.activeElement).toBe(buttons()[1]);
     });
 
-    it('tells the temperature at the height of the slider, first at 0 °C, and keeps the height for other days', () => {
+    it('tells the temperature at the height of the slider once it is used, and keeps the height for other days', () => {
         view.show(ready(0));
         const slider = (): HTMLInputElement => element.querySelector('input')!;
         const reading = (): string => element.querySelector('.temperature-reading')!.textContent;
         const ends = [...element.querySelectorAll('.temperature-heights > span')].map(({ textContent }) => textContent);
         expect(ends).toEqual(['−6°', '6°']);
-        expect(reading()).toBe('1,680 m0 °C');
+        const isChosen = (): boolean => element.querySelector('.temperature-bar')!.classList.contains('chosen');
+        expect(isChosen()).toBe(false);
 
         slider().value = '2180';
         slider().dispatchEvent(new Event('input'));
+        expect(isChosen()).toBe(true);
         expect(reading()).toBe('2,180 m−3 °C');
         expect(slider().getAttribute('aria-valuetext')).toBe('2,180 m, −3 °C');
 
@@ -84,7 +86,7 @@ describe('DomTemperatureView (FR-TEX-008)', () => {
         // another ski area
         view.show({ state: 'loading' });
         view.show(ready(0));
-        expect(reading()).toBe('1,680 m0 °C');
+        expect(isChosen()).toBe(false);
     });
 
     it('follows a finger along the slider', () => {
