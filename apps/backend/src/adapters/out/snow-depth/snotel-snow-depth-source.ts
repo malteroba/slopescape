@@ -15,7 +15,6 @@ const STATIONS_PER_REQUEST = 100;
 /** Snow depths of the SNOTEL stations in the mountains of the western USA and Alaska, every hour. */
 export class SnotelSnowDepthSource implements SnowDepthSource {
     readonly id = SNOTEL_ID;
-    readonly attribution = 'Snow depths: SNOTEL, USDA Natural Resources Conservation Service';
     readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(-170, 31, -102, 71);
     private readonly client: JsonClient;

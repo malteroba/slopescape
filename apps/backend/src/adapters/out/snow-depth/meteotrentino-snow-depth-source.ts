@@ -17,7 +17,6 @@ const STATIONS_LIFETIME_MS = 24 * 60 * 60 * 1000;
 /** Snow depths that observers of the province of Trento measure in the morning. */
 export class MeteotrentinoSnowDepthSource implements SnowDepthSource {
     readonly id = METEOTRENTINO_ID;
-    readonly attribution = 'Snow depths: Meteotrentino, Provincia autonoma di Trento (CC BY 4.0)';
     readonly publishes = 'hourly';
     readonly coverage = BoundingBox.create(10.4, 45.6, 12.1, 46.6);
     private readonly client: JsonClient;
