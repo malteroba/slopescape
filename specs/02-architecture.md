@@ -27,6 +27,7 @@ GeoTIFF parsing and multi-megabyte tile downloads (see [ADR-0004](adr/0004-serve
 ```
 slopescape/
 ├── AGENTS.md                      # agent instructions (tool-agnostic)
+├── .claude/skills/                # procedures for recurring tasks of agents, some by third parties (see its README.md)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/            # issue forms: problems (3D model, app), new data source, feature request
 │   ├── copilot-instructions.md

@@ -377,7 +377,7 @@ Everything around the map, starting with the pages a public instance needs. Impl
   with the recently viewed ski areas, the About dialog (introduction and data sources), the legal pages and the source code.
 - **Legal notice and privacy policy** from the operator's Markdown files in `LEGAL_DIR`, served by the backend at
   `/legal/<id>`, or hosted elsewhere (`LEGAL_NOTICE_URL`, `PRIVACY_URL`); linked only if present
-  ([ADR-0034](adr/0034-operator-legal-pages.md)). German templates in `examples/legal/`.
+  ([ADR-0034](adr/0034-operator-legal-pages.md)). Templates in `examples/legal/`.
 - **Settings** (FR-SET-001 to 007): appearance, units, terrain height, graphics quality, animations and performance stats.
 - **Light and dark mode** (FR-SET-006) and the **Material 3** look for the whole app
   ([ADR-0037](adr/0037-material-3-design.md)).
