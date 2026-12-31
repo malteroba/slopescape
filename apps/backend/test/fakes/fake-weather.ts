@@ -86,7 +86,6 @@ export class FakeForecastSource implements WeatherForecastSource {
                 {
                     time: '2026-12-24T12:00',
                     cloudCoverPercent: 80,
-                    freezingLevelM: 1500.4,
                     temperatures: new Map([
                         [925, { elevationM: 800.4, celsius: 4.56 }],
                         [700, { elevationM: 3000, celsius: -10 }],

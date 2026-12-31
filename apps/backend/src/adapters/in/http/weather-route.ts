@@ -28,12 +28,11 @@ const toSnowDepthDto = (measurements: readonly NearbySnowMeasurement[]): SnowDep
 function toWeatherForecastDto({ elevationsM, days, updatedAt, provider }: WeatherForecast): WeatherForecastDto {
     return {
         elevationsM: elevationsM.map(Math.round),
-        days: days.map(({ date, snowfallCm, rainMm, cloudCoverPercent, freezingLevelM, temperatures }) => ({
+        days: days.map(({ date, snowfallCm, rainMm, cloudCoverPercent, temperatures }) => ({
             date,
             snowfallCm: snowfallCm.map(round),
             rainMm: rainMm.map(round),
             ...(cloudCoverPercent !== undefined && { cloudCoverPercent: Math.round(cloudCoverPercent) }),
-            ...(freezingLevelM !== undefined && { freezingLevelM: Math.round(freezingLevelM) }),
             ...(temperatures && {
                 temperatures: temperatures.map(({ elevationM, celsius }) => ({
                     elevationM: Math.round(elevationM),

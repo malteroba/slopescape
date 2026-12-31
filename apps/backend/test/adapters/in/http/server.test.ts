@@ -274,7 +274,6 @@ describe('weather of a ski area (FR-WEATHER-001/002)', () => {
                     snowfallCm: [12.3, 6.2],
                     rainMm: [0, 1.3],
                     cloudCoverPercent: 80,
-                    freezingLevelM: 1500,
                     temperatures: [
                         { elevationM: 800, celsius: 4.6 },
                         { elevationM: 3000, celsius: -10 },

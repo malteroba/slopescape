@@ -18,8 +18,6 @@ export interface HourlyForecast {
     /** `2026-12-24T09:00`. */
     readonly time: string;
     readonly cloudCoverPercent?: number;
-    /** Above sea level. */
-    readonly freezingLevelM?: number;
     /** By pressure level (hPa), whose height changes with the weather. */
     readonly temperatures?: ReadonlyMap<number, AirTemperature>;
 }
@@ -33,7 +31,6 @@ export interface ForecastDay {
     readonly rainMm: readonly number[];
     /** Means of the hours in which the lifts usually run; missing if unknown. */
     readonly cloudCoverPercent?: number;
-    readonly freezingLevelM?: number;
     /** The lowest first; missing if fewer than two heights are known. */
     readonly temperatures?: readonly AirTemperature[];
 }
@@ -57,7 +54,7 @@ export function forecastElevations(statistics: SkiAreaStatistics | undefined): n
     return min !== undefined && max - min >= MIN_ELEVATION_DIFFERENCE_M ? [max, min] : [max];
 }
 
-/** Joins the forecasts of the elevations, the highest first; clouds, freezing level and temperatures are those of the first. */
+/** Joins the forecasts of the elevations, the highest first; clouds and temperatures are those of the first. */
 export function toForecastDays(points: readonly PointForecast[]): ForecastDay[] {
     const [first] = points;
     if (!first) return [];
@@ -67,14 +64,12 @@ export function toForecastDays(points: readonly PointForecast[]): ForecastDay[] 
             return time.startsWith(date) && hour >= FIRST_HOUR && hour <= LAST_HOUR;
         });
         const cloudCoverPercent = mean(hours.map((hour) => hour.cloudCoverPercent));
-        const freezingLevelM = mean(hours.map((hour) => hour.freezingLevelM));
         const temperatures = airTemperatures(hours);
         return {
             date,
             snowfallCm: points.map((point) => point.days[i]?.snowfallCm ?? 0),
             rainMm: points.map((point) => point.days[i]?.rainMm ?? 0),
             ...(cloudCoverPercent !== undefined && { cloudCoverPercent }),
-            ...(freezingLevelM !== undefined && { freezingLevelM }),
             ...(temperatures.length > 1 && { temperatures }),
         };
     });

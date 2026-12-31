@@ -11,7 +11,6 @@ const answer = (elevation: number, snow: number): object => ({
     hourly: {
         time: ['2026-12-24T00:00', '2026-12-24T01:00'],
         cloud_cover: [100, null],
-        freezing_level_height: [1790, null],
         temperature_850hPa: [2.1, 2],
         geopotential_height_850hPa: [1480, null],
     },
@@ -30,7 +29,7 @@ describe('OpenMeteoForecastSource (FR-WEATHER-001)', () => {
             elevation: '2021,689',
             daily: 'snowfall_sum,rain_sum,showers_sum',
             hourly:
-                'cloud_cover,freezing_level_height,temperature_1000hPa,geopotential_height_1000hPa,' +
+                'cloud_cover,temperature_1000hPa,geopotential_height_1000hPa,' +
                 'temperature_925hPa,geopotential_height_925hPa,temperature_850hPa,geopotential_height_850hPa,' +
                 'temperature_800hPa,geopotential_height_800hPa,temperature_700hPa,geopotential_height_700hPa',
             timezone: 'auto',
@@ -45,7 +44,6 @@ describe('OpenMeteoForecastSource (FR-WEATHER-001)', () => {
             {
                 time: '2026-12-24T00:00',
                 cloudCoverPercent: 100,
-                freezingLevelM: 1790,
                 temperatures: new Map([[850, { elevationM: 1480, celsius: 2.1 }]]),
             },
             { time: '2026-12-24T01:00' },

@@ -18,11 +18,7 @@ const RETRYABLE_STATUS: ReadonlySet<number> = new Set([502, 503, 504]);
 /** About 100, 800, 1,500, 1,900 and 3,000 m above sea level. */
 const PRESSURE_LEVELS_HPA = [1000, 925, 850, 800, 700] as const;
 const DAILY = ['snowfall_sum', 'rain_sum', 'showers_sum'];
-const HOURLY = [
-    'cloud_cover',
-    'freezing_level_height',
-    ...PRESSURE_LEVELS_HPA.flatMap((level) => [`temperature_${level}hPa`, `geopotential_height_${level}hPa`]),
-];
+const HOURLY = ['cloud_cover', ...PRESSURE_LEVELS_HPA.flatMap((level) => [`temperature_${level}hPa`, `geopotential_height_${level}hPa`])];
 /** By the terms, every ten variables beyond the first ten count as another call, in fractions. */
 const CALLS_PER_PLACE = Math.max(1, (DAILY.length + HOURLY.length) / 10);
 
@@ -36,7 +32,7 @@ const forecastSchema = z.object({
         showers_sum: valuesSchema,
     }),
     hourly: z
-        .object({ time: z.array(z.string()), cloud_cover: valuesSchema, freezing_level_height: valuesSchema })
+        .object({ time: z.array(z.string()), cloud_cover: valuesSchema })
         // the pressure levels
         .catchall(valuesSchema),
 });
@@ -85,12 +81,10 @@ export class OpenMeteoForecastSource implements WeatherForecastSource {
             })),
             hours: hourly.time.map((time, hour) => {
                 const cloudCoverPercent = hourly.cloud_cover[hour] ?? undefined;
-                const freezingLevelM = hourly.freezing_level_height[hour] ?? undefined;
                 const temperatures = temperaturesAt(hourly, hour);
                 return {
                     time,
                     ...(cloudCoverPercent !== undefined && { cloudCoverPercent }),
-                    ...(freezingLevelM !== undefined && { freezingLevelM }),
                     ...(temperatures.size > 0 && { temperatures }),
                 };
             }),

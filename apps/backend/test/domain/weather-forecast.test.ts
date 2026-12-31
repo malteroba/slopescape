@@ -30,17 +30,17 @@ describe('toForecastDays', () => {
         ]);
     });
 
-    it('averages clouds and freezing level of the day, not of the night', () => {
+    it('averages the clouds of the day, not of the night', () => {
         const [first, second] = toForecastDays([
             point(0, [
-                { time: '2026-12-24T07:00', cloudCoverPercent: 0, freezingLevelM: 0 },
-                { time: '2026-12-24T08:00', cloudCoverPercent: 100, freezingLevelM: 1000 },
+                { time: '2026-12-24T07:00', cloudCoverPercent: 0 },
+                { time: '2026-12-24T08:00', cloudCoverPercent: 100 },
                 { time: '2026-12-24T16:00', cloudCoverPercent: 50 },
-                { time: '2026-12-24T17:00', cloudCoverPercent: 0, freezingLevelM: 0 },
+                { time: '2026-12-24T17:00', cloudCoverPercent: 0 },
                 { time: '2026-12-25T12:00', cloudCoverPercent: 10 },
             ]),
         ]);
-        expect(first).toMatchObject({ cloudCoverPercent: 75, freezingLevelM: 1000 });
+        expect(first).toMatchObject({ cloudCoverPercent: 75 });
         expect(second).toEqual({ date: '2026-12-25', snowfallCm: [0], rainMm: [0], cloudCoverPercent: 10 });
     });
 

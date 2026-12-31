@@ -30,7 +30,6 @@ describe('GetWeatherForecastUseCase (FR-WEATHER-001)', () => {
                     snowfallCm: [12.34, 6.17],
                     rainMm: [0, 1.26],
                     cloudCoverPercent: 80,
-                    freezingLevelM: 1500.4,
                     temperatures: [
                         { elevationM: 800.4, celsius: 4.56 },
                         { elevationM: 3000, celsius: -10 },

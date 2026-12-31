@@ -29,7 +29,6 @@ export interface ForecastDay {
     rainMm: readonly number[];
     /** By day, while the lifts run; missing if unknown. */
     cloudCoverPercent?: number;
-    freezingLevelM?: number;
     /** By day too, the lowest first, linear in between and beyond; two at least, missing if unknown. */
     temperatures?: readonly AirTemperature[];
 }
@@ -74,8 +73,8 @@ export function celsiusAt(temperatures: readonly AirTemperature[], elevationM: n
 }
 
 /**
- * Where the air has 0 °C, the highest height if there are several; undefined if that is below sea level. Not the
- * `freezingLevelM` of the forecast: that of ICON lies hundreds of metres above it on cold days (seen 2026-12-30).
+ * The freezing level: where the air has 0 °C, the highest height if there are several; undefined if that is below sea level.
+ * Not from the `freezing_level_height` of Open-Meteo: that of ICON lies hundreds of metres above it on cold days (seen 2026-12-30).
  */
 export function zeroDegreeLevel(temperatures: readonly AirTemperature[]): number | undefined {
     for (let i = temperatures.length - 1; i > 0; i--) {

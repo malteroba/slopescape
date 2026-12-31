@@ -86,9 +86,8 @@ export interface ForecastDayDto {
     snowfallCm: number[];
     /** Rain at each of `elevationsM`, without the snow. */
     rainMm: number[];
-    /** Means of the hours from 8:00 to 16:00; missing if unknown. */
+    /** Mean of the hours from 8:00 to 16:00; missing if unknown. */
     cloudCoverPercent?: number;
-    freezingLevelM?: number;
     /** Of the same hours, the lowest first, linear in between; missing if unknown. */
     temperatures?: AirTemperatureDto[];
 }
