@@ -63,6 +63,7 @@ const EMPTY_MIN_AREA = 655;
 
 const MERCATOR_HALF_WORLD_M = 20037508.342789244;
 
+/** The tile numbers are integers; they are encoded in the form static analysis (CodeQL) recognises as safe in a URL. */
 export function tileUrl(template: string, tile: MapTileId): string {
     const tiles = 2 ** tile.z;
     const size = (2 * MERCATOR_HALF_WORLD_M) / tiles;
@@ -70,10 +71,10 @@ export function tileUrl(template: string, tile: MapTileId): string {
     const maxY = MERCATOR_HALF_WORLD_M - tile.y * size;
     const bbox = [minX, maxY - size, minX + size, maxY].map((v) => v.toFixed(2)).join(',');
     return template
-        .replace('{z}', String(tile.z))
-        .replace('{x}', String(tile.x))
-        .replace('{-y}', String(tiles - 1 - tile.y))
-        .replace('{y}', String(tile.y))
+        .replace('{z}', encodeURIComponent(tile.z))
+        .replace('{x}', encodeURIComponent(tile.x))
+        .replace('{-y}', encodeURIComponent(tiles - 1 - tile.y))
+        .replace('{y}', encodeURIComponent(tile.y))
         .replace('{bbox}', bbox);
 }
 
