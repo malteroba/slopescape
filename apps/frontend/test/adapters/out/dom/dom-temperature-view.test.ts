@@ -36,11 +36,10 @@ describe('DomTemperatureView (FR-TEX-008)', () => {
         view = new DomTemperatureView(element, { onDay: (date) => events.push(date), onRetry: () => events.push('retry') });
     });
 
-    it('shows the freezing level and the days', () => {
+    it('shows the days with their colours', () => {
         view.show(ready(0));
 
         expect(element.hidden).toBe(false);
-        expect(element.querySelector('strong')!.textContent).toBe('0 °C at 1,700 m');
         expect(buttons().map(({ textContent }) => textContent)).toEqual(['Today', 'Tue']);
         expect(buttons().map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
 
@@ -56,8 +55,7 @@ describe('DomTemperatureView (FR-TEX-008)', () => {
     it('follows the units', () => {
         view.show(ready(0, 'imperial'));
 
-        expect(element.querySelector('strong')!.textContent).toBe('32 °F at 5,500 ft');
-        expect(element.querySelector('.temperature-labels')!.textContent).toBe('31832 °F46');
+        expect(element.querySelector('.temperature-reading')!.textContent).toBe('5,512 ft32 °F');
     });
 
     it('forwards a chosen day and keeps the focus on it', () => {

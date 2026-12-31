@@ -270,9 +270,10 @@ colours (see "Look" below):
   so the rounded corners of the sheet show no gaps.
 - Menu button (`#menu`, FR-MENU-001): in the left end of the search field, in the place of a magnifier. On the list of ski areas it stands at the same
   place before the title, below 1200 px in the left end of the text field there.
-- Top right: the render stats if switched on (FR-SET-007), below the legend of the temperatures while that texture mode is shown
-  (FR-TEX-008, `DomTemperatureView`, `src/styles/temperature.css`; in the corner, below 1200 px under the compass): the freezing level, the days as buttons and the colours. On phones only the days
-  beside the layer button, as tiles with their colours from the lowest to the highest point of the terrain, and at the right edge in the middle of the map a slider from the lowest to the highest point of the terrain in the colours of the day (an `<input type="range">` that
+- Top right: the render stats if switched on (FR-SET-007).
+- Legend of the temperatures while that texture mode is shown (FR-TEX-008, `DomTemperatureView`, `src/styles/temperature.css`): the days
+  beside the layer button, as tiles with their colours from the lowest to the highest point of the terrain (700 to 919 px with the side sheet open: above
+  the button), and at the right edge in the middle of the map a slider along the same heights in the colours of the day (an `<input type="range">` that
   follows the finger by its own pointer events, as Chrome does not along a vertical one). A panel to its left tells height and temperature from the first touch on.
 - Bottom, to the right of the column with search field and cards (`--panel-width`; at the left edge on phones and beside a closed side sheet): layer button
   (square, preview of the current texture mode, label "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
@@ -385,8 +386,7 @@ colours (see "Look" below):
   height above sea level, linearly between the heights of the forecast, so another day changes a few uniforms and no geometry. Steps of
   2 °C from pale to dark blue below 0 °C (to −16 °C) and from pale yellow to orange above (to 8 °C), at 88 % over the land cover and the
   solids on it (forests, rocks, buildings); runs, lifts, water and roads keep their colours. The line at 0 °C has the same width at
-  every distance; with an inversion there can be two, while the legend names the upper one
-  (`zeroDegreeLevel`).
+  every distance; with an inversion there can be two, the card names the upper one (`zeroDegreeLevel`).
 - Texture error → elevation colours + error message; attribution = terrain + texture sources.
 - No in-memory texture cache in the frontend: the browser HTTP cache (`max-age=86400`) and
   the backend blob cache make a re-request cheap.

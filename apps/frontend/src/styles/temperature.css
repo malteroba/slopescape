@@ -1,11 +1,13 @@
 /* --- legend of the temperatures on the terrain (FR-TEX-008, DomTemperatureView) --------------------- */
 
+/* beside the layer button */
 #temperature {
+    --covered-below: 0px;
     position: fixed;
-    top: var(--gap);
-    right: var(--gap);
+    bottom: calc(var(--covered-below) + var(--gap));
+    left: calc(var(--layers-left) + var(--layer-button) + var(--gap));
     box-sizing: border-box;
-    width: 21rem;
+    max-width: 21rem;
     padding: 0.75rem 0.875rem;
     border-radius: var(--corner-large);
     font-size: 0.8rem;
@@ -27,308 +29,224 @@
     font-weight: 500;
 }
 
-.temperature-title {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
+#temperature[data-state='ready'] {
+    right: var(--gap);
+    padding: 0;
+    background: none;
+    box-shadow: none;
 }
 
+/* a tile for each day, its colours by height above its name */
 .temperature-days {
     display: flex;
-    justify-content: space-between;
-    margin: 0.375rem -0.375rem;
-}
+    align-items: flex-end;
+    gap: 0.25rem;
 
-.temperature-days button {
-    min-height: 2rem;
-    padding: 0 0.5rem;
-    border: none;
-    border-radius: var(--corner-full);
-    font: inherit;
-    color: var(--on-surface-variant);
-    background: none;
-    cursor: pointer;
-}
-
-.temperature-days button:hover {
-    background: var(--state-hover);
-}
-
-.temperature-days button[aria-pressed='true'] {
-    font-weight: 500;
-    color: var(--on-secondary-container);
-    background: var(--secondary-container);
-}
-
-.temperature-days button:focus-visible {
-    outline: 2px solid var(--primary);
-}
-
-.temperature-colors {
-    display: flex;
-    height: 0.7rem;
-    overflow: hidden;
-    border-radius: 0.35rem;
-}
-
-.temperature-colors span {
-    flex: 1;
-}
-
-.temperature-labels {
-    position: relative;
-    height: 1.2rem;
-    margin-top: 0.125rem;
-    font-size: 0.7rem;
-    color: var(--on-surface-variant);
-}
-
-.temperature-labels span {
-    position: absolute;
-    left: calc(var(--at) * 100%);
-    /* the outer ones end with the bar */
-    transform: translateX(calc(var(--at) * -100%));
-    white-space: nowrap;
-}
-
-/* like the line on the terrain */
-.temperature-labels .freezing {
-    font-weight: 500;
-    color: #b0195f;
-    transform: translateX(-50%);
-}
-
-:root[data-theme='dark'] .temperature-labels .freezing {
-    color: #ff8fc0;
-}
-
-/* only on phones */
-.temperature-heights {
-    display: none;
-}
-
-/* the stats go below it */
-#top-right:has(~ #temperature:not([hidden])) {
-    margin-top: 6rem;
-}
-
-/* beside the layer button, above the bottom sheet */
-@media (--phone) {
-    #temperature {
-        top: auto;
-        bottom: calc(var(--sheet-peek, 0px) + var(--attribution-height, 0px) + var(--gap));
-        left: calc(2 * var(--gap) + var(--layer-button));
-        width: auto;
-        max-width: 21rem;
-        margin-left: auto;
-    }
-
-    /* only the days are left there */
-    #temperature[data-state='ready'] {
-        width: calc(100% - 3 * var(--gap) - var(--layer-button));
-        padding: 0;
-        background: none;
-        box-shadow: none;
-
-        > :is(.temperature-title, .temperature-scale, p) {
-            display: none;
-        }
-    }
-
-    /* a tile for each day, its colours by height above its name */
-    #temperature .temperature-days {
-        align-items: flex-end;
-        gap: 0.25rem;
-        margin: 0;
-
-        button {
-            display: flex;
-            flex: 1;
-            flex-direction: column;
-            min-width: 0;
-            height: 2.9rem;
-            padding: 0;
-            overflow: hidden;
-            border-radius: 0.6rem;
-            font-size: 0.7rem;
-            font-weight: 500;
-            line-height: 1.15rem;
-            color: var(--on-surface);
-            background: var(--surface-container-low);
-            box-shadow:
-                0 0 0 1.5px var(--surface-container-low),
-                var(--elevation-2);
-
-            &::before {
-                content: '';
-                flex: 1;
-                width: 100%;
-                background: var(--colors);
-            }
-        }
-
-        button[aria-pressed='true'] {
-            height: 3.5rem;
-            box-shadow:
-                0 0 0 2.5px var(--primary),
-                var(--elevation-2);
-        }
-    }
-
-    /* at the right edge, in the middle of the map above the attribution */
-    .temperature-heights {
-        position: fixed;
-        top: calc((100dvh - var(--sheet-peek, 0px) - var(--attribution-height, 0px)) / 2);
-        right: 0;
+    button {
         display: flex;
+        flex: 1;
         flex-direction: column;
-        align-items: center;
-        width: 3.25rem;
-        transform: translateY(-50%);
-        pointer-events: none;
-
-        > span {
-            padding: 0.05rem 0.3rem;
-            border-radius: var(--corner-small);
-            font-size: 0.75rem;
-            font-weight: 500;
-            background: var(--surface-translucent);
-        }
-    }
-
-    .temperature-bar {
-        --thumb: 0.5rem;
-        position: relative;
-        width: 100%;
-        height: min(11rem, 36dvh);
-        margin: 0.125rem 0;
+        min-width: 0;
+        height: 2.9rem;
+        padding: 0;
+        overflow: hidden;
+        border: none;
+        border-radius: 0.6rem;
+        font: inherit;
+        font-size: 0.7rem;
+        font-weight: 500;
+        line-height: 1.15rem;
+        color: var(--on-surface);
+        background: var(--surface-container-low);
+        box-shadow:
+            0 0 0 1.5px var(--surface-container-low),
+            var(--elevation-2);
+        cursor: pointer;
 
         &::before {
             content: '';
-            position: absolute;
-            inset: calc(var(--thumb) / 2) calc(50% - 0.375rem);
-            border-radius: 0.375rem;
-            background: var(--colors);
-            box-shadow:
-                0 0 0 1.5px #fff,
-                var(--elevation-2);
-        }
-
-        /* over the whole width, so that a finger finds it */
-        input {
-            position: absolute;
-            inset: 0;
+            flex: 1;
             width: 100%;
-            height: 100%;
-            margin: 0;
-            appearance: none;
-            background: none;
-            cursor: pointer;
-            pointer-events: auto;
-            touch-action: none;
-            /* the highest point at the top */
-            writing-mode: vertical-lr;
-            direction: rtl;
-        }
-
-        input:focus-visible {
-            outline: 2px solid var(--primary);
-            outline-offset: -2px;
-            border-radius: var(--corner-small);
-        }
-
-        input::-webkit-slider-thumb {
-            appearance: none;
-            box-sizing: border-box;
-            width: 1.75rem;
-            height: var(--thumb);
-            border: 2px solid #fff;
-            border-radius: var(--corner-full);
-            background: var(--primary);
-            box-shadow: var(--elevation-2);
-        }
-
-        input::-moz-range-thumb {
-            box-sizing: border-box;
-            width: 1.75rem;
-            height: var(--thumb);
-            border: 2px solid #fff;
-            border-radius: var(--corner-full);
-            background: var(--primary);
-            box-shadow: var(--elevation-2);
+            background: var(--colors);
         }
     }
 
-    /* no value before the first touch */
-    .temperature-bar:not(.chosen) {
-        input:not(:focus-visible)::-webkit-slider-thumb {
-            opacity: 0;
-        }
+    button:hover {
+        box-shadow:
+            0 0 0 1.5px var(--primary),
+            var(--elevation-2);
+    }
 
-        input:not(:focus-visible)::-moz-range-thumb {
-            opacity: 0;
-        }
+    button[aria-pressed='true'] {
+        height: 3.5rem;
+        box-shadow:
+            0 0 0 2.5px var(--primary),
+            var(--elevation-2);
+    }
 
-        .temperature-reading {
-            display: none;
-        }
+    button:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 4px;
+    }
+}
+
+/* at the right edge, in the middle of the map above the attribution */
+.temperature-heights {
+    position: fixed;
+    top: calc((100dvh - var(--covered-below)) / 2);
+    right: calc(var(--gap) - 0.75rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 3.25rem;
+    transform: translateY(-50%);
+    pointer-events: none;
+
+    > span {
+        padding: 0.05rem 0.3rem;
+        border-radius: var(--corner-small);
+        font-size: 0.75rem;
+        font-weight: 500;
+        background: var(--surface-translucent);
+    }
+}
+
+.temperature-bar {
+    --thumb: 0.5rem;
+    --bar-length: 16rem;
+    position: relative;
+    width: 100%;
+    height: min(var(--bar-length), 36dvh);
+    margin: 0.125rem 0;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: calc(var(--thumb) / 2) calc(50% - 0.375rem);
+        border-radius: 0.375rem;
+        background: var(--colors);
+        box-shadow:
+            0 0 0 1.5px #fff,
+            var(--elevation-2);
+    }
+
+    /* over the whole width, so that a finger finds it */
+    input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        appearance: none;
+        background: none;
+        cursor: pointer;
+        pointer-events: auto;
+        touch-action: none;
+        /* the highest point at the top */
+        writing-mode: vertical-lr;
+        direction: rtl;
+    }
+
+    input:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: -2px;
+        border-radius: var(--corner-small);
+    }
+
+    input::-webkit-slider-thumb {
+        appearance: none;
+        box-sizing: border-box;
+        width: 1.75rem;
+        height: var(--thumb);
+        border: 2px solid #fff;
+        border-radius: var(--corner-full);
+        background: var(--primary);
+        box-shadow: var(--elevation-2);
+    }
+
+    input::-moz-range-thumb {
+        box-sizing: border-box;
+        width: 1.75rem;
+        height: var(--thumb);
+        border: 2px solid #fff;
+        border-radius: var(--corner-full);
+        background: var(--primary);
+        box-shadow: var(--elevation-2);
+    }
+}
+
+/* no value before the first touch */
+.temperature-bar:not(.chosen) {
+    input:not(:focus-visible)::-webkit-slider-thumb {
+        opacity: 0;
+    }
+
+    input:not(:focus-visible)::-moz-range-thumb {
+        opacity: 0;
     }
 
     .temperature-reading {
-        position: absolute;
-        right: calc(100% + 0.25rem);
-        bottom: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb)));
-        display: flex;
-        gap: 0.5rem;
-        padding: 0.375rem 0.625rem;
-        border-radius: var(--corner-medium);
-        white-space: nowrap;
-        background: var(--surface-container-low);
-        box-shadow: var(--elevation-2);
-        transform: translateY(50%);
-    }
-
-    #top-right:has(~ #temperature:not([hidden])) {
-        margin-top: 0;
+        display: none;
     }
 }
 
-/* phones in landscape: the heights between the search field and the attribution, the days not below them */
-@media (pointer: coarse) and (max-height: 499px) {
-    #temperature {
-        margin-left: 0;
-    }
+.temperature-reading {
+    position: absolute;
+    right: calc(100% + 0.25rem);
+    bottom: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb)));
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.375rem 0.625rem;
+    border-radius: var(--corner-medium);
+    white-space: nowrap;
+    background: var(--surface-container-low);
+    box-shadow: var(--elevation-2);
+    transform: translateY(50%);
+}
 
-    .temperature-heights {
-        --map-top: calc(var(--gap) + var(--search-height));
-        top: calc((100dvh + var(--map-top) - var(--sheet-peek, 0px) - var(--attribution-height, 0px)) / 2);
+/* the attribution leaves room for the days */
+@media (min-width: 1200px) {
+    #temperature:not([hidden]) ~ #bottom #attribution {
+        margin-left: calc(21rem + var(--gap));
+    }
+}
+
+/* above the attribution, which spans the width */
+@media (--medium) {
+    #temperature {
+        --covered-below: var(--attribution-height, 0px);
+        transition: left var(--side-sheet-move);
+    }
+}
+
+/* above the layer button where the open side sheet leaves no room beside it */
+@media (--medium-narrow) {
+    body.side-panel-open #temperature {
+        bottom: calc(var(--covered-below) + var(--layer-button) + 2 * var(--gap));
+        left: var(--layers-left);
+    }
+}
+
+/* above the bottom sheet too */
+@media (--phone) {
+    #temperature {
+        --covered-below: calc(var(--sheet-peek, 0px) + var(--attribution-height, 0px));
+        left: calc(2 * var(--gap) + var(--layer-button));
     }
 
     .temperature-bar {
-        height: min(11rem, calc(100dvh - var(--map-top) - var(--sheet-peek, 0px) - var(--attribution-height, 0px) - 3.5rem));
+        --bar-length: 11rem;
     }
 }
 
-@media (pointer: coarse) {
-    .temperature-days button {
-        min-height: 2.5rem;
-    }
-}
-
-/* below the compass, which reaches into the corner there */
-@media (--medium) {
-    #temperature {
-        top: calc(var(--gap) + 4rem);
+/* phones in landscape: the heights between the search field and the attribution */
+@media (pointer: coarse) and (max-height: 499px) {
+    .temperature-heights {
+        --map-top: calc(var(--gap) + var(--search-height));
+        top: calc((100dvh + var(--map-top) - var(--covered-below)) / 2);
     }
 
-    #top-right:has(~ #temperature:not([hidden])) {
-        margin-top: 10rem;
-    }
-}
-
-/* the compass is below the search field there */
-@media (--medium-narrow) {
-    #temperature {
-        top: calc(var(--gap) + 6.5rem);
+    .temperature-bar {
+        height: min(11rem, calc(100dvh - var(--map-top) - var(--covered-below) - 3.5rem));
     }
 }
