@@ -271,8 +271,8 @@ colours (see "Look" below):
 - Menu button (`#menu`, FR-MENU-001): in the left end of the search field, in the place of a magnifier. On the list of ski areas it stands at the same
   place before the title, below 1200 px in the left end of the text field there.
 - Top right: the render stats if switched on (FR-SET-007), below the legend of the temperatures while that texture mode is shown
-  (FR-TEX-008, `DomTemperatureView`, `src/styles/temperature.css`; in the corner, below 1200 px under the compass): the freezing level, the days as buttons and the colours. On phones only the days,
-  beside the layer button, and at the right edge in the middle of the map a slider from the lowest to the highest point of the terrain in the colours of the day (an `<input type="range">` that
+  (FR-TEX-008, `DomTemperatureView`, `src/styles/temperature.css`; in the corner, below 1200 px under the compass): the freezing level, the days as buttons and the colours. On phones only the days
+  beside the layer button, as tiles with their colours from the lowest to the highest point of the terrain, and at the right edge in the middle of the map a slider from the lowest to the highest point of the terrain in the colours of the day (an `<input type="range">` that
   follows the finger by its own pointer events, as Chrome does not along a vertical one). A panel to its left tells height and temperature from the first touch on.
 - Bottom, to the right of the column with search field and cards (`--panel-width`; at the left edge on phones and beside a closed side sheet): layer button
   (square, preview of the current texture mode, label "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;

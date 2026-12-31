@@ -44,6 +44,11 @@ describe('DomTemperatureView (FR-TEX-008)', () => {
         expect(buttons().map(({ textContent }) => textContent)).toEqual(['Today', 'Tue']);
         expect(buttons().map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
 
+        // pale blue at the top, orange at the bottom, another day has other colours
+        const [today, tuesday] = buttons().map((button) => button.style.getPropertyValue('--colors'));
+        expect(today).toMatch(/^linear-gradient\(to top, rgb\(/);
+        expect(tuesday).not.toBe(today);
+
         view.hide();
         expect(element.hidden).toBe(true);
     });

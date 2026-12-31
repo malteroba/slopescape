@@ -1,4 +1,4 @@
-import type { ReadyTemperatureLegend, TemperatureLegend, TemperatureView } from '@/application/ports/temperature-view';
+import type { ReadyTemperatureLegend, TemperatureDay, TemperatureLegend, TemperatureView } from '@/application/ports/temperature-view';
 import { type UnitSystem, formatGroupedElevation, roundedElevation, temperatureUnit, temperatureValue } from '@/domain/shared/units';
 import { celsiusAt, weekday, zeroDegreeLevel } from '@/domain/ski-areas/weather';
 import { MAX_CELSIUS, MIN_CELSIUS, TEMPERATURE_STEP, temperatureColor } from '@/domain/style/temperature';
@@ -17,7 +17,7 @@ export interface TemperatureViewOptions {
 
 /**
  * Legend of the temperatures on the terrain (`temperature.css`): the days to choose from, on larger screens the freezing
- * level and the colours, on phones a slider along the heights of the terrain that tells the temperature there.
+ * level and the colours, on phones the colours of each day and a slider along the heights of the terrain that tells the temperature there.
  */
 export class DomTemperatureView implements TemperatureView {
     /** Last chosen on the slider in this region; until then it shows no value. */
@@ -55,7 +55,7 @@ export class DomTemperatureView implements TemperatureView {
             const retry = this.button('text-button', 'Try again', this.options.onRetry);
             return [heading, this.create('p', '', FORECAST_FAILED), retry];
         }
-        const { days, today, day, units } = legend;
+        const { days, today, day, units, minElevationM, maxElevationM } = legend;
         const title = this.create('div', 'temperature-title', heading);
         const zeroLevelM = zeroDegreeLevel(day.temperatures);
         if (zeroLevelM !== undefined) {
@@ -63,9 +63,11 @@ export class DomTemperatureView implements TemperatureView {
             title.append(this.create('strong', '', `${temperatureValue(0, units)} ${temperatureUnit(units)} at ${level}`));
         }
         const choice = this.create('div', 'temperature-days');
-        for (const { date } of days) {
+        for (const each of days) {
+            const { date } = each;
             const button = this.button('', date === today ? 'Today' : weekday(date), () => this.options.onDay(date));
             button.setAttribute('aria-pressed', String(date === day.date));
+            button.style.setProperty('--colors', heightColors(each, minElevationM, maxElevationM));
             choice.append(button);
         }
         return [title, choice, this.scale(units), this.create('p', '', 'Mean from 8:00 to 16:00'), this.heights(legend, zeroLevelM)];
@@ -86,8 +88,7 @@ export class DomTemperatureView implements TemperatureView {
         slider.value = String(this.chosenM ?? zeroLevelM);
         slider.setAttribute('aria-label', 'Height');
         const bar = this.create('div', 'temperature-bar', slider);
-        const colors = Array.from({ length: HEIGHT_COLORS }, (_, i) => cssColor(at(min + ((i + 0.5) / HEIGHT_COLORS) * (max - min))));
-        bar.style.setProperty('--colors', `linear-gradient(to top, ${colors.join(', ')})`);
+        bar.style.setProperty('--colors', heightColors(day, min, max));
         const reading = this.create('div', 'temperature-reading');
         reading.ariaHidden = 'true';
         bar.append(reading);
@@ -154,6 +155,14 @@ export class DomTemperatureView implements TemperatureView {
         element.append(...children);
         return element;
     }
+}
+
+/** The colours of a day from the lowest height at the bottom to the highest at the top. */
+function heightColors({ temperatures }: TemperatureDay, min: number, max: number): string {
+    const colors = Array.from({ length: HEIGHT_COLORS }, (_, i) =>
+        cssColor(celsiusAt(temperatures, min + ((i + 0.5) / HEIGHT_COLORS) * (max - min)))
+    );
+    return `linear-gradient(to top, ${colors.join(', ')})`;
 }
 
 const cssColor = (celsius: number): string =>

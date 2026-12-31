@@ -8,12 +8,14 @@ export type TemperatureLegend =
     | { state: 'empty' }
     | ReadyTemperatureLegend;
 
+export type TemperatureDay = ForecastDay & { temperatures: readonly AirTemperature[] };
+
 export interface ReadyTemperatureLegend {
     state: 'ready';
     /** To choose from. */
-    days: readonly ForecastDay[];
+    days: readonly TemperatureDay[];
     /** The shown one. */
-    day: ForecastDay & { temperatures: readonly AirTemperature[] };
+    day: TemperatureDay;
     /** The date in the ski area. */
     today: string;
     /** Of the terrain. */
