@@ -21,6 +21,8 @@ Longitude first (`lon, lat`), matching GeoJSON order.
 
 #### `RegionLimits`
 - `maxAreaKm2` (default 400), `maxGridSize` (default 1024)
+- `maxSideKm` – longest side, 2.5 × √`maxAreaKm2` (50 km by default); beyond 85° latitude degrees count as wide as there.
+- `accepts(bbox): boolean` – area and longest side are within the limits.
 - `assertWithinLimits(bbox)` throws `RegionTooLargeError`.
 
 #### `DemTileId`
@@ -91,7 +93,7 @@ Lifts and runs of a ski area (`domain/ski-feature.ts`, frontend `domain/map-data
   keeps the region on the lifts.
 - `SkiConnections` (`domain/ski-connections.ts`) – ski areas a skier can combine: shared lift or run, or a way of ≤ 100 m
   without a climb in both directions; `connectedGroups` – also through others (ADR-0035).
-- `withConnectedRegions(region, connected, maxAreaKm2)` – the region grown by the connected ones that fit.
+- `withConnectedRegions(region, connected, limits)` – the region grown by the connected ones that fit.
 - Weather (ADR-0043):
   - `selectSnowMeasurements(area, candidates, now)` – first the station that stands for the ski area: the best on the mountain by
     distance (10 km count as much as 100 m of height) and height above or below that of the runs. Without one on the mountain or if it is more

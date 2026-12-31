@@ -38,7 +38,7 @@ What most instances set: `TILE_USER_AGENT`, and for a public one the legal pages
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `MAX_REGION_AREA_KM2` | `400` | Largest region a request may ask for; larger ones get a `422` |
+| `MAX_REGION_AREA_KM2` | `400` | Largest region a request may ask for; larger ones get a `422`. Also limits the longest side to 2.5 × its square root (50 km) |
 | `MAX_GRID_SIZE` | `1024` | Most points of the terrain grid per axis (16–4096) |
 | `MAX_TEXTURE_SIZE` | `8192` | Longest side of a texture in pixels (256–8192) |
 

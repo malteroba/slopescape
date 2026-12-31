@@ -18,7 +18,7 @@ RFC 9457 `application/problem+json`:
 |--------------|------|-------------|
 | `InvalidBoundingBoxError` / schema validation | 400 | `invalid-bbox` |
 | `UnauthorizedError` (API key missing or wrong) | 401 | `unauthorized` |
-| `RegionTooLargeError` | 422 | `region-too-large` |
+| `RegionTooLargeError` (area or longest side) | 422 | `region-too-large` |
 | `SkiAreaNotFoundError` | 404 | `ski-area-not-found` |
 | `MapTileNotFoundError` (outside the scheme or above the highest zoom) | 404 | `map-tile-not-found` |
 | `CatalogNotReadyError` (no import yet) | 503 | `catalog-not-ready` |
