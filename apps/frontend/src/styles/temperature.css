@@ -219,11 +219,10 @@
     }
 }
 
-/* above the layer button where the open side sheet leaves no room beside it */
+/* the open side sheet covers half of the map there and has the focus */
 @media (--medium-narrow) {
-    body.side-panel-open #temperature {
-        bottom: calc(var(--covered-below) + var(--layer-button) + 2 * var(--gap));
-        left: var(--layers-left);
+    body.side-panel-open .temperature-days {
+        display: none;
     }
 }
 

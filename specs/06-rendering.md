@@ -272,8 +272,7 @@ colours (see "Look" below):
   place before the title, below 1200 px in the left end of the text field there.
 - Top right: the render stats if switched on (FR-SET-007).
 - Legend of the temperatures while that texture mode is shown (FR-TEX-008, `DomTemperatureView`, `src/styles/temperature.css`): the days
-  beside the layer button, as tiles with their colours from the lowest to the highest point of the terrain (700 to 919 px with the side sheet open: above
-  the button), and at the right edge in the middle of the map a slider along the same heights in the colours of the day (an `<input type="range">` that
+  beside the layer button, as tiles with their colours from the lowest to the highest point of the terrain (not from 700 to 919 px while the side sheet is open, which covers half of the map there), and at the right edge in the middle of the map a slider along the same heights in the colours of the day (an `<input type="range">` that
   follows the finger by its own pointer events, as Chrome does not along a vertical one). A panel to its left tells height and temperature from the first touch on.
 - Bottom, to the right of the column with search field and cards (`--panel-width`; at the left edge on phones and beside a closed side sheet): layer button
   (square, preview of the current texture mode, label "Layers"). It opens a panel of tiles (preview + name, current one in the accent colour;
