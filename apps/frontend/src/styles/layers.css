@@ -254,6 +254,10 @@
     background-image: url('../assets/layers/slope.svg');
 }
 
+[data-mode='temperature'] .layer-preview {
+    background-image: url('../assets/layers/temperature.svg');
+}
+
 [data-mode='elevation'] .layer-preview {
     background-image: url('../assets/layers/elevation.svg');
 }

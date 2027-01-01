@@ -20,7 +20,7 @@
 }
 
 /* the 3D view behind the page is not shown, nor what belongs to it */
-body.listing :is(#viewport, #layers) {
+body.listing :is(#viewport, #layers, #temperature) {
     visibility: hidden;
 }
 

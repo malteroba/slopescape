@@ -8,7 +8,12 @@ const answer = (elevation: number, snow: number): object => ({
     elevation,
     timezone: 'Europe/Vienna',
     daily: { time: ['2026-12-24', '2026-12-25'], snowfall_sum: [snow, null], rain_sum: [0.5, null], showers_sum: [1.25, null] },
-    hourly: { time: ['2026-12-24T00:00', '2026-12-24T01:00'], cloud_cover: [100, null], freezing_level_height: [1790, null] },
+    hourly: {
+        time: ['2026-12-24T00:00', '2026-12-24T01:00'],
+        cloud_cover: [100, null],
+        temperature_850hPa: [2.1, 2],
+        geopotential_height_850hPa: [1480, null],
+    },
 });
 
 describe('OpenMeteoForecastSource (FR-WEATHER-001)', () => {
@@ -23,7 +28,10 @@ describe('OpenMeteoForecastSource (FR-WEATHER-001)', () => {
             longitude: '9.8800,9.8800',
             elevation: '2021,689',
             daily: 'snowfall_sum,rain_sum,showers_sum',
-            hourly: 'cloud_cover,freezing_level_height',
+            hourly:
+                'cloud_cover,temperature_1000hPa,geopotential_height_1000hPa,' +
+                'temperature_925hPa,geopotential_height_925hPa,temperature_850hPa,geopotential_height_850hPa,' +
+                'temperature_800hPa,geopotential_height_800hPa,temperature_700hPa,geopotential_height_700hPa',
             timezone: 'auto',
             forecast_days: '7',
         });
@@ -33,7 +41,11 @@ describe('OpenMeteoForecastSource (FR-WEATHER-001)', () => {
             { date: '2026-12-25', snowfallCm: 0, rainMm: 0 },
         ]);
         expect(points[0]!.hours).toEqual([
-            { time: '2026-12-24T00:00', cloudCoverPercent: 100, freezingLevelM: 1790 },
+            {
+                time: '2026-12-24T00:00',
+                cloudCoverPercent: 100,
+                temperatures: new Map([[850, { elevationM: 1480, celsius: 2.1 }]]),
+            },
             { time: '2026-12-24T01:00' },
         ]);
     });
@@ -49,13 +61,13 @@ describe('OpenMeteoForecastSource (FR-WEATHER-001)', () => {
         expect(points.map(({ elevationM }) => elevationM)).toEqual([1432]);
     });
 
-    it('keeps to the calls allowed per day, each elevation counting (NFR-RESIL-002)', async () => {
+    it('keeps to the calls allowed per day, each elevation counting by its variables (NFR-RESIL-002)', async () => {
         const { urls, options } = fakeJsonApi({ 'https://api.example/v1/forecast': [answer(2021, 0), answer(689, 0)] });
-        const source = new OpenMeteoForecastSource({ ...options, baseUrl: 'https://api.example', maxCallsPerDay: 5 });
+        const source = new OpenMeteoForecastSource({ ...options, baseUrl: 'https://api.example', maxCallsPerDay: 7 });
         const read = (): Promise<unknown> => source.read({ lon: 9.88, lat: 47.3 }, [2021, 689]);
         await read();
         await read();
-        await expect(read()).rejects.toThrow('5 calls in 1440 min are used up');
+        await expect(read()).rejects.toThrow('7 calls in 1440 min are used up');
         expect(urls).toHaveLength(2);
     });
 

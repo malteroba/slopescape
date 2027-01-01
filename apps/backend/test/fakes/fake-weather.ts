@@ -82,7 +82,16 @@ export class FakeForecastSource implements WeatherForecastSource {
         return (elevationsM.length > 0 ? elevationsM : [1200]).map((elevationM, i) => ({
             elevationM,
             days: [{ date: '2026-12-24', snowfallCm: 12.34 / (i + 1), rainMm: 1.26 * i }],
-            hours: [{ time: '2026-12-24T12:00', cloudCoverPercent: 80, freezingLevelM: 1500.4 }],
+            hours: [
+                {
+                    time: '2026-12-24T12:00',
+                    cloudCoverPercent: 80,
+                    temperatures: new Map([
+                        [925, { elevationM: 800.4, celsius: 4.56 }],
+                        [700, { elevationM: 3000, celsius: -10 }],
+                    ]),
+                },
+            ],
         }));
     }
 }

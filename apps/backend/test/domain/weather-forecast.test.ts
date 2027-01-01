@@ -30,18 +30,49 @@ describe('toForecastDays', () => {
         ]);
     });
 
-    it('averages clouds and freezing level of the day, not of the night', () => {
+    it('averages the clouds of the day, not of the night', () => {
         const [first, second] = toForecastDays([
             point(0, [
-                { time: '2026-12-24T07:00', cloudCoverPercent: 0, freezingLevelM: 0 },
-                { time: '2026-12-24T08:00', cloudCoverPercent: 100, freezingLevelM: 1000 },
+                { time: '2026-12-24T07:00', cloudCoverPercent: 0 },
+                { time: '2026-12-24T08:00', cloudCoverPercent: 100 },
                 { time: '2026-12-24T16:00', cloudCoverPercent: 50 },
-                { time: '2026-12-24T17:00', cloudCoverPercent: 0, freezingLevelM: 0 },
+                { time: '2026-12-24T17:00', cloudCoverPercent: 0 },
                 { time: '2026-12-25T12:00', cloudCoverPercent: 10 },
             ]),
         ]);
-        expect(first).toMatchObject({ cloudCoverPercent: 75, freezingLevelM: 1000 });
+        expect(first).toMatchObject({ cloudCoverPercent: 75 });
         expect(second).toEqual({ date: '2026-12-25', snowfallCm: [0], rainMm: [0], cloudCoverPercent: 10 });
+    });
+
+    describe('air temperatures (FR-TEX-008)', () => {
+        const hour = (time: string, readings: [number, number, number][]): PointForecast['hours'][number] => ({
+            time: `2026-12-24T${time}`,
+            temperatures: new Map(readings.map(([level, elevationM, celsius]) => [level, { elevationM, celsius }])),
+        });
+        const temperatures = (...hours: PointForecast['hours']): unknown => toForecastDays([point(0, hours)])[0]!.temperatures;
+
+        it('are the means of the day by pressure level, the lowest first', () => {
+            expect(
+                temperatures(
+                    hour('07:00', [[850, 9000, 99]]),
+                    hour('09:00', [
+                        [700, 3000, -10],
+                        [850, 1400, 2],
+                    ]),
+                    hour('15:00', [
+                        [700, 3100, -8],
+                        [850, 1500, 4],
+                    ])
+                )
+            ).toEqual([
+                { elevationM: 1450, celsius: 3 },
+                { elevationM: 3050, celsius: -9 },
+            ]);
+        });
+
+        it('are missing with fewer than two heights', () => {
+            expect(temperatures(hour('12:00', [[850, 1500, 1]]))).toBeUndefined();
+        });
     });
 
     it('is empty without a forecast', () => {

@@ -3,6 +3,7 @@ import type { FeatureSelectListener, SceneRenderer, SurfaceAppearance } from '@/
 import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info/feature-info';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { FoundPlace } from '@/domain/map-search/map-search';
+import type { AirTemperature } from '@/domain/ski-areas/weather';
 import { DEFAULT_RENDERING_STYLE, type LabelStyle } from '@/domain/style/rendering-style';
 import { type TerrainLight, sunDirection } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
@@ -16,6 +17,7 @@ import { HtmlLabelView } from './html-label-view';
 import { LayerObjects } from './layer-objects';
 import { LiftTraffic } from './lift-traffic';
 import { RenderStats } from './render-stats';
+import { TemperatureUniforms } from './temperature-shading';
 import { type TerrainLightStrength, TerrainLightUniforms } from './terrain-light-shading';
 import { TerrainSurface } from './terrain-surface';
 
@@ -47,6 +49,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly haze: Fog;
     private readonly rig: CameraRig;
     private readonly terrain: TerrainSurface;
+    private readonly temperature = new TemperatureUniforms();
     private readonly layers: LayerObjects;
     private readonly traffic: LiftTraffic;
     private readonly labelView: HtmlLabelView;
@@ -118,6 +121,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.terrain = new TerrainSurface(
             this.scene,
             light,
+            this.temperature,
             {
                 creaseAngleDegrees: options.creaseAngleDegrees ?? DEFAULT_RENDERING_STYLE.terrain.creaseAngleDegrees,
                 calmShare: options.calmShare ?? DEFAULT_RENDERING_STYLE.terrain.calmShare,
@@ -125,7 +129,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
             () => this.renderer.capabilities.getMaxAnisotropy(),
             render
         );
-        this.layers = new LayerObjects(this.scene, light, container);
+        this.layers = new LayerObjects(this.scene, light, this.temperature, container);
         this.traffic = new LiftTraffic(this.scene, light);
 
         this.haze = createHaze(this.hazeColor(), hazeFor(0));
@@ -172,6 +176,11 @@ export class ThreeSceneRenderer implements SceneRenderer {
 
     setTerrainLight(light: TerrainLight): void {
         this.terrain.setLight(light);
+    }
+
+    setTemperatures(temperatures: readonly AirTemperature[] | undefined): void {
+        this.temperature.set(temperatures, this.terrain.model?.verticalExaggeration ?? 1);
+        this.render();
     }
 
     showLayer(id: string, geometry: LayerGeometry, drawOrder: number): void {
@@ -290,6 +299,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.selection.reset();
         this.layers.resetStencil();
         this.terrain.dispose();
+        this.temperature.set(undefined, 1);
         this.rig.setTerrain(undefined);
     }
 

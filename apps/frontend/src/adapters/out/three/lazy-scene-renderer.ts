@@ -2,6 +2,7 @@ import type { FeatureSelectListener, SceneRenderer, SurfaceAppearance } from '@/
 import type { FeatureInfo, FeatureTarget } from '@/domain/feature-info/feature-info';
 import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { FoundPlace } from '@/domain/map-search/map-search';
+import type { AirTemperature } from '@/domain/ski-areas/weather';
 import type { TerrainLight } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import type { ViewState } from '@/domain/view/view-state';
@@ -48,6 +49,10 @@ export class LazySceneRenderer<R extends SceneRenderer = SceneRenderer> implemen
 
     setTerrainLight(light: TerrainLight): void {
         this.call((renderer) => renderer.setTerrainLight(light));
+    }
+
+    setTemperatures(temperatures: readonly AirTemperature[] | undefined): void {
+        this.call((renderer) => renderer.setTemperatures(temperatures));
     }
 
     showLayer(id: string, geometry: LayerGeometry, drawOrder: number): void {

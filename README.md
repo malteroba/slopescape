@@ -10,19 +10,20 @@ elevation models merged by Mapterhorn, else Copernicus DEM GLO-30) as a low-poly
 model with land cover, forests, rocks, water, roads, buildings, lifts and runs
 from OpenStreetMap and OpenSkiData in Three.js; aerial images and OpenTopoMap
 are available as alternative textures through the URL (`?texture=aerial`,
-`?texture=topo`). Flags name peaks and villages; pins mark lift stations,
-restaurants and huts, and on request ski services (shops, rentals, schools),
-medical places (doctors, pharmacies, defibrillators, mountain rescue), bus
-stops, train stations and parking. Chairs and gondolas hang on the lifts near
-the camera. Hover or tap a lift, run, restaurant, ski service, medical place or
-stop for its details, e.g. a run's elevation profile or a bus stop's lines, or
-search for it by name. Rotate, zoom and fly the camera with mouse, touch or
-keyboard; a compass shows where you are looking. To find a ski area, browse all
-of them as a list or on a map, filtered and sorted by country, snow reliability,
-run length, lifts or elevation, and mark your favourites with a star. The
-details of a ski area show how reliable its natural snow is, the measured snow
-depth of a station nearby and a weather forecast. Light and dark mode, units,
-terrain height and graphics quality are in the settings.
+`?texture=topo`), and the layer panel can colour the terrain by slope angle or
+by the forecast air temperature. Flags name peaks and villages; pins mark lift
+stations, restaurants and huts, and on request ski services (shops, rentals,
+schools), medical places (doctors, pharmacies, defibrillators, mountain rescue),
+bus stops, train stations and parking. Chairs and gondolas hang on the lifts
+near the camera. Hover or tap a lift, run, restaurant, ski service, medical
+place or stop for its details, e.g. a run's elevation profile or a bus stop's
+lines, or search for it by name. Rotate, zoom and fly the camera with mouse,
+touch or keyboard; a compass shows where you are looking. To find a ski area,
+browse all of them as a list or on a map, filtered and sorted by country, snow
+reliability, run length, lifts or elevation, and mark your favourites with a
+star. The details of a ski area show how reliable its natural snow is, the
+measured snow depth of a station nearby and a weather forecast. Light and dark
+mode, units, terrain height and graphics quality are in the settings.
 
 [![CI](https://github.com/malteroba/slopescape/actions/workflows/ci.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/ci.yml)
 [![Docker](https://github.com/malteroba/slopescape/actions/workflows/docker.yml/badge.svg)](https://github.com/malteroba/slopescape/actions/workflows/docker.yml)

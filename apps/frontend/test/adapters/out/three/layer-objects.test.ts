@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Mesh, type MeshLambertMaterial, Scene } from 'three';
 import type { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LayerObjects } from '@/adapters/out/three/layer-objects';
+import { TemperatureUniforms } from '@/adapters/out/three/temperature-shading';
 import { TerrainLightUniforms } from '@/adapters/out/three/terrain-light-shading';
 import type { FeatureLayer } from '@/domain/geometry/line-segments';
 import { layerGeometry } from '@/domain/layers/layer-geometry';
@@ -21,7 +22,11 @@ const origin = { x: 0, y: 0, z: 0 };
 function setup(): { layers: LayerObjects; scene: Scene; container: { clientWidth: number; clientHeight: number } } {
     const scene = new Scene();
     const container = { clientWidth: 800, clientHeight: 600 };
-    return { layers: new LayerObjects(scene, new TerrainLightUniforms({ shadow: 1, occlusion: 1 }), container), scene, container };
+    return {
+        layers: new LayerObjects(scene, new TerrainLightUniforms({ shadow: 1, occlusion: 1 }), new TemperatureUniforms(), container),
+        scene,
+        container,
+    };
 }
 
 describe('LayerObjects', () => {

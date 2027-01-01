@@ -1,5 +1,13 @@
 import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
-import { DEFAULT_UNITS, type UnitSystem, formatDistance, formatGroupedElevation, snowAmount, snowUnit } from '@/domain/shared/units';
+import {
+    DEFAULT_UNITS,
+    type UnitSystem,
+    formatDistance,
+    formatGroupedElevation,
+    roundedElevation,
+    snowAmount,
+    snowUnit,
+} from '@/domain/shared/units';
 import {
     type ForecastDay,
     type SnowMeasurement,
@@ -9,6 +17,8 @@ import {
     describeTimes,
     skyOf,
     totalSnowfallCm,
+    weekday,
+    zeroDegreeLevel,
 } from '@/domain/ski-areas/weather';
 import type { SkiAreaWeather } from './dom-ski-area-view';
 import { createIcon } from './icons';
@@ -163,7 +173,7 @@ export class DomWeatherPanel implements SkiAreaWeather {
         const chartCm = Math.max(MIN_CHART_CM, ...days.flatMap(({ snowfallCm }) => snowfallCm));
         const list = this.create('ul', 'forecast-days', ...days.map((day, i) => this.day(day, i === 0, elevationsM, chartCm)));
         const parts = [this.create('div', 'weather-heading', heading, total), legend, list];
-        if (days.some(({ freezingLevelM }) => freezingLevelM !== undefined)) {
+        if (days.some(({ temperatures }) => temperatures !== undefined)) {
             const unit = this.units === 'imperial' ? 'feet' : 'metres';
             parts.push(this.create('p', 'weather-note freezing-level-note', `Bottom row: freezing level in ${unit}`));
         }
@@ -171,7 +181,10 @@ export class DomWeatherPanel implements SkiAreaWeather {
     }
 
     private day(day: ForecastDay, isToday: boolean, elevationsM: readonly number[], chartCm: number): HTMLElement {
-        const { date, snowfallCm, freezingLevelM } = day;
+        const { date, snowfallCm, temperatures } = day;
+        const freezingLevelM = zeroDegreeLevel(temperatures ?? []);
+        // below sea level
+        const noLevel = temperatures ? '–' : '';
         const sky = skyOf(day);
         const bars = this.create('div', 'snow-bars');
         const hasSnow = snowfallCm.some((cm) => snowAmount(cm, this.units) !== '0');
@@ -188,7 +201,7 @@ export class DomWeatherPanel implements SkiAreaWeather {
             this.create('span', 'forecast-day', isToday ? 'Today' : weekday(date)),
             sky ? weatherIcon(this.doc, sky) : this.create('span', 'weather-icon'),
             bars,
-            this.create('span', 'freezing-level', freezingLevelM === undefined ? '' : this.freezingLevel(freezingLevelM))
+            this.create('span', 'freezing-level', freezingLevelM === undefined ? noLevel : roundedElevation(freezingLevelM, this.units))
         );
     }
 
@@ -263,11 +276,6 @@ export class DomWeatherPanel implements SkiAreaWeather {
         return formatGroupedElevation(metres, this.units);
     }
 
-    private freezingLevel(metres: number): string {
-        const value = this.units === 'imperial' ? metres / 0.3048 : metres;
-        return (Math.round(value / 100) * 100).toLocaleString('en-GB');
-    }
-
     private link({ name, url }: WeatherProvider): HTMLAnchorElement {
         const link = this.create('a', '', name) as HTMLAnchorElement;
         link.href = url;
@@ -292,6 +300,3 @@ async function load<T>(value: Promise<T>): Promise<Loaded<T>> {
         return { state: 'failed' };
     }
 }
-
-/** `Fri`; the date is already local to the ski area. */
-const weekday = (date: string): string => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });

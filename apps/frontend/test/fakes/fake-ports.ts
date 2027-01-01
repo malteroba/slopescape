@@ -46,6 +46,7 @@ import type { ObjectCategory } from '@/domain/settings/object-category';
 import type { RemoteTextureStyle } from '@/domain/settings/texture-mode';
 import type { BBox, ElevationGrid, Terrain } from '@/domain/shared/geo';
 import type { ComputedSkiAreaStatistics } from '@/domain/ski-areas/ski-area-figures';
+import type { AirTemperature } from '@/domain/ski-areas/weather';
 import { DEFAULT_RENDERING_STYLE } from '@/domain/style/rendering-style';
 import { type TerrainLight, buildTerrainLight } from '@/domain/terrain/terrain-light';
 import { type TerrainMesh, type TerrainMeshInput, buildTerrainMeshFrom } from '@/domain/terrain/terrain-mesh';
@@ -90,6 +91,12 @@ export class FakeSceneRenderer implements SceneRenderer {
 
     async setSurface(appearance: SurfaceAppearance): Promise<void> {
         this.surfaces.push(appearance);
+    }
+
+    readonly temperatures: (readonly AirTemperature[] | undefined)[] = [];
+
+    setTemperatures(temperatures: readonly AirTemperature[] | undefined): void {
+        this.temperatures.push(temperatures);
     }
 
     readonly lights: TerrainLight[] = [];

@@ -14,6 +14,12 @@ export interface SnowMeasurement {
     provider: WeatherProvider;
 }
 
+/** The temperature of the free air at a height above sea level. */
+export interface AirTemperature {
+    elevationM: number;
+    celsius: number;
+}
+
 export interface ForecastDay {
     /** `2026-12-24`, local to the ski area. */
     date: string;
@@ -23,7 +29,8 @@ export interface ForecastDay {
     rainMm: readonly number[];
     /** By day, while the lifts run; missing if unknown. */
     cloudCoverPercent?: number;
-    freezingLevelM?: number;
+    /** By day too, the lowest first, linear in between and beyond; two at least, missing if unknown. */
+    temperatures?: readonly AirTemperature[];
 }
 
 /** The weather of the next days (FR-WEATHER-001). */
@@ -56,6 +63,32 @@ export function skyOf({ snowfallCm, rainMm, cloudCoverPercent }: ForecastDay): S
 
 /** New snow of all days at the highest elevation of the forecast. */
 export const totalSnowfallCm = ({ days }: WeatherForecast): number => days.reduce((sum, { snowfallCm }) => sum + (snowfallCm[0] ?? 0), 0);
+
+/** Linear between the heights, and beyond them as between the two nearest, like the colours on the terrain. */
+export function celsiusAt(temperatures: readonly AirTemperature[], elevationM: number): number {
+    const above = temperatures.findIndex((each) => each.elevationM >= elevationM);
+    const upper = Math.max(1, above === -1 ? temperatures.length - 1 : above);
+    const [a, b] = [temperatures[upper - 1]!, temperatures[upper]!];
+    return a.celsius + ((elevationM - a.elevationM) / (b.elevationM - a.elevationM)) * (b.celsius - a.celsius);
+}
+
+/**
+ * The freezing level: where the air has 0 °C, the highest height if there are several; undefined if that is below sea level.
+ * Not from the `freezing_level_height` of Open-Meteo: that of ICON lies hundreds of metres above it on cold days (seen 2026-12-30).
+ */
+export function zeroDegreeLevel(temperatures: readonly AirTemperature[]): number | undefined {
+    for (let i = temperatures.length - 1; i > 0; i--) {
+        const [a, b] = [temperatures[i - 1]!, temperatures[i]!];
+        const level = a.elevationM + (a.celsius / (a.celsius - b.celsius)) * (b.elevationM - a.elevationM);
+        const isWithin = (level >= a.elevationM || i === 1) && (level <= b.elevationM || i === temperatures.length - 1);
+        if (isWithin && level >= 0 && Number.isFinite(level)) return level;
+    }
+    return undefined;
+}
+
+/** `Fri`; the date is already local to the ski area. */
+export const weekday = (date: string): string =>
+    new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
 
 /** When the values were measured, seen from `now`: `today, 12:00`, `yesterday, 18:00 and today, 06:00`. */
 export function describeTimes(times: readonly Date[], now: Date): string {

@@ -15,6 +15,7 @@
 | **Freezing level** | Height above sea level at which the air has 0 °C. |
 | **Height of the runs** | Height above which 70 % of the length of the downhill runs of a ski area lie (`runElevationM`, `h70` in [ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md)). |
 | **Hypsometric tinting** | Colouring terrain by elevation. |
+| **Inversion** | Warm air above cold air, so that a valley can be colder than the mountain. |
 | **Kriging** | Estimate for a place as a weighted mean of the stations around it, with the expected error; used for the snow reliability ([ADR-0056](adr/0056-snow-reliability-by-kriging.md)). |
 | **Local projection / ENU** | Local East-North-Up metric coordinate frame centred on the region. |
 | **Measuring network** | Stations of one operator that measure the snow depth; a `SnowDepthSource` (ADR-0043). |

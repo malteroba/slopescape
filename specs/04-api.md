@@ -208,8 +208,8 @@ interface WeatherForecastDto {
     date: string;                  // "2026-12-24", local to the ski area, today first
     snowfallCm: number[];          // at each of elevationsM
     rainMm: number[];              // the same, without the snow
-    cloudCoverPercent?: number;    // both: means from 8:00 to 16:00
-    freezingLevelM?: number;
+    cloudCoverPercent?: number;    // mean from 8:00 to 16:00
+    temperatures?: { elevationM: number; celsius: number }[]; // of the free air, means of the same hours; the lowest first, two at least, linear in between
   }[];
   updatedAt: string;               // ISO 8601
   provider: { name: string; url: string }; // to be named and linked next to the data

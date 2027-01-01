@@ -20,6 +20,7 @@ import type { Vec3 } from '@/domain/shared/geo';
 import type { DrapedSurface } from '@/domain/terrain/draped-surface';
 import { type LayerObject, disposeObject } from './scene-objects';
 import { applySnowShading } from './snow-shading';
+import type { TemperatureUniforms } from './temperature-shading';
 import type { TerrainLightUniforms } from './terrain-light-shading';
 import { toLinear } from './vertex-colors';
 
@@ -43,6 +44,7 @@ export class LayerObjects {
     constructor(
         private readonly scene: Scene,
         private readonly light: TerrainLightUniforms,
+        private readonly temperature: TemperatureUniforms,
         /** Its size is the resolution of the lines. */
         private readonly container: Pick<HTMLElement, 'clientWidth' | 'clientHeight'>
     ) {}
@@ -120,7 +122,7 @@ export class LayerObjects {
         const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
         if (solid.snow) applySnowShading(material, solid.snow);
         if (solid.onGround) Object.assign(material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-        return new Mesh(geometry, this.light.applyTo(material));
+        return new Mesh(geometry, this.temperature.applyTo(this.light.applyTo(material)));
     }
 
     /**

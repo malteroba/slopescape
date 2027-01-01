@@ -394,6 +394,8 @@ Sentinel-2 cloudless 2016 allow caching, processing and commercial use. What the
 | `slope` | DEM | Colour by slope angle in classes from `rendering-style.json` (`terrain.slopeColors`, default 5° steps from 10° to 45°). Computed in frontend domain. |
 | ~~`osm-rendered`~~ | OSM vector data (Overpass) | Idea of M2, realised in M5 as the land cover drawn in the browser (texture mode `landcover`, [ADR-0012](adr/0012-client-side-land-cover-texture.md)); water, runs and lifts are 3D layers instead. |
 
+The texture mode `temperature` (FR-TEX-008) colours the terrain by its height and the forecast of [Open-Meteo](#forecast-open-meteo).
+
 ### Texture pipeline (raster providers)
 
 1. Pick the highest zoom `z ≤ maxZoom` at which the bbox fits into `maxSize` px (default
@@ -422,6 +424,7 @@ four times as long (reproject ≈ 1 s, WebP encode ≈ 5 s on top of the downloa
 | **Aerial** (only with `?texture=aerial`) | `basemap-ortho`, `bavaria-ortho`, `bw-ortho`, `south-tyrol-ortho`, `ign-ortho`, `cuzk-ortho`, `zbgis-ortho`, `gugik-ortho`, `pnoa`, `usgs-imagery`, `usgs-imagery-alaska`, `gsi-ortho`, `swissimage`, `s2cloudless-2016`, combined per pixel (see below) |
 | **OpenTopoMap** (only with `?texture=topo`) | `opentopomap`, unmodified |
 | **Slope angle** | Generated from DEM in the frontend domain |
+| **Temperature** (M11) | Air temperature by height from the forecast, over the land cover |
 | **Elevation** (only with `?texture=elevation`) | Hypsometric vertex colours (M1) |
 
 Coverage is a property of each provider configuration (an envelope bbox). `GetTextureUseCase`
@@ -552,9 +555,9 @@ the archives of past winters, which run in the background, get more time and mos
 
 | Property | Value |
 |----------|-------|
-| Endpoint | `OPEN_METEO_URL` + `/v1/forecast`, no key; `daily=snowfall_sum,rain_sum,showers_sum` (rain does not include showers there), `hourly=cloud_cover,freezing_level_height`, one location per elevation |
+| Endpoint | `OPEN_METEO_URL` + `/v1/forecast`, no key; `daily=snowfall_sum,rain_sum,showers_sum` (rain does not include showers there), `hourly=cloud_cover` and `temperature_…hPa`, `geopotential_height_…hPa` at 1000, 925, 850, 800 and 700 hPa (about 100 to 3,000 m, FR-TEX-008), one location per elevation |
 | Licence | CC BY 4.0, link next to the data ([licence](https://open-meteo.com/en/licence), read 2026-12-24) |
-| Terms | Free for non-commercial use, less than 10,000 calls a day, 5,000 an hour, 600 a minute; donations are fine, advertising and subscriptions are commercial ([terms](https://open-meteo.com/en/terms), read 2026-12-24). Every location counts as a call. HTTP 429 beyond, also for others behind the same IP address |
+| Terms | Free for non-commercial use, less than 10,000 calls a day, 5,000 an hour, 600 a minute; donations are fine, advertising and subscriptions are commercial ([terms](https://open-meteo.com/en/terms), read 2026-12-24). Every location counts as a call, with more than ten variables as a tenth of a call for each variable: 1.4 for our 14, so 2.8 for a ski area with two elevations. The `freezing_level_height` of ICON was 300 to 800 m above the 0 °C of its own temperatures on cold days (Damüls, 2026-12-30; that of GFS within about 100 m on most), so card and texture take the freezing level from the temperatures. HTTP 429 beyond, also for others behind the same IP address |
 
 **Budget** (NFR-RESIL-002): at most 500 calls a minute, 4,500 an hour and `OPEN_METEO_MAX_CALLS_PER_DAY` (9,000) in 24 h.
 After an HTTP 429 no calls for a minute, doubled after each further one in a row up to an hour. Forecasts are kept for 2 h.

@@ -1,14 +1,18 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomWeatherPanel, FORECAST_FAILED, NO_STATION } from '@/adapters/out/dom/dom-weather-panel';
-import type { SnowMeasurement, WeatherForecast } from '@/domain/ski-areas/weather';
+import type { AirTemperature, SnowMeasurement, WeatherForecast } from '@/domain/ski-areas/weather';
 
 const NOW = new Date(2026, 11, 24, 15, 0);
+const frostAbove = (elevationM: number): AirTemperature[] => [
+    { elevationM: elevationM - 500, celsius: 3 },
+    { elevationM: elevationM + 500, celsius: -3 },
+];
 const FORECAST: WeatherForecast = {
     elevationsM: [2021, 689],
     days: [
-        { date: '2026-12-24', snowfallCm: [0, 0], rainMm: [0, 0], cloudCoverPercent: 10, freezingLevelM: 2712 },
-        { date: '2026-12-25', snowfallCm: [18, 6], rainMm: [0, 0], cloudCoverPercent: 100, freezingLevelM: 1080 },
+        { date: '2026-12-24', snowfallCm: [0, 0], rainMm: [0, 0], cloudCoverPercent: 10, temperatures: frostAbove(2712) },
+        { date: '2026-12-25', snowfallCm: [18, 6], rainMm: [0, 0], cloudCoverPercent: 100, temperatures: frostAbove(1080) },
         { date: '2026-12-26', snowfallCm: [0.3, 0], rainMm: [2, 12], cloudCoverPercent: 90 },
     ],
     updatedAt: NOW,

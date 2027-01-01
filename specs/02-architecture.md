@@ -181,7 +181,7 @@ slopescape/
 | `SetRunCategoriesUseCase` | Show the runs of the chosen categories (FR-FEAT-013): keep them in the URL and rebuild the runs layer | `DomRunCategoryToggles` |
 | `SetLabelCategoriesUseCase` | Show the flags and pins of the chosen categories (peaks, places, restaurants, ski services, medical, lift stations, public transport, parking; FR-FEAT-019, FR-FEAT-008): keep them in the URL and rebuild the labels, restaurants, ski-services, medical, transport and lift-targets layers | `DomLabelCategoryToggles` |
 | `SetObjectCategoriesUseCase` | Show the objects of the chosen categories (forests, buildings, water, …; FR-FEAT-006): keep them in the URL and build or remove the layers of the changed ones | `DomObjectCategoryToggles` |
-| `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, slope angle, elevation) and keep it in the URL | `DomTextureModeSelector` |
+| `SetTextureModeUseCase` | Switch the surface texture mode (land cover, aerial, OpenTopoMap, slope angle, elevation, temperature) and keep it in the URL | `DomTextureModeSelector` |
 | `SearchSkiAreasUseCase` | Search ski areas by name for autocomplete | `DomSkiAreaSearchBox` (selection → `UrlRegionSelector`) |
 | `SearchMapUseCase` | Find lifts, runs, peaks and places of the shown region (FR-SEARCH-021) in the `MapSearchIndex` | `DomSkiAreaSearchBox` |
 | `ShowFoundPlaceUseCase` | Fly to a result of that search and select it, also while its category is hidden (FR-SEARCH-023) | `DomSkiAreaSearchBox` |
@@ -196,6 +196,8 @@ Shared services:
 - `SurfacePainter` applies the selected texture mode to the current terrain (loads remote
   textures, drops superseded results, falls back to elevation colours on errors); used by
   `RegionLoader` and `SetTextureModeUseCase`.
+- `TemperatureLayer` loads the forecast of the shown ski area once the texture mode `temperature` is chosen and gives the
+  temperatures of the chosen day to the renderer and the legend and names the source (FR-TEX-008); called by `SurfacePainter`, `RegionLoader` and when the units change.
 - `FavouriteSkiAreas` holds the favourite ski areas (FR-FAV-001) and tells the card, the list and the menu when they change.
 - `RegionData` holds the data of one region selection: each resource (land cover, ski
   features, buildings, cliffs, dams, trees, avalanche barriers, roads, landmarks, points of interest, bus routes) is loaded at most once, on first use;
@@ -239,6 +241,7 @@ Shared services:
 | `ViewStore` | Keep the last camera view per bbox | `LocalStorageViewStore` (`localStorage` key `slopescape.view`, one entry) |
 | `SettingsStore` | Keep the settings of this device (FR-SET-001) | `LocalStorageSettingsStore` (`localStorage` key `slopescape.settings`, only what differs from the defaults) |
 | `MotionView` | Turn animations on or off (FR-SET-003) | `DomMotionView` (`data-motion` on the root element) |
+| `TemperatureView` | Legend of the temperatures on the terrain with the choice of the day (FR-TEX-008) | `DomTemperatureView` |
 | `CompassView` | Show the direction the camera looks in, or nothing (FR-CAM-010) | `DomCompassView` |
 | `AppearanceView` | Switch between light and dark (FR-SET-006) | `DomAppearanceView` (`data-theme` on the root element) |
 | `RecentSkiAreaStore` | Keep the recently shown ski areas, most recent first (FR-SEARCH-011); a ski area that is no longer in the catalog is forgotten; the first one is where the redirect of FR-SEARCH-012 leads | `LocalStorageRecentSkiAreaStore` (`localStorage` key `slopescape.recentSkiAreas`, up to 6 entries with name and location: 5 listed plus the shown one) |

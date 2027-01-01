@@ -30,9 +30,9 @@ describe('DomTextureModeSelector', () => {
 
         expect(toggle().getAttribute('aria-expanded')).toBe('true');
         expect(panel().hidden).toBe(false);
-        expect(tiles().map((tile) => tile.dataset['mode'])).toEqual(['landcover', 'slope']);
-        expect(tiles().map((tile) => tile.textContent)).toEqual(['Terrain', 'Slope angle']);
-        expect(tiles().map((tile) => tile.getAttribute('aria-checked'))).toEqual(['false', 'false']);
+        expect(tiles().map((tile) => tile.dataset['mode'])).toEqual(['landcover', 'slope', 'temperature']);
+        expect(tiles().map((tile) => tile.textContent)).toEqual(['Terrain', 'Slope angle', 'Temperature']);
+        expect(tiles().map((tile) => tile.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false']);
     });
 
     it('forwards a chosen mode and keeps the panel open for comparing', () => {
@@ -40,7 +40,7 @@ describe('DomTextureModeSelector', () => {
         tiles()[1]!.click();
 
         expect(modes).toEqual(['slope']);
-        expect(tiles().map((tile) => tile.getAttribute('aria-checked'))).toEqual(['false', 'true']);
+        expect(tiles().map((tile) => tile.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
         expect(toggle().dataset['mode']).toBe('slope');
         expect(panel().hidden).toBe(false);
     });

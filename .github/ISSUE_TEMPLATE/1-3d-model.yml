@@ -29,7 +29,7 @@ body:
       options:
         - Terrain (shape, steps, holes)
         - Ground colours, snow, light or shadows
-        - Aerial image, OpenTopoMap or slope angle texture
+        - Aerial image, OpenTopoMap, slope angle or temperature texture
         - Rocks and cliffs
         - Forests and trees
         - Water and dams

@@ -4,6 +4,7 @@ import type { Attributions } from '@/domain/legal/attributions';
 /** Names whose licence or usage terms ask for a link. */
 const LINKED_NAMES: Readonly<Record<string, string>> = {
     'OpenStreetMap contributors': 'https://www.openstreetmap.org/copyright',
+    'Open-Meteo': 'https://open-meteo.com/',
     'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/',
     'CC BY-SA 3.0': 'https://creativecommons.org/licenses/by-sa/3.0/',
 };

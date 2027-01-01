@@ -56,7 +56,7 @@ const { renderer, selectFeature, featureDetails } = createScene({
 const status = new DomStatusView(byId('status'));
 const viewSources = document.createElement('ul');
 const attributions = new DomAttributionView(byId('attribution'), viewSources, () => appMenu.openAbout());
-const { loader, painter, searchIndex } = createRegionLoader({
+const { loader, painter, searchIndex, temperature } = createRegionLoader({
     apiBaseUrl,
     style,
     state,
@@ -91,6 +91,7 @@ const changeSettings = new ChangeSettingsUseCase({
     renderer,
     skiAreaView,
     skiAreaList,
+    temperature,
     quality,
 });
 const settingsDialog = new DomSettingsDialog(document, changeSettings, state.settings, style.terrain.verticalExaggeration);

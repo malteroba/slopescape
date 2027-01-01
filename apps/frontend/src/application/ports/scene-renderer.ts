@@ -4,6 +4,7 @@ import type { LayerGeometry } from '@/domain/layers/layer-geometry';
 import type { LandCoverDrawnKind } from '@/domain/map-data/land-cover';
 import type { FoundPlace } from '@/domain/map-search/map-search';
 import type { HexColor } from '@/domain/shared/color';
+import type { AirTemperature } from '@/domain/ski-areas/weather';
 import type { TerrainLight } from '@/domain/terrain/terrain-light';
 import type { TerrainModel } from '@/domain/terrain/terrain-model';
 import type { ViewState } from '@/domain/view/view-state';
@@ -40,6 +41,11 @@ export interface SceneRenderer {
     setView(view: ViewState): void;
     /** Changes the colouring of the current terrain surface; resolves once it is visible. */
     setSurface(appearance: SurfaceAppearance): Promise<void>;
+    /**
+     * Lays the air temperature by height (at least two, ascending) over the current terrain and the solids on it, with a
+     * line at 0 °C (FR-TEX-008); `undefined` removes it, as another terrain does.
+     */
+    setTemperatures(temperatures: readonly AirTemperature[] | undefined): void;
     /** Shades the current terrain and everything on it with baked cast shadows and sky visibility (ADR-0040). */
     setTerrainLight(light: TerrainLight): void;
     /**

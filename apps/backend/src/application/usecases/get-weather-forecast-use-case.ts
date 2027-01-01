@@ -9,7 +9,7 @@ import { type WeatherForecast, forecastElevations, toForecastDays } from '@/doma
 /** The models behind it are computed every few hours. */
 const CACHE_LIFETIME_MS = 2 * 60 * 60 * 1000;
 
-/** The forecast of new snow, clouds and freezing level for a ski area (FR-WEATHER-001, ADR-0043). */
+/** The forecast of new snow, clouds and air temperatures for a ski area (FR-WEATHER-001, ADR-0043). */
 export class GetWeatherForecastUseCase {
     private readonly cache: ExpiringCache<WeatherForecast>;
 

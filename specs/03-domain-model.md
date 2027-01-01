@@ -228,9 +228,11 @@ circle: a folder only imports from folders above it in this table. Types used in
   by difficulty, the part of estimated difficulties also on its own (`estimatedRunLengthKm`), and the elevation range
   of lifts and runs, both only inside the terrain.
 
-#### Weather (FR-WEATHER-001/002)
+#### Weather (FR-WEATHER-001/002, FR-TEX-008)
 - `ski-areas/weather.ts`: `WeatherForecast`, `SnowMeasurement`; `skyOf` – the sky of a day (`snow` from 1 cm and `rain` from 1 mm at either elevation,
-  `rain and snow` if both, else `sunny` below 30 % clouds, `partly cloudy` below 70 %, `cloudy`); `totalSnowfallCm`; `describeTimes`.
+  `rain and snow` if both, else `sunny` below 30 % clouds, `partly cloudy` below 70 %, `cloudy`); `totalSnowfallCm`; `describeTimes`;
+  `AirTemperature` – the temperature of the free air at a height, several for each day; `zeroDegreeLevel` – where these have 0 °C; `celsiusAt` – the temperature at a height.
+- `style/temperature.ts`: `temperatureColor` – the colour of a temperature in steps of 2 °C, one range below 0 °C and one above.
 
 #### Snow reliability (FR-SNOW-001 to 004, [ADR-0054](adr/0054-snow-reliability-at-the-height-of-the-runs.md))
 - `ski-areas/snow-reliability.ts`: `SnowReliability` (`snowDaysPercent`); `snowflakesOf` – 1 to 5 (from 25, 50, 75 and 90 %), with their

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MeshLambertMaterial } from 'three';
 import { Mesh, NoColorSpace, SRGBColorSpace, Scene } from 'three';
+import { TemperatureUniforms } from '@/adapters/out/three/temperature-shading';
 import { TerrainLightUniforms } from '@/adapters/out/three/terrain-light-shading';
 import { TerrainSurface } from '@/adapters/out/three/terrain-surface';
 import { snowCover } from '@/domain/map-features/snow';
@@ -26,6 +27,7 @@ function shown(terrain = model): { scene: Scene; surface: TerrainSurface; meshes
     const surface = new TerrainSurface(
         scene,
         new TerrainLightUniforms({ shadow: 1, occlusion: 1 }),
+        new TemperatureUniforms(),
         { creaseAngleDegrees: 30, calmShare: 0.75 },
         () => 1,
         () => undefined
